@@ -104,6 +104,10 @@ html, body {
   position: absolute; left: 50%; transform: translateX(-50%);
   top: calc(6px + var(--safe-t)); text-align: center;
 }
+.compass {
+  display: block; width: min(300px, 46vw); height: 28px; margin: 0 auto 2px;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,.7));
+}
 .clock-label { font-size: 9.5px; letter-spacing: 2.5px; color: var(--dim); text-transform: uppercase; }
 #clock { font-size: 22px; font-weight: 700; letter-spacing: 2px; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
 #clock.urgent { color: var(--red); animation: clockPulse .55s infinite; }
@@ -140,6 +144,19 @@ html, body {
   box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 24px rgba(0,0,0,.6);
 }
 #minimapWrap:active { box-shadow: 0 0 0 2px var(--amber), 0 6px 18px rgba(0,0,0,.5); }
+#minimapWrap {
+  transform-origin: top right;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+#minimapWrap.panic {
+  transform: scale(1.7);
+  box-shadow: 0 0 0 2px var(--red), 0 0 26px rgba(220,40,30,.6), 0 6px 18px rgba(0,0,0,.5);
+  animation: mmPanic 1s infinite;
+}
+@keyframes mmPanic {
+  0%, 100% { box-shadow: 0 0 0 2px var(--red), 0 0 26px rgba(220,40,30,.6), 0 6px 18px rgba(0,0,0,.5); }
+  50% { box-shadow: 0 0 0 3px var(--red), 0 0 40px rgba(220,40,30,.85), 0 6px 18px rgba(0,0,0,.5); }
+}
 #minimap { width: 100%; height: 100%; display: block; }
 .mm-hint {
   position: absolute; left: 0; right: 0; bottom: 0;
@@ -240,18 +257,19 @@ html, body {
   position: absolute;
   right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--safe-b));
   display: grid; grid-template-columns: repeat(2, var(--btn));
-  grid-template-areas: "back back" "act flash" "flare run";
+  grid-template-areas: "back cam" "act flash" "flare run";
   justify-items: center;
   gap: clamp(8px, 1.4vh, 14px);
 }
 #btnLookBack { grid-area: back; }
+#btnCam { grid-area: cam; }
 #btnAction { grid-area: act; }
 #btnFlash { grid-area: flash; }
 #btnFlare { grid-area: flare; }
 #btnRun { grid-area: run; }
 .tbtn.small { width: calc(var(--btn) * 0.68); height: calc(var(--btn) * 0.68); }
 .tbtn.small .ic { font-size: calc(var(--btn) * 0.68 * 0.4); }
-.tbtn.back { border-color: rgba(233,227,214,.35); }
+.tbtn.back, .tbtn.cam { border-color: rgba(233,227,214,.35); }
 .tbtn {
   pointer-events: auto;
   width: var(--btn); height: var(--btn);
@@ -510,6 +528,7 @@ details > div, details > label { margin-top: 6px; }
     </div>
 
     <div class="hud-tc">
+      <canvas id="compass" class="compass" width="320" height="34"></canvas>
       <div id="clockLabel" class="clock-label">Anochece en</div>
       <div id="clock">00:00</div>
       <div class="chips-mini">
@@ -543,6 +562,7 @@ details > div, details > label { margin-top: 6px; }
     <div id="stick"><div id="stickBase"></div><div id="stickKnob"></div></div>
     <div id="buttons">
       <button id="btnLookBack" class="tbtn small back" type="button"><span class="ic">↩</span><span class="lb">ATRÁS</span></button>
+      <button id="btnCam" class="tbtn small cam" type="button"><span class="ic">🎥</span><span class="lb">CÁMARA</span></button>
       <button id="btnAction" class="tbtn act" type="button"><span class="ic">⚡</span><span class="lb">USAR</span></button>
       <button id="btnFlash" class="tbtn flash" type="button"><span class="ic">🔦</span><span class="lb">LUZ</span></button>
       <button id="btnFlare" class="tbtn flare" type="button"><span class="ic">🔥</span><span class="lb">FUEGO</span></button>
@@ -666,7 +686,8 @@ details > div, details > label { margin-top: 6px; }
             mirar · ⚡ interactuar · 🔦 linterna · 🔥 bengala · 🏃 correr</div>
           <div>Escritorio</div>
           <div>WASD / flechas · ratón para mirar (clic para fijarlo) · Shift correr ·
-            F linterna · G bengala · E / Espacio interactuar · Esc pausa</div>
+            F linterna · G bengala · E / Espacio interactuar · Q/C mirar atrás ·
+            V cambiar cámara (1ª/3ª persona) · Esc pausa</div>
         </div>
       </div>
       <button class="ghost" data-back type="button">Volver</button>
@@ -1654,8 +1675,8 @@ const BIOME_NAME = ['El Área', 'Clásico', 'Industrial', 'Ruinas', 'CRUEL'];
 /** Celdas físicas por celda lógica — pasillos de 3 unidades de ancho. */
 const DIL = 3;
 
-/** Altura de muro/techo por bioma, en 1/16 de celda. Muros colosales. */
-const HEIGHTS = [88, 54, 67, 48, 18];
+/** Altura de muro/techo por bioma, en 1/16 de celda. Muros colosales (x3). */
+const HEIGHTS = [264, 162, 201, 144, 54];
 
 const SECTOR_DEF = [
   { n: 1, r: 0, c: 1, biome: BIOME.A },
@@ -1871,7 +1892,7 @@ class World {
     this.carveDoorAxis(x, y, axis);
 
     const i = y * this.lw + x;
-    const d = { x, y, open: 1, target: 1, id: this.doors.length };
+    const d = { x, y, axis, open: 1, target: 1, id: this.doors.length };
     this.doors.push(d);
     this.lgrid[FL.SURFACE][i] = T.DOOR;
     this.ldoorIdx[FL.SURFACE][i] = d.id;
@@ -2963,10 +2984,23 @@ const ITEM_H = {
 /* =============================================================
    Maze Runner Mobile — Minimapa con niebla de guerra
 
-   v2: radio de revelado y alcance del abanico de visión escalados
-   al mundo ancho (DIL). Admite un modo "etiquetas" para el panel
-   de Mapa del Corredor a pantalla completa (números de sector,
-   leyenda) además del minimapa compacto de la esquina.
+   v3: el minimapa de la esquina (HUD) ya NO intenta encajar el
+   laberinto entero (hasta 141×141 unidades) en un lienzo de 200px —
+   eso dejaba el marcador del jugador en ~2px y era ilegible. Ahora
+   el modo "local" (por defecto) dibuja una ventana centrada en el
+   jugador, con el mismo tamaño de celda grande tanto si el mundo es
+   enorme como si es pequeño. El "Mapa del Corredor" a pantalla
+   completa sigue mostrando el mundo entero (opts.full) para
+   cartografiar, pero ahora dibuja SIEMPRE el esqueleto de sectores
+   (contorno + número), incluso sin explorar — así no es un vacío
+   negro sin sentido antes de haber recorrido nada.
+
+   También añade un modo "pánico": cuando el jugador está en peligro
+   cercano, el HUD puede pedir que se resalte una flecha hacia El
+   Área (refugio) — una dirección en línea recta, no una ruta exacta
+   por el laberinto (eso exigiría un segundo campo de flujo completo
+   cada frame, que competiría por los mismos buffers que usa la IA de
+   los Grievers).
    ============================================================= */
 
 
@@ -3029,21 +3063,52 @@ class Minimap {
     return Math.min(1, seenCount / this._floorTotal);
   }
 
+  /** Punto de refugio más cercano conocido: El Área, o una escotilla si está más cerca. */
+  _refugePoint(game) {
+    const w = this.world, p = game.player;
+    let best = w.spawn, bestD = Infinity;
+    if (p.floor === FL.SURFACE) {
+      const dx = w.spawn.x - p.x, dy = w.spawn.y - p.y;
+      bestD = dx * dx + dy * dy;
+    }
+    for (const h of w.hatches || []) {
+      const dx = h.x - p.x, dy = h.y - p.y;
+      const d = dx * dx + dy * dy;
+      if (d < bestD) { bestD = d; best = h; }
+    }
+    return best;
+  }
+
   draw(game, opts = {}) {
+    const full = !!opts.full;
     const labels = !!opts.labels;
     const w = this.world, p = game.player, f = p.floor;
     const cv = this.cv, ctx = this.ctx;
     const W = cv.width, H = cv.height;
-    const cell = Math.min(W / w.W, H / w.H);
-    const ox = (W - cell * w.W) / 2, oy = (H - cell * w.H) / 2;
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = '#05070a';
     ctx.fillRect(0, 0, W, H);
 
+    let cell, wx0, wy0;
+    if (full) {
+      cell = Math.min(W / w.W, H / w.H);
+      wx0 = -(W / cell - w.W) / 2;
+      wy0 = -(H / cell - w.H) / 2;
+    } else {
+      const R = opts.radius || 14;
+      cell = Math.min(W, H) / (R * 2);
+      wx0 = p.x - R;
+      wy0 = p.y - R;
+    }
+    const toX = (wxx) => (wxx - wx0) * cell;
+    const toY = (wyy) => (wyy - wy0) * cell;
+
     const seen = this.seen[f];
     const grid = w.grid[f], bio = w.biome[f];
-    for (let y = 0; y < w.H; y++) {
-      for (let x = 0; x < w.W; x++) {
+    const cx0 = Math.max(0, Math.floor(wx0)), cx1 = Math.min(w.W - 1, Math.ceil(wx0 + W / cell));
+    const cy0 = Math.max(0, Math.floor(wy0)), cy1 = Math.min(w.H - 1, Math.ceil(wy0 + H / cell));
+    for (let y = cy0; y <= cy1; y++) {
+      for (let x = cx0; x <= cx1; x++) {
         const i = y * w.W + x;
         if (!seen[i]) continue;
         const t = grid[i];
@@ -3056,28 +3121,29 @@ class Minimap {
         else if (t === T.EXIT) c = game.player.codes >= 3 ? '#5cff9d' : '#7a8f86';
         else c = COLORS.floor[bio[i]];
         ctx.fillStyle = c;
-        ctx.fillRect(ox + x * cell, oy + y * cell, cell + 0.6, cell + 0.6);
+        ctx.fillRect(toX(x), toY(y), cell + 0.8, cell + 0.8);
       }
     }
 
-    // rejilla de sectores (+ números si se piden etiquetas, para el mapa grande)
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 1;
+    // esqueleto de sectores: contorno + número SIEMPRE visibles, estén o no
+    // explorados — el jugador conoce la forma general de El Área desde el
+    // principio (8 sectores alrededor de un centro), igual que en la peli.
+    ctx.lineWidth = Math.max(1, cell * 0.06);
     for (const b of w.blocks) {
-      ctx.strokeRect(ox + b.x0 * cell, oy + b.y0 * cell, b.w * cell, b.h * cell);
-      if (!labels) continue;
-      const anySeen = (() => {
-        for (let y = b.y0; y < b.y0 + b.h; y += Math.max(1, b.h >> 2)) {
-          for (let x = b.x0; x < b.x0 + b.w; x += Math.max(1, b.w >> 2)) if (seen[y * w.W + x]) return true;
-        }
-        return false;
-      })();
-      if (!anySeen) continue;
-      ctx.fillStyle = 'rgba(232,163,60,0.85)';
-      ctx.font = `${Math.max(10, cell * 3)}px monospace`;
+      const bx0 = toX(b.x0), by0 = toY(b.y0), bw = b.w * cell, bh = b.h * cell;
+      if (bx0 + bw < 0 || by0 + bh < 0 || bx0 > W || by0 > H) continue;
+      let anySeen = false;
+      for (let y = b.y0; y < b.y0 + b.h && !anySeen; y += Math.max(1, b.h >> 2)) {
+        for (let x = b.x0; x < b.x0 + b.w; x += Math.max(1, b.w >> 2)) if (seen[y * w.W + x]) { anySeen = true; break; }
+      }
+      ctx.strokeStyle = anySeen ? 'rgba(255,255,255,0.18)' : 'rgba(232,163,60,0.32)';
+      ctx.strokeRect(bx0, by0, bw, bh);
+      if (!labels && !full) continue;
+      ctx.fillStyle = anySeen ? 'rgba(232,163,60,0.95)' : 'rgba(232,163,60,0.6)';
+      ctx.font = `${Math.max(10, cell * 2.6)}px monospace`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       const lbl = b.isGlade ? '⌂' : String(b.sector);
-      ctx.fillText(lbl, ox + (b.x0 + b.w / 2) * cell, oy + (b.y0 + b.h / 2) * cell);
+      ctx.fillText(lbl, bx0 + bw / 2, by0 + bh / 2);
     }
 
     // objetos conocidos
@@ -3087,7 +3153,7 @@ class Minimap {
       if (!seen[i] && Math.hypot(it.x - p.x, it.y - p.y) > 16) continue;
       ctx.fillStyle = it.type === 'code' ? '#5ff0ff' : it.type === 'note' ? '#e8dcb8' : it.type === 'medkit' ? '#ff6b6b' : it.type === 'battery' ? '#7dff9c' : '#ffb04a';
       ctx.beginPath();
-      ctx.arc(ox + it.x * cell, oy + it.y * cell, Math.max(1.6, cell * 0.4), 0, Math.PI * 2);
+      ctx.arc(toX(it.x), toY(it.y), Math.max(2, cell * 0.4), 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -3096,29 +3162,117 @@ class Minimap {
       if (g.floor !== f) continue;
       const d = Math.hypot(g.x - p.x, g.y - p.y);
       if (d > 32) continue;
-      ctx.fillStyle = `rgba(255,70,40,${Math.max(0.25, 1 - d / 32)})`;
+      ctx.fillStyle = `rgba(255,70,40,${Math.max(0.3, 1 - d / 32)})`;
       ctx.beginPath();
-      ctx.arc(ox + g.x * cell, oy + g.y * cell, Math.max(1.8, cell * 0.45), 0, Math.PI * 2);
+      ctx.arc(toX(g.x), toY(g.y), Math.max(2.4, cell * 0.45), 0, Math.PI * 2);
       ctx.fill();
     }
 
     // salida (si se conoce o ya hay 3 códigos)
     if (w.exit && (game.player.codes >= 3 || seen[Math.floor(w.exit.y) * w.W + Math.floor(w.exit.x)])) {
-      ctx.strokeStyle = '#5cff9d'; ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#5cff9d'; ctx.lineWidth = Math.max(1.5, cell * 0.08);
       ctx.beginPath();
-      ctx.arc(ox + (w.exit.x + DIL / 2) * cell, oy + (w.exit.y + DIL / 2) * cell, Math.max(3, cell * 1.4), 0, Math.PI * 2);
+      ctx.arc(toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2), Math.max(4, cell * 1.4), 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    // jugador
-    const pxx = ox + p.x * cell, pyy = oy + p.y * cell;
+    // modo pánico: flecha (línea recta, no ruta) hacia el refugio conocido
+    // más cercano — para ese momento de "¿por dónde vuelvo?" en plena huida.
+    if (opts.panic) {
+      const ref = this._refugePoint(game);
+      const rdx = ref.x - p.x, rdy = ref.y - p.y;
+      const rd = Math.hypot(rdx, rdy) || 1;
+      const ang = Math.atan2(rdy, rdx);
+      const pulse = 0.6 + 0.4 * Math.sin((game.time || 0) * 7);
+      const ringR = Math.min(W, H) * 0.42;
+      const ax = W / 2 + Math.cos(ang) * ringR, ay = H / 2 + Math.sin(ang) * ringR;
+      ctx.save();
+      ctx.translate(ax, ay); ctx.rotate(ang);
+      ctx.fillStyle = `rgba(255,70,60,${pulse})`;
+      ctx.beginPath();
+      ctx.moveTo(10, 0); ctx.lineTo(-7, 7); ctx.lineTo(-7, -7); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = `rgba(255,120,100,${pulse})`;
+      ctx.font = `bold ${Math.max(9, cell * 1.3)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText('REFUGIO', W / 2, Math.max(12, H * 0.08));
+    }
+
+    // jugador: marcador grande y SIEMPRE visible (tamaño mínimo fijo en
+    // píxeles, no proporcional a la celda) — el fallo que reportaron era
+    // justo este: en un mundo de 141 unidades el triángulo se quedaba en ~2px.
+    const pxx = toX(p.x), pyy = toY(p.y);
+    const R = Math.max(cell * 1.7, Math.min(W, H) * 0.045, 7);
     ctx.save();
+    ctx.shadowColor = 'rgba(255,233,168,0.85)';
+    ctx.shadowBlur = R * 0.8;
     ctx.translate(pxx, pyy);
     ctx.rotate(p.dir + Math.PI / 2);
     ctx.fillStyle = '#ffe9a8';
     ctx.beginPath();
-    ctx.moveTo(0, -cell * 1.6); ctx.lineTo(cell * 1.0, cell * 1.0); ctx.lineTo(0, cell * 0.4); ctx.lineTo(-cell * 1.0, cell * 1.0);
+    ctx.moveTo(0, -R); ctx.lineTo(R * 0.62, R * 0.62); ctx.lineTo(0, R * 0.24); ctx.lineTo(-R * 0.62, R * 0.62);
     ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  /** Franja de rumbo arriba del HUD: cardinales + marcas de salida/amenaza. */
+  drawCompass(cv, game) {
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const w = cv.width, h = cv.height;
+    const p = game.player, world = this.world;
+    ctx.clearRect(0, 0, w, h);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
+    ctx.fillStyle = 'rgba(8,10,12,0.5)'; ctx.fillRect(0, 0, w, h);
+
+    const heading = (((-p.dir) * 180 / Math.PI) + 90 + 360) % 360; // 0=N 90=E 180=S 270=O
+    const range = 75;
+    const pxPerDeg = (w / 2) / range;
+    const NAMES = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
+
+    for (let d = -range; d <= range; d += 15) {
+      let deg = Math.round(heading + d);
+      deg = ((deg % 360) + 360) % 360;
+      const x = w / 2 + d * pxPerDeg;
+      const cardinal = deg % 45 === 0;
+      ctx.strokeStyle = cardinal ? 'rgba(232,163,60,0.7)' : 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = cardinal ? 1.6 : 1;
+      ctx.beginPath(); ctx.moveTo(x, h * 0.58); ctx.lineTo(x, cardinal ? h * 0.95 : h * 0.78); ctx.stroke();
+      if (cardinal) {
+        ctx.fillStyle = deg === 0 ? '#ffd27a' : 'rgba(232,220,200,0.85)';
+        ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(NAMES[deg] || '', x, h * 0.3);
+      }
+    }
+
+    const bearingOf = (tx, ty) => {
+      const ang = Math.atan2(ty - p.y, tx - p.x);
+      return (((-ang) * 180 / Math.PI) + 90 + 360) % 360;
+    };
+    const delta = (a, b) => (((a - b + 540) % 360) - 180);
+    const mark = (x, color, glyph) => {
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(x, h * 0.2, 6.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#111'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(glyph, x, h * 0.2 + 1);
+    };
+
+    if (world.exit) {
+      const ex = world.exit.x + DIL / 2, ey = world.exit.y + DIL / 2;
+      const known = p.codes >= 3 || this.seen[p.floor][Math.floor(ey) * world.W + Math.floor(ex)];
+      if (known) {
+        const b = delta(bearingOf(ex, ey), heading);
+        if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#5cff9d', '✦');
+      }
+    }
+    if (game.threat) {
+      const b = delta(bearingOf(game.threat.x, game.threat.y), heading);
+      if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#ff5a48', '!');
+    }
+
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath(); ctx.moveTo(w / 2, 1); ctx.lineTo(w / 2 - 5, 9); ctx.lineTo(w / 2 + 5, 9); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 }
@@ -3138,7 +3292,7 @@ class Input {
     this.moveX = 0; this.moveY = 0;
     this.run = false;
     this.lookX = 0; this.lookY = 0;
-    this.press = { flash: false, flare: false, use: false, lookBack: false };
+    this.press = { flash: false, flare: false, use: false, lookBack: false, camToggle: false };
     this.keys = new Set();
     this.stickId = null;
     this.lookId = null;
@@ -3214,6 +3368,13 @@ class Input {
     cv.addEventListener('pointermove', move, { passive: false });
     cv.addEventListener('pointerup', (e) => this._up(e), { passive: false });
     cv.addEventListener('pointercancel', (e) => this._up(e), { passive: false });
+    // red de seguridad: si el SO se traga el pointerup/cancel del canvas (gesto
+    // del sistema, cambio de app, captura perdida…) el stick se quedaba "pegado"
+    // para siempre — ningún toque nuevo lo liberaba porque stickId ya no era null.
+    window.addEventListener('pointerup', (e) => this._up(e));
+    window.addEventListener('pointercancel', (e) => this._up(e));
+    window.addEventListener('blur', () => this._releaseAll());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this._releaseAll(); });
 
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
@@ -3226,6 +3387,7 @@ class Input {
       if (e.code === 'KeyG') this.press.flare = true;
       if (e.code === 'KeyE' || e.code === 'Space') this.press.use = true;
       if (e.code === 'KeyQ' || e.code === 'KeyC') this.press.lookBack = true;
+      if (e.code === 'KeyV') this.press.camToggle = true;
       if (e.code === 'Escape' && this.onPause) this.onPause();
       if (e.code === 'KeyM' && this.onToggleMap) this.onToggleMap();
     });
@@ -3265,6 +3427,7 @@ class Input {
     bind(this.els.btnFlare, 'flare', false);
     bind(this.els.btnAction, 'use', false);
     bind(this.els.btnLookBack, 'lookBack', false);
+    bind(this.els.btnCam, 'camToggle', false);
   }
 
   _up(e) {
@@ -3273,6 +3436,13 @@ class Input {
       if (this.els.stick) this.els.stick.style.display = 'none';
     }
     if (e.pointerId === this.lookId) { this.lookId = null; this.lookPrev = null; }
+  }
+
+  /** Suelta el stick/mirada sin esperar al evento del navegador — ver _bind(). */
+  _releaseAll() {
+    this.stickId = null; this.lookId = null; this.lookPrev = null;
+    this.moveX = 0; this.moveY = 0;
+    if (this.els.stick) this.els.stick.style.display = 'none';
   }
 
   _setKnob(dx, dy) {
@@ -3303,7 +3473,9 @@ class Input {
   consume(k) { const v = this.press[k]; this.press[k] = false; return v; }
 
   reset() {
-    this.moveX = this.moveY = 0;
+    // además de los acumuladores: suelta cualquier stick/mirada que se haya
+    // quedado "pegado" de la partida anterior (ver _releaseAll más arriba).
+    this._releaseAll();
     this.lookX = this.lookY = 0;
     this.run = false; this.runToggle = false;
     this.press.flash = this.press.flare = this.press.use = false;
@@ -3389,7 +3561,7 @@ class UI {
     if (!mm || !big) return;
     const origCv = mm.cv, origCtx = mm.ctx;
     mm.cv = big; mm.ctx = big.getContext('2d');
-    mm.draw(g, { labels: true });
+    mm.draw(g, { labels: true, full: true });
     mm.cv = origCv; mm.ctx = origCtx;
     const pct = Math.round(mm.percentExplored() * 100);
     this.el('mapPct').textContent = `${pct}% cartografiado`;
@@ -3679,6 +3851,7 @@ class Game {
       btnFlare: document.getElementById('btnFlare'),
       btnAction: document.getElementById('btnAction'),
       btnLookBack: document.getElementById('btnLookBack'),
+      btnCam: document.getElementById('btnCam'),
     });
     this.audio = new Sfx();
     this.on = { toast: null, end: null, region: null, sting: null };
@@ -3700,6 +3873,8 @@ class Game {
       threat: document.getElementById('threat'),
       threatArrow: document.querySelector('#threat .arrow'),
       threatLbl: document.querySelector('#threat .lbl'),
+      minimapWrap: document.getElementById('minimapWrap'),
+      compass: document.getElementById('compass'),
     };
 
     this.state = 'menu';
@@ -3943,6 +4118,10 @@ class Game {
     if (this.input.consume('flash')) { p.flashOn = !p.flashOn; this.audio.click(); }
     if (this.input.consume('flare')) this.throwFlare();
     if (this.input.consume('use')) this.interact();
+    if (this.input.consume('camToggle')) {
+      const mode = this.renderer.toggleCameraMode();
+      this.toast(mode === 'third' ? '🎥 Cámara en tercera persona' : '🎥 Cámara en primera persona', 1.6);
+    }
 
     p.update(dt, this.input, this);
     this.updateCycle(dt);
@@ -3968,8 +4147,14 @@ class Game {
     for (const fl of this.flares) fl.update(dt, w);
     this.flares = this.flares.filter((fl) => !fl.dead);
 
+    // modo pánico del minimapa: un perseguidor encima (no sólo "te vio de
+    // lejos") agranda el mapa de la esquina al vuelo, sin pausar la partida,
+    // con una flecha hacia el refugio más cercano conocido.
+    this.panic = !!(this.threat && this.threat.d < 13);
+    this.hudEl.minimapWrap?.classList.toggle('panic', this.panic);
+
     this.mmT -= dt;
-    if (this.mmT <= 0) { this.mmT = 0.12; this.minimap.reveal(this); this.minimap.draw(this); }
+    if (this.mmT <= 0) { this.mmT = 0.12; this.minimap.reveal(this); this.minimap.draw(this, { panic: this.panic }); }
 
     const region = w.regionAt(p.floor, p.x, p.y);
     if (p.floor === FL.SURFACE && region >= 1) this.maxSector = Math.max(this.maxSector, region);
@@ -4048,6 +4233,7 @@ class Game {
       if (p.notes) e.notesChip.textContent = `📖 ${p.notes}/8`;
     }
     if (e.cycleChip) e.cycleChip.textContent = this.isNight ? '☾ Noche' : '☀ Día';
+    this.minimap?.drawCompass(e.compass, this);
 
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const ct = w.typeAt(p.floor, cx, cy);

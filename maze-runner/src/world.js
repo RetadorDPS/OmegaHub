@@ -24,8 +24,8 @@ export const BIOME_NAME = ['El Área', 'Clásico', 'Industrial', 'Ruinas', 'CRUE
 /** Celdas físicas por celda lógica — pasillos de 3 unidades de ancho. */
 export const DIL = 3;
 
-/** Altura de muro/techo por bioma, en 1/16 de celda. Muros colosales. */
-export const HEIGHTS = [88, 54, 67, 48, 18];
+/** Altura de muro/techo por bioma, en 1/16 de celda. Muros colosales (x3). */
+export const HEIGHTS = [264, 162, 201, 144, 54];
 
 const SECTOR_DEF = [
   { n: 1, r: 0, c: 1, biome: BIOME.A },
