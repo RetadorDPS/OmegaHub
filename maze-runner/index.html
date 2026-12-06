@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b0d0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Maze Runner">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Maze Runner Mobile — El Corredor del Laberinto</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0d0f'/%3E%3Cpath fill='%23e8a33c' d='M4 4h6v6H4zM14 4h6v6h-6zM24 4h4v4h-4zM4 14h6v6H4zM24 14h4v4h-4zM4 24h6v4H4zM14 14h6v6h-6zM14 24h6v4h-6zM24 24h4v4h-4z'/%3E%3C/svg%3E">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" media="print" onload="this.media='all'">
@@ -331,7 +336,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v13';
+  window.MAZE_VERSION = 'v13b';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -358,6 +363,39 @@
       if (e.target.id === 'btnFatalReload') window.__hardReload();
       if (e.target.id === 'btnFatalGo') document.getElementById('fatal').classList.add('hidden');
     });
+  })();
+  // si en 15 s el juego no ha arrancado (red muy mala, caché rota…), en vez de
+  // una pantalla negra se ofrece recargar limpio
+  setTimeout(() => {
+    if (window.__maze) return;
+    const f = document.getElementById('fatal');
+    if (!f || !f.classList.contains('hidden')) return;
+    document.getElementById('fatalMsg').textContent = 'El juego está tardando en arrancar. Pulsa «Recargar limpio» (descarga la última versión).  [' + window.MAZE_VERSION + ']';
+    f.classList.remove('hidden');
+  }, 15000);
+  // si el móvil se queda sin memoria gráfica, se avisa en vez de quedarse en negro
+  window.addEventListener('webglcontextlost', (e) => {
+    if (!e.target || e.target.id !== 'view') return;
+    const f = document.getElementById('fatal');
+    if (!f || !f.classList.contains('hidden')) return;
+    document.getElementById('fatalMsg').textContent = 'El móvil se quedó sin memoria gráfica. Cierra otras apps y pulsa «Recargar limpio» (o baja la calidad en Ajustes).  [' + window.MAZE_VERSION + ']';
+    f.classList.remove('hidden');
+  }, true);
+  // pantalla completa: al primer toque se pide (en el navegador) y se fija en horizontal
+  (function () {
+    const goFull = () => {
+      const d = document.documentElement;
+      const inApp = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+      try {
+        if (!document.fullscreenElement && d.requestFullscreen && !inApp) {
+          d.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {});
+        } else screen.orientation?.lock?.('landscape').catch(() => {});
+      } catch (e) { /* no soportado */ }
+    };
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    if (coarse) {
+      window.addEventListener('pointerup', goFull, { passive: true });
+    }
   })();
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     window.addEventListener('load', () => {

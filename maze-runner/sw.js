@@ -11,42 +11,63 @@
    Nunca toca peticiones a otro origen (Supabase).
    ============================================================= */
 
-const VERSION = 'v13';
+const VERSION = 'v13b';
 const CACHE = 'maze-runner-' + VERSION;
+// lo mínimo para que la app instalada abra aunque la red falle al arrancar
+const CORE = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
+// si la red tarda más que esto y hay copia guardada, se usa la copia
+const NET_WAIT_MS = 4500;
 
-self.addEventListener('install', () => {
-  self.skipWaiting();
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    await Promise.allSettled(CORE.map((u) => c.add(new Request(u, { cache: 'reload' }))));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
+  // v13b: ya NO se recargan las ventanas abiertas (en la app instalada
+  // cortaba el arranque); basta con borrar las cachés viejas
   event.waitUntil((async () => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)));
     await self.clients.claim();
-    // las pestañas abiertas con la versión mezclada se recargan una vez
-    const wins = await self.clients.matchAll({ type: 'window' });
-    for (const c of wins) {
-      try { c.navigate(c.url); } catch { /* algunos navegadores no lo permiten */ }
-    }
   })());
 });
+
+const fromCache = async (req, nav) => {
+  const hit = await caches.match(req, { ignoreSearch: nav });
+  if (hit) return hit;
+  if (nav) return (await caches.match('index.html')) || (await caches.match('./'));
+  return null;
+};
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // Supabase y otros: siempre a la red
+  if (url.origin !== location.origin) return; // Supabase, fuentes…: siempre a la red
+  const nav = req.mode === 'navigate';
 
   event.respondWith((async () => {
-    try {
-      const res = await fetch(req, { cache: 'no-cache' });
-      if (res && res.ok) {
+    // red primero (nunca mezcla versiones), pero sin quedarse colgado:
+    // con mala cobertura, pasado NET_WAIT_MS se sirve la copia guardada
+    const net = (nav ? fetch(req) : fetch(req, { cache: 'no-cache' })).then((res) => {
+      if (res && res.ok && res.type === 'basic') {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
       }
       return res;
+    });
+    const slow = new Promise((resolve) => setTimeout(resolve, NET_WAIT_MS, 'slow'));
+    try {
+      const first = await Promise.race([net, slow]);
+      if (first !== 'slow') return first;
+      const cached = await fromCache(req, nav);
+      return cached || await net;
     } catch (e) {
-      const cached = await caches.match(req);
+      const cached = await fromCache(req, nav);
       if (cached) return cached;
       throw e;
     }
