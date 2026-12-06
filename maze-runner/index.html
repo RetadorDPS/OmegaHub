@@ -139,6 +139,7 @@
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
         </div>
         <button id="btnStart" class="primary" type="button">▶ ENTRAR EN EL LABERINTO</button>
+        <div class="ver-row"><span id="verLabel">v11.2</span> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
         <div class="links">
           <button class="link" id="btnHelp" type="button">Cómo jugar</button>
           <button class="link" id="btnScores" type="button">Clasificación</button>
@@ -279,11 +280,53 @@
   </div>
 </div>
 
+<!-- ===================== ERROR AL ARRANCAR (en vez de pantalla negra) ===================== -->
+<div id="fatal" class="hidden">
+  <div class="fatal-box">
+    <div class="fatal-t">⚠ Algo falló al cargar el juego</div>
+    <div id="fatalMsg" class="fatal-m"></div>
+    <div class="fatal-b">
+      <button id="btnFatalReload" class="primary" type="button">↻ Recargar limpio</button>
+      <button id="btnFatalGo" class="mini-btn" type="button">Seguir igualmente</button>
+    </div>
+  </div>
+</div>
+
 <script>
+  window.MAZE_VERSION = 'v11.2';
+  // borra todo lo guardado (service worker + cachés) y recarga la última versión
+  window.__hardReload = async () => {
+    try {
+      const regs = (await navigator.serviceWorker?.getRegistrations?.()) || [];
+      await Promise.all(regs.map((r) => r.unregister()));
+      const keys = (await caches?.keys?.()) || [];
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch (e) { /* nada */ }
+    location.replace(location.pathname + '?r=' + Date.now());
+  };
+  (function () {
+    const show = (msg) => {
+      const f = document.getElementById('fatal');
+      if (!f || !f.classList.contains('hidden')) return;
+      document.getElementById('fatalMsg').textContent = String(msg).slice(0, 400) + '  [' + window.MAZE_VERSION + ']';
+      f.classList.remove('hidden');
+    };
+    window.addEventListener('error', (e) => { if (e && e.message) show(e.message + (e.filename ? ' · ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+    window.addEventListener('unhandledrejection', (e) => {
+      const r = e && e.reason;
+      if (r && r.stack && /\/src\//.test(r.stack)) show(r.message || r);
+    });
+    document.addEventListener('click', (e) => {
+      if (e.target.id === 'btnFatalReload') window.__hardReload();
+      if (e.target.id === 'btnFatalGo') document.getElementById('fatal').classList.add('hidden');
+    });
+  })();
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
+    });
   }
 </script>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?v=11.2"></script>
 </body>
 </html>

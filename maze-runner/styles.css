@@ -46,7 +46,19 @@ html.force-land #app {
   transform-origin: 0 0;
   transform: rotate(90deg) translateY(-100%);
 }
-html.force-land #rotate { display: none !important; }
+html.force-land #fatal {
+  position: absolute; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+  background: rgba(5,6,8,.94); padding: 16px;
+}
+#fatal.hidden { display: none; }
+.fatal-box { max-width: 520px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.fatal-t { color: var(--amber); font-size: 18px; font-weight: 700; }
+.fatal-m { color: #d9d2c0; font-size: 12px; font-family: ui-monospace, monospace; word-break: break-word; background: rgba(255,255,255,.05); padding: 8px; border-radius: 8px; }
+.fatal-b { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.ver-row { margin-top: 8px; font-size: 11px; color: var(--dim); text-align: center; }
+.ver-row a { color: var(--dim); }
+
+#rotate { display: none !important; }
 
 #view {
   position: absolute; inset: 0;

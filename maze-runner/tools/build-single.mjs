@@ -102,10 +102,11 @@ const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 html = html.replace(/<link rel="manifest"[^>]*>\n?/, '');
-html = html.replace(/<script>\s*if \('serviceWorker'[\s\S]*?<\/script>\n?/, '');
+// sin service worker en el archivo suelto (file:// no lo admite)
+html = html.replace(/  if \('serviceWorker' in navigator[\s\S]*?\n  \}\n/, '');
 html = html.replace(/<link rel="stylesheet" href="styles\.css">/, `<style>\n${css}\n</style>`);
 html = html.replace(
-  /<script type="module" src="src\/main\.js"><\/script>/,
+  /<script type="module" src="src\/main\.js(\?v=[\w.]+)?"><\/script>/,
   `<script>\n(function () {\n'use strict';\n${js}\n})();\n</script>`,
 );
 html = html.replace('<title>', '<title>▶ ');

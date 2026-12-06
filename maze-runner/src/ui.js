@@ -230,6 +230,7 @@ export class UI {
     this.el('btnMenu').addEventListener('click', () => { g.quit(); this.showPanel('panelTitle'); });
 
     this.el('btnRotSkip')?.addEventListener('click', () => this.el('rotate').classList.remove('armed'));
+    this.el('lnkHardReload')?.addEventListener('click', (e) => { e.preventDefault(); window.__hardReload?.(); });
 
     const reorient = () => { this.updateOrientation(); setTimeout(() => this.updateOrientation(), 350); };
     window.addEventListener('resize', reorient);

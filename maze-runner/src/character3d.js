@@ -1,0 +1,271 @@
+/* =============================================================
+   Maze Runner Mobile — Corredor en tercera persona
+
+   Un "clariano" con proporciones humanas: cadera, torso (pecho y
+   abdomen), cuello y cabeza con cara (ojos, cejas, nariz, boca,
+   orejas, mandíbula) y pelo; camiseta gastada con mangas, pantalón
+   cargo con bolsillos, cinturón y botas. Brazos y piernas con codo y
+   rodilla, así la caminata dobla las rodillas y el golpe dobla el
+   codo. Mochila con correas cuando la llevas, arma en la mano derecha.
+
+   Convención: +Z es "adelante", pies en y=0, unos 1.83 de alto.
+   ============================================================= */
+
+import * as THREE from '../vendor/three.module.js';
+
+function canvasTex(size, draw, repeat) {
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  if (repeat) t.repeat.set(repeat[0], repeat[1]);
+  return t;
+}
+
+const speckle = (ctx, s, n, rgba, sz = 1.5) => {
+  for (let i = 0; i < n; i++) { ctx.fillStyle = rgba(); ctx.fillRect(Math.random() * s, Math.random() * s, sz, sz); }
+};
+
+function materials() {
+  const shirt = canvasTex(128, (ctx, s) => {
+    ctx.fillStyle = '#585c53'; ctx.fillRect(0, 0, s, s);
+    // tejido + manchas de sudor y tierra del Área
+    for (let y = 0; y < s; y += 2) { ctx.fillStyle = `rgba(0,0,0,${0.04 + Math.random() * 0.04})`; ctx.fillRect(0, y, s, 1); }
+    for (let i = 0; i < 18; i++) {
+      const x = Math.random() * s, y = Math.random() * s, r = 6 + Math.random() * 18;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(70,58,40,.32)'); g.addColorStop(1, 'rgba(70,58,40,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    speckle(ctx, s, 300, () => `rgba(255,255,255,${Math.random() * 0.05})`);
+  });
+  const pants = canvasTex(128, (ctx, s) => {
+    ctx.fillStyle = '#3d3a33'; ctx.fillRect(0, 0, s, s);
+    for (let x = 0; x < s; x += 3) { ctx.fillStyle = `rgba(255,255,255,${0.02 + Math.random() * 0.03})`; ctx.fillRect(x, 0, 1, s); }
+    // bolsillos cargo
+    ctx.strokeStyle = 'rgba(15,14,12,.6)'; ctx.lineWidth = 2;
+    ctx.strokeRect(s * 0.1, s * 0.45, s * 0.3, s * 0.25); ctx.strokeRect(s * 0.6, s * 0.45, s * 0.3, s * 0.25);
+    speckle(ctx, s, 200, () => `rgba(90,70,45,${Math.random() * 0.25})`, 2);
+  });
+  const skinTex = canvasTex(64, (ctx, s) => {
+    ctx.fillStyle = '#b07a56'; ctx.fillRect(0, 0, s, s);
+    speckle(ctx, s, 260, () => (Math.random() < 0.5 ? `rgba(150,95,65,${Math.random() * 0.18})` : `rgba(230,185,155,${Math.random() * 0.14})`));
+  });
+  const hairTex = canvasTex(64, (ctx, s) => {
+    ctx.fillStyle = '#2b2219'; ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = 'rgba(80,62,44,.5)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 160; i++) { const x = Math.random() * s, y = Math.random() * s; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + (Math.random() - 0.5) * 4, y + 3 + Math.random() * 4); ctx.stroke(); }
+  });
+  const pack = canvasTex(64, (ctx, s) => {
+    ctx.fillStyle = '#5e4b30'; ctx.fillRect(0, 0, s, s);
+    ctx.strokeStyle = 'rgba(30,22,12,.6)'; ctx.lineWidth = 2;
+    ctx.strokeRect(s * 0.15, s * 0.5, s * 0.7, s * 0.38);
+    speckle(ctx, s, 160, () => `rgba(0,0,0,${Math.random() * 0.2})`);
+  });
+  return {
+    shirt: new THREE.MeshStandardMaterial({ map: shirt, roughness: 0.95 }),
+    pants: new THREE.MeshStandardMaterial({ map: pants, roughness: 0.95 }),
+    skin: new THREE.MeshStandardMaterial({ map: skinTex, roughness: 0.62 }),
+    hair: new THREE.MeshStandardMaterial({ map: hairTex, roughness: 0.85 }),
+    boot: new THREE.MeshStandardMaterial({ color: 0x2a2017, roughness: 0.65 }),
+    sole: new THREE.MeshStandardMaterial({ color: 0x15110d, roughness: 0.9 }),
+    belt: new THREE.MeshStandardMaterial({ color: 0x3b2a18, roughness: 0.6 }),
+    buckle: new THREE.MeshStandardMaterial({ color: 0x9a9284, metalness: 0.8, roughness: 0.35 }),
+    eyeW: new THREE.MeshStandardMaterial({ color: 0xece6dc, roughness: 0.3 }),
+    eyeP: new THREE.MeshStandardMaterial({ color: 0x2d2116, roughness: 0.2 }),
+    brow: new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 0.9 }),
+    lips: new THREE.MeshStandardMaterial({ color: 0x8a5a48, roughness: 0.6 }),
+    pack: new THREE.MeshStandardMaterial({ map: pack, roughness: 0.9 }),
+    strap: new THREE.MeshStandardMaterial({ color: 0x2c2418, roughness: 0.8 }),
+  };
+}
+
+const capV = (r, len, seg = 12) => new THREE.CapsuleGeometry(r, Math.max(0.001, len), 5, seg);
+const mesh = (geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+  return m;
+};
+const pivot = (x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); return o; };
+
+export function buildCharacter(makeWeapon) {
+  const M = materials();
+  const g = new THREE.Group();
+
+  // ---------- cadera y piernas
+  const hips = pivot(0, 0.95, 0);
+  g.add(hips);
+  hips.add(mesh(capV(0.12, 0.13).rotateZ(Math.PI / 2), M.pants, 0, -0.03, 0, 1, 1, 0.78));
+  const mkLeg = (side) => {
+    const hip = pivot(side * 0.1, -0.05, 0);
+    hip.add(mesh(capV(0.08, 0.28), M.pants, 0, -0.2, 0, 1, 1, 1.02));
+    // bolsillo cargo lateral
+    hip.add(mesh(new THREE.BoxGeometry(0.03, 0.12, 0.1), M.pants, side * 0.08, -0.25, 0));
+    const knee = pivot(0, -0.42, 0);
+    hip.add(knee);
+    knee.add(mesh(capV(0.064, 0.28), M.pants, 0, -0.19, 0));
+    // bota: caña + pie redondeado + suela
+    knee.add(mesh(new THREE.CylinderGeometry(0.07, 0.068, 0.15, 12), M.boot, 0, -0.36, 0));
+    const ankle = pivot(0, -0.42, 0);
+    knee.add(ankle);
+    ankle.add(mesh(capV(0.055, 0.15).rotateX(Math.PI / 2), M.boot, 0, -0.005, 0.05, 1.2, 1, 1));
+    ankle.add(mesh(new THREE.BoxGeometry(0.13, 0.03, 0.27), M.sole, 0, -0.055, 0.05));
+    return { hip, knee, ankle };
+  };
+  const legL = mkLeg(1), legR = mkLeg(-1);
+  hips.add(legL.hip, legR.hip);
+
+  // ---------- torso
+  const spine = pivot(0, 0.02, 0);
+  hips.add(spine);
+  spine.add(mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.05, 16), M.belt, 0, 0.0, 0, 1, 1, 0.75));
+  spine.add(mesh(new THREE.BoxGeometry(0.06, 0.045, 0.02), M.buckle, 0, 0.0, 0.105));
+  spine.add(mesh(capV(0.13, 0.1), M.shirt, 0, 0.13, 0, 1.05, 1, 0.74));
+  const chest = mesh(capV(0.16, 0.1), M.shirt, 0, 0.34, 0, 1.15, 1, 0.7);
+  spine.add(chest);
+  // hombros redondeados
+  for (const s of [1, -1]) spine.add(mesh(new THREE.SphereGeometry(0.07, 12, 10), M.shirt, s * 0.19, 0.45, 0, 1.1, 0.9, 1));
+  // cuello del jersey y cuello
+  spine.add(mesh(new THREE.TorusGeometry(0.055, 0.016, 6, 14).rotateX(Math.PI / 2), M.shirt, 0, 0.53, 0.0));
+  spine.add(mesh(new THREE.CylinderGeometry(0.047, 0.052, 0.1, 12), M.skin, 0, 0.57, 0));
+
+  // ---------- cabeza
+  const head = pivot(0, 0.63, 0.005);
+  spine.add(head);
+  head.add(mesh(new THREE.SphereGeometry(0.112, 22, 18), M.skin, 0, 0.11, 0, 0.88, 1.08, 1));
+  head.add(mesh(new THREE.SphereGeometry(0.085, 18, 14), M.skin, 0, 0.055, 0.022, 0.92, 0.82, 0.98)); // mandíbula
+  for (const s of [1, -1]) {
+    head.add(mesh(new THREE.SphereGeometry(0.03, 10, 8), M.skin, s * 0.1, 0.1, -0.005, 0.35, 0.8, 0.6)); // orejas
+    head.add(mesh(new THREE.SphereGeometry(0.016, 10, 8), M.eyeW, s * 0.038, 0.122, 0.092, 1, 0.8, 0.6));
+    head.add(mesh(new THREE.SphereGeometry(0.0085, 8, 6), M.eyeP, s * 0.038, 0.121, 0.101));
+    const brow = mesh(new THREE.BoxGeometry(0.036, 0.008, 0.012), M.brow, s * 0.039, 0.148, 0.098);
+    brow.rotation.z = s * -0.12;
+    head.add(brow);
+  }
+  const nose = mesh(new THREE.ConeGeometry(0.016, 0.045, 8), M.skin, 0, 0.093, 0.112);
+  nose.rotation.x = Math.PI / 2 + 0.35;
+  head.add(nose);
+  head.add(mesh(new THREE.BoxGeometry(0.036, 0.007, 0.01), M.lips, 0, 0.052, 0.1));
+  // pelo corto y despeinado
+  const hairGeo = new THREE.SphereGeometry(0.12, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.4);
+  const hp = hairGeo.attributes.position;
+  for (let i = 0; i < hp.count; i++) {
+    const n = 1 + 0.06 * Math.sin(hp.getX(i) * 90) * Math.sin(hp.getZ(i) * 70);
+    hp.setXYZ(i, hp.getX(i) * n, hp.getY(i) * n, hp.getZ(i) * n);
+  }
+  hairGeo.computeVertexNormals();
+  head.add(mesh(hairGeo, M.hair, 0, 0.125, -0.008, 0.92, 1.05, 1.04));
+  head.add(mesh(new THREE.SphereGeometry(0.11, 14, 10), M.hair, 0, 0.1, -0.05, 0.92, 0.95, 0.8)); // nuca
+
+  // ---------- brazos
+  const mkArm = (side) => {
+    const sh = pivot(side * 0.22, 0.44, 0);
+    sh.add(mesh(capV(0.068, 0.08), M.shirt, 0, -0.07, 0)); // manga corta
+    sh.add(mesh(capV(0.054, 0.18), M.skin, 0, -0.16, 0));
+    const elbow = pivot(0, -0.29, 0);
+    sh.add(elbow);
+    elbow.add(mesh(capV(0.047, 0.19), M.skin, 0, -0.12, 0));
+    const hand = pivot(0, -0.27, 0);
+    elbow.add(hand);
+    hand.add(mesh(capV(0.04, 0.045), M.skin, 0, -0.04, 0, 1, 1, 0.7));
+    hand.add(mesh(capV(0.016, 0.03), M.skin, -side * 0.035, -0.035, 0.02));
+    return { sh, elbow, hand };
+  };
+  const armL = mkArm(1), armR = mkArm(-1);
+  spine.add(armL.sh, armR.sh);
+
+  // ---------- mochila con correas
+  const bag = new THREE.Group();
+  bag.add(mesh(capV(0.12, 0.2), M.pack, 0, 0.3, -0.2, 1.35, 1, 0.62));
+  bag.add(mesh(new THREE.BoxGeometry(0.2, 0.12, 0.06), M.pack, 0, 0.2, -0.29));
+  for (const s of [1, -1]) {
+    const strap = mesh(new THREE.TorusGeometry(0.15, 0.014, 6, 16, Math.PI), M.strap, s * 0.11, 0.33, -0.02);
+    strap.rotation.set(0, Math.PI / 2, Math.PI / 2 + 0.25);
+    bag.add(strap);
+  }
+  bag.visible = false;
+  spine.add(bag);
+
+  // ---------- armas en la mano derecha (apuntando hacia delante, +Z)
+  const weapons = {};
+  for (const kind of ['machete', 'spear']) {
+    const outer = new THREE.Group();
+    outer.position.set(0, -0.05, 0.02);
+    outer.rotation.y = Math.PI;
+    const w = makeWeapon(kind);
+    w.rotation.x = kind === 'machete' ? 0.5 : 0;
+    outer.add(w);
+    outer.visible = false;
+    armR.hand.add(outer);
+    weapons[kind] = outer;
+  }
+
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+  Object.assign(g.userData, { hips, spine, head, chest, legL, legR, armL, armR, bag, weapons });
+  return g;
+}
+
+export function animateCharacter(g, p, t) {
+  const u = g.userData;
+  const walking = p.moving, run = p.running;
+  const ph = walking ? p.bob : 0;
+  const amp = walking ? (run ? 0.8 : 0.5) : 0;
+  const s = Math.sin(ph), c = Math.cos(ph);
+
+  // piernas: muslo adelante/atrás, rodilla que se dobla al recoger el pie
+  const thighL = -s * amp, thighR = s * amp;
+  u.legL.hip.rotation.x = thighL;
+  u.legR.hip.rotation.x = thighR;
+  u.legL.knee.rotation.x = walking ? Math.max(0, c) * (run ? 1.3 : 0.75) + 0.05 : 0.04;
+  u.legR.knee.rotation.x = walking ? Math.max(0, -c) * (run ? 1.3 : 0.75) + 0.05 : 0.04;
+  u.legL.ankle.rotation.x = -u.legL.knee.rotation.x * 0.35;
+  u.legR.ankle.rotation.x = -u.legR.knee.rotation.x * 0.35;
+
+  // brazos: balanceo contrario, codos más doblados al correr
+  const elbowBase = run ? -1.25 : -0.3;
+  u.armL.sh.rotation.set(s * amp * 0.9, 0, 0.08);
+  u.armR.sh.rotation.set(-s * amp * 0.9, 0, -0.08);
+  u.armL.elbow.rotation.x = elbowBase - (walking ? Math.max(0, s) * 0.3 : 0);
+  u.armR.elbow.rotation.x = elbowBase - (walking ? Math.max(0, -s) * 0.3 : 0);
+
+  // respiración, giro de torso al andar e inclinación al correr
+  const breathe = Math.sin(t * 2.1) * 0.012;
+  u.chest.scale.set(1.15 + breathe, 1 + breathe, 0.7 + breathe);
+  u.spine.rotation.set(run ? 0.22 : walking ? 0.06 : 0, s * amp * 0.12, 0);
+  u.head.rotation.set(run ? -0.15 : 0, -s * amp * 0.08, 0);
+  const bob = walking ? Math.abs(c) * (run ? 0.07 : 0.035) : 0;
+  u.hips.position.y = 0.95 - (walking ? 0.03 : 0) + bob;
+
+  u.bag.visible = !!p.hasBackpack;
+  for (const [k, w] of Object.entries(u.weapons)) w.visible = p.weapon === k;
+  // con arma: el brazo derecho la sostiene un poco adelantada
+  if (p.weapon && p.weapon !== 'fists') {
+    u.armR.sh.rotation.x = -0.35 - s * amp * 0.3;
+    u.armR.elbow.rotation.x = -0.7;
+  }
+
+  // golpes: puñetazo, tajo de machete, estocada de lanza
+  if (p.attackT >= 0) {
+    const kind = p.weapon || 'fists';
+    const dur = kind === 'spear' ? 0.4 : kind === 'machete' ? 0.32 : 0.28;
+    const k = Math.min(1, p.attackT / dur);
+    const arc = Math.sin(k * Math.PI);
+    if (kind === 'machete') {
+      u.armR.sh.rotation.x = -2.5 + 2.6 * k;      // de arriba atrás hacia abajo delante
+      u.armR.sh.rotation.z = -0.5 + 0.6 * k;
+      u.armR.elbow.rotation.x = -0.9 + 0.8 * k;
+      u.spine.rotation.y = 0.35 - 0.7 * k;
+    } else if (kind === 'spear') {
+      u.armR.sh.rotation.x = -1.35;
+      u.armR.elbow.rotation.x = -1.4 + 1.35 * arc;
+      u.armL.sh.rotation.x = -1.2; u.armL.elbow.rotation.x = -0.9 + 0.6 * arc;
+      u.spine.rotation.y = -0.25 * arc;
+    } else {
+      u.armR.sh.rotation.x = -1.5 * arc - 0.2;
+      u.armR.elbow.rotation.x = -1.6 + 1.5 * arc;
+      u.spine.rotation.y = -0.3 * arc;
+    }
+  }
+}

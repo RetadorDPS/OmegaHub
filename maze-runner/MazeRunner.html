@@ -55,7 +55,19 @@ html.force-land #app {
   transform-origin: 0 0;
   transform: rotate(90deg) translateY(-100%);
 }
-html.force-land #rotate { display: none !important; }
+html.force-land #fatal {
+  position: absolute; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center;
+  background: rgba(5,6,8,.94); padding: 16px;
+}
+#fatal.hidden { display: none; }
+.fatal-box { max-width: 520px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.fatal-t { color: var(--amber); font-size: 18px; font-weight: 700; }
+.fatal-m { color: #d9d2c0; font-size: 12px; font-family: ui-monospace, monospace; word-break: break-word; background: rgba(255,255,255,.05); padding: 8px; border-radius: 8px; }
+.fatal-b { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.ver-row { margin-top: 8px; font-size: 11px; color: var(--dim); text-align: center; }
+.ver-row a { color: var(--dim); }
+
+#rotate { display: none !important; }
 
 #view {
   position: absolute; inset: 0;
@@ -711,6 +723,7 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
         </div>
         <button id="btnStart" class="primary" type="button">▶ ENTRAR EN EL LABERINTO</button>
+        <div class="ver-row"><span id="verLabel">v11.2</span> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
         <div class="links">
           <button class="link" id="btnHelp" type="button">Cómo jugar</button>
           <button class="link" id="btnScores" type="button">Clasificación</button>
@@ -851,6 +864,48 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
   </div>
 </div>
 
+<!-- ===================== ERROR AL ARRANCAR (en vez de pantalla negra) ===================== -->
+<div id="fatal" class="hidden">
+  <div class="fatal-box">
+    <div class="fatal-t">⚠ Algo falló al cargar el juego</div>
+    <div id="fatalMsg" class="fatal-m"></div>
+    <div class="fatal-b">
+      <button id="btnFatalReload" class="primary" type="button">↻ Recargar limpio</button>
+      <button id="btnFatalGo" class="mini-btn" type="button">Seguir igualmente</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.MAZE_VERSION = 'v11.2';
+  // borra todo lo guardado (service worker + cachés) y recarga la última versión
+  window.__hardReload = async () => {
+    try {
+      const regs = (await navigator.serviceWorker?.getRegistrations?.()) || [];
+      await Promise.all(regs.map((r) => r.unregister()));
+      const keys = (await caches?.keys?.()) || [];
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    } catch (e) { /* nada */ }
+    location.replace(location.pathname + '?r=' + Date.now());
+  };
+  (function () {
+    const show = (msg) => {
+      const f = document.getElementById('fatal');
+      if (!f || !f.classList.contains('hidden')) return;
+      document.getElementById('fatalMsg').textContent = String(msg).slice(0, 400) + '  [' + window.MAZE_VERSION + ']';
+      f.classList.remove('hidden');
+    };
+    window.addEventListener('error', (e) => { if (e && e.message) show(e.message + (e.filename ? ' · ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+    window.addEventListener('unhandledrejection', (e) => {
+      const r = e && e.reason;
+      if (r && r.stack && /\/src\//.test(r.stack)) show(r.message || r);
+    });
+    document.addEventListener('click', (e) => {
+      if (e.target.id === 'btnFatalReload') window.__hardReload();
+      if (e.target.id === 'btnFatalGo') document.getElementById('fatal').classList.add('hidden');
+    });
+  })();
+</script>
 <script>
 (function () {
 'use strict';
@@ -4140,6 +4195,7 @@ class UI {
     this.el('btnMenu').addEventListener('click', () => { g.quit(); this.showPanel('panelTitle'); });
 
     this.el('btnRotSkip')?.addEventListener('click', () => this.el('rotate').classList.remove('armed'));
+    this.el('lnkHardReload')?.addEventListener('click', (e) => { e.preventDefault(); window.__hardReload?.(); });
 
     const reorient = () => { this.updateOrientation(); setTimeout(() => this.updateOrientation(), 350); };
     window.addEventListener('resize', reorient);

@@ -24,6 +24,7 @@ import { buildTextures, buildSprites } from './textures.js';
 import { ITEM_DEFS } from './entities.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { GrieverModel } from './griever3d.js';
+import { buildCharacter, animateCharacter } from './character3d.js';
 import { Viewmodel, makeWeapon } from './viewmodel.js';
 
 const EYE_H = 1.65;
@@ -499,136 +500,12 @@ export class Renderer {
   /* --- personaje en tercera persona (sin modelo importado: piezas con
      ropa pintada en canvas; el arma va en la mano derecha) --- */
 
-  _charCanvasTex(size, draw) {
-    const c = document.createElement('canvas');
-    c.width = c.height = size;
-    const ctx = c.getContext('2d');
-    draw(ctx, size);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.needsUpdate = true;
-    return t;
-  }
-
-  _limb(pivotX, pivotY, pivotZ, geo, mat, length) {
-    const pivot = new THREE.Object3D();
-    pivot.position.set(pivotX, pivotY, pivotZ);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.y = -length / 2;
-    pivot.add(mesh);
-    return pivot;
-  }
-
   _buildCharacter() {
-    const g = new THREE.Group();
-    const jacketTex = this._charCanvasTex(128, (ctx, s) => {
-      ctx.fillStyle = '#4a5340'; ctx.fillRect(0, 0, s, s * 0.62);
-      ctx.fillStyle = '#39402f'; ctx.fillRect(0, s * 0.62, s, s * 0.1);
-      ctx.fillStyle = '#5c6b4a'; ctx.fillRect(0, s * 0.72, s, s * 0.28);
-      ctx.strokeStyle = 'rgba(20,22,16,0.55)'; ctx.lineWidth = Math.max(1, s * 0.012);
-      ctx.beginPath(); ctx.moveTo(s * 0.5, 0); ctx.lineTo(s * 0.5, s * 0.62); ctx.stroke();
-      for (let i = 0; i < 5; i++) {
-        ctx.beginPath(); ctx.arc(s * 0.5, s * (0.08 + i * 0.1), Math.max(1, s * 0.012), 0, Math.PI * 2);
-        ctx.fillStyle = '#1c1e18'; ctx.fill();
-      }
-      ctx.fillStyle = 'rgba(0,0,0,0.18)';
-      for (let i = 0; i < 160; i++) ctx.fillRect(Math.random() * s, Math.random() * s, 1.5, 1.5);
-    });
-    const jacket = new THREE.MeshStandardMaterial({ map: jacketTex, roughness: 0.9 });
-    const pantsTex = this._charCanvasTex(64, (ctx, s) => {
-      ctx.fillStyle = '#332e28'; ctx.fillRect(0, 0, s, s);
-      ctx.fillStyle = 'rgba(0,0,0,0.25)';
-      for (let i = 0; i < 70; i++) ctx.fillRect(Math.random() * s, Math.random() * s, 1.4, 1.4);
-    });
-    const pants = new THREE.MeshStandardMaterial({ map: pantsTex, roughness: 0.95 });
-    const skin = new THREE.MeshStandardMaterial({ color: 0xc89468, roughness: 0.85 });
-    const boot = new THREE.MeshStandardMaterial({ color: 0x1c1712, roughness: 0.8 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x2a241c, roughness: 0.9 });
-
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.5, 0.26), jacket);
-    torso.position.y = 1.08;
-    const faceTex = this._charCanvasTex(64, (ctx, s) => {
-      ctx.fillStyle = '#c89468'; ctx.fillRect(0, 0, s, s);
-      ctx.fillStyle = '#241f18';
-      ctx.beginPath(); ctx.ellipse(s * 0.33, s * 0.46, s * 0.09, s * 0.07, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(s * 0.67, s * 0.46, s * 0.09, s * 0.07, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#17130e';
-      ctx.fillRect(s * 0.26, s * 0.3, s * 0.16, s * 0.045);
-      ctx.fillRect(s * 0.58, s * 0.3, s * 0.16, s * 0.045);
-      ctx.strokeStyle = 'rgba(30,18,10,0.65)'; ctx.lineWidth = s * 0.035; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(s * 0.4, s * 0.72); ctx.lineTo(s * 0.6, s * 0.72); ctx.stroke();
-    });
-    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.85 });
-    // caras de BoxGeometry: +X,-X,+Y,-Y,+Z,-Z — +Z es "adelante" (medido)
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), [skin, skin, hairMat, skin, faceMat, skin]);
-    head.position.y = 1.56;
-    const hairCap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.32), hairMat);
-    hairCap.position.y = 1.75;
-    const packTex = this._charCanvasTex(96, (ctx, s) => {
-      ctx.fillStyle = '#5c4a30'; ctx.fillRect(0, 0, s, s);
-      ctx.fillStyle = '#4a3b26'; ctx.fillRect(s * 0.1, s * 0.55, s * 0.8, s * 0.35);
-      ctx.strokeStyle = '#2e2515'; ctx.lineWidth = s * 0.03;
-      ctx.beginPath(); ctx.moveTo(s * 0.22, 0); ctx.lineTo(s * 0.22, s); ctx.moveTo(s * 0.78, 0); ctx.lineTo(s * 0.78, s); ctx.stroke();
-    });
-    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.18), new THREE.MeshStandardMaterial({ map: packTex, roughness: 0.95 }));
-    bag.position.set(0, 1.1, -0.22);
-    bag.visible = false;
-
-    const armGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.5, 8);
-    const legGeo = new THREE.CylinderGeometry(0.075, 0.085, 0.58, 8);
-    const armL = this._limb(0.27, 1.32, 0, armGeo, jacket, 0.5);
-    const armR = this._limb(-0.27, 1.32, 0, armGeo, jacket, 0.5);
-    const legL = this._limb(0.13, 0.82, 0, legGeo, pants, 0.58);
-    const legR = this._limb(-0.13, 0.82, 0, legGeo, pants, 0.58);
-    for (const leg of [legL, legR]) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.1, 0.22), boot);
-      b.position.set(0, -0.34, 0.03); leg.children[0].add(b);
-    }
-    for (const arm of [armL, armR]) {
-      const h = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), skin);
-      h.position.y = -0.28; arm.children[0].add(h);
-    }
-    // armas en la mano derecha (giradas para apuntar hacia delante, +Z)
-    const weapons = {};
-    for (const kind of ['machete', 'spear']) {
-      const outer = new THREE.Group();
-      outer.position.set(0, -0.53, 0.04);
-      outer.rotation.y = Math.PI;
-      const w = makeWeapon(kind);
-      w.rotation.x = kind === 'machete' ? 0.5 : 0;
-      outer.add(w);
-      outer.visible = false;
-      armR.add(outer);
-      weapons[kind] = outer;
-    }
-
-    g.add(torso, head, hairCap, bag, armL, armR, legL, legR);
-    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    Object.assign(g.userData, { armL, armR, legL, legR, bag, weapons });
-    return g;
+    return buildCharacter(makeWeapon);
   }
 
   _animateCharacter(p) {
-    const g = this.charGroup;
-    const u = g.userData;
-    const walking = p.moving;
-    const amp = p.running ? 0.75 : 0.45;
-    const ph = walking ? p.bob : 0;
-    const swing = Math.sin(ph) * amp;
-    u.legL.rotation.x = swing;
-    u.legR.rotation.x = -swing;
-    u.armL.rotation.x = -swing * 0.85;
-    u.armR.rotation.x = swing * 0.85;
-    u.bag.visible = !!p.hasBackpack;
-    for (const [k, w] of Object.entries(u.weapons)) w.visible = p.weapon === k;
-    if (p.attackT >= 0) {
-      const k = Math.sin(Math.min(1, p.attackT / 0.35) * Math.PI);
-      u.armR.rotation.x = -1.6 * k;
-    }
-    const bobY = walking ? Math.abs(Math.sin(ph)) * (p.running ? 0.06 : 0.035) : Math.sin(ph * 0.4) * 0.01;
-    g.position.y = Math.max(0, bobY);
-    g.rotation.z = walking ? Math.sin(ph) * (p.running ? 0.05 : 0.03) : 0;
-    g.rotation.x = walking ? (p.running ? 0.1 : 0.04) : 0;
+    animateCharacter(this.charGroup, p, performance.now() * 0.001);
   }
 
   /* ---------------------------------------------------------- API pública */
