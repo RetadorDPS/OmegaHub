@@ -102,7 +102,7 @@ const doorTest = await page.evaluate(async () => {
   const g = window.__maze.game, w = g.world;
   g.player.floor = 0;
   const d = w.doors[0];
-  g.cycleT = 240; // DAY_LEN: fuerza el cambio a noche en el próximo update
+  g.cycleT = 600; // DAY_LEN: fuerza el cambio a noche en el próximo update
   window.__doorT = d;
 });
 // en software/sin GPU el tiempo simulado avanza más lento que el reloj: se espera a la condición
@@ -114,6 +114,90 @@ const doorRes = await page.evaluate(() => {
 });
 t('Las puertas se cierran de noche', doorRes.isNight === true && doorRes.open < 0.12 && doorRes.blocked === true, JSON.stringify(doorRes));
 t('De noche salen los Grievers', doorRes.awake > 0, `activos=${doorRes.awake}`);
+
+
+// ---------------- v12: combate ----------------
+// helper: deja al jugador en el centro del Área con un Griever delante
+const setupDuel = (dist) => page.evaluate((dist) => {
+  const g = window.__maze.game, p = g.player, w = g.world;
+  p.floor = 0; p.x = w.spawn.x; p.y = w.spawn.y; p.health = 100; p.stamina = 100; p.atk = null; p.dodge = null;
+  const gv = g.grievers.find((x) => x.floor === 0 && !x.dead);
+  for (const o of g.grievers) if (o !== gv && o.floor === 0) o.sleep();
+  gv.wake(p.x + Math.cos(p.dir) * dist, p.y + Math.sin(p.dir) * dist, 110);
+  gv.hp = gv.maxHp; gv.atk = null; gv.attackCd = 99; gv.stun = 0;
+  window.__gv = gv;
+  return { hp: gv.hp };
+}, dist);
+
+await setupDuel(2.0);
+const combo = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, gv = window.__gv;
+  if (!p.weapons.includes('machete')) p.weapons.push('machete');
+  p.weapon = 'machete';
+  const hp0 = gv.hp; let maxI = 0;
+  const t0 = performance.now();
+  while (performance.now() - t0 < 6000 && maxI < 2) {
+    g.input.press.attack = true;
+    await new Promise((r) => setTimeout(r, 60));
+    gv.x = p.x + Math.cos(p.dir) * 2; gv.y = p.y + Math.sin(p.dir) * 2; gv.attackCd = 99;
+    if (p.atk) maxI = Math.max(maxI, p.atk.i);
+  }
+  await new Promise((r) => setTimeout(r, 600));
+  return { hp0, hp: gv.hp, maxI, blood: g.combat.blood.length };
+});
+t('Combo de machete: encadena 3 golpes', combo.maxI >= 2, JSON.stringify(combo));
+t('Los golpes dañan al Griever y salpican sangre', combo.hp < combo.hp0 && combo.blood > 0, JSON.stringify(combo));
+
+await setupDuel(9);
+const bow = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, gv = window.__gv;
+  if (!p.weapons.includes('bow')) p.weapons.push('bow');
+  p.weapon = 'bow'; p.arrows = 5; p.pitch = 0.02;
+  const hp0 = gv.hp, a0 = p.arrows;
+  g.input._hold('test', true);
+  const t0 = performance.now();
+  while (p.draw < 1 && performance.now() - t0 < 8000) { await new Promise((r) => setTimeout(r, 50)); gv.attackCd = 99; }
+  const draw = p.draw;
+  g.input._hold('test', false);
+  const t1 = performance.now();
+  while (gv.hp === hp0 && performance.now() - t1 < 6000) { await new Promise((r) => setTimeout(r, 50)); gv.attackCd = 99; }
+  return { draw, hp0, hp: gv.hp, arrowsLeft: p.arrows, a0, stuck: g.combat.arrows.some((a) => a.stuckTo === gv) };
+});
+t('Arco: mantener tensa y soltar dispara', bow.draw >= 0.99 && bow.arrowsLeft === bow.a0 - 1, JSON.stringify(bow));
+t('La flecha se clava en el Griever y lo hiere', bow.hp < bow.hp0 && bow.stuck, JSON.stringify(bow));
+
+await setupDuel(4.5);
+const gAtk = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, gv = window.__gv;
+  p.weapon = 'fists';
+  gv.attackCd = 0; gv.state = 1;
+  let sawWind = false;
+  const t0 = performance.now();
+  while (p.health >= 100 && performance.now() - t0 < 10000) {
+    await new Promise((r) => setTimeout(r, 30));
+    if (gv.atk && gv.atk.phase === 'wind') sawWind = true;
+  }
+  return { health: p.health, sawWind, blood: !!g.bloodFx?.active };
+});
+t('El Griever avisa (se prepara) y luego ataca', gAtk.sawWind && gAtk.health < 100, JSON.stringify(gAtk));
+t('Al recibir un golpe aparece sangre en pantalla', gAtk.blood, JSON.stringify(gAtk));
+
+await setupDuel(4.5);
+const dodge = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, gv = window.__gv;
+  gv.attackCd = 0; gv.state = 1;
+  let dodged = false;
+  const t0 = performance.now();
+  // esquiva justo cuando el Griever se lanza
+  while (performance.now() - t0 < 10000) {
+    await new Promise((r) => setTimeout(r, 10));
+    if (gv.atk && gv.atk.phase === 'strike') { g.input.press.dodge = true; break; }
+  }
+  const h0 = p.health;
+  await new Promise((r) => setTimeout(r, 900));
+  return { h0, h: p.health, dodging: dodged };
+});
+t('Esquivar a tiempo evita el golpe', dodge.h >= dodge.h0, JSON.stringify(dodge));
 
 // daño y muerte
 const death = await page.evaluate(async () => {

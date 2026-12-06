@@ -25,9 +25,11 @@ import { ITEM_DEFS } from './entities.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { GrieverModel } from './griever3d.js';
 import { buildCharacter, animateCharacter } from './character3d.js';
-import { Viewmodel, makeWeapon } from './viewmodel.js';
+import { Viewmodel, makeWeapon, makeArrow } from './viewmodel.js';
 
 const EYE_H = 1.65;
+const _UP = new THREE.Vector3(0, 1, 0);
+function normAng(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }
 const UVS = 0.5; // 1 baldosa de textura cada 2 unidades: piedras más grandes, menos repetición
 
 // atmósfera por bioma (colores en sRGB perceptual; se convierten al usarlos)
@@ -412,6 +414,19 @@ export class Renderer {
     this.fireLight = new THREE.PointLight(0xff9a4a, 0, 24, 1.5);
     this.scene.add(this.fireLight);
 
+    // v12: flechas en vuelo/clavadas y gotas de sangre (instanciadas)
+    this.arrowPool = [];
+    const bloodGeo = new THREE.IcosahedronGeometry(1, 1);
+    this.bloodMesh = new THREE.InstancedMesh(bloodGeo, new THREE.MeshStandardMaterial({ color: 0x5a0804, roughness: 0.25, metalness: 0.05, emissive: 0x1a0000 }), 260);
+    this.bloodMesh.count = 0;
+    this.bloodMesh.frustumCulled = false;
+    this.scene.add(this.bloodMesh);
+    this._bm = new THREE.Matrix4(); this._bq = new THREE.Quaternion(); this._bs = new THREE.Vector3(); this._bp = new THREE.Vector3();
+    this.orbit = 0;        // 0 detrás · 1 lado derecho · 2 de frente · 3 lado izquierdo
+    this._orbitA = 0;      // ángulo suavizado
+    this._camPos = null;   // posición suavizada de la cámara en 3ª persona
+    this._roll = 0; this._fovKick = 0; this._lastDir = null;
+
     this._raycaster = new THREE.Raycaster();
     this._camFwd = new THREE.Vector3();
     this._camOrigin = new THREE.Vector3();
@@ -520,6 +535,7 @@ export class Renderer {
     // FOV vertical derivado de un horizontal estable (sin ojo de pez)
     const vFov = 2 * Math.atan(Math.tan(this.targetHFov / 2) / aspect);
     this.camera.fov = Math.max(50, Math.min(92, vFov * 180 / Math.PI));
+    this._baseFov = this.camera.fov;
     this.camera.updateProjectionMatrix();
     this.viewmodel.setAspect(aspect);
     this._applyShadows();
@@ -562,7 +578,16 @@ export class Renderer {
 
   setCameraMode(mode) {
     this.mode = ['arms', 'third', 'first'].includes(mode) ? mode : 'arms';
+    if (this.mode !== 'third') this.orbit = 0;
+    this._camPos = null;
     this.charGroup.visible = this.mode === 'third';
+  }
+
+  /** Vista alrededor del personaje: detrás → lado → frente → otro lado. */
+  cycleOrbit() {
+    if (this.mode !== 'third') { this.setCameraMode('third'); this.orbit = 1; }
+    else this.orbit = (this.orbit + 1) % 4;
+    return ['🎥 Vista: detrás', '🎥 Vista: de lado', '🎥 Vista: de frente', '🎥 Vista: otro lado'][this.orbit];
   }
 
   toggleCameraMode() {
@@ -728,6 +753,39 @@ export class Renderer {
       if (!seen.has(key)) { this.scene.remove(s); s.material.dispose(); this.entitySprites.delete(key); }
     }
 
+    // flechas
+    const arrows = game.combat?.arrows || [];
+    let ai = 0;
+    for (const a of arrows) {
+      if (a.floor !== f) continue;
+      if (ai >= 40) break;
+      let m = this.arrowPool[ai];
+      if (!m) { m = makeArrow(1.35); this.scene.add(m); this.arrowPool[ai] = m; }
+      ai++;
+      m.visible = true;
+      const cp = Math.cos(a.pitch);
+      this._bp.set(cp * Math.cos(a.yaw), Math.sin(a.pitch), cp * Math.sin(a.yaw)).normalize();
+      m.quaternion.setFromUnitVectors(this._negZ || (this._negZ = new THREE.Vector3(0, 0, -1)), this._bp);
+      const back = a.stuck || a.stuckTo ? 0.78 : 0.5; // clavada: la punta entra
+      m.position.set(a.x, a.stuckTo ? a.oh : a.h, a.y).addScaledVector(this._bp, -back * 1.35 + (a.stuck || a.stuckTo ? 0.12 : 0));
+    }
+    for (; ai < this.arrowPool.length; ai++) this.arrowPool[ai].visible = false;
+    // sangre: gotas en el aire y manchas en el suelo
+    const blood = game.combat?.blood || [];
+    let bi = 0;
+    for (const b of blood) {
+      if (b.floor !== f || bi >= 260) continue;
+      const fade = b.ground ? Math.min(1, (b.life - b.t) / 2) : 1;
+      if (b.ground) this._bs.set(b.size * 2.2 * fade, 0.012, b.size * 1.8 * fade);
+      else { const st = 1 + Math.min(2, Math.hypot(b.vx, b.vy, b.vh) * 0.12); this._bs.set(b.size * 0.6, b.size * 0.6 * st, b.size * 0.6); }
+      this._bp.set(b.x, b.h, b.y);
+      if (b.ground) this._bq.identity(); else this._bq.setFromUnitVectors(_UP, this._bs.clone().set(b.vx, b.vh, b.vy).normalize());
+      this._bm.compose(this._bp, this._bq, this._bs);
+      this.bloodMesh.setMatrixAt(bi++, this._bm);
+    }
+    this.bloodMesh.count = bi;
+    this.bloodMesh.instanceMatrix.needsUpdate = true;
+
     let fi = 0;
     for (const fl of game.flares || []) {
       if (fl.floor !== f || fi >= this.flarePool.length) continue;
@@ -779,12 +837,35 @@ export class Renderer {
     this._eyeY = this._eyeY == null ? targetEye : this._eyeY + (targetEye - this._eyeY) * 0.12;
     const eyeH = this._eyeY;
 
+    // fluidez: leve alabeo al girar (doblar esquinas), FOV que se abre al
+    // correr, retroceso al golpear/recibir y sacudida al esquivar
+    const dt = this._dt || 0.016;
+    const turn = this._lastDir == null ? 0 : normAng(p.dir - this._lastDir) / Math.max(0.008, dt);
+    this._lastDir = p.dir;
+    const wantRoll = Math.max(-0.05, Math.min(0.05, -turn * 0.012)) * (p.moving ? 1 : 0.4);
+    this._roll += (wantRoll - this._roll) * Math.min(1, dt * 6);
+    const wantFov = p.running ? 6 : 0;
+    this._fovKick += (wantFov - this._fovKick) * Math.min(1, dt * 3);
+    const kick = game.camKick;
+    const kx = kick ? kick.x * Math.max(0, kick.t / 0.3) : 0;
+    const ky = kick ? kick.y * Math.max(0, kick.t / 0.3) : 0;
+    const kr = kick && kick.roll ? kick.roll * Math.max(0, kick.t / 0.3) : 0;
+    let dodgeY = 0, dodgeR = 0;
+    if (p.dodge) { const k = Math.sin(Math.min(1, p.dodge.t / 0.32) * Math.PI); dodgeY = -0.22 * k; dodgeR = (p.dodge.side || 0) * 0.07 * k; }
+    const baseFov = this._baseFov || this.camera.fov;
+    this._baseFov = baseFov;
+    const bowZoom = p.weapon === 'bow' && this.mode !== 'third' ? 12 * (p.draw || 0) : 0;
+    const fov = baseFov + this._fovKick - bowZoom;
+    if (Math.abs(this.camera.fov - fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+
     if (this.mode !== 'third') {
-      this.camera.position.set(p.x, eyeH + bob, p.y);
+      this.camera.position.set(p.x, eyeH + bob + dodgeY, p.y);
       // -π/2 extra: con sólo -p.dir la vista quedaba 90° girada respecto a
       // la dirección real de movimiento (medido en vivo)
-      this.camera.rotation.y = -p.dir - Math.PI / 2;
-      this.camera.rotation.x = p.pitch;
+      this.camera.rotation.order = 'YXZ';
+      this.camera.rotation.y = -p.dir - Math.PI / 2 + kx;
+      this.camera.rotation.x = p.pitch + ky;
+      this.camera.rotation.z = this._roll + kr + dodgeR;
       this.charGroup.visible = false;
       return;
     }
@@ -795,10 +876,19 @@ export class Renderer {
     this._animateCharacter(p);
 
     const ceilMargin = localCeil - 0.2;
-    const camDist = 4.2, camHeight = Math.min(2.4, ceilMargin);
-    const wantX = p.x - dirX * camDist * Math.cos(p.pitch * 0.5);
-    const wantZ = p.y - dirZ * camDist * Math.cos(p.pitch * 0.5);
-    const wantY = camHeight - p.pitch * 2.2;
+    // órbita suavizada alrededor del personaje (lado / frente / detrás)
+    const orbitTarget = [0, Math.PI / 2, Math.PI, -Math.PI / 2][this.orbit || 0];
+    this._orbitA += normAng(orbitTarget - this._orbitA) * Math.min(1, dt * 5);
+    const oa = this._orbitA;
+    const front = Math.cos(oa) < 0.3; // de frente/lado: cámara más baja y cerca
+    const camDist = this.orbit ? 3.4 : 4.2, camHeight = Math.min(this.orbit ? 1.7 : 2.4, ceilMargin);
+    // dirección de la cámara desde el jugador: detrás (= -dir) girada oa
+    const ca = Math.cos(oa), sa = Math.sin(oa);
+    const bx = -dirX, bz = -dirZ;
+    const ox = bx * ca - bz * sa, oz = bx * sa + bz * ca;
+    const wantX = p.x + ox * camDist * Math.cos(p.pitch * 0.5);
+    const wantZ = p.y + oz * camDist * Math.cos(p.pitch * 0.5);
+    const wantY = camHeight - (front ? p.pitch * 0.8 : p.pitch * 2.2);
     const originY = Math.min(1.2, ceilMargin);
     this._camFwd.set(wantX - p.x, wantY - originY, wantZ - p.y);
     const dist = this._camFwd.length();
@@ -810,12 +900,23 @@ export class Renderer {
     let finalDist = dist;
     if (hits.length) finalDist = Math.max(0.6, hits[0].distance - 0.3);
     const camY = Math.min(originY + this._camFwd.y * finalDist, ceilMargin);
-    this.camera.position.set(p.x + this._camFwd.x * finalDist, camY, p.y + this._camFwd.z * finalDist);
-    const lx = p.x + dirX * 2 - this.camera.position.x;
-    const ly = eyeH - this.camera.position.y;
-    const lz = p.y + dirZ * 2 - this.camera.position.z;
-    this.camera.rotation.y = Math.atan2(lx, lz) + Math.PI;
-    this.camera.rotation.x = Math.atan2(ly, Math.hypot(lx, lz));
+    const tx = p.x + this._camFwd.x * finalDist, tz = p.y + this._camFwd.z * finalDist;
+    // la cámara persigue su objetivo con suavidad (más rápido si se acerca a un muro)
+    if (!this._camPos) this._camPos = new THREE.Vector3(tx, camY, tz);
+    const kk = Math.min(1, dt * (hits.length ? 18 : 9));
+    this._camPos.x += (tx - this._camPos.x) * kk;
+    this._camPos.y += (camY - this._camPos.y) * kk;
+    this._camPos.z += (tz - this._camPos.z) * kk;
+    this.camera.position.set(this._camPos.x, this._camPos.y + dodgeY * 0.3, this._camPos.z);
+    // mira al personaje (de frente/lado) o por delante de él (detrás)
+    const lead = front ? 0.2 : 2;
+    const lx = p.x + dirX * lead - this.camera.position.x;
+    const ly = (front ? 1.45 : eyeH) - this.camera.position.y;
+    const lz = p.y + dirZ * lead - this.camera.position.z;
+    this.camera.rotation.order = 'YXZ';
+    this.camera.rotation.y = Math.atan2(lx, lz) + Math.PI + kx;
+    this.camera.rotation.x = Math.atan2(ly, Math.hypot(lx, lz)) + ky;
+    this.camera.rotation.z = kr * 0.5;
   }
 
   /* ---------------------------------------------------------- luz, cielo, niebla */

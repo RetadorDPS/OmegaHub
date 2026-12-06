@@ -12,6 +12,7 @@
    ============================================================= */
 
 import * as THREE from '../vendor/three.module.js';
+import { atkPhase } from './combat.js';
 
 function canvasTex(size, draw, repeat) {
   const c = document.createElement('canvas');
@@ -190,12 +191,13 @@ export function buildCharacter(makeWeapon) {
 
   // ---------- armas en la mano derecha (apuntando hacia delante, +Z)
   const weapons = {};
-  for (const kind of ['machete', 'spear']) {
+  for (const kind of ['machete', 'spear', 'bow']) {
     const outer = new THREE.Group();
     outer.position.set(0, -0.05, 0.02);
     outer.rotation.y = Math.PI;
     const w = makeWeapon(kind);
     w.rotation.x = kind === 'machete' ? 0.5 : 0;
+    if (kind === 'bow') { w.rotation.set(0, 0, 0); outer.rotation.set(0, Math.PI, -Math.PI / 2); }
     outer.add(w);
     outer.visible = false;
     armR.hand.add(outer);
@@ -246,26 +248,66 @@ export function animateCharacter(g, p, t) {
     u.armR.elbow.rotation.x = -0.7;
   }
 
-  // golpes: puñetazo, tajo de machete, estocada de lanza
-  if (p.attackT >= 0) {
+  // arco: brazo izquierdo extendido, el derecho tensa hacia la cara
+  if (p.weapon === 'bow') {
+    const d = p.draw || 0, aim = Math.min(1, d * 3);
+    u.armL.sh.rotation.set(-1.45 * aim - 0.3 * (1 - aim), 0, 0.25 * aim);
+    u.armL.elbow.rotation.x = -0.1 - 0.6 * (1 - aim);
+    u.armR.sh.rotation.set(-1.4 * aim - 0.3 * (1 - aim), 0, -0.5 * aim);
+    u.armR.elbow.rotation.x = -0.5 - 1.6 * d;
+    u.spine.rotation.y = 0.45 * aim;
+    u.head.rotation.y = -0.4 * aim;
+  }
+
+  // golpes por fases (preparación → impacto → recuperación)
+  const aph = atkPhase(p);
+  if (aph) {
     const kind = p.weapon || 'fists';
-    const dur = kind === 'spear' ? 0.4 : kind === 'machete' ? 0.32 : 0.28;
-    const k = Math.min(1, p.attackT / dur);
-    const arc = Math.sin(k * Math.PI);
+    // k: -0.35 (cargado) … 1 (impacto) … 0 (vuelta)
+    const k = aph.ph === 'wind' ? -0.35 * (1 - (1 - aph.u) * (1 - aph.u)) : aph.ph === 'act' ? -0.35 + 1.35 * aph.u * aph.u : 1 - aph.u * aph.u * (3 - 2 * aph.u);
+    const arc = Math.max(0, k);
     if (kind === 'machete') {
-      u.armR.sh.rotation.x = -2.5 + 2.6 * k;      // de arriba atrás hacia abajo delante
-      u.armR.sh.rotation.z = -0.5 + 0.6 * k;
-      u.armR.elbow.rotation.x = -0.9 + 0.8 * k;
-      u.spine.rotation.y = 0.35 - 0.7 * k;
+      const dirS = aph.anim === 'rise' ? -1 : 1;
+      if (aph.anim === 'chop') {
+        u.armR.sh.rotation.x = -2.7 + 2.5 * Math.max(0, k) - (k < 0 ? 0.0 : 0);
+        u.armR.sh.rotation.z = -0.15;
+        u.armR.elbow.rotation.x = -1.0 + 0.9 * arc;
+        u.spine.rotation.x = 0.25 * arc;
+      } else {
+        u.armR.sh.rotation.x = dirS > 0 ? -2.4 + 2.4 * (k + 0.35) / 1.35 : -0.4 - 1.9 * (k + 0.35) / 1.35;
+        u.armR.sh.rotation.z = -0.6 + 0.8 * (k + 0.35) / 1.35;
+        u.armR.elbow.rotation.x = -0.9 + 0.8 * arc;
+      }
+      u.spine.rotation.y = 0.4 - 0.85 * (k + 0.35) / 1.35;
     } else if (kind === 'spear') {
-      u.armR.sh.rotation.x = -1.35;
-      u.armR.elbow.rotation.x = -1.4 + 1.35 * arc;
-      u.armL.sh.rotation.x = -1.2; u.armL.elbow.rotation.x = -0.9 + 0.6 * arc;
-      u.spine.rotation.y = -0.25 * arc;
+      u.armR.sh.rotation.x = -1.25;
+      u.armR.elbow.rotation.x = -1.4 + 1.35 * arc + 0.3 * Math.min(0, k);
+      u.armL.sh.rotation.x = -1.2; u.armL.elbow.rotation.x = -0.9 + 0.65 * arc;
+      if (aph.anim === 'sweep') { u.spine.rotation.y = 0.6 - 1.2 * (k + 0.35) / 1.35; }
+      else u.spine.rotation.y = -0.3 * arc + 0.15 * Math.min(0, k) * -1;
+      u.spine.rotation.x = 0.15 * arc;
     } else {
-      u.armR.sh.rotation.x = -1.5 * arc - 0.2;
-      u.armR.elbow.rotation.x = -1.6 + 1.5 * arc;
-      u.spine.rotation.y = -0.3 * arc;
+      const left = aph.anim === 'jab' || aph.anim === 'hook';
+      const A = left ? u.armL : u.armR;
+      A.sh.rotation.x = -1.5 * arc - 0.35;
+      A.sh.rotation.z = aph.anim === 'hook' ? (left ? 1 : -1) * 0.9 * arc : 0;
+      A.elbow.rotation.x = -1.7 + 1.55 * arc;
+      const O = left ? u.armR : u.armL;
+      O.sh.rotation.x = -0.9; O.elbow.rotation.x = -1.9; // guardia
+      u.spine.rotation.y = (left ? 0.3 : -0.35) * arc;
     }
+  }
+  // esquiva: el cuerpo se agacha y se inclina hacia el lado
+  if (p.dodge) {
+    const k = Math.sin(Math.min(1, p.dodge.t / 0.32) * Math.PI);
+    u.spine.rotation.z = -(p.dodge.side || 0) * 0.4 * k;
+    u.spine.rotation.x = 0.35 * k;
+    u.hips.position.y -= 0.18 * k;
+  }
+  // golpe recibido: sacudida hacia atrás
+  if (p.hitT > 0) {
+    const k = p.hitT / 0.35;
+    u.spine.rotation.x -= 0.35 * k;
+    u.head.rotation.x -= 0.3 * k;
   }
 }

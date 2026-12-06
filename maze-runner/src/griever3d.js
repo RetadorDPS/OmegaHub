@@ -236,10 +236,32 @@ export class GrieverModel {
   update(gv, t, dt) {
     const root = this.root;
     // rumbo a partir del movimiento real
+    // ataque telegrafiado: se encara al objetivo, se alza / levanta la garra
+    const a = gv.atk;
+    let rear = 0, strike = 0, claw = 0, slam = 0, rec = 0;
+    if (a) {
+      const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+      const sd = a.kind === 'lunge' ? 0.24 : 0.13;
+      if (a.kind === 'lunge') {
+        if (a.phase === 'wind') rear = sm(a.t / a.wind);
+        else if (a.phase === 'strike') { rear = 1 - sm(a.t / sd * 1.6); strike = Math.sin(Math.min(1, a.t / sd) * Math.PI * 0.5); }
+        else { strike = 1 - sm(a.t / 0.5); rec = 1 - sm(a.t / 0.65); }
+      } else {
+        if (a.phase === 'wind') claw = sm(a.t / a.wind);
+        else if (a.phase === 'strike') { claw = 1 - sm(a.t / sd); slam = Math.sin(Math.min(1, a.t / sd) * Math.PI * 0.5); }
+        else { slam = 1 - sm(a.t / 0.35); }
+      }
+    }
+    this._atkV = { rear, strike, claw, slam, rec };
     if (this.prev) {
       const dx = gv.x - this.prev.x, dy = gv.y - this.prev.y;
       const sp = Math.hypot(dx, dy);
-      if (sp > 1e-3) {
+      if (a) {
+        const want = Math.atan2(a.dy, a.dx);
+        let dd = want - this.heading;
+        dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+        this.heading += dd * Math.min(1, dt * 14);
+      } else if (sp > 1e-3) {
         const want = Math.atan2(dy, dx);
         let dd = want - this.heading;
         dd = Math.atan2(Math.sin(dd), Math.cos(dd));
@@ -258,17 +280,22 @@ export class GrieverModel {
     const moving = Math.min(1, (this.speed || 0) / 3);
     const breathe = Math.sin(t * 2.2 + this.walk * 0.1) * 0.03;
     const bodyY = (1.25 + Math.sin(this.walk * 2) * 0.06 * moving + breathe) * (1 - 0.72 * dk) - (dead && gv.deadT > 1.2 ? (gv.deadT - 1.2) * 0.8 : 0);
-    this.body.position.y = bodyY;
-    this.body.rotation.z = Math.sin(this.walk) * 0.04 * moving + dk * 0.35;
-    this.body.rotation.x = -0.06 + Math.sin(this.walk * 2 + 1) * 0.03 * moving;
+    // se alza antes de embestir (temblando), se lanza bajo y estirado
+    const quiver = rear > 0.2 ? Math.sin(t * 60) * 0.015 * rear : 0;
+    this.body.position.y = bodyY + 0.42 * rear - 0.25 * strike - 0.12 * rec + quiver + 0.1 * claw;
+    this.body.position.z = -0.55 * strike + 0.25 * rear;
+    this.body.rotation.z = Math.sin(this.walk) * 0.04 * moving + dk * 0.35 + 0.12 * claw - 0.1 * slam;
+    this.body.rotation.x = -0.06 + Math.sin(this.walk * 2 + 1) * 0.03 * moving + 0.42 * rear - 0.22 * strike + 0.12 * claw - 0.15 * slam;
     this.sac.scale.set(0.8 + breathe * 2, 0.68 + breathe * 2.5, 0.85 + breathe);
     this.head.rotation.y = Math.sin(t * 1.3) * 0.15;
 
     // destello rojo al recibir un golpe; luces que laten (más rápido si caza)
     const hunting = gv.state === 1; // CHASE
+    const warn = Math.max(rear, claw);
     if (gv.hitT > 0) this.flesh.emissive.setRGB(0.6, 0.05, 0.02);
+    else if (warn > 0) { const f = 0.5 + 0.5 * Math.sin(t * 30); this.flesh.emissive.setRGB(0.22 * warn * f, 0.02 * warn, 0); }
     else this.flesh.emissive.setRGB(0, 0, 0);
-    const pulse = 0.6 + 0.4 * Math.sin(t * (hunting ? 12 : 4));
+    const pulse = warn > 0 ? 0.5 + 0.5 * Math.sin(t * 34) : 0.6 + 0.4 * Math.sin(t * (hunting ? 12 : 4));
     this.glow.visible = !dead && pulse > 0.3;
 
     // patas (en espacio local del root)
@@ -281,6 +308,13 @@ export class GrieverModel {
       // pie: hacia fuera y al suelo, adelantado/atrasado según la fase
       const reach = (dead ? 0.9 : 2.0);
       _b.set(L.side * (0.75 + reach * Math.cos(L.splay)), dead ? 0.1 : lift, L.z * 1.1 - reach * Math.sin(L.splay) * 0.6 - swing * stride);
+      // patas delanteras: se levantan como garras (zarpazo) o se clavan al embestir
+      if (L.z < -0.3) {
+        const cl = claw * (L.side > 0 ? 1 : 0.55);
+        _b.y += 1.5 * cl + 0.9 * rear;
+        _b.z -= 0.6 * cl + 0.9 * slam + 0.8 * strike;
+        _b.x -= L.side * 0.5 * slam;
+      }
       // rodilla: alta, como una araña
       _k.lerpVectors(_a, _b, 0.45);
       _k.y = Math.max(_a.y, _b.y) + (dead ? 0.3 : 0.95);
@@ -301,7 +335,7 @@ export class GrieverModel {
     this.claws.instanceMatrix.needsUpdate = true;
 
     // cola: arco por encima del lomo, balanceándose; se tensa al cazar
-    const curl = hunting ? 1.15 : 0.9;
+    const curl = (hunting ? 1.15 : 0.9) + 0.35 * rear + 0.5 * strike;
     const pts = this._pts;
     for (let i = 0; i <= TAIL_N; i++) {
       const u = i / TAIL_N;
