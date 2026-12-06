@@ -16,6 +16,14 @@
   <div id="damage"></div>
   <div id="sting"></div>
 
+  <!-- ===================== INTRO: SUBIDA EN LA CAJA ===================== -->
+  <div id="intro" class="hidden">
+    <div class="intro-bar top"></div>
+    <div class="intro-bar bottom"></div>
+    <div id="introText" class="intro-text"></div>
+    <button id="btnSkip" class="mini-btn intro-skip" type="button">Saltar ▸</button>
+  </div>
+
   <!-- ===================== HUD ===================== -->
   <div id="hud" class="hidden">
     <div class="hud-tl">
@@ -37,6 +45,7 @@
       <div id="clock">00:00</div>
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
+        <span id="weaponChip" class="chip-mini weapon">✊ Puños</span>
         <span id="notesChip" class="chip-mini note hidden">📖 0/8</span>
         <span id="cycleChip" class="chip-mini dim">☀ Día</span>
       </div>
@@ -44,6 +53,7 @@
 
     <div class="hud-tr">
       <div class="sys-row">
+        <button id="btnBag" class="sysbtn" type="button" title="Mochila (I)">🎒</button>
         <button id="btnLore" class="sysbtn" type="button" title="Bitácora">📖</button>
         <button id="btnFull" class="sysbtn" type="button" title="Pantalla completa">⛶</button>
         <button id="btnPause" class="sysbtn" type="button" title="Pausa">⏸</button>
@@ -71,6 +81,7 @@
       <button id="btnFlash" class="tbtn flash" type="button"><span class="ic">🔦</span><span class="lb">LUZ</span></button>
       <button id="btnFlare" class="tbtn flare" type="button"><span class="ic">🔥</span><span class="lb">FUEGO</span></button>
       <button id="btnRun" class="tbtn run" type="button"><span class="ic">🏃</span><span class="lb">CORRER</span></button>
+      <button id="btnAttack" class="tbtn atk" type="button"><span class="ic">⚔</span><span class="lb">ATACAR</span></button>
     </div>
   </div>
 
@@ -97,9 +108,9 @@
         </div>
         <div id="titleArt" class="hero-art"></div>
         <div class="help">
-          Sal de El Área, reúne los 3 códigos CRUEL repartidos por los 8 sectores
-          y el subsuelo, y escapa antes de que los Grievers te atrapen. Al
-          anochecer las puertas se cierran.
+          Subes en la Caja hasta El Área. De día el laberinto es tuyo para
+          explorarlo; al anochecer las puertas se cierran y salen los Grievers.
+          Equípate en las chozas, reúne los 3 códigos CRUEL y escapa.
         </div>
       </div>
       <div class="p-form">
@@ -120,9 +131,9 @@
           <div class="field half">
             <span>Calidad gráfica</span>
             <select id="selQuality">
-              <option value="0.35">Baja</option>
-              <option value="0.5" selected>Media</option>
-              <option value="0.7">Alta</option>
+              <option value="0.6">Baja</option>
+              <option value="0.85">Media (sombras)</option>
+              <option value="1" selected>Alta (sombras HD)</option>
             </select>
           </div>
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
@@ -176,22 +187,26 @@
         <p>Objetivo: reúne los 3 códigos CRUEL (2 en superficie, 1 en el subsuelo)
           y llega a la salida — se marca en verde en el minimapa cuando la conoces.</p>
         <ul>
-          <li>Al anochecer las 12 puertas se cierran: quédate dentro de un sector o en El Área.</li>
-          <li>Los Grievers patrullan, oyen si corres y persiguen si te ven. Una flecha roja
-            avisa cuando te persiguen.</li>
-          <li>Apaga la linterna para ahorrar batería: tus ojos se adaptan a la oscuridad
-            en unos segundos.</li>
-          <li>Las bengalas ahuyentan a los Grievers e iluminan una zona durante un rato.</li>
+          <li>De día no hay Grievers: es momento de explorar y cartografiar. (Casi nunca…
+            a veces uno sale a plena luz.)</li>
+          <li>Al anochecer las puertas grandes se cierran despacio y los Grievers salen a
+            cazar. Sólo El Área es segura: vuelve antes del cierre.</li>
+          <li>En las chozas del Área hay una mochila, un machete, una lanza y provisiones.
+            Sin mochila sólo te caben 2 tipos de objeto.</li>
+          <li>Puedes herir y matar a los Grievers: el machete es rápido, la lanza llega más
+            lejos. Las bengalas los ahuyentan.</li>
         </ul>
         <h3>Controles</h3>
         <div class="keys">
           <div>Móvil</div>
           <div>Joystick izquierdo para moverte · arrastra en el resto de la pantalla para
-            mirar · ⚡ interactuar · 🔦 linterna · 🔥 bengala · 🏃 correr</div>
+            mirar · ⚔ atacar · ⚡ interactuar · 🔦 linterna · 🔥 bengala · 🏃 correr ·
+            🎒 mochila · 🎥 cámara</div>
           <div>Escritorio</div>
-          <div>WASD / flechas · ratón para mirar (clic para fijarlo) · Shift correr ·
-            F linterna · G bengala · E / Espacio interactuar · Q/C mirar atrás ·
-            V cambiar cámara (1ª/3ª persona) · Esc pausa</div>
+          <div>WASD / flechas · ratón para mirar (clic para fijarlo) · clic izquierdo o R
+            atacar · T cambiar arma · I / Tab mochila · 1 botiquín · 2 batería · 3 ración ·
+            Shift correr · F linterna · G bengala · E / Espacio interactuar · Q/C mirar
+            atrás · V cámara (brazos / 3ª persona / 1ª limpia) · M mapa · Esc pausa</div>
         </div>
       </div>
       <button class="ghost" data-back type="button">Volver</button>
@@ -249,6 +264,16 @@
     <section id="panelLore" class="panel hidden">
       <h2>BITÁCORA DEL CORREDOR</h2>
       <div id="loreList" class="lore-list"></div>
+      <button class="ghost" data-resume type="button">Cerrar</button>
+    </section>
+
+    <section id="panelBag" class="panel hidden">
+      <h2 id="bagTitle">MOCHILA</h2>
+      <div id="bagInfo" class="tiny-note"></div>
+      <h3 class="bag-h">Armas</h3>
+      <div id="bagWeapons" class="bag-weapons"></div>
+      <h3 class="bag-h">Objetos</h3>
+      <div id="bagGrid" class="bag-grid"></div>
       <button class="ghost" data-resume type="button">Cerrar</button>
     </section>
   </div>

@@ -25,6 +25,8 @@ await page.type('#inpName', 'Movil');
 await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 6000 });
 t('La partida arranca en móvil', true);
+await page.evaluate(() => window.__maze.game.skipIntro(true));
+await wait(200);
 
 // joystick (zona izquierda)
 const before = await page.evaluate(() => ({ x: window.__maze.game.player.x, y: window.__maze.game.player.y }));

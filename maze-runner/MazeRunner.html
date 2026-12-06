@@ -177,6 +177,27 @@ html, body {
 #crosshair::after {
   content: ''; position: absolute; inset: 0; border: 1px solid rgba(232,163,60,.35); border-radius: 50%;
 }
+/* marca de impacto: la cruceta se pone roja y se abre al acertar */
+#crosshair.hit { opacity: 1; transform: translate(-50%, -50%) scale(1.7); transition: transform .08s; }
+#crosshair.hit::before { background: #ff5a48; box-shadow: 0 0 10px rgba(255,80,60,1); }
+#crosshair.hit::after { border-color: rgba(255,90,72,.9); }
+
+/* ============================ INTRO: LA CAJA ============================ */
+#app.intro-on #hud, #app.intro-on #touch { display: none !important; }
+#intro { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.intro-bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; }
+.intro-bar.top { top: 0; }
+.intro-bar.bottom { bottom: 0; }
+.intro-text {
+  position: absolute; left: 50%; bottom: 15vh; transform: translateX(-50%);
+  max-width: 80vw; text-align: center; font-size: clamp(14px, 2.6vh, 20px); letter-spacing: 1.5px;
+  color: #f0e6d0; text-shadow: 0 2px 12px rgba(0,0,0,.9); opacity: 0;
+}
+.intro-text.show { animation: introTxt 2.2s ease-out forwards; }
+@keyframes introTxt { 0% { opacity: 0; transform: translate(-50%, 8px); } 25% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: .92; } }
+.intro-skip {
+  position: absolute; right: calc(16px + var(--safe-r)); top: calc(11vh + 12px); pointer-events: auto;
+}
 
 /* --- flecha de amenaza (griever persiguiendo) --- */
 #threat { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
@@ -252,13 +273,14 @@ html, body {
   box-shadow: 0 4px 14px rgba(0,0,0,.6), 0 0 18px rgba(232,163,60,.35);
 }
 
-/* botones de acción: "mirar atrás" arriba, rejilla 2x2 debajo, sin solaparse */
+/* botones de acción: atacar grande a la derecha (ocupa 2 filas), el resto
+   en rejilla, sin solaparse */
 #buttons {
   position: absolute;
   right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--safe-b));
-  display: grid; grid-template-columns: repeat(2, var(--btn));
-  grid-template-areas: "back cam" "act flash" "flare run";
-  justify-items: center;
+  display: grid; grid-template-columns: repeat(3, var(--btn));
+  grid-template-areas: "back cam ." "act flash atk" "flare run atk";
+  justify-items: center; align-items: center;
   gap: clamp(8px, 1.4vh, 14px);
 }
 #btnLookBack { grid-area: back; }
@@ -267,6 +289,14 @@ html, body {
 #btnFlash { grid-area: flash; }
 #btnFlare { grid-area: flare; }
 #btnRun { grid-area: run; }
+#btnAttack { grid-area: atk; }
+.tbtn.atk {
+  width: calc(var(--btn) * 1.15); height: calc(var(--btn) * 1.15);
+  border-color: var(--red);
+  background: radial-gradient(circle at 35% 28%, rgba(150,52,40,.95), rgba(40,12,10,.92));
+}
+.tbtn.atk .ic { font-size: calc(var(--btn) * 0.46); }
+.tbtn.atk .lb { color: #ffb3a8; }
 .tbtn.small { width: calc(var(--btn) * 0.68); height: calc(var(--btn) * 0.68); }
 .tbtn.small .ic { font-size: calc(var(--btn) * 0.68 * 0.4); }
 .tbtn.back, .tbtn.cam { border-color: rgba(233,227,214,.35); }
@@ -472,6 +502,30 @@ details > div, details > label { margin-top: 6px; }
 
 /* --- bitácora del corredor --- */
 .lore-list { display: flex; flex-direction: column; gap: 8px; max-height: 54vh; overflow: auto; margin: 10px 0; }
+
+/* ============================ MOCHILA ============================ */
+.bag-h { margin: 12px 0 6px; font-size: 11px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; }
+.bag-weapons { display: flex; gap: 8px; flex-wrap: wrap; }
+.bag-w {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  background: rgba(20,22,26,.85); border: 1px solid var(--line); color: var(--txt); font-size: 13px;
+}
+.bag-w .ic { font-size: 20px; }
+.bag-w em { font-style: normal; font-size: 10px; color: var(--amber); letter-spacing: 1px; }
+.bag-w.on { border-color: var(--amber); box-shadow: 0 0 12px rgba(232,163,60,.25); }
+.bag-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.bag-slot {
+  min-height: 74px; border-radius: 10px; padding: 6px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: rgba(20,22,26,.85); border: 1px solid var(--line); color: var(--txt);
+}
+.bag-slot.empty { cursor: default; border-style: dashed; opacity: .45; }
+.bag-slot .ic { font-size: 22px; }
+.bag-slot .nm { font-size: 12px; }
+.bag-slot .n { font-size: 11px; color: var(--amber); }
+.bag-slot .use { font-size: 9.5px; color: var(--dim); text-align: center; }
+.bag-slot:not(.empty):active { transform: scale(.96); border-color: var(--amber); }
+.chip-mini.weapon { color: #f0e6d0; border-color: rgba(240,230,208,.35); }
 .lore-entry {
   background: rgba(232,220,184,.08); border-left: 3px solid #c9b685;
   padding: 10px 13px; font-size: 12.5px; line-height: 1.55; color: #e8dcb8; border-radius: 0 8px 8px 0;
@@ -512,6 +566,14 @@ details > div, details > label { margin-top: 6px; }
   <div id="damage"></div>
   <div id="sting"></div>
 
+  <!-- ===================== INTRO: SUBIDA EN LA CAJA ===================== -->
+  <div id="intro" class="hidden">
+    <div class="intro-bar top"></div>
+    <div class="intro-bar bottom"></div>
+    <div id="introText" class="intro-text"></div>
+    <button id="btnSkip" class="mini-btn intro-skip" type="button">Saltar ▸</button>
+  </div>
+
   <!-- ===================== HUD ===================== -->
   <div id="hud" class="hidden">
     <div class="hud-tl">
@@ -533,6 +595,7 @@ details > div, details > label { margin-top: 6px; }
       <div id="clock">00:00</div>
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
+        <span id="weaponChip" class="chip-mini weapon">✊ Puños</span>
         <span id="notesChip" class="chip-mini note hidden">📖 0/8</span>
         <span id="cycleChip" class="chip-mini dim">☀ Día</span>
       </div>
@@ -540,6 +603,7 @@ details > div, details > label { margin-top: 6px; }
 
     <div class="hud-tr">
       <div class="sys-row">
+        <button id="btnBag" class="sysbtn" type="button" title="Mochila (I)">🎒</button>
         <button id="btnLore" class="sysbtn" type="button" title="Bitácora">📖</button>
         <button id="btnFull" class="sysbtn" type="button" title="Pantalla completa">⛶</button>
         <button id="btnPause" class="sysbtn" type="button" title="Pausa">⏸</button>
@@ -567,6 +631,7 @@ details > div, details > label { margin-top: 6px; }
       <button id="btnFlash" class="tbtn flash" type="button"><span class="ic">🔦</span><span class="lb">LUZ</span></button>
       <button id="btnFlare" class="tbtn flare" type="button"><span class="ic">🔥</span><span class="lb">FUEGO</span></button>
       <button id="btnRun" class="tbtn run" type="button"><span class="ic">🏃</span><span class="lb">CORRER</span></button>
+      <button id="btnAttack" class="tbtn atk" type="button"><span class="ic">⚔</span><span class="lb">ATACAR</span></button>
     </div>
   </div>
 
@@ -593,9 +658,9 @@ details > div, details > label { margin-top: 6px; }
         </div>
         <div id="titleArt" class="hero-art"></div>
         <div class="help">
-          Sal de El Área, reúne los 3 códigos CRUEL repartidos por los 8 sectores
-          y el subsuelo, y escapa antes de que los Grievers te atrapen. Al
-          anochecer las puertas se cierran.
+          Subes en la Caja hasta El Área. De día el laberinto es tuyo para
+          explorarlo; al anochecer las puertas se cierran y salen los Grievers.
+          Equípate en las chozas, reúne los 3 códigos CRUEL y escapa.
         </div>
       </div>
       <div class="p-form">
@@ -616,9 +681,9 @@ details > div, details > label { margin-top: 6px; }
           <div class="field half">
             <span>Calidad gráfica</span>
             <select id="selQuality">
-              <option value="0.35">Baja</option>
-              <option value="0.5" selected>Media</option>
-              <option value="0.7">Alta</option>
+              <option value="0.6">Baja</option>
+              <option value="0.85">Media (sombras)</option>
+              <option value="1" selected>Alta (sombras HD)</option>
             </select>
           </div>
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
@@ -672,22 +737,26 @@ details > div, details > label { margin-top: 6px; }
         <p>Objetivo: reúne los 3 códigos CRUEL (2 en superficie, 1 en el subsuelo)
           y llega a la salida — se marca en verde en el minimapa cuando la conoces.</p>
         <ul>
-          <li>Al anochecer las 12 puertas se cierran: quédate dentro de un sector o en El Área.</li>
-          <li>Los Grievers patrullan, oyen si corres y persiguen si te ven. Una flecha roja
-            avisa cuando te persiguen.</li>
-          <li>Apaga la linterna para ahorrar batería: tus ojos se adaptan a la oscuridad
-            en unos segundos.</li>
-          <li>Las bengalas ahuyentan a los Grievers e iluminan una zona durante un rato.</li>
+          <li>De día no hay Grievers: es momento de explorar y cartografiar. (Casi nunca…
+            a veces uno sale a plena luz.)</li>
+          <li>Al anochecer las puertas grandes se cierran despacio y los Grievers salen a
+            cazar. Sólo El Área es segura: vuelve antes del cierre.</li>
+          <li>En las chozas del Área hay una mochila, un machete, una lanza y provisiones.
+            Sin mochila sólo te caben 2 tipos de objeto.</li>
+          <li>Puedes herir y matar a los Grievers: el machete es rápido, la lanza llega más
+            lejos. Las bengalas los ahuyentan.</li>
         </ul>
         <h3>Controles</h3>
         <div class="keys">
           <div>Móvil</div>
           <div>Joystick izquierdo para moverte · arrastra en el resto de la pantalla para
-            mirar · ⚡ interactuar · 🔦 linterna · 🔥 bengala · 🏃 correr</div>
+            mirar · ⚔ atacar · ⚡ interactuar · 🔦 linterna · 🔥 bengala · 🏃 correr ·
+            🎒 mochila · 🎥 cámara</div>
           <div>Escritorio</div>
-          <div>WASD / flechas · ratón para mirar (clic para fijarlo) · Shift correr ·
-            F linterna · G bengala · E / Espacio interactuar · Q/C mirar atrás ·
-            V cambiar cámara (1ª/3ª persona) · Esc pausa</div>
+          <div>WASD / flechas · ratón para mirar (clic para fijarlo) · clic izquierdo o R
+            atacar · T cambiar arma · I / Tab mochila · 1 botiquín · 2 batería · 3 ración ·
+            Shift correr · F linterna · G bengala · E / Espacio interactuar · Q/C mirar
+            atrás · V cámara (brazos / 3ª persona / 1ª limpia) · M mapa · Esc pausa</div>
         </div>
       </div>
       <button class="ghost" data-back type="button">Volver</button>
@@ -745,6 +814,16 @@ details > div, details > label { margin-top: 6px; }
     <section id="panelLore" class="panel hidden">
       <h2>BITÁCORA DEL CORREDOR</h2>
       <div id="loreList" class="lore-list"></div>
+      <button class="ghost" data-resume type="button">Cerrar</button>
+    </section>
+
+    <section id="panelBag" class="panel hidden">
+      <h2 id="bagTitle">MOCHILA</h2>
+      <div id="bagInfo" class="tiny-note"></div>
+      <h3 class="bag-h">Armas</h3>
+      <div id="bagWeapons" class="bag-weapons"></div>
+      <h3 class="bag-h">Objetos</h3>
+      <div id="bagGrid" class="bag-grid"></div>
       <button class="ghost" data-resume type="button">Cerrar</button>
     </section>
   </div>
@@ -1102,17 +1181,22 @@ class Sfx {
   win() { [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.5, 'triangle', 0.16, null, i * 0.14)); }
   lose() { [330, 262, 220, 165].forEach((f, i) => this.tone(f, 0.6, 'sawtooth', 0.14, null, i * 0.20)); }
   click() { this.tone(520, 0.05, 'square', 0.08); }
+  swing() { this.noise(0.2, 1500, 0.09, 0.9, 450); }
+  hit() { this.noise(0.14, 650, 0.22, 1.1, 180); this.tone(120, 0.16, 'square', 0.09, 55); }
+  gdie() { this.tone(95, 1.3, 'sawtooth', 0.13, 28); this.noise(1.1, 320, 0.13, 0.7, 60); }
+  rumble() { this.noise(1.5, 110, 0.13, 0.6, 70); this.tone(46, 1.4, 'sine', 0.11, 38); }
+  clang() { this.tone(190, 0.7, 'square', 0.08, 95); this.noise(0.55, 2400, 0.15, 2, 600); }
 }
 
 
 /* ==================== textures.js ==================== */
 /* =============================================================
-   Maze Runner Mobile — Texturas y sprites procedurales (128 px)
+   Maze Runner Mobile — Texturas y sprites procedurales (256 px)
    Ruido multi-octava determinista, suciedad, óxido, musgo,
    grietas y sombreado de aristas. Cero assets externos.
    ============================================================= */
 
-const TS = 128;
+const TS = 256;
 
 /* ------------------------------ ruido ------------------------------ */
 
@@ -1575,6 +1659,67 @@ function drawBeacon(ctx, s) {
   ctx.beginPath(); ctx.ellipse(64 * S, 116 * S, 30 * S, 8 * S, 0, 0, Math.PI * 2); ctx.stroke();
 }
 
+function drawBackpack(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 114 * S, 34 * S, 7 * S, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createLinearGradient(34 * S, 0, 94 * S, 0);
+  g.addColorStop(0, '#4a3b26'); g.addColorStop(0.45, '#7a6240'); g.addColorStop(1, '#3d311f');
+  ctx.fillStyle = g; roundRect(ctx, 36 * S, 40 * S, 56 * S, 72 * S, 12 * S); ctx.fill();
+  ctx.fillStyle = '#5c4a30'; roundRect(ctx, 36 * S, 40 * S, 56 * S, 26 * S, 12 * S); ctx.fill();
+  ctx.fillStyle = '#6b5638'; roundRect(ctx, 44 * S, 76 * S, 40 * S, 26 * S, 5 * S); ctx.fill();
+  ctx.strokeStyle = '#2b2214'; ctx.lineWidth = 4 * S;
+  ctx.beginPath(); ctx.moveTo(48 * S, 30 * S); ctx.quadraticCurveTo(64 * S, 18 * S, 80 * S, 30 * S); ctx.stroke();
+  ctx.fillStyle = '#c9b48a'; ctx.fillRect(60 * S, 60 * S, 8 * S, 8 * S); ctx.fillRect(60 * S, 84 * S, 8 * S, 6 * S);
+}
+
+function drawMachete(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.save();
+  ctx.translate(64 * S, 70 * S); ctx.rotate(-0.55);
+  const g = ctx.createLinearGradient(0, -8 * S, 0, 8 * S);
+  g.addColorStop(0, '#e9eef2'); g.addColorStop(0.5, '#9aa4ad'); g.addColorStop(1, '#5d666e');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-10 * S, -6 * S); ctx.lineTo(44 * S, -9 * S); ctx.quadraticCurveTo(54 * S, -4 * S, 50 * S, 7 * S);
+  ctx.lineTo(-10 * S, 6 * S); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#2a1d12'; roundRect(ctx, -38 * S, -6 * S, 30 * S, 12 * S, 4 * S); ctx.fill();
+  ctx.fillStyle = '#6e5438'; ctx.fillRect(-30 * S, -6 * S, 4 * S, 12 * S); ctx.fillRect(-20 * S, -6 * S, 4 * S, 12 * S);
+  ctx.restore();
+  const eg = ctx.createRadialGradient(64 * S, 64 * S, 0, 64 * S, 64 * S, 50 * S);
+  eg.addColorStop(0, 'rgba(255,255,255,0.18)'); eg.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(64 * S, 64 * S, 50 * S, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawSpear(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 122 * S, 12 * S, 3 * S, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7a5a36'; ctx.fillRect(61 * S, 26 * S, 6 * S, 96 * S);
+  ctx.fillStyle = '#5a4026';
+  for (let y = 40; y < 120; y += 14) ctx.fillRect(61 * S, y * S, 6 * S, 2 * S);
+  ctx.fillStyle = '#3a2a18'; ctx.fillRect(59 * S, 26 * S, 10 * S, 8 * S);
+  const g = ctx.createLinearGradient(54 * S, 0, 74 * S, 0);
+  g.addColorStop(0, '#6d7780'); g.addColorStop(0.5, '#e3e9ee'); g.addColorStop(1, '#6d7780');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(64 * S, 2 * S); ctx.lineTo(72 * S, 26 * S); ctx.lineTo(56 * S, 26 * S); ctx.closePath(); ctx.fill();
+}
+
+function drawFood(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 112 * S, 32 * S, 7 * S, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8a6a3e'; roundRect(ctx, 34 * S, 70 * S, 60 * S, 38 * S, 8 * S); ctx.fill();
+  ctx.fillStyle = '#a7834f'; roundRect(ctx, 34 * S, 70 * S, 60 * S, 10 * S, 6 * S); ctx.fill();
+  ctx.fillStyle = '#c94f3b'; ctx.beginPath(); ctx.arc(52 * S, 64 * S, 12 * S, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e8c062'; ctx.beginPath(); ctx.ellipse(76 * S, 62 * S, 13 * S, 9 * S, 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3f7a2a'; ctx.fillRect(50 * S, 50 * S, 4 * S, 6 * S);
+}
+
 function spriteTex(draw, size = 128) {
   const c = cv(size);
   const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -1638,13 +1783,18 @@ function buildTextures() {
 
 function buildSprites() {
   return {
-    griever: [spriteTex((c, s) => drawGriever(c, s, 0)), spriteTex((c, s) => drawGriever(c, s, 0.5))],
-    battery: spriteTex(drawBattery),
-    flare: spriteTex(drawFlare),
-    medkit: spriteTex(drawMedkit),
-    code: spriteTex(drawCode),
-    note: spriteTex(drawNote),
-    beacon: spriteTex(drawBeacon),
+    // 256px: los sprites se ven grandes de cerca (Griever de 2.6u de alto)
+    griever: [spriteTex((c, s) => drawGriever(c, s, 0), 256), spriteTex((c, s) => drawGriever(c, s, 0.5), 256)],
+    battery: spriteTex(drawBattery, 256),
+    flare: spriteTex(drawFlare, 256),
+    medkit: spriteTex(drawMedkit, 256),
+    code: spriteTex(drawCode, 256),
+    note: spriteTex(drawNote, 256),
+    beacon: spriteTex(drawBeacon, 256),
+    backpack: spriteTex(drawBackpack, 256),
+    machete: spriteTex(drawMachete, 256),
+    spear: spriteTex(drawSpear, 256),
+    food: spriteTex(drawFood, 256),
   };
 }
 
@@ -1667,16 +1817,23 @@ function buildSprites() {
    ============================================================= */
 
 
-const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT: 5 };
+const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT: 5, PROP: 6 };
 const FL = { SURFACE: 0, UNDER: 1 };
 const BIOME = { GLADE: 0, A: 1, B: 2, C: 3, CRUEL: 4 };
 const BIOME_NAME = ['El Área', 'Clásico', 'Industrial', 'Ruinas', 'CRUEL'];
 
-/** Celdas físicas por celda lógica — pasillos de 3 unidades de ancho. */
-const DIL = 3;
+/** Celdas físicas por celda lógica — pasillos de 6 unidades de ancho:
+    con muros de 9–16 unidades de alto, 3 de ancho se sentía un cañón
+    estrecho; en la película los pasillos son anchos y el espacio inmenso. */
+const DIL = 6;
+
+/** Grosor de las hojas de las puertas deslizantes y apertura mínima por la
+    que aún cabe un corredor (fracción de apertura). */
+const DOOR_THICK = 1.4;
+const DOOR_PASS = 0.14;
 
 /** Altura de muro/techo por bioma, en 1/16 de celda. Muros colosales (x3). */
-const HEIGHTS = [264, 162, 201, 144, 54];
+const HEIGHTS = [400, 162, 201, 144, 54]; // ×1/16 = unidades; el Área tiene los muros colosales de la película
 
 const SECTOR_DEF = [
   { n: 1, r: 0, c: 1, biome: BIOME.A },
@@ -1700,6 +1857,7 @@ class World {
   build() {
     this.buildLogical();
     this.dilate();
+    this.decorateGlade();
     this.buildCellLists();
   }
 
@@ -1710,8 +1868,10 @@ class World {
 
   buildLogical() {
     const rng = this.rng;
-    const colW = [13 + 2 * rng.int(3), 13 + 2 * rng.int(3), 13 + 2 * rng.int(3)];
-    const rowH = [13 + 2 * rng.int(3), 13 + 2 * rng.int(3), 13 + 2 * rng.int(3)];
+    // el bloque central (El Área) es mucho más grande que los sectores: en la
+    // película es una pradera enorme con bosque, chozas y huerto.
+    const colW = [13 + 2 * rng.int(3), 23 + 2 * rng.int(3), 13 + 2 * rng.int(3)];
+    const rowH = [13 + 2 * rng.int(3), 23 + 2 * rng.int(3), 13 + 2 * rng.int(3)];
     const lw = colW[0] + colW[1] + colW[2], lh = rowH[0] + rowH[1] + rowH[2];
     this.lw = lw; this.lh = lh;
     const xs = [0, colW[0], colW[0] + colW[1]];
@@ -1810,21 +1970,16 @@ class World {
   }
 
   carveGlade(block) {
-    const g = this.lgrid[FL.SURFACE], W = this.lw, rng = this.rng;
+    const g = this.lgrid[FL.SURFACE], W = this.lw;
     const { x0, y0, w, h } = block;
+    // pradera abierta: sin pilares de muro (eran monolitos de 16u de alto
+    // en mitad del Área); la decoración real (chozas, árboles…) se pone
+    // después, a escala física, en decorateGlade().
     for (let y = y0 + 1; y < y0 + h - 1; y++) {
       for (let x = x0 + 1; x < x0 + w - 1; x++) {
         g[y * W + x] = T.FLOOR;
         this.lsky[FL.SURFACE][y * W + x] = 1;
       }
-    }
-    // el punto de aparición cae en el centro geométrico exacto del bloque:
-    // los pilares decorativos deben evitarlo.
-    const cx = x0 + (w >> 1), cy = y0 + (h >> 1);
-    for (let k = 0; k < 4; k++) {
-      const px = x0 + 2 + rng.int(Math.max(1, w - 4));
-      const py = y0 + 2 + rng.int(Math.max(1, h - 4));
-      if (Math.abs(px - cx) > 2 || Math.abs(py - cy) > 2) g[py * W + px] = T.WALL;
     }
   }
 
@@ -1904,21 +2059,27 @@ class World {
     for (const [a, b] of ring) this.makeDoor(a, b);
   }
 
-  randomFloorInBlock(floor, block) {
+  randomFloorInBlock(floor, block, avoidCenter = 0) {
     const g = this.lgrid[floor], W = this.lw, rng = this.rng;
+    const cx = block.x0 + (block.w >> 1), cy = block.y0 + (block.h >> 1);
     for (let tries = 0; tries < 400; tries++) {
-      const x = block.x0 + 1 + rng.int(Math.max(1, block.w - 2));
-      const y = block.y0 + 1 + rng.int(Math.max(1, block.h - 2));
+      const x = block.x0 + 2 + rng.int(Math.max(1, block.w - 4));
+      const y = block.y0 + 2 + rng.int(Math.max(1, block.h - 4));
+      if (avoidCenter && Math.abs(x - cx) <= avoidCenter && Math.abs(y - cy) <= avoidCenter) continue;
       if (g[y * W + x] === T.FLOOR) return { x, y };
     }
-    return { x: block.x0 + (block.w >> 1), y: block.y0 + (block.h >> 1) };
+    for (let y = block.y0 + 1; y < block.y0 + block.h - 1; y++) {
+      for (let x = block.x0 + 1; x < block.x0 + block.w - 1; x++) if (g[y * W + x] === T.FLOOR) return { x, y };
+    }
+    return { x: cx, y: cy };
   }
 
   placeHatches() {
     this.hatches = [];
     const W = this.lw;
     const addHatch = (block) => {
-      const { x, y } = this.randomFloorInBlock(FL.SURFACE, block);
+      // la escotilla del Área nunca en el centro: ahí está la Caja
+      const { x, y } = this.randomFloorInBlock(FL.SURFACE, block, block.isGlade ? 4 : 0);
       this.lgrid[FL.SURFACE][y * W + x] = T.HATCH_DOWN;
       this.lgrid[FL.UNDER][y * W + x] = T.HATCH_UP;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -1967,8 +2128,8 @@ class World {
     this.region = [new Uint8Array(N), new Uint8Array(N)];
     this.biome = [new Uint8Array(N), new Uint8Array(N)];
     this.sky = [new Uint8Array(N), new Uint8Array(N)];
-    this.wallH = [new Uint8Array(N), new Uint8Array(N)];
-    this.ceilH = [new Uint8Array(N), new Uint8Array(N)];
+    this.wallH = [new Uint16Array(N), new Uint16Array(N)];
+    this.ceilH = [new Uint16Array(N), new Uint16Array(N)];
     this.doorIdx = [new Int16Array(N).fill(-1), new Int16Array(N).fill(-1)];
 
     for (let f = 0; f < 2; f++) {
@@ -2010,6 +2171,131 @@ class World {
     this.flowValidFloor = -1;
   }
 
+  /* ============================================================
+     FASE 3 — El Área como en la película: la Caja (ascensor) en el
+     centro, chozas, un bosque en una esquina, huerto y fogata. Todo a
+     escala física; árboles y paredes de choza son T.PROP (bloquean el
+     paso pero no son muros del laberinto). Se dejan libres los
+     carriles entre cada puerta del Área y el centro.
+     ============================================================ */
+
+  decorateGlade() {
+    const gb = this.blocks[GLADE];
+    const W = this.W, H = this.H, g = this.grid[FL.SURFACE], rng = this.rng;
+    const ix0 = gb.x0 + DIL + 3, iy0 = gb.y0 + DIL + 3;
+    const ix1 = gb.x0 + gb.w - DIL - 3, iy1 = gb.y0 + gb.h - DIL - 3;
+    const cx = Math.floor(this.spawn.x), cy = Math.floor(this.spawn.y);
+    const reserved = new Uint8Array(W * H);
+    const inside = (x, y) => x >= ix0 && y >= iy0 && x < ix1 && y < iy1;
+    const reserveRect = (x0, y0, x1, y1) => {
+      for (let y = Math.max(0, y0); y < Math.min(H, y1); y++) {
+        for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) reserved[y * W + x] = 1;
+      }
+    };
+    const reserveSegment = (ax, ay, bx, by, rad) => {
+      const minX = Math.floor(Math.min(ax, bx) - rad), maxX = Math.ceil(Math.max(ax, bx) + rad);
+      const minY = Math.floor(Math.min(ay, by) - rad), maxY = Math.ceil(Math.max(ay, by) + rad);
+      const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1;
+      for (let y = Math.max(0, minY); y <= Math.min(H - 1, maxY); y++) {
+        for (let x = Math.max(0, minX); x <= Math.min(W - 1, maxX); x++) {
+          const t = Math.max(0, Math.min(1, ((x + 0.5 - ax) * vx + (y + 0.5 - ay) * vy) / l2));
+          const dx = x + 0.5 - (ax + vx * t), dy = y + 0.5 - (ay + vy * t);
+          if (dx * dx + dy * dy <= rad * rad) reserved[y * W + x] = 1;
+        }
+      }
+    };
+    const rectFree = (x0, y0, x1, y1) => {
+      for (let y = y0; y < y1; y++) {
+        for (let x = x0; x < x1; x++) {
+          if (!inside(x, y) || reserved[y * W + x] || g[y * W + x] !== T.FLOOR) return false;
+        }
+      }
+      return true;
+    };
+
+    const decor = { box: { x0: cx - 2, y0: cy - 2, size: 4 }, huts: [], trees: [], garden: null, campfire: null };
+
+    // plaza central con la Caja, carriles a las 4 puertas y escotilla
+    reserveRect(cx - 11, cy - 11, cx + 11, cy + 11);
+    for (const d of this.doors) {
+      const dcx = d.x + DIL / 2, dcy = d.y + DIL / 2;
+      const nearGlade = dcx >= gb.x0 - DIL && dcx <= gb.x0 + gb.w + DIL && dcy >= gb.y0 - DIL && dcy <= gb.y0 + gb.h + DIL;
+      if (nearGlade) reserveSegment(dcx, dcy, cx + 0.5, cy + 0.5, 6);
+    }
+    for (const h of this.hatches) reserveRect(h.x - 4, h.y - 4, h.x + DIL + 4, h.y + DIL + 4);
+
+    // chozas: una casa grande (la "Hacienda") y cuatro chozas
+    const hutSizes = [[13, 10, 'main'], [8, 8, 'hut'], [8, 8, 'hut'], [9, 7, 'hut'], [7, 8, 'hut']];
+    for (const [hw, hh, kind] of hutSizes) {
+      for (let tries = 0; tries < 300; tries++) {
+        const x0 = ix0 + rng.int(Math.max(1, ix1 - ix0 - hw));
+        const y0 = iy0 + rng.int(Math.max(1, iy1 - iy0 - hh));
+        if (!rectFree(x0 - 2, y0 - 2, x0 + hw + 2, y0 + hh + 2)) continue;
+        // la puerta mira hacia el centro del Área
+        const hcx = x0 + hw / 2, hcy = y0 + hh / 2;
+        const ddx = cx - hcx, ddy = cy - hcy;
+        const door = Math.abs(ddx) > Math.abs(ddy) ? (ddx > 0 ? 'e' : 'w') : (ddy > 0 ? 's' : 'n');
+        const hut = { x0, y0, w: hw, h: hh, door, kind, interior: [] };
+        const gapA = door === 'n' || door === 's' ? x0 + (hw >> 1) - 1 : y0 + (hh >> 1) - 1;
+        for (let y = y0; y < y0 + hh; y++) {
+          for (let x = x0; x < x0 + hw; x++) {
+            const ring = x === x0 || y === y0 || x === x0 + hw - 1 || y === y0 + hh - 1;
+            if (!ring) { hut.interior.push({ x: x + 0.5, y: y + 0.5 }); continue; }
+            const inGap = (door === 'n' && y === y0 && x >= gapA && x <= gapA + 1)
+              || (door === 's' && y === y0 + hh - 1 && x >= gapA && x <= gapA + 1)
+              || (door === 'w' && x === x0 && y >= gapA && y <= gapA + 1)
+              || (door === 'e' && x === x0 + hw - 1 && y >= gapA && y <= gapA + 1);
+            if (!inGap) g[y * W + x] = T.PROP;
+          }
+        }
+        reserveRect(x0 - 3, y0 - 3, x0 + hw + 3, y0 + hh + 3);
+        // camino libre desde la puerta de la choza hacia el centro
+        reserveSegment(hcx, hcy, cx + 0.5, cy + 0.5, 2.2);
+        decor.huts.push(hut);
+        break;
+      }
+    }
+
+    // huerto (decorativo, se puede pisar)
+    for (let tries = 0; tries < 200; tries++) {
+      const gw = 12, gh = 7;
+      const x0 = ix0 + rng.int(Math.max(1, ix1 - ix0 - gw)), y0 = iy0 + rng.int(Math.max(1, iy1 - iy0 - gh));
+      if (!rectFree(x0, y0, x0 + gw, y0 + gh)) continue;
+      decor.garden = { x0, y0, w: gw, h: gh };
+      reserveRect(x0 - 2, y0 - 2, x0 + gw + 2, y0 + gh + 2);
+      break;
+    }
+
+    // fogata junto a la plaza (2x2 celdas de piedras: no se atraviesa)
+    const fx = cx + 6, fy = cy + 5;
+    for (let y = fy; y < fy + 2; y++) for (let x = fx; x < fx + 2; x++) g[y * W + x] = T.PROP;
+    decor.campfire = { x: fx + 1, y: fy + 1 };
+
+    // árboles: un bosque denso en una esquina (los "Muertos" de la película)
+    // y algunos sueltos por la pradera. Cada tronco ocupa 1 celda.
+    const placeTree = (x, y, minD) => {
+      if (!inside(x, y) || reserved[y * W + x] || g[y * W + x] !== T.FLOOR) return false;
+      for (const t of decor.trees) {
+        const dx = t.x - (x + 0.5), dy = t.y - (y + 0.5);
+        if (dx * dx + dy * dy < minD * minD) return false;
+      }
+      g[y * W + x] = T.PROP;
+      decor.trees.push({ x: x + 0.5, y: y + 0.5, s: 0.8 + rng.range(0, 0.6), kind: rng.chance(0.45) ? 1 : 0 });
+      return true;
+    };
+    const qx = rng.chance(0.5), qy = rng.chance(0.5);
+    const fw = Math.floor((ix1 - ix0) * 0.42), fh = Math.floor((iy1 - iy0) * 0.42);
+    const fx0 = qx ? ix1 - fw : ix0, fy0 = qy ? iy1 - fh : iy0;
+    for (let k = 0, placed = 0; k < 900 && placed < 46; k++) {
+      if (placeTree(fx0 + rng.int(fw), fy0 + rng.int(fh), 3.2)) placed++;
+    }
+    for (let k = 0, placed = 0; k < 700 && placed < 22; k++) {
+      if (placeTree(ix0 + rng.int(ix1 - ix0), iy0 + rng.int(iy1 - iy0), 6)) placed++;
+    }
+    decor.forest = { x0: fx0, y0: fy0, w: fw, h: fh };
+    this.decor = decor;
+  }
+
   buildCellLists() {
     this.cellsByRegion = [{}, {}];
     for (let f = 0; f < 2; f++) {
@@ -2034,12 +2320,28 @@ class World {
 
   isBlocked(floor, x, y) {
     const t = this.typeAt(floor, x, y);
-    if (t === T.WALL) return true;
+    if (t === T.WALL || t === T.PROP) return true;
     if (t === T.DOOR) {
       const di = this.doorIdx[floor][this.idx(x, y)];
-      return di >= 0 && this.doors[di].open < 0.55;
+      return di >= 0 && this.doors[di].open < DOOR_PASS;
     }
     return false;
+  }
+
+  /** Colisión precisa con las dos hojas de una puerta deslizante: sólo la
+      franja central (grosor DOOR_THICK) bloquea, y dentro de ella sólo lo
+      que aún no ha dejado libre la abertura. Permite colarse en el último
+      segundo antes de que se cierre, como en la película. */
+  doorBlocksCircle(floor, cx, cy, x, y, r) {
+    const di = this.doorIdx[floor][cy * this.W + cx];
+    if (di < 0) return false;
+    const d = this.doors[di];
+    if (d.open >= 0.999) return false;
+    const ccx = d.x + DIL / 2, ccy = d.y + DIL / 2;
+    const u = d.axis === 'v' ? x - ccx : y - ccy; // a lo largo del muro
+    const n = d.axis === 'v' ? y - ccy : x - ccx; // a lo largo del paso
+    if (Math.abs(n) > DOOR_THICK / 2 + r) return false;
+    return Math.abs(u) > d.open * DIL / 2 - r;
   }
 
   circleBlocked(floor, x, y, r) {
@@ -2047,6 +2349,10 @@ class World {
     const y0 = Math.floor(y - r), y1 = Math.floor(y + r);
     for (let cy = y0; cy <= y1; cy++) {
       for (let cx = x0; cx <= x1; cx++) {
+        if (this.inBounds(cx, cy) && this.grid[floor][cy * this.W + cx] === T.DOOR) {
+          if (this.doorBlocksCircle(floor, cx, cy, x, y, r)) return true;
+          continue;
+        }
         if (!this.isBlocked(floor, cx, cy)) continue;
         const nx = Math.max(cx, Math.min(x, cx + 1));
         const ny = Math.max(cy, Math.min(y, cy + 1));
@@ -2057,7 +2363,7 @@ class World {
     return false;
   }
 
-  hasLineOfSight(floor, x0, y0, x1, y1, maxDist = 40) {
+  hasLineOfSight(floor, x0, y0, x1, y1, maxDist = 60) {
     const dx = x1 - x0, dy = y1 - y0;
     const dist = Math.hypot(dx, dy);
     if (dist > maxDist) return false;
@@ -2100,7 +2406,7 @@ class World {
 
   /* ---------------------------------------------------------- IA: campo de flujo */
 
-  computeFlow(floor, tx, ty, radius = 70) {
+  computeFlow(floor, tx, ty, radius = 130) {
     const W = this.W, H = this.H;
     let cx = Math.max(0, Math.min(W - 1, Math.floor(tx)));
     let cy = Math.max(0, Math.min(H - 1, Math.floor(ty)));
@@ -2175,20 +2481,33 @@ class World {
 /* =============================================================
    Maze Runner Mobile — Entidades: Grievers, objetos y bengalas
 
-   v2: ciclo de peligro día/noche fiel a la película — de día los
-   Grievers son evitables (sentidos cortos, lentos, se rinden
-   rápido); de noche son la amenaza real (perciben mucho más,
-   corren casi tanto como tú y no sueltan la presa). Así se puede
-   explorar de día sin morir constantemente, y el reloj importa.
+   v10: fiel a la película — de día los Grievers duermen en sus
+   guaridas y el laberinto es para explorar (salvo algún día raro en
+   que uno sale a plena luz); al anochecer salen y cazan, y las
+   puertas cerradas protegen El Área. Ahora se les puede herir y
+   matar: tienen vida, se aturden y retroceden con cada golpe.
    ============================================================= */
 
 
 const ITEM_DEFS = {
-  battery: { sprite: 'battery', h: 0.8, yBase: 0.03, label: 'Batería (+45% linterna)' },
-  flare: { sprite: 'flare', h: 0.8, yBase: 0.03, label: 'Bengala (+1)' },
-  medkit: { sprite: 'medkit', h: 0.75, yBase: 0.03, label: 'Botiquín (+35 vida)' },
+  battery: { sprite: 'battery', h: 0.8, yBase: 0.03, label: 'Batería' },
+  flare: { sprite: 'flare', h: 0.8, yBase: 0.03, label: 'Bengala' },
+  medkit: { sprite: 'medkit', h: 0.75, yBase: 0.03, label: 'Botiquín' },
+  food: { sprite: 'food', h: 0.6, yBase: 0.03, label: 'Ración' },
   code: { sprite: 'code', h: 0.75, yBase: 0.35, label: 'Código CRUEL' },
   note: { sprite: 'note', h: 0.6, yBase: 0.05, label: 'Página de la bitácora' },
+  backpack: { sprite: 'backpack', h: 0.95, yBase: 0.03, label: 'Mochila' },
+  machete: { sprite: 'machete', h: 1.1, yBase: 0.1, label: 'Machete' },
+  spear: { sprite: 'spear', h: 2.1, yBase: 0.0, label: 'Lanza' },
+};
+
+/** Armas cuerpo a cuerpo: daño, alcance (u), enfriamiento (s) y medio
+    ángulo del golpe (rad). La lanza llega más lejos pero es lenta y
+    estrecha; el machete es rápido y barre más ancho. */
+const WEAPONS = {
+  fists: { name: 'Puños', icon: '✊', dmg: 10, reach: 1.8, cd: 0.5, arc: 0.75 },
+  machete: { name: 'Machete', icon: '🔪', dmg: 34, reach: 2.4, cd: 0.45, arc: 0.95 },
+  spear: { name: 'Lanza', icon: '🔱', dmg: 48, reach: 3.6, cd: 0.8, arc: 0.45 },
 };
 
 class Item {
@@ -2214,19 +2533,23 @@ class Flare {
     const nx = this.x + this.vx * dt, ny = this.y + this.vy * dt;
     if (!world.circleBlocked(this.floor, nx, this.y, 0.15)) this.x = nx; else this.vx *= -0.4;
     if (!world.circleBlocked(this.floor, this.x, ny, 0.15)) this.y = ny; else this.vy *= -0.4;
-    this.vx *= 0.86; this.vy *= 0.86;
+    this.vx *= 0.88; this.vy *= 0.88;
     const t = this.life;
     this.intensity = t > 3 ? 1 : Math.max(0, t / 3) * (0.6 + 0.4 * Math.sin(performance.now() * 0.02));
   }
 }
 
 const PATROL = 0, CHASE = 1, SEARCH = 2;
+const GRIEVER_STATE = { PATROL, CHASE, SEARCH };
 
-// sentidos y velocidad por franja horaria (unidades de mundo = pasillo de 3u)
+// sentidos y velocidad (unidades de mundo; pasillos de 6u). El corredor
+// corre a 8.6 u/s: un Griever nocturno a 7.4 te alcanza si se te acaba
+// la resistencia, que es justo la tensión de la película.
 const SENSE = {
-  day: { see: 13, hearRun: 15, hearWalk: 5, chase: 3.4, search: 2.3, patrol: 1.6, alert: 3.0, dmg: 10 },
-  night: { see: 26, hearRun: 28, hearWalk: 12, chase: 5.6, search: 3.6, patrol: 2.0, alert: 7.5, dmg: 20 },
+  day: { see: 18, hearRun: 20, hearWalk: 6, chase: 4.8, search: 3.2, patrol: 2.2, alert: 4, dmg: 12 },
+  night: { see: 42, hearRun: 40, hearWalk: 16, chase: 7.4, search: 5, patrol: 3.2, alert: 9, dmg: 18 },
 };
+const G_RADIUS = 0.7;
 
 class Griever {
   constructor(x, y, floor, id) {
@@ -2242,27 +2565,73 @@ class Griever {
     this.lastX = x; this.lastY = y;
     this.animT = Math.random() * 10;
     this.growlCd = Math.random() * 3;
+    this.maxHp = 110;
+    this.hp = this.maxHp;
+    this.dead = false;
+    this.deadT = 0;
+    this.stun = 0;
+    this.hitT = 0;
+    // los de superficie duermen de día; los del subsuelo CRUEL nunca
+    this.dormant = floor === FL.SURFACE;
+    this.dayRogue = false;
+  }
+
+  get active() { return !this.dead && !this.dormant; }
+
+  /** Despierta (o resucita) al Griever en una posición nueva. */
+  wake(x, y, hp = 110) {
+    this.x = x; this.y = y; this.spawnX = x; this.spawnY = y;
+    this.dead = false; this.deadT = 0; this.dormant = false;
+    this.maxHp = hp; this.hp = hp;
+    this.state = PATROL; this.alertTimer = 0; this.stun = 0; this.hitT = 0; this.target = null;
+  }
+
+  sleep() {
+    this.dormant = true; this.dayRogue = false;
+    this.state = PATROL; this.alertTimer = 0; this.target = null;
+  }
+
+  /** Golpe del jugador: daño, aturdimiento breve, retroceso y alerta.
+      Devuelve true si el golpe lo mató. */
+  takeHit(dmg, fromX, fromY, world) {
+    if (!this.active) return false;
+    this.hp -= dmg;
+    this.hitT = 0.25;
+    this.stun = 0.45;
+    this.state = CHASE; this.alertTimer = 6;
+    const dx = this.x - fromX, dy = this.y - fromY;
+    const d = Math.hypot(dx, dy) || 1;
+    for (let k = 0; k < 6; k++) {
+      const nx = this.x + (dx / d) * 0.25, ny = this.y + (dy / d) * 0.25;
+      if (!world.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
+      if (!world.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
+    }
+    if (this.hp <= 0) { this.hp = 0; this.dead = true; this.deadT = 0; return true; }
+    return false;
   }
 
   update(dt, game) {
     const p = game.player, w = game.world;
     this.animT += dt;
+    if (this.dead) { this.deadT += dt; return; }
+    if (this.dormant) return;
+    if (this.hitT > 0) this.hitT -= dt;
     if (this.attackCd > 0) this.attackCd -= dt;
     this.growlCd -= dt;
+    if (this.stun > 0) { this.stun -= dt; return; }
 
     if (this.floor !== p.floor) return;
-    if (game.time < game.graceTime) return;   // gracia inicial: nadie persigue al empezar
+    if (game.time < game.graceTime) return;
 
-    const S = game.isNight ? SENSE.night : SENSE.day;
+    const S = game.isNight || this.floor === FL.UNDER ? SENSE.night : SENSE.day;
     const dx = p.x - this.x, dy = p.y - this.y;
     const d = Math.hypot(dx, dy);
 
-    // streaming: fuera de rango, latente
-    if (d > 85) { this.state = PATROL; return; }
+    // streaming: muy lejos, latente
+    if (d > 140) { this.state = PATROL; return; }
 
-    // sentidos (el subsuelo, siempre oscuro, oye y ve un poco más)
     const underBoost = this.floor === FL.UNDER ? 1.12 : 1;
-    const sees = d < S.see * underBoost && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y);
+    const sees = d < S.see * underBoost && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, S.see * underBoost);
     const noiseR = p.running ? S.hearRun : (p.moving ? S.hearWalk : 0);
     const hears = noiseR > 0 && d < noiseR * underBoost;
 
@@ -2279,18 +2648,17 @@ class Griever {
     if (this.state === CHASE) { tx = p.x; ty = p.y; }
     else if (this.state === SEARCH) {
       tx = this.lastX; ty = this.lastY;
-      if (Math.hypot(tx - this.x, ty - this.y) < 1.6) this.state = PATROL;
+      if (Math.hypot(tx - this.x, ty - this.y) < 2.5) this.state = PATROL;
     } else {
       this.retarget -= dt;
-      if (!this.target || this.retarget <= 0 || Math.hypot(this.target.x - this.x, this.target.y - this.y) < 1) {
+      if (!this.target || this.retarget <= 0 || Math.hypot(this.target.x - this.x, this.target.y - this.y) < 2) {
         this.pickWander(w);
-        this.retarget = 5 + Math.random() * 5;
+        this.retarget = 6 + Math.random() * 6;
       }
       tx = this.target ? this.target.x : this.spawnX;
       ty = this.target ? this.target.y : this.spawnY;
     }
 
-    // dirección deseada: campo de flujo hacia el jugador (persecución/búsqueda)
     let dirX = 0, dirY = 0;
     const useFlow = this.state === CHASE || this.state === SEARCH;
     if (useFlow) {
@@ -2303,19 +2671,17 @@ class Griever {
     const len = Math.hypot(dirX, dirY) || 1;
     dirX /= len; dirY /= len;
 
-    // separación entre grievers
     for (const o of game.grievers) {
-      if (o === this || o.floor !== this.floor) continue;
+      if (o === this || o.floor !== this.floor || !o.active) continue;
       const ox = this.x - o.x, oy = this.y - o.y;
       const od = Math.hypot(ox, oy);
-      if (od > 0.001 && od < 1.6) { dirX += (ox / od) * 0.7; dirY += (oy / od) * 0.7; }
+      if (od > 0.001 && od < 2.4) { dirX += (ox / od) * 0.7; dirY += (oy / od) * 0.7; }
     }
-    // huyen de las bengalas
     for (const f of game.flares) {
       if (f.floor !== this.floor) continue;
       const fx = this.x - f.x, fy = this.y - f.y;
       const fd = Math.hypot(fx, fy);
-      if (fd > 0.001 && fd < 5.5) { dirX += (fx / fd) * 0.6; dirY += (fy / fd) * 0.6; }
+      if (fd > 0.001 && fd < 9) { dirX += (fx / fd) * 0.9; dirY += (fy / fd) * 0.9; }
     }
 
     const dl = Math.hypot(dirX, dirY) || 1;
@@ -2327,25 +2693,22 @@ class Griever {
     const nx = this.x + dirX * sp * dt;
     const ny = this.y + dirY * sp * dt;
     const before = this.x + this.y;
-    if (!w.circleBlocked(this.floor, nx, this.y, 0.5)) this.x = nx;
-    if (!w.circleBlocked(this.floor, this.x, ny, 0.5)) this.y = ny;
+    if (!w.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
+    if (!w.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
     if (Math.abs(this.x + this.y - before) < 0.0005) {
       this.stuck += dt;
       if (this.stuck > 0.8) { this.pickWander(w); this.stuck = 0; }
     } else this.stuck = 0;
 
-    // ataque
     const nd = Math.hypot(p.x - this.x, p.y - this.y);
-    if (nd < 1.05 && this.attackCd <= 0) {
+    if (nd < 1.6 && this.attackCd <= 0) {
       this.attackCd = 1.3;
       game.damagePlayer(S.dmg, (p.x - this.x) / (nd || 1), (p.y - this.y) / (nd || 1));
     }
-    // gruñido
     if (this.state === CHASE && this.growlCd <= 0) {
       this.growlCd = 1.6 + Math.random() * 2.2;
-      game.audio.growl(Math.max(0, 1 - nd / 20));
+      game.audio.growl(Math.max(0, 1 - nd / 30));
     }
-    // indicador de amenaza en el HUD: el perseguidor más cercano
     if (this.state === CHASE) {
       if (!game.threat || nd < game.threat.d) game.threat = { x: this.x, y: this.y, d: nd };
     }
@@ -2354,9 +2717,9 @@ class Griever {
   pickWander(w) {
     for (let k = 0; k < 12; k++) {
       const a = Math.random() * Math.PI * 2;
-      const r = 5 + Math.random() * 14;
+      const r = 10 + Math.random() * 30;
       const x = this.x + Math.cos(a) * r, y = this.y + Math.sin(a) * r;
-      if (!w.circleBlocked(this.floor, x, y, 0.6)) { this.target = { x, y }; return; }
+      if (!w.circleBlocked(this.floor, x, y, G_RADIUS + 0.2)) { this.target = { x, y }; return; }
     }
     this.target = { x: this.spawnX, y: this.spawnY };
   }
@@ -2375,8 +2738,10 @@ class Griever {
    ============================================================= */
 
 
-const WALK = 3.6;
-const RUN = 6.2;
+// v10: pasillos de 6u y un mundo ~2x más grande — los corredores de la
+// película corren de verdad; la resistencia es lo que limita el sprint.
+const WALK = 4.6;
+const RUN = 8.6;
 
 class Player {
   constructor(world) {
@@ -2393,6 +2758,14 @@ class Player {
     this.flares = 3;
     this.codes = 0;
     this.notes = 0;
+    // mochila y armas: sin mochila sólo caben 2 tipos de objeto en los
+    // bolsillos; la mochila del Área amplía a 8.
+    this.inv = [];
+    this.hasBackpack = false;
+    this.weapons = ['fists'];
+    this.weapon = 'fists';
+    this.attackT = -1;   // segundos desde el último golpe (-1 = sin animación)
+    this.attackCd = 0;
     this.flashOn = true;
     this.running = false;
     this.moving = false;
@@ -2469,15 +2842,19 @@ class Player {
     this.moveWithAssist(vx * dt, vy * dt, w, dt);
 
     // --- stamina ---
-    if (this.running) this.stamina -= 15 * dt;
-    else this.stamina += 13 * dt;
+    if (this.running) this.stamina -= 14 * dt;
+    else this.stamina += 16 * dt;
     this.stamina = Math.max(0, Math.min(100, this.stamina));
+
+    // --- golpe en curso ---
+    if (this.attackCd > 0) this.attackCd -= dt;
+    if (this.attackT >= 0) { this.attackT += dt; if (this.attackT > 0.7) this.attackT = -1; }
 
     // --- linterna ---
     if (this.flashOn && this.battery > 0) {
       const drain = this.floor === FL.UNDER ? 1.5 : 0.85;
       this.battery = Math.max(0, this.battery - drain * dt);
-      if (this.battery === 0) game.toast?.('⚠ Linterna sin batería', 2.2);
+      if (this.battery === 0) game.toast?.('⚠ Linterna sin batería — usa una de la mochila (2 / 🎒)', 2.8);
     }
 
     // --- regeneración leve tras 8 s sin daño ---
@@ -2491,13 +2868,14 @@ class Player {
       game.audio?.step(this.running);
     } else this.bob += dt * 1.5;
 
-    // --- si una puerta se cierra encima, expulsa al corredor ---
-    const cx = Math.floor(this.x), cy = Math.floor(this.y);
-    if (w.isBlocked(this.floor, cx, cy)) {
-      const opts = [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]];
-      for (const [ox, oy] of opts) {
-        if (!w.circleBlocked(this.floor, cx + 0.5 + ox, cy + 0.5 + oy, this.radius)) {
-          this.x = cx + 0.5 + ox; this.y = cy + 0.5 + oy; break;
+    // --- si una hoja de puerta se cierra encima, expulsa al corredor al
+    //     hueco libre más cercano (anillos crecientes en 8 direcciones) ---
+    if (w.circleBlocked(this.floor, this.x, this.y, this.radius)) {
+      outer: for (let rr = 0.4; rr <= 4; rr += 0.4) {
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const nx = this.x + Math.cos(a) * rr, ny = this.y + Math.sin(a) * rr;
+          if (!w.circleBlocked(this.floor, nx, ny, this.radius)) { this.x = nx; this.y = ny; break outer; }
         }
       }
     }
@@ -2560,7 +2938,6 @@ function normAngle(a) {
    ============================================================= */
 
 
-const RTS = 128;
 const FLASH_I = 3.1;
 const COS_IN = Math.cos(0.32), COS_OUT = Math.cos(0.62);
 // alcance de la linterna/sentidos: pasillos de 3u => la luz debe llegar lejos
@@ -2778,8 +3155,8 @@ class Renderer {
         }
 
         const tex = isFloor ? this.tex.floors[bio] : this.tex.ceils[bio];
-        const tx = Math.min(RTS - 1, Math.max(0, ((fx - cx) * tex.w) | 0));
-        const ty = Math.min(RTS - 1, Math.max(0, ((fy - cy) * tex.h) | 0));
+        const tx = Math.min(tex.w - 1, Math.max(0, ((fx - cx) * tex.w) | 0));
+        const ty = Math.min(tex.h - 1, Math.max(0, ((fy - cy) * tex.h) | 0));
         const ti = (ty * tex.w + tx) * 4;
         r = tex.data[ti]; g = tex.data[ti + 1]; bch = tex.data[ti + 2];
 
@@ -2820,7 +3197,7 @@ class Renderer {
       const bottomF = horizon + 0.5 * unit;
       const topF = bottomF - lineH;
       const step = tex.h / unit; // la textura se repite cada unidad de mundo
-      let texX = Math.min(RTS - 1, Math.max(0, (this.texX[x] * tex.w) | 0));
+      let texX = Math.min(tex.w - 1, Math.max(0, (this.texX[x] * tex.w) | 0));
       if ((this.side[x] === 0 && this.rayDirX[x] > 0) || (this.side[x] === 1 && this.rayDirY[x] < 0)) texX = tex.w - 1 - texX;
       let texPos = (ds - topF) * step;
       const invLineH = 1 / Math.max(1, lineH);
@@ -2864,7 +3241,7 @@ class Renderer {
         let ds = Math.max(0, Math.round(topF)), de = Math.min(rh, Math.round(visibleTopF));
         if (de <= ds) continue;
         const tex = this.tex.walls[5]; // textura de rastrillo
-        const texX = Math.min(RTS - 1, Math.max(0, (this.doorWallX[x * 4 + k] * tex.w) | 0));
+        const texX = Math.min(tex.w - 1, Math.max(0, (this.doorWallX[x * 4 + k] * tex.w) | 0));
         const step = tex.h / unit;
         let texPos = (ds - topF) * step;
         const fogA = Math.min(1, 1 - Math.exp(-perp * fogDensity));
@@ -3023,7 +3400,7 @@ class Minimap {
     const w = this.world, p = game.player, f = p.floor;
     const seen = this.seen[f];
     const px = p.x, py = p.y, W = w.W, H = w.H;
-    const R = 16;
+    const R = 30;
     const x0 = Math.max(0, Math.floor(px - R)), x1 = Math.min(W - 1, Math.ceil(px + R));
     const y0 = Math.max(0, Math.floor(py - R)), y1 = Math.min(H - 1, Math.ceil(py + R));
     for (let y = y0; y <= y1; y++) {
@@ -3032,12 +3409,12 @@ class Minimap {
         if (dx * dx + dy * dy <= R * R) seen[y * W + x] = 1;
       }
     }
-    // abanico de visión a lo largo de los pasillos (más alcance: son 3u de ancho)
-    for (let i = 0; i < 50; i++) {
-      const a = p.dir + (i / 50 - 0.5) * 2.0;
-      const rx = Math.cos(a) * 0.55, ry = Math.sin(a) * 0.55;
+    // abanico de visión a lo largo de los pasillos (pasillos de 6u: mucho alcance)
+    for (let i = 0; i < 64; i++) {
+      const a = p.dir + (i / 64 - 0.5) * 2.0;
+      const rx = Math.cos(a) * 0.9, ry = Math.sin(a) * 0.9;
       let x = px, y = py;
-      for (let s = 0; s < 44; s++) {
+      for (let s = 0; s < 60; s++) {
         x += rx; y += ry;
         const cx = Math.floor(x), cy = Math.floor(y);
         if (cx < 0 || cy < 0 || cx >= W || cy >= H) break;
@@ -3095,7 +3472,7 @@ class Minimap {
       wx0 = -(W / cell - w.W) / 2;
       wy0 = -(H / cell - w.H) / 2;
     } else {
-      const R = opts.radius || 14;
+      const R = opts.radius || 30;
       cell = Math.min(W, H) / (R * 2);
       wx0 = p.x - R;
       wy0 = p.y - R;
@@ -3114,6 +3491,7 @@ class Minimap {
         const t = grid[i];
         let c;
         if (t === T.WALL) c = COLORS.wall[bio[i]];
+        else if (t === T.PROP) c = '#3b2f22';
         else if (t === T.DOOR) {
           const d = w.doors[w.doorIdx[f][i]];
           c = d && d.open > 0.5 ? '#d8a53a' : '#c0392b';
@@ -3150,21 +3528,21 @@ class Minimap {
     for (const it of game.items) {
       if (it.taken || it.floor !== f) continue;
       const i = Math.floor(it.y) * w.W + Math.floor(it.x);
-      if (!seen[i] && Math.hypot(it.x - p.x, it.y - p.y) > 16) continue;
-      ctx.fillStyle = it.type === 'code' ? '#5ff0ff' : it.type === 'note' ? '#e8dcb8' : it.type === 'medkit' ? '#ff6b6b' : it.type === 'battery' ? '#7dff9c' : '#ffb04a';
+      if (!seen[i] && Math.hypot(it.x - p.x, it.y - p.y) > 30) continue;
+      ctx.fillStyle = { code: '#5ff0ff', note: '#e8dcb8', medkit: '#ff6b6b', battery: '#7dff9c', food: '#f2c14e', backpack: '#c8a070', machete: '#dfe5ea', spear: '#dfe5ea' }[it.type] || '#ffb04a';
       ctx.beginPath();
-      ctx.arc(toX(it.x), toY(it.y), Math.max(2, cell * 0.4), 0, Math.PI * 2);
+      ctx.arc(toX(it.x), toY(it.y), Math.max(2.5, cell * 0.7), 0, Math.PI * 2);
       ctx.fill();
     }
 
     // grievers en radar (rango corto)
     for (const g of game.grievers) {
-      if (g.floor !== f) continue;
+      if (g.floor !== f || !g.active) continue;
       const d = Math.hypot(g.x - p.x, g.y - p.y);
-      if (d > 32) continue;
-      ctx.fillStyle = `rgba(255,70,40,${Math.max(0.3, 1 - d / 32)})`;
+      if (d > 45) continue;
+      ctx.fillStyle = `rgba(255,70,40,${Math.max(0.3, 1 - d / 45)})`;
       ctx.beginPath();
-      ctx.arc(toX(g.x), toY(g.y), Math.max(2.4, cell * 0.45), 0, Math.PI * 2);
+      ctx.arc(toX(g.x), toY(g.y), Math.max(3, cell * 0.8), 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -3292,7 +3670,10 @@ class Input {
     this.moveX = 0; this.moveY = 0;
     this.run = false;
     this.lookX = 0; this.lookY = 0;
-    this.press = { flash: false, flare: false, use: false, lookBack: false, camToggle: false };
+    this.press = {
+      flash: false, flare: false, use: false, lookBack: false, camToggle: false,
+      attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false,
+    };
     this.keys = new Set();
     this.stickId = null;
     this.lookId = null;
@@ -3388,13 +3769,25 @@ class Input {
       if (e.code === 'KeyE' || e.code === 'Space') this.press.use = true;
       if (e.code === 'KeyQ' || e.code === 'KeyC') this.press.lookBack = true;
       if (e.code === 'KeyV') this.press.camToggle = true;
+      if (e.code === 'KeyR') this.press.attack = true;
+      if (e.code === 'KeyT') this.press.weaponNext = true;
+      if (e.code === 'Digit1') this.press.useMed = true;
+      if (e.code === 'Digit2') this.press.useBat = true;
+      if (e.code === 'Digit3') this.press.useFood = true;
+      if (e.code === 'Enter') this.press.skip = true;
+      if (e.code === 'KeyI' || e.code === 'Tab') { this.press.bag = true; e.preventDefault(); }
       if (e.code === 'Escape' && this.onPause) this.onPause();
       if (e.code === 'KeyM' && this.onToggleMap) this.onToggleMap();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => { this.keys.clear(); });
 
-    // ratón + pointer lock
+    // ratón + pointer lock: el primer clic fija el ratón; con el ratón ya
+    // fijado, el botón izquierdo ataca
+    cv.addEventListener('mousedown', (e) => {
+      if (!this.enabled || e.button !== 0) return;
+      if (document.pointerLockElement === cv) this.press.attack = true;
+    });
     cv.addEventListener('click', () => {
       if (!this.enabled) return;
       if (document.pointerLockElement !== cv && window.matchMedia('(pointer:fine)').matches) {
@@ -3428,6 +3821,8 @@ class Input {
     bind(this.els.btnAction, 'use', false);
     bind(this.els.btnLookBack, 'lookBack', false);
     bind(this.els.btnCam, 'camToggle', false);
+    bind(this.els.btnAttack, 'attack', false);
+    bind(this.els.btnBag, 'bag', false);
   }
 
   _up(e) {
@@ -3478,7 +3873,7 @@ class Input {
     this._releaseAll();
     this.lookX = this.lookY = 0;
     this.run = false; this.runToggle = false;
-    this.press.flash = this.press.flare = this.press.use = false;
+    for (const k of Object.keys(this.press)) this.press[k] = false;
     if (this.els.btnRun) this.els.btnRun.classList.remove('on');
   }
 }
@@ -3490,6 +3885,12 @@ class Input {
    ============================================================= */
 
 
+const ITEMS_UI = {
+  medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
+  battery: { icon: '🔋', name: 'Batería', use: '+55 linterna · tecla 2' },
+  food: { icon: '🍖', name: 'Ración', use: 'resistencia llena · tecla 3' },
+};
+
 const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}.${String(Math.floor((t % 1) * 100)).padStart(2, '0')}`;
 
 function escapeHtml(s) {
@@ -3498,11 +3899,14 @@ function escapeHtml(s) {
 
 function runnerRank(kind, data) {
   const notes = data.notes || 0, mapped = data.mapped || 0;
+  const kills = data.kills || 0;
   if (kind === 'win') {
     if (data.time < 200 && notes >= 4) return '🏆 Corredor Legendario';
+    if (kills >= 5) return '⚔ Cazador de Grievers';
     if (data.sector >= 6 || mapped > 0.55) return '⭐ Corredor Veterano';
     return '🏃 Corredor de El Área';
   }
+  if (kills >= 3) return '⚔ Cayó luchando';
   if (data.sector >= 5 || mapped > 0.4) return '💀 Casi lo logras — Corredor Caído';
   return '🔰 Novato del Laberinto';
 }
@@ -3511,7 +3915,7 @@ class UI {
   constructor(game) {
     this.game = game;
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag'];
     this.seedMode = 'daily';
     this.lastOpts = null;
     this.toastTimer = null;
@@ -3529,8 +3933,60 @@ class UI {
     game.on.toast = (m, d) => this.toast(m, d);
     game.on.end = (kind, data) => this.showEnd(kind, data);
     game.on.sting = () => this.sting();
-    game.input.onPause = () => this.togglePause();
-    game.input.onToggleMap = () => this.openMap();
+    game.on.bag = () => this.openBag();
+    game.on.intro = (on) => this.setIntro(on);
+    game.on.introText = (t) => this.setIntroText(t);
+    game.input.onPause = () => { if (!this.game.intro) this.togglePause(); };
+    game.input.onToggleMap = () => { if (!this.game.intro) this.openMap(); };
+  }
+
+  /* ---------------------------------------------------------- intro (la Caja) */
+
+  setIntro(on) {
+    this.el('app').classList.toggle('intro-on', !!on);
+    this.el('intro').classList.toggle('hidden', !on);
+    if (!on) this.setIntroText('');
+  }
+
+  setIntroText(t) {
+    const el = this.el('introText');
+    if (!el) return;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.textContent = t || '';
+    if (t) el.classList.add('show');
+  }
+
+  /* ---------------------------------------------------------- mochila */
+
+  openBag() {
+    if (!this.game.player || this.game.state !== 'play') return;
+    this.renderBag();
+    this.pauseInto('panelBag');
+  }
+
+  renderBag() {
+    const g = this.game, p = g.player;
+    if (!p) return;
+    const cap = g.bagCapacity();
+    this.el('bagTitle').textContent = p.hasBackpack ? 'MOCHILA' : 'BOLSILLOS';
+    this.el('bagInfo').textContent = p.hasBackpack
+      ? `${p.inv.length}/${cap} huecos · hasta 5 por hueco`
+      : `${p.inv.length}/${cap} huecos — la mochila está en la casa grande del Área`;
+    const W = WEAPONS;
+    this.el('bagWeapons').innerHTML = p.weapons.map((w) => {
+      const d = W[w] || { icon: '?', name: w };
+      const on = p.weapon === w;
+      return `<button type="button" class="bag-w${on ? ' on' : ''}" data-equip="${w}"><span class="ic">${d.icon}</span><span>${d.name}</span>${on ? '<em>en la mano</em>' : ''}</button>`;
+    }).join('');
+    const slots = [];
+    for (let i = 0; i < cap; i++) {
+      const s = p.inv[i];
+      if (!s) { slots.push('<div class="bag-slot empty"></div>'); continue; }
+      const d = ITEMS_UI[s.type] || { icon: '?', name: s.type, use: '' };
+      slots.push(`<button type="button" class="bag-slot" data-use="${s.type}"><span class="ic">${d.icon}</span><span class="nm">${d.name}</span><span class="n">x${s.n}</span><span class="use">${d.use}</span></button>`);
+    }
+    this.el('bagGrid').innerHTML = slots.join('');
   }
 
   /** Pausa la partida y muestra un panel por encima (mapa, bitácora…). */
@@ -3616,6 +4072,15 @@ class UI {
 
     this.el('minimapWrap')?.addEventListener('click', () => this.openMap());
     this.el('btnLore')?.addEventListener('click', () => this.openLore());
+    this.el('btnSkip')?.addEventListener('click', () => g.skipIntro(false));
+    this.el('panelBag')?.addEventListener('click', (e) => {
+      const use = e.target.closest('[data-use]');
+      const eq = e.target.closest('[data-equip]');
+      if (use) g.useItem(use.dataset.use);
+      else if (eq) g.equip(eq.dataset.equip);
+      else return;
+      this.renderBag();
+    });
 
     this.el('btnRefreshScores')?.addEventListener('click', () => this.renderScores('scoreList'));
     this.el('btnClearScores')?.addEventListener('click', () => { Store.clearScores(); this.renderScores('scoreList'); });
@@ -3760,6 +4225,7 @@ class UI {
         <div class="stat"><div class="k">CÓDIGOS</div><div class="v">${g.player.codes}/3</div></div>
         <div class="stat"><div class="k">BITÁCORA</div><div class="v">${data.notes || 0}/8</div></div>
         <div class="stat"><div class="k">CARTOGRAFIADO</div><div class="v">${Math.round((data.mapped || 0) * 100)}%</div></div>
+        <div class="stat"><div class="k">GRIEVERS ABATIDOS</div><div class="v">${data.kills || 0}</div></div>
       </div>
       <div class="tiny-note">Semilla: ${seedLabel(g.seed)}${win ? '' : ' — reinténtala con «Repetir semilla»'}</div>`;
     this.renderScores('endScores');
@@ -3806,18 +4272,27 @@ class UI {
 /* =============================================================
    Maze Runner Mobile — bucle de juego, ciclo día/noche y reglas
 
-   v2: de día el peligro es manejable — se puede explorar, mapear
-   y recoger objetos sin morir cada minuto. De noche cambia todo:
-   sentidos y velocidad de los Grievers se disparan y las puertas
-   quedan cerradas. El reloj del HUD cuenta ahora hacia ese
-   instante, como el de la película. Además: bitácora de notas
-   coleccionables (lore original) y un "aguijonazo" narrativo al
-   recibir daño de un Griever.
+   v10, siguiendo la lógica de la película:
+   - Empiezas subiendo a oscuras en la Caja (el ascensor) hasta que
+     se abren las compuertas y apareces en el centro de El Área.
+   - De día no hay Grievers: el laberinto es para explorar y
+     cartografiar. Sólo muy de vez en cuando uno sale a plena luz.
+   - Al anochecer las puertas grandes se cierran (lentas, se puede
+     colar uno en el último segundo) y los Grievers salen a cazar;
+     El Área queda a salvo tras las puertas. Al amanecer se retiran.
+   - Armas (machete, lanza) para defenderte: los Grievers tienen
+     vida, se aturden y mueren. Y una mochila para guardar objetos y
+     usarlos cuando haga falta.
    ============================================================= */
 
 
 const DAY_LEN = 240;
 const NIGHT_LEN = 120;
+const INTRO_LEN = 8.5;
+
+const BAG_STACK = 5;
+const POCKET_SLOTS = 2;
+const BAG_SLOTS = 8;
 
 const LORE = [
   'Página 1: Desperté sin nombre, solo el eco metálico de la Caja cerrándose sobre mí.',
@@ -3839,6 +4314,20 @@ const FLASHBACKS = [
   'el Área ardiendo, en otra vida que no fue la tuya',
 ];
 
+// textos de la subida en la Caja (segundo de aparición, texto)
+const INTRO_LINES = [
+  [0.3, 'Oscuridad. Un chirrido de metal. Algo te eleva.'],
+  [2.6, 'No recuerdas nada… salvo tu nombre.'],
+  [4.8, 'Una luz roja parpadea. La jaula sigue subiendo.'],
+  [6.4, 'Luz.'],
+];
+
+const CAM_NAMES = {
+  arms: '🎥 Primera persona (brazos)',
+  third: '🎥 Tercera persona',
+  first: '🎥 Primera persona (sin cuerpo)',
+};
+
 class Game {
   constructor() {
     this.canvas = document.getElementById('view');
@@ -3852,9 +4341,11 @@ class Game {
       btnAction: document.getElementById('btnAction'),
       btnLookBack: document.getElementById('btnLookBack'),
       btnCam: document.getElementById('btnCam'),
+      btnAttack: document.getElementById('btnAttack'),
+      btnBag: document.getElementById('btnBag'),
     });
     this.audio = new Sfx();
-    this.on = { toast: null, end: null, region: null, sting: null };
+    this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null };
 
     this.hudEl = {
       sectorName: document.getElementById('sectorName'),
@@ -3868,8 +4359,10 @@ class Game {
       codesChip: document.getElementById('codesChip'),
       notesChip: document.getElementById('notesChip'),
       cycleChip: document.getElementById('cycleChip'),
+      weaponChip: document.getElementById('weaponChip'),
       interactHint: document.getElementById('interactHint'),
       damage: document.getElementById('damage'),
+      crosshair: document.getElementById('crosshair'),
       threat: document.getElementById('threat'),
       threatArrow: document.querySelector('#threat .arrow'),
       threatLbl: document.querySelector('#threat .lbl'),
@@ -3884,16 +4377,20 @@ class Game {
     this.items = [];
     this.flares = [];
     this.minimap = null;
+    this.intro = null;
 
     this.time = 0;
     this.cycleT = 0;
     this.isNight = false;
     this.dayFactor = 1;
+    this.sunT = 0;
+    this.dayCount = 0;
     this.warnStage = 0;
-    this.graceTime = 18;
+    this.graceTime = 6;
     this.darkAdapt = 0;
     this.adaptMsg = false;
     this.maxSector = 1;
+    this.kills = 0;
     this.seed = 0;
     this.runName = 'Corredor';
     this.threat = null;
@@ -3903,7 +4400,8 @@ class Game {
     this.mmT = 0;
     this.heartT = 0;
     this.damageFlash = 0;
-    this.quality = 0.5;
+    this.hitMarker = 0;
+    this.quality = 1;
 
     this._lastTs = 0;
     window.addEventListener('resize', () => this._resizeRenderer());
@@ -3923,7 +4421,7 @@ class Game {
     this.audio.init();
     this.audio.setEnabled(opts.sound !== false);
     this.runName = (opts.name || 'Corredor').slice(0, 16);
-    this.quality = opts.quality || 0.5;
+    this.quality = opts.quality || 1;
     this._resizeRenderer();
 
     const cfg = opts.cfg || Store.getConfig();
@@ -3953,16 +4451,36 @@ class Game {
     this.grievers = []; this.items = []; this.flares = [];
     this.spawnEntities();
 
-    this.time = 0; this.cycleT = 0; this.isNight = false; this.dayFactor = 1; this.warnStage = 0;
+    this.time = 0; this.cycleT = 0; this.isNight = false; this.dayFactor = 1; this.sunT = 0; this.warnStage = 0; this.dayCount = 0;
     this.darkAdapt = 0; this.adaptMsg = false; this.maxSector = 1; this.threat = null; this.lastRegionLabel = null;
+    this.kills = 0;
     this.input.enabled = true;
     this.input.reset();
     this.state = 'play';
-    this.toast(`☀ Encuentra los 3 códigos CRUEL y escapa — semilla ${seedLabel(this.seed)}`, 4.5);
+    this.intro = { t: 0, dur: INTRO_LEN, line: -1, doorSnd: false, rumbleT: 0 };
+    this.on.intro?.(true);
+  }
+
+  /** Salta la subida en la Caja: completa (tests) o hasta el momento en
+      que se abren las compuertas (botón "Saltar"). */
+  skipIntro(full = false) {
+    if (!this.intro) return;
+    if (full) { this.endIntro(); return; }
+    this.intro.t = Math.max(this.intro.t, this.intro.dur - 2.2);
+  }
+
+  endIntro() {
+    if (!this.intro) return;
+    this.intro = null;
+    this.on.intro?.(false);
+    this.minimap?.reveal(this);
+    this.toast(`☀ BIENVENIDO AL ÁREA — explora, equípate en las chozas y vuelve antes de que se cierren las puertas · semilla ${seedLabel(this.seed)}`, 6);
   }
 
   quit() {
     this.state = 'menu';
+    this.intro = null;
+    this.on.intro?.(false);
     this.input.enabled = false;
     this.input.reset();
   }
@@ -3982,12 +4500,13 @@ class Game {
     const w = this.world;
     for (let s = 1; s <= 8; s++) {
       const b = w.blocks.find((x) => x.sector === s);
-      const n = b && b.biome !== BIOME.A ? 2 : 1;
+      const n = b && b.biome !== BIOME.A ? 3 : 2;
       for (let k = 0; k < n; k++) this._spawnGriever(s, FL.SURFACE);
       this._addItem(s, FL.SURFACE, 'battery');
       this._addItem(s, FL.SURFACE, 'battery');
       this._addItem(s, FL.SURFACE, 'flare');
       if (w.rng.chance(0.75)) this._addItem(s, FL.SURFACE, 'medkit');
+      if (w.rng.chance(0.5)) this._addItem(s, FL.SURFACE, 'food');
     }
     for (let k = 0; k < 7; k++) this._spawnGriever(w.rng.int(9), FL.UNDER);
     for (let k = 0; k < 5; k++) this._addItem(w.rng.int(9), FL.UNDER, 'battery');
@@ -4000,10 +4519,32 @@ class Game {
     this._addItem(order[1], FL.SURFACE, 'code');
     this._addItem(w.rng.int(9), FL.UNDER, 'code');
 
-    // bitácora del corredor: páginas sueltas por el laberinto
     for (let k = 2; k < 8; k++) this._addItem(order[k], FL.SURFACE, 'note');
     this._addItem(w.rng.int(9), FL.UNDER, 'note');
     this._addItem(w.rng.int(9), FL.UNDER, 'note');
+
+    this.spawnGladeLoot();
+  }
+
+  /** Equipo inicial repartido por las chozas del Área: la mochila en la
+      casa grande, el machete y la lanza en chozas distintas. */
+  spawnGladeLoot() {
+    const w = this.world;
+    const huts = w.decor?.huts || [];
+    if (!huts.length) return;
+    const main = huts.find((h) => h.kind === 'main') || huts[0];
+    const others = huts.filter((h) => h !== main);
+    const at = (i) => others[i] || main;
+    const put = (hut, type) => {
+      if (!hut.interior.length) return;
+      const c = hut.interior[w.rng.int(hut.interior.length)];
+      this.items.push(new Item(c.x, c.y, FL.SURFACE, type));
+    };
+    put(main, 'backpack'); put(main, 'food'); put(main, 'medkit');
+    put(at(0), 'machete'); put(at(0), 'battery');
+    put(at(1), 'spear'); put(at(1), 'flare');
+    put(at(2), 'food'); put(at(2), 'medkit');
+    put(at(3), 'battery'); put(at(3), 'food');
   }
 
   _spawnGriever(region, floor) {
@@ -4016,6 +4557,46 @@ class Game {
     const c = this.world.randCell(region, floor);
     if (!c) return;
     this.items.push(new Item(c.x, c.y, floor, type));
+  }
+
+  /** Celda libre de un sector lejos del jugador (para que los Grievers
+      "salgan" del laberinto, no aparezcan en tu cara). */
+  _farCell(floor, minD) {
+    const p = this.player, w = this.world;
+    let last = null;
+    for (let k = 0; k < 40; k++) {
+      const region = floor === FL.SURFACE ? 1 + w.rng.int(8) : w.rng.int(9);
+      const c = w.randCell(region, floor);
+      if (!c) continue;
+      last = c;
+      if (p.floor !== floor || Math.hypot(c.x - p.x, c.y - p.y) >= minD) return c;
+    }
+    return last;
+  }
+
+  wakeGrieversForNight() {
+    for (const g of this.grievers) {
+      if (g.floor === FL.UNDER && !g.dead) continue;
+      const c = this._farCell(g.floor, 45);
+      if (c) g.wake(c.x, c.y, 110);
+    }
+  }
+
+  retireGrievers() {
+    for (const g of this.grievers) if (g.floor === FL.SURFACE && !g.dead) g.sleep();
+  }
+
+  /** Como en la película: "un Griever de día… eso nunca había pasado". */
+  maybeDayRogue() {
+    if (this.dayCount < 1 || Math.random() > 0.35) return;
+    const g = this.grievers.find((x) => x.floor === FL.SURFACE && x.dormant);
+    if (!g) return;
+    const c = this._farCell(FL.SURFACE, 60);
+    if (!c) return;
+    g.wake(c.x, c.y, 80);
+    g.dayRogue = true;
+    this.on.sting?.('');
+    this.toast('⚠ Algo va mal: un Griever se mueve a plena luz del día…', 4);
   }
 
   interact() {
@@ -4037,16 +4618,100 @@ class Game {
     if (p.flares <= 0) return;
     p.flares--;
     const dirX = Math.cos(p.dir), dirY = Math.sin(p.dir);
-    this.flares.push(new Flare(p.x + dirX * 0.4, p.y + dirY * 0.4, p.floor, dirX * 4, dirY * 4));
+    this.flares.push(new Flare(p.x + dirX * 0.4, p.y + dirY * 0.4, p.floor, dirX * 7, dirY * 7));
     this.audio.flare();
   }
 
+  /* ---------------------------------------------------------- combate */
+
+  attack() {
+    const p = this.player, w = this.world;
+    if (p.attackCd > 0) return;
+    const wp = WEAPONS[p.weapon] || WEAPONS.fists;
+    p.attackCd = wp.cd;
+    p.attackT = 0;
+    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    let best = null, bestD = Infinity;
+    for (const g of this.grievers) {
+      if (!g.active || g.floor !== p.floor) continue;
+      const dx = g.x - p.x, dy = g.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > wp.reach + 0.7) continue;
+      const cos = (dx * fx + dy * fy) / (d || 1);
+      const ang = Math.acos(Math.max(-1, Math.min(1, cos)));
+      if (d > 0.9 && ang > wp.arc) continue;
+      if (!w.hasLineOfSight(p.floor, p.x, p.y, g.x, g.y, wp.reach + 1.5)) continue;
+      if (d < bestD) { bestD = d; best = g; }
+    }
+    if (!best) { this.audio.swing(); return; }
+    const dmg = wp.dmg * (p.running ? 1.15 : 1);
+    const killed = best.takeHit(dmg, p.x, p.y, w);
+    this.audio.hit();
+    this.hitMarker = 0.2;
+    if (killed) {
+      this.kills++;
+      this.audio.gdie();
+      this.toast(`☠ Griever abatido (${this.kills})`, 2.2);
+    }
+  }
+
+  /* ---------------------------------------------------------- mochila */
+
+  bagCapacity() { return this.player.hasBackpack ? BAG_SLOTS : POCKET_SLOTS; }
+
+  addToBag(type) {
+    const inv = this.player.inv;
+    const slot = inv.find((s) => s.type === type && s.n < BAG_STACK);
+    if (slot) { slot.n++; return true; }
+    if (inv.length >= this.bagCapacity()) return false;
+    inv.push({ type, n: 1 });
+    return true;
+  }
+
+  _fullToast() {
+    if (this.time - (this._fullT ?? -9) < 3) return;
+    this._fullT = this.time;
+    this.toast(this.player.hasBackpack ? '🎒 Mochila llena' : '🎒 Bolsillos llenos — busca la mochila en la casa grande del Área', 3);
+  }
+
+  useItem(type) {
+    const p = this.player;
+    const i = p.inv.findIndex((s) => s.type === type);
+    const label = ITEM_DEFS[type]?.label || type;
+    if (i < 0) { this.toast(`No llevas ${label.toLowerCase()}`, 1.6); return false; }
+    if (type === 'medkit') {
+      if (p.health >= 100) { this.toast('Ya tienes la vida al máximo', 1.6); return false; }
+      p.health = Math.min(100, p.health + 40); this.toast('❤ Botiquín: +40 vida', 1.8);
+    } else if (type === 'battery') {
+      if (p.battery >= 99) { this.toast('La linterna ya está cargada', 1.6); return false; }
+      p.battery = Math.min(100, p.battery + 55); this.toast('🔋 Linterna recargada', 1.8);
+    } else if (type === 'food') {
+      p.health = Math.min(100, p.health + 15); p.stamina = 100; this.toast('🍖 Ración: resistencia al máximo', 1.8);
+    } else return false;
+    p.inv[i].n--;
+    if (p.inv[i].n <= 0) p.inv.splice(i, 1);
+    this.audio.pickup();
+    return true;
+  }
+
+  equip(weapon) {
+    const p = this.player;
+    if (!p.weapons.includes(weapon)) return;
+    p.weapon = weapon;
+    const wp = WEAPONS[weapon];
+    this.toast(`${wp.icon} ${wp.name} en la mano`, 1.6);
+  }
+
+  cycleWeapon() {
+    const p = this.player;
+    const i = p.weapons.indexOf(p.weapon);
+    this.equip(p.weapons[(i + 1) % p.weapons.length]);
+  }
+
+  /** Devuelve true si el objeto se recogió (si no cabe, se queda en el suelo). */
   pickup(item) {
     const p = this.player;
     switch (item.type) {
-      case 'battery': p.battery = Math.min(100, p.battery + 45); this.audio.pickup(); break;
-      case 'flare': p.flares++; this.audio.pickup(); break;
-      case 'medkit': p.health = Math.min(100, p.health + 35); this.audio.pickup(); break;
       case 'code': p.codes++; this.audio.code(); this.toast(`🔷 Código CRUEL ${p.codes}/3`, 3); break;
       case 'note': {
         const line = LORE[Math.min(p.notes, LORE.length - 1)];
@@ -4057,9 +4722,29 @@ class Game {
         this.toast(`📖 ${line}`, 5.5);
         break;
       }
-      default: break;
+      case 'backpack':
+        p.hasBackpack = true; this.audio.pickup();
+        this.toast('🎒 ¡Mochila! Ahora cargas hasta 8 tipos de objeto — ábrela con 🎒 o I', 4);
+        break;
+      case 'machete':
+      case 'spear': {
+        if (!p.weapons.includes(item.type)) p.weapons.push(item.type);
+        p.weapon = item.type; this.audio.pickup();
+        const wp = WEAPONS[item.type];
+        this.toast(`${wp.icon} ${wp.name} equipado — ataca con ⚔ / clic / R`, 3.5);
+        break;
+      }
+      case 'flare':
+        if (p.flares >= 8) { this._fullToast(); return false; }
+        p.flares++; this.audio.pickup();
+        break;
+      default:
+        if (!this.addToBag(item.type)) { this._fullToast(); return false; }
+        this.audio.pickup();
+        this.toast(`+1 ${ITEM_DEFS[item.type]?.label || item.type} → ${p.hasBackpack ? 'mochila' : 'bolsillo'}`, 1.6);
     }
     item.taken = true;
+    return true;
   }
 
   damagePlayer(n, kx = 0, ky = 0) {
@@ -4073,10 +4758,13 @@ class Game {
     const nx = p.x - kx * 0.3, ny = p.y - ky * 0.3;
     if (!w.circleBlocked(p.floor, nx, p.y, p.radius)) p.x = nx;
     if (!w.circleBlocked(p.floor, p.x, ny, p.radius)) p.y = ny;
-    // "aguijonazo": un destello de memoria, como en la película
     const line = FLASHBACKS[(Math.random() * FLASHBACKS.length) | 0];
     this.on.sting?.(line);
     this.toast(`⚡ ${line}…`, 2.6);
+  }
+
+  _endPayload() {
+    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0 };
   }
 
   win() {
@@ -4087,7 +4775,7 @@ class Game {
     const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
     Store.addScore(entry);
     if (this.cfg && this.cfg.url && this.cfg.key) Store.sbSubmit(this.cfg, entry);
-    this.on.end?.('win', { time: this.time, sector: this.maxSector, notes: this.player.notes, mapped: this.minimap?.percentExplored() ?? 0 });
+    this.on.end?.('win', this._endPayload());
   }
 
   die() {
@@ -4095,7 +4783,7 @@ class Game {
     this.state = 'dead';
     this.input.enabled = false;
     this.audio.lose();
-    this.on.end?.('dead', { time: this.time, sector: this.maxSector, notes: this.player.notes, mapped: this.minimap?.percentExplored() ?? 0 });
+    this.on.end?.('dead', this._endPayload());
   }
 
   /* ---------------------------------------------------------- bucle */
@@ -4105,52 +4793,81 @@ class Game {
     this._lastTs = ts;
     if (this.state === 'play') this.update(dt);
     if (this.world) this.renderer.render(this);
-    if (this.state === 'play') this.updateHud(dt);
+    if (this.state === 'play' && !this.intro) this.updateHud(dt);
     requestAnimationFrame((t) => this._frame(t));
   }
 
+  updateIntro(dt) {
+    const it = this.intro, p = this.player, inp = this.input;
+    // en la Caja se puede mirar alrededor (como Thomas), no caminar
+    p.dir += inp.consumeLookX();
+    p.pitch = Math.max(-0.6, Math.min(0.6, p.pitch + inp.consumeLookY()));
+    inp.pollKeyboard();
+    const skip = inp.consume('skip') || inp.consume('use');
+    for (const k of ['flash', 'flare', 'camToggle', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext']) inp.consume(k);
+    if (skip) this.skipIntro(false);
+
+    it.t += dt;
+    it.rumbleT -= dt;
+    if (it.rumbleT <= 0 && it.t < it.dur * 0.72) { it.rumbleT = 1.5; this.audio.rumble(); }
+    if (!it.doorSnd && it.t >= it.dur * 0.74) { it.doorSnd = true; this.audio.clang(); this.audio.door(false); }
+    let li = -1;
+    for (let i = 0; i < INTRO_LINES.length; i++) if (it.t >= INTRO_LINES[i][0]) li = i;
+    if (li !== it.line) { it.line = li; this.on.introText?.(li >= 0 ? INTRO_LINES[li][1] : ''); }
+    if (it.t >= it.dur) this.endIntro();
+  }
+
   update(dt) {
+    if (this.intro) { this.updateIntro(dt); return; }
     this.time += dt;
     this.threat = null;
-    const p = this.player, w = this.world;
+    const p = this.player, w = this.world, inp = this.input;
 
-    this.input.pollKeyboard();
-    if (this.input.consume('flash')) { p.flashOn = !p.flashOn; this.audio.click(); }
-    if (this.input.consume('flare')) this.throwFlare();
-    if (this.input.consume('use')) this.interact();
-    if (this.input.consume('camToggle')) {
-      const mode = this.renderer.toggleCameraMode();
-      this.toast(mode === 'third' ? '🎥 Cámara en tercera persona' : '🎥 Cámara en primera persona', 1.6);
+    inp.pollKeyboard();
+    if (inp.consume('flash')) { p.flashOn = !p.flashOn; this.audio.click(); }
+    if (inp.consume('flare')) this.throwFlare();
+    if (inp.consume('use')) this.interact();
+    if (inp.consume('attack')) this.attack();
+    if (inp.consume('weaponNext')) this.cycleWeapon();
+    if (inp.consume('useMed')) this.useItem('medkit');
+    if (inp.consume('useBat')) this.useItem('battery');
+    if (inp.consume('useFood')) this.useItem('food');
+    inp.consume('skip');
+    if (inp.consume('bag')) { this.on.bag?.(); return; }
+    if (inp.consume('camToggle')) {
+      const mode = this.renderer.toggleCameraMode?.();
+      if (mode) this.toast(CAM_NAMES[mode] || '🎥 Cámara', 1.6);
     }
 
-    p.update(dt, this.input, this);
+    p.update(dt, inp, this);
     this.updateCycle(dt);
 
-    // adaptación a la oscuridad: apagar la linterna recompensa con visión corta
     const dark = !p.flashOn || p.battery <= 0;
     this.darkAdapt = Math.max(0, Math.min(1, this.darkAdapt + (dark ? dt / 3.5 : -dt / 1.2)));
     if (this.darkAdapt >= 0.97 && !this.adaptMsg) { this.adaptMsg = true; this.toast('👁 Tus ojos se adaptan a la oscuridad', 2.6); }
     if (!dark) this.adaptMsg = false;
 
-    // campo de flujo compartido (BFS) hacia el jugador — radio grande: pasillos de 3u
+    // campo de flujo (BFS) hacia el jugador: sólo si hay algún Griever
+    // despierto cerca en su piso — de día casi nunca hace falta.
     this.flowT -= dt;
-    if (this.flowT <= 0) { this.flowT = 0.35; w.computeFlow(p.floor, p.x, p.y, 70); }
+    if (this.flowT <= 0) {
+      this.flowT = 0.35;
+      const need = this.grievers.some((g) => g.active && g.floor === p.floor && Math.abs(g.x - p.x) + Math.abs(g.y - p.y) < 200);
+      if (need) w.computeFlow(p.floor, p.x, p.y, 130);
+    }
 
     for (const g of this.grievers) g.update(dt, this);
 
     for (const it of this.items) {
       if (it.taken) continue;
       it.update(dt);
-      if (it.floor === p.floor && Math.hypot(it.x - p.x, it.y - p.y) < 0.9) this.pickup(it);
+      if (it.floor === p.floor && Math.hypot(it.x - p.x, it.y - p.y) < 1.4) this.pickup(it);
     }
 
     for (const fl of this.flares) fl.update(dt, w);
     this.flares = this.flares.filter((fl) => !fl.dead);
 
-    // modo pánico del minimapa: un perseguidor encima (no sólo "te vio de
-    // lejos") agranda el mapa de la esquina al vuelo, sin pausar la partida,
-    // con una flecha hacia el refugio más cercano conocido.
-    this.panic = !!(this.threat && this.threat.d < 13);
+    this.panic = !!(this.threat && this.threat.d < 18);
     this.hudEl.minimapWrap?.classList.toggle('panic', this.panic);
 
     this.mmT -= dt;
@@ -4178,14 +4895,25 @@ class Game {
       this.isNight = night;
       for (const d of this.world.doors) d.target = night ? 0 : 1;
       this.audio.door(night);
-      this.toast(night ? '☾ ANOCHECE — las puertas grandes se cierran. No hay refugio fuera de El Área.' : '☀ Amanece: las puertas se abren de nuevo', 3.5);
+      if (night) {
+        this.wakeGrieversForNight();
+        this.toast('☾ ANOCHECE — las puertas grandes se cierran. Los Grievers salen al laberinto: sólo El Área es segura.', 4);
+      } else {
+        this.dayCount++;
+        this.retireGrievers();
+        this.toast('☀ Amanece: las puertas se abren y los Grievers vuelven a sus guaridas', 3.5);
+        this.maybeDayRogue();
+      }
       this.warnStage = 0;
     }
     if (!this.isNight) {
       const left = DAY_LEN - this.cycleT;
-      if (this.warnStage === 0 && left < 60) { this.warnStage = 1; this.toast('⚠ Queda un minuto: busca refugio antes de que anochezca', 3); }
+      if (this.warnStage === 0 && left < 60) { this.warnStage = 1; this.toast('⚠ Queda un minuto: vuelve al Área antes de que anochezca', 3); }
       else if (this.warnStage === 1 && left < 20) { this.warnStage = 2; this.toast('⚠ ¡Las puertas se cierran en 20 s!', 2.8); }
     }
+
+    // recorrido del sol a lo largo del día (0 = amanecer, 1 = anochecer)
+    this.sunT = this.isNight ? 1 : this.cycleT / DAY_LEN;
 
     const fade = 15;
     if (this.cycleT < DAY_LEN - fade) this.dayFactor = 1;
@@ -4193,11 +4921,12 @@ class Game {
     else if (this.cycleT < total - fade) this.dayFactor = 0.18;
     else this.dayFactor = 0.18 + ((this.cycleT - (total - fade)) / fade) * 0.82;
 
+    // las puertas se cierran despacio (como en la película, unos 6 s): se
+    // puede cruzar mientras quede hueco; abren algo más rápido al amanecer
     for (const d of this.world.doors) {
       if (d.open === d.target) continue;
-      const speed = 0.4 * dt;
-      if (d.open < d.target) d.open = Math.min(d.target, d.open + speed);
-      else d.open = Math.max(d.target, d.open - speed);
+      if (d.open < d.target) d.open = Math.min(d.target, d.open + 0.25 * dt);
+      else d.open = Math.max(d.target, d.open - 0.16 * dt);
     }
   }
 
@@ -4205,6 +4934,8 @@ class Game {
     this.hudT -= dt;
     this.damageFlash = Math.max(0, this.damageFlash - dt * 4);
     if (this.hudEl.damage) this.hudEl.damage.style.opacity = String(this.damageFlash);
+    if (this.hitMarker > 0) this.hitMarker -= dt;
+    this.hudEl.crosshair?.classList.toggle('hit', this.hitMarker > 0);
     if (this.hudT > 0) return;
     this.hudT = 0.1;
 
@@ -4212,15 +4943,14 @@ class Game {
     const total = DAY_LEN + NIGHT_LEN;
     if (e.sectorName) e.sectorName.textContent = w.regionLabel(p.floor, p.x, p.y);
     if (e.doorState) {
-      const anyClosing = this.world.doors.some((d) => d.open < 0.9);
-      e.doorState.textContent = this.isNight ? 'Puertas cerradas' : (anyClosing ? 'Puertas abriéndose…' : 'Puertas abiertas');
+      const anyMoving = this.world.doors.some((d) => d.open !== d.target);
+      e.doorState.textContent = anyMoving ? (this.isNight ? 'Puertas cerrándose…' : 'Puertas abriéndose…') : (this.isNight ? 'Puertas cerradas' : 'Puertas abiertas');
     }
     if (e.barHealth) e.barHealth.style.width = `${Math.max(0, p.health)}%`;
     if (e.barStamina) e.barStamina.style.width = `${Math.max(0, p.stamina)}%`;
     if (e.barBattery) e.barBattery.style.width = `${Math.max(0, p.battery)}%`;
     if (e.flareCount) e.flareCount.textContent = `x${p.flares}`;
 
-    // reloj: cuenta atrás hasta el próximo cambio de ciclo (como en la película)
     const secsLeft = Math.max(0, Math.ceil(this.isNight ? total - this.cycleT : DAY_LEN - this.cycleT));
     if (e.clock) {
       e.clock.textContent = `${String((secsLeft / 60) | 0).padStart(2, '0')}:${String(secsLeft % 60).padStart(2, '0')}`;
@@ -4231,6 +4961,10 @@ class Game {
     if (e.notesChip) {
       e.notesChip.classList.toggle('hidden', !p.notes);
       if (p.notes) e.notesChip.textContent = `📖 ${p.notes}/8`;
+    }
+    if (e.weaponChip) {
+      const wp = WEAPONS[p.weapon] || WEAPONS.fists;
+      e.weaponChip.textContent = `${wp.icon} ${wp.name}`;
     }
     if (e.cycleChip) e.cycleChip.textContent = this.isNight ? '☾ Noche' : '☀ Día';
     this.minimap?.drawCompass(e.compass, this);

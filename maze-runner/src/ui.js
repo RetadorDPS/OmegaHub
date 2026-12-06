@@ -4,6 +4,13 @@
 
 import * as Store from './storage.js';
 import { seedLabel } from './rng.js';
+import { WEAPONS } from './entities.js';
+
+const ITEMS_UI = {
+  medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
+  battery: { icon: '🔋', name: 'Batería', use: '+55 linterna · tecla 2' },
+  food: { icon: '🍖', name: 'Ración', use: 'resistencia llena · tecla 3' },
+};
 
 const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}.${String(Math.floor((t % 1) * 100)).padStart(2, '0')}`;
 
@@ -13,11 +20,14 @@ function escapeHtml(s) {
 
 function runnerRank(kind, data) {
   const notes = data.notes || 0, mapped = data.mapped || 0;
+  const kills = data.kills || 0;
   if (kind === 'win') {
     if (data.time < 200 && notes >= 4) return '🏆 Corredor Legendario';
+    if (kills >= 5) return '⚔ Cazador de Grievers';
     if (data.sector >= 6 || mapped > 0.55) return '⭐ Corredor Veterano';
     return '🏃 Corredor de El Área';
   }
+  if (kills >= 3) return '⚔ Cayó luchando';
   if (data.sector >= 5 || mapped > 0.4) return '💀 Casi lo logras — Corredor Caído';
   return '🔰 Novato del Laberinto';
 }
@@ -26,7 +36,7 @@ export class UI {
   constructor(game) {
     this.game = game;
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag'];
     this.seedMode = 'daily';
     this.lastOpts = null;
     this.toastTimer = null;
@@ -44,8 +54,60 @@ export class UI {
     game.on.toast = (m, d) => this.toast(m, d);
     game.on.end = (kind, data) => this.showEnd(kind, data);
     game.on.sting = () => this.sting();
-    game.input.onPause = () => this.togglePause();
-    game.input.onToggleMap = () => this.openMap();
+    game.on.bag = () => this.openBag();
+    game.on.intro = (on) => this.setIntro(on);
+    game.on.introText = (t) => this.setIntroText(t);
+    game.input.onPause = () => { if (!this.game.intro) this.togglePause(); };
+    game.input.onToggleMap = () => { if (!this.game.intro) this.openMap(); };
+  }
+
+  /* ---------------------------------------------------------- intro (la Caja) */
+
+  setIntro(on) {
+    this.el('app').classList.toggle('intro-on', !!on);
+    this.el('intro').classList.toggle('hidden', !on);
+    if (!on) this.setIntroText('');
+  }
+
+  setIntroText(t) {
+    const el = this.el('introText');
+    if (!el) return;
+    el.classList.remove('show');
+    void el.offsetWidth;
+    el.textContent = t || '';
+    if (t) el.classList.add('show');
+  }
+
+  /* ---------------------------------------------------------- mochila */
+
+  openBag() {
+    if (!this.game.player || this.game.state !== 'play') return;
+    this.renderBag();
+    this.pauseInto('panelBag');
+  }
+
+  renderBag() {
+    const g = this.game, p = g.player;
+    if (!p) return;
+    const cap = g.bagCapacity();
+    this.el('bagTitle').textContent = p.hasBackpack ? 'MOCHILA' : 'BOLSILLOS';
+    this.el('bagInfo').textContent = p.hasBackpack
+      ? `${p.inv.length}/${cap} huecos · hasta 5 por hueco`
+      : `${p.inv.length}/${cap} huecos — la mochila está en la casa grande del Área`;
+    const W = WEAPONS;
+    this.el('bagWeapons').innerHTML = p.weapons.map((w) => {
+      const d = W[w] || { icon: '?', name: w };
+      const on = p.weapon === w;
+      return `<button type="button" class="bag-w${on ? ' on' : ''}" data-equip="${w}"><span class="ic">${d.icon}</span><span>${d.name}</span>${on ? '<em>en la mano</em>' : ''}</button>`;
+    }).join('');
+    const slots = [];
+    for (let i = 0; i < cap; i++) {
+      const s = p.inv[i];
+      if (!s) { slots.push('<div class="bag-slot empty"></div>'); continue; }
+      const d = ITEMS_UI[s.type] || { icon: '?', name: s.type, use: '' };
+      slots.push(`<button type="button" class="bag-slot" data-use="${s.type}"><span class="ic">${d.icon}</span><span class="nm">${d.name}</span><span class="n">x${s.n}</span><span class="use">${d.use}</span></button>`);
+    }
+    this.el('bagGrid').innerHTML = slots.join('');
   }
 
   /** Pausa la partida y muestra un panel por encima (mapa, bitácora…). */
@@ -131,6 +193,15 @@ export class UI {
 
     this.el('minimapWrap')?.addEventListener('click', () => this.openMap());
     this.el('btnLore')?.addEventListener('click', () => this.openLore());
+    this.el('btnSkip')?.addEventListener('click', () => g.skipIntro(false));
+    this.el('panelBag')?.addEventListener('click', (e) => {
+      const use = e.target.closest('[data-use]');
+      const eq = e.target.closest('[data-equip]');
+      if (use) g.useItem(use.dataset.use);
+      else if (eq) g.equip(eq.dataset.equip);
+      else return;
+      this.renderBag();
+    });
 
     this.el('btnRefreshScores')?.addEventListener('click', () => this.renderScores('scoreList'));
     this.el('btnClearScores')?.addEventListener('click', () => { Store.clearScores(); this.renderScores('scoreList'); });
@@ -275,6 +346,7 @@ export class UI {
         <div class="stat"><div class="k">CÓDIGOS</div><div class="v">${g.player.codes}/3</div></div>
         <div class="stat"><div class="k">BITÁCORA</div><div class="v">${data.notes || 0}/8</div></div>
         <div class="stat"><div class="k">CARTOGRAFIADO</div><div class="v">${Math.round((data.mapped || 0) * 100)}%</div></div>
+        <div class="stat"><div class="k">GRIEVERS ABATIDOS</div><div class="v">${data.kills || 0}</div></div>
       </div>
       <div class="tiny-note">Semilla: ${seedLabel(g.seed)}${win ? '' : ' — reinténtala con «Repetir semilla»'}</div>`;
     this.renderScores('endScores');

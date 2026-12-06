@@ -41,7 +41,7 @@ export class Minimap {
     const w = this.world, p = game.player, f = p.floor;
     const seen = this.seen[f];
     const px = p.x, py = p.y, W = w.W, H = w.H;
-    const R = 16;
+    const R = 30;
     const x0 = Math.max(0, Math.floor(px - R)), x1 = Math.min(W - 1, Math.ceil(px + R));
     const y0 = Math.max(0, Math.floor(py - R)), y1 = Math.min(H - 1, Math.ceil(py + R));
     for (let y = y0; y <= y1; y++) {
@@ -50,12 +50,12 @@ export class Minimap {
         if (dx * dx + dy * dy <= R * R) seen[y * W + x] = 1;
       }
     }
-    // abanico de visión a lo largo de los pasillos (más alcance: son 3u de ancho)
-    for (let i = 0; i < 50; i++) {
-      const a = p.dir + (i / 50 - 0.5) * 2.0;
-      const rx = Math.cos(a) * 0.55, ry = Math.sin(a) * 0.55;
+    // abanico de visión a lo largo de los pasillos (pasillos de 6u: mucho alcance)
+    for (let i = 0; i < 64; i++) {
+      const a = p.dir + (i / 64 - 0.5) * 2.0;
+      const rx = Math.cos(a) * 0.9, ry = Math.sin(a) * 0.9;
       let x = px, y = py;
-      for (let s = 0; s < 44; s++) {
+      for (let s = 0; s < 60; s++) {
         x += rx; y += ry;
         const cx = Math.floor(x), cy = Math.floor(y);
         if (cx < 0 || cy < 0 || cx >= W || cy >= H) break;
@@ -113,7 +113,7 @@ export class Minimap {
       wx0 = -(W / cell - w.W) / 2;
       wy0 = -(H / cell - w.H) / 2;
     } else {
-      const R = opts.radius || 14;
+      const R = opts.radius || 30;
       cell = Math.min(W, H) / (R * 2);
       wx0 = p.x - R;
       wy0 = p.y - R;
@@ -132,6 +132,7 @@ export class Minimap {
         const t = grid[i];
         let c;
         if (t === T.WALL) c = COLORS.wall[bio[i]];
+        else if (t === T.PROP) c = '#3b2f22';
         else if (t === T.DOOR) {
           const d = w.doors[w.doorIdx[f][i]];
           c = d && d.open > 0.5 ? '#d8a53a' : '#c0392b';
@@ -168,21 +169,21 @@ export class Minimap {
     for (const it of game.items) {
       if (it.taken || it.floor !== f) continue;
       const i = Math.floor(it.y) * w.W + Math.floor(it.x);
-      if (!seen[i] && Math.hypot(it.x - p.x, it.y - p.y) > 16) continue;
-      ctx.fillStyle = it.type === 'code' ? '#5ff0ff' : it.type === 'note' ? '#e8dcb8' : it.type === 'medkit' ? '#ff6b6b' : it.type === 'battery' ? '#7dff9c' : '#ffb04a';
+      if (!seen[i] && Math.hypot(it.x - p.x, it.y - p.y) > 30) continue;
+      ctx.fillStyle = { code: '#5ff0ff', note: '#e8dcb8', medkit: '#ff6b6b', battery: '#7dff9c', food: '#f2c14e', backpack: '#c8a070', machete: '#dfe5ea', spear: '#dfe5ea' }[it.type] || '#ffb04a';
       ctx.beginPath();
-      ctx.arc(toX(it.x), toY(it.y), Math.max(2, cell * 0.4), 0, Math.PI * 2);
+      ctx.arc(toX(it.x), toY(it.y), Math.max(2.5, cell * 0.7), 0, Math.PI * 2);
       ctx.fill();
     }
 
     // grievers en radar (rango corto)
     for (const g of game.grievers) {
-      if (g.floor !== f) continue;
+      if (g.floor !== f || !g.active) continue;
       const d = Math.hypot(g.x - p.x, g.y - p.y);
-      if (d > 32) continue;
-      ctx.fillStyle = `rgba(255,70,40,${Math.max(0.3, 1 - d / 32)})`;
+      if (d > 45) continue;
+      ctx.fillStyle = `rgba(255,70,40,${Math.max(0.3, 1 - d / 45)})`;
       ctx.beginPath();
-      ctx.arc(toX(g.x), toY(g.y), Math.max(2.4, cell * 0.45), 0, Math.PI * 2);
+      ctx.arc(toX(g.x), toY(g.y), Math.max(3, cell * 0.8), 0, Math.PI * 2);
       ctx.fill();
     }
 

@@ -10,8 +10,10 @@
 
 import { FL } from './world.js';
 
-export const WALK = 3.6;
-export const RUN = 6.2;
+// v10: pasillos de 6u y un mundo ~2x más grande — los corredores de la
+// película corren de verdad; la resistencia es lo que limita el sprint.
+export const WALK = 4.6;
+export const RUN = 8.6;
 
 export class Player {
   constructor(world) {
@@ -28,6 +30,14 @@ export class Player {
     this.flares = 3;
     this.codes = 0;
     this.notes = 0;
+    // mochila y armas: sin mochila sólo caben 2 tipos de objeto en los
+    // bolsillos; la mochila del Área amplía a 8.
+    this.inv = [];
+    this.hasBackpack = false;
+    this.weapons = ['fists'];
+    this.weapon = 'fists';
+    this.attackT = -1;   // segundos desde el último golpe (-1 = sin animación)
+    this.attackCd = 0;
     this.flashOn = true;
     this.running = false;
     this.moving = false;
@@ -104,15 +114,19 @@ export class Player {
     this.moveWithAssist(vx * dt, vy * dt, w, dt);
 
     // --- stamina ---
-    if (this.running) this.stamina -= 15 * dt;
-    else this.stamina += 13 * dt;
+    if (this.running) this.stamina -= 14 * dt;
+    else this.stamina += 16 * dt;
     this.stamina = Math.max(0, Math.min(100, this.stamina));
+
+    // --- golpe en curso ---
+    if (this.attackCd > 0) this.attackCd -= dt;
+    if (this.attackT >= 0) { this.attackT += dt; if (this.attackT > 0.7) this.attackT = -1; }
 
     // --- linterna ---
     if (this.flashOn && this.battery > 0) {
       const drain = this.floor === FL.UNDER ? 1.5 : 0.85;
       this.battery = Math.max(0, this.battery - drain * dt);
-      if (this.battery === 0) game.toast?.('⚠ Linterna sin batería', 2.2);
+      if (this.battery === 0) game.toast?.('⚠ Linterna sin batería — usa una de la mochila (2 / 🎒)', 2.8);
     }
 
     // --- regeneración leve tras 8 s sin daño ---
@@ -126,13 +140,14 @@ export class Player {
       game.audio?.step(this.running);
     } else this.bob += dt * 1.5;
 
-    // --- si una puerta se cierra encima, expulsa al corredor ---
-    const cx = Math.floor(this.x), cy = Math.floor(this.y);
-    if (w.isBlocked(this.floor, cx, cy)) {
-      const opts = [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]];
-      for (const [ox, oy] of opts) {
-        if (!w.circleBlocked(this.floor, cx + 0.5 + ox, cy + 0.5 + oy, this.radius)) {
-          this.x = cx + 0.5 + ox; this.y = cy + 0.5 + oy; break;
+    // --- si una hoja de puerta se cierra encima, expulsa al corredor al
+    //     hueco libre más cercano (anillos crecientes en 8 direcciones) ---
+    if (w.circleBlocked(this.floor, this.x, this.y, this.radius)) {
+      outer: for (let rr = 0.4; rr <= 4; rr += 0.4) {
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          const nx = this.x + Math.cos(a) * rr, ny = this.y + Math.sin(a) * rr;
+          if (!w.circleBlocked(this.floor, nx, ny, this.radius)) { this.x = nx; this.y = ny; break outer; }
         }
       }
     }

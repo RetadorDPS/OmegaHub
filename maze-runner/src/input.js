@@ -11,7 +11,10 @@ export class Input {
     this.moveX = 0; this.moveY = 0;
     this.run = false;
     this.lookX = 0; this.lookY = 0;
-    this.press = { flash: false, flare: false, use: false, lookBack: false, camToggle: false };
+    this.press = {
+      flash: false, flare: false, use: false, lookBack: false, camToggle: false,
+      attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false,
+    };
     this.keys = new Set();
     this.stickId = null;
     this.lookId = null;
@@ -107,13 +110,25 @@ export class Input {
       if (e.code === 'KeyE' || e.code === 'Space') this.press.use = true;
       if (e.code === 'KeyQ' || e.code === 'KeyC') this.press.lookBack = true;
       if (e.code === 'KeyV') this.press.camToggle = true;
+      if (e.code === 'KeyR') this.press.attack = true;
+      if (e.code === 'KeyT') this.press.weaponNext = true;
+      if (e.code === 'Digit1') this.press.useMed = true;
+      if (e.code === 'Digit2') this.press.useBat = true;
+      if (e.code === 'Digit3') this.press.useFood = true;
+      if (e.code === 'Enter') this.press.skip = true;
+      if (e.code === 'KeyI' || e.code === 'Tab') { this.press.bag = true; e.preventDefault(); }
       if (e.code === 'Escape' && this.onPause) this.onPause();
       if (e.code === 'KeyM' && this.onToggleMap) this.onToggleMap();
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => { this.keys.clear(); });
 
-    // ratón + pointer lock
+    // ratón + pointer lock: el primer clic fija el ratón; con el ratón ya
+    // fijado, el botón izquierdo ataca
+    cv.addEventListener('mousedown', (e) => {
+      if (!this.enabled || e.button !== 0) return;
+      if (document.pointerLockElement === cv) this.press.attack = true;
+    });
     cv.addEventListener('click', () => {
       if (!this.enabled) return;
       if (document.pointerLockElement !== cv && window.matchMedia('(pointer:fine)').matches) {
@@ -147,6 +162,8 @@ export class Input {
     bind(this.els.btnAction, 'use', false);
     bind(this.els.btnLookBack, 'lookBack', false);
     bind(this.els.btnCam, 'camToggle', false);
+    bind(this.els.btnAttack, 'attack', false);
+    bind(this.els.btnBag, 'bag', false);
   }
 
   _up(e) {
@@ -197,7 +214,7 @@ export class Input {
     this._releaseAll();
     this.lookX = this.lookY = 0;
     this.run = false; this.runToggle = false;
-    this.press.flash = this.press.flare = this.press.use = false;
+    for (const k of Object.keys(this.press)) this.press[k] = false;
     if (this.els.btnRun) this.els.btnRun.classList.remove('on');
   }
 }

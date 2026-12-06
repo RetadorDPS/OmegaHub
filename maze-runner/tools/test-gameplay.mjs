@@ -32,6 +32,11 @@ await page.type('#inpName', 'Prueba');
 await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze && window.__maze.game.state === 'play', { timeout: 6000 });
 t('La partida arranca (state=play)', true);
+const introOn = await page.evaluate(() => !!window.__maze.game.intro);
+t('La partida empieza con la subida en la Caja', introOn);
+await page.evaluate(() => window.__maze.game.skipIntro(true));
+await wait(200);
+t('Saltar la intro deja jugar', await page.evaluate(() => !window.__maze.game.intro));
 
 const info = await page.evaluate(() => {
   const g = window.__maze.game;
@@ -97,14 +102,18 @@ const doorTest = await page.evaluate(async () => {
   const g = window.__maze.game, w = g.world;
   g.player.floor = 0;
   const d = w.doors[0];
-  g.cycleT = 240; // DAY_LEN v2: fuerza el cambio a noche en el próximo update
-  // espera generosa: en software/sin GPU el bucle va lento y el dt por frame
-  // está topado a 50ms, así que el tiempo simulado avanza más despacio que
-  // el reloj real — hay que dar más margen de pared para que la puerta cierre.
-  await new Promise((r) => setTimeout(r, 6500));
-  return { isNight: g.isNight, open: d.open, blocked: w.isBlocked(0, d.x, d.y) };
+  g.cycleT = 240; // DAY_LEN: fuerza el cambio a noche en el próximo update
+  window.__doorT = d;
 });
-t('Las puertas se cierran de noche', doorTest.isNight === true && doorTest.open < 0.3 && doorTest.blocked === true, JSON.stringify(doorTest));
+// en software/sin GPU el tiempo simulado avanza más lento que el reloj: se espera a la condición
+await page.waitForFunction(() => window.__doorT.open < 0.12, { timeout: 60000, polling: 200 }).catch(() => {});
+const doorRes = await page.evaluate(() => {
+  const g = window.__maze.game, w = g.world, d = window.__doorT;
+  const awake = g.grievers.filter((x) => x.floor === 0 && x.active).length;
+  return { isNight: g.isNight, open: d.open, blocked: w.isBlocked(0, d.x, d.y), awake };
+});
+t('Las puertas se cierran de noche', doorRes.isNight === true && doorRes.open < 0.12 && doorRes.blocked === true, JSON.stringify(doorRes));
+t('De noche salen los Grievers', doorRes.awake > 0, `activos=${doorRes.awake}`);
 
 // daño y muerte
 const death = await page.evaluate(async () => {
@@ -122,6 +131,7 @@ await page.evaluate(() => { window.__maze.game.quit(); window.__maze.ui.showPane
 await wait(150);
 await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 6000 });
+await page.evaluate(() => window.__maze.game.skipIntro(true));
 const win = await page.evaluate(async () => {
   const g = window.__maze.game, w = g.world;
   g.player.floor = 0;

@@ -8,7 +8,6 @@
 import { T, FL, DIL } from './world.js';
 import { buildTextures, buildSprites } from './textures.js';
 
-const RTS = 128;
 const FLASH_I = 3.1;
 const COS_IN = Math.cos(0.32), COS_OUT = Math.cos(0.62);
 // alcance de la linterna/sentidos: pasillos de 3u => la luz debe llegar lejos
@@ -226,8 +225,8 @@ export class Renderer {
         }
 
         const tex = isFloor ? this.tex.floors[bio] : this.tex.ceils[bio];
-        const tx = Math.min(RTS - 1, Math.max(0, ((fx - cx) * tex.w) | 0));
-        const ty = Math.min(RTS - 1, Math.max(0, ((fy - cy) * tex.h) | 0));
+        const tx = Math.min(tex.w - 1, Math.max(0, ((fx - cx) * tex.w) | 0));
+        const ty = Math.min(tex.h - 1, Math.max(0, ((fy - cy) * tex.h) | 0));
         const ti = (ty * tex.w + tx) * 4;
         r = tex.data[ti]; g = tex.data[ti + 1]; bch = tex.data[ti + 2];
 
@@ -268,7 +267,7 @@ export class Renderer {
       const bottomF = horizon + 0.5 * unit;
       const topF = bottomF - lineH;
       const step = tex.h / unit; // la textura se repite cada unidad de mundo
-      let texX = Math.min(RTS - 1, Math.max(0, (this.texX[x] * tex.w) | 0));
+      let texX = Math.min(tex.w - 1, Math.max(0, (this.texX[x] * tex.w) | 0));
       if ((this.side[x] === 0 && this.rayDirX[x] > 0) || (this.side[x] === 1 && this.rayDirY[x] < 0)) texX = tex.w - 1 - texX;
       let texPos = (ds - topF) * step;
       const invLineH = 1 / Math.max(1, lineH);
@@ -312,7 +311,7 @@ export class Renderer {
         let ds = Math.max(0, Math.round(topF)), de = Math.min(rh, Math.round(visibleTopF));
         if (de <= ds) continue;
         const tex = this.tex.walls[5]; // textura de rastrillo
-        const texX = Math.min(RTS - 1, Math.max(0, (this.doorWallX[x * 4 + k] * tex.w) | 0));
+        const texX = Math.min(tex.w - 1, Math.max(0, (this.doorWallX[x * 4 + k] * tex.w) | 0));
         const step = tex.h / unit;
         let texPos = (ds - topF) * step;
         const fogA = Math.min(1, 1 - Math.exp(-perp * fogDensity));

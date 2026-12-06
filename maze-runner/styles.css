@@ -168,6 +168,27 @@ html, body {
 #crosshair::after {
   content: ''; position: absolute; inset: 0; border: 1px solid rgba(232,163,60,.35); border-radius: 50%;
 }
+/* marca de impacto: la cruceta se pone roja y se abre al acertar */
+#crosshair.hit { opacity: 1; transform: translate(-50%, -50%) scale(1.7); transition: transform .08s; }
+#crosshair.hit::before { background: #ff5a48; box-shadow: 0 0 10px rgba(255,80,60,1); }
+#crosshair.hit::after { border-color: rgba(255,90,72,.9); }
+
+/* ============================ INTRO: LA CAJA ============================ */
+#app.intro-on #hud, #app.intro-on #touch { display: none !important; }
+#intro { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
+.intro-bar { position: absolute; left: 0; right: 0; height: 11vh; background: #000; }
+.intro-bar.top { top: 0; }
+.intro-bar.bottom { bottom: 0; }
+.intro-text {
+  position: absolute; left: 50%; bottom: 15vh; transform: translateX(-50%);
+  max-width: 80vw; text-align: center; font-size: clamp(14px, 2.6vh, 20px); letter-spacing: 1.5px;
+  color: #f0e6d0; text-shadow: 0 2px 12px rgba(0,0,0,.9); opacity: 0;
+}
+.intro-text.show { animation: introTxt 2.2s ease-out forwards; }
+@keyframes introTxt { 0% { opacity: 0; transform: translate(-50%, 8px); } 25% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: .92; } }
+.intro-skip {
+  position: absolute; right: calc(16px + var(--safe-r)); top: calc(11vh + 12px); pointer-events: auto;
+}
 
 /* --- flecha de amenaza (griever persiguiendo) --- */
 #threat { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
@@ -243,13 +264,14 @@ html, body {
   box-shadow: 0 4px 14px rgba(0,0,0,.6), 0 0 18px rgba(232,163,60,.35);
 }
 
-/* botones de acción: "mirar atrás" arriba, rejilla 2x2 debajo, sin solaparse */
+/* botones de acción: atacar grande a la derecha (ocupa 2 filas), el resto
+   en rejilla, sin solaparse */
 #buttons {
   position: absolute;
   right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--safe-b));
-  display: grid; grid-template-columns: repeat(2, var(--btn));
-  grid-template-areas: "back cam" "act flash" "flare run";
-  justify-items: center;
+  display: grid; grid-template-columns: repeat(3, var(--btn));
+  grid-template-areas: "back cam ." "act flash atk" "flare run atk";
+  justify-items: center; align-items: center;
   gap: clamp(8px, 1.4vh, 14px);
 }
 #btnLookBack { grid-area: back; }
@@ -258,6 +280,14 @@ html, body {
 #btnFlash { grid-area: flash; }
 #btnFlare { grid-area: flare; }
 #btnRun { grid-area: run; }
+#btnAttack { grid-area: atk; }
+.tbtn.atk {
+  width: calc(var(--btn) * 1.15); height: calc(var(--btn) * 1.15);
+  border-color: var(--red);
+  background: radial-gradient(circle at 35% 28%, rgba(150,52,40,.95), rgba(40,12,10,.92));
+}
+.tbtn.atk .ic { font-size: calc(var(--btn) * 0.46); }
+.tbtn.atk .lb { color: #ffb3a8; }
 .tbtn.small { width: calc(var(--btn) * 0.68); height: calc(var(--btn) * 0.68); }
 .tbtn.small .ic { font-size: calc(var(--btn) * 0.68 * 0.4); }
 .tbtn.back, .tbtn.cam { border-color: rgba(233,227,214,.35); }
@@ -463,6 +493,30 @@ details > div, details > label { margin-top: 6px; }
 
 /* --- bitácora del corredor --- */
 .lore-list { display: flex; flex-direction: column; gap: 8px; max-height: 54vh; overflow: auto; margin: 10px 0; }
+
+/* ============================ MOCHILA ============================ */
+.bag-h { margin: 12px 0 6px; font-size: 11px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; }
+.bag-weapons { display: flex; gap: 8px; flex-wrap: wrap; }
+.bag-w {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+  background: rgba(20,22,26,.85); border: 1px solid var(--line); color: var(--txt); font-size: 13px;
+}
+.bag-w .ic { font-size: 20px; }
+.bag-w em { font-style: normal; font-size: 10px; color: var(--amber); letter-spacing: 1px; }
+.bag-w.on { border-color: var(--amber); box-shadow: 0 0 12px rgba(232,163,60,.25); }
+.bag-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.bag-slot {
+  min-height: 74px; border-radius: 10px; padding: 6px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: rgba(20,22,26,.85); border: 1px solid var(--line); color: var(--txt);
+}
+.bag-slot.empty { cursor: default; border-style: dashed; opacity: .45; }
+.bag-slot .ic { font-size: 22px; }
+.bag-slot .nm { font-size: 12px; }
+.bag-slot .n { font-size: 11px; color: var(--amber); }
+.bag-slot .use { font-size: 9.5px; color: var(--dim); text-align: center; }
+.bag-slot:not(.empty):active { transform: scale(.96); border-color: var(--amber); }
+.chip-mini.weapon { color: #f0e6d0; border-color: rgba(240,230,208,.35); }
 .lore-entry {
   background: rgba(232,220,184,.08); border-left: 3px solid #c9b685;
   padding: 10px 13px; font-size: 12.5px; line-height: 1.55; color: #e8dcb8; border-radius: 0 8px 8px 0;

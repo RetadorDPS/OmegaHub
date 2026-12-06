@@ -1,10 +1,10 @@
 /* =============================================================
-   Maze Runner Mobile — Texturas y sprites procedurales (128 px)
+   Maze Runner Mobile — Texturas y sprites procedurales (256 px)
    Ruido multi-octava determinista, suciedad, óxido, musgo,
    grietas y sombreado de aristas. Cero assets externos.
    ============================================================= */
 
-const TS = 128;
+const TS = 256;
 
 /* ------------------------------ ruido ------------------------------ */
 
@@ -467,6 +467,67 @@ function drawBeacon(ctx, s) {
   ctx.beginPath(); ctx.ellipse(64 * S, 116 * S, 30 * S, 8 * S, 0, 0, Math.PI * 2); ctx.stroke();
 }
 
+function drawBackpack(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 114 * S, 34 * S, 7 * S, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createLinearGradient(34 * S, 0, 94 * S, 0);
+  g.addColorStop(0, '#4a3b26'); g.addColorStop(0.45, '#7a6240'); g.addColorStop(1, '#3d311f');
+  ctx.fillStyle = g; roundRect(ctx, 36 * S, 40 * S, 56 * S, 72 * S, 12 * S); ctx.fill();
+  ctx.fillStyle = '#5c4a30'; roundRect(ctx, 36 * S, 40 * S, 56 * S, 26 * S, 12 * S); ctx.fill();
+  ctx.fillStyle = '#6b5638'; roundRect(ctx, 44 * S, 76 * S, 40 * S, 26 * S, 5 * S); ctx.fill();
+  ctx.strokeStyle = '#2b2214'; ctx.lineWidth = 4 * S;
+  ctx.beginPath(); ctx.moveTo(48 * S, 30 * S); ctx.quadraticCurveTo(64 * S, 18 * S, 80 * S, 30 * S); ctx.stroke();
+  ctx.fillStyle = '#c9b48a'; ctx.fillRect(60 * S, 60 * S, 8 * S, 8 * S); ctx.fillRect(60 * S, 84 * S, 8 * S, 6 * S);
+}
+
+function drawMachete(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.save();
+  ctx.translate(64 * S, 70 * S); ctx.rotate(-0.55);
+  const g = ctx.createLinearGradient(0, -8 * S, 0, 8 * S);
+  g.addColorStop(0, '#e9eef2'); g.addColorStop(0.5, '#9aa4ad'); g.addColorStop(1, '#5d666e');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(-10 * S, -6 * S); ctx.lineTo(44 * S, -9 * S); ctx.quadraticCurveTo(54 * S, -4 * S, 50 * S, 7 * S);
+  ctx.lineTo(-10 * S, 6 * S); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#2a1d12'; roundRect(ctx, -38 * S, -6 * S, 30 * S, 12 * S, 4 * S); ctx.fill();
+  ctx.fillStyle = '#6e5438'; ctx.fillRect(-30 * S, -6 * S, 4 * S, 12 * S); ctx.fillRect(-20 * S, -6 * S, 4 * S, 12 * S);
+  ctx.restore();
+  const eg = ctx.createRadialGradient(64 * S, 64 * S, 0, 64 * S, 64 * S, 50 * S);
+  eg.addColorStop(0, 'rgba(255,255,255,0.18)'); eg.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(64 * S, 64 * S, 50 * S, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawSpear(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 122 * S, 12 * S, 3 * S, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7a5a36'; ctx.fillRect(61 * S, 26 * S, 6 * S, 96 * S);
+  ctx.fillStyle = '#5a4026';
+  for (let y = 40; y < 120; y += 14) ctx.fillRect(61 * S, y * S, 6 * S, 2 * S);
+  ctx.fillStyle = '#3a2a18'; ctx.fillRect(59 * S, 26 * S, 10 * S, 8 * S);
+  const g = ctx.createLinearGradient(54 * S, 0, 74 * S, 0);
+  g.addColorStop(0, '#6d7780'); g.addColorStop(0.5, '#e3e9ee'); g.addColorStop(1, '#6d7780');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(64 * S, 2 * S); ctx.lineTo(72 * S, 26 * S); ctx.lineTo(56 * S, 26 * S); ctx.closePath(); ctx.fill();
+}
+
+function drawFood(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 112 * S, 32 * S, 7 * S, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8a6a3e'; roundRect(ctx, 34 * S, 70 * S, 60 * S, 38 * S, 8 * S); ctx.fill();
+  ctx.fillStyle = '#a7834f'; roundRect(ctx, 34 * S, 70 * S, 60 * S, 10 * S, 6 * S); ctx.fill();
+  ctx.fillStyle = '#c94f3b'; ctx.beginPath(); ctx.arc(52 * S, 64 * S, 12 * S, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#e8c062'; ctx.beginPath(); ctx.ellipse(76 * S, 62 * S, 13 * S, 9 * S, 0.3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3f7a2a'; ctx.fillRect(50 * S, 50 * S, 4 * S, 6 * S);
+}
+
 function spriteTex(draw, size = 128) {
   const c = cv(size);
   const ctx = c.getContext('2d', { willReadFrequently: true });
@@ -530,12 +591,17 @@ export function buildTextures() {
 
 export function buildSprites() {
   return {
-    griever: [spriteTex((c, s) => drawGriever(c, s, 0)), spriteTex((c, s) => drawGriever(c, s, 0.5))],
-    battery: spriteTex(drawBattery),
-    flare: spriteTex(drawFlare),
-    medkit: spriteTex(drawMedkit),
-    code: spriteTex(drawCode),
-    note: spriteTex(drawNote),
-    beacon: spriteTex(drawBeacon),
+    // 256px: los sprites se ven grandes de cerca (Griever de 2.6u de alto)
+    griever: [spriteTex((c, s) => drawGriever(c, s, 0), 256), spriteTex((c, s) => drawGriever(c, s, 0.5), 256)],
+    battery: spriteTex(drawBattery, 256),
+    flare: spriteTex(drawFlare, 256),
+    medkit: spriteTex(drawMedkit, 256),
+    code: spriteTex(drawCode, 256),
+    note: spriteTex(drawNote, 256),
+    beacon: spriteTex(drawBeacon, 256),
+    backpack: spriteTex(drawBackpack, 256),
+    machete: spriteTex(drawMachete, 256),
+    spear: spriteTex(drawSpear, 256),
+    food: spriteTex(drawFood, 256),
   };
 }
