@@ -1,0 +1,573 @@
+/* =============================================================
+   Maze Runner Mobile — Los Primeros: el campamento de la fogata (v13)
+
+   Cuatro supervivientes del primer grupo que subió en la Caja, hace
+   tantos inviernos que dejaron de contarlos. Llegaron a la salida con
+   los tres códigos… y la puerta no se abrió para ellos: CRUEL los marcó
+   como DESCARTADOS (lo llevan tatuado en la nuca). No pueden salir.
+   Se quedaron en El Área para ayudar a los que llegan después: si un
+   corredor escapa, quizá alguien vuelva a por ellos.
+
+   · De día cada uno trabaja en su puesto y comercia (moneda: piezas ⚙,
+     chatarra que se arranca a los Grievers o se encuentra en el Laberinto).
+   · Al caer la tarde se reúnen en la fogata a beber licor de raíz y
+     charlar (bocadillos de texto en 3D, conversaciones entre ellos que
+     cambian con lo que has hecho).
+   · Cada día que hablas con uno te cuenta un capítulo más de su historia.
+   · Cada mañana la Caja sube con provisiones y reponen sus puestos.
+
+   Sin three.js: sólo datos y lógica (también va en el archivo único).
+   ============================================================= */
+
+import { FL } from './world.js';
+import { makeRng } from './rng.js';
+
+export const COIN = '⚙';
+
+/** Armaduras: ranura, reducción de daño y aspecto (ver gear3d.js). */
+export const ARMOR = {
+  bracers: { slot: 'arms', name: 'Brazales de cuero', icon: '🧤', red: 0.08 },
+  helmet: { slot: 'head', name: 'Casco de chatarra', icon: '⛑', red: 0.1 },
+  vest: { slot: 'torso', name: 'Chaleco de cuero', icon: '🦺', red: 0.15 },
+  plate: { slot: 'torso', name: 'Peto de caparazón', icon: '🛡', red: 0.3 },
+};
+export const ARMOR_SLOTS = { head: 'Cabeza', torso: 'Torso', arms: 'Brazos' };
+
+/** Reducción total de daño de lo que lleva puesto (tope 55 %). */
+export function armorReduction(p) {
+  let r = 0;
+  for (const id of Object.values(p.armor || {})) if (id && ARMOR[id]) r += ARMOR[id].red;
+  return Math.min(0.55, r);
+}
+
+/* ---------------------------------------------------------- los personajes */
+
+export const VENDORS = [
+  {
+    id: 'silas', name: 'Silas', title: 'El Viejo · Armero', face: '🤠', color: '#d9a35b',
+    look: {
+      shirt: 0x9a8a6c, pants: 0x4a3d30, skin: 0xa8806a, hair: 0xd6d2c8, hairStyle: 'long',
+      beard: 'full', beardColor: 0xe0ddd5, hat: 'cowboy', coat: 'duster', scarf: 0x8e2a1c,
+      longSleeves: true, stoop: 0.16, build: [0.95, 0.99], age: 0.9, prop: 'whittle',
+    },
+    seat: 0, stallAngle: 0.55,
+    greet: [
+      'Mira lo que ha escupido la Caja. Siéntate, forastero, que aquí nadie muerde. Salvo ellos.',
+      'Sigues vivo. Bien. Los muertos no pagan y los vivos a veces sí.',
+      'El acero no pregunta de dónde vienes. Sólo si lo vas a cuidar.',
+      'Otra mañana. Mis rodillas lo notan antes que el sol.',
+    ],
+    story: [
+      'Llegué el primero. La Caja me dejó aquí cuando esto era hierba y silencio. Ni chozas, ni musgo en los muros. Sólo yo y un cuchillo.',
+      'Éramos cuarenta. Le pusimos nombre a cada pasillo, como en mi tierra se le ponía nombre a los ríos. Hoy quedamos cuatro.',
+      'Llegamos a la salida, ¿sabes? Hace muchos inviernos. Con los tres códigos. La puerta nos miró… y se quedó cerrada.',
+      'Silas se aparta el pañuelo del cuello. Tatuado en la piel: «SUJETO A-1 · DESCARTADO». «Para ellos somos un experimento terminado».',
+      'Si sales… no vuelvas por nosotros. Pero cuéntale al mundo que aquí hubo un viejo que nunca dejó de afilar cuchillos.',
+    ],
+    idle: ['El acero bueno canta.', 'Hmf.', 'Cuida esa hoja, chico.', 'Ya no hacen flechas como antes. Antes, las hacía yo.'],
+  },
+  {
+    id: 'mara', name: 'Mara', title: 'La Doctora', face: '👩‍⚕️', color: '#e07a6e',
+    look: {
+      shirt: 0xd8d0c0, pants: 0x3f4650, skin: 0xc49a80, hair: 0x5a3a24, hairStyle: 'bun',
+      female: true, glasses: true, coat: 'labcoat', bag: 'satchel', build: [0.9, 0.95], prop: 'mortar',
+    },
+    seat: 1, stallAngle: 1.85,
+    greet: [
+      'Primera regla del Área: si sangras, vienes a mí. Segunda regla: no sangres.',
+      'Déjame ver esos cortes… No pongas esa cara, he cosido cosas peores.',
+      'Has vuelto entero. Eso me ahorra hilo.',
+      'Bebe agua. Come algo. Y luego, si quieres, hablamos.',
+    ],
+    story: [
+      'Aquí nadie estudió medicina. Aprendí cosiendo a los que volvían. Y enterrando a los que no.',
+      'El aguijón de un Griever no sólo mata. Te devuelve recuerdos que no son tuyos. Vi a un chico gritar nombres de una ciudad que no existe.',
+      'Fui la tercera en subir. Llegué con una bata blanca puesta. ¿Entiendes lo que significa? Yo trabajaba para ellos antes de olvidarlo.',
+      'Cuando la salida no se abrió, Brann golpeó la puerta hasta romperse la mano. Se la entablillé allí mismo, llorando los dos.',
+      'Sal de aquí. Y si encuentras a alguien con bata blanca al otro lado… pregúntale si se acuerda de Mara.',
+    ],
+    idle: ['Respira hondo.', '¿Te duele? Bien, sigues vivo.', 'Me faltan vendas. Siempre faltan vendas.', 'No toques eso, está esterilizado. Más o menos.'],
+  },
+  {
+    id: 'brann', name: 'Brann', title: 'El Yunque · Herrero', face: '🧔‍♂️', color: '#c98a4a',
+    look: {
+      shirt: 0x5b4e42, pants: 0x3a332c, skin: 0x8f6448, hair: 0x1c1712, hairStyle: 'bald',
+      beard: 'full', beardColor: 0x1e1712, coat: 'apron', bareArms: true, build: [1.16, 1.06], prop: 'hammer',
+      wraps: true,
+    },
+    seat: 2, stallAngle: 3.4,
+    greet: [
+      '*ríe con un vozarrón* ¡Pequeño! Todos lo sois al llegar. Ven, que te tomo medidas.',
+      'Cuero de la Caja, placas de Griever y paciencia. Con eso te hago volver vivo.',
+      'Tráeme caparazón y te devuelvo una muralla.',
+      'El fuego está bueno hoy. Buen día para forjar.',
+    ],
+    story: [
+      'Yo forjo lo que el Laberinto nos quita. El cuero llega en la Caja; las placas… se las arranco a ellos.',
+      'Mi hermano Edda era corredor. El mejor. Una noche no volvió. Por eso hago armaduras: para que tú sí vuelvas.',
+      'El caparazón de un Griever aguanta un hachazo. Lo descubrí arrancando uno con las manos. No me preguntes cómo.',
+      'La puerta de salida… la golpeé hasta que me crujieron los huesos. No se abrió. Mara dice que fue un milagro no perder la mano.',
+      'Si ves a Edda ahí fuera… no. Olvídalo. Ponte la armadura y corre.',
+    ],
+    idle: ['*clang* *clang*', '¡Ja!', 'Más fuelle…', 'Esa placa aún respira. Mal asunto.'],
+  },
+  {
+    id: 'teo', name: 'Teo', title: 'El Cartógrafo · Encargos', face: '🧭', color: '#f2c14e',
+    look: {
+      shirt: 0xc9a46a, pants: 0x6e6a60, skin: 0x9a7a62, hair: 0x3a3028, hairStyle: 'short',
+      hat: 'bandana', hatColor: 0x2f5a6a, beard: 'stubble', beardColor: 0x3a3028, coat: 'vest', bag: 'mapcase', prop: 'map',
+    },
+    seat: 3, stallAngle: 5.0,
+    greet: [
+      '¿Tú eres el nuevo? Respira. Todos salimos de la Caja igual de perdidos.',
+      'Otra mañana, otro mapa. Me alegra verte entero, corredor.',
+      'Sobreviviste a la noche. Eso ya te hace distinto a la mitad de los que conocí.',
+      'Las puertas se abrieron. El Laberinto ha cambiado mientras dormías.',
+    ],
+    story: [
+      'Llevo años dibujando este sitio. Cada noche los muros se mueven y mis mapas mueren. Así que dibujo otra vez.',
+      'Los sectores siguen un patrón. Ocho. Siempre ocho. Como si alguien contara con los dedos, sin los pulgares.',
+      'Yo era el más joven de los Primeros. Silas me enseñó a leer las sombras para saber la hora. Aquí no hay relojes.',
+      'La noche que la salida no se abrió quemé todos mis mapas. Al amanecer empecé otro. Es lo único que sé hacer.',
+      'Tú tienes algo que nosotros no: tu marca no está tachada. Lo vi cuando subiste en la Caja. Para ellos eres válido. Úsalo.',
+    ],
+    idle: ['Hmm, el Sector 3 otra vez…', 'Norte, sur… ¿o al revés?', 'Esa sombra no estaba ayer.', 'Ocho sectores. Siempre ocho.'],
+  },
+];
+
+/* ---------------------------------------------------------- tiendas */
+
+// kind: what (qué hace al comprar). stock: unidades por día (-1 = sin límite)
+export const SHOPS = {
+  silas: [
+    { id: 'bow', name: 'Arco de fresno', icon: '🏹', price: 25, desc: 'Arco tallado por Silas, con 10 flechas. Mantén ⚔ para tensar.', stock: 1 },
+    { id: 'arrows', name: 'Haz de 10 flechas', icon: '➶', price: 6, desc: 'Flechas rectas, plumas de cuervo de la Caja.', stock: -1 },
+    { id: 'flares', name: 'Bengalas ×2', icon: '🔥', price: 8, desc: 'La luz roja confunde a los Grievers.', stock: 3 },
+    { id: 'edge', name: 'Afilado del machete', icon: '🔪', price: 22, desc: '+30 % de daño con el machete. Para siempre.', stock: 1 },
+    { id: 'tip', name: 'Punta de aguijón (lanza)', icon: '🔱', price: 30, desc: 'Punta arrancada a un Griever: +35 % de daño con la lanza.', stock: 1 },
+    { id: 'bone', name: 'Puntas de hueso', icon: '🦴', price: 18, desc: 'Tus flechas atraviesan mejor el caparazón: +25 % de daño.', stock: 1 },
+  ],
+  mara: [
+    { id: 'stitch', name: 'Que Mara te cosa', icon: '🩹', price: 6, desc: 'Te cura del todo, aquí mismo.', stock: -1 },
+    { id: 'medkit', name: 'Botiquín', icon: '❤', price: 10, desc: '+40 de vida cuando lo uses (tecla 1).', stock: 3 },
+    { id: 'food', name: 'Ración', icon: '🍖', price: 5, desc: 'Resistencia al máximo y +15 de vida.', stock: 4 },
+    { id: 'serum', name: 'Suero contra el aguijón', icon: '💉', price: 20, desc: 'Los 3 próximos golpes de Griever te hacen la mitad de daño.', stock: 2 },
+    { id: 'tonic', name: 'Tónico de raíz', icon: '🧪', price: 35, desc: 'Vida máxima +20. Sabe a tierra mojada.', stock: 1 },
+  ],
+  brann: [
+    { id: 'bracers', name: 'Brazales de cuero', icon: '🧤', price: 18, desc: 'Cuero doble con correas. −8 % de daño. Se ven en tus brazos.', stock: 1 },
+    { id: 'helmet', name: 'Casco de chatarra', icon: '⛑', price: 22, desc: 'Remachado a mano con restos de la Caja. −10 % de daño.', stock: 1 },
+    { id: 'vest', name: 'Chaleco de cuero', icon: '🦺', price: 26, desc: 'Cuero curtido con cordones. −15 % de daño.', stock: 1 },
+    { id: 'plate', name: 'Peto de caparazón', icon: '🛡', price: 60, desc: 'Placas de Griever sobre cuero. −30 % de daño. Brann sólo lo forja si has abatido a uno.', stock: 1 },
+  ],
+  teo: [
+    { id: 'battery', name: 'Batería', icon: '🔋', price: 6, desc: '+55 de linterna cuando la uses (tecla 2).', stock: 3 },
+    { id: 'chart', name: 'Mapa de un sector', icon: '🗺', price: 15, desc: 'Teo te copia el sector que menos conoces.', stock: 2 },
+    { id: 'rumor', name: 'Otro rumor', icon: '👂', price: 10, desc: 'Marca en el mapa otra zona con algo valioso.', stock: 2 },
+    { id: 'exitmap', name: 'Dónde está la salida', icon: '🚪', price: 45, desc: 'Teo marca la salida en tu mapa. Necesitas al menos 1 código.', stock: 1 },
+  ],
+};
+
+/* ---------------------------------------------------------- charlas en la fogata */
+
+const CHATS = [
+  [['silas', 'Otro día que el Laberinto no nos come.'], ['brann', '*ríe* Le sabemos mal, viejo.'], ['mara', 'Habla por ti. Yo estoy deliciosa.']],
+  [['mara', '¿Cuánto llevamos aquí, Silas?'], ['silas', 'Dejé de contar el invierno que olvidé cómo era un caballo.'], ['mara', 'Aquí nunca hubo caballos.'], ['silas', 'Por eso dejé de contar.']],
+  [['brann', 'Brindo por Edda.'], ['silas', 'Por Edda.'], ['mara', 'Por todos los que no volvieron.'], ['teo', '…y por los que van a salir.']],
+  [['teo', '¿Alguna vez pensáis qué hay fuera?'], ['mara', 'Cada noche.'], ['silas', 'Nunca. Pensar duele más que el aguijón.'], ['brann', 'Yo pienso en pan. Pan de verdad.']],
+  [['mara', 'Este licor de raíz sabe a bota vieja.'], ['silas', 'Es que lo hice en una bota vieja.'], ['brann', '¡Silas!']],
+  [['silas', 'Oíd. Los Grievers están raros esta noche.'], ['brann', 'Siempre están raros.'], ['silas', 'Más raros. Como si buscaran a alguien.'], ['teo', '…al nuevo.']],
+  [['teo', 'Esta noche se moverá un sector. Lo noto en las piedras.'], ['silas', 'Tú y tus piedras.'], ['teo', 'Mis piedras te han salvado tres veces.']],
+  [['brann', '¿Os acordáis de la primera noche?'], ['mara', 'No.'], ['silas', 'Sí.'], ['teo', 'Silas se subió a un árbol y no bajó hasta el tercer día.'], ['silas', 'Estrategia.']],
+  [['mara', 'Hoy he soñado con una ventana. Sólo una ventana, con lluvia detrás.'], ['teo', '¿Y qué había fuera?'], ['mara', 'Gente. Gente normal.']],
+];
+const CHATS_PLAYER = [
+  { when: (g) => g.kills > 0, lines: [['brann', '¿Habéis oído? El nuevo tumbó a un Griever.'], ['silas', 'Con suerte.'], ['mara', 'Y con mis vendas.']] },
+  { when: (g) => g.player.codes >= 1, lines: [['teo', 'El nuevo tiene un código CRUEL. De verdad.'], ['silas', '…Nosotros tuvimos tres.'], ['mara', 'Silas.'], ['silas', 'Ya. Ya lo sé.']] },
+  { when: (g) => g.dayCount >= 2, lines: [['silas', 'El nuevo aguanta.'], ['brann', 'Aguanta más que mi primer martillo.'], ['teo', 'Quizá este sí.']] },
+  { when: (g) => !!g.reshuffled, lines: [['teo', 'Se ha movido otro sector. Lo he visto desde el muro.'], ['mara', '¿El nuevo lo sabe?'], ['teo', 'Se lo diré mañana. Que duerma.']] },
+];
+const TO_PLAYER = [
+  ['silas', 'Siéntate, corredor. El fuego no cobra.'],
+  ['mara', 'Acércate, que te miro esas heridas.'],
+  ['brann', '¡Eh, pequeño! Ven, bebe un trago.'],
+  ['teo', 'Mañana te enseño un atajo. Hoy, descansa.'],
+];
+
+/* ---------------------------------------------------------- Encargos de Teo */
+
+const TASKS = ['scout', 'hunt', 'map', 'supply'];
+const MEMORIES = [
+  'Teo baja la voz: «Antes del Área había una ciudad. Recuerdo el ruido… y una mujer de bata blanca diciendo que era por nuestro bien».',
+  'Teo mira los muros: «Las marcas de los sectores no son al azar. Alguien numeró el Laberinto antes de que llegáramos».',
+  'Teo aprieta los dientes: «Un Griever no duerme. Se retira. Escucha y aprende. Mañana te buscará donde te encontró hoy».',
+  'Teo saca una foto rota: «La traje en el bolsillo el día que subí. No sé quién es. A mí ya me pesa».',
+  'Teo señala al cielo: «Esa luna no se mueve, ¿te has dado cuenta? Nada aquí es del todo real».',
+];
+
+class Vendor {
+  constructor(def, i) {
+    this.def = def; this.id = def.id; this.i = i;
+    this.x = 0; this.y = 0; this.dir = 0; this.floor = FL.SURFACE;
+    this.moving = false; this.running = false; this.bob = Math.random() * 6;
+    this.pose = 'stand'; // stand | sit | work
+    this.drink = 0; this.drinkT = 3 + Math.random() * 5;
+    this.say = ''; this.sayT = 0;
+    this.chapter = 0; this.lastTalkDay = -1; this.visits = 0;
+    this.stock = {};
+    // campos que espera la animación del personaje
+    this.weapon = 'fists'; this.atk = null; this.draw = 0; this.dodge = null; this.hitT = 0; this.hasBackpack = false;
+    this.armor = {}; this.workT = Math.random() * 3;
+  }
+  get name() { return this.def.name; }
+  speak(text, dur = 4) { this.say = text; this.sayT = dur; }
+}
+
+export class Camp {
+  constructor(world) {
+    this.world = world;
+    const d = world.decor || {};
+    const cf = d.campfire || { x: world.spawn.x + 7, y: world.spawn.y + 6 };
+    this.fire = { x: cf.x, y: cf.y };
+    const b = d.box || { x0: world.spawn.x - 2, y0: world.spawn.y - 2, size: 4 };
+    this.box = { x: b.x0 + b.size / 2, y: b.y0 + b.size / 2 };
+    this.rng = makeRng((world.seed ^ 0x7e0) >>> 0);
+    // asientos alrededor del fuego (troncos)
+    this.seats = [];
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + 0.4;
+      this.seats.push({ x: cf.x + Math.cos(a) * 2.35, y: cf.y + Math.sin(a) * 2.35, a });
+    }
+    this.stalls = d.stalls || [];
+    this.vendors = VENDORS.map((v, i) => new Vendor(v, i));
+    for (const v of this.vendors) {
+      const st = this.stalls.find((s) => s.id === v.id);
+      v.stall = st || null;
+      v.work = st ? { x: st.nx, y: st.ny, dir: st.face } : { x: this.seats[v.def.seat].x, y: this.seats[v.def.seat].y, dir: 0 };
+      v.x = v.work.x; v.y = v.work.y; v.dir = v.work.dir;
+    }
+    this.restock();
+    this.chat = null; this.chatT = 6; this.chatIdx = 0; this.usedChats = new Set();
+    this.task = null; this.memIdx = 0; this.taskDay = -1;
+    this.supplyT = 0; // la Caja sube con provisiones (segundos que queda abierta)
+    this.lastSupplyDay = -1;
+    this.gathered = false;
+  }
+
+  get teo() { return this.vendors[3]; }
+
+  vendor(id) { return this.vendors.find((v) => v.id === id); }
+
+  restock() {
+    for (const v of this.vendors) {
+      for (const it of SHOPS[v.id]) v.stock[it.id] = it.stock;
+    }
+  }
+
+  /** ¿Hay alguien con quien hablar a mano? */
+  nearest(p, r = 3.2) {
+    if (p.floor !== FL.SURFACE) return null;
+    let best = null, bd = r;
+    for (const v of this.vendors) {
+      const d = Math.hypot(v.x - p.x, v.y - p.y);
+      if (d < bd) { bd = d; best = v; }
+    }
+    return best;
+  }
+
+  /** Por la tarde y de noche se reúnen junto al fuego. */
+  _gatherTime(game) {
+    return game.isNight || game.cycleT > (game.dayLen || 600) - 130;
+  }
+
+  /* ------------------------------------------------ Encargos de Teo */
+
+  _newTask(game) {
+    let kind = TASKS[this.rng.int(TASKS.length)];
+    if (game.dayCount === 0) kind = 'scout';
+    if (kind === 'hunt' && game.dayCount < 1) kind = 'map';
+    const t = { kind, done: false, base: 0 };
+    if (kind === 'scout') {
+      const opts = [];
+      for (let s = 1; s <= 8; s++) if (!(game.visited?.has(s))) opts.push(s);
+      t.sector = opts.length ? opts[this.rng.int(opts.length)] : 1 + this.rng.int(8);
+      t.text = `Explora el Sector ${t.sector} y vuelve a contármelo.`;
+    } else if (kind === 'hunt') {
+      t.base = game.kills; t.text = 'Abate a un Griever y tráeme sus piezas. Brann las necesita.';
+    } else if (kind === 'map') {
+      const cur = Math.round((game.minimap?.percentExplored() ?? 0) * 100);
+      t.target = Math.min(95, cur + 8 + this.rng.int(6));
+      t.text = `Cartografía el Laberinto hasta el ${t.target}%. Un buen mapa salva vidas.`;
+    } else {
+      t.text = 'Tráeme 2 baterías. Las linternas del Área se están apagando.';
+    }
+    t.reward = ['arrows', 'medkit', 'flare', 'food'][this.rng.int(4)];
+    return t;
+  }
+
+  taskMet(game) {
+    const t = this.task;
+    if (!t || t.done) return false;
+    if (t.kind === 'scout') return !!game.visited?.has(t.sector);
+    if (t.kind === 'hunt') return game.kills > t.base;
+    if (t.kind === 'map') return Math.round((game.minimap?.percentExplored() ?? 0) * 100) >= t.target;
+    if (t.kind === 'supply') return (game.player.inv.find((s) => s.type === 'battery')?.n || 0) >= 2;
+    return false;
+  }
+
+  _reward(game, kind) {
+    const p = game.player;
+    p.coins += 18;
+    if (kind === 'arrows') { p.arrows = Math.min(40, p.arrows + 8); return `Toma 18 ${COIN} y 8 flechas.`; }
+    if (kind === 'flare') { p.flares = Math.min(8, p.flares + 2); return `Toma 18 ${COIN} y 2 bengalas.`; }
+    if (game.addToBag(kind)) return `Toma 18 ${COIN} y ${kind === 'medkit' ? 'un botiquín' : 'una ración'}.`;
+    return `Toma 18 ${COIN}.`;
+  }
+
+  rumor(game) {
+    const p = game.player;
+    const want = game.items.filter((it) => !it.taken && (it.type === 'code' || it.type === 'note') && it.floor === FL.SURFACE && !game.hints.some((h) => h.item === it));
+    if (!want.length) return null;
+    want.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+    const it = want[0];
+    const ang = this.rng.range(0, Math.PI * 2), off = this.rng.range(2, 9);
+    const label = it.type === 'code' ? 'Código CRUEL' : 'Página del diario';
+    game.hints.push({ x: it.x + Math.cos(ang) * off, y: it.y + Math.sin(ang) * off, r: 14, item: it, label });
+    const sector = game.world.regionAt(FL.SURFACE, it.x, it.y);
+    return `Rumor: alguien vio ${it.type === 'code' ? 'un brillo azul, como de código CRUEL,' : 'papeles clavados en la piedra'} en el Sector ${sector}. Te lo marco en el mapa (círculo dorado).`;
+  }
+
+  /* ------------------------------------------------ conversación + tienda */
+
+  /** Devuelve lo que la interfaz necesita para el panel de comercio. */
+  talk(game, v) {
+    const lines = [];
+    const firstToday = v.lastTalkDay !== game.dayCount;
+    v.visits++;
+    if (firstToday) {
+      lines.push(v.def.greet[Math.min(game.dayCount, v.def.greet.length - 1)]);
+      // un capítulo de su historia por día (a partir de la segunda vez que hablas)
+      if (v.lastTalkDay >= 0 || game.dayCount > 0 || v.visits > 1) {
+        if (v.chapter < v.def.story.length) {
+          const ch = v.def.story[v.chapter++];
+          lines.push(ch);
+          game.progress?.addDiary(`🗣 ${v.name}: ${ch}`);
+          game.progress?.gainXp(10, '');
+          if (v.chapter === 3) game.progress?.discover('truth_' + v.id, `🕯 ${v.name} te ha contado por qué los Primeros no pueden salir.`, 25);
+        }
+      } else if (v.chapter === 0) {
+        lines.push(v.def.story[v.chapter++]);
+      }
+      v.lastTalkDay = game.dayCount;
+    } else {
+      lines.push(v.def.idle[(v.visits + game.dayCount) % v.def.idle.length]);
+    }
+    if (v.id === 'teo') this._teoTalk(game, lines, firstToday);
+    if (v.id === 'brann' && !game.kills && (v.stock.plate ?? 0) > 0) lines.push('«El peto de caparazón… abate un Griever y te lo forjo. Necesito placas».');
+    if (game.reshuffleNews && v.id === 'teo') {
+      lines.push(game.reshuffleNews);
+      game.reshuffleNews = null;
+    }
+    if (game.isNight) lines.push(v.id === 'silas' ? 'De noche no se comercia… pero para ti haré una excepción.' : 'Es tarde. Quédate cerca del fuego.');
+    return { id: v.id, name: v.def.name, title: v.def.title, face: v.def.face, color: v.def.color, lines, shop: this.shopList(game, v) };
+  }
+
+  _teoTalk(game, lines, firstToday) {
+    if (this.taskDay !== game.dayCount && (!this.task || this.task.done)) { this.task = this._newTask(game); this.taskDay = game.dayCount; }
+    const t = this.task;
+    if (t && !t.done && this.taskMet(game)) {
+      t.done = true;
+      if (t.kind === 'supply') {
+        const s = game.player.inv.find((x) => x.type === 'battery');
+        s.n -= 2; if (s.n <= 0) game.player.inv.splice(game.player.inv.indexOf(s), 1);
+      }
+      lines.push(`«Bien hecho.» ${this._reward(game, t.reward)}`);
+      const mem = MEMORIES[this.memIdx++ % MEMORIES.length];
+      lines.push(mem);
+      game.progress?.addDiary('🗣 ' + mem);
+      game.progress?.gainXp(40, 'encargo de Teo cumplido');
+      game.audio.code();
+    } else if (t && !t.done) {
+      lines.push(`Encargo: ${t.text}`);
+    }
+    if (firstToday) {
+      const r = this.rumor(game);
+      if (r) lines.push(r);
+      if (game.dayCount === 0) lines.push(`Las piezas ${COIN} son nuestra moneda: se las arrancas a los Grievers o las encuentras tiradas por el Laberinto. Silas, Mara y Brann te venden lo que necesites.`);
+    }
+  }
+
+  shopList(game, v) {
+    const p = game.player;
+    return SHOPS[v.id].map((it) => {
+      const st = v.stock[it.id];
+      const why = this._blocked(game, it);
+      return { ...it, left: st, can: !why && st !== 0 && p.coins >= it.price, why: st === 0 ? 'Agotado hasta mañana' : why };
+    });
+  }
+
+  _blocked(game, it) {
+    const p = game.player;
+    switch (it.id) {
+      case 'bow': return p.weapons.includes('bow') ? 'Ya tienes arco' : '';
+      case 'edge': return p.upgrades.edge ? 'Ya está afilado' : (!p.weapons.includes('machete') ? 'Necesitas un machete' : '');
+      case 'tip': return p.upgrades.tip ? 'Ya la tienes' : (!p.weapons.includes('spear') ? 'Necesitas una lanza' : '');
+      case 'bone': return p.upgrades.bone ? 'Ya las tienes' : '';
+      case 'stitch': return p.health >= p.maxHealth ? 'No estás herido' : '';
+      case 'tonic': return p.maxHealth > 100 ? 'Ya lo tomaste' : '';
+      case 'bracers': case 'helmet': case 'vest': case 'plate': {
+        const a = ARMOR[it.id];
+        if (p.armor[a.slot] === it.id) return 'Ya lo llevas puesto';
+        if (it.id === 'vest' && p.armor.torso === 'plate') return 'Ya llevas el peto';
+        if (it.id === 'plate' && !game.kills) return 'Abate un Griever primero';
+        return '';
+      }
+      case 'exitmap': return game.exitRevealed ? 'Ya la conoces' : (p.codes < 1 ? 'Consigue 1 código primero' : '');
+      case 'chart': return game.minimap ? '' : '…';
+      default: return '';
+    }
+  }
+
+  /** Compra. Devuelve texto de respuesta del vendedor (o null si no se pudo). */
+  buy(game, vid, itemId) {
+    const v = this.vendor(vid); const p = game.player;
+    const it = SHOPS[vid]?.find((x) => x.id === itemId);
+    if (!v || !it) return null;
+    const why = this._blocked(game, it);
+    if (why || v.stock[it.id] === 0) return why || 'Agotado';
+    if (p.coins < it.price) return `Te faltan ${it.price - p.coins} ${COIN}.`;
+    let reply = '';
+    switch (it.id) {
+      case 'bow': p.weapons.push('bow'); p.weapon = 'bow'; p.arrows = Math.max(p.arrows, 10); reply = 'Cuídalo. Lo tallé el invierno que murió Kell.'; break;
+      case 'arrows': p.arrows = Math.min(60, p.arrows + 10); reply = 'Diez. Cuéntalas antes de irte.'; break;
+      case 'flares': p.flares = Math.min(8, p.flares + 2); reply = 'Que ardan bien.'; break;
+      case 'edge': p.upgrades.edge = true; reply = '*zzzing* Ahora corta el aire.'; break;
+      case 'tip': p.upgrades.tip = true; reply = 'La punta todavía huele a ellos. Bien.'; break;
+      case 'bone': p.upgrades.bone = true; reply = 'Hueso de lo que fuera que comían. No preguntes.'; break;
+      case 'stitch': p.health = p.maxHealth; reply = 'Quieto… quieto… ya está. No mires.'; break;
+      case 'medkit': case 'food': case 'battery':
+        if (!game.addToBag(it.id)) return 'No te cabe en la mochila.';
+        reply = it.id === 'medkit' ? 'Úsalo antes de necesitarlo, no después.' : it.id === 'food' ? 'Come. Es una orden.' : 'Cargada. Más o menos.';
+        break;
+      case 'serum': p.serum = 3; reply = 'Pincha un poco. Lo de ellos pincha más.'; break;
+      case 'tonic': p.maxHealth = 120; p.health = Math.min(p.maxHealth, p.health + 20); reply = 'Bébelo de un trago. No lo huelas.'; break;
+      case 'bracers': case 'helmet': case 'vest': case 'plate': {
+        const a = ARMOR[it.id];
+        p.armor[a.slot] = it.id;
+        reply = it.id === 'plate' ? '*golpea el peto con el puño* Esto aguanta lo que tú no.' : 'Te queda bien. Muévete, que vea si roza.';
+        game.progress?.discover('armor1', '🛡 Tu primera armadura. Ahora el Laberinto tendrá que esforzarse más.', 15);
+        break;
+      }
+      case 'chart': {
+        const s = game.revealWorstSector?.();
+        reply = s ? `Te he copiado el Sector ${s}. No te fíes si se mueve.` : 'Ya conoces todo lo que yo conozco.';
+        break;
+      }
+      case 'rumor': reply = this.rumor(game) || 'No sé de nada más. Lo que queda, lo encontrarás tú.'; break;
+      case 'exitmap': game.exitRevealed = true; reply = 'Ahí. Esquina del Laberinto. Nosotros llegamos… ojalá a ti se te abra.'; break;
+      default: break;
+    }
+    p.coins -= it.price;
+    if (v.stock[it.id] > 0) v.stock[it.id]--;
+    game.audio.pickup();
+    v.speak(reply, 3.2);
+    return reply;
+  }
+
+  /* ------------------------------------------------ vida del campamento */
+
+  _walkTo(v, tx, ty, dt, game, sp = 1.5) {
+    const dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy);
+    if (d < 0.2) return true;
+    const step = Math.min(d, sp * dt);
+    let nx = v.x + (dx / d) * step, ny = v.y + (dy / d) * step;
+    const w = game.world;
+    if (w.circleBlocked(FL.SURFACE, nx, ny, 0.28)) {
+      const sx = -dy / d, sy = dx / d;
+      const ax = v.x + sx * step, ay = v.y + sy * step;
+      if (!w.circleBlocked(FL.SURFACE, ax, ay, 0.28)) { nx = ax; ny = ay; }
+      else { const bx = v.x - sx * step, by = v.y - sy * step; if (!w.circleBlocked(FL.SURFACE, bx, by, 0.28)) { nx = bx; ny = by; } }
+    }
+    v.dir = Math.atan2(ny - v.y, nx - v.x);
+    v.x = nx; v.y = ny; v.moving = true; v.bob += dt * 6.5;
+    return false;
+  }
+
+  _face(v, tx, ty, dt) {
+    const want = Math.atan2(ty - v.y, tx - v.x);
+    let dd = want - v.dir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+    v.dir += dd * Math.min(1, dt * 3);
+  }
+
+  update(dt, game) {
+    const p = game.player;
+    const gather = this._gatherTime(game);
+    if (gather && !this.gathered) { this.gathered = true; if (Math.hypot(p.x - this.fire.x, p.y - this.fire.y) < 45) game.toast('🔥 Los Primeros recogen sus puestos y se reúnen junto a la fogata', 3.2); }
+    if (!gather && this.gathered) this.gathered = false;
+
+    // la Caja sube con provisiones cada mañana
+    if (!game.isNight && this.lastSupplyDay !== game.dayCount && game.cycleT > (game.dayCount === 0 ? 30 : 8) && !game.intro) {
+      this.lastSupplyDay = game.dayCount;
+      this.supplyT = 9;
+      if (game.dayCount > 0) this.restock();
+      game.audio.rumble(); setTimeout(() => game.audio.clang?.(), 900);
+      const inGlade = p.floor === FL.SURFACE && game.world.regionAt(FL.SURFACE, p.x, p.y) === 0;
+      game.toast(inGlade ? '🔔 Suena la alarma: la Caja sube con provisiones. Los Primeros reponen sus puestos.' : '🔔 A lo lejos suena la alarma de la Caja: han llegado provisiones al Área.', 4);
+    }
+    this.supplyT = Math.max(0, this.supplyT - dt);
+
+    const near = Math.hypot(p.x - this.fire.x, p.y - this.fire.y);
+    for (const v of this.vendors) {
+      v.moving = false;
+      v.sayT = Math.max(0, v.sayT - dt);
+      if (v.sayT <= 0) v.say = '';
+      const seat = this.seats[v.def.seat];
+      const tgt = gather ? seat : v.work;
+      const arrived = this._walkTo(v, tgt.x, tgt.y, dt, game);
+      if (arrived) {
+        const dp = Math.hypot(p.x - v.x, p.y - v.y);
+        if (gather) {
+          v.pose = 'sit';
+          // mira al fuego, o al jugador si se acerca a hablar
+          if (dp < 4) this._face(v, p.x, p.y, dt); else this._face(v, this.fire.x, this.fire.y, dt);
+          v.drinkT -= dt;
+          if (v.drinkT <= 0) { v.drink = 1.6; v.drinkT = 5 + Math.random() * 7; }
+        } else {
+          v.pose = dp < 5 ? 'stand' : 'work';
+          if (dp < 7) this._face(v, p.x, p.y, dt);
+          else { const d = v.work.dir; let dd = d - v.dir; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); v.dir += dd * Math.min(1, dt * 2); }
+          v.workT += dt;
+          // saludo espontáneo al pasar cerca
+          if (dp < 6 && !v.say && Math.random() < dt * 0.06) v.speak(v.def.idle[(Math.random() * v.def.idle.length) | 0], 3);
+        }
+      } else v.pose = 'stand';
+      v.drink = Math.max(0, v.drink - dt);
+    }
+
+    // conversaciones junto al fuego (sólo si el jugador puede oírlas)
+    if (gather && near < 26 && p.floor === FL.SURFACE) {
+      this.chatT -= dt;
+      if (this.chatT <= 0) {
+        if (!this.chat) {
+          this.chat = { lines: this._pickChat(game, near), i: 0 };
+        }
+        const [who, text] = this.chat.lines[this.chat.i++];
+        const v = this.vendor(who);
+        if (v) v.speak(text, 3.6);
+        if (this.chat.i >= this.chat.lines.length) { this.chat = null; this.chatT = 9 + Math.random() * 8; }
+        else this.chatT = 3.4;
+      }
+    }
+  }
+
+  _pickChat(game, near) {
+    if (near < 6 && Math.random() < 0.35) {
+      const [who, text] = TO_PLAYER[(Math.random() * TO_PLAYER.length) | 0];
+      return [[who, text]];
+    }
+    const ctx = CHATS_PLAYER.filter((c) => c.when(game) && !this.usedChats.has(c));
+    if (ctx.length && Math.random() < 0.6) { const c = ctx[0]; this.usedChats.add(c); return c.lines; }
+    const c = CHATS[this.chatIdx++ % CHATS.length];
+    return c;
+  }
+}

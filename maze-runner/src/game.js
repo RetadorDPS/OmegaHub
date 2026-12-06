@@ -22,9 +22,9 @@ import { Minimap } from './minimap.js';
 import { Input } from './input.js';
 import { Sfx } from './audio.js';
 import { Combat } from './combat.js';
-import { Npc, NPC_NAME } from './npc.js';
+import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
 import { Progress } from './progress.js';
-import { dailySeed, randomSeed, seedLabel } from './rng.js';
+import { dailySeed, randomSeed, seedLabel, makeRng } from './rng.js';
 import * as Store from './storage.js';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
@@ -118,6 +118,7 @@ export class Game {
       minimapWrap: document.getElementById('minimapWrap'),
       compass: document.getElementById('compass'),
       objective: document.getElementById('objective'),
+      coinChip: document.getElementById('coinChip'),
       btnAttack: document.getElementById('btnAttack'),
       atkIc: document.getElementById('btnAttackIc'),
       atkLb: document.getElementById('btnAttackLb'),
@@ -161,6 +162,32 @@ export class Game {
     this._lastTs = 0;
     window.addEventListener('resize', () => this._resizeRenderer());
     requestAnimationFrame((t) => this._frame(t));
+    // la pantalla de título se rueda en vivo sobre un Área fija (tras el primer pintado)
+    this._fadeEl = document.getElementById('titleFade');
+    setTimeout(() => this.initAttract(), 60);
+  }
+
+  /** Mundo de la pantalla de título: misma semilla siempre, al atardecer,
+      con Los Primeros bebiendo junto a la fogata. */
+  initAttract() {
+    if (this.attract || this.state !== 'menu') return;
+    try {
+      const world = new World(0x5eed2013);
+      const camp = new Camp(world);
+      const a = {
+        world, camp, t: 0, attract: true,
+        player: { x: world.spawn.x, y: world.spawn.y, dir: 0, pitch: 0, floor: FL.SURFACE, flashOn: false, battery: 0, armor: {} },
+        cinematic: true, dayFactor: 0.72, sunT: 0.93, darkAdapt: 0, intro: null, grievers: [], items: [], flares: [], combat: null,
+        dayCount: 0, isNight: false, cycleT: DAY_LEN - 100, dayLen: DAY_LEN, rain: 0, time: 0, kills: 0, hints: [], reshuffled: false,
+        toast() {}, audio: { rumble() {}, clang() {}, code() {}, pickup() {} },
+      };
+      a.player.codes = 0; a.player.inv = []; a.player.weapons = ['fists'];
+      camp.lastSupplyDay = 0;
+      for (const v of camp.vendors) { const s = camp.seats[v.def.seat]; v.x = s.x; v.y = s.y; v.pose = 'sit'; }
+      camp.chatT = 2.5;
+      this.attract = a;
+      this._resizeRenderer();
+    } catch (e) { console.warn('título en vivo no disponible', e); }
   }
 
   toast(msg, dur = 2.2) { this.on.toast?.(msg, dur); }
@@ -212,8 +239,12 @@ export class Game {
     this.dayLen = DAY_LEN;
     this.hints = [];
     this.visited = new Set();
-    this.npc = new Npc(this.world);
+    this.camp = new Camp(this.world);
     this.progress = new Progress(this);
+    this.rain = 0; this.weather = { next: 140 + Math.random() * 200, until: 0, on: false, thunderT: 8 };
+    this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false;
+    this.attract = null; // libera el mundo del título
+    if (this._fadeEl) this._fadeEl.style.opacity = '0';
     this.combat.reset();
     this.bloodFx?.clear();
     this._atkMode = null;
@@ -289,6 +320,16 @@ export class Game {
     this._addItem(w.rng.int(9), FL.UNDER, 'note');
 
     this.spawnGladeLoot();
+    // v13: piezas tiradas por el Laberinto (moneda de los Primeros)
+    for (let s = 1; s <= 8; s++) {
+      for (let k = 0; k < 3; k++) {
+        const c = w.randCell(s, FL.SURFACE);
+        if (!c) continue;
+        const it = new Item(c.x, c.y, FL.SURFACE, 'scrap');
+        it.value = 3 + ((Math.random() * 6) | 0);
+        this.items.push(it);
+      }
+    }
   }
 
   /** Equipo inicial repartido por las chozas del Área: la mochila en la
@@ -366,10 +407,10 @@ export class Game {
 
   interact() {
     const w = this.world, p = this.player;
-    const npc = this.npc;
-    if (npc && npc.canTalk && p.floor === FL.SURFACE && Math.hypot(npc.x - p.x, npc.y - p.y) < 3) {
+    const v = this.camp?.nearest(p);
+    if (v) {
       this.audio.click();
-      this.on.talk?.(npc.talk(this));
+      this.on.talk?.(this.camp.talk(this, v));
       return;
     }
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
@@ -396,7 +437,13 @@ export class Game {
   /* ---------------------------------------------------------- combate */
 
   /** Un Griever falló su ataque porque esquivaste a tiempo. */
-  onKill() {
+  onKill(gr) {
+    // v13: deja piezas de caparazón que puedes arrancar (moneda de los Primeros)
+    if (gr) {
+      const it = new Item(gr.x, gr.y, gr.floor, 'scrap');
+      it.value = 10 + ((Math.random() * 7) | 0);
+      this.items.push(it);
+    }
     this.progress?.gainXp(12, '');
     this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
     if (this.kills === 5) this.progress?.discover('kill5', '⚔ Cinco Grievers abatidos. En el Área ya hablan de ti.', 50);
@@ -432,13 +479,13 @@ export class Game {
     const label = ITEM_DEFS[type]?.label || type;
     if (i < 0) { this.toast(`No llevas ${label.toLowerCase()}`, 1.6); return false; }
     if (type === 'medkit') {
-      if (p.health >= 100) { this.toast('Ya tienes la vida al máximo', 1.6); return false; }
-      p.health = Math.min(100, p.health + 40); this.toast('❤ Botiquín: +40 vida', 1.8);
+      if (p.health >= p.maxHealth) { this.toast('Ya tienes la vida al máximo', 1.6); return false; }
+      p.health = Math.min(p.maxHealth, p.health + 40); this.toast('❤ Botiquín: +40 vida', 1.8);
     } else if (type === 'battery') {
       if (p.battery >= 99) { this.toast('La linterna ya está cargada', 1.6); return false; }
       p.battery = Math.min(100, p.battery + 55); this.toast('🔋 Linterna recargada', 1.8);
     } else if (type === 'food') {
-      p.health = Math.min(100, p.health + 15); p.stamina = 100; this.toast('🍖 Ración: resistencia al máximo', 1.8);
+      p.health = Math.min(p.maxHealth, p.health + 15); p.stamina = 100; this.toast('🍖 Ración: resistencia al máximo', 1.8);
     } else return false;
     p.inv[i].n--;
     if (p.inv[i].n <= 0) p.inv.splice(i, 1);
@@ -499,6 +546,13 @@ export class Game {
         else this.toast(`${wp.icon} ${wp.name} equipado — toca ⚔ varias veces para encadenar el combo`, 3.5);
         break;
       }
+      case 'scrap': {
+        const n = item.value || 5;
+        p.coins += n; this.audio.coin?.();
+        this.toast(`${COIN} +${n} piezas (${p.coins}) — los Primeros comercian con ellas`, 2.2);
+        this.progress?.discover('coin1', `${COIN} Tus primeras piezas. En la fogata, Silas, Mara y Brann te venden armas, curas y armaduras.`, 10);
+        break;
+      }
       case 'flare':
         if (p.flares >= 8) { this._fullToast(); return false; }
         p.flares++; this.audio.pickup();
@@ -517,6 +571,11 @@ export class Game {
   damagePlayer(n, kx = 0, ky = 0, force = 1, src = null) {
     const p = this.player;
     if (p.health <= 0) return;
+    // v13: la armadura absorbe parte del golpe; el suero de Mara, la mitad
+    const red = armorReduction(p);
+    n *= 1 - red;
+    if (p.serum > 0 && src) { n *= 0.5; p.serum--; if (!p.serum) this.toast('💉 El suero de Mara se ha agotado', 2); }
+    if (red > 0 && n > 4) this.audio.thunk?.();
     p.health = Math.max(0, p.health - n);
     p.hurtT = 8; p.regenT = 0;
     p.hitT = 0.35;
@@ -548,7 +607,9 @@ export class Game {
   }
 
   _endPayload() {
-    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '' };
+    const chapters = {};
+    for (const v of this.camp?.vendors || []) chapters[v.id] = v.chapter;
+    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '', codes: this.player.codes, chapters, armor: Object.values(this.player.armor || {}).filter(Boolean).length };
   }
 
   win() {
@@ -586,7 +647,12 @@ export class Game {
     this.realDt = rdt;
     const dt0 = dt;
     if (this.state === 'play') this.update(dt0);
-    if (this.world) this.renderer.render(this);
+    if (this.state === 'menu' && this.attract) {
+      // título: rodaje en vivo del Área (ver Renderer.renderAttract)
+      this.attract.camp.update(rdt, this.attract);
+      const fade = this.renderer.renderAttract?.(this.attract) ?? 0;
+      if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
+    } else if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
     requestAnimationFrame((t) => this._frame(t));
   }
@@ -657,12 +723,9 @@ export class Game {
 
     for (const g of this.grievers) g.update(dt, this);
 
-    // Teo llega en la Caja: el primer día a los 20 s, luego cada amanecer
-    const npc = this.npc;
-    if (npc && !npc.present && npc.day !== this.dayCount && !this.isNight) {
-      if ((this.dayCount === 0 && this.time > 20) || (this.dayCount > 0 && this.cycleT > 6)) npc.arrive(this);
-    }
-    npc?.update(dt, this);
+    // los Primeros: puestos de día, fogata al atardecer; la Caja sube cada mañana
+    this.camp?.update(dt, this);
+    this.updateWeather(dt);
     this.progress?.update(dt);
 
     for (const it of this.items) {
@@ -709,7 +772,7 @@ export class Game {
         this.dayCount++;
         this.retireGrievers();
         this.progress?.onDawn();
-        this.toast('☀ Amanece: las puertas se abren y los Grievers vuelven a sus guaridas', 3.5);
+        this.toast(this.reshuffled ? `☀ Amanece. Teo grita desde el muro: «¡Esta noche se ha movido el Sector ${this.reshuffled.sector}! Vuestros mapas de allí ya no sirven»` : '☀ Amanece: las puertas se abren y los Grievers vuelven a sus guaridas', this.reshuffled ? 5.5 : 3.5);
         this.maybeDayRogue();
       }
       this.warnStage = 0;
@@ -723,6 +786,12 @@ export class Game {
     } else {
       const left = total - this.cycleT;
       if (this.warnStage === 0 && left < 40) { this.warnStage = 1; this.toast('🌅 El cielo clarea sobre los muros…', 3); }
+    }
+
+    // v13: a mitad de la noche el Laberinto se mueve (un sector entero)
+    if (this.isNight && this.dayCount >= 0 && this.reshuffleNight !== this.dayCount && this.cycleT > DAY_LEN + 55) {
+      this.reshuffleNight = this.dayCount;
+      this.reshuffleSector();
     }
 
     // recorrido del sol a lo largo del día (0 = amanecer, 1 = anochecer)
@@ -743,6 +812,100 @@ export class Game {
       if (d.open < d.target) d.open = Math.min(d.target, d.open + 0.25 * dt);
       else d.open = Math.max(d.target, d.open - 0.16 * dt);
     }
+  }
+
+  /** El Laberinto se mueve: un sector entero cambia de forma esta noche.
+      Nunca el sector donde estás. Lo que quedó dentro de un muro nuevo se
+      recoloca, los rumores de allí dejan de valer y tu mapa de ese sector
+      se borra (Teo lo anuncia al amanecer). */
+  reshuffleSector(forced = null) {
+    const w = this.world, p = this.player;
+    const here = p.floor === FL.SURFACE ? w.regionAt(FL.SURFACE, p.x, p.y) : -1;
+    const cands = [];
+    for (let s = 1; s <= 8; s++) {
+      if (s === here) continue;
+      const b = w.blocks.find((x) => x.sector === s);
+      const dx = Math.max(b.x0 - p.x, 0, p.x - (b.x0 + b.w)), dy = Math.max(b.y0 - p.y, 0, p.y - (b.y0 + b.h));
+      if (p.floor === FL.SURFACE && Math.hypot(dx, dy) < 14) continue;
+      cands.push(s);
+    }
+    const sector = forced || (cands.length ? cands[(Math.random() * cands.length) | 0] : 0);
+    if (!sector) return null;
+    const rect = w.reshuffleSector(sector, (this.seed ^ ((this.dayCount + 1) * 2654435761)) >>> 0);
+    if (!rect) return null;
+    const inRect = (x, y) => x >= rect.x0 && y >= rect.y0 && x < rect.x0 + rect.w && y < rect.y0 + rect.h;
+    for (const it of this.items) {
+      if (it.taken || it.floor !== FL.SURFACE || !inRect(it.x, it.y)) continue;
+      const c = w.isBlocked(FL.SURFACE, Math.floor(it.x), Math.floor(it.y)) ? (w.randCell(sector, FL.SURFACE) || w.nearestFloor(FL.SURFACE, it.x, it.y)) : null;
+      if (c) { it.x = c.x; it.y = c.y; }
+    }
+    for (const g of this.grievers) {
+      if (g.floor !== FL.SURFACE || !inRect(g.x, g.y)) continue;
+      if (w.isBlocked(FL.SURFACE, Math.floor(g.x), Math.floor(g.y))) { const c = w.nearestFloor(FL.SURFACE, g.x, g.y); g.x = c.x; g.y = c.y; }
+    }
+    if (this.combat?.arrows) this.combat.arrows = this.combat.arrows.filter((a) => !(a.floor === FL.SURFACE && inRect(a.x, a.y)));
+    const lost = this.hints.filter((h) => inRect(h.item.x, h.item.y));
+    this.hints = this.hints.filter((h) => !lost.includes(h));
+    this.minimap?.forget(FL.SURFACE, rect);
+    if (this.progress) this.progress.trail = this.progress.trail.filter((t) => t.f !== FL.SURFACE || !inRect(t.x, t.y));
+    this.renderer.rebuildSurface?.(w);
+    this.reshuffled = { sector, day: this.dayCount };
+    this.reshuffleNews = `«Esta noche se movió el Sector ${sector}. He tachado mi mapa de allí; el tuyo también está mal.»${lost.length ? ' «El rumor que te di de esa zona ya no vale.»' : ''}`;
+    // se oye (y se siente) desde cualquier parte
+    this.audio.grind?.();
+    const near = p.floor === FL.SURFACE ? Math.hypot(p.x - (rect.x0 + rect.w / 2), p.y - (rect.y0 + rect.h / 2)) : 999;
+    this.camKick = { x: 0.01, y: 0.02, t: 0.6, roll: near < 120 ? 0.03 : 0.01 };
+    this.on.shake?.();
+    this.toast(`🪨 Un estruendo de piedra recorre el Laberinto… el Sector ${sector} está cambiando de forma`, 4.5);
+    this.progress?.addDiary(`🪨 La noche del día ${this.dayCount + 1} el Sector ${sector} cambió de forma.`);
+    return sector;
+  }
+
+  /** Teo copia en tu mapa el sector que menos conoces. */
+  revealWorstSector() {
+    const w = this.world, mm = this.minimap;
+    if (!mm) return 0;
+    let best = 0, bestK = 2;
+    for (let s = 1; s <= 8; s++) {
+      const list = w.cellsByRegion[FL.SURFACE][s] || [];
+      if (!list.length) continue;
+      let seen = 0;
+      for (let i = 0; i < list.length; i += 7) if (mm.seen[FL.SURFACE][list[i]]) seen++;
+      const k = seen / Math.ceil(list.length / 7);
+      if (k < bestK) { bestK = k; best = s; }
+    }
+    if (!best || bestK > 0.97) return 0;
+    const b = w.blocks.find((x) => x.sector === best);
+    mm.reveal_rect?.(FL.SURFACE, b);
+    return best;
+  }
+
+  /** Lluvia: algunos días llueve un rato. Oscurece, apaga el rastro del mapa
+      y tapa tus pasos (los Grievers te oyen peor). */
+  updateWeather(dt) {
+    const W = this.weather;
+    if (!W) return;
+    W.next -= dt;
+    if (!W.on && W.next <= 0 && this.dayCount >= 0) {
+      if (Math.random() < (this.dayCount === 0 ? 0.25 : 0.55)) {
+        W.on = true; W.until = 70 + Math.random() * 110;
+        this.toast('🌧 Empieza a llover sobre el Laberinto. La lluvia tapa tus pasos… y borra tu rastro.', 4);
+      }
+      W.next = 160 + Math.random() * 260;
+    }
+    if (W.on) { W.until -= dt; if (W.until <= 0) { W.on = false; this.toast('🌤 Deja de llover', 2); } }
+    const target = W.on ? 1 : 0;
+    this.rain += (target - this.rain) * Math.min(1, dt / 6);
+    if (this.rain < 0.002) this.rain = 0;
+    this.audio.rainLevel?.(this.player.floor === FL.SURFACE ? this.rain : this.rain * 0.25);
+    if (this.rain > 0.4) {
+      W.thunderT -= dt;
+      if (W.thunderT <= 0) { W.thunderT = 14 + Math.random() * 22; this.audio.thunder?.(); this.flashSky = 1; }
+      // la lluvia va borrando el rastro del mapa grande
+      const tr = this.progress?.trail;
+      if (tr && tr.length > 6 && Math.random() < dt * 0.8 * this.rain) tr.splice(0, 1);
+    }
+    this.flashSky = Math.max(0, (this.flashSky || 0) - dt * 3);
   }
 
   /** Fase del día en palabras (no hay reloj en el Área). */
@@ -795,6 +958,8 @@ export class Game {
 
     if (e.cycleChip) e.cycleChip.textContent = this.phaseLabel();
     if (e.codesChip) e.codesChip.textContent = `Códigos ${p.codes}/3`;
+    if (e.coinChip) e.coinChip.textContent = `${COIN} ${p.coins}`;
+    if (e.barHealth && p.maxHealth > 100) e.barHealth.style.width = `${Math.max(0, p.health) / p.maxHealth * 100}%`;
     if (e.notesChip) {
       e.notesChip.classList.toggle('hidden', !p.notes);
       if (p.notes) e.notesChip.textContent = `📖 ${p.notes}/8`;
@@ -808,8 +973,8 @@ export class Game {
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const ct = w.typeAt(p.floor, cx, cy);
     let hint = '';
-    const npcNear = this.npc?.canTalk && p.floor === FL.SURFACE && Math.hypot(this.npc.x - p.x, this.npc.y - p.y) < 3;
-    if (npcNear) hint = `Pulsa ⚡ para hablar con ${NPC_NAME}`;
+    const vn = this.camp?.nearest(p);
+    if (vn) hint = `Pulsa ⚡ para hablar con ${vn.def.name} · ${vn.def.title}`;
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT) hint = p.codes >= 3 ? 'Pulsa ⚡ para escapar' : `Salida sellada (códigos ${p.codes}/3)`;

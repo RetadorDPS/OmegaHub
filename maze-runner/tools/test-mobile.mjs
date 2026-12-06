@@ -11,10 +11,17 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage();
+// las fuentes de Google no son accesibles desde el sandbox de pruebas: se cortan (el juego tiene alternativa serif local)
+await page.setRequestInterception(true);
+page.on('request', (r) => (/fonts\.(googleapis|gstatic)\.com/.test(r.url()) ? r.abort() : r.continue()));
 await page.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-await page.goto(URL, { waitUntil: 'networkidle0' });
+// v13: la portada pinta el Área en 3D sin parar y Chrome (GL por software) nunca
+// declara la red «en reposo»: se espera a «load» y a la recarga única del service worker.
+await page.goto(URL, { waitUntil: 'load' });
+await page.waitForNavigation({ waitUntil: 'load', timeout: 4000 }).catch(() => {});
+await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 20000 });
 
 let fails = 0;
 const t = (n, ok, x = '') => { console.log(`${ok ? '✅' : '❌'} ${n} ${x}`); if (!ok) fails++; };

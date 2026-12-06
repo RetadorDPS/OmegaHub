@@ -100,10 +100,53 @@ Cada subida tiene su momento (sonido de victoria y mensaje). El rango aparece en
 | ¿El combate es justo? | Proporción de esquivas acertadas frente a golpes recibidos al subir de rango |
 | ¿Vuelven? | Partidas por sesión y uso de "Repetir semilla" |
 
-## 10. Siguientes pasos
+## 10. V13 — Los Primeros: una historia junto al fuego
 
-1. **Corredores compañeros** en el Área (puestos fijos, frases que cambian con tus logros).
-2. **Muros que cambian de noche**: un sector se reordena y Teo lo anuncia por la mañana (rumor que cambia el mapa).
-3. **Diario ilustrado**: cada recuerdo de Teo con una viñeta.
-4. **Clima**: lluvia que borra el rastro y apaga la linterna, y niebla en los sectores lejanos.
-5. **Final narrativo**: lo que hay al otro lado de la salida, contado con los recuerdos recogidos.
+Teo ya no está solo. Junto a la fogata viven **Los Primeros**: el primer grupo
+que subió en la Caja, hace muchos inviernos. Llegaron a la salida con los tres
+códigos… y no se abrió para ellos. Cada uno lleva tatuado en el cuello
+«SUJETO A-1 · DESCARTADO». Se quedaron para ayudar a los que vienen detrás, y
+se nota: tu marca es la única que no está tachada.
+
+| Personaje | Rol | Aspecto y carácter | Vende |
+|---|---|---|---|
+| **Silas · El Viejo** | Armero | Pistolero del Oeste, sombrero, guardapolvo, barba blanca. Seco, de pocas palabras, talla flechas. | Arco, flechas, bengalas, afilado del machete, punta de aguijón, puntas de hueso |
+| **Mara · La Doctora** | Médica | Gafas redondas, moño, bata de lona. Práctica y tierna a la vez. Guarda una lista de 14 nombres. | Puntos, botiquín, comida, suero (½ daño ×3), tónico (+20 vida máx.) |
+| **Brann · El Yunque** | Herrero | Enorme, calvo, delantal quemado. Ríe fuerte; graba en su yunque la marca de cada corredor. | Brazales, casco, chaleco, peto de caparazón (si has abatido un Griever) |
+| **Teo · El Cartógrafo** | Encargos | Pañuelo, chaleco de bolsillos, tubo de mapas. El ancla de siempre. | Pilas, carta de un sector, rumores, el mapa de la salida (con 1 código) |
+
+**Cómo se cuenta la historia**
+- Cada día que hablas con uno, te cuenta **un capítulo más** (5 por personaje).
+  Al tercero descubres su verdad (lo que pasó en la salida).
+- **Por el día** trabajan en sus puestos (Brann martillea, Mara muele en el
+  mortero, Teo estudia mapas, Silas talla). **Al atardecer** se sientan en los
+  troncos a beber y conversan entre ellos: si te acercas, los oyes hablar de ti
+  y de lo que has hecho ese día.
+- Cada mañana suena la alarma y la Caja sube con provisiones: reponen los puestos.
+- Moneda: **piezas ⚙** que arrancas a los Grievers abatidos o encuentras
+  tiradas por el Laberinto. Da sentido a luchar y a explorar.
+
+**Armadura que se ve**: casco, chaleco, peto con hombreras y brazales aparecen
+en tu personaje (tercera persona) y en tus brazos (vista de brazos). Protegen
+hasta un 55 %.
+
+**El Laberinto se mueve**: cada noche un sector lejano se reordena con un
+estruendo. Por la mañana Teo lo anuncia y tu mapa de esa zona se borra.
+
+**Lluvia**: algunos días llueve. La lluvia oscurece el cielo, trae truenos,
+tapa tus pasos (los Grievers te oyen menos) y borra tu rastro.
+
+**Final narrativo**: al escapar, o al caer, un epílogo cuenta qué pasa con Los
+Primeros según los capítulos que descubriste.
+
+**Portada**: horizontal y de cine. Barras negras, tipografía serif dorada y un
+rodaje en vivo del Área (la fogata con Los Primeros sentados, una grúa hacia
+la puerta y un travelling por los pasillos).
+
+## 11. Siguientes pasos
+
+1. **Diseños externos** (ver `ENCARGO_DISENOS.md`): armaduras y ropa hechas por otro diseñador.
+2. **Diario ilustrado**: cada capítulo de Los Primeros con una viñeta.
+3. **Misiones de Los Primeros**: Silas te pide su vieja brújula, Mara una planta del Sector 6…
+4. **Corredores compañeros** que salen contigo al Laberinto.
+5. **Lo que hay al otro lado de la salida**: una última escena jugable.

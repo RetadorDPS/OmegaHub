@@ -86,13 +86,14 @@ export class Progress {
     const late = !g.isNight && g.cycleT > (g.dayLen || 600) - 95;
     if (g.isNight && !inGlade) return ['SOBREVIVE', 'Es de noche: escóndete, esquiva y aguanta hasta el amanecer'];
     if (late && !inGlade) return ['VUELVE', 'Las puertas se cerrarán pronto: regresa al Área'];
-    if (g.isNight) return ['NOCHE', 'El Área es segura. Descansa y prepárate para el amanecer'];
+    if (g.isNight) return ['NOCHE', 'El Área es segura. Siéntate con los Primeros junto al fuego y escucha'];
     if (p.codes >= 3) return ['ESCAPA', 'Tienes los 3 códigos: busca la salida marcada en verde'];
     if (!p.weapons.some((x) => x !== 'fists')) return ['EQUÍPATE', 'Registra las chozas del Área: hay armas y una mochila'];
-    const npc = g.npc;
-    if (npc && npc.canTalk && !npc.talkedToday) return ['TEO', `${'Teo'} te espera junto a la fogata con noticias`];
-    if (npc?.task && !npc.task.done && npc.taskMet(g)) return ['ENCARGO', 'Encargo cumplido: vuelve a hablar con Teo'];
-    if (npc?.task && !npc.task.done && npc.present) return ['ENCARGO', npc.task.text];
+    const camp = g.camp, teo = camp?.teo;
+    if (teo && teo.lastTalkDay !== g.dayCount) return ['TEO', 'Teo, el cartógrafo, te espera en su puesto junto a la fogata'];
+    if (camp?.task && !camp.task.done && camp.taskMet(g)) return ['ENCARGO', 'Encargo cumplido: vuelve a hablar con Teo'];
+    if (p.coins >= 18 && !p.armor.torso && !p.armor.arms && !p.armor.head) return ['ARMADURA', `Tienes ${p.coins} ⚙: Brann, el herrero de la fogata, forja armaduras`];
+    if (camp?.task && !camp.task.done) return ['ENCARGO', camp.task.text];
     if (g.hints.length) return ['RUMOR', `Investiga el círculo dorado del mapa (${g.hints[g.hints.length - 1].label})`];
     return ['EXPLORA', `Encuentra los códigos CRUEL (${p.codes}/3) y cartografía el Laberinto`];
   }

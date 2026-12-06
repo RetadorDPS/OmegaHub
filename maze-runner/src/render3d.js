@@ -27,6 +27,8 @@ import { GrieverModel } from './griever3d.js';
 import { buildCharacter, animateCharacter } from './character3d.js';
 import { Viewmodel, makeWeapon, makeArrow } from './viewmodel.js';
 import { buildWallDecor } from './walldecor.js';
+import { VENDORS } from './camp.js';
+import { buildStall, buildSeats } from './gear3d.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -354,14 +356,23 @@ export class Renderer {
     this.charGroup.visible = false;
     this.scene.add(this.charGroup);
     this.viewmodel = new Viewmodel();
-    // Teo, el Guardián: mismo cuerpo, ropa distinta (chaleco ocre, más moreno)
-    this.npcGroup = buildCharacter(makeWeapon, { shirt: 0xc9a46a, pants: 0x8a8a80, skin: 0x9a7a62, hair: 0x9a9a9a });
-    this.npcGroup.visible = false;
-    this.scene.add(this.npcGroup);
+    // v13: Los Primeros (cuatro supervivientes con ropa, cara y oficio propios)
+    this.vendorModels = new Map();
+    for (const def of VENDORS) {
+      const g = buildCharacter(makeWeapon, { ...def.look, npc: true, id: def.id });
+      g.visible = false;
+      this.scene.add(g);
+      const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, fog: false }));
+      bubble.renderOrder = 6; bubble.visible = false;
+      this.scene.add(bubble);
+      this.vendorModels.set(def.id, { g, bubble, text: null, def });
+    }
     this.npcMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._markTex(), transparent: true, depthTest: false, fog: false }));
     this.npcMark.scale.set(0.42, 0.42, 1);
     this.npcMark.renderOrder = 5;
     this.scene.add(this.npcMark);
+    this.rain = this._buildRain();
+    this.scene.add(this.rain);
 
     this._builtWorld = null;
     this.floorGroups = [null, null];
@@ -518,17 +529,156 @@ export class Renderer {
     return t;
   }
 
+  /** Bocadillo de texto (o nombre) sobre la cabeza de un vendedor. */
+  _bubbleTex(text, name, color) {
+    const c = document.createElement('canvas');
+    const W = 640, H = text ? 190 : 84;
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    g.font = text ? '600 34px Georgia, "Times New Roman", serif' : 'bold 34px Georgia, serif';
+    const lines = [];
+    if (text) {
+      const words = text.split(' ');
+      let cur = '';
+      for (const w of words) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > W - 70 && cur) { lines.push(cur); cur = w; } else cur = t; }
+      if (cur) lines.push(cur);
+    }
+    const shown = lines.slice(0, 3);
+    const boxH = text ? 40 + shown.length * 40 + 14 : 64;
+    const y0 = H - boxH - (text ? 16 : 6);
+    g.fillStyle = text ? 'rgba(18,14,10,.86)' : 'rgba(10,8,6,.6)';
+    g.strokeStyle = color; g.lineWidth = 3;
+    const r = 18;
+    g.beginPath(); g.roundRect ? g.roundRect(8, y0, W - 16, boxH, r) : g.rect(8, y0, W - 16, boxH); g.fill(); g.stroke();
+    if (text) { g.beginPath(); g.moveTo(W / 2 - 16, y0 + boxH); g.lineTo(W / 2, H - 2); g.lineTo(W / 2 + 16, y0 + boxH); g.closePath(); g.fillStyle = 'rgba(18,14,10,.86)'; g.fill(); }
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    g.fillStyle = color; g.font = 'bold 26px Georgia, serif';
+    g.fillText(name.toUpperCase(), W / 2, y0 + 8);
+    if (text) {
+      g.fillStyle = '#f3ead6'; g.font = 'italic 32px Georgia, "Times New Roman", serif';
+      shown.forEach((l, i) => g.fillText(l, W / 2, y0 + 42 + i * 40));
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    t.userData.ar = W / H;
+    return t;
+  }
+
   _syncNpc(game) {
-    const n = game.npc, p = game.player;
-    const show = !!n && n.present && p.floor === FL.SURFACE && Math.hypot(n.x - p.x, n.y - p.y) < 120;
-    this.npcGroup.visible = show;
-    this.npcMark.visible = show && (!n.talkedToday || (n.task && !n.task.done && n.taskMet(game))) && n.rise > -0.5;
-    if (!show) return;
-    this.npcGroup.position.set(n.x, n.rise, n.y);
-    this.npcGroup.rotation.y = -n.dir + Math.PI / 2;
-    animateCharacter(this.npcGroup, n, performance.now() * 0.001);
+    const camp = game.camp, p = game.player;
     const t = performance.now() * 0.001;
-    this.npcMark.position.set(n.x, n.rise + 2.35 + Math.sin(t * 3) * 0.08, n.y);
+    const surf = p.floor === FL.SURFACE;
+    let markV = null;
+    for (const [id, vm] of this.vendorModels) {
+      const v = camp?.vendor(id);
+      const dist = v ? Math.hypot(v.x - p.x, v.y - p.y) : 1e9;
+      const show = !!v && surf && dist < 110;
+      vm.g.visible = show;
+      if (!show) { vm.bubble.visible = false; continue; }
+      vm.g.position.set(v.x, 0, v.y);
+      vm.g.rotation.y = -v.dir + Math.PI / 2;
+      animateCharacter(vm.g, v, t + v.i * 1.7);
+      // bocadillo: lo que dice (si se oye) o su nombre cuando estás cerca
+      const text = v.say && dist < 24 ? v.say : (dist < 7 ? '' : null);
+      const key = text === null ? null : (text || '#name');
+      if (key !== vm.text) {
+        vm.text = key;
+        vm.bubble.material.map?.dispose();
+        vm.bubble.material.map = key ? this._bubbleTex(text, `${v.def.name} · ${v.def.title.split('·')[0].trim()}`, v.def.color) : null;
+        vm.bubble.material.needsUpdate = true;
+      }
+      vm.bubble.visible = !!key && !game.cinematic;
+      if (key && !game.cinematic) {
+        const ar = vm.bubble.material.map.userData.ar;
+        const h = text ? 0.62 + Math.min(1, dist / 24) * 0.5 : 0.24;
+        vm.bubble.scale.set(h * ar, h, 1);
+        const top = v.pose === 'sit' ? 1.55 : 2.1;
+        vm.bubble.position.set(v.x, top + (vm.def.look.hat ? 0.18 : 0) + h * 0.5, v.y);
+      }
+      if (id === 'teo' && camp.task && !camp.task.done && camp.taskMet(game)) markV = v;
+      if (id === 'teo' && v.lastTalkDay !== game.dayCount && !game.isNight) markV = v;
+    }
+    this.npcMark.visible = !!markV && !game.intro && !game.cinematic;
+    if (markV) this.npcMark.position.set(markV.x, (markV.pose === 'sit' ? 1.8 : 2.4) + Math.sin(t * 3) * 0.08, markV.y);
+  }
+
+  /** Retrato (busto) de un vendedor para la tienda: se pinta una sola vez
+      con un renderizador aparte y se guarda como imagen. */
+  portrait(id) {
+    this._portraits = this._portraits || {};
+    if (this._portraits[id]) return this._portraits[id];
+    const def = VENDORS.find((d) => d.id === id);
+    if (!def) return '';
+    let url = '';
+    try {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+      const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25;
+      const sc = new THREE.Scene();
+      const g = buildCharacter(makeWeapon, { ...def.look, npc: true, id: def.id });
+      animateCharacter(g, { moving: false, bob: 0, pose: 'stand', sayT: 0, drink: 0, weapon: 'fists', armor: {} }, 0);
+      sc.add(g);
+      sc.add(new THREE.HemisphereLight(0xffe2c0, 0x2a2018, 1.4));
+      const key = new THREE.DirectionalLight(0xffc89a, 3.2); key.position.set(1.2, 2.4, 2); sc.add(key);
+      const rim = new THREE.DirectionalLight(0x9fc4ff, 2.2); rim.position.set(-1.5, 2, -1.5); sc.add(rim);
+      g.updateMatrixWorld(true);
+      const head = new THREE.Vector3(); g.userData.head.getWorldPosition(head);
+      const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 10);
+      cam.position.set(head.x + 0.25, head.y + 0.1, head.z + 0.95);
+      cam.lookAt(head.x, head.y + 0.06, head.z);
+      r.render(sc, cam);
+      url = cv.toDataURL('image/png');
+      r.dispose(); r.forceContextLoss?.();
+    } catch (e) { url = ''; }
+    this._portraits[id] = url;
+    return url;
+  }
+
+  /* --- lluvia: gotas como líneas que caen alrededor de la cámara (shader) --- */
+  _buildRain() {
+    const N = 2200, R = 26, H = 22;
+    const pos = new Float32Array(N * 2 * 3), seed = new Float32Array(N * 2);
+    for (let i = 0; i < N; i++) {
+      const x = (Math.random() * 2 - 1) * R, y = Math.random() * H, z = (Math.random() * 2 - 1) * R;
+      pos.set([x, y, z, x, y, z], i * 6);
+      seed[i * 2] = 0; seed[i * 2 + 1] = 1;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('tail', new THREE.BufferAttribute(seed, 1));
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { time: { value: 0 }, cam: { value: new THREE.Vector3() }, amt: { value: 0 }, col: { value: new THREE.Color(0.75, 0.8, 0.88) } },
+      vertexShader: `attribute float tail; uniform float time; uniform vec3 cam; uniform float amt; varying float vA;
+        void main(){
+          vec3 p = position;
+          float sp = 17.0 + fract(p.x * 13.1 + p.z * 7.7) * 6.0;
+          p.y = mod(p.y - time * sp, 22.0) - 4.0;
+          p.x = mod(p.x - cam.x + 26.0, 52.0) - 26.0 + cam.x;
+          p.z = mod(p.z - cam.z + 26.0, 52.0) - 26.0 + cam.z;
+          p.y += cam.y;
+          p += vec3(0.08, 0.55, 0.03) * tail;
+          vA = (1.0 - tail * 0.7) * amt * step(fract(position.x * 3.17 + position.z * 1.3), amt);
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+        }`,
+      fragmentShader: 'uniform vec3 col; varying float vA; void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(col, vA * 0.42); }',
+      transparent: true, depthWrite: false, fog: false,
+    });
+    const lines = new THREE.LineSegments(geo, mat);
+    lines.frustumCulled = false;
+    lines.visible = false;
+    lines.renderOrder = 4;
+    return lines;
+  }
+
+  _updateRain(game) {
+    const amt = game.player?.floor === FL.SURFACE ? (game.rain || 0) : 0;
+    this.rain.visible = amt > 0.01;
+    if (!this.rain.visible) return;
+    const u = this.rain.material.uniforms;
+    u.time.value = performance.now() * 0.001;
+    u.cam.value.copy(this.camera.position);
+    u.amt.value = amt;
+    const d = game.dayFactor ?? 1;
+    u.col.value.setRGB(0.45 + 0.35 * d, 0.5 + 0.35 * d, 0.58 + 0.32 * d);
   }
 
   setCameraMode(mode) {
@@ -559,15 +709,22 @@ export class Renderer {
     this.scene.remove(grp);
   }
 
-  _buildLevel(world) {
-    for (let f = 0; f < 2; f++) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; }
-    this.doorAnims = [];
-    this.camColliders = [[], []];
-    this.props = null;
-    for (const [, s] of this.entitySprites) { this.scene.remove(s); s.material.dispose(); }
-    this.entitySprites.clear();
+  /** Reconstruye sólo la superficie (cuando un sector se mueve de noche). */
+  rebuildSurface(world) {
+    if (this._builtWorld !== world) return;
+    this._buildLevel(world, FL.SURFACE);
+  }
 
-    for (let f = 0; f < 2; f++) {
+  _buildLevel(world, only = null) {
+    const floors = only === null ? [0, 1] : [only];
+    for (const f of floors) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; this.camColliders[f] = []; }
+    if (only === null || only === FL.SURFACE) { this.doorAnims = []; this.props = null; }
+    if (only === null) {
+      for (const [, s] of this.entitySprites) { this.scene.remove(s); s.material.dispose(); }
+      this.entitySprites.clear();
+    }
+
+    for (const f of floors) {
       const grp = new THREE.Group();
       grp.visible = false;
 
@@ -614,6 +771,19 @@ export class Renderer {
         this.props = buildGladeProps(world);
         grp.add(this.props.root);
         this.camColliders[f].push(...this.props.colliders);
+        // v13: puestos de Los Primeros y troncos alrededor de la fogata
+        const colors = Object.fromEntries(VENDORS.map((v) => [v.id, v.color]));
+        for (const st of world.decor?.stalls || []) {
+          const sg = buildStall(st, colors[st.id] || '#a0522d');
+          grp.add(sg);
+          if (!st.mat) sg.traverse((o) => { if (o.isMesh && o.geometry.type === 'BoxGeometry') this.camColliders[f].push(o); });
+        }
+        const cf = world.decor?.campfire;
+        if (cf) {
+          const seats = [];
+          for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; seats.push({ x: cf.x + Math.cos(a) * 2.35, y: cf.y + Math.sin(a) * 2.35 }); }
+          grp.add(buildSeats(seats, cf));
+        }
       }
 
       this.scene.add(grp);
@@ -903,7 +1073,10 @@ export class Renderer {
     // transición suave al cambiar de bioma
     const lerpK = Math.min(1, this._dt * 2.5);
     for (let i = 0; i < 3; i++) this._fogCol[i] += (horizon[i] - this._fogCol[i]) * lerpK;
-    const targetDen = a.fog * (under ? 1 : 1 + 0.7 * (1 - dayK));
+    // lluvia: cielo plomizo, más niebla y menos sol
+    const rain = under ? 0 : (game.rain || 0);
+    if (rain > 0) { horizon = mix3(horizon, [0.36, 0.39, 0.42].map((c) => c * (0.25 + 0.75 * dayK)), rain * 0.7); top = mix3(top, [0.3, 0.33, 0.37].map((c) => c * (0.2 + 0.8 * dayK)), rain * 0.75); }
+    const targetDen = a.fog * (under ? 1 : 1 + 0.7 * (1 - dayK)) * (1 + 1.4 * rain);
     this._fogDen += (targetDen - this._fogDen) * lerpK;
     this._setSRGB(this.fogObj.color, this._fogCol);
     this.fogObj.density = this._fogDen;
@@ -938,11 +1111,11 @@ export class Renderer {
     this.sun.position.set(tx + lx * 150, ly * 150, tz + lz * 150);
     const sunCol = mix3([1, 0.95, 0.86], [1, 0.62, 0.36], smooth(0.75, 1, sunT));
     this._setSRGB(this.sun.color, mix3(sunCol, [0.55, 0.68, 1], moonK));
-    this.sun.intensity = under ? 0 : (5.2 * dayK + 1.25 * moonK) * introK;
+    this.sun.intensity = under ? 0 : (5.2 * dayK + 1.25 * moonK) * introK * (1 - 0.65 * rain);
 
     this._setSRGB(this.hemi.color, mix3([0.34, 0.42, 0.62], top.map((c) => Math.min(1, c * 1.4 + 0.25)), dayK));
     this.hemi.groundColor.setHex(a.hemiGround);
-    this.hemi.intensity = (under ? 0.9 : 0.75 + 1.65 * dayK) * adaptMul * introK;
+    this.hemi.intensity = (under ? 0.9 : 0.75 + 1.65 * dayK) * adaptMul * introK + (under ? 0 : (game.flashSky || 0) * 4);
 
     const flashOn = p.flashOn && p.battery > 0 && !game.intro;
     this.flash.intensity = flashOn ? 18 : 0;
@@ -984,9 +1157,9 @@ export class Renderer {
     const intro = game.intro;
     let target = 0;
     if (intro) target = smooth(0.7, 0.82, intro.t / intro.dur);
-    // la Caja también se abre cuando sube o baja Teo
-    const n = game.npc;
-    if (!intro && n && (n.state === 'rising' || n.state === 'sinking' || (n.state === 'walk' && Math.hypot(n.x - n.box.x, n.y - n.box.y) < 2.5) || (n.state === 'leave' && Math.hypot(n.x - n.box.x, n.y - n.box.y) < 3))) target = 1;
+    // la Caja también se abre cuando sube con las provisiones de la mañana
+    const camp = game.camp;
+    if (!intro && camp && camp.supplyT > 0) target = 1;
     const speed = intro ? 4 : 0.7;
     this._lidOpen += Math.max(-speed * this._dt, Math.min(speed * this._dt, target - this._lidOpen));
     const ang = this._lidOpen * 1.9;
@@ -995,7 +1168,106 @@ export class Renderer {
     box.shaft.visible = !!intro || this._lidOpen > 0.01;
     box.cage.visible = !!intro || this._lidOpen > 0.01;
     if (intro) box.cage.position.y = this.camera.position.y - EYE_H - 0.08;
-    else if (n && n.present) box.cage.position.y = Math.min(-0.08, n.rise - 0.08);
+    else if (camp && camp.supplyT > 0) box.cage.position.y = Math.min(-0.08, -2.4 + Math.min(1, (9 - camp.supplyT) / 2.5) * 2.32 - Math.max(0, 1.6 - camp.supplyT) * 1.5);
+    if (box.crates) box.crates.visible = !intro && camp && camp.supplyT > 0;
+  }
+
+  /* ---------------------------------------------------------- título */
+
+  /** Pantalla de título: rodaje en vivo del Área al atardecer. Tres planos
+      con corte a negro: los Primeros bebiendo junto al fuego → grúa que
+      se eleva hacia las puertas colosales → travelling por un pasillo del
+      Laberinto. Devuelve la opacidad del fundido a negro (0..1). */
+  renderAttract(a) {
+    const w = a.world;
+    if (w !== this._builtWorld) { this._buildLevel(w); this._builtWorld = w; }
+    this._adaptResolution();
+    if (this.floorGroups[0]) this.floorGroups[0].visible = true;
+    if (this.floorGroups[1]) this.floorGroups[1].visible = false;
+    const dt = Math.min(0.05, this._dt || 0.016);
+    a.t += dt;
+    if (!a.curve) this._attractPath(a);
+    const T1 = 14, T2 = 26, T3 = 52;
+    const t = a.t % T3;
+    const fire = w.decor.campfire;
+    const cam = this.camera, look = this._camFwd;
+    let fade = 0;
+    const edge = (x, a0, b0) => Math.max(0, 1 - Math.min(Math.abs(x - a0), Math.abs(x - b0)) / 0.9);
+    if (t < T1) { // 1) fuego: órbita lenta y baja alrededor de los Primeros
+      const k = t / T1;
+      const ang = a.ang0 + k * 1.15;
+      const R = 6.4 - k * 1.6;
+      cam.position.set(fire.x + Math.cos(ang) * R, 1.75 - k * 0.25 + Math.sin(t * 0.6) * 0.04, fire.y + Math.sin(ang) * R);
+      look.set(fire.x, 0.95, fire.y);
+      fade = edge(t, 0, T1);
+    } else if (t < T2) { // 2) grúa: se eleva y mira a las puertas colosales
+      const k = smooth(0, 1, (t - T1) / (T2 - T1));
+      const d = a.door;
+      const sx = fire.x + (d.x - fire.x) * 0.15, sz = fire.y + (d.y - fire.y) * 0.15;
+      const ex = fire.x + (d.x - fire.x) * 0.62, ez = fire.y + (d.y - fire.y) * 0.62;
+      cam.position.set(sx + (ex - sx) * k, 2.2 + 13 * k, sz + (ez - sz) * k);
+      look.set(d.x, 5 + 6 * k, d.y);
+      fade = edge(t, T1, T2);
+    } else { // 3) travelling por el pasillo, a altura de corredor
+      const k = (t - T2) / (T3 - T2);
+      const u = Math.min(0.999, k * 0.97);
+      const pt = a.curve.getPointAt(u), ah = a.curve.getPointAt(Math.min(1, u + 0.03));
+      cam.position.set(pt.x, 2.35 + Math.sin(t * 2.2) * 0.03, pt.z);
+      look.set(ah.x, 2.1, ah.z);
+      fade = edge(t, T2, T3);
+    }
+    cam.rotation.order = 'YXZ';
+    const lx = look.x - cam.position.x, ly = look.y - cam.position.y, lz = look.z - cam.position.z;
+    cam.rotation.y = Math.atan2(lx, lz) + Math.PI;
+    cam.rotation.x = Math.atan2(ly, Math.hypot(lx, lz));
+    cam.rotation.z = 0;
+    const p = a.player;
+    p.x = cam.position.x; p.y = cam.position.z;
+    if (Math.abs(cam.fov - this._baseFov) > 0.01) { cam.fov = this._baseFov; cam.updateProjectionMatrix(); }
+    this.charGroup.visible = false;
+    this._updateAtmosphere(a);
+    this._updateDoors();
+    this._updateIntroProps(a);
+    this._syncEntities(a);
+    this._syncNpc(a);
+    this._updateRain(a);
+    this.renderer.clear();
+    this.renderer.render(this.scene, this.camera);
+    return fade;
+  }
+
+  _attractPath(a) {
+    const w = a.world;
+    const fire = w.decor.campfire;
+    a.ang0 = Math.random() * Math.PI * 2;
+    // puerta del Área más cercana a la fogata y un pasillo hacia el sector de detrás
+    const gd = w.doors.slice(0, 4).map((d) => ({ x: d.x + DIL / 2, y: d.y + DIL / 2, d }));
+    gd.sort((p, q) => Math.hypot(p.x - fire.x, p.y - fire.y) - Math.hypot(q.x - fire.x, q.y - fire.y));
+    const door = gd[0];
+    a.door = door;
+    const gx = w.spawn.x, gy = w.spawn.y;
+    const ox = Math.sign(Math.round((door.x - gx) / 10)), oy = Math.sign(Math.round((door.y - gy) / 10));
+    const sector = w.regionAt(FL.SURFACE, door.x + ox * 10, door.y + oy * 10) || 1;
+    let target = null, best = -1;
+    for (let k = 0; k < 40; k++) {
+      const c = w.randCell(sector, FL.SURFACE);
+      if (!c) continue;
+      const dd = Math.hypot(c.x - door.x, c.y - door.y);
+      if (dd > best && dd < 90) { best = dd; target = c; }
+    }
+    const pts = [new THREE.Vector3(door.x - ox * 8, 0, door.y - oy * 8), new THREE.Vector3(door.x, 0, door.y)];
+    if (target) {
+      w.computeFlow(FL.SURFACE, target.x, target.y, 260);
+      let x = door.x + ox * 3.5, y = door.y + oy * 3.5;
+      for (let i = 0; i < 700; i++) {
+        const n = w.nextFlowStep(FL.SURFACE, x, y);
+        if (!n) break;
+        x = n.x; y = n.y;
+        if (i % 4 === 3) pts.push(new THREE.Vector3(x, 0, y));
+      }
+    }
+    if (pts.length < 4) pts.push(new THREE.Vector3(door.x + ox * 20, 0, door.y + oy * 20), new THREE.Vector3(door.x + ox * 40, 0, door.y + oy * 40));
+    a.curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
   }
 
   /* ---------------------------------------------------------- bucle */
@@ -1014,6 +1286,7 @@ export class Renderer {
     this._updateIntroProps(game);
     this._syncEntities(game);
     this._syncNpc(game);
+    this._updateRain(game);
 
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);

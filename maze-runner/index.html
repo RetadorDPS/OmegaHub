@@ -7,6 +7,9 @@
 <title>Maze Runner Mobile — El Corredor del Laberinto</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0d0f'/%3E%3Cpath fill='%23e8a33c' d='M4 4h6v6H4zM14 4h6v6h-6zM24 4h4v4h-4zM4 14h6v6H4zM24 14h4v4h-4zM4 24h6v4H4zM14 14h6v6h-6zM14 24h6v4h-6zM24 24h4v4h-4z'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;1,500&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -16,6 +19,7 @@
   <div id="damage"></div>
   <canvas id="bloodFx"></canvas>
   <div id="sting"></div>
+  <div id="titleFade"></div>
 
   <!-- ===================== INTRO: SUBIDA EN LA CAJA ===================== -->
   <div id="intro" class="hidden">
@@ -46,6 +50,7 @@
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
         <span id="weaponChip" class="chip-mini weapon">✊ Puños</span>
+        <span id="coinChip" class="chip-mini coin">⚙ 12</span>
         <span id="notesChip" class="chip-mini note hidden">📖 0/8</span>
         <span id="cycleChip" class="chip-mini dim">☀ Día</span>
       </div>
@@ -103,25 +108,28 @@
   <div id="menus">
     <div id="menuBg"></div>
 
-    <section id="panelTitle" class="panel">
-      <div class="p-hero">
-        <div class="logo">
-          <div class="logo-sub">MAZE RUNNER</div>
-          <h1>EL LABERINTO</h1>
-          <div class="logo-line">SUPERVIVENCIA · PRIMERA PERSONA · MÓVIL</div>
+    <section id="panelTitle" class="panel title-screen">
+      <div class="t-main">
+        <div class="t-kicker">UNA HISTORIA DEL LABERINTO</div>
+        <h1 class="t-title"><span>MAZE</span> <span>RUNNER</span></h1>
+        <div class="t-sub"><i></i>EL LABERINTO<i></i></div>
+        <p class="t-quote">«Los primeros llegaron hace muchos inviernos. Encontraron la salida… y no se abrió para ellos. Ahora te esperan junto al fuego.»</p>
+        <div class="t-actions">
+          <label class="t-name"><span>Corredor</span><input id="inpName" type="text" maxlength="16" placeholder="Tu nombre"></label>
+          <button id="btnStart" class="t-play" type="button"><b>▶</b> ENTRAR EN EL LABERINTO</button>
         </div>
-        <div id="titleArt" class="hero-art"></div>
-        <div class="help">
-          Subes en la Caja hasta El Área. De día el laberinto es tuyo para
-          explorarlo; al anochecer las puertas se cierran y salen los Grievers.
-          Equípate en las chozas, reúne los 3 códigos CRUEL y escapa.
-        </div>
+        <nav class="t-links">
+          <button class="link" id="btnSettings" type="button">⚙ Ajustes</button>
+          <button class="link" id="btnHelp" type="button">Cómo jugar</button>
+          <button class="link" id="btnScores" type="button">Clasificación</button>
+        </nav>
       </div>
+      <div class="t-foot"><span id="verLabel">v13</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+    </section>
+
+    <section id="panelSettings" class="panel hidden settings">
+      <h2>AJUSTES</h2>
       <div class="p-form">
-        <div class="field">
-          <span>Nombre de corredor</span>
-          <input id="inpName" type="text" maxlength="16" placeholder="Corredor">
-        </div>
         <div class="field">
           <span>Semilla del laberinto</span>
           <div class="chips" id="seedModes">
@@ -142,15 +150,8 @@
           </div>
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
         </div>
-        <button id="btnStart" class="primary" type="button">▶ ENTRAR EN EL LABERINTO</button>
-        <div class="ver-row"><span id="verLabel">v12</span> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
-        <div class="links">
-          <button class="link" id="btnHelp" type="button">Cómo jugar</button>
-          <button class="link" id="btnScores" type="button">Clasificación</button>
-        </div>
-
-        <details class="adv">
-          <summary>Ajustes de cámara y movimiento</summary>
+        <details class="adv" open>
+          <summary>Cámara y movimiento</summary>
           <div class="field slider">
             <span>Sensibilidad <b id="sensVal">1.0</b></span>
             <input id="rngSens" type="range" min="0.3" max="2.5" step="0.1" value="1">
@@ -165,7 +166,6 @@
           </div>
           <p class="tiny-note">La asistencia suaviza las esquinas y te centra en los pasillos estrechos.</p>
         </details>
-
         <details class="cfg">
           <summary>Supabase (ranking online, opcional)</summary>
           <div class="field">
@@ -184,6 +184,7 @@
           <p class="tiny-note">Déjalo vacío para jugar sólo con ranking local.</p>
         </details>
       </div>
+      <button class="ghost" data-back type="button">Volver</button>
     </section>
 
     <section id="panelHelp" class="panel hidden">
@@ -200,6 +201,12 @@
             Sin mochila sólo te caben 2 tipos de objeto.</li>
           <li>Puedes herir y matar a los Grievers: el machete es rápido, la lanza llega más
             lejos. Las bengalas los ahuyentan.</li>
+          <li>Junto a la fogata viven Los Primeros: Silas (armero), Mara (médica), Brann
+            (herrero, armaduras) y Teo (cartógrafo, encargos). Comercian con piezas ⚙ que
+            arrancas a los Grievers o encuentras por el Laberinto. Al atardecer se sientan
+            a beber junto al fuego: acércate y escúchalos.</li>
+          <li>Cada noche un sector del Laberinto cambia de forma: tu mapa de allí deja de
+            valer. Algunos días llueve: la lluvia tapa tus pasos y borra tu rastro.</li>
         </ul>
         <h3>Controles</h3>
         <div class="keys">
@@ -249,6 +256,7 @@
       <div id="endArt" class="end-art"></div>
       <h2 id="endTitle">FIN</h2>
       <div id="endRank" class="rank"></div>
+      <div id="endEpilogue" class="epilogue"></div>
       <div id="endBody"></div>
       <div class="scores" id="endScores"></div>
       <div class="row wrap">
@@ -280,15 +288,27 @@
       <button class="ghost" data-resume type="button">Cerrar</button>
     </section>
 
-    <section id="panelTalk" class="panel hidden talk">
-      <div class="talk-head"><div class="talk-face">🧔</div><h2 id="talkName">Teo</h2></div>
-      <div id="talkLines" class="talk-lines"></div>
-      <button class="primary" data-resume type="button">Seguir corriendo ▸</button>
+    <section id="panelTalk" class="panel hidden talk shop">
+      <div class="shop-left">
+        <div class="talk-head">
+          <div class="talk-portrait"><img id="talkImg" alt=""><span id="talkFace" class="talk-face">🧔</span></div>
+          <div class="talk-id"><h2 id="talkName">Teo</h2><div id="talkTitle" class="talk-title"></div></div>
+        </div>
+        <div id="talkLines" class="talk-lines"></div>
+      </div>
+      <div class="shop-right">
+        <div class="shop-head"><span>MERCANCÍA</span><span id="shopCoins" class="coins">⚙ 0</span></div>
+        <div id="shopList" class="shop-list"></div>
+        <div id="shopReply" class="shop-reply"></div>
+      </div>
+      <button class="primary shop-close" data-resume type="button">Seguir corriendo ▸</button>
     </section>
 
     <section id="panelBag" class="panel hidden">
       <h2 id="bagTitle">MOCHILA</h2>
       <div id="bagInfo" class="tiny-note"></div>
+      <h3 class="bag-h">Armadura <span id="bagArmorPct" class="tiny-note"></span></h3>
+      <div id="bagArmor" class="bag-armor"></div>
       <h3 class="bag-h">Armas</h3>
       <div id="bagWeapons" class="bag-weapons"></div>
       <h3 class="bag-h">Objetos</h3>
@@ -311,7 +331,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v12';
+  window.MAZE_VERSION = 'v13';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -345,6 +365,6 @@
     });
   }
 </script>
-<script type="module" src="src/main.js?v=12"></script>
+<script type="module" src="src/main.js?v=13"></script>
 </body>
 </html>

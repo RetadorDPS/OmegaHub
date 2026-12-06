@@ -25,6 +25,11 @@ export class Player {
     this.turnTarget = null;      // giro rápido en curso (mirar atrás)
     this.pitch = 0;
     this.health = 100;
+    this.maxHealth = 100;
+    this.coins = 12;       // v13: piezas ⚙ para comerciar con los Primeros
+    this.armor = { head: null, torso: null, arms: null };
+    this.upgrades = {};
+    this.serum = 0;
     this.stamina = 100;
     this.battery = 100;
     this.flares = 3;
@@ -147,7 +152,7 @@ export class Player {
     // --- regeneración leve tras 8 s sin daño ---
     if (this.hurtT > 0) this.hurtT -= dt;
     this.regenT = this.hurtT > 0 ? 0 : this.regenT + dt;
-    if (this.regenT > 8 && this.health < 100) this.health = Math.min(100, this.health + 1.6 * dt);
+    if (this.regenT > 8 && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 1.6 * dt);
 
     // --- balanceo de cámara ---
     if (this.moving) {

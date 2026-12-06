@@ -13,6 +13,7 @@
 
 import * as THREE from '../vendor/three.module.js';
 import { atkPhase } from './combat.js';
+import { attachArmor, syncArmor, dressCharacter, gearMats } from './gear3d.js';
 
 function canvasTex(size, draw, repeat) {
   const c = document.createElement('canvas');
@@ -161,17 +162,26 @@ export function buildCharacter(makeWeapon, opts = {}) {
     hp.setXYZ(i, hp.getX(i) * n, hp.getY(i) * n, hp.getZ(i) * n);
   }
   hairGeo.computeVertexNormals();
-  head.add(mesh(hairGeo, M.hair, 0, 0.125, -0.008, 0.92, 1.05, 1.04));
-  head.add(mesh(new THREE.SphereGeometry(0.11, 14, 10), M.hair, 0, 0.1, -0.05, 0.92, 0.95, 0.8)); // nuca
+  const hairTop = mesh(hairGeo, M.hair, 0, 0.125, -0.008, 0.92, 1.05, 1.04);
+  const hairBack = mesh(new THREE.SphereGeometry(0.11, 14, 10), M.hair, 0, 0.1, -0.05, 0.92, 0.95, 0.8); // nuca
+  head.add(hairTop, hairBack);
+  if (opts.hairStyle === 'bald') { hairTop.visible = false; hairBack.visible = false; }
 
   // ---------- brazos
+  const sleeves = [];
+  const shW = opts.female ? 0.2 : 0.22;
   const mkArm = (side) => {
-    const sh = pivot(side * 0.22, 0.44, 0);
-    sh.add(mesh(capV(0.068, 0.08), M.shirt, 0, -0.07, 0)); // manga corta
-    sh.add(mesh(capV(0.054, 0.18), M.skin, 0, -0.16, 0));
+    const sh = pivot(side * shW, 0.44, 0);
+    const shortSl = mesh(capV(0.068, 0.08), opts.bareArms ? M.skin : M.shirt, 0, -0.07, 0); // manga corta
+    sh.add(shortSl);
+    const up = mesh(capV(0.054, 0.18), opts.longSleeves ? M.shirt : M.skin, 0, -0.16, 0);
+    sh.add(up);
     const elbow = pivot(0, -0.29, 0);
     sh.add(elbow);
-    elbow.add(mesh(capV(0.047, 0.19), M.skin, 0, -0.12, 0));
+    const fore = mesh(capV(0.047, 0.19), opts.longSleeves ? M.shirt : M.skin, 0, -0.12, 0);
+    elbow.add(fore);
+    if (opts.longSleeves) sleeves.push(shortSl, up, fore);
+    if (opts.bareArms) { up.scale.set(1.15, 1, 1.15); fore.scale.set(1.15, 1, 1.15); }
     const hand = pivot(0, -0.27, 0);
     elbow.add(hand);
     hand.add(mesh(capV(0.04, 0.045), M.skin, 0, -0.04, 0, 1, 1, 0.7));
@@ -208,9 +218,75 @@ export function buildCharacter(makeWeapon, opts = {}) {
     weapons[kind] = outer;
   }
 
+  if (opts.female) { chest.scale.set(1.05, 1, 0.74); for (const c of spine.children) if (c.geometry?.type === 'SphereGeometry' && Math.abs(c.position.x) > 0.15) c.position.x *= 0.9; }
+
+  Object.assign(g.userData, { hips, spine, head, chest, legL, legR, armL, armR, bag, weapons, hairMat: M.hair, sleeves });
+  if (opts.npc) {
+    // vestuario de los Primeros (sombrero, barba, bata, delantal, utensilios…)
+    const ex = dressCharacter(g.userData, opts);
+    g.userData.props = ex.props;
+    if (opts.coat === 'duster' || opts.coat === 'labcoat') for (const sl of sleeves) sl.material = opts.coat === 'duster' ? gearMats().duster : gearMats().labcoat;
+    g.userData.look = opts;
+  } else {
+    g.userData.armor = attachArmor(g.userData);
+  }
+  if (opts.build) g.scale.set(opts.build[0], opts.build[1], opts.build[0]);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-  Object.assign(g.userData, { hips, spine, head, chest, legL, legR, armL, armR, bag, weapons });
   return g;
+}
+
+/** Poses de los Primeros: sentados bebiendo junto al fuego o trabajando. */
+function animateNpc(g, p, t) {
+  const u = g.userData, look = u.look || {};
+  const props = u.props || {};
+  const talking = p.sayT > 0;
+  if (props.mug) props.mug.visible = p.pose === 'sit';
+  if (props.tool) props.tool.visible = p.pose === 'work';
+  if (p.pose === 'sit') {
+    // sentado en el tronco: muslos hacia delante, rodillas dobladas
+    u.hips.position.y = 0.5;
+    u.legL.hip.rotation.set(-1.45, 0, 0.08); u.legR.hip.rotation.set(-1.45, 0, -0.08);
+    u.legL.knee.rotation.x = 1.5; u.legR.knee.rotation.x = 1.4;
+    u.legL.ankle.rotation.x = -0.1; u.legR.ankle.rotation.x = -0.1;
+    u.spine.rotation.set(0.12 + (look.stoop || 0), 0, 0);
+    // codos sobre las rodillas; la izquierda sube la jarra para beber
+    const d = p.drink > 0 ? Math.sin(Math.min(1, (1.6 - p.drink) / 1.6) * Math.PI) : 0;
+    u.armL.sh.rotation.set(-0.7 - 1.0 * d, 0, 0.15);
+    u.armL.elbow.rotation.x = -1.2 - 0.9 * d;
+    u.armR.sh.rotation.set(-0.55, 0, -0.12);
+    u.armR.elbow.rotation.x = -1.1;
+    u.head.rotation.set(-0.45 * d + (talking ? Math.sin(t * 7) * 0.06 : 0), talking ? Math.sin(t * 2.3) * 0.15 : 0, 0);
+    if (talking) { u.armR.sh.rotation.x = -0.9 + Math.sin(t * 4) * 0.25; u.armR.elbow.rotation.x = -1.4 + Math.sin(t * 5.3) * 0.2; }
+    return;
+  }
+  u.legL.hip.rotation.z = 0; u.legR.hip.rotation.z = 0;
+  const stoop = look.stoop || 0;
+  u.spine.rotation.x += stoop;
+  u.head.rotation.x -= stoop * 0.7;
+  if (p.pose === 'work') {
+    const k = (p.workT || t);
+    if (look.prop === 'hammer') { // martillea sobre el yunque
+      const h = Math.max(0, Math.sin(k * 3.4));
+      u.armR.sh.rotation.set(-0.6 - 1.4 * h, 0, -0.15); u.armR.elbow.rotation.x = -0.9 - 0.4 * h;
+      u.armL.sh.rotation.set(-0.7, 0, 0.1); u.armL.elbow.rotation.x = -0.9;
+      u.spine.rotation.x += 0.18;
+    } else if (look.prop === 'mortar') { // tritura hierbas en círculos
+      u.armR.sh.rotation.set(-0.75 + Math.sin(k * 3) * 0.12, Math.cos(k * 3) * 0.12, -0.1); u.armR.elbow.rotation.x = -1.2;
+      u.armL.sh.rotation.set(-0.7, 0, 0.2); u.armL.elbow.rotation.x = -1.3;
+      u.spine.rotation.x += 0.2;
+    } else if (look.prop === 'map') { // estudia un mapa
+      u.armR.sh.rotation.set(-0.85, 0, 0.1); u.armR.elbow.rotation.x = -1.3;
+      u.armL.sh.rotation.set(-0.85, 0, -0.1); u.armL.elbow.rotation.x = -1.3;
+      u.head.rotation.x = 0.45 + Math.sin(k * 0.7) * 0.05; u.head.rotation.y = Math.sin(k * 0.4) * 0.3;
+    } else { // talla flechas con el cuchillo
+      u.armR.sh.rotation.set(-0.7, 0, -0.05); u.armR.elbow.rotation.x = -1.3 + Math.max(0, Math.sin(k * 5)) * 0.35;
+      u.armL.sh.rotation.set(-0.75, 0, 0.12); u.armL.elbow.rotation.x = -1.35;
+      u.head.rotation.x = 0.35;
+    }
+  } else if (talking) { // gesticula al hablar
+    u.armR.sh.rotation.set(-0.5 + Math.sin(t * 3.3) * 0.25, 0, -0.25); u.armR.elbow.rotation.x = -1.1 + Math.sin(t * 4.1) * 0.25;
+    u.head.rotation.y = Math.sin(t * 1.7) * 0.12;
+  }
 }
 
 export function animateCharacter(g, p, t) {
@@ -245,6 +321,8 @@ export function animateCharacter(g, p, t) {
   u.hips.position.y = 0.95 - (walking ? 0.03 : 0) + bob;
 
   u.bag.visible = !!p.hasBackpack;
+  if (u.armor) syncArmor(u.armor, p.armor);
+  if (u.look) { animateNpc(g, p, t); return; }
   for (const [k, w] of Object.entries(u.weapons)) w.visible = p.weapon === k;
   // con arma: el brazo derecho la sostiene un poco adelantada
   if (p.weapon && p.weapon !== 'fists') {

@@ -6,6 +6,7 @@ import * as Store from './storage.js';
 import { seedLabel } from './rng.js';
 import { WEAPONS } from './entities.js';
 import { BloodFx } from './bloodfx.js';
+import { ARMOR, ARMOR_SLOTS, armorReduction, COIN } from './camp.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -33,11 +34,32 @@ function runnerRank(kind, data) {
   return '🔰 Novato del Laberinto';
 }
 
+/** Epílogo narrativo: lo que pasa con Los Primeros según lo que descubriste. */
+function epilogue(kind, data, name) {
+  const ch = data.chapters || {};
+  const knew = (id) => (ch[id] || 0) >= 3;
+  const who = name || 'el corredor';
+  const out = [];
+  if (kind === 'win') {
+    out.push(`La puerta se abrió. Para ${who} sí.`);
+    out.push(knew('silas') ? 'Silas no fue a despedirse. Dejó su sombrero colgado de la última verja, como prometió hace muchos inviernos.' : 'Detrás, junto al fuego, cuatro sombras levantaron la taza. Nunca supiste del todo quiénes eran.');
+    if (knew('mara')) out.push('En el bolsillo llevas la lista de Mara: catorce nombres. Prometiste decirlos en voz alta allí fuera.');
+    if (knew('brann')) out.push('Brann grabó tu marca en el yunque, junto a las otras. La tuya es la única sin tachar.');
+    out.push(knew('teo') ? 'Teo dobló el mapa por la mitad. «Ahora sabemos que se puede», dijo. «Vendrán más.»' : 'El mapa de Teo se queda en el Área, con una ruta nueva marcada en rojo: la tuya.');
+  } else {
+    out.push(data.codes >= 3 ? 'Tenías los tres códigos. Lo mismo les pasó a ellos.' : 'El Laberinto se cerró sobre ti, como sobre tantos antes.');
+    out.push(`Esa noche, junto al fuego, Teo añadió el nombre de ${who} al margen del mapa.`);
+    if (knew('silas') || knew('mara') || knew('brann')) out.push('Alguien dejó una taza llena en tu sitio del tronco. Nadie la tocó.');
+    out.push('Por la mañana, la Caja volvió a subir.');
+  }
+  return out;
+}
+
 export class UI {
   constructor(game) {
     this.game = game;
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings'];
     this.seedMode = 'daily';
     this.lastOpts = null;
     this.toastTimer = null;
@@ -115,6 +137,14 @@ export class UI {
       slots.push(`<button type="button" class="bag-slot" data-use="${s.type}"><span class="ic">${d.icon}</span><span class="nm">${d.name}</span><span class="n">x${s.n}</span><span class="use">${d.use}</span></button>`);
     }
     this.el('bagGrid').innerHTML = slots.join('');
+    const arm = this.el('bagArmor');
+    if (arm) {
+      arm.innerHTML = Object.entries(ARMOR_SLOTS).map(([slot, label]) => {
+        const id = p.armor?.[slot]; const a = id && ARMOR[id];
+        return `<div class="arm-slot${a ? ' on' : ''}"><span class="ic">${a ? a.icon : '·'}</span><span class="k">${label}</span><span class="nm">${a ? a.name : 'Nada'}</span>${a ? `<em>−${Math.round(a.red * 100)}%</em>` : ''}</div>`;
+      }).join('') + `<div class="arm-slot wallet"><span class="ic">${COIN}</span><span class="k">Piezas</span><span class="nm">${p.coins}</span></div>`;
+      this.el('bagArmorPct').textContent = `· protege ${Math.round(armorReduction(p) * 100)}% del daño${p.serum ? ` · suero ×${p.serum}` : ''}`;
+    }
   }
 
   /** Pausa la partida y muestra un panel por encima (mapa, bitácora…). */
@@ -132,9 +162,51 @@ export class UI {
 
   openTalk(d) {
     if (!d) return;
+    this._talk = d;
+    const panel = this.el('panelTalk');
+    panel.style.setProperty('--vc', d.color || '#d8b26a');
     this.el('talkName').textContent = d.name;
+    this.el('talkTitle').textContent = d.title || '';
+    this.el('talkFace').textContent = d.face || '🧔';
+    const img = this.el('talkImg');
+    let url = null;
+    try { url = this.game.renderer?.portrait?.(d.id); } catch { url = null; }
+    img.classList.toggle('hidden', !url);
+    this.el('talkFace').classList.toggle('hidden', !!url);
+    if (url) img.src = url;
     this.el('talkLines').innerHTML = d.lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('');
+    this.el('shopReply').textContent = '';
+    this.renderShop(d.shop);
     this.pauseInto('panelTalk');
+  }
+
+  renderShop(list) {
+    const g = this.game, d = this._talk;
+    if (!d) return;
+    if (!list) { const v = g.camp?.vendor(d.id); list = v ? g.camp.shopList(g, v) : []; }
+    this.el('shopCoins').textContent = `${COIN} ${g.player?.coins ?? 0}`;
+    this.el('shopList').innerHTML = list.map((it) => {
+      const left = it.left > 0 ? `<span class="left">quedan ${it.left}</span>` : '';
+      const note = it.why ? `<span class="why">${escapeHtml(it.why)}</span>` : '';
+      return `<button type="button" class="shop-item${it.can ? '' : ' off'}" data-buy="${it.id}">
+        <span class="ic">${it.icon || '•'}</span>
+        <span class="tx"><b>${escapeHtml(it.name)}</b><small>${escapeHtml(it.desc || '')}</small>${note}</span>
+        <span class="pr">${COIN} ${it.price}${left}</span></button>`;
+    }).join('');
+  }
+
+  buyFromShop(itemId) {
+    const g = this.game, d = this._talk;
+    if (!d || !g.camp) return;
+    const before = g.player.coins;
+    const reply = g.camp.buy(g, d.id, itemId);
+    const ok = g.player.coins < before;
+    const r = this.el('shopReply');
+    r.textContent = reply ? `«${reply}»` : '';
+    r.classList.toggle('bad', !ok);
+    r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop');
+    if (ok) g.audio?.coin?.();
+    this.renderShop();
   }
 
   showSummary(head, body, rank) {
@@ -192,6 +264,7 @@ export class UI {
   showPanel(name) {
     if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
+    this.el('menus').classList.toggle('title-mode', name === 'panelTitle' || name === 'panelSettings' || name === 'panelHelp' || name === 'panelScores');
     this.el('menus').classList.toggle('hidden', !name);
     this.el('hud').classList.toggle('hidden', !!name);
     if (name) this.el('rotate').classList.remove('armed');
@@ -208,11 +281,18 @@ export class UI {
         chip.classList.add('on');
         this.seedMode = chip.dataset.mode;
         this.el('inpSeed').classList.toggle('hidden', this.seedMode !== 'manual');
+        const h = this.el('seedHint'); if (h) h.textContent = chip.textContent.toLowerCase();
       });
     }
 
     this.el('btnStart').addEventListener('click', () => this.start('random'));
     this.el('btnHelp').addEventListener('click', () => this.showPanel('panelHelp'));
+    this.el('btnSettings')?.addEventListener('click', () => this.showPanel('panelSettings'));
+    this.el('shopList')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-buy]');
+      if (b) this.buyFromShop(b.dataset.buy);
+    });
+    this.el('inpName')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.el('btnStart').click(); });
     this.el('btnScores').addEventListener('click', () => { this.renderScores('scoreList'); this.showPanel('panelScores'); });
     for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => this.showPanel('panelTitle'));
     for (const b of document.querySelectorAll('[data-resume]')) b.addEventListener('click', () => this.resumeFromOverlay());
@@ -272,7 +352,8 @@ export class UI {
     const root = document.documentElement;
     const coarse = window.matchMedia('(pointer: coarse)').matches;
     const portrait = window.innerHeight > window.innerWidth;
-    const force = !!(coarse && portrait && this._inRun);
+    // En vertical también se gira el menú: el juego (y su portada) son apaisados.
+    const force = !!(coarse && portrait);
     const changed = root.classList.contains('force-land') !== force;
     root.classList.toggle('force-land', force);
     root.classList.toggle('short', force && window.innerWidth <= 480);
@@ -389,6 +470,8 @@ export class UI {
     this.el('endArt').classList.toggle('win', win);
     const rank = this.el('endRank');
     if (rank) rank.textContent = runnerRank(kind, data);
+    const ep = this.el('endEpilogue');
+    if (ep) ep.innerHTML = epilogue(kind, data, g.runName).map((l) => `<p>${escapeHtml(l)}</p>`).join('');
     this.el('endBody').innerHTML = `
       <div class="stats">
         <div class="stat"><div class="k">CORREDOR</div><div class="v">${escapeHtml(g.runName)}</div></div>

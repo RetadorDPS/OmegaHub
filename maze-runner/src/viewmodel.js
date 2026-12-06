@@ -22,6 +22,7 @@ import * as THREE from '../vendor/three.module.js';
 import { FL } from './world.js';
 import { mergeAll } from './griever3d.js';
 import { atkPhase } from './combat.js';
+import { fpArmorParts } from './gear3d.js';
 
 /* ------------------------------------------------------------ materiales */
 
@@ -485,6 +486,11 @@ class Arm {
     this.hand.add(fist);
     this.group.add(this.upper, this.link, this.shJoint, this.elbow, this.cuff, this.fore, this.hand);
     if (this.band) this.group.add(this.band);
+    // v13: armadura visible en tus brazos (brazal de cuero, codera de caparazón)
+    const ap = fpArmorParts();
+    this.bracer = ap.bracer; this.cop = ap.cop; this.vestSleeve = ap.cuff;
+    this.bracer.visible = this.cop.visible = this.vestSleeve.visible = false;
+    this.group.add(this.bracer, this.cop, this.vestSleeve);
     this.group.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
     this._S = new THREE.Vector3(); this._E = new THREE.Vector3(); this._W = new THREE.Vector3();
   }
@@ -541,7 +547,31 @@ class Arm {
       this.band.position.copy(E).addScaledVector(_B, fl * 0.8);
       this.band.quaternion.copy(this.fore.quaternion);
       this.band.scale.set(0.044, fl * 0.12, 0.042);
+      this.band.visible = !this.bracer.visible;
     }
+    if (this.bracer.visible) { // del 30 % al 92 % del antebrazo
+      this.bracer.position.copy(E).addScaledVector(_B, fl * 0.3);
+      this.bracer.quaternion.copy(this.fore.quaternion);
+      this.bracer.scale.set(0.05, fl * 0.62, 0.048);
+    }
+    if (this.cop.visible) {
+      this.cop.position.copy(E).addScaledVector(_A, 0.01);
+      _C.addVectors(_A, _B).negate(); // punta exterior del codo
+      if (_C.lengthSq() < 1e-4) _C.copy(this.pole);
+      this.cop.quaternion.setFromUnitVectors(_Y, _C.normalize());
+    }
+    if (this.vestSleeve.visible) {
+      this.vestSleeve.position.copy(E).addScaledVector(_A, 0.05);
+      this.vestSleeve.quaternion.copy(this.upper.quaternion);
+      this.vestSleeve.scale.set(0.074, 0.6, 0.074);
+    }
+  }
+
+  setArmor(armor) {
+    const a = armor || {};
+    this.bracer.visible = a.arms === 'bracers';
+    this.cop.visible = a.torso === 'plate';
+    this.vestSleeve.visible = a.torso === 'plate';
   }
 }
 
@@ -674,6 +704,7 @@ export class Viewmodel {
     this._dt = dt; this._t += dt;
     const kind = p.weapon === 'bow' ? 'bow' : (POSES[p.weapon] ? p.weapon : 'fists');
     for (const [k, w] of Object.entries(this.weapons)) w.visible = k === kind;
+    this.armR.setArmor(p.armor); this.armL.setArmor(p.armor);
     if (kind !== this._kind) { // al cambiar de arma: sube desde abajo
       this._kind = kind; this.sW.init = false; this.sL.init = false; this.sR.init = false;
       this._equipT = 0;

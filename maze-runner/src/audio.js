@@ -104,5 +104,22 @@ export class Sfx {
   thunk() { this.tone(160, 0.1, 'square', 0.1, 70); this.noise(0.1, 500, 0.12, 1.5, 200); }
   dodge() { this.noise(0.25, 700, 0.1, 0.8, 1600); }
   flesh() { this.noise(0.12, 380, 0.2, 1.4, 120); this.tone(90, 0.1, 'sine', 0.12, 50); }
+  /** v13: lluvia continua (ruido filtrado en bucle; amt 0..1). */
+  rainLevel(amt) {
+    if (!this.ctx) return;
+    if (!this._rain && amt > 0.01) {
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
+      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400;
+      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380;
+      const g = this.ctx.createGain(); g.gain.value = 0;
+      src.connect(f); f.connect(hp); hp.connect(g); g.connect(this.master); src.start();
+      this._rain = { src, g };
+    }
+    if (this._rain) this._rain.g.gain.setTargetAtTime(this.enabled ? amt * 0.16 : 0, this.t, 0.4);
+  }
+  thunder() { this.noise(2.6, 90, 0.2, 0.5, 40); this.noise(0.9, 400, 0.1, 0.7, 120, 0.1); this.tone(38, 2.2, 'sine', 0.12, 28); }
+  /** Muros que se mueven: piedra que rechina a lo lejos. */
+  grind() { this.noise(3.2, 160, 0.16, 0.9, 60); this.tone(55, 3, 'sawtooth', 0.05, 40); this.noise(1.2, 900, 0.05, 2, 300, 0.6); }
+  coin() { this.tone(1320, 0.07, 'triangle', 0.1); this.tone(1760, 0.1, 'triangle', 0.08, null, 0.05); }
   clang() { this.tone(190, 0.7, 'square', 0.08, 95); this.noise(0.55, 2400, 0.15, 2, 600); }
 }

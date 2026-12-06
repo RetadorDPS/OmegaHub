@@ -222,7 +222,8 @@ export class Combat {
     const targets = wide ? hits.slice(0, 3) : hits.slice(0, 1);
     const finisher = idx === (MOVES[p.weapon] || MOVES.fists).length - 1;
     for (const { gr } of targets) {
-      const dmg = m.dmg * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
+      const up = (p.weapon === 'machete' && p.upgrades?.edge ? 1.3 : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
+      const dmg = m.dmg * up * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
       this.damageGriever(gr, dmg, m.stagger, finisher ? 1.6 : 1);
     }
     g.audio.swing();
@@ -307,7 +308,7 @@ export class Combat {
         for (const gr of g.grievers) {
           if (!gr.active || gr.floor !== a.floor) continue;
           if (Math.hypot(gr.x - a.x, gr.y - a.y) < 1.25 && a.h > 0.2 && a.h < 2.5) {
-            const dmg = BOW.dmgMin + (BOW.dmgMax - BOW.dmgMin) * a.power;
+            const dmg = (BOW.dmgMin + (BOW.dmgMax - BOW.dmgMin) * a.power) * (g.player.upgrades?.bone ? 1.25 : 1);
             this.damageGriever(gr, dmg, a.power > 0.8 ? 0.6 : 0.25, 0.6);
             a.stuckTo = gr; a.ox = a.x - gr.x; a.oy = a.y - gr.y; a.oh = a.h;
             g.hitStop = 0.04;

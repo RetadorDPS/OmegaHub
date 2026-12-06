@@ -557,6 +557,40 @@ function drawArrows(ctx, s) {
   });
 }
 
+/** v13: piezas (chatarra de Griever y de la Caja): engranajes, placas y tornillos. */
+function drawScrap(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 118 * S, 34 * S, 7 * S, 0, 0, Math.PI * 2); ctx.fill();
+  // placa de caparazón
+  const g = ctx.createLinearGradient(30 * S, 70 * S, 100 * S, 110 * S);
+  g.addColorStop(0, '#4a5240'); g.addColorStop(1, '#1e231b');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(28 * S, 108 * S); ctx.quadraticCurveTo(40 * S, 70 * S, 78 * S, 74 * S); ctx.lineTo(96 * S, 104 * S); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(170,180,130,.35)'; ctx.lineWidth = 1.5 * S; ctx.stroke();
+  // engranaje
+  const gear = (cx, cy, r, teeth, col) => {
+    ctx.fillStyle = col; ctx.beginPath();
+    for (let i = 0; i < teeth * 2; i++) {
+      const a = (i / (teeth * 2)) * Math.PI * 2, rr = i % 2 ? r : r * 1.22;
+      ctx.lineTo((cx + Math.cos(a) * rr) * S, (cy + Math.sin(a) * rr) * S);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.arc(cx * S, cy * S, r * 0.38 * S, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.2 * S; ctx.beginPath(); ctx.arc(cx * S, cy * S, r * 0.85 * S, -2.4, -0.9); ctx.stroke();
+  };
+  gear(56, 76, 18, 9, '#b28a4a');
+  gear(84, 92, 11, 7, '#8d8f8a');
+  // tornillos
+  ctx.fillStyle = '#c9c4b4';
+  for (const [x, y] of [[36, 100], [70, 108], [96, 80]]) { ctx.beginPath(); ctx.arc(x * S, y * S, 3.2 * S, 0, Math.PI * 2); ctx.fill(); }
+  // brillo de "¡cógeme!"
+  ctx.fillStyle = 'rgba(255,215,120,.85)';
+  ctx.font = `bold ${22 * S}px sans-serif`; ctx.textAlign = 'center';
+  ctx.fillText('⚙', 64 * S, 40 * S);
+}
+
 function drawFood(ctx, s) {
   const S = s / 128;
   ctx.clearRect(0, 0, s, s);
@@ -646,5 +680,6 @@ export function buildSprites() {
     food: spriteTex(drawFood, 256),
     bow: spriteTex(drawBow, 256),
     arrows: spriteTex(drawArrows, 256),
+    scrap: spriteTex(drawScrap, 256),
   };
 }

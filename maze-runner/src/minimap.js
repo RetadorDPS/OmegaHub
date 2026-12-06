@@ -65,6 +65,19 @@ export class Minimap {
     }
   }
 
+  /** v13: un sector cambió de forma: se olvida lo cartografiado allí. */
+  forget(floor, r) {
+    const W = this.world.W, seen = this.seen[floor];
+    for (let y = r.y0; y < r.y0 + r.h; y++) seen.fill(0, y * W + r.x0, y * W + r.x0 + r.w);
+    this._floorTotal = null;
+  }
+
+  /** Teo te copia un sector entero en el mapa. */
+  reveal_rect(floor, r) {
+    const W = this.world.W, seen = this.seen[floor];
+    for (let y = r.y0; y < r.y0 + r.h; y++) seen.fill(1, y * W + r.x0, y * W + r.x0 + r.w);
+  }
+
   /** Fracción (0..1) del laberinto ya cartografiado, en ambos pisos. */
   percentExplored() {
     const w = this.world;
@@ -214,16 +227,17 @@ export class Minimap {
           ctx.fillText('? ' + h.label, toX(h.x), toY(h.y) - Math.max(8, h.r * cell) - 3);
         }
       }
-      const n = game.npc;
-      if (n && n.present) {
-        ctx.fillStyle = '#ffd77a';
-        ctx.beginPath(); ctx.arc(toX(n.x), toY(n.y), Math.max(3, cell * 0.8), 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#3a2a10'; ctx.lineWidth = 1; ctx.stroke();
+      // los Primeros (puntos de su color; en el mapa grande, con nombre)
+      for (const v of game.camp?.vendors || []) {
+        ctx.fillStyle = v.def.color;
+        ctx.beginPath(); ctx.arc(toX(v.x), toY(v.y), Math.max(2.5, cell * 0.7), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 1; ctx.stroke();
+        if (full) { ctx.fillStyle = v.def.color; ctx.font = `bold ${Math.max(9, cell * 1.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(v.def.name, toX(v.x), toY(v.y) - Math.max(5, cell)); }
       }
     }
 
     // salida (si se conoce o ya hay 3 códigos)
-    if (w.exit && (game.player.codes >= 3 || seen[Math.floor(w.exit.y) * w.W + Math.floor(w.exit.x)])) {
+    if (w.exit && f === 0 && (game.player.codes >= 3 || game.exitRevealed || seen[Math.floor(w.exit.y) * w.W + Math.floor(w.exit.x)])) {
       ctx.strokeStyle = '#5cff9d'; ctx.lineWidth = Math.max(1.5, cell * 0.08);
       ctx.beginPath();
       ctx.arc(toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2), Math.max(4, cell * 1.4), 0, Math.PI * 2);

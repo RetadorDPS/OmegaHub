@@ -16,6 +16,9 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage();
+// las fuentes de Google no son accesibles desde el sandbox de pruebas: se cortan (el juego tiene alternativa serif local)
+await page.setRequestInterception(true);
+page.on('request', (r) => (/fonts\.(googleapis|gstatic)\.com/.test(r.url()) ? r.abort() : r.continue()));
 await page.setViewport({ width: 900, height: 420, deviceScaleFactor: 1 });
 
 // En este sandbox de pruebas el proxy de salida bloquea Supabase: son fallos de red
@@ -24,7 +27,11 @@ const errors = [];
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('CONSOLE: ' + m.text()); });
 
-await page.goto(URL, { waitUntil: 'networkidle0' });
+// v13: la portada pinta el Área en 3D sin parar y Chrome (GL por software) nunca
+// declara la red «en reposo»: se espera a «load» y a la recarga única del service worker.
+await page.goto(URL, { waitUntil: 'load' });
+await page.waitForNavigation({ waitUntil: 'load', timeout: 4000 }).catch(() => {});
+await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 20000 });
 await wait(300);
 t('La página carga sin errores', errors.length === 0, errors[0] || '');
 
@@ -117,23 +124,39 @@ t('De noche salen los Grievers', doorRes.awake > 0, `activos=${doorRes.awake}`);
 
 
 
-// ---------------- v12: Teo, el Guardián ----------------
-const npcT = await page.evaluate(async () => {
-  const g = window.__maze.game;
-  g.player.floor = 0; g.time = Math.max(g.time, 21);
-  if (g.isNight) g.cycleT = 8; // amanece: Teo sube en la Caja
-  const t0 = performance.now();
-  while (!g.npc.present && performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 50));
-  const arrived = g.npc.present;
-  const n = g.npc; n.state = 'idle'; n.rise = 0; n.x = n.spot.x; n.y = n.spot.y;
-  g.player.x = n.x + 1.5; g.player.y = n.y;
+// ---------------- v13: Los Primeros (campamento y tienda) ----------------
+const campT = await page.evaluate(async () => {
+  const g = window.__maze.game, c = g.camp, p = g.player;
+  p.floor = 0;
+  const ids = c.vendors.map((v) => v.id);
+  const stalls = (g.world.decor.stalls || []).length;
+  const teo = c.vendor('teo');
+  p.x = teo.x + 1.2; p.y = teo.y; teo.say = '';
   let talk = null; g.on.talk = (d) => { talk = d; };
   g.interact();
-  return { arrived, lines: talk?.lines?.length || 0, task: n.task?.kind, hints: g.hints.length, obj: document.getElementById('objective').textContent };
+  const brann = c.vendor('brann');
+  p.coins = 200; p.armor = { head: null, torso: null, arms: null };
+  const r1 = c.buy(g, 'brann', 'helmet');
+  const r2 = c.buy(g, 'brann', 'vest');
+  const coinsAfter = p.coins;
+  // la armadura reduce el daño
+  p.health = 100; p.invuln = 0; p.serum = 0;
+  const hp0 = p.health; g.damagePlayer?.(20, null); const dmgArmor = hp0 - p.health;
+  // reorganización nocturna de un sector
+  const v0 = g.world.version || 0;
+  const moved = g.reshuffleSector?.(3);
+  return { ids, stalls, lines: talk?.lines?.length || 0, shop: talk?.shop?.length || 0, task: c.task?.kind,
+    armor: { ...p.armor }, r1, r2, coinsAfter, dmgArmor, moved: !!moved, ver: g.world.version > v0,
+    rain: typeof g.rain, obj: document.getElementById('objective').textContent, brannStock: Object.keys(brann.stock).length };
 });
 await page.evaluate(() => window.__maze.ui && (window.__maze.game.on.talk = (d) => window.__maze.ui.openTalk(d)));
-t('Teo llega en la Caja y da un encargo y un rumor', npcT.arrived && npcT.lines >= 2 && !!npcT.task && npcT.hints >= 1, JSON.stringify(npcT));
-t('Siempre hay un objetivo visible', npcT.obj.length > 8, npcT.obj);
+t('Hay 4 vendedores (Los Primeros) con su puesto', campT.ids.length === 4 && campT.stalls === 4, JSON.stringify(campT.ids) + ' puestos=' + campT.stalls);
+t('Hablar con Teo da historia, encargo y tienda', campT.lines >= 2 && campT.shop >= 3 && !!campT.task, JSON.stringify({ l: campT.lines, s: campT.shop, t: campT.task }));
+t('Comprar armadura la equipa y cobra piezas', campT.armor.head === 'helmet' && campT.armor.torso === 'vest' && campT.coinsAfter === 200 - 22 - 26, JSON.stringify(campT.armor) + ' ⚙' + campT.coinsAfter);
+t('La armadura reduce el daño', campT.dmgArmor > 0 && campT.dmgArmor < 20, 'daño=' + campT.dmgArmor);
+t('De noche un sector puede cambiar de forma', campT.moved && campT.ver, JSON.stringify({ m: campT.moved, v: campT.ver }));
+t('Hay sistema de lluvia', campT.rain === 'number', campT.rain);
+t('Siempre hay un objetivo visible', campT.obj.length > 8, campT.obj);
 
 // ---------------- v12: combate ----------------
 // helper: deja al jugador en el centro del Área con un Griever delante

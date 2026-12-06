@@ -391,7 +391,8 @@ export class World {
         for (let x = Math.max(0, x0); x < Math.min(W, x1); x++) reserved[y * W + x] = 1;
       }
     };
-    const reserveSegment = (ax, ay, bx, by, rad) => {
+    const lanes = new Uint8Array(W * H); // carriles de paso (puertas, chozas)
+    const reserveSegment = (ax, ay, bx, by, rad, also = null) => {
       const minX = Math.floor(Math.min(ax, bx) - rad), maxX = Math.ceil(Math.max(ax, bx) + rad);
       const minY = Math.floor(Math.min(ay, by) - rad), maxY = Math.ceil(Math.max(ay, by) + rad);
       const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy || 1;
@@ -399,7 +400,7 @@ export class World {
         for (let x = Math.max(0, minX); x <= Math.min(W - 1, maxX); x++) {
           const t = Math.max(0, Math.min(1, ((x + 0.5 - ax) * vx + (y + 0.5 - ay) * vy) / l2));
           const dx = x + 0.5 - (ax + vx * t), dy = y + 0.5 - (ay + vy * t);
-          if (dx * dx + dy * dy <= rad * rad) reserved[y * W + x] = 1;
+          if (dx * dx + dy * dy <= rad * rad) { reserved[y * W + x] = 1; if (also && dx * dx + dy * dy <= 3.4 * 3.4) also[y * W + x] = 1; }
         }
       }
     };
@@ -419,7 +420,7 @@ export class World {
     for (const d of this.doors) {
       const dcx = d.x + DIL / 2, dcy = d.y + DIL / 2;
       const nearGlade = dcx >= gb.x0 - DIL && dcx <= gb.x0 + gb.w + DIL && dcy >= gb.y0 - DIL && dcy <= gb.y0 + gb.h + DIL;
-      if (nearGlade) reserveSegment(dcx, dcy, cx + 0.5, cy + 0.5, 6);
+      if (nearGlade) reserveSegment(dcx, dcy, cx + 0.5, cy + 0.5, 6, lanes);
     }
     for (const h of this.hatches) reserveRect(h.x - 4, h.y - 4, h.x + DIL + 4, h.y + DIL + 4);
 
@@ -449,7 +450,7 @@ export class World {
         }
         reserveRect(x0 - 3, y0 - 3, x0 + hw + 3, y0 + hh + 3);
         // camino libre desde la puerta de la choza hacia el centro
-        reserveSegment(hcx, hcy, cx + 0.5, cy + 0.5, 2.2);
+        reserveSegment(hcx, hcy, cx + 0.5, cy + 0.5, 2.2, lanes);
         decor.huts.push(hut);
         break;
       }
@@ -492,7 +493,132 @@ export class World {
       if (placeTree(ix0 + rng.int(ix1 - ix0), iy0 + rng.int(iy1 - iy0), 6)) placed++;
     }
     decor.forest = { x0: fx0, y0: fy0, w: fw, h: fh };
+    decor.stalls = this._placeStalls(decor, lanes, ix0, iy0, ix1, iy1);
     this.decor = decor;
+  }
+
+  /** v13: puestos de los Primeros (mesa de 2×1 con toldo) en corro
+      alrededor de la fogata, sin tapar carriles, chozas ni la Caja. El
+      vendedor se queda detrás de la mesa, mirando al fuego. Usa su propio
+      generador para no alterar el resto del mundo de cada semilla. */
+  _placeStalls(decor, lanes, ix0, iy0, ix1, iy1) {
+    const W = this.W, g = this.grid[FL.SURFACE];
+    const cf = decor.campfire, box = decor.box;
+    const bcx = box.x0 + box.size / 2, bcy = box.y0 + box.size / 2;
+    const rng = makeRng((this.seed ^ 0x57a11) >>> 0);
+    const ids = ['silas', 'mara', 'brann', 'teo'];
+    const base = [0.55, 1.85, 3.4, 5.0];
+    const taken = [];
+    const free = (x, y) => x >= ix0 && y >= iy0 && x < ix1 && y < iy1 && g[y * W + x] === T.FLOOR && !lanes[y * W + x]
+      && !taken.some((t) => Math.abs(t.x - x) < 1 && Math.abs(t.y - y) < 1);
+    const out = [];
+    ids.forEach((id, k) => {
+      for (let tries = 0; tries < 160; tries++) {
+        const a = base[k] + (tries ? (rng.next() - 0.5) * Math.min(6.2, 0.3 + tries * 0.08) : 0);
+        const R = 5.2 + (tries > 8 ? rng.next() * Math.min(6, tries * 0.08) : 0);
+        const tx = Math.floor(cf.x + Math.cos(a) * R), ty = Math.floor(cf.y + Math.sin(a) * R);
+        const alongY = Math.abs(Math.cos(a)) > Math.abs(Math.sin(a));
+        const cells = alongY ? [[tx, ty], [tx, ty + 1]] : [[tx, ty], [tx + 1, ty]];
+        const ccx = alongY ? tx + 0.5 : tx + 1, ccy = alongY ? ty + 1 : ty + 0.5;
+        // el vendedor, detrás de la mesa (lejos del fuego)
+        const rx = ccx - cf.x, ry = ccy - cf.y, rl = Math.hypot(rx, ry) || 1;
+        const nx = ccx + (alongY ? Math.sign(rx) * 1.25 : 0), ny = ccy + (alongY ? 0 : Math.sign(ry) * 1.25);
+        if (Math.hypot(ccx - bcx, ccy - bcy) < 5.5 || Math.hypot(ccx - cf.x, ccy - cf.y) < 3.6) continue;
+        let ok = true;
+        for (const [x, y] of cells) for (let dy = -1; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1 && ok; dx++) if (!free(x + dx, y + dy)) ok = false;
+        if (!ok || !free(Math.floor(nx), Math.floor(ny))) continue;
+        for (const [x, y] of cells) { g[y * W + x] = T.PROP; taken.push({ x, y }); }
+        taken.push({ x: Math.floor(nx), y: Math.floor(ny) });
+        out.push({ id, x: ccx, y: ccy, alongY, face: alongY ? (rx > 0 ? Math.PI : 0) : (ry > 0 ? -Math.PI / 2 : Math.PI / 2), nx, ny });
+        void rl;
+        return;
+      }
+      // sin sitio para una mesa: una manta en el suelo con sus cajas (no bloquea)
+      for (let tries = 0; tries < 300; tries++) {
+        const a = rng.next() * Math.PI * 2, R = 4 + rng.next() * 9;
+        const x = Math.floor(cf.x + Math.cos(a) * R), y = Math.floor(cf.y + Math.sin(a) * R);
+        if (Math.hypot(x + 0.5 - bcx, y + 0.5 - bcy) < 5 || !free(x, y) || !free(x + 1, y) || !free(x, y + 1)) continue;
+        taken.push({ x, y });
+        const rx = x + 0.5 - cf.x, ry = y + 0.5 - cf.y, rl = Math.hypot(rx, ry) || 1;
+        out.push({ id, x: x + 0.5 - (rx / rl) * 0.9, y: y + 0.5 - (ry / rl) * 0.9, mat: true, alongY: Math.abs(rx) > Math.abs(ry), face: Math.atan2(-ry / rl, -rx / rl), nx: x + 0.5, ny: y + 0.5 });
+        return;
+      }
+    });
+    return out;
+  }
+
+  /* ============================================================
+     v13 — El Laberinto se mueve de noche: re-excava un sector entero
+     (mismas puertas, escotillas y salida, pasillos nuevos). Devuelve
+     el rectángulo físico afectado para reconstruir malla y mapa.
+     ============================================================ */
+
+  reshuffleSector(sector, seed) {
+    const b = this.blocks.find((x) => x.sector === sector);
+    if (!b) return null;
+    const lb = { x0: b.x0 / DIL, y0: b.y0 / DIL, w: b.w / DIL, h: b.h / DIL };
+    const g = this.lgrid[FL.SURFACE], LW = this.lw;
+    // celdas especiales del interior (escotilla, salida) que hay que conservar
+    const keep = [];
+    for (let y = lb.y0 + 1; y < lb.y0 + lb.h - 1; y++) {
+      for (let x = lb.x0 + 1; x < lb.x0 + lb.w - 1; x++) {
+        const t = g[y * LW + x];
+        if (t === T.HATCH_DOWN || t === T.EXIT) keep.push({ x, y, t });
+        g[y * LW + x] = T.WALL;
+      }
+    }
+    const saved = this.rng;
+    this.rng = makeRng(seed >>> 0);
+    this.carveMaze(FL.SURFACE, lb, lb.w > 0 && this.blocks.find((x) => x.sector === sector).biome === BIOME.B ? 0.12 : 0.07);
+    this.rng = saved;
+    const inside = (x, y) => x > lb.x0 && y > lb.y0 && x < lb.x0 + lb.w - 1 && y < lb.y0 + lb.h - 1;
+    for (const k of keep) {
+      g[k.y * LW + k.x] = k.t;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (inside(k.x + dx, k.y + dy) && g[(k.y + dy) * LW + k.x + dx] === T.WALL) g[(k.y + dy) * LW + k.x + dx] = T.FLOOR;
+      }
+    }
+    // los pasillos de las puertas del sector
+    for (const d of this.doors) {
+      const lx = d.x / DIL, ly = d.y / DIL;
+      if (lx >= lb.x0 - 1 && ly >= lb.y0 - 1 && lx <= lb.x0 + lb.w && ly <= lb.y0 + lb.h) {
+        const set = (xx, yy) => { if (inside(xx, yy) && g[yy * LW + xx] === T.WALL) g[yy * LW + xx] = T.FLOOR; };
+        if (d.axis === 'v') { set(lx, ly - 1); set(lx, ly - 2); set(lx, ly + 1); set(lx, ly + 2); }
+        else { set(lx - 1, ly); set(lx - 2, ly); set(lx + 1, ly); set(lx + 2, ly); }
+      }
+    }
+    // vuelca el bloque a la rejilla física
+    const grid = this.grid[FL.SURFACE], W = this.W;
+    for (let ly = lb.y0 + 1; ly < lb.y0 + lb.h - 1; ly++) {
+      for (let lx = lb.x0 + 1; lx < lb.x0 + lb.w - 1; lx++) {
+        const t = g[ly * LW + lx];
+        for (let dy = 0; dy < DIL; dy++) {
+          const row = (ly * DIL + dy) * W + lx * DIL;
+          for (let dx = 0; dx < DIL; dx++) grid[row + dx] = t;
+        }
+      }
+    }
+    this.buildCellLists();
+    this.flowValidFloor = -1;
+    this.version = (this.version || 0) + 1;
+    return { x0: b.x0, y0: b.y0, w: b.w, h: b.h, sector };
+  }
+
+  /** Celda libre más cercana (búsqueda en espiral), para recolocar lo que
+      quedó dentro de un muro nuevo. */
+  nearestFloor(floor, x, y, maxR = 40) {
+    const cx = Math.floor(x), cy = Math.floor(y);
+    if (!this.isBlocked(floor, cx, cy)) return { x, y };
+    for (let r = 1; r <= maxR; r++) {
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          const nx = cx + dx, ny = cy + dy;
+          if (this.inBounds(nx, ny) && this.grid[floor][ny * this.W + nx] === T.FLOOR) return { x: nx + 0.5, y: ny + 0.5 };
+        }
+      }
+    }
+    return { x, y };
   }
 
   buildCellLists() {

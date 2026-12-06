@@ -22,6 +22,7 @@ export const ITEM_DEFS = {
   spear: { sprite: 'spear', h: 2.1, yBase: 0.0, label: 'Lanza' },
   bow: { sprite: 'bow', h: 1.3, yBase: 0.05, label: 'Arco' },
   arrows: { sprite: 'arrows', h: 0.9, yBase: 0.03, label: 'Flechas' },
+  scrap: { sprite: 'scrap', h: 0.7, yBase: 0.02, label: 'Piezas' },
 };
 
 /** Armas cuerpo a cuerpo: daño, alcance (u), enfriamiento (s) y medio
@@ -230,7 +231,8 @@ export class Griever {
 
     const underBoost = this.floor === FL.UNDER ? 1.12 : 1;
     const sees = d < S.see * underBoost && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, S.see * underBoost);
-    const noiseR = p.running ? S.hearRun : (p.moving ? S.hearWalk : 0);
+    // la lluvia tapa tus pasos (v13)
+    const noiseR = (p.running ? S.hearRun : (p.moving ? S.hearWalk : 0)) * (1 - 0.55 * (game.rain || 0));
     const hears = noiseR > 0 && d < noiseR * underBoost;
 
     if (sees || hears) {
