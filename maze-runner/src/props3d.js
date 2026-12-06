@@ -316,6 +316,8 @@ function buildCampfire(cf) {
 
 /* ---------------------------------------------------------- la Caja */
 
+export const SHAFT_DEPTH = 110;
+
 function buildBox(box) {
   const { x0, y0, size } = box;
   const cx = x0 + size / 2, cz = y0 + size / 2;
@@ -350,22 +352,48 @@ function buildBox(box) {
   const lidL = mkLid(x0, 1), lidR = mkLid(x0 + size, -1);
   group.add(lidL, lidR);
 
-  // pozo (sólo durante la subida): cuatro paredes mirando hacia dentro y fondo
+  // pozo (sólo durante la subida): muy profundo, con vigas, raíles y luces
+  // rojas que pasan a toda velocidad — es lo que hace sentir que SUBES
   const shaft = new THREE.Group();
-  const depth = 40;
+  const depth = SHAFT_DEPTH;
   const wallTex = metalTexture(false);
   wallTex.repeat.set(2, depth / 2);
-  const shaftMat = new THREE.MeshStandardMaterial({ map: wallTex, metalness: 0.5, roughness: 0.7, side: THREE.DoubleSide });
-  const wall = new THREE.PlaneGeometry(size, depth);
-  const sides = [[cx, cz - size / 2, 0], [cx, cz + size / 2, Math.PI], [cx - size / 2, cz, Math.PI / 2], [cx + size / 2, cz, -Math.PI / 2]];
+  const shaftMat = new THREE.MeshStandardMaterial({ map: wallTex, metalness: 0.45, roughness: 0.75, side: THREE.DoubleSide, color: 0x9a948c });
+  const wall = new THREE.PlaneGeometry(size + 1.2, depth);
+  const half = size / 2 + 0.6;
+  const sides = [[cx, cz - half, 0], [cx, cz + half, Math.PI], [cx - half, cz, Math.PI / 2], [cx + half, cz, -Math.PI / 2]];
   for (const [x, z, ry] of sides) {
     const m = new THREE.Mesh(wall, shaftMat);
     m.position.set(x, -depth / 2, z); m.rotation.y = ry;
     shaft.add(m);
   }
-  const bottom = new THREE.Mesh(new THREE.PlaneGeometry(size, size), shaftMat);
+  const bottom = new THREE.Mesh(new THREE.PlaneGeometry(size + 1.2, size + 1.2), shaftMat);
   bottom.rotation.x = -Math.PI / 2; bottom.position.set(cx, -depth, cz);
   shaft.add(bottom);
+  // vigas horizontales cada 2.6 u + raíles verticales en las esquinas
+  const ribParts = [];
+  for (let y = -depth + 1; y < -0.6; y += 2.6) {
+    ribParts.push({ geo: bar, m: mat4(cx, y, cz - half + 0.12, 0, size + 1.2, 0.22, 0.24) });
+    ribParts.push({ geo: bar, m: mat4(cx, y, cz + half - 0.12, 0, size + 1.2, 0.22, 0.24) });
+    ribParts.push({ geo: bar, m: mat4(cx - half + 0.12, y, cz, 0, 0.24, 0.22, size + 1.2) });
+    ribParts.push({ geo: bar, m: mat4(cx + half - 0.12, y, cz, 0, 0.24, 0.22, size + 1.2) });
+  }
+  for (const [ox, oz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    ribParts.push({ geo: bar, m: mat4(cx + ox * (half - 0.25), -depth / 2, cz + oz * (half - 0.25), 0, 0.3, depth, 0.3) });
+  }
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0x4a4038, metalness: 0.7, roughness: 0.5 });
+  shaft.add(new THREE.Mesh(mergeGeos(ribParts), ribMat));
+  // lámparas de emergencia: brillan solas (MeshBasic), alternando paredes
+  const lampParts = [], lampParts2 = [];
+  let side = 0;
+  for (let y = -depth + 4; y < -4; y += 4.2) {
+    const [x, z, ry] = sides[side % 4];
+    const ox = Math.sin(ry) * 0.08, oz = Math.cos(ry) * 0.08;
+    (side % 3 === 2 ? lampParts2 : lampParts).push({ geo: bar, m: mat4(x + ox, y, z + oz, ry, 1.1, 0.26, 0.1) });
+    side++;
+  }
+  shaft.add(new THREE.Mesh(mergeGeos(lampParts), new THREE.MeshBasicMaterial({ color: 0xff2a18, fog: false })));
+  shaft.add(new THREE.Mesh(mergeGeos(lampParts2), new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false })));
   shaft.visible = false;
 
   // jaula que sube contigo: plataforma, postes, barandillas y cajas de suministros
@@ -394,7 +422,7 @@ function buildBox(box) {
     { geo: bar, m: mat4(1.25, 0.4, 1.3, 0.5, 0.8, 0.65, 0.6) },
   ]);
   cage.add(new THREE.Mesh(crates, crateMat));
-  cage.position.set(cx, -30, cz);
+  cage.position.set(cx, -SHAFT_DEPTH + 2, cz);
   cage.visible = false;
 
   return { group, lidL, lidR, shaft, cage, center: { x: cx, z: cz } };

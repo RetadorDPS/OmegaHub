@@ -165,6 +165,7 @@ export class UI {
   /* ---------------------------------------------------------- paneles */
 
   showPanel(name) {
+    if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
     this.el('menus').classList.toggle('hidden', !name);
     this.el('hud').classList.toggle('hidden', !!name);
@@ -229,6 +230,28 @@ export class UI {
     this.el('btnMenu').addEventListener('click', () => { g.quit(); this.showPanel('panelTitle'); });
 
     this.el('btnRotSkip')?.addEventListener('click', () => this.el('rotate').classList.remove('armed'));
+
+    const reorient = () => { this.updateOrientation(); setTimeout(() => this.updateOrientation(), 350); };
+    window.addEventListener('resize', reorient);
+    window.addEventListener('orientationchange', reorient);
+    screen.orientation?.addEventListener?.('change', reorient);
+  }
+
+  /* Móvil en vertical durante la partida → el juego se gira solo (CSS) para
+     jugarse sujetando el móvil de lado, aunque el sistema no gire la pantalla. */
+  updateOrientation() {
+    const root = document.documentElement;
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    const portrait = window.innerHeight > window.innerWidth;
+    const force = !!(coarse && portrait && this._inRun);
+    const changed = root.classList.contains('force-land') !== force;
+    root.classList.toggle('force-land', force);
+    root.classList.toggle('short', force && window.innerWidth <= 480);
+    if (force) this.el('rotate').classList.remove('armed');
+    if (changed) {
+      this.game.input?._releaseAll?.();
+      this.game._resizeRenderer();
+    }
   }
 
   bindSettings() {
@@ -311,9 +334,8 @@ export class UI {
         .then(() => { screen.orientation?.lock?.('landscape').catch(() => {}); })
         .catch(() => {});
     } catch { /* ignorar */ }
-    if (window.matchMedia('(orientation: portrait)').matches && window.matchMedia('(pointer: coarse)').matches) {
-      this.el('rotate').classList.add('armed');
-    }
+    this._inRun = true;
+    this.updateOrientation();
   }
 
   togglePause() {

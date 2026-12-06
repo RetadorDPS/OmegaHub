@@ -22,7 +22,8 @@ import * as THREE from '../vendor/three.module.js';
 import { T, FL, DIL, DOOR_THICK } from './world.js';
 import { buildTextures, buildSprites } from './textures.js';
 import { ITEM_DEFS } from './entities.js';
-import { buildGladeProps } from './props3d.js';
+import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
+import { GrieverModel } from './griever3d.js';
 import { Viewmodel, makeWeapon } from './viewmodel.js';
 
 const EYE_H = 1.65;
@@ -793,25 +794,22 @@ export class Renderer {
     const f = game.player.floor;
     const seen = new Set();
 
+    // Grievers: modelos 3D (carne + patas mecánicas + cola con aguijón)
+    const p = game.player, now = performance.now() * 0.001;
+    if (!this.gModels) this.gModels = new Map();
+    const gSeen = new Set();
     for (const gv of game.grievers || []) {
-      const hidden = gv.floor !== f || gv.dormant || (gv.dead && gv.deadT > 1.6);
-      if (hidden && !this.entitySprites.has(gv)) continue;
-      const frame = Math.floor(gv.animT * 6) % 2;
-      const tex = this.spriteTex.griever[frame];
-      const s = this._spriteFor(gv, tex);
-      seen.add(gv);
-      s.visible = !hidden;
-      if (hidden) continue;
-      s.material.map = tex;
-      const h = 2.6, ar = tex.userData.ar;
-      let sy = 1, op = 1;
-      if (gv.dead) { const k = Math.min(1, gv.deadT / 1.6); sy = 1 - 0.55 * k; op = 1 - k; }
-      s.scale.set(h * ar, h * sy, 1);
-      s.position.set(gv.x, (h * sy) / 2, gv.y);
-      s.material.opacity = op;
-      const L = this._spriteLight(game, gv.x, gv.y);
-      if (gv.hitT > 0) s.material.color.setRGB(1, 0.3, 0.3);
-      else s.material.color.setRGB(L, L, L);
+      const far = Math.hypot(gv.x - p.x, gv.y - p.y) > 95;
+      const hidden = gv.floor !== f || gv.dormant || (gv.dead && gv.deadT > 2.4) || far;
+      let m = this.gModels.get(gv);
+      if (hidden) { if (m) m.root.visible = false; if (m) gSeen.add(gv); continue; }
+      if (!m) { m = new GrieverModel(); this.scene.add(m.root); this.gModels.set(gv, m); }
+      gSeen.add(gv);
+      m.root.visible = true;
+      m.update(gv, now, this._dt || 0.016);
+    }
+    for (const [key, m] of this.gModels) {
+      if (!gSeen.has(key) || !(game.grievers || []).includes(key)) { this.scene.remove(m.root); m.dispose(); this.gModels.delete(key); }
     }
     for (const it of game.items || []) {
       if (it.taken) continue;
@@ -875,13 +873,27 @@ export class Renderer {
       const k = game.intro.t / game.intro.dur;
       const box = this.props?.box;
       const cx = box ? box.center.x : p.x, cz = box ? box.center.z : p.y;
-      const y = -32 + (EYE_H + 32) * smooth(0, 0.9, k);
-      this.camera.position.set(cx, y, cz);
+      // subida rapidísima por el pozo, frenazo seco bajo las compuertas,
+      // se abren, y la jaula asoma despacio al Área (como en la película)
+      const RISE_END = 0.68, TOP_Y = -2.6;
+      const kk = Math.min(1, k / RISE_END);
+      const D = SHAFT_DEPTH - 3;
+      let y;
+      if (k < RISE_END) y = -D + (TOP_Y + D) * (0.3 * kk + 0.7 * kk * kk * (3 - 2 * kk));
+      else y = TOP_Y + (EYE_H - TOP_Y) * smooth(0.83, 0.97, k);
+      // temblor de la jaula, y un golpe fuerte al frenar
+      const t = game.intro.t;
+      const jolt = k > RISE_END && k < RISE_END + 0.06 ? (1 - (k - RISE_END) / 0.06) * 0.14 : 0;
+      const amp = (k < RISE_END ? 0.03 + 0.035 * Math.sin(kk * Math.PI) : 0) + jolt;
+      const sx = Math.sin(t * 37.1) * amp, sy = Math.sin(t * 29.3 + 1) * amp, sz = Math.sin(t * 41.7 + 2) * amp;
+      this.camera.position.set(cx + sx, y + sy, cz + sz);
       this.camera.rotation.y = -p.dir - Math.PI / 2;
-      this.camera.rotation.x = p.pitch;
+      this.camera.rotation.x = p.pitch + sy * 0.15;
+      this.camera.rotation.z = sx * 0.12;
       this.charGroup.visible = false;
       return;
     }
+    this.camera.rotation.z = 0;
 
     // agacharse bajo techos bajos (subsuelo)
     const cx = Math.max(0, Math.min(w.W - 1, Math.floor(p.x))), cy = Math.max(0, Math.min(w.H - 1, Math.floor(p.y)));
@@ -945,7 +957,7 @@ export class Renderer {
 
     // intro: el pozo está a oscuras hasta que se abren las compuertas
     let introK = 1;
-    if (game.intro) introK = 0.04 + 0.96 * smooth(0.7, 0.86, game.intro.t / game.intro.dur);
+    if (game.intro) introK = 0.16 + 0.84 * smooth(0.72, 0.86, game.intro.t / game.intro.dur);
 
     // colores del cielo/niebla: día -> atardecer dorado -> noche
     let horizon = a.horizon, top = a.top;
@@ -1007,9 +1019,9 @@ export class Renderer {
     if (game.intro && this.props?.box) {
       const k = game.intro.t / game.intro.dur;
       fl.color.setRGB(1, 0.12, 0.08);
-      fl.distance = 16;
-      fl.position.set(this.props.box.center.x + 1.6, this.camera.position.y + 1.4, this.props.box.center.z + 1.6);
-      fl.intensity = k < 0.86 ? 10 * (0.55 + 0.45 * Math.sign(Math.sin(game.intro.t * 7))) : 0;
+      fl.distance = 22;
+      fl.position.set(this.props.box.center.x + 1.4, this.camera.position.y + 1.6, this.props.box.center.z + 1.4);
+      fl.intensity = k < 0.86 ? 16 * (0.5 + 0.5 * Math.sign(Math.sin(game.intro.t * 6))) + 4 : 0;
     } else if (this.props?.campfire && !under) {
       const cf = this.props.campfire;
       fl.color.setRGB(1, 0.6, 0.28);

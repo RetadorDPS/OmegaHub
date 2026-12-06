@@ -37,15 +37,24 @@ export class Input {
     if (typeof s.invertY === 'boolean') this.invertY = s.invertY;
   }
 
+  /* coordenadas del toque en el marco del juego. Con el horizontal forzado
+     (#app girado 90°) la pantalla sigue en vertical: hay que deshacer el giro. */
+  _local(e) {
+    if (document.documentElement.classList.contains('force-land')) {
+      return { x: e.clientY, y: window.innerWidth - e.clientX };
+    }
+    const rect = this.canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
   _bind() {
     const cv = this.canvas;
 
     cv.addEventListener('pointerdown', (e) => {
       if (!this.enabled) return;
       cv.setPointerCapture?.(e.pointerId);
-      const rect = cv.getBoundingClientRect();
-      const px = e.clientX - rect.left, py = e.clientY - rect.top;
-      if (px < rect.width * 0.45 && this.stickId === null) {
+      const { x: px, y: py } = this._local(e);
+      if (px < cv.clientWidth * 0.45 && this.stickId === null) {
         this.stickId = e.pointerId;
         this.stickOrigin = { x: px, y: py };
         this.moveX = 0; this.moveY = 0;
@@ -57,7 +66,7 @@ export class Input {
         }
       } else if (this.lookId === null) {
         this.lookId = e.pointerId;
-        this.lookPrev = { x: e.clientX, y: e.clientY };
+        this.lookPrev = this._local(e);
       }
       e.preventDefault();
     }, { passive: false });
@@ -65,8 +74,7 @@ export class Input {
     const move = (e) => {
       if (!this.enabled) return;
       if (e.pointerId === this.stickId && this.stickOrigin) {
-        const rect = cv.getBoundingClientRect();
-        const px = e.clientX - rect.left, py = e.clientY - rect.top;
+        const { x: px, y: py } = this._local(e);
         let dx = px - this.stickOrigin.x, dy = py - this.stickOrigin.y;
         const R = 52;
         const d = Math.hypot(dx, dy);
@@ -80,10 +88,11 @@ export class Input {
         this._setKnob(dx, dy);
       } else if (e.pointerId === this.lookId && this.lookPrev) {
         const TOUCH_SENS = 0.0022;
-        this.lookX += (e.clientX - this.lookPrev.x) * TOUCH_SENS * this.sens * 1.6;
-        const dy = (e.clientY - this.lookPrev.y) * TOUCH_SENS * this.sens * 1.1;
+        const q = this._local(e);
+        this.lookX += (q.x - this.lookPrev.x) * TOUCH_SENS * this.sens * 1.6;
+        const dy = (q.y - this.lookPrev.y) * TOUCH_SENS * this.sens * 1.1;
         this.lookY += this.invertY ? dy : -dy;
-        this.lookPrev = { x: e.clientX, y: e.clientY };
+        this.lookPrev = q;
       }
       e.preventDefault();
     };

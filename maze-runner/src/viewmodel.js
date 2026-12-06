@@ -42,6 +42,41 @@ export function makeWeapon(kind) {
   return g;
 }
 
+function skinTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#c99470'; g.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 900; i++) {
+    const r = Math.random();
+    g.fillStyle = r < 0.5 ? `rgba(150,92,62,${0.08 + Math.random() * 0.12})` : `rgba(235,190,160,${0.05 + Math.random() * 0.1})`;
+    g.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 3, 1 + Math.random() * 3);
+  }
+  // vello fino y venas muy suaves
+  g.strokeStyle = 'rgba(70,45,30,.18)'; g.lineWidth = 0.6;
+  for (let i = 0; i < 120; i++) { const x = Math.random() * 128, y = Math.random() * 128; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2 + Math.random() * 3, y + (Math.random() - 0.5) * 2); g.stroke(); }
+  g.strokeStyle = 'rgba(110,120,150,.12)'; g.lineWidth = 2;
+  for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(Math.random() * 128, 0); g.bezierCurveTo(Math.random() * 128, 40, Math.random() * 128, 90, Math.random() * 128, 128); g.stroke(); }
+  // suciedad del Área
+  for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(80,60,40,${Math.random() * 0.12})`; const x = Math.random() * 128, y = Math.random() * 128; g.beginPath(); g.arc(x, y, 2 + Math.random() * 6, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+function clothTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#5d6650'; g.fillRect(0, 0, 64, 64);
+  for (let y = 0; y < 64; y += 2) { g.fillStyle = `rgba(0,0,0,${0.06 + Math.random() * 0.05})`; g.fillRect(0, y, 64, 1); }
+  for (let x = 0; x < 64; x += 2) { g.fillStyle = `rgba(255,255,255,${0.03 + Math.random() * 0.03})`; g.fillRect(x, 0, 1, 64); }
+  for (let i = 0; i < 12; i++) { g.fillStyle = `rgba(60,45,30,${Math.random() * 0.2})`; g.beginPath(); g.arc(Math.random() * 64, Math.random() * 64, 3 + Math.random() * 6, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 1);
+  return t;
+}
+
 const ATK_DUR = { fists: 0.28, machete: 0.32, spear: 0.4 };
 const ease = (u) => u * u * (3 - 2 * u);
 
@@ -52,25 +87,68 @@ export class Viewmodel {
     this.hemi = new THREE.HemisphereLight(0xe8eef5, 0x40382a, 1.6);
     this.sun = new THREE.DirectionalLight(0xfff2da, 1.6);
     this.sun.position.set(0.6, 1.2, 0.4);
-    this.scene.add(this.hemi, this.sun);
+    this.rim = new THREE.DirectionalLight(0xbcd4ff, 0.8);
+    this.rim.position.set(-0.8, 0.4, -1);
+    this.scene.add(this.hemi, this.sun, this.rim);
 
-    const skin = new THREE.MeshLambertMaterial({ color: 0xc89468 });
-    const sleeve = new THREE.MeshLambertMaterial({ color: 0x4f5944 });
-    const glove = new THREE.MeshLambertMaterial({ color: 0x2a221a });
+    // piel con poros/vello sutil, manga de algodón remangada y muñequera de cuero
+    const skin = new THREE.MeshStandardMaterial({ map: skinTexture(), roughness: 0.62, metalness: 0 });
+    const shirt = new THREE.MeshStandardMaterial({ map: clothTexture(), roughness: 0.95 });
+    const band = new THREE.MeshStandardMaterial({ color: 0x3b2614, roughness: 0.7 });
+    const cap = (r, len, segs = 10) => new THREE.CapsuleGeometry(r, len, 4, segs).rotateX(Math.PI / 2);
 
     const mkArm = (side) => {
       const arm = new THREE.Group();
-      const fore = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.5), sleeve);
-      fore.position.z = -0.25;
-      const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.115, 0.06), glove);
-      cuff.position.z = -0.48;
+      // antebrazo: más grueso en el codo, ovalado, sin aristas
+      const foreGeo = new THREE.CylinderGeometry(0.052, 0.039, 0.46, 16, 3).rotateX(Math.PI / 2);
+      const fore = new THREE.Mesh(foreGeo, skin);
+      fore.scale.set(1.12, 0.9, 1);
+      fore.position.z = -0.21;
+      // manga remangada a la altura del codo (dos pliegues)
+      const roll1 = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.022, 8, 18), shirt);
+      roll1.scale.set(1.12, 0.92, 1); roll1.position.z = 0.0;
+      const roll2 = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.02, 8, 18), shirt);
+      roll2.scale.set(1.12, 0.92, 1); roll2.position.z = 0.04;
+      const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.064, 0.2, 16).rotateX(Math.PI / 2), shirt);
+      sleeve.scale.set(1.1, 0.92, 1); sleeve.position.z = 0.13;
+      arm.add(fore, roll1, roll2, sleeve);
+      // muñequera de cuero (sólo la derecha, como los corredores)
+      if (side > 0) {
+        const wb = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.046, 0.045, 16).rotateX(Math.PI / 2), band);
+        wb.scale.set(1.12, 0.92, 1); wb.position.z = -0.39;
+        arm.add(wb);
+      }
+
+      // mano cerrada en puño: palma redondeada, nudillos, dedos doblados y pulgar
       const hand = new THREE.Group();
-      hand.position.z = -0.56;
-      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.085, 0.13), skin);
-      const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 0.08), skin);
-      thumb.position.set(side * -0.055, 0.02, -0.01);
-      hand.add(palm, thumb);
-      arm.add(fore, cuff, hand);
+      hand.position.z = -0.5;
+      const palm = new THREE.Mesh(cap(0.036, 0.05, 12), skin);
+      palm.scale.set(1.35, 0.72, 1); palm.position.z = 0.005;
+      hand.add(palm);
+      for (let i = 0; i < 4; i++) {
+        const x = (-0.033 + i * 0.022) * side;
+        const len = i === 1 || i === 2 ? 1 : 0.88;
+        // falange proximal (los nudillos) y dedo doblado hacia la palma
+        const prox = new THREE.Mesh(cap(0.0118, 0.026 * len), skin);
+        prox.position.set(x, 0.004, -0.052);
+        prox.rotation.x = -0.35;
+        const mid = new THREE.Mesh(cap(0.011, 0.022 * len), skin);
+        mid.position.set(x, -0.02, -0.072);
+        mid.rotation.x = Math.PI / 2 - 0.2;
+        const tip = new THREE.Mesh(cap(0.0102, 0.016 * len), skin);
+        tip.position.set(x, -0.04, -0.054);
+        tip.rotation.x = Math.PI - 0.1;
+        hand.add(prox, mid, tip);
+      }
+      const thumb1 = new THREE.Mesh(cap(0.015, 0.03), skin);
+      thumb1.position.set(-side * 0.046, -0.012, -0.012);
+      thumb1.rotation.set(0.2, -side * 0.75, 0);
+      const thumb2 = new THREE.Mesh(cap(0.013, 0.024), skin);
+      thumb2.position.set(-side * 0.03, -0.03, -0.05);
+      thumb2.rotation.set(0.35, side * 1.15, 0);
+      hand.add(thumb1, thumb2);
+      arm.add(hand);
+      arm.traverse((o) => { if (o.isMesh) o.castShadow = false; });
       arm.userData.hand = hand;
       return arm;
     };
@@ -136,6 +214,7 @@ export class Viewmodel {
     const flash = p.flashOn && p.battery > 0 ? 0.8 : 0;
     this.hemi.intensity = 0.35 + 1.4 * day + flash;
     this.sun.intensity = 0.25 + 1.5 * day;
+    this.rim.intensity = 0.25 + 0.6 * day;
   }
 
   render(renderer) {

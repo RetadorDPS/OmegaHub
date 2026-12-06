@@ -68,15 +68,29 @@ t('Botón de pausa', await page.evaluate(() => window.__maze.game.state === 'pau
 await page.tap('#btnResume');
 await wait(150);
 
-// aviso de girar el móvil en vertical
+// móvil en vertical: el juego se pone de lado solo (aunque el sistema no gire la pantalla)
 await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 await wait(300);
 await page.evaluate(() => { window.__maze.game.quit(); window.__maze.ui.showPanel('panelTitle'); });
 await wait(150);
 await page.click('#btnStart');
 await wait(800);
-const rotDisp = await page.evaluate(() => getComputedStyle(document.getElementById('rotate')).display);
-t('Aviso "gira el móvil" en vertical', rotDisp !== 'none', `display=${rotDisp}`);
+const land = await page.evaluate(() => {
+  const cv = document.getElementById('view');
+  return { force: document.documentElement.classList.contains('force-land'), w: cv.clientWidth, h: cv.clientHeight,
+    rot: getComputedStyle(document.getElementById('rotate')).display, intro: !!window.__maze.game.intro };
+});
+t('En vertical el juego se gira solo a horizontal', land.force && land.w > land.h && land.rot === 'none' && land.intro, JSON.stringify(land));
+await page.evaluate(() => window.__maze.game.skipIntro(true));
+await wait(300);
+// joystick con la pantalla girada: arriba en el marco del juego = avanzar
+const W = 390, L = (lx, ly) => [W - ly, lx];
+const b2 = await page.evaluate(() => ({ x: window.__maze.game.player.x, y: window.__maze.game.player.y, d: window.__maze.game.player.dir }));
+let [sx, sy] = L(90, 300); await page.touchscreen.touchStart(sx, sy); await wait(100);
+[sx, sy] = L(90, 240); await page.touchscreen.touchMove(sx, sy); await wait(900); await page.touchscreen.touchEnd();
+const a2 = await page.evaluate(() => ({ x: window.__maze.game.player.x, y: window.__maze.game.player.y }));
+const fwd = (a2.x - b2.x) * Math.cos(b2.d) + (a2.y - b2.y) * Math.sin(b2.d);
+t('Joystick girado: avanza hacia delante', fwd > 0.5, `avance ${fwd.toFixed(2)}`);
 
 console.log(errors.length ? '\n❌ ERRORES JS: ' + errors.join(' | ') : '\n✅ 0 errores JS');
 await browser.close();

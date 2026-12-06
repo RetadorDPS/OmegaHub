@@ -56,8 +56,9 @@ const FLASHBACKS = [
 const INTRO_LINES = [
   [0.3, 'Oscuridad. Un chirrido de metal. Algo te eleva.'],
   [2.6, 'No recuerdas nada… salvo tu nombre.'],
-  [4.8, 'Una luz roja parpadea. La jaula sigue subiendo.'],
-  [6.4, 'Luz.'],
+  [4.3, 'Una luz roja parpadea. La jaula sigue subiendo.'],
+  [5.9, '¡CLANG! Se detiene.'],
+  [6.8, 'Luz.'],
 ];
 
 const CAM_NAMES = {
@@ -547,8 +548,9 @@ export class Game {
 
     it.t += dt;
     it.rumbleT -= dt;
-    if (it.rumbleT <= 0 && it.t < it.dur * 0.72) { it.rumbleT = 1.5; this.audio.rumble(); }
-    if (!it.doorSnd && it.t >= it.dur * 0.74) { it.doorSnd = true; this.audio.clang(); this.audio.door(false); }
+    if (it.rumbleT <= 0 && it.t < it.dur * 0.66) { it.rumbleT = 1.5; this.audio.rumble(); }
+    if (!it.clangSnd && it.t >= it.dur * 0.68) { it.clangSnd = true; this.audio.clang(); this.on.shake?.(); }
+    if (!it.doorSnd && it.t >= it.dur * 0.72) { it.doorSnd = true; this.audio.door(false); }
     let li = -1;
     for (let i = 0; i < INTRO_LINES.length; i++) if (it.t >= INTRO_LINES[i][0]) li = i;
     if (li !== it.line) { it.line = li; this.on.introText?.(li >= 0 ? INTRO_LINES[li][1] : ''); }
