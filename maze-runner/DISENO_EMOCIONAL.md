@@ -143,10 +143,28 @@ Primeros según los capítulos que descubriste.
 rodaje en vivo del Área (la fogata con Los Primeros sentados, una grúa hacia
 la puerta y un travelling por los pasillos).
 
-## 11. Siguientes pasos
+## 11. V14 — Lo que los Primeros perdieron
 
-1. **Diseños externos** (ver `ENCARGO_DISENOS.md`): armaduras y ropa hechas por otro diseñador.
-2. **Diario ilustrado**: cada capítulo de Los Primeros con una viñeta.
-3. **Misiones de Los Primeros**: Silas te pide su vieja brújula, Mara una planta del Sector 6…
-4. **Corredores compañeros** que salen contigo al Laberinto.
-5. **Lo que hay al otro lado de la salida**: una última escena jugable.
+**Misiones personales.** Cuando uno de los Primeros te ha contado dos capítulos,
+te confía algo que perdió en el Laberinto:
+
+| Quién | Misión | Recompensa |
+|---|---|---|
+| Silas | **La brújula de Kell**, caída en un sector lejano (círculo dorado en el mapa) | La brújula del HUD marca siempre el Área (🔥) |
+| Mara | **La flor de luna**, que crece en las grietas de un sector lejano | Te curas solo el doble de rápido + 2 botiquines |
+| Brann | **La placa del Acorazado**: de noche sale un Griever enorme (calavera roja en el mapa, más vida y más daño). Mátalo y arráncale una placa | Peto del Acorazado (−40 % de daño) con el nombre de su hermano, EDDA |
+
+**Diario ilustrado.** La bitácora tiene una pestaña «Los Primeros»: retrato en
+sepia de cada uno, los capítulos que te han contado y el estado de su misión.
+
+**Al otro lado.** Al cruzar la salida con los tres códigos, el corredor camina
+hacia una luz que lo ciega mientras aparecen unas líneas; al final, una voz:
+«Sujeto A-2. Fascinante. Que pase el siguiente». Después, el epílogo recuerda
+las misiones cumplidas.
+
+## 12. Siguientes pasos
+
+1. **Diseños externos** (ver `ENCARGO_DISENOS.md`).
+2. **Corredores compañeros** que salen contigo al Laberinto y pueden caer.
+3. **Segunda parte tras la salida**: el complejo de CRUEL, como continuación jugable.
+4. **Teo con misión personal**: el mapa del primer día, el que dibujó cuando eran cuarenta.

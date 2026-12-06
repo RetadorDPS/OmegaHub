@@ -558,6 +558,62 @@ function drawArrows(ctx, s) {
 }
 
 /** v13: piezas (chatarra de Griever y de la Caja): engranajes, placas y tornillos. */
+/* v14: objetos de las misiones de los Primeros */
+function drawCompassItem(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 118 * S, 40 * S, 8 * S, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createRadialGradient(56 * S, 64 * S, 6 * S, 64 * S, 74 * S, 42 * S);
+  g.addColorStop(0, '#f4d07a'); g.addColorStop(0.7, '#b07d2c'); g.addColorStop(1, '#5e3e14');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(64 * S, 76 * S, 38 * S, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#efe6cf'; ctx.beginPath(); ctx.arc(64 * S, 76 * S, 29 * S, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#6b4a1c'; ctx.lineWidth = 2 * S;
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(64 * S + Math.cos(a) * 22 * S, 76 * S + Math.sin(a) * 22 * S); ctx.lineTo(64 * S + Math.cos(a) * 28 * S, 76 * S + Math.sin(a) * 28 * S); ctx.stroke(); }
+  ctx.fillStyle = '#b3261e'; ctx.beginPath(); ctx.moveTo(64 * S, 52 * S); ctx.lineTo(70 * S, 76 * S); ctx.lineTo(58 * S, 76 * S); ctx.fill();
+  ctx.fillStyle = '#2b2b2b'; ctx.beginPath(); ctx.moveTo(64 * S, 100 * S); ctx.lineTo(70 * S, 76 * S); ctx.lineTo(58 * S, 76 * S); ctx.fill();
+  ctx.fillStyle = '#c99a42'; ctx.fillRect(58 * S, 30 * S, 12 * S, 9 * S);
+  ctx.strokeStyle = '#c99a42'; ctx.lineWidth = 4 * S; ctx.beginPath(); ctx.arc(64 * S, 26 * S, 7 * S, 0, Math.PI * 2); ctx.stroke();
+}
+
+function drawMoonflower(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  const glow = ctx.createRadialGradient(64 * S, 50 * S, 2 * S, 64 * S, 50 * S, 52 * S);
+  glow.addColorStop(0, 'rgba(220,240,255,0.75)'); glow.addColorStop(1, 'rgba(160,200,255,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, s, s);
+  ctx.strokeStyle = '#3f6b2c'; ctx.lineWidth = 4 * S;
+  ctx.beginPath(); ctx.moveTo(64 * S, 124 * S); ctx.quadraticCurveTo(58 * S, 90 * S, 64 * S, 56 * S); ctx.stroke();
+  ctx.fillStyle = '#4f8a35';
+  ctx.beginPath(); ctx.ellipse(48 * S, 96 * S, 14 * S, 5 * S, 0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(78 * S, 88 * S, 14 * S, 5 * S, -0.5, 0, Math.PI * 2); ctx.fill();
+  for (let k = 0; k < 6; k++) {
+    const a = k * Math.PI / 3;
+    ctx.fillStyle = k % 2 ? '#f6fbff' : '#e2eefc';
+    ctx.beginPath(); ctx.ellipse(64 * S + Math.cos(a) * 14 * S, 50 * S + Math.sin(a) * 14 * S, 13 * S, 7 * S, a, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#f2d36b'; ctx.beginPath(); ctx.arc(64 * S, 50 * S, 6 * S, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawAlphaPlate(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 120 * S, 44 * S, 7 * S, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createLinearGradient(20 * S, 20 * S, 108 * S, 116 * S);
+  g.addColorStop(0, '#4a4f55'); g.addColorStop(0.45, '#1b1d20'); g.addColorStop(1, '#0b0c0d');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(24 * S, 30 * S); ctx.quadraticCurveTo(64 * S, 8 * S, 104 * S, 30 * S);
+  ctx.lineTo(96 * S, 104 * S); ctx.quadraticCurveTo(64 * S, 124 * S, 32 * S, 104 * S); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(180,200,210,0.55)'; ctx.lineWidth = 2 * S;
+  ctx.beginPath(); ctx.moveTo(34 * S, 36 * S); ctx.quadraticCurveTo(64 * S, 22 * S, 94 * S, 36 * S); ctx.stroke();
+  ctx.strokeStyle = '#7a1a12'; ctx.lineWidth = 3 * S;
+  ctx.beginPath(); ctx.moveTo(44 * S, 60 * S); ctx.lineTo(70 * S, 92 * S); ctx.moveTo(78 * S, 50 * S); ctx.lineTo(60 * S, 70 * S); ctx.stroke();
+  ctx.fillStyle = '#c9ced2';
+  for (const [x, y] of [[40, 44], [88, 44], [44, 96], [84, 96]]) { ctx.beginPath(); ctx.arc(x * S, y * S, 3 * S, 0, Math.PI * 2); ctx.fill(); }
+}
+
 function drawScrap(ctx, s) {
   const S = s / 128;
   ctx.clearRect(0, 0, s, s);
@@ -681,5 +737,8 @@ export function buildSprites() {
     bow: spriteTex(drawBow, 256),
     arrows: spriteTex(drawArrows, 256),
     scrap: spriteTex(drawScrap, 256),
+    compass: spriteTex(drawCompassItem, 256),
+    moonflower: spriteTex(drawMoonflower, 256),
+    alphaplate: spriteTex(drawAlphaPlate, 256),
   };
 }

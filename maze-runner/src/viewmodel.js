@@ -570,8 +570,8 @@ class Arm {
   setArmor(armor) {
     const a = armor || {};
     this.bracer.visible = a.arms === 'bracers';
-    this.cop.visible = a.torso === 'plate';
-    this.vestSleeve.visible = a.torso === 'plate';
+    this.cop.visible = (a.torso === 'plate' || a.torso === 'alpha');
+    this.vestSleeve.visible = (a.torso === 'plate' || a.torso === 'alpha');
   }
 }
 

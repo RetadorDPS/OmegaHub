@@ -129,7 +129,7 @@
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v13</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v14</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -212,6 +212,9 @@
             a beber junto al fuego: acércate y escúchalos.</li>
           <li>Cada noche un sector del Laberinto cambia de forma: tu mapa de allí deja de
             valer. Algunos días llueve: la lluvia tapa tus pasos y borra tu rastro.</li>
+          <li>Cuando ya confían en ti, Silas, Mara y Brann te piden algo que perdieron en el
+            Laberinto (misiones con recompensa). La de Brann es cazar al Acorazado, un Griever
+            enorme que sale de noche. Todo queda en la bitácora 📖, pestaña «Los Primeros».</li>
         </ul>
         <h3>Controles</h3>
         <div class="keys">
@@ -289,7 +292,12 @@
 
     <section id="panelLore" class="panel hidden">
       <h2>BITÁCORA DEL CORREDOR</h2>
-      <div id="loreList" class="lore-list"></div>
+      <div class="lore-tabs">
+        <button type="button" class="chip on" data-lore="first">Los Primeros</button>
+        <button type="button" class="chip" data-lore="log">Diario</button>
+      </div>
+      <div id="loreFirst" class="lore-first"></div>
+      <div id="loreList" class="lore-list hidden"></div>
       <button class="ghost" data-resume type="button">Cerrar</button>
     </section>
 
@@ -336,7 +344,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v13b';
+  window.MAZE_VERSION = 'v14';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -403,6 +411,6 @@
     });
   }
 </script>
-<script type="module" src="src/main.js?v=13"></script>
+<script type="module" src="src/main.js?v=14"></script>
 </body>
 </html>

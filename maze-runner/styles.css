@@ -766,3 +766,30 @@ html.force-land .t-foot { position: absolute; }
 html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 @media (orientation: portrait) and (pointer: coarse) { .panel.talk.shop { grid-template-columns: 1fr; } }
 html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
+
+/* ============================ v14: diario ilustrado y salida ============================ */
+.lore-tabs { display: flex; gap: 6px; margin-bottom: 10px; max-width: 320px; }
+.lore-first { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-height: calc(62 * var(--vh)); overflow: auto; padding-right: 4px; }
+.first-card { --vc: #d8b26a; display: grid; grid-template-columns: clamp(64px, calc(16 * var(--vh)), 104px) 1fr; gap: 10px; padding: 10px;
+  background: linear-gradient(180deg, #2a2117, #1a140d); border: 1px solid rgba(216,178,106,.28); border-radius: 4px;
+  box-shadow: inset 0 0 40px rgba(0,0,0,.5); }
+.fc-art { position: relative; aspect-ratio: 3 / 4; border-radius: 2px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--vc) 60%, #000);
+  background: radial-gradient(circle at 50% 35%, #e9d8b4, #a88d61); }
+.fc-art img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.85) contrast(1.15) brightness(1.05); mix-blend-mode: multiply; }
+.fc-art span { display: grid; place-items: center; height: 100%; font-size: 40px; filter: sepia(1); }
+.fc-art i { position: absolute; inset: 0; box-shadow: inset 0 0 18px rgba(60,35,10,.7); pointer-events: none; }
+.fc-body h3 { margin: 0 0 4px; font-family: var(--serif); font-size: 15px; letter-spacing: .06em; color: var(--vc); }
+.fc-body h3 small { display: block; font-family: var(--serif2); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #a8956f; }
+.fc-body p { margin: 3px 0; font-family: var(--serif2); font-size: 13px; line-height: 1.38; color: #e9dfc8; }
+.fc-body p b { color: var(--vc); font-family: var(--serif); font-size: 11px; margin-right: 3px; }
+.fc-more { color: #8f8068 !important; font-style: italic; text-align: center; }
+.fq { margin-top: 6px; padding: 5px 8px; border-radius: 3px; font-size: 12px; color: #f3e2b9; background: rgba(255,255,255,.05); border-left: 3px solid var(--vc); }
+.fq.done { color: #9fe3b0; border-left-color: #6ce39a; }
+.fq.found { color: #ffe08a; }
+.fq.none { color: #8f8068; }
+@media (max-width: 760px), (max-height: 430px) { .lore-first { grid-template-columns: 1fr; } }
+
+#app.outro-on #hud, #app.outro-on #touch { display: none !important; }
+#intro.outro .intro-skip { display: none; }
+#intro.outro .intro-text { font-family: var(--serif2); font-style: italic; font-size: clamp(16px, calc(4.2 * var(--vh)), 26px);
+  background: rgba(14,11,8,.55); padding: 8px 18px; border-radius: 3px; color: #fff4de; }

@@ -30,14 +30,15 @@ export const ARMOR = {
   helmet: { slot: 'head', name: 'Casco de chatarra', icon: '⛑', red: 0.1 },
   vest: { slot: 'torso', name: 'Chaleco de cuero', icon: '🦺', red: 0.15 },
   plate: { slot: 'torso', name: 'Peto de caparazón', icon: '🛡', red: 0.3 },
+  alpha: { slot: 'torso', name: 'Peto del Acorazado', icon: '⚜', red: 0.4 },
 };
 export const ARMOR_SLOTS = { head: 'Cabeza', torso: 'Torso', arms: 'Brazos' };
 
-/** Reducción total de daño de lo que lleva puesto (tope 55 %). */
+/** Reducción total de daño de lo que lleva puesto (tope 60 %). */
 export function armorReduction(p) {
   let r = 0;
   for (const id of Object.values(p.armor || {})) if (id && ARMOR[id]) r += ARMOR[id].red;
-  return Math.min(0.55, r);
+  return Math.min(0.6, r);
 }
 
 /* ---------------------------------------------------------- los personajes */
@@ -196,6 +197,33 @@ const TO_PLAYER = [
 
 /* ---------------------------------------------------------- Encargos de Teo */
 
+/* ---------------------------------------------------------- misiones personales (v14)
+   Al tercer capítulo, cada uno de los Primeros te confía algo que perdió en
+   el Laberinto. Son lo único que les queda de los que no volvieron. */
+export const QUESTS = {
+  silas: {
+    item: 'compass', name: 'La brújula de Kell', icon: '🧭',
+    offer: 'Kell llevaba una brújula de latón. Nunca marcaba el norte: marcaba el Área. Se le cayó en el Sector {s} la noche que no volvió. Tráemela… y te enseñaré a leerla.',
+    remind: 'La brújula de Kell. Sector {s}. No me hagas ir a mí, con estas rodillas.',
+    done: '*La sostiene mucho rato, sin decir nada.* «Sigue señalando a casa.» Te la devuelve: «Ahora es tuya. Mientras la lleves, siempre sabrás dónde está el fuego.»',
+    reward: '🧭 Brújula de Kell: tu brújula marca siempre la dirección del Área.',
+  },
+  mara: {
+    item: 'moonflower', name: 'Flor de luna', icon: '🌼',
+    offer: 'Hay una flor blanca que sólo crece en las grietas del Sector {s}. Con ella hago un ungüento que cierra las heridas solo. Hace años que no me atrevo a ir tan lejos.',
+    remind: 'La flor de luna, Sector {s}. Brilla un poco: búscala entre la hiedra.',
+    done: '«Oh… sigue viva.» Mara la machaca y te unta el cuello y las manos. «Tus heridas sanarán el doble de rápido. Y toma dos botiquines: uno es para la próxima vez que no me hagas caso.»',
+    reward: '🌼 Ungüento de Mara: te curas solo el doble de rápido (y antes).',
+  },
+  brann: {
+    item: 'alphaplate', name: 'La placa del Acorazado', icon: '⚜', kill: true,
+    offer: 'Hay uno más grande que los demás. Lo llamamos el Acorazado: lleva placas como puertas. Se llevó a mi hermano Edda. Sale de noche. Mátalo y tráeme una de sus placas: forjaré contigo el mejor peto que ha visto este sitio.',
+    remind: 'El Acorazado sale de noche. Cuando lo haga, lo verás en tu mapa: una calavera roja. No lo enfrentes sin armadura.',
+    done: '*Brann golpea la placa contra el yunque tres veces, una por cada invierno.* «Por Edda.» Pasa la noche forjando. Al amanecer te ajusta el Peto del Acorazado al pecho, sin cobrarte nada.',
+    reward: '⚜ Peto del Acorazado: la mejor armadura del Área (−40 % de daño).',
+  },
+};
+
 const TASKS = ['scout', 'hunt', 'map', 'supply'];
 const MEMORIES = [
   'Teo baja la voz: «Antes del Área había una ciudad. Recuerdo el ruido… y una mujer de bata blanca diciendo que era por nuestro bien».',
@@ -252,6 +280,7 @@ export class Camp {
     this.supplyT = 0; // la Caja sube con provisiones (segundos que queda abierta)
     this.lastSupplyDay = -1;
     this.gathered = false;
+    this.quests = {}; // id → { state: 'active'|'found'|'done', sector }
   }
 
   get teo() { return this.vendors[3]; }
@@ -363,6 +392,7 @@ export class Camp {
       lines.push(v.def.idle[(v.visits + game.dayCount) % v.def.idle.length]);
     }
     if (v.id === 'teo') this._teoTalk(game, lines, firstToday);
+    else this._questTalk(game, v, lines);
     if (v.id === 'brann' && !game.kills && (v.stock.plate ?? 0) > 0) lines.push('«El peto de caparazón… abate un Griever y te lo forjo. Necesito placas».');
     if (game.reshuffleNews && v.id === 'teo') {
       lines.push(game.reshuffleNews);
@@ -370,6 +400,53 @@ export class Camp {
     }
     if (game.isNight) lines.push(v.id === 'silas' ? 'De noche no se comercia… pero para ti haré una excepción.' : 'Es tarde. Quédate cerca del fuego.');
     return { id: v.id, name: v.def.name, title: v.def.title, face: v.def.face, color: v.def.color, lines, shop: this.shopList(game, v) };
+  }
+
+  /** Misión personal: se ofrece al tercer capítulo; se entrega al volver. */
+  _questTalk(game, v, lines) {
+    const q = QUESTS[v.id];
+    if (!q) return;
+    const st = this.quests[v.id];
+    const fmt = (t) => t.replace('{s}', st?.sector ?? '?');
+    if (!st) {
+      if (v.chapter < 2) return;
+      const sector = q.kill ? null : game.spawnQuestItem?.(q.item, v.id, q.name);
+      if (!q.kill && !sector) return;
+      this.quests[v.id] = { state: 'active', sector };
+      lines.push(`«${fmt(q.offer)}»`);
+      lines.push(`${q.icon} Nueva misión: ${q.name}${sector ? ` — Sector ${sector} (círculo dorado en el mapa)` : ' — sale de noche'}.`);
+      game.progress?.addDiary(`${q.icon} ${v.name} te ha pedido: ${q.name}.`);
+      game.audio?.code?.();
+      return;
+    }
+    if (st.state === 'found') {
+      st.state = 'done';
+      lines.push(q.done);
+      lines.push(q.reward);
+      this._questReward(game, v.id);
+      game.progress?.addDiary(`${q.icon} Misión cumplida para ${v.name}: ${q.name}.`);
+      game.progress?.discover('quest_' + v.id, `${q.icon} Le has devuelto a ${v.name} algo que creía perdido para siempre.`, 60);
+      game.audio?.win?.();
+      v.speak('Gracias, corredor.', 3);
+    } else if (st.state === 'active') {
+      lines.push(`«${fmt(q.remind)}»`);
+    }
+  }
+
+  _questReward(game, id) {
+    const p = game.player;
+    if (id === 'silas') p.upgrades.compass = true;
+    if (id === 'mara') { p.upgrades.regen = true; p.health = p.maxHealth; game.addToBag('medkit'); game.addToBag('medkit'); }
+    if (id === 'brann') p.armor.torso = 'alpha';
+  }
+
+  /** El jugador recoge el objeto de una misión. */
+  questItemFound(game, owner) {
+    const st = this.quests[owner];
+    if (st && st.state === 'active') st.state = 'found';
+    const q = QUESTS[owner];
+    const v = this.vendor(owner);
+    game.toast(`${q.icon} ¡${q.name}! Llévasela a ${v?.def.name || 'la fogata'}.`, 3.4);
   }
 
   _teoTalk(game, lines, firstToday) {
@@ -418,6 +495,7 @@ export class Camp {
       case 'bracers': case 'helmet': case 'vest': case 'plate': {
         const a = ARMOR[it.id];
         if (p.armor[a.slot] === it.id) return 'Ya lo llevas puesto';
+        if (p.armor.torso === 'alpha' && a.slot === 'torso') return 'Ya llevas el Peto del Acorazado';
         if (it.id === 'vest' && p.armor.torso === 'plate') return 'Ya llevas el peto';
         if (it.id === 'plate' && !game.kills) return 'Abate un Griever primero';
         return '';

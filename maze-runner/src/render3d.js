@@ -834,6 +834,7 @@ export class Renderer {
       gSeen.add(gv);
       m.root.visible = true;
       m.update(gv, now, this._dt || 0.016);
+      m.root.scale.setScalar(gv.elite ? 1.4 : 1); // el Acorazado (misión de Brann)
     }
     for (const [key, m] of this.gModels) {
       if (!gSeen.has(key) || !(game.grievers || []).includes(key)) { this.scene.remove(m.root); m.dispose(); this.gModels.delete(key); }

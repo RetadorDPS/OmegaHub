@@ -131,6 +131,8 @@ const campT = await page.evaluate(async () => {
   const ids = c.vendors.map((v) => v.id);
   const stalls = (g.world.decor.stalls || []).length;
   const teo = c.vendor('teo');
+  // los puestos están juntos: se apartan los demás para que el más cercano sea Teo
+  for (const v of c.vendors) if (v !== teo) { v.x += 40; v.y += 40; }
   p.x = teo.x + 1.2; p.y = teo.y; teo.say = '';
   let talk = null; g.on.talk = (d) => { talk = d; };
   g.interact();
@@ -156,6 +158,39 @@ t('Comprar armadura la equipa y cobra piezas', campT.armor.head === 'helmet' && 
 t('La armadura reduce el daño', campT.dmgArmor > 0 && campT.dmgArmor < 20, 'daño=' + campT.dmgArmor);
 t('De noche un sector puede cambiar de forma', campT.moved && campT.ver, JSON.stringify({ m: campT.moved, v: campT.ver }));
 t('Hay sistema de lluvia', campT.rain === 'number', campT.rain);
+
+// ---------------- v14: misiones de los Primeros ----------------
+const questT = await page.evaluate(() => {
+  const g = window.__maze.game, c = g.camp, p = g.player;
+  const silas = c.vendor('silas');
+  silas.chapter = 2; silas.lastTalkDay = g.dayCount; // ya habló hoy: sólo misión
+  const l1 = c.talk(g, silas).lines.join(' ');
+  const st = c.quests.silas;
+  const it = g.items.find((x) => x.type === 'compass' && !x.taken);
+  const hint = g.hints.some((h) => h.item === it);
+  if (it) { g.pickup(it); it.taken = true; }
+  const found = c.quests.silas?.state;
+  const l2 = c.talk(g, silas).lines.join(' ');
+  // Brann: el Acorazado sale de noche
+  const brann = c.vendor('brann'); brann.chapter = 2; brann.lastTalkDay = g.dayCount;
+  c.talk(g, brann);
+  const wasNight = g.isNight; g.isNight = true;
+  const gv = g.grievers.find((x) => x.floor === 0 && !x.dead);
+  if (gv) { gv.dormant = false; gv.active = true; }
+  g.updateElite();
+  const elite = g.grievers.find((x) => x.elite);
+  if (elite) { elite.dead = true; g.onKill(elite); }
+  const plate = g.items.find((x) => x.type === 'alphaplate' && !x.taken);
+  if (plate) { g.pickup(plate); plate.taken = true; }
+  c.talk(g, brann);
+  g.isNight = wasNight;
+  return { offered: /brújula/i.test(l1), sector: st?.sector, hint, found, done: c.quests.silas?.state, compass: !!p.upgrades.compass, l2: l2.slice(0, 60),
+    elite: !!elite, eliteHp: elite?.maxHp, plate: !!plate, brann: c.quests.brann?.state, torso: p.armor.torso };
+});
+t('Silas ofrece su misión y marca el sector', questT.offered && questT.sector > 0 && questT.hint, JSON.stringify(questT));
+t('Recoger la brújula y entregarla completa la misión', questT.found === 'found' && questT.done === 'done' && questT.compass, JSON.stringify(questT));
+t('El Acorazado sale de noche y suelta su placa', questT.elite && questT.eliteHp > 200 && questT.plate, JSON.stringify(questT));
+t('Brann forja el Peto del Acorazado', questT.brann === 'done' && questT.torso === 'alpha', JSON.stringify(questT));
 t('Siempre hay un objetivo visible', campT.obj.length > 8, campT.obj);
 
 // ---------------- v12: combate ----------------
@@ -269,6 +304,9 @@ const win = await page.evaluate(async () => {
   return { state: g.state, scores: local.length };
 });
 t('Victoria: llegar a la salida con 3 códigos', win.state === 'win' && win.scores >= 1, JSON.stringify(win));
+const outroOk = await page.waitForFunction(() => !document.getElementById('panelEnd').classList.contains('hidden'), { timeout: 25000 }).then(() => true).catch(() => false);
+const outroTxt = await page.evaluate(() => document.getElementById('endEpilogue').textContent.slice(0, 60));
+t('La escena de salida termina en el epílogo', outroOk && outroTxt.length > 10, outroTxt);
 
 console.log(errors.length ? '\n❌ ERRORES JS:\n' + errors.join('\n') : '\n✅ 0 errores JS en toda la prueba');
 await browser.close();

@@ -784,6 +784,33 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 @media (orientation: portrait) and (pointer: coarse) { .panel.talk.shop { grid-template-columns: 1fr; } }
 html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 
+/* ============================ v14: diario ilustrado y salida ============================ */
+.lore-tabs { display: flex; gap: 6px; margin-bottom: 10px; max-width: 320px; }
+.lore-first { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-height: calc(62 * var(--vh)); overflow: auto; padding-right: 4px; }
+.first-card { --vc: #d8b26a; display: grid; grid-template-columns: clamp(64px, calc(16 * var(--vh)), 104px) 1fr; gap: 10px; padding: 10px;
+  background: linear-gradient(180deg, #2a2117, #1a140d); border: 1px solid rgba(216,178,106,.28); border-radius: 4px;
+  box-shadow: inset 0 0 40px rgba(0,0,0,.5); }
+.fc-art { position: relative; aspect-ratio: 3 / 4; border-radius: 2px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--vc) 60%, #000);
+  background: radial-gradient(circle at 50% 35%, #e9d8b4, #a88d61); }
+.fc-art img { width: 100%; height: 100%; object-fit: cover; filter: sepia(.85) contrast(1.15) brightness(1.05); mix-blend-mode: multiply; }
+.fc-art span { display: grid; place-items: center; height: 100%; font-size: 40px; filter: sepia(1); }
+.fc-art i { position: absolute; inset: 0; box-shadow: inset 0 0 18px rgba(60,35,10,.7); pointer-events: none; }
+.fc-body h3 { margin: 0 0 4px; font-family: var(--serif); font-size: 15px; letter-spacing: .06em; color: var(--vc); }
+.fc-body h3 small { display: block; font-family: var(--serif2); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #a8956f; }
+.fc-body p { margin: 3px 0; font-family: var(--serif2); font-size: 13px; line-height: 1.38; color: #e9dfc8; }
+.fc-body p b { color: var(--vc); font-family: var(--serif); font-size: 11px; margin-right: 3px; }
+.fc-more { color: #8f8068 !important; font-style: italic; text-align: center; }
+.fq { margin-top: 6px; padding: 5px 8px; border-radius: 3px; font-size: 12px; color: #f3e2b9; background: rgba(255,255,255,.05); border-left: 3px solid var(--vc); }
+.fq.done { color: #9fe3b0; border-left-color: #6ce39a; }
+.fq.found { color: #ffe08a; }
+.fq.none { color: #8f8068; }
+@media (max-width: 760px), (max-height: 430px) { .lore-first { grid-template-columns: 1fr; } }
+
+#app.outro-on #hud, #app.outro-on #touch { display: none !important; }
+#intro.outro .intro-skip { display: none; }
+#intro.outro .intro-text { font-family: var(--serif2); font-style: italic; font-size: clamp(16px, calc(4.2 * var(--vh)), 26px);
+  background: rgba(14,11,8,.55); padding: 8px 18px; border-radius: 3px; color: #fff4de; }
+
 </style>
 </head>
 <body>
@@ -898,7 +925,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v13</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v14</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -981,6 +1008,9 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
             a beber junto al fuego: acércate y escúchalos.</li>
           <li>Cada noche un sector del Laberinto cambia de forma: tu mapa de allí deja de
             valer. Algunos días llueve: la lluvia tapa tus pasos y borra tu rastro.</li>
+          <li>Cuando ya confían en ti, Silas, Mara y Brann te piden algo que perdieron en el
+            Laberinto (misiones con recompensa). La de Brann es cazar al Acorazado, un Griever
+            enorme que sale de noche. Todo queda en la bitácora 📖, pestaña «Los Primeros».</li>
         </ul>
         <h3>Controles</h3>
         <div class="keys">
@@ -1058,7 +1088,12 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 
     <section id="panelLore" class="panel hidden">
       <h2>BITÁCORA DEL CORREDOR</h2>
-      <div id="loreList" class="lore-list"></div>
+      <div class="lore-tabs">
+        <button type="button" class="chip on" data-lore="first">Los Primeros</button>
+        <button type="button" class="chip" data-lore="log">Diario</button>
+      </div>
+      <div id="loreFirst" class="lore-first"></div>
+      <div id="loreList" class="lore-list hidden"></div>
       <button class="ghost" data-resume type="button">Cerrar</button>
     </section>
 
@@ -1105,7 +1140,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v13b';
+  window.MAZE_VERSION = 'v14';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -2112,6 +2147,62 @@ function drawArrows(ctx, s) {
 }
 
 /** v13: piezas (chatarra de Griever y de la Caja): engranajes, placas y tornillos. */
+/* v14: objetos de las misiones de los Primeros */
+function drawCompassItem(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 118 * S, 40 * S, 8 * S, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createRadialGradient(56 * S, 64 * S, 6 * S, 64 * S, 74 * S, 42 * S);
+  g.addColorStop(0, '#f4d07a'); g.addColorStop(0.7, '#b07d2c'); g.addColorStop(1, '#5e3e14');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(64 * S, 76 * S, 38 * S, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#efe6cf'; ctx.beginPath(); ctx.arc(64 * S, 76 * S, 29 * S, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#6b4a1c'; ctx.lineWidth = 2 * S;
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(64 * S + Math.cos(a) * 22 * S, 76 * S + Math.sin(a) * 22 * S); ctx.lineTo(64 * S + Math.cos(a) * 28 * S, 76 * S + Math.sin(a) * 28 * S); ctx.stroke(); }
+  ctx.fillStyle = '#b3261e'; ctx.beginPath(); ctx.moveTo(64 * S, 52 * S); ctx.lineTo(70 * S, 76 * S); ctx.lineTo(58 * S, 76 * S); ctx.fill();
+  ctx.fillStyle = '#2b2b2b'; ctx.beginPath(); ctx.moveTo(64 * S, 100 * S); ctx.lineTo(70 * S, 76 * S); ctx.lineTo(58 * S, 76 * S); ctx.fill();
+  ctx.fillStyle = '#c99a42'; ctx.fillRect(58 * S, 30 * S, 12 * S, 9 * S);
+  ctx.strokeStyle = '#c99a42'; ctx.lineWidth = 4 * S; ctx.beginPath(); ctx.arc(64 * S, 26 * S, 7 * S, 0, Math.PI * 2); ctx.stroke();
+}
+
+function drawMoonflower(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  const glow = ctx.createRadialGradient(64 * S, 50 * S, 2 * S, 64 * S, 50 * S, 52 * S);
+  glow.addColorStop(0, 'rgba(220,240,255,0.75)'); glow.addColorStop(1, 'rgba(160,200,255,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, s, s);
+  ctx.strokeStyle = '#3f6b2c'; ctx.lineWidth = 4 * S;
+  ctx.beginPath(); ctx.moveTo(64 * S, 124 * S); ctx.quadraticCurveTo(58 * S, 90 * S, 64 * S, 56 * S); ctx.stroke();
+  ctx.fillStyle = '#4f8a35';
+  ctx.beginPath(); ctx.ellipse(48 * S, 96 * S, 14 * S, 5 * S, 0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(78 * S, 88 * S, 14 * S, 5 * S, -0.5, 0, Math.PI * 2); ctx.fill();
+  for (let k = 0; k < 6; k++) {
+    const a = k * Math.PI / 3;
+    ctx.fillStyle = k % 2 ? '#f6fbff' : '#e2eefc';
+    ctx.beginPath(); ctx.ellipse(64 * S + Math.cos(a) * 14 * S, 50 * S + Math.sin(a) * 14 * S, 13 * S, 7 * S, a, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = '#f2d36b'; ctx.beginPath(); ctx.arc(64 * S, 50 * S, 6 * S, 0, Math.PI * 2); ctx.fill();
+}
+
+function drawAlphaPlate(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 120 * S, 44 * S, 7 * S, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createLinearGradient(20 * S, 20 * S, 108 * S, 116 * S);
+  g.addColorStop(0, '#4a4f55'); g.addColorStop(0.45, '#1b1d20'); g.addColorStop(1, '#0b0c0d');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(24 * S, 30 * S); ctx.quadraticCurveTo(64 * S, 8 * S, 104 * S, 30 * S);
+  ctx.lineTo(96 * S, 104 * S); ctx.quadraticCurveTo(64 * S, 124 * S, 32 * S, 104 * S); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(180,200,210,0.55)'; ctx.lineWidth = 2 * S;
+  ctx.beginPath(); ctx.moveTo(34 * S, 36 * S); ctx.quadraticCurveTo(64 * S, 22 * S, 94 * S, 36 * S); ctx.stroke();
+  ctx.strokeStyle = '#7a1a12'; ctx.lineWidth = 3 * S;
+  ctx.beginPath(); ctx.moveTo(44 * S, 60 * S); ctx.lineTo(70 * S, 92 * S); ctx.moveTo(78 * S, 50 * S); ctx.lineTo(60 * S, 70 * S); ctx.stroke();
+  ctx.fillStyle = '#c9ced2';
+  for (const [x, y] of [[40, 44], [88, 44], [44, 96], [84, 96]]) { ctx.beginPath(); ctx.arc(x * S, y * S, 3 * S, 0, Math.PI * 2); ctx.fill(); }
+}
+
 function drawScrap(ctx, s) {
   const S = s / 128;
   ctx.clearRect(0, 0, s, s);
@@ -2235,6 +2326,9 @@ function buildSprites() {
     bow: spriteTex(drawBow, 256),
     arrows: spriteTex(drawArrows, 256),
     scrap: spriteTex(drawScrap, 256),
+    compass: spriteTex(drawCompassItem, 256),
+    moonflower: spriteTex(drawMoonflower, 256),
+    alphaplate: spriteTex(drawAlphaPlate, 256),
   };
 }
 
@@ -3068,6 +3162,9 @@ const ITEM_DEFS = {
   bow: { sprite: 'bow', h: 1.3, yBase: 0.05, label: 'Arco' },
   arrows: { sprite: 'arrows', h: 0.9, yBase: 0.03, label: 'Flechas' },
   scrap: { sprite: 'scrap', h: 0.7, yBase: 0.02, label: 'Piezas' },
+  compass: { sprite: 'compass', h: 0.65, yBase: 0.03, label: 'Brújula de Kell' },
+  moonflower: { sprite: 'moonflower', h: 0.85, yBase: 0.0, label: 'Flor de luna' },
+  alphaplate: { sprite: 'alphaplate', h: 0.95, yBase: 0.02, label: 'Placa del Acorazado' },
 };
 
 /** Armas cuerpo a cuerpo: daño, alcance (u), enfriamiento (s) y medio
@@ -3236,7 +3333,7 @@ class Griever {
           if (game.combat?.invulnerable) {
             game.onDodged?.(this);
           } else {
-            const dmg = a.kind === 'lunge' ? (night ? 26 : 18) : S.dmg;
+            const dmg = (a.kind === 'lunge' ? (night ? 26 : 18) : S.dmg) * (this.elite ? 1.35 : 1);
             game.damagePlayer(dmg, a.dx, a.dy, a.kind === 'lunge' ? 1.8 : 0.9, this);
           }
         }
@@ -3526,7 +3623,9 @@ class Player {
     // --- regeneración leve tras 8 s sin daño ---
     if (this.hurtT > 0) this.hurtT -= dt;
     this.regenT = this.hurtT > 0 ? 0 : this.regenT + dt;
-    if (this.regenT > 8 && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 1.6 * dt);
+    // con el ungüento de Mara (misión) se empieza antes y se cura el doble
+    const ung = this.upgrades && this.upgrades.regen;
+    if (this.regenT > (ung ? 5 : 8) && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + (ung ? 3.4 : 1.6) * dt);
 
     // --- balanceo de cámara ---
     if (this.moving) {
@@ -4589,6 +4688,15 @@ class Minimap {
           ctx.fillText('? ' + h.label, toX(h.x), toY(h.y) - Math.max(8, h.r * cell) - 3);
         }
       }
+      // el Acorazado (misión de Brann): calavera roja
+      for (const g of game.grievers || []) {
+        if (!g.elite || g.dead || g.floor !== 0 || g.dormant) continue;
+        const pulse2 = 0.6 + 0.4 * Math.sin((game.time || 0) * 5);
+        ctx.fillStyle = `rgba(255,60,40,${pulse2})`; ctx.font = `bold ${Math.max(11, cell * 2.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('☠', toX(g.x), toY(g.y));
+        ctx.textBaseline = 'alphabetic';
+        if (full) { ctx.font = `bold ${Math.max(9, cell * 1.2)}px sans-serif`; ctx.fillText('El Acorazado', toX(g.x), toY(g.y) - Math.max(10, cell * 2)); }
+      }
       // los Primeros (puntos de su color; en el mapa grande, con nombre)
       for (const v of game.camp?.vendors || []) {
         ctx.fillStyle = v.def.color;
@@ -4695,6 +4803,11 @@ class Minimap {
         const b = delta(bearingOf(ex, ey), heading);
         if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#5cff9d', '✦');
       }
+    }
+    // brújula de Kell (misión de Silas): siempre señala el Área
+    if (p.upgrades?.compass && world.spawn) {
+      const b = delta(bearingOf(world.spawn.x, world.spawn.y), heading);
+      if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#ffb347', '🔥');
     }
     if (game.threat) {
       const b = delta(bearingOf(game.threat.x, game.threat.y), heading);
@@ -5163,14 +5276,15 @@ const ARMOR = {
   helmet: { slot: 'head', name: 'Casco de chatarra', icon: '⛑', red: 0.1 },
   vest: { slot: 'torso', name: 'Chaleco de cuero', icon: '🦺', red: 0.15 },
   plate: { slot: 'torso', name: 'Peto de caparazón', icon: '🛡', red: 0.3 },
+  alpha: { slot: 'torso', name: 'Peto del Acorazado', icon: '⚜', red: 0.4 },
 };
 const ARMOR_SLOTS = { head: 'Cabeza', torso: 'Torso', arms: 'Brazos' };
 
-/** Reducción total de daño de lo que lleva puesto (tope 55 %). */
+/** Reducción total de daño de lo que lleva puesto (tope 60 %). */
 function armorReduction(p) {
   let r = 0;
   for (const id of Object.values(p.armor || {})) if (id && ARMOR[id]) r += ARMOR[id].red;
-  return Math.min(0.55, r);
+  return Math.min(0.6, r);
 }
 
 /* ---------------------------------------------------------- los personajes */
@@ -5329,6 +5443,33 @@ const TO_PLAYER = [
 
 /* ---------------------------------------------------------- Encargos de Teo */
 
+/* ---------------------------------------------------------- misiones personales (v14)
+   Al tercer capítulo, cada uno de los Primeros te confía algo que perdió en
+   el Laberinto. Son lo único que les queda de los que no volvieron. */
+const QUESTS = {
+  silas: {
+    item: 'compass', name: 'La brújula de Kell', icon: '🧭',
+    offer: 'Kell llevaba una brújula de latón. Nunca marcaba el norte: marcaba el Área. Se le cayó en el Sector {s} la noche que no volvió. Tráemela… y te enseñaré a leerla.',
+    remind: 'La brújula de Kell. Sector {s}. No me hagas ir a mí, con estas rodillas.',
+    done: '*La sostiene mucho rato, sin decir nada.* «Sigue señalando a casa.» Te la devuelve: «Ahora es tuya. Mientras la lleves, siempre sabrás dónde está el fuego.»',
+    reward: '🧭 Brújula de Kell: tu brújula marca siempre la dirección del Área.',
+  },
+  mara: {
+    item: 'moonflower', name: 'Flor de luna', icon: '🌼',
+    offer: 'Hay una flor blanca que sólo crece en las grietas del Sector {s}. Con ella hago un ungüento que cierra las heridas solo. Hace años que no me atrevo a ir tan lejos.',
+    remind: 'La flor de luna, Sector {s}. Brilla un poco: búscala entre la hiedra.',
+    done: '«Oh… sigue viva.» Mara la machaca y te unta el cuello y las manos. «Tus heridas sanarán el doble de rápido. Y toma dos botiquines: uno es para la próxima vez que no me hagas caso.»',
+    reward: '🌼 Ungüento de Mara: te curas solo el doble de rápido (y antes).',
+  },
+  brann: {
+    item: 'alphaplate', name: 'La placa del Acorazado', icon: '⚜', kill: true,
+    offer: 'Hay uno más grande que los demás. Lo llamamos el Acorazado: lleva placas como puertas. Se llevó a mi hermano Edda. Sale de noche. Mátalo y tráeme una de sus placas: forjaré contigo el mejor peto que ha visto este sitio.',
+    remind: 'El Acorazado sale de noche. Cuando lo haga, lo verás en tu mapa: una calavera roja. No lo enfrentes sin armadura.',
+    done: '*Brann golpea la placa contra el yunque tres veces, una por cada invierno.* «Por Edda.» Pasa la noche forjando. Al amanecer te ajusta el Peto del Acorazado al pecho, sin cobrarte nada.',
+    reward: '⚜ Peto del Acorazado: la mejor armadura del Área (−40 % de daño).',
+  },
+};
+
 const TASKS = ['scout', 'hunt', 'map', 'supply'];
 const MEMORIES = [
   'Teo baja la voz: «Antes del Área había una ciudad. Recuerdo el ruido… y una mujer de bata blanca diciendo que era por nuestro bien».',
@@ -5385,6 +5526,7 @@ class Camp {
     this.supplyT = 0; // la Caja sube con provisiones (segundos que queda abierta)
     this.lastSupplyDay = -1;
     this.gathered = false;
+    this.quests = {}; // id → { state: 'active'|'found'|'done', sector }
   }
 
   get teo() { return this.vendors[3]; }
@@ -5496,6 +5638,7 @@ class Camp {
       lines.push(v.def.idle[(v.visits + game.dayCount) % v.def.idle.length]);
     }
     if (v.id === 'teo') this._teoTalk(game, lines, firstToday);
+    else this._questTalk(game, v, lines);
     if (v.id === 'brann' && !game.kills && (v.stock.plate ?? 0) > 0) lines.push('«El peto de caparazón… abate un Griever y te lo forjo. Necesito placas».');
     if (game.reshuffleNews && v.id === 'teo') {
       lines.push(game.reshuffleNews);
@@ -5503,6 +5646,53 @@ class Camp {
     }
     if (game.isNight) lines.push(v.id === 'silas' ? 'De noche no se comercia… pero para ti haré una excepción.' : 'Es tarde. Quédate cerca del fuego.');
     return { id: v.id, name: v.def.name, title: v.def.title, face: v.def.face, color: v.def.color, lines, shop: this.shopList(game, v) };
+  }
+
+  /** Misión personal: se ofrece al tercer capítulo; se entrega al volver. */
+  _questTalk(game, v, lines) {
+    const q = QUESTS[v.id];
+    if (!q) return;
+    const st = this.quests[v.id];
+    const fmt = (t) => t.replace('{s}', st?.sector ?? '?');
+    if (!st) {
+      if (v.chapter < 2) return;
+      const sector = q.kill ? null : game.spawnQuestItem?.(q.item, v.id, q.name);
+      if (!q.kill && !sector) return;
+      this.quests[v.id] = { state: 'active', sector };
+      lines.push(`«${fmt(q.offer)}»`);
+      lines.push(`${q.icon} Nueva misión: ${q.name}${sector ? ` — Sector ${sector} (círculo dorado en el mapa)` : ' — sale de noche'}.`);
+      game.progress?.addDiary(`${q.icon} ${v.name} te ha pedido: ${q.name}.`);
+      game.audio?.code?.();
+      return;
+    }
+    if (st.state === 'found') {
+      st.state = 'done';
+      lines.push(q.done);
+      lines.push(q.reward);
+      this._questReward(game, v.id);
+      game.progress?.addDiary(`${q.icon} Misión cumplida para ${v.name}: ${q.name}.`);
+      game.progress?.discover('quest_' + v.id, `${q.icon} Le has devuelto a ${v.name} algo que creía perdido para siempre.`, 60);
+      game.audio?.win?.();
+      v.speak('Gracias, corredor.', 3);
+    } else if (st.state === 'active') {
+      lines.push(`«${fmt(q.remind)}»`);
+    }
+  }
+
+  _questReward(game, id) {
+    const p = game.player;
+    if (id === 'silas') p.upgrades.compass = true;
+    if (id === 'mara') { p.upgrades.regen = true; p.health = p.maxHealth; game.addToBag('medkit'); game.addToBag('medkit'); }
+    if (id === 'brann') p.armor.torso = 'alpha';
+  }
+
+  /** El jugador recoge el objeto de una misión. */
+  questItemFound(game, owner) {
+    const st = this.quests[owner];
+    if (st && st.state === 'active') st.state = 'found';
+    const q = QUESTS[owner];
+    const v = this.vendor(owner);
+    game.toast(`${q.icon} ¡${q.name}! Llévasela a ${v?.def.name || 'la fogata'}.`, 3.4);
   }
 
   _teoTalk(game, lines, firstToday) {
@@ -5551,6 +5741,7 @@ class Camp {
       case 'bracers': case 'helmet': case 'vest': case 'plate': {
         const a = ARMOR[it.id];
         if (p.armor[a.slot] === it.id) return 'Ya lo llevas puesto';
+        if (p.armor.torso === 'alpha' && a.slot === 'torso') return 'Ya llevas el Peto del Acorazado';
         if (it.id === 'vest' && p.armor.torso === 'plate') return 'Ya llevas el peto';
         if (it.id === 'plate' && !game.kills) return 'Abate un Griever primero';
         return '';
@@ -5888,12 +6079,16 @@ function epilogue(kind, data, name) {
     out.push(`La puerta se abrió. Para ${who} sí.`);
     out.push(knew('silas') ? 'Silas no fue a despedirse. Dejó su sombrero colgado de la última verja, como prometió hace muchos inviernos.' : 'Detrás, junto al fuego, cuatro sombras levantaron la taza. Nunca supiste del todo quiénes eran.');
     if (knew('mara')) out.push('En el bolsillo llevas la lista de Mara: catorce nombres. Prometiste decirlos en voz alta allí fuera.');
+    const qd = data.quests || [];
+    if (qd.includes('silas')) out.push('La brújula de Kell gira sola en tu mano, buscando el Área. Por primera vez en años, no señala hacia dentro.');
+    if (qd.includes('brann')) out.push('Llevas puesto el Peto del Acorazado. Sobre la placa, Brann grabó un nombre: EDDA.');
     if (knew('brann')) out.push('Brann grabó tu marca en el yunque, junto a las otras. La tuya es la única sin tachar.');
     out.push(knew('teo') ? 'Teo dobló el mapa por la mitad. «Ahora sabemos que se puede», dijo. «Vendrán más.»' : 'El mapa de Teo se queda en el Área, con una ruta nueva marcada en rojo: la tuya.');
   } else {
     out.push(data.codes >= 3 ? 'Tenías los tres códigos. Lo mismo les pasó a ellos.' : 'El Laberinto se cerró sobre ti, como sobre tantos antes.');
     out.push(`Esa noche, junto al fuego, Teo añadió el nombre de ${who} al margen del mapa.`);
     if (knew('silas') || knew('mara') || knew('brann')) out.push('Alguien dejó una taza llena en tu sitio del tronco. Nadie la tocó.');
+    if ((data.quests || []).includes('mara')) out.push('Mara guardó la última flor de luna entre las páginas de su lista. Ahora son quince nombres.');
     out.push('Por la mañana, la Caja volvió a subir.');
   }
   return out;
@@ -5923,6 +6118,7 @@ class UI {
     game.on.sting = () => this.sting();
     game.on.bag = () => this.openBag();
     game.on.intro = (on) => this.setIntro(on);
+    game.on.outro = (on) => { this.el('app').classList.toggle('outro-on', !!on); this.el('intro').classList.toggle('hidden', !on); if (on) this.el('intro').classList.add('outro'); else { this.el('intro').classList.remove('outro'); this.setIntroText(''); } };
     game.on.introText = (t) => this.setIntroText(t);
     this.blood = new BloodFx(this.el('bloodFx'));
     game.bloodFx = this.blood;
@@ -6085,7 +6281,32 @@ class UI {
     this.el('mapPct').textContent = `${pct}% cartografiado`;
   }
 
+  /** Diario ilustrado de Los Primeros: retrato a plumilla, capítulos que te
+      han contado y su misión personal. */
+  renderFirst() {
+    const g = this.game, el = this.el('loreFirst');
+    if (!el) return;
+    el.innerHTML = VENDORS.map((def) => {
+      const v = g.camp?.vendor(def.id);
+      const ch = v ? v.chapter : 0;
+      let img = '';
+      try { img = g.renderer?.portrait?.(def.id) || ''; } catch { img = ''; }
+      const told = def.story.slice(0, ch).map((t, i) => `<p><b>${['I', 'II', 'III', 'IV', 'V'][i]}.</b> ${escapeHtml(t)}</p>`).join('');
+      const left = def.story.length - ch;
+      const q = QUESTS[def.id], st = g.camp?.quests?.[def.id];
+      const quest = q ? `<div class="fq ${st ? st.state : 'none'}">${q.icon} ${escapeHtml(q.name)} — ${!st ? 'aún no confía en ti lo bastante' : st.state === 'done' ? 'cumplida ✓' : st.state === 'found' ? '¡lo tienes! llévaselo' : st.sector ? `Sector ${st.sector}` : 'sale de noche'}</div>` : '';
+      return `<article class="first-card" style="--vc:${def.color}">
+        <div class="fc-art">${img ? `<img src="${img}" alt="">` : `<span>${def.face}</span>`}<i></i></div>
+        <div class="fc-body"><h3>${escapeHtml(def.name)} <small>${escapeHtml(def.title)}</small></h3>
+          ${told || '<p class="tiny-note">Todavía no te ha contado nada. Habla con él cada día.</p>'}
+          ${left > 0 ? `<p class="fc-more">· · · ${left} capítulo${left > 1 ? 's' : ''} más · · ·</p>` : ''}
+          ${quest}</div>
+      </article>`;
+    }).join('');
+  }
+
   renderLore() {
+    this.renderFirst();
     const log = this.game.player?.loreLog || [];
     const el = this.el('loreList');
     if (!el) return;
@@ -6143,6 +6364,13 @@ class UI {
 
     this.el('minimapWrap')?.addEventListener('click', () => this.openMap());
     this.el('btnLore')?.addEventListener('click', () => this.openLore());
+    for (const b of document.querySelectorAll('[data-lore]')) {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-lore]').forEach((x) => x.classList.toggle('on', x === b));
+        this.el('loreFirst').classList.toggle('hidden', b.dataset.lore !== 'first');
+        this.el('loreList').classList.toggle('hidden', b.dataset.lore !== 'log');
+      });
+    }
     this.el('btnSkip')?.addEventListener('click', () => g.skipIntro(false));
     const wb = this.el('btnWeapon');
     wb?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (g.state === 'play' && !g.intro) g.cycleWeapon(); }, { passive: false });
@@ -6603,7 +6831,7 @@ class Game {
     this.camp = new Camp(this.world);
     this.progress = new Progress(this);
     this.rain = 0; this.weather = { next: 140 + Math.random() * 200, until: 0, on: false, thunderT: 8 };
-    this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false;
+    this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false; this.outro = null;
     this.attract = null; // libera el mundo del título
     if (this._fadeEl) this._fadeEl.style.opacity = '0';
     this.combat.reset();
@@ -6648,6 +6876,80 @@ class Game {
     this.player?.applySettings(settings);
     this.input.applySettings(settings);
     this.audio.setEnabled(settings.sound !== false);
+  }
+
+  /* ---------------------------------------------------------- misiones de los Primeros (v14) */
+
+  /** Deja el objeto de una misión en un sector lejano y lo marca en el mapa. */
+  spawnQuestItem(type, owner, label) {
+    const w = this.world;
+    const used = new Set(Object.values(this.camp?.quests || {}).map((q) => q.sector));
+    const cands = [];
+    for (let s = 1; s <= 8; s++) {
+      const b = w.blocks.find((x) => x.sector === s);
+      if (!b || used.has(s)) continue;
+      cands.push({ s, d: Math.hypot(b.x0 + b.w / 2 - w.spawn.x, b.y0 + b.h / 2 - w.spawn.y) });
+    }
+    cands.sort((a, b) => b.d - a.d);
+    const pick = cands[(Math.random() * Math.min(3, cands.length)) | 0];
+    if (!pick) return null;
+    const c = w.randCell(pick.s, FL.SURFACE);
+    if (!c) return null;
+    const it = new Item(c.x, c.y, FL.SURFACE, type);
+    it.owner = owner;
+    this.items.push(it);
+    const ang = Math.random() * Math.PI * 2, off = 3 + Math.random() * 5;
+    this.hints.push({ x: it.x + Math.cos(ang) * off, y: it.y + Math.sin(ang) * off, r: 11, item: it, label });
+    return pick.s;
+  }
+
+  /** El Acorazado: de noche, si Brann te lo ha pedido, uno de los Grievers
+      despiertos se convierte en él (más grande, más vida, más daño). */
+  updateElite() {
+    const q = this.camp?.quests?.brann;
+    if (!q || q.state !== 'active' || !this.isNight) return;
+    if (this.grievers.some((g) => g.elite && !g.dead)) return;
+    if (this.items.some((it) => it.type === 'alphaplate' && !it.taken)) return;
+    const p = this.player;
+    let best = null, bd = -1;
+    for (const g of this.grievers) {
+      if (g.floor !== FL.SURFACE || g.dead || g.dormant || !g.active) continue;
+      const d = Math.hypot(g.x - p.x, g.y - p.y);
+      if (d > bd) { bd = d; best = g; }
+    }
+    if (!best) return;
+    best.elite = true;
+    best.maxHp = 320; best.hp = 320;
+    this.audio.thunder?.();
+    this.toast('🩸 Un rugido distinto, más grave, cruza el Laberinto. El Acorazado ha salido (calavera roja en el mapa).', 4.5);
+  }
+
+  /* ---------------------------------------------------------- final (v14) */
+
+  /** Al cruzar la salida: unos segundos de luz antes del epílogo. */
+  updateOutro(dt) {
+    const o = this.outro, p = this.player;
+    o.t = (performance.now() - o.start) / 1000; // reloj real: igual dura aunque el móvil vaya lento
+    const sp = o.t < 4.5 ? 1.9 : 0.6;
+    p.x += Math.cos(p.dir) * sp * dt; p.y += Math.sin(p.dir) * sp * dt;
+    p.pitch += (0.12 - p.pitch) * Math.min(1, dt * 0.8);
+    const lines = [
+      [0.6, 'La puerta se abre. Detrás no hay más muros.'],
+      [3.4, 'Luz. Demasiada luz. Te escuecen los ojos.'],
+      [6.2, 'Muy lejos, a tu espalda, el humo de la fogata sigue subiendo.'],
+      [9.0, 'Una voz, desde arriba: «Sujeto A-2. Fascinante. Que pase el siguiente».'],
+    ];
+    for (const [t, txt] of lines) if (o.t >= t && o.line < t) { o.line = t; this.on.introText?.(txt); }
+    if (this._fadeEl) {
+      this._fadeEl.style.background = '#fff6e4';
+      this._fadeEl.style.opacity = String(Math.min(0.92, Math.max(0, (o.t - 2.2) / 4)));
+    }
+    if (o.t > 12.2 && !o.ended) {
+      o.ended = true;
+      this.on.outro?.(false);
+      if (this._fadeEl) { this._fadeEl.style.opacity = '0'; this._fadeEl.style.background = ''; }
+      this.on.end?.('win', this._endPayload());
+    }
   }
 
   /* ---------------------------------------------------------- mundo vivo */
@@ -6803,7 +7105,15 @@ class Game {
     if (gr) {
       const it = new Item(gr.x, gr.y, gr.floor, 'scrap');
       it.value = 10 + ((Math.random() * 7) | 0);
+      if (gr.elite) it.value += 30;
       this.items.push(it);
+      if (gr.elite) {
+        const pl = new Item(gr.x + 0.6, gr.y + 0.4, gr.floor, 'alphaplate');
+        pl.owner = 'brann';
+        this.items.push(pl);
+        this.toast('⚜ ¡El Acorazado ha caído! Arráncale una placa y llévasela a Brann.', 4);
+        this.slowMo = Math.max(this.slowMo, 0.9);
+      }
     }
     this.progress?.gainXp(12, '');
     this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
@@ -6907,6 +7217,11 @@ class Game {
         else this.toast(`${wp.icon} ${wp.name} equipado — toca ⚔ varias veces para encadenar el combo`, 3.5);
         break;
       }
+      case 'compass': case 'moonflower': case 'alphaplate':
+        this.audio.code();
+        this.camp?.questItemFound(this, item.owner || (item.type === 'compass' ? 'silas' : item.type === 'moonflower' ? 'mara' : 'brann'));
+        this.hints = this.hints.filter((h) => h.item !== item);
+        break;
       case 'scrap': {
         const n = item.value || 5;
         p.coins += n; this.audio.coin?.();
@@ -6970,7 +7285,7 @@ class Game {
   _endPayload() {
     const chapters = {};
     for (const v of this.camp?.vendors || []) chapters[v.id] = v.chapter;
-    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '', codes: this.player.codes, chapters, armor: Object.values(this.player.armor || {}).filter(Boolean).length };
+    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '', codes: this.player.codes, chapters, armor: Object.values(this.player.armor || {}).filter(Boolean).length, quests: Object.entries(this.camp?.quests || {}).filter(([, q]) => q.state === 'done').map(([id]) => id) };
   }
 
   win() {
@@ -6981,7 +7296,9 @@ class Game {
     const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
     Store.addScore(entry);
     if (this.cfg && this.cfg.url && this.cfg.key) Store.sbSubmit(this.cfg, entry);
-    this.on.end?.('win', this._endPayload());
+    // v14: escena de salida antes del epílogo
+    this.outro = { t: 0, start: performance.now(), line: -1, ended: false };
+    this.on.outro?.(true);
   }
 
   die() {
@@ -7008,6 +7325,7 @@ class Game {
     this.realDt = rdt;
     const dt0 = dt;
     if (this.state === 'play') this.update(dt0);
+    if (this.state === 'win' && this.outro && !this.outro.ended) this.updateOutro(rdt);
     if (this.state === 'menu' && this.attract) {
       // título: rodaje en vivo del Área (ver Renderer.renderAttract)
       this.attract.camp.update(rdt, this.attract);
@@ -7067,6 +7385,8 @@ class Game {
     p.update(dt, inp, this);
     this.combat.update(dt);
     this.updateCycle(dt);
+    this._eliteT = (this._eliteT || 0) - dt;
+    if (this._eliteT <= 0) { this._eliteT = 2; this.updateElite(); }
 
     const dark = !p.flashOn || p.battery <= 0;
     this.darkAdapt = Math.max(0, Math.min(1, this.darkAdapt + (dark ? dt / 3.5 : -dt / 1.2)));

@@ -227,6 +227,15 @@ export class Minimap {
           ctx.fillText('? ' + h.label, toX(h.x), toY(h.y) - Math.max(8, h.r * cell) - 3);
         }
       }
+      // el Acorazado (misión de Brann): calavera roja
+      for (const g of game.grievers || []) {
+        if (!g.elite || g.dead || g.floor !== 0 || g.dormant) continue;
+        const pulse2 = 0.6 + 0.4 * Math.sin((game.time || 0) * 5);
+        ctx.fillStyle = `rgba(255,60,40,${pulse2})`; ctx.font = `bold ${Math.max(11, cell * 2.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('☠', toX(g.x), toY(g.y));
+        ctx.textBaseline = 'alphabetic';
+        if (full) { ctx.font = `bold ${Math.max(9, cell * 1.2)}px sans-serif`; ctx.fillText('El Acorazado', toX(g.x), toY(g.y) - Math.max(10, cell * 2)); }
+      }
       // los Primeros (puntos de su color; en el mapa grande, con nombre)
       for (const v of game.camp?.vendors || []) {
         ctx.fillStyle = v.def.color;
@@ -333,6 +342,11 @@ export class Minimap {
         const b = delta(bearingOf(ex, ey), heading);
         if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#5cff9d', '✦');
       }
+    }
+    // brújula de Kell (misión de Silas): siempre señala el Área
+    if (p.upgrades?.compass && world.spawn) {
+      const b = delta(bearingOf(world.spawn.x, world.spawn.y), heading);
+      if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#ffb347', '🔥');
     }
     if (game.threat) {
       const b = delta(bearingOf(game.threat.x, game.threat.y), heading);

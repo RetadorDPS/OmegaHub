@@ -23,6 +23,9 @@ export const ITEM_DEFS = {
   bow: { sprite: 'bow', h: 1.3, yBase: 0.05, label: 'Arco' },
   arrows: { sprite: 'arrows', h: 0.9, yBase: 0.03, label: 'Flechas' },
   scrap: { sprite: 'scrap', h: 0.7, yBase: 0.02, label: 'Piezas' },
+  compass: { sprite: 'compass', h: 0.65, yBase: 0.03, label: 'Brújula de Kell' },
+  moonflower: { sprite: 'moonflower', h: 0.85, yBase: 0.0, label: 'Flor de luna' },
+  alphaplate: { sprite: 'alphaplate', h: 0.95, yBase: 0.02, label: 'Placa del Acorazado' },
 };
 
 /** Armas cuerpo a cuerpo: daño, alcance (u), enfriamiento (s) y medio
@@ -191,7 +194,7 @@ export class Griever {
           if (game.combat?.invulnerable) {
             game.onDodged?.(this);
           } else {
-            const dmg = a.kind === 'lunge' ? (night ? 26 : 18) : S.dmg;
+            const dmg = (a.kind === 'lunge' ? (night ? 26 : 18) : S.dmg) * (this.elite ? 1.35 : 1);
             game.damagePlayer(dmg, a.dx, a.dy, a.kind === 'lunge' ? 1.8 : 0.9, this);
           }
         }

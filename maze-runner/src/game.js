@@ -242,7 +242,7 @@ export class Game {
     this.camp = new Camp(this.world);
     this.progress = new Progress(this);
     this.rain = 0; this.weather = { next: 140 + Math.random() * 200, until: 0, on: false, thunderT: 8 };
-    this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false;
+    this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false; this.outro = null;
     this.attract = null; // libera el mundo del título
     if (this._fadeEl) this._fadeEl.style.opacity = '0';
     this.combat.reset();
@@ -287,6 +287,80 @@ export class Game {
     this.player?.applySettings(settings);
     this.input.applySettings(settings);
     this.audio.setEnabled(settings.sound !== false);
+  }
+
+  /* ---------------------------------------------------------- misiones de los Primeros (v14) */
+
+  /** Deja el objeto de una misión en un sector lejano y lo marca en el mapa. */
+  spawnQuestItem(type, owner, label) {
+    const w = this.world;
+    const used = new Set(Object.values(this.camp?.quests || {}).map((q) => q.sector));
+    const cands = [];
+    for (let s = 1; s <= 8; s++) {
+      const b = w.blocks.find((x) => x.sector === s);
+      if (!b || used.has(s)) continue;
+      cands.push({ s, d: Math.hypot(b.x0 + b.w / 2 - w.spawn.x, b.y0 + b.h / 2 - w.spawn.y) });
+    }
+    cands.sort((a, b) => b.d - a.d);
+    const pick = cands[(Math.random() * Math.min(3, cands.length)) | 0];
+    if (!pick) return null;
+    const c = w.randCell(pick.s, FL.SURFACE);
+    if (!c) return null;
+    const it = new Item(c.x, c.y, FL.SURFACE, type);
+    it.owner = owner;
+    this.items.push(it);
+    const ang = Math.random() * Math.PI * 2, off = 3 + Math.random() * 5;
+    this.hints.push({ x: it.x + Math.cos(ang) * off, y: it.y + Math.sin(ang) * off, r: 11, item: it, label });
+    return pick.s;
+  }
+
+  /** El Acorazado: de noche, si Brann te lo ha pedido, uno de los Grievers
+      despiertos se convierte en él (más grande, más vida, más daño). */
+  updateElite() {
+    const q = this.camp?.quests?.brann;
+    if (!q || q.state !== 'active' || !this.isNight) return;
+    if (this.grievers.some((g) => g.elite && !g.dead)) return;
+    if (this.items.some((it) => it.type === 'alphaplate' && !it.taken)) return;
+    const p = this.player;
+    let best = null, bd = -1;
+    for (const g of this.grievers) {
+      if (g.floor !== FL.SURFACE || g.dead || g.dormant || !g.active) continue;
+      const d = Math.hypot(g.x - p.x, g.y - p.y);
+      if (d > bd) { bd = d; best = g; }
+    }
+    if (!best) return;
+    best.elite = true;
+    best.maxHp = 320; best.hp = 320;
+    this.audio.thunder?.();
+    this.toast('🩸 Un rugido distinto, más grave, cruza el Laberinto. El Acorazado ha salido (calavera roja en el mapa).', 4.5);
+  }
+
+  /* ---------------------------------------------------------- final (v14) */
+
+  /** Al cruzar la salida: unos segundos de luz antes del epílogo. */
+  updateOutro(dt) {
+    const o = this.outro, p = this.player;
+    o.t = (performance.now() - o.start) / 1000; // reloj real: igual dura aunque el móvil vaya lento
+    const sp = o.t < 4.5 ? 1.9 : 0.6;
+    p.x += Math.cos(p.dir) * sp * dt; p.y += Math.sin(p.dir) * sp * dt;
+    p.pitch += (0.12 - p.pitch) * Math.min(1, dt * 0.8);
+    const lines = [
+      [0.6, 'La puerta se abre. Detrás no hay más muros.'],
+      [3.4, 'Luz. Demasiada luz. Te escuecen los ojos.'],
+      [6.2, 'Muy lejos, a tu espalda, el humo de la fogata sigue subiendo.'],
+      [9.0, 'Una voz, desde arriba: «Sujeto A-2. Fascinante. Que pase el siguiente».'],
+    ];
+    for (const [t, txt] of lines) if (o.t >= t && o.line < t) { o.line = t; this.on.introText?.(txt); }
+    if (this._fadeEl) {
+      this._fadeEl.style.background = '#fff6e4';
+      this._fadeEl.style.opacity = String(Math.min(0.92, Math.max(0, (o.t - 2.2) / 4)));
+    }
+    if (o.t > 12.2 && !o.ended) {
+      o.ended = true;
+      this.on.outro?.(false);
+      if (this._fadeEl) { this._fadeEl.style.opacity = '0'; this._fadeEl.style.background = ''; }
+      this.on.end?.('win', this._endPayload());
+    }
   }
 
   /* ---------------------------------------------------------- mundo vivo */
@@ -442,7 +516,15 @@ export class Game {
     if (gr) {
       const it = new Item(gr.x, gr.y, gr.floor, 'scrap');
       it.value = 10 + ((Math.random() * 7) | 0);
+      if (gr.elite) it.value += 30;
       this.items.push(it);
+      if (gr.elite) {
+        const pl = new Item(gr.x + 0.6, gr.y + 0.4, gr.floor, 'alphaplate');
+        pl.owner = 'brann';
+        this.items.push(pl);
+        this.toast('⚜ ¡El Acorazado ha caído! Arráncale una placa y llévasela a Brann.', 4);
+        this.slowMo = Math.max(this.slowMo, 0.9);
+      }
     }
     this.progress?.gainXp(12, '');
     this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
@@ -546,6 +628,11 @@ export class Game {
         else this.toast(`${wp.icon} ${wp.name} equipado — toca ⚔ varias veces para encadenar el combo`, 3.5);
         break;
       }
+      case 'compass': case 'moonflower': case 'alphaplate':
+        this.audio.code();
+        this.camp?.questItemFound(this, item.owner || (item.type === 'compass' ? 'silas' : item.type === 'moonflower' ? 'mara' : 'brann'));
+        this.hints = this.hints.filter((h) => h.item !== item);
+        break;
       case 'scrap': {
         const n = item.value || 5;
         p.coins += n; this.audio.coin?.();
@@ -609,7 +696,7 @@ export class Game {
   _endPayload() {
     const chapters = {};
     for (const v of this.camp?.vendors || []) chapters[v.id] = v.chapter;
-    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '', codes: this.player.codes, chapters, armor: Object.values(this.player.armor || {}).filter(Boolean).length };
+    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '', codes: this.player.codes, chapters, armor: Object.values(this.player.armor || {}).filter(Boolean).length, quests: Object.entries(this.camp?.quests || {}).filter(([, q]) => q.state === 'done').map(([id]) => id) };
   }
 
   win() {
@@ -620,7 +707,9 @@ export class Game {
     const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
     Store.addScore(entry);
     if (this.cfg && this.cfg.url && this.cfg.key) Store.sbSubmit(this.cfg, entry);
-    this.on.end?.('win', this._endPayload());
+    // v14: escena de salida antes del epílogo
+    this.outro = { t: 0, start: performance.now(), line: -1, ended: false };
+    this.on.outro?.(true);
   }
 
   die() {
@@ -647,6 +736,7 @@ export class Game {
     this.realDt = rdt;
     const dt0 = dt;
     if (this.state === 'play') this.update(dt0);
+    if (this.state === 'win' && this.outro && !this.outro.ended) this.updateOutro(rdt);
     if (this.state === 'menu' && this.attract) {
       // título: rodaje en vivo del Área (ver Renderer.renderAttract)
       this.attract.camp.update(rdt, this.attract);
@@ -706,6 +796,8 @@ export class Game {
     p.update(dt, inp, this);
     this.combat.update(dt);
     this.updateCycle(dt);
+    this._eliteT = (this._eliteT || 0) - dt;
+    if (this._eliteT <= 0) { this._eliteT = 2; this.updateElite(); }
 
     const dark = !p.flashOn || p.battery <= 0;
     this.darkAdapt = Math.max(0, Math.min(1, this.darkAdapt + (dark ? dt / 3.5 : -dt / 1.2)));

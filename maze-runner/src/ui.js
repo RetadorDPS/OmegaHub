@@ -6,7 +6,7 @@ import * as Store from './storage.js';
 import { seedLabel } from './rng.js';
 import { WEAPONS } from './entities.js';
 import { BloodFx } from './bloodfx.js';
-import { ARMOR, ARMOR_SLOTS, armorReduction, COIN } from './camp.js';
+import { ARMOR, ARMOR_SLOTS, armorReduction, COIN, VENDORS, QUESTS } from './camp.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -44,12 +44,16 @@ function epilogue(kind, data, name) {
     out.push(`La puerta se abrió. Para ${who} sí.`);
     out.push(knew('silas') ? 'Silas no fue a despedirse. Dejó su sombrero colgado de la última verja, como prometió hace muchos inviernos.' : 'Detrás, junto al fuego, cuatro sombras levantaron la taza. Nunca supiste del todo quiénes eran.');
     if (knew('mara')) out.push('En el bolsillo llevas la lista de Mara: catorce nombres. Prometiste decirlos en voz alta allí fuera.');
+    const qd = data.quests || [];
+    if (qd.includes('silas')) out.push('La brújula de Kell gira sola en tu mano, buscando el Área. Por primera vez en años, no señala hacia dentro.');
+    if (qd.includes('brann')) out.push('Llevas puesto el Peto del Acorazado. Sobre la placa, Brann grabó un nombre: EDDA.');
     if (knew('brann')) out.push('Brann grabó tu marca en el yunque, junto a las otras. La tuya es la única sin tachar.');
     out.push(knew('teo') ? 'Teo dobló el mapa por la mitad. «Ahora sabemos que se puede», dijo. «Vendrán más.»' : 'El mapa de Teo se queda en el Área, con una ruta nueva marcada en rojo: la tuya.');
   } else {
     out.push(data.codes >= 3 ? 'Tenías los tres códigos. Lo mismo les pasó a ellos.' : 'El Laberinto se cerró sobre ti, como sobre tantos antes.');
     out.push(`Esa noche, junto al fuego, Teo añadió el nombre de ${who} al margen del mapa.`);
     if (knew('silas') || knew('mara') || knew('brann')) out.push('Alguien dejó una taza llena en tu sitio del tronco. Nadie la tocó.');
+    if ((data.quests || []).includes('mara')) out.push('Mara guardó la última flor de luna entre las páginas de su lista. Ahora son quince nombres.');
     out.push('Por la mañana, la Caja volvió a subir.');
   }
   return out;
@@ -79,6 +83,7 @@ export class UI {
     game.on.sting = () => this.sting();
     game.on.bag = () => this.openBag();
     game.on.intro = (on) => this.setIntro(on);
+    game.on.outro = (on) => { this.el('app').classList.toggle('outro-on', !!on); this.el('intro').classList.toggle('hidden', !on); if (on) this.el('intro').classList.add('outro'); else { this.el('intro').classList.remove('outro'); this.setIntroText(''); } };
     game.on.introText = (t) => this.setIntroText(t);
     this.blood = new BloodFx(this.el('bloodFx'));
     game.bloodFx = this.blood;
@@ -241,7 +246,32 @@ export class UI {
     this.el('mapPct').textContent = `${pct}% cartografiado`;
   }
 
+  /** Diario ilustrado de Los Primeros: retrato a plumilla, capítulos que te
+      han contado y su misión personal. */
+  renderFirst() {
+    const g = this.game, el = this.el('loreFirst');
+    if (!el) return;
+    el.innerHTML = VENDORS.map((def) => {
+      const v = g.camp?.vendor(def.id);
+      const ch = v ? v.chapter : 0;
+      let img = '';
+      try { img = g.renderer?.portrait?.(def.id) || ''; } catch { img = ''; }
+      const told = def.story.slice(0, ch).map((t, i) => `<p><b>${['I', 'II', 'III', 'IV', 'V'][i]}.</b> ${escapeHtml(t)}</p>`).join('');
+      const left = def.story.length - ch;
+      const q = QUESTS[def.id], st = g.camp?.quests?.[def.id];
+      const quest = q ? `<div class="fq ${st ? st.state : 'none'}">${q.icon} ${escapeHtml(q.name)} — ${!st ? 'aún no confía en ti lo bastante' : st.state === 'done' ? 'cumplida ✓' : st.state === 'found' ? '¡lo tienes! llévaselo' : st.sector ? `Sector ${st.sector}` : 'sale de noche'}</div>` : '';
+      return `<article class="first-card" style="--vc:${def.color}">
+        <div class="fc-art">${img ? `<img src="${img}" alt="">` : `<span>${def.face}</span>`}<i></i></div>
+        <div class="fc-body"><h3>${escapeHtml(def.name)} <small>${escapeHtml(def.title)}</small></h3>
+          ${told || '<p class="tiny-note">Todavía no te ha contado nada. Habla con él cada día.</p>'}
+          ${left > 0 ? `<p class="fc-more">· · · ${left} capítulo${left > 1 ? 's' : ''} más · · ·</p>` : ''}
+          ${quest}</div>
+      </article>`;
+    }).join('');
+  }
+
   renderLore() {
+    this.renderFirst();
     const log = this.game.player?.loreLog || [];
     const el = this.el('loreList');
     if (!el) return;
@@ -299,6 +329,13 @@ export class UI {
 
     this.el('minimapWrap')?.addEventListener('click', () => this.openMap());
     this.el('btnLore')?.addEventListener('click', () => this.openLore());
+    for (const b of document.querySelectorAll('[data-lore]')) {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('[data-lore]').forEach((x) => x.classList.toggle('on', x === b));
+        this.el('loreFirst').classList.toggle('hidden', b.dataset.lore !== 'first');
+        this.el('loreList').classList.toggle('hidden', b.dataset.lore !== 'log');
+      });
+    }
     this.el('btnSkip')?.addEventListener('click', () => g.skipIntro(false));
     const wb = this.el('btnWeapon');
     wb?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (g.state === 'play' && !g.intro) g.cycleWeapon(); }, { passive: false });

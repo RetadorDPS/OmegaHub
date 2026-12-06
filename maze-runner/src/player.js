@@ -152,7 +152,9 @@ export class Player {
     // --- regeneración leve tras 8 s sin daño ---
     if (this.hurtT > 0) this.hurtT -= dt;
     this.regenT = this.hurtT > 0 ? 0 : this.regenT + dt;
-    if (this.regenT > 8 && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + 1.6 * dt);
+    // con el ungüento de Mara (misión) se empieza antes y se cura el doble
+    const ung = this.upgrades && this.upgrades.regen;
+    if (this.regenT > (ung ? 5 : 8) && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + (ung ? 3.4 : 1.6) * dt);
 
     // --- balanceo de cámara ---
     if (this.moving) {

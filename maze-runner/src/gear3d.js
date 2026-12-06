@@ -264,7 +264,7 @@ export function attachArmor(u) {
 /** Muestra lo que lleva puesto (p.armor = {head, torso, arms}). */
 export function syncArmor(pieces, armor) {
   if (!pieces) return;
-  const on = new Set(Object.values(armor || {}).filter(Boolean));
+  const on = new Set(Object.values(armor || {}).filter(Boolean).map((id) => (id === 'alpha' ? 'plate' : id)));
   for (const [id, list] of Object.entries(pieces)) for (const o of list) o.visible = on.has(id);
 }
 
