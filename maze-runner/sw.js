@@ -11,7 +11,7 @@
    Nunca toca peticiones a otro origen (Supabase).
    ============================================================= */
 
-const VERSION = 'v11-2';
+const VERSION = 'v12';
 const CACHE = 'maze-runner-' + VERSION;
 
 self.addEventListener('install', () => {

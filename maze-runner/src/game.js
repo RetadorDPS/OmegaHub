@@ -22,6 +22,8 @@ import { Minimap } from './minimap.js';
 import { Input } from './input.js';
 import { Sfx } from './audio.js';
 import { Combat } from './combat.js';
+import { Npc, NPC_NAME } from './npc.js';
+import { Progress } from './progress.js';
 import { dailySeed, randomSeed, seedLabel } from './rng.js';
 import * as Store from './storage.js';
 
@@ -92,7 +94,7 @@ export class Game {
     this.slowMo = 0;      // cámara lenta tras abatir (s reales)
     this.camKick = null;  // retroceso de cámara {x,y,t}
     this.audio = new Sfx();
-    this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null };
+    this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
     this.hudEl = {
       sectorName: document.getElementById('sectorName'),
@@ -207,6 +209,11 @@ export class Game {
     this.time = 0; this.cycleT = 0; this.isNight = false; this.dayFactor = 1; this.sunT = 0; this.warnStage = 0; this.dayCount = 0;
     this.darkAdapt = 0; this.adaptMsg = false; this.maxSector = 1; this.threat = null; this.lastRegionLabel = null;
     this.kills = 0;
+    this.dayLen = DAY_LEN;
+    this.hints = [];
+    this.visited = new Set();
+    this.npc = new Npc(this.world);
+    this.progress = new Progress(this);
     this.combat.reset();
     this.bloodFx?.clear();
     this._atkMode = null;
@@ -359,6 +366,12 @@ export class Game {
 
   interact() {
     const w = this.world, p = this.player;
+    const npc = this.npc;
+    if (npc && npc.canTalk && p.floor === FL.SURFACE && Math.hypot(npc.x - p.x, npc.y - p.y) < 3) {
+      this.audio.click();
+      this.on.talk?.(npc.talk(this));
+      return;
+    }
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const t = w.typeAt(p.floor, cx, cy);
     if (t === T.HATCH_DOWN && p.floor === FL.SURFACE) {
@@ -383,6 +396,12 @@ export class Game {
   /* ---------------------------------------------------------- combate */
 
   /** Un Griever falló su ataque porque esquivaste a tiempo. */
+  onKill() {
+    this.progress?.gainXp(12, '');
+    this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
+    if (this.kills === 5) this.progress?.discover('kill5', '⚔ Cinco Grievers abatidos. En el Área ya hablan de ti.', 50);
+  }
+
   onDodged() {
     this.on.dodged?.();
     this.slowMo = Math.max(this.slowMo, 0.18);
@@ -445,7 +464,11 @@ export class Game {
   pickup(item) {
     const p = this.player;
     switch (item.type) {
-      case 'code': p.codes++; this.audio.code(); this.toast(`🔷 Código CRUEL ${p.codes}/3`, 3); break;
+      case 'code':
+        p.codes++; this.audio.code(); this.toast(`🔷 Código CRUEL ${p.codes}/3${p.codes >= 3 ? ' — ¡la salida se ha abierto! Búscala en el mapa' : ''}`, 3.5);
+        this.progress?.gainXp(35, 'código CRUEL');
+        this.progress?.addDiary(`🔷 Encontraste el código CRUEL ${p.codes}/3.`);
+        break;
       case 'note': {
         const line = LORE[Math.min(p.notes, LORE.length - 1)];
         p.notes++;
@@ -453,6 +476,7 @@ export class Game {
         p.loreLog.push(line);
         this.audio.code();
         this.toast(`📖 ${line}`, 5.5);
+        this.progress?.gainXp(15, '');
         break;
       }
       case 'backpack':
@@ -524,7 +548,7 @@ export class Game {
   }
 
   _endPayload() {
-    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0 };
+    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '' };
   }
 
   win() {
@@ -633,6 +657,14 @@ export class Game {
 
     for (const g of this.grievers) g.update(dt, this);
 
+    // Teo llega en la Caja: el primer día a los 20 s, luego cada amanecer
+    const npc = this.npc;
+    if (npc && !npc.present && npc.day !== this.dayCount && !this.isNight) {
+      if ((this.dayCount === 0 && this.time > 20) || (this.dayCount > 0 && this.cycleT > 6)) npc.arrive(this);
+    }
+    npc?.update(dt, this);
+    this.progress?.update(dt);
+
     for (const it of this.items) {
       if (it.taken) continue;
       it.update(dt);
@@ -676,6 +708,7 @@ export class Game {
       } else {
         this.dayCount++;
         this.retireGrievers();
+        this.progress?.onDawn();
         this.toast('☀ Amanece: las puertas se abren y los Grievers vuelven a sus guaridas', 3.5);
         this.maybeDayRogue();
       }
@@ -775,7 +808,9 @@ export class Game {
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const ct = w.typeAt(p.floor, cx, cy);
     let hint = '';
-    if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
+    const npcNear = this.npc?.canTalk && p.floor === FL.SURFACE && Math.hypot(this.npc.x - p.x, this.npc.y - p.y) < 3;
+    if (npcNear) hint = `Pulsa ⚡ para hablar con ${NPC_NAME}`;
+    else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT) hint = p.codes >= 3 ? 'Pulsa ⚡ para escapar' : `Salida sellada (códigos ${p.codes}/3)`;
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }

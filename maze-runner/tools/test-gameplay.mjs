@@ -116,6 +116,25 @@ t('Las puertas se cierran de noche', doorRes.isNight === true && doorRes.open < 
 t('De noche salen los Grievers', doorRes.awake > 0, `activos=${doorRes.awake}`);
 
 
+
+// ---------------- v12: Teo, el Guardián ----------------
+const npcT = await page.evaluate(async () => {
+  const g = window.__maze.game;
+  g.player.floor = 0; g.time = Math.max(g.time, 21);
+  if (g.isNight) g.cycleT = 8; // amanece: Teo sube en la Caja
+  const t0 = performance.now();
+  while (!g.npc.present && performance.now() - t0 < 8000) await new Promise((r) => setTimeout(r, 50));
+  const arrived = g.npc.present;
+  const n = g.npc; n.state = 'idle'; n.rise = 0; n.x = n.spot.x; n.y = n.spot.y;
+  g.player.x = n.x + 1.5; g.player.y = n.y;
+  let talk = null; g.on.talk = (d) => { talk = d; };
+  g.interact();
+  return { arrived, lines: talk?.lines?.length || 0, task: n.task?.kind, hints: g.hints.length, obj: document.getElementById('objective').textContent };
+});
+await page.evaluate(() => window.__maze.ui && (window.__maze.game.on.talk = (d) => window.__maze.ui.openTalk(d)));
+t('Teo llega en la Caja y da un encargo y un rumor', npcT.arrived && npcT.lines >= 2 && !!npcT.task && npcT.hints >= 1, JSON.stringify(npcT));
+t('Siempre hay un objetivo visible', npcT.obj.length > 8, npcT.obj);
+
 // ---------------- v12: combate ----------------
 // helper: deja al jugador en el centro del Área con un Griever delante
 const setupDuel = (dist) => page.evaluate((dist) => {

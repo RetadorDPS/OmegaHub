@@ -26,6 +26,7 @@ import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { GrieverModel } from './griever3d.js';
 import { buildCharacter, animateCharacter } from './character3d.js';
 import { Viewmodel, makeWeapon, makeArrow } from './viewmodel.js';
+import { buildWallDecor } from './walldecor.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -264,47 +265,6 @@ function buildWallGeoms(world, floor) {
   return builders;
 }
 
-// hiedra/lianas: mucha en El Área y las Ruinas, algo en el bioma Clásico,
-// nada en el metal Industrial ni en el subsuelo CRUEL.
-const VINE_CHANCE = [0.22, 0.06, 0, 0.12, 0];
-const VINE_TINT = [
-  [0.8, 1, 0.68], [0.72, 0.95, 0.66], [1, 1, 1], [0.95, 0.88, 0.58], [1, 1, 1],
-];
-const VINE_DIRS = [[1, 0, 1, 0], [-1, 0, -1, 0], [0, 1, 0, 1], [0, -1, 0, -1]];
-
-function buildVineDecor(world, floor, rng) {
-  const W = world.W, H = world.H;
-  const grid = world.grid[floor], biome = world.biome[floor], wallH = world.wallH[floor];
-  const qb = new QuadBuilder();
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      const i = y * W + x;
-      if (grid[i] !== T.WALL) continue;
-      const bio = biome[i];
-      const chance = VINE_CHANCE[bio];
-      if (chance <= 0) continue;
-      const h = (wallH[i] || 54) / 16;
-      for (const [dx, dy, nx, nz] of VINE_DIRS) {
-        const nxp = x + dx, nyp = y + dy;
-        if (nxp < 0 || nyp < 0 || nxp >= W || nyp >= H || grid[nyp * W + nxp] === T.WALL) continue;
-        if (!rng.chance(chance)) continue;
-        const [r, g, b] = VINE_TINT[bio];
-        const width = 0.5 + rng.range(0, 0.4);
-        const dropLen = Math.min(h - 0.2, 1.2 + rng.range(0, Math.max(2, h * 0.6)));
-        const topY = h - rng.range(0, Math.max(0.1, h * 0.25));
-        const cx = x + 0.5 + dx * 0.5 - nz * rng.range(-0.3, 0.3);
-        const cz = y + 0.5 + dy * 0.5 + nx * rng.range(-0.3, 0.3);
-        const ox = nx * 0.06, oz = nz * 0.06;
-        const tx = -nz, tz = nx;
-        const ax = cx - tx * width / 2 + ox, az = cz - tz * width / 2 + oz;
-        const bx = cx + tx * width / 2 + ox, bz = cz + tz * width / 2 + oz;
-        qb.addDecalQuad(ax, topY - dropLen, az, bx, topY - dropLen, bz, dropLen, nx, 0, nz, r, g, b);
-      }
-    }
-  }
-  return qb.toGeometry();
-}
-
 /** Hoja de puerta de piedra (geometría local: u a lo largo del muro, z
     de grosor). side -1 = hoja izquierda, +1 = derecha. */
 function buildDoorHalf(side, h) {
@@ -394,6 +354,14 @@ export class Renderer {
     this.charGroup.visible = false;
     this.scene.add(this.charGroup);
     this.viewmodel = new Viewmodel();
+    // Teo, el Guardián: mismo cuerpo, ropa distinta (chaleco ocre, más moreno)
+    this.npcGroup = buildCharacter(makeWeapon, { shirt: 0xc9a46a, pants: 0x8a8a80, skin: 0x9a7a62, hair: 0x9a9a9a });
+    this.npcGroup.visible = false;
+    this.scene.add(this.npcGroup);
+    this.npcMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._markTex(), transparent: true, depthTest: false, fog: false }));
+    this.npcMark.scale.set(0.42, 0.42, 1);
+    this.npcMark.renderOrder = 5;
+    this.scene.add(this.npcMark);
 
     this._builtWorld = null;
     this.floorGroups = [null, null];
@@ -450,43 +418,6 @@ export class Renderer {
     this.wallMat = this.tex.walls.slice(0, 5).map((t) => mat(t));
     this.floorMat = this.tex.floors.map((t) => mat(t));
     this.ceilMat = this.tex.ceils.map((t) => mat(t));
-    this.vineMat = new THREE.MeshLambertMaterial({
-      map: this._vineTexture(), vertexColors: true,
-      transparent: true, alphaTest: 0.3, side: THREE.DoubleSide,
-      // la liana va pegada al muro: el desplazamiento de profundidad evita
-      // el parpadeo (z-fighting) que se veía de lejos
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    });
-  }
-
-  _vineTexture() {
-    const w = 64, h = 192;
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
-    ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = '#3c5a2a'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(w / 2, 0);
-    for (let y = 6; y <= h; y += 6) ctx.lineTo(w / 2 + Math.sin(y * 0.25) * 6, y);
-    ctx.stroke();
-    const leafColors = ['#4c7a34', '#5c8f3e', '#3f6628', '#689a46', '#557f37'];
-    for (let y = 4; y < h; y += 7) {
-      const lx = w / 2 + Math.sin(y * 0.25) * 6;
-      for (const side of [-1, 1]) {
-        if (Math.random() < 0.25) continue;
-        ctx.fillStyle = leafColors[(Math.random() * leafColors.length) | 0];
-        ctx.save();
-        ctx.translate(lx + side * (7 + Math.random() * 6), y + Math.random() * 4);
-        ctx.rotate(side * (0.4 + Math.random() * 0.5));
-        ctx.beginPath(); ctx.ellipse(0, 0, 7, 3.6, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-      }
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.needsUpdate = true;
-    return t;
   }
 
   _buildLights() {
@@ -576,6 +507,30 @@ export class Renderer {
     if (fps < 26 && this.dynScale <= 0.55 && this.shadowsAuto) { this.shadowsAuto = false; this._applyShadows(); }
   }
 
+  _markTex() {
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(20,14,6,.75)'; g.beginPath(); g.arc(32, 32, 28, 0, 7); g.fill();
+    g.strokeStyle = '#f2c14e'; g.lineWidth = 4; g.stroke();
+    g.fillStyle = '#ffd77a'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('!', 32, 34);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }
+
+  _syncNpc(game) {
+    const n = game.npc, p = game.player;
+    const show = !!n && n.present && p.floor === FL.SURFACE && Math.hypot(n.x - p.x, n.y - p.y) < 120;
+    this.npcGroup.visible = show;
+    this.npcMark.visible = show && (!n.talkedToday || (n.task && !n.task.done && n.taskMet(game))) && n.rise > -0.5;
+    if (!show) return;
+    this.npcGroup.position.set(n.x, n.rise, n.y);
+    this.npcGroup.rotation.y = -n.dir + Math.PI / 2;
+    animateCharacter(this.npcGroup, n, performance.now() * 0.001);
+    const t = performance.now() * 0.001;
+    this.npcMark.position.set(n.x, n.rise + 2.35 + Math.sin(t * 3) * 0.08, n.y);
+  }
+
   setCameraMode(mode) {
     this.mode = ['arms', 'third', 'first'].includes(mode) ? mode : 'arms';
     if (this.mode !== 'third') this.orbit = 0;
@@ -635,8 +590,8 @@ export class Renderer {
         grp.add(m);
         this.camColliders[f].push(m);
       }
-      const vineGeo = buildVineDecor(world, f, world.rng);
-      if (vineGeo) { const vm = new THREE.Mesh(vineGeo, this.vineMat); vm.receiveShadow = true; grp.add(vm); }
+      // humedad, musgo y lianas pegados a los muros
+      for (const m of buildWallDecor(world, f)) grp.add(m);
 
       if (f === FL.SURFACE) {
         // puertas de piedra: dos hojas que se deslizan desde los muros
@@ -1029,14 +984,18 @@ export class Renderer {
     const intro = game.intro;
     let target = 0;
     if (intro) target = smooth(0.7, 0.82, intro.t / intro.dur);
+    // la Caja también se abre cuando sube o baja Teo
+    const n = game.npc;
+    if (!intro && n && (n.state === 'rising' || n.state === 'sinking' || (n.state === 'walk' && Math.hypot(n.x - n.box.x, n.y - n.box.y) < 2.5) || (n.state === 'leave' && Math.hypot(n.x - n.box.x, n.y - n.box.y) < 3))) target = 1;
     const speed = intro ? 4 : 0.7;
     this._lidOpen += Math.max(-speed * this._dt, Math.min(speed * this._dt, target - this._lidOpen));
     const ang = this._lidOpen * 1.9;
     box.lidL.rotation.z = ang;
     box.lidR.rotation.z = -ang;
-    box.shaft.visible = !!intro;
-    box.cage.visible = !!intro;
+    box.shaft.visible = !!intro || this._lidOpen > 0.01;
+    box.cage.visible = !!intro || this._lidOpen > 0.01;
     if (intro) box.cage.position.y = this.camera.position.y - EYE_H - 0.08;
+    else if (n && n.present) box.cage.position.y = Math.min(-0.08, n.rise - 0.08);
   }
 
   /* ---------------------------------------------------------- bucle */
@@ -1054,6 +1013,7 @@ export class Renderer {
     this._updateDoors();
     this._updateIntroProps(game);
     this._syncEntities(game);
+    this._syncNpc(game);
 
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);

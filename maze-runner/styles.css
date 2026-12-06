@@ -603,3 +603,21 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
   #touch { display: none !important; }
   #stickHint, #stick { display: none !important; }
 }
+
+/* ============================ v12: Teo y resumen del día ============================ */
+.panel.talk { max-width: 560px; }
+.talk-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.talk-face { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 26px;
+  background: radial-gradient(circle at 35% 30%, #6b5232, #2a1f12); border: 2px solid #f2c14e; }
+.talk-lines p { margin: 6px 0; line-height: 1.4; font-size: 14px; color: #efe6d2; }
+.talk-lines p:first-child { font-style: italic; color: #fff3d6; }
+#summary { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 16; pointer-events: none;
+  text-align: center; padding: 14px 26px; border-radius: 14px; min-width: 260px;
+  background: linear-gradient(180deg, rgba(40,28,10,.88), rgba(14,10,4,.88)); border: 1px solid rgba(242,193,78,.6);
+  box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+#summary.show { animation: sumIn 6.4s ease forwards; }
+@keyframes sumIn { 0% { opacity: 0; transform: translate(-50%, 12px); } 8% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.sum-h { font-size: 20px; font-weight: 800; letter-spacing: 3px; color: #ffd77a; }
+.sum-b { margin-top: 6px; font-size: 13px; color: #f2ead8; }
+.sum-r { margin-top: 6px; font-size: 11px; letter-spacing: 2px; color: #c9b48a; text-transform: uppercase; }
+.end-hook { margin: 10px 0 4px; font-size: 14px; color: #ffd77a; font-style: italic; text-align: center; }

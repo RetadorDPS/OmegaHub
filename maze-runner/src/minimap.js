@@ -170,7 +170,7 @@ export class Minimap {
       if (it.taken || it.floor !== f) continue;
       const i = Math.floor(it.y) * w.W + Math.floor(it.x);
       if (!seen[i] && Math.hypot(it.x - p.x, it.y - p.y) > 30) continue;
-      ctx.fillStyle = { code: '#5ff0ff', note: '#e8dcb8', medkit: '#ff6b6b', battery: '#7dff9c', food: '#f2c14e', backpack: '#c8a070', machete: '#dfe5ea', spear: '#dfe5ea' }[it.type] || '#ffb04a';
+      ctx.fillStyle = { code: '#5ff0ff', note: '#e8dcb8', medkit: '#ff6b6b', battery: '#7dff9c', food: '#f2c14e', backpack: '#c8a070', machete: '#dfe5ea', spear: '#dfe5ea', bow: '#dfe5ea', arrows: '#c9a36a' }[it.type] || '#ffb04a';
       ctx.beginPath();
       ctx.arc(toX(it.x), toY(it.y), Math.max(2.5, cell * 0.7), 0, Math.PI * 2);
       ctx.fill();
@@ -185,6 +185,41 @@ export class Minimap {
       ctx.beginPath();
       ctx.arc(toX(g.x), toY(g.y), Math.max(3, cell * 0.8), 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // rastro recorrido (sólo en el mapa grande)
+    const tr = full ? game.progress?.trail : null;
+    if (tr && tr.length > 1) {
+      ctx.strokeStyle = 'rgba(255,214,140,0.55)'; ctx.lineWidth = Math.max(1, cell * 0.25);
+      ctx.setLineDash([Math.max(2, cell * 0.6), Math.max(2, cell * 0.6)]);
+      ctx.beginPath();
+      let started = false;
+      for (const q of tr) {
+        if (q.f !== f) { started = false; continue; }
+        if (!started) { ctx.moveTo(toX(q.x), toY(q.y)); started = true; } else ctx.lineTo(toX(q.x), toY(q.y));
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    // rumores de Teo: círculo dorado que late
+    if (f === 0) {
+      const pulse = 0.55 + 0.45 * Math.sin((game.time || 0) * 3);
+      for (const h of game.hints || []) {
+        ctx.strokeStyle = `rgba(242,193,78,${0.5 + 0.5 * pulse})`; ctx.lineWidth = Math.max(1.5, cell * 0.12);
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.arc(toX(h.x), toY(h.y), Math.max(6, h.r * cell), 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(242,193,78,0.12)'; ctx.fill();
+        if (full || labels) {
+          ctx.fillStyle = '#f2c14e'; ctx.font = `bold ${Math.max(9, cell * 1.4)}px sans-serif`; ctx.textAlign = 'center';
+          ctx.fillText('? ' + h.label, toX(h.x), toY(h.y) - Math.max(8, h.r * cell) - 3);
+        }
+      }
+      const n = game.npc;
+      if (n && n.present) {
+        ctx.fillStyle = '#ffd77a';
+        ctx.beginPath(); ctx.arc(toX(n.x), toY(n.y), Math.max(3, cell * 0.8), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#3a2a10'; ctx.lineWidth = 1; ctx.stroke();
+      }
     }
 
     // salida (si se conoce o ya hay 3 códigos)

@@ -303,8 +303,8 @@ html.force-land #fatal {
 #buttons {
   position: absolute;
   right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--safe-b));
-  display: grid; grid-template-columns: repeat(3, var(--btn));
-  grid-template-areas: "back cam ." "act flash atk" "flare run atk";
+  display: grid; grid-template-columns: repeat(3, var(--btn)) calc(var(--btn) * 1.3);
+  grid-template-areas: "back cam orbit ." "flash act run atk" "flare weap dodge atk";
   justify-items: center; align-items: center;
   gap: clamp(8px, calc(1.4 * var(--vh)), 14px);
 }
@@ -315,8 +315,30 @@ html.force-land #fatal {
 #btnFlare { grid-area: flare; }
 #btnRun { grid-area: run; }
 #btnAttack { grid-area: atk; }
+#btnOrbit { grid-area: orbit; }
+#btnWeapon { grid-area: weap; }
+#btnDodge { grid-area: dodge; }
+.tbtn.dodge { border-color: rgba(140,200,255,.6); background: radial-gradient(circle at 35% 28%, rgba(70,110,150,.95), rgba(14,24,36,.92)); }
+.tbtn.dodge .lb { color: #bfe0ff; }
+.tbtn.dodge.cooldown { opacity: .45; }
+.tbtn.weap { width: calc(var(--btn) * 0.86); height: calc(var(--btn) * 0.86); }
+.tbtn.orbit { border-color: rgba(233,227,214,.35); }
+.tbtn.orbit.off { opacity: .35; }
+.tbtn.atk { position: relative; }
+.tbtn.atk.held { transform: scale(.94); background: radial-gradient(circle at 35% 28%, rgba(200,70,50,.95), rgba(60,14,10,.95)); }
+.draw-ring { position: absolute; inset: -5px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(#ffd489 calc(var(--draw, 0) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3px));
+          mask: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3px));
+  opacity: 0; transition: opacity .12s; }
+.tbtn.atk.drawing .draw-ring { opacity: 1; }
+#bloodFx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 11; }
+.objective { font-size: 11px; letter-spacing: .6px; color: #f2e6c8; text-shadow: 0 2px 8px rgba(0,0,0,.9);
+  max-width: min(420px, 46vw); text-align: center; line-height: 1.25; margin: 2px 0 3px; min-height: 14px; }
+.objective:empty { display: none; }
+.objective .tag { color: var(--amber, #e8a33c); font-weight: 700; letter-spacing: 1.5px; font-size: 9.5px; margin-right: 6px; }
 .tbtn.atk {
-  width: calc(var(--btn) * 1.15); height: calc(var(--btn) * 1.15);
+  width: calc(var(--btn) * 1.3); height: calc(var(--btn) * 1.3);
   border-color: var(--red);
   background: radial-gradient(circle at 35% 28%, rgba(150,52,40,.95), rgba(40,12,10,.92));
 }
@@ -591,6 +613,24 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
   #stickHint, #stick { display: none !important; }
 }
 
+/* ============================ v12: Teo y resumen del día ============================ */
+.panel.talk { max-width: 560px; }
+.talk-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.talk-face { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 26px;
+  background: radial-gradient(circle at 35% 30%, #6b5232, #2a1f12); border: 2px solid #f2c14e; }
+.talk-lines p { margin: 6px 0; line-height: 1.4; font-size: 14px; color: #efe6d2; }
+.talk-lines p:first-child { font-style: italic; color: #fff3d6; }
+#summary { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 16; pointer-events: none;
+  text-align: center; padding: 14px 26px; border-radius: 14px; min-width: 260px;
+  background: linear-gradient(180deg, rgba(40,28,10,.88), rgba(14,10,4,.88)); border: 1px solid rgba(242,193,78,.6);
+  box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+#summary.show { animation: sumIn 6.4s ease forwards; }
+@keyframes sumIn { 0% { opacity: 0; transform: translate(-50%, 12px); } 8% { opacity: 1; transform: translate(-50%, 0); } 85% { opacity: 1; } 100% { opacity: 0; } }
+.sum-h { font-size: 20px; font-weight: 800; letter-spacing: 3px; color: #ffd77a; }
+.sum-b { margin-top: 6px; font-size: 13px; color: #f2ead8; }
+.sum-r { margin-top: 6px; font-size: 11px; letter-spacing: 2px; color: #c9b48a; text-transform: uppercase; }
+.end-hook { margin: 10px 0 4px; font-size: 14px; color: #ffd77a; font-style: italic; text-align: center; }
+
 </style>
 </head>
 <body>
@@ -598,6 +638,7 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
   <canvas id="view"></canvas>
   <div id="vignette"></div>
   <div id="damage"></div>
+  <canvas id="bloodFx"></canvas>
   <div id="sting"></div>
 
   <!-- ===================== INTRO: SUBIDA EN LA CAJA ===================== -->
@@ -625,8 +666,7 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
 
     <div class="hud-tc">
       <canvas id="compass" class="compass" width="320" height="34"></canvas>
-      <div id="clockLabel" class="clock-label">Anochece en</div>
-      <div id="clock">00:00</div>
+      <div id="objective" class="objective"></div>
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
         <span id="weaponChip" class="chip-mini weapon">✊ Puños</span>
@@ -652,6 +692,7 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
     <div id="threat" class="hidden"><div class="arrow">▲</div><div class="lbl">TE PERSIGUE</div></div>
     <div id="interactHint" class="hidden"></div>
     <div id="toast"></div>
+    <div id="summary" class="hidden"><div class="sum-h" id="sumHead"></div><div class="sum-b" id="sumBody"></div><div class="sum-r" id="sumRank"></div></div>
   </div>
 
   <!-- ===================== CONTROLES TÁCTILES ===================== -->
@@ -665,7 +706,10 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
       <button id="btnFlash" class="tbtn flash" type="button"><span class="ic">🔦</span><span class="lb">LUZ</span></button>
       <button id="btnFlare" class="tbtn flare" type="button"><span class="ic">🔥</span><span class="lb">FUEGO</span></button>
       <button id="btnRun" class="tbtn run" type="button"><span class="ic">🏃</span><span class="lb">CORRER</span></button>
-      <button id="btnAttack" class="tbtn atk" type="button"><span class="ic">⚔</span><span class="lb">ATACAR</span></button>
+      <button id="btnOrbit" class="tbtn small orbit" type="button"><span class="ic">🔄</span><span class="lb">VISTA</span></button>
+      <button id="btnWeapon" class="tbtn weap" type="button"><span class="ic" id="btnWeaponIc">✊</span><span class="lb">ARMA</span></button>
+      <button id="btnDodge" class="tbtn dodge" type="button"><span class="ic">💨</span><span class="lb">ESQUIVA</span></button>
+      <button id="btnAttack" class="tbtn atk" type="button"><span class="ic" id="btnAttackIc">⚔</span><span class="lb" id="btnAttackLb">ATACAR</span><span class="draw-ring" id="drawRing"></span></button>
     </div>
   </div>
 
@@ -723,7 +767,7 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
         </div>
         <button id="btnStart" class="primary" type="button">▶ ENTRAR EN EL LABERINTO</button>
-        <div class="ver-row"><span id="verLabel">v11.2</span> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+        <div class="ver-row"><span id="verLabel">v12</span> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
         <div class="links">
           <button class="link" id="btnHelp" type="button">Cómo jugar</button>
           <button class="link" id="btnScores" type="button">Clasificación</button>
@@ -785,13 +829,21 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
         <div class="keys">
           <div>Móvil</div>
           <div>Joystick izquierdo para moverte · arrastra en el resto de la pantalla para
-            mirar · ⚔ atacar · ⚡ interactuar · 🔦 linterna · 🔥 bengala · 🏃 correr ·
-            🎒 mochila · 🎥 cámara</div>
+            mirar · ⚔ toca varias veces para encadenar el combo (con el arco: mantén para
+            tensar, suelta para disparar) · 💨 esquiva (te vuelves invulnerable un instante:
+            úsala cuando el Griever se lance) · 🗡 ARMA cambia de arma · ⚡ usar / hablar ·
+            🔦 linterna · 🔥 bengala · 🏃 correr · 🎒 mochila · 🎥 cámara · 🔄 VISTA gira la
+            cámara alrededor del personaje (detrás, lado, frente)</div>
+          <div>Combate</div>
+          <div>Los Grievers avisan antes de atacar: se alzan y sus luces parpadean (embestida)
+            o levantan una garra (zarpazo). Esquiva en ese momento y castígalos mientras se
+            recuperan: reciben más daño. El tercer golpe del combo los derriba.</div>
           <div>Escritorio</div>
           <div>WASD / flechas · ratón para mirar (clic para fijarlo) · clic izquierdo o R
             atacar · T cambiar arma · I / Tab mochila · 1 botiquín · 2 batería · 3 ración ·
             Shift correr · F linterna · G bengala · E / Espacio interactuar · Q/C mirar
-            atrás · V cámara (brazos / 3ª persona / 1ª limpia) · M mapa · Esc pausa</div>
+            atrás · X esquivar · B vista alrededor del personaje · V cámara (brazos / 3ª persona /
+            1ª limpia) · M mapa · Esc pausa · mantén clic/R con el arco para tensar</div>
         </div>
       </div>
       <button class="ghost" data-back type="button">Volver</button>
@@ -852,6 +904,12 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
       <button class="ghost" data-resume type="button">Cerrar</button>
     </section>
 
+    <section id="panelTalk" class="panel hidden talk">
+      <div class="talk-head"><div class="talk-face">🧔</div><h2 id="talkName">Teo</h2></div>
+      <div id="talkLines" class="talk-lines"></div>
+      <button class="primary" data-resume type="button">Seguir corriendo ▸</button>
+    </section>
+
     <section id="panelBag" class="panel hidden">
       <h2 id="bagTitle">MOCHILA</h2>
       <div id="bagInfo" class="tiny-note"></div>
@@ -877,7 +935,7 @@ html.force-land #panelTitle { grid-template-columns: 1.05fr 1fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v11.2';
+  window.MAZE_VERSION = 'v12';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -1262,6 +1320,13 @@ class Sfx {
   hit() { this.noise(0.14, 650, 0.22, 1.1, 180); this.tone(120, 0.16, 'square', 0.09, 55); }
   gdie() { this.tone(95, 1.3, 'sawtooth', 0.13, 28); this.noise(1.1, 320, 0.13, 0.7, 60); }
   rumble() { this.noise(1.5, 110, 0.13, 0.6, 70); this.tone(46, 1.4, 'sine', 0.11, 38); }
+  gWindup(big) { this.noise(big ? 0.55 : 0.3, 2600, 0.11, 1.6, 900); this.tone(big ? 70 : 90, big ? 0.5 : 0.3, 'sawtooth', 0.09, big ? 140 : 60); }
+  gStrike() { this.noise(0.22, 900, 0.18, 0.8, 200); this.tone(65, 0.2, 'square', 0.08, 40); }
+  bowDraw() { this.noise(0.6, 300, 0.05, 3, 520); this.tone(140, 0.6, 'triangle', 0.025, 210); }
+  bowShot(k = 1) { this.tone(180 + 120 * k, 0.12, 'triangle', 0.14, 70); this.noise(0.25, 2200, 0.08 + 0.06 * k, 0.6, 700); }
+  thunk() { this.tone(160, 0.1, 'square', 0.1, 70); this.noise(0.1, 500, 0.12, 1.5, 200); }
+  dodge() { this.noise(0.25, 700, 0.1, 0.8, 1600); }
+  flesh() { this.noise(0.12, 380, 0.2, 1.4, 120); this.tone(90, 0.1, 'sine', 0.12, 50); }
   clang() { this.tone(190, 0.7, 'square', 0.08, 95); this.noise(0.55, 2400, 0.15, 2, 600); }
 }
 
@@ -1785,6 +1850,47 @@ function drawSpear(ctx, s) {
   ctx.beginPath(); ctx.moveTo(64 * S, 2 * S); ctx.lineTo(72 * S, 26 * S); ctx.lineTo(56 * S, 26 * S); ctx.closePath(); ctx.fill();
 }
 
+function drawBow(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 122 * S, 22 * S, 4 * S, 0, 0, Math.PI * 2); ctx.fill();
+  // palas curvas de madera
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#4a3018'; ctx.lineWidth = 7 * S;
+  ctx.beginPath(); ctx.moveTo(50 * S, 6 * S); ctx.quadraticCurveTo(86 * S, 64 * S, 50 * S, 120 * S); ctx.stroke();
+  ctx.strokeStyle = '#8a5a2c'; ctx.lineWidth = 4 * S;
+  ctx.beginPath(); ctx.moveTo(50 * S, 6 * S); ctx.quadraticCurveTo(86 * S, 64 * S, 50 * S, 120 * S); ctx.stroke();
+  // empuñadura con cuero
+  ctx.fillStyle = '#2e1d10'; ctx.fillRect(64 * S, 54 * S, 9 * S, 20 * S);
+  ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 1 * S;
+  for (let y = 56; y < 74; y += 3) { ctx.beginPath(); ctx.moveTo(64 * S, y * S); ctx.lineTo(73 * S, (y + 2) * S); ctx.stroke(); }
+  // cuerda
+  ctx.strokeStyle = '#e6dcc0'; ctx.lineWidth = 1.3 * S;
+  ctx.beginPath(); ctx.moveTo(50 * S, 7 * S); ctx.lineTo(50 * S, 119 * S); ctx.stroke();
+}
+
+function drawArrows(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 120 * S, 26 * S, 5 * S, 0, 0, Math.PI * 2); ctx.fill();
+  // carcaj de cuero
+  const g = ctx.createLinearGradient(44 * S, 0, 84 * S, 0);
+  g.addColorStop(0, '#3a2414'); g.addColorStop(0.5, '#7a4e2a'); g.addColorStop(1, '#3a2414');
+  ctx.fillStyle = g; roundRect(ctx, 46 * S, 52 * S, 36 * S, 66 * S, 6 * S); ctx.fill();
+  ctx.fillStyle = '#2a1a0e'; ctx.fillRect(46 * S, 60 * S, 36 * S, 4 * S); ctx.fillRect(46 * S, 100 * S, 36 * S, 4 * S);
+  // astas y plumas
+  const xs = [52, 60, 68, 76];
+  xs.forEach((x, i) => {
+    const top = 14 + (i % 2) * 8;
+    ctx.fillStyle = '#b08a56'; ctx.fillRect((x - 1) * S, top * S, 2.4 * S, (56 - top) * S);
+    ctx.fillStyle = i % 2 ? '#c9c2b0' : '#8a2a1e';
+    ctx.beginPath(); ctx.moveTo(x * S, top * S); ctx.lineTo((x - 5) * S, (top + 4) * S); ctx.lineTo((x - 5) * S, (top + 15) * S); ctx.lineTo(x * S, (top + 11) * S); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x * S, top * S); ctx.lineTo((x + 5) * S, (top + 4) * S); ctx.lineTo((x + 5) * S, (top + 15) * S); ctx.lineTo(x * S, (top + 11) * S); ctx.closePath(); ctx.fill();
+  });
+}
+
 function drawFood(ctx, s) {
   const S = s / 128;
   ctx.clearRect(0, 0, s, s);
@@ -1872,6 +1978,8 @@ function buildSprites() {
     machete: spriteTex(drawMachete, 256),
     spear: spriteTex(drawSpear, 256),
     food: spriteTex(drawFood, 256),
+    bow: spriteTex(drawBow, 256),
+    arrows: spriteTex(drawArrows, 256),
   };
 }
 
@@ -2576,6 +2684,8 @@ const ITEM_DEFS = {
   backpack: { sprite: 'backpack', h: 0.95, yBase: 0.03, label: 'Mochila' },
   machete: { sprite: 'machete', h: 1.1, yBase: 0.1, label: 'Machete' },
   spear: { sprite: 'spear', h: 2.1, yBase: 0.0, label: 'Lanza' },
+  bow: { sprite: 'bow', h: 1.3, yBase: 0.05, label: 'Arco' },
+  arrows: { sprite: 'arrows', h: 0.9, yBase: 0.03, label: 'Flechas' },
 };
 
 /** Armas cuerpo a cuerpo: daño, alcance (u), enfriamiento (s) y medio
@@ -2585,6 +2695,7 @@ const WEAPONS = {
   fists: { name: 'Puños', icon: '✊', dmg: 10, reach: 1.8, cd: 0.5, arc: 0.75 },
   machete: { name: 'Machete', icon: '🔪', dmg: 34, reach: 2.4, cd: 0.45, arc: 0.95 },
   spear: { name: 'Lanza', icon: '🔱', dmg: 48, reach: 3.6, cd: 0.8, arc: 0.45 },
+  bow: { name: 'Arco', icon: '🏹', dmg: 45, reach: 60, cd: 0.4, arc: 0 },
 };
 
 class Item {
@@ -2623,8 +2734,8 @@ const GRIEVER_STATE = { PATROL, CHASE, SEARCH };
 // corre a 8.6 u/s: un Griever nocturno a 7.4 te alcanza si se te acaba
 // la resistencia, que es justo la tensión de la película.
 const SENSE = {
-  day: { see: 18, hearRun: 20, hearWalk: 6, chase: 4.8, search: 3.2, patrol: 2.2, alert: 4, dmg: 12 },
-  night: { see: 42, hearRun: 40, hearWalk: 16, chase: 7.4, search: 5, patrol: 3.2, alert: 9, dmg: 18 },
+  day: { see: 24, hearRun: 22, hearWalk: 8, chase: 5.4, search: 3.4, patrol: 2.2, alert: 6, dmg: 12 },
+  night: { see: 42, hearRun: 40, hearWalk: 16, chase: 7.6, search: 5, patrol: 3.2, alert: 10, dmg: 16 },
 };
 const G_RADIUS = 0.7;
 
@@ -2651,6 +2762,7 @@ class Griever {
     // los de superficie duermen de día; los del subsuelo CRUEL nunca
     this.dormant = floor === FL.SURFACE;
     this.dayRogue = false;
+    this.atk = null;
   }
 
   get active() { return !this.dead && !this.dormant; }
@@ -2660,31 +2772,103 @@ class Griever {
     this.x = x; this.y = y; this.spawnX = x; this.spawnY = y;
     this.dead = false; this.deadT = 0; this.dormant = false;
     this.maxHp = hp; this.hp = hp;
-    this.state = PATROL; this.alertTimer = 0; this.stun = 0; this.hitT = 0; this.target = null;
+    this.state = PATROL; this.alertTimer = 0; this.stun = 0; this.hitT = 0; this.target = null; this.atk = null;
   }
 
   sleep() {
     this.dormant = true; this.dayRogue = false;
-    this.state = PATROL; this.alertTimer = 0; this.target = null;
+    this.state = PATROL; this.alertTimer = 0; this.target = null; this.atk = null;
   }
 
-  /** Golpe del jugador: daño, aturdimiento breve, retroceso y alerta.
+  /** Golpe del jugador: daño, aturdimiento (stagger), retroceso y alerta.
+      Un golpe fuerte (stagger >= 0.4) interrumpe su ataque. Durante la
+      recuperación tras embestir es vulnerable (+35% de daño).
       Devuelve true si el golpe lo mató. */
-  takeHit(dmg, fromX, fromY, world) {
+  takeHit(dmg, fromX, fromY, world, stagger = 0.3, knock = 1) {
     if (!this.active) return false;
+    if (this.atk && this.atk.phase === 'recover') dmg *= 1.35;
     this.hp -= dmg;
     this.hitT = 0.25;
-    this.stun = 0.45;
-    this.state = CHASE; this.alertTimer = 6;
+    if (!this.atk || stagger >= 0.4) {
+      this.stun = Math.max(this.stun, stagger);
+      if (this.atk) { this.atk = null; this.attackCd = Math.max(this.attackCd, 0.7); }
+    }
+    this.state = CHASE; this.alertTimer = 8;
     const dx = this.x - fromX, dy = this.y - fromY;
     const d = Math.hypot(dx, dy) || 1;
-    for (let k = 0; k < 6; k++) {
-      const nx = this.x + (dx / d) * 0.25, ny = this.y + (dy / d) * 0.25;
+    const steps = Math.round(4 + 6 * knock * Math.min(1, stagger + 0.3));
+    for (let k = 0; k < steps; k++) {
+      const nx = this.x + (dx / d) * 0.12, ny = this.y + (dy / d) * 0.12;
       if (!world.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
       if (!world.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
     }
-    if (this.hp <= 0) { this.hp = 0; this.dead = true; this.deadT = 0; return true; }
+    if (this.hp <= 0) { this.hp = 0; this.dead = true; this.deadT = 0; this.atk = null; return true; }
     return false;
+  }
+
+  /** Inicia un ataque telegrafiado: 'lunge' (se alza y embiste) o 'swipe'. */
+  startAttack(kind, game, S) {
+    const p = game.player;
+    const night = S === SENSE.night;
+    this.atk = {
+      kind, phase: 'wind', t: 0, hit: false,
+      dx: p.x - this.x, dy: p.y - this.y,
+      wind: kind === 'lunge' ? (night ? 0.55 : 0.72) : (night ? 0.34 : 0.42),
+    };
+    const l = Math.hypot(this.atk.dx, this.atk.dy) || 1;
+    this.atk.dx /= l; this.atk.dy /= l;
+    game.audio.gWindup?.(kind === 'lunge');
+  }
+
+  updateAttack(dt, game, S) {
+    const a = this.atk, p = game.player, w = game.world;
+    a.t += dt;
+    const night = S === SENSE.night;
+    const toX = p.x - this.x, toY = p.y - this.y, td = Math.hypot(toX, toY) || 1;
+    if (a.phase === 'wind') {
+      // sigue al jugador con la mirada hasta el último 30% (luego se compromete)
+      if (a.t < a.wind * 0.7) { a.dx = toX / td; a.dy = toY / td; }
+      if (a.kind === 'lunge') {
+        const nx = this.x - a.dx * 0.5 * dt, ny = this.y - a.dy * 0.5 * dt;
+        if (!w.circleBlocked(this.floor, nx, ny, G_RADIUS)) { this.x = nx; this.y = ny; }
+      }
+      if (a.t >= a.wind) { a.phase = 'strike'; a.t = 0; game.audio.gStrike?.(); }
+      return;
+    }
+    if (a.phase === 'strike') {
+      const dur = a.kind === 'lunge' ? 0.24 : 0.13;
+      if (a.kind === 'lunge') {
+        const sp = 15 * (1 - a.t / dur * 0.5);
+        const nx = this.x + a.dx * sp * dt, ny = this.y + a.dy * sp * dt;
+        if (!w.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
+        if (!w.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
+      }
+      if (!a.hit) {
+        // punto de impacto: el aguijón/las garras delante del cuerpo
+        const reach = a.kind === 'lunge' ? 1.5 : 1.3;
+        const hx = this.x + a.dx * reach, hy = this.y + a.dy * reach;
+        const dHit = Math.hypot(p.x - hx, p.y - hy);
+        const facing = (toX * a.dx + toY * a.dy) / td;
+        if (dHit < (a.kind === 'lunge' ? 1.35 : 1.5) && facing > 0.2 && this.floor === p.floor) {
+          a.hit = true;
+          if (game.combat?.invulnerable) {
+            game.onDodged?.(this);
+          } else {
+            const dmg = a.kind === 'lunge' ? (night ? 26 : 18) : S.dmg;
+            game.damagePlayer(dmg, a.dx, a.dy, a.kind === 'lunge' ? 1.8 : 0.9, this);
+          }
+        }
+      }
+      if (a.t >= dur) { a.phase = 'recover'; a.t = 0; }
+      return;
+    }
+    if (a.phase === 'recover') {
+      const dur = a.kind === 'lunge' ? 0.65 : 0.35;
+      if (a.t >= dur) {
+        this.atk = null;
+        this.attackCd = (a.kind === 'lunge' ? 1.3 : 0.8) + Math.random() * (night ? 0.6 : 1.1);
+      }
+    }
   }
 
   update(dt, game) {
@@ -2697,10 +2881,11 @@ class Griever {
     this.growlCd -= dt;
     if (this.stun > 0) { this.stun -= dt; return; }
 
-    if (this.floor !== p.floor) return;
+    if (this.floor !== p.floor) { this.atk = null; return; }
     if (game.time < game.graceTime) return;
 
     const S = game.isNight || this.floor === FL.UNDER ? SENSE.night : SENSE.day;
+    if (this.atk) { this.updateAttack(dt, game, S); if (this.atk) return; }
     const dx = p.x - this.x, dy = p.y - this.y;
     const d = Math.hypot(dx, dy);
 
@@ -2778,9 +2963,10 @@ class Griever {
     } else this.stuck = 0;
 
     const nd = Math.hypot(p.x - this.x, p.y - this.y);
-    if (nd < 1.6 && this.attackCd <= 0) {
-      this.attackCd = 1.3;
-      game.damagePlayer(S.dmg, (p.x - this.x) / (nd || 1), (p.y - this.y) / (nd || 1));
+    // ataques: zarpazo si estás encima, embestida telegrafiada a media distancia
+    if (this.state === CHASE && this.attackCd <= 0 && p.health > 0) {
+      if (nd < 2.5) this.startAttack('swipe', game, S);
+      else if (nd < (game.isNight ? 6.5 : 5.2) && sees) this.startAttack('lunge', game, S);
     }
     if (this.state === CHASE && this.growlCd <= 0) {
       this.growlCd = 1.6 + Math.random() * 2.2;
@@ -2843,6 +3029,16 @@ class Player {
     this.weapon = 'fists';
     this.attackT = -1;   // segundos desde el último golpe (-1 = sin animación)
     this.attackCd = 0;
+    // v12: combate
+    this.atk = null;       // golpe en curso {move,i,t,...}
+    this.atkId = 0;
+    this.comboNext = 0; this.comboWin = 0; this.holdRepeat = 0;
+    this.draw = 0;         // tensión del arco 0..1
+    this.arrows = 0;
+    this.shotT = -1;
+    this.dodge = null; this.dodgeCd = 0;
+    this.hitT = 0;         // reacción al recibir un golpe
+    this.hitDir = 0;
     this.flashOn = true;
     this.running = false;
     this.moving = false;
@@ -2889,7 +3085,11 @@ class Player {
 
     const wantRun = input.run || mag > 0.85;
     this.running = wantRun && this.stamina > 2 && this.moving;
-    const speed = this.running ? RUN : WALK;
+    if (this.draw > 0 || this.atk) this.running = false;
+    let speed = this.running ? RUN : WALK;
+    if (this.draw > 0) speed *= 0.55;
+    else if (this.atk) speed *= 0.6;
+    if (this.hitT > 0) speed *= 0.5;
     if (this.stamina <= 0) this.running = false;
     this.speedNow = this.moving ? speed : 0;
 
@@ -2926,6 +3126,7 @@ class Player {
     // --- golpe en curso ---
     if (this.attackCd > 0) this.attackCd -= dt;
     if (this.attackT >= 0) { this.attackT += dt; if (this.attackT > 0.7) this.attackT = -1; }
+    if (this.hitT > 0) this.hitT -= dt;
 
     // --- linterna ---
     if (this.flashOn && this.battery > 0) {
@@ -3003,6 +3204,342 @@ function normAngle(a) {
   while (a > Math.PI) a -= Math.PI * 2;
   while (a < -Math.PI) a += Math.PI * 2;
   return a;
+}
+
+
+/* ==================== combat.js ==================== */
+/* =============================================================
+   Maze Runner Mobile — Sistema de combate (v12)
+
+   Cada arma tiene una cadena de golpes (combo). Cada golpe tiene tres
+   fases como en los juegos de acción buenos:
+     · preparación (windup): el arma se carga, se ve venir
+     · impacto (active): el golpe sale rápido, aquí se aplica el daño
+     · recuperación (recovery): el cuerpo vuelve; si pulsas atacar
+       durante el golpe, se encadena el siguiente del combo
+   Al acertar: micro-pausa (hitstop), sacudida de cámara, salpicadura de
+   sangre y retroceso del Griever proporcional al golpe. El último golpe
+   del combo es más lento pero derriba (aturdimiento largo).
+
+   Arco: mantener ATACAR tensa la cuerda (más daño y alcance cuanto más
+   tensa); al soltar sale la flecha con física real (caída por gravedad).
+   Las flechas se clavan en muros y Grievers; las del suelo se recogen.
+
+   Esquiva: impulso corto con invulnerabilidad al principio. Cuesta
+   resistencia. Es la respuesta a la embestida telegrafiada del Griever.
+   ============================================================= */
+
+
+const MOVES = {
+  fists: [
+    { anim: 'jab', wind: 0.07, act: 0.08, rec: 0.2, dmg: 9, reach: 2.0, arc: 0.6, lunge: 0.25, stagger: 0.12, cost: 4 },
+    { anim: 'cross', wind: 0.09, act: 0.08, rec: 0.24, dmg: 12, reach: 2.1, arc: 0.6, lunge: 0.35, stagger: 0.2, cost: 5 },
+    { anim: 'hook', wind: 0.15, act: 0.1, rec: 0.36, dmg: 19, reach: 2.0, arc: 1.0, lunge: 0.3, stagger: 0.5, cost: 7 },
+  ],
+  machete: [
+    { anim: 'slashR', wind: 0.13, act: 0.11, rec: 0.26, dmg: 30, reach: 2.8, arc: 1.15, lunge: 0.4, stagger: 0.25, cost: 7 },
+    { anim: 'rise', wind: 0.11, act: 0.11, rec: 0.28, dmg: 32, reach: 2.8, arc: 1.15, lunge: 0.4, stagger: 0.25, cost: 7 },
+    { anim: 'chop', wind: 0.24, act: 0.1, rec: 0.42, dmg: 55, reach: 2.9, arc: 0.6, lunge: 0.6, stagger: 0.75, cost: 11 },
+  ],
+  spear: [
+    { anim: 'thrust', wind: 0.17, act: 0.1, rec: 0.3, dmg: 42, reach: 3.9, arc: 0.34, lunge: 0.5, stagger: 0.4, cost: 8 },
+    { anim: 'thrust2', wind: 0.13, act: 0.1, rec: 0.32, dmg: 44, reach: 3.9, arc: 0.34, lunge: 0.5, stagger: 0.4, cost: 8 },
+    { anim: 'sweep', wind: 0.24, act: 0.15, rec: 0.42, dmg: 48, reach: 3.4, arc: 1.35, lunge: 0.25, stagger: 0.85, cost: 12 },
+  ],
+};
+
+/** Fase del golpe en curso para animarlo: wind/act/rec y progreso 0..1. */
+function atkPhase(p) {
+  const a = p.atk;
+  if (!a) return null;
+  const m = a.move;
+  if (a.t < m.wind) return { anim: m.anim, ph: 'wind', u: a.t / m.wind, id: a.id };
+  if (a.t < m.wind + m.act) return { anim: m.anim, ph: 'act', u: (a.t - m.wind) / m.act, id: a.id };
+  return { anim: m.anim, ph: 'rec', u: Math.min(1, (a.t - m.wind - m.act) / m.rec), id: a.id };
+}
+
+const BOW = { drawTime: 0.85, minDraw: 0.15, speedMin: 22, speedMax: 52, dmgMin: 20, dmgMax: 70, gravity: 7.5 };
+const DODGE = { dur: 0.32, iframes: 0.26, speed: 13, cost: 20, cd: 0.55 };
+
+const QUEUE_OPEN = 0.5;  // fracción del impacto a partir de la cual se puede encadenar
+const ARROW_LIFE = 30;
+
+class Arrow {
+  constructor(x, y, h, vx, vy, vh, floor, power) {
+    this.x = x; this.y = y; this.h = h;
+    this.vx = vx; this.vy = vy; this.vh = vh;
+    this.floor = floor; this.power = power;
+    this.stuck = false; this.stuckTo = null; this.ox = 0; this.oy = 0; this.oh = 0;
+    this.t = 0; this.dead = false;
+    this.yaw = Math.atan2(vy, vx);
+    this.pitch = Math.atan2(vh, Math.hypot(vx, vy));
+  }
+}
+
+class Blood {
+  constructor(x, y, h, vx, vy, vh, floor, size) {
+    this.x = x; this.y = y; this.h = h; this.vx = vx; this.vy = vy; this.vh = vh;
+    this.floor = floor; this.size = size; this.t = 0; this.life = 0.7 + Math.random() * 0.5; this.ground = false;
+  }
+}
+
+/** Movimiento con colisión simple para impulsos (embestida, esquiva). */
+function shove(p, w, dx, dy) {
+  const nx = p.x + dx, ny = p.y + dy;
+  if (!w.circleBlocked(p.floor, nx, p.y, p.radius)) p.x = nx;
+  if (!w.circleBlocked(p.floor, p.x, ny, p.radius)) p.y = ny;
+}
+
+class Combat {
+  constructor(game) {
+    this.game = game;
+    this.arrows = [];
+    this.blood = [];
+  }
+
+  reset() { this.arrows = []; this.blood = []; }
+
+  get busy() { return !!this.game.player?.atk; }
+
+  /** Llamado cada frame desde Game.update con el dt de simulación. */
+  update(dt) {
+    const g = this.game, p = g.player, inp = g.input, w = g.world;
+    const pressed = inp.consume('attack');
+    const held = inp.attackHeld;
+
+    // ---- esquiva
+    if (p.dodgeCd > 0) p.dodgeCd -= dt;
+    if (inp.consume('dodge')) this.tryDodge();
+    if (p.dodge) {
+      const d = p.dodge;
+      d.t += dt;
+      const k = 1 - Math.min(1, d.t / DODGE.dur);
+      const sp = DODGE.speed * (0.35 + 0.65 * k * k);
+      shove(p, w, d.dx * sp * dt, d.dy * sp * dt);
+      if (d.t >= DODGE.dur) p.dodge = null;
+    }
+
+    // ---- arco: mantener para tensar, soltar para disparar
+    if (p.weapon === 'bow') {
+      p.atk = null;
+      if (held && p.arrows > 0 && !p.dodge) {
+        if (p.draw === 0) g.audio.bowDraw?.();
+        p.draw = Math.min(1, p.draw + dt / BOW.drawTime);
+      } else if (p.draw > 0) {
+        if (p.draw >= BOW.minDraw && p.arrows > 0) this.fireArrow(p.draw);
+        p.draw = 0;
+      }
+      if (pressed && p.arrows <= 0) g.toast('🏹 No te quedan flechas — búscalas en las chozas o recoge las clavadas', 2.4);
+      if (p.shotT >= 0) { p.shotT += dt; if (p.shotT > 0.35) p.shotT = -1; }
+    } else {
+      p.draw = 0;
+      // ---- cuerpo a cuerpo: combos
+      if (pressed || (held && !p.atk && p.holdRepeat <= 0)) {
+        if (!p.atk) { if (!p.dodge) this.startMove(p.comboNext || 0); }
+        else {
+          const m = p.atk.move;
+          if (p.atk.t >= m.wind + m.act * QUEUE_OPEN) p.atk.queued = true;
+        }
+        p.holdRepeat = 0.12;
+      }
+      if (p.holdRepeat > 0) p.holdRepeat -= dt;
+      if (p.comboWin > 0) { p.comboWin -= dt; if (p.comboWin <= 0) p.comboNext = 0; }
+      if (p.atk) this.stepMove(dt);
+    }
+
+    this.updateArrows(dt);
+    this.updateBlood(dt);
+  }
+
+  tryDodge() {
+    const g = this.game, p = g.player, inp = g.input;
+    if (p.dodge || p.dodgeCd > 0) return;
+    if (p.stamina < DODGE.cost * 0.6) { g.toast('Sin resistencia para esquivar', 1.2); return; }
+    // dirección: la del joystick; quieto = hacia atrás
+    let fwd = -inp.moveY, str = inp.moveX;
+    if (Math.hypot(fwd, str) < 0.2) { fwd = -1; str = 0; }
+    const l = Math.hypot(fwd, str);
+    fwd /= l; str /= l;
+    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    const dx = fx * fwd - fy * str, dy = fy * fwd + fx * str;
+    p.dodge = { t: 0, dx, dy, side: str };
+    p.dodgeCd = DODGE.cd;
+    p.stamina = Math.max(0, p.stamina - DODGE.cost);
+    p.atk = null; p.draw = 0;
+    g.audio.dodge?.();
+  }
+
+  get invulnerable() {
+    const p = this.game.player;
+    return !!(p.dodge && p.dodge.t < DODGE.iframes);
+  }
+
+  startMove(i) {
+    const g = this.game, p = g.player;
+    const list = MOVES[p.weapon] || MOVES.fists;
+    i = Math.min(i, list.length - 1);
+    const m = list[i];
+    if (p.stamina < 3) { g.toast('Sin resistencia…', 1); return; }
+    p.stamina = Math.max(0, p.stamina - m.cost);
+    p.atk = { move: m, i, t: 0, hitDone: false, queued: false, weapon: p.weapon, id: (p.atkId = (p.atkId || 0) + 1) };
+    p.attackT = 0;
+  }
+
+  stepMove(dt) {
+    const g = this.game, p = g.player, w = g.world;
+    const a = p.atk, m = a.move;
+    if (a.weapon !== p.weapon) { p.atk = null; return; }
+    a.t += dt;
+    // embestida durante el impacto: el cuerpo acompaña al arma
+    if (a.t > m.wind && a.t < m.wind + m.act) {
+      const sp = m.lunge / m.act;
+      shove(p, w, Math.cos(p.dir) * sp * dt, Math.sin(p.dir) * sp * dt);
+    }
+    if (!a.hitDone && a.t >= m.wind + m.act * 0.35) { a.hitDone = true; this.resolveHit(m, a.i); }
+    const list = MOVES[a.weapon];
+    const end = m.wind + m.act + m.rec;
+    // encadenar: el siguiente golpe arranca durante la recuperación
+    if (a.queued && a.t >= m.wind + m.act + m.rec * 0.3 && a.i < list.length - 1) {
+      this.startMove(a.i + 1);
+      return;
+    }
+    if (a.t >= end) {
+      p.atk = null;
+      p.comboNext = a.i < list.length - 1 ? a.i + 1 : 0;
+      p.comboWin = a.i < list.length - 1 ? 0.35 : 0;
+    }
+  }
+
+  resolveHit(m, idx) {
+    const g = this.game, p = g.player, w = g.world;
+    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    const hits = [];
+    for (const gr of g.grievers) {
+      if (!gr.active || gr.floor !== p.floor) continue;
+      const dx = gr.x - p.x, dy = gr.y - p.y;
+      const d = Math.hypot(dx, dy);
+      if (d > m.reach + G_RADIUS + 0.5) continue;
+      const cos = (dx * fx + dy * fy) / (d || 1);
+      const ang = Math.acos(Math.max(-1, Math.min(1, cos)));
+      if (d > 1.2 && ang > m.arc) continue;
+      if (!w.hasLineOfSight(p.floor, p.x, p.y, gr.x, gr.y, m.reach + 2)) continue;
+      hits.push({ gr, d });
+    }
+    if (!hits.length) { g.audio.swing(); return; }
+    hits.sort((a, b) => a.d - b.d);
+    const wide = m.arc > 0.9;
+    const targets = wide ? hits.slice(0, 3) : hits.slice(0, 1);
+    const finisher = idx === (MOVES[p.weapon] || MOVES.fists).length - 1;
+    for (const { gr } of targets) {
+      const dmg = m.dmg * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
+      this.damageGriever(gr, dmg, m.stagger, finisher ? 1.6 : 1);
+    }
+    g.audio.swing();
+    g.hitStop = finisher ? 0.085 : 0.05;
+    g.camKick = { x: (Math.random() - 0.5) * 0.02, y: finisher ? -0.035 : -0.018, t: 0.16 };
+  }
+
+  damageGriever(gr, dmg, stagger, knock = 1) {
+    const g = this.game, p = g.player;
+    const killed = gr.takeHit(dmg, p.x, p.y, g.world, stagger, knock);
+    g.audio.hit();
+    g.hitMarker = 0.22;
+    this.splatter(gr.x, gr.y, 1.25, p.x, p.y, killed ? 26 : 12);
+    if (killed) {
+      g.kills++;
+      g.audio.gdie();
+      g.slowMo = 0.35;
+      g.toast(`☠ Griever abatido (${g.kills})`, 2.2);
+      g.onKill?.(gr);
+    }
+    return killed;
+  }
+
+  splatter(x, y, h, fromX, fromY, n) {
+    const g = this.game;
+    const dx = x - fromX, dy = y - fromY, d = Math.hypot(dx, dy) || 1;
+    for (let i = 0; i < n; i++) {
+      const sp = 2 + Math.random() * 5;
+      const a = (Math.random() - 0.5) * 1.6;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const ux = (dx / d) * ca - (dy / d) * sa, uy = (dx / d) * sa + (dy / d) * ca;
+      this.blood.push(new Blood(x + (Math.random() - 0.5) * 0.5, y + (Math.random() - 0.5) * 0.5, h + (Math.random() - 0.5) * 0.6,
+        ux * sp, uy * sp, 1 + Math.random() * 3.5, g.player.floor, 0.06 + Math.random() * 0.12));
+    }
+    if (this.blood.length > 260) this.blood.splice(0, this.blood.length - 260);
+  }
+
+  fireArrow(draw) {
+    const g = this.game, p = g.player;
+    p.arrows--;
+    const sp = BOW.speedMin + (BOW.speedMax - BOW.speedMin) * draw;
+    const cp = Math.cos(p.pitch), sp2 = Math.sin(p.pitch);
+    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    const a = new Arrow(p.x + fx * 0.5, p.y + fy * 0.5, 1.5, fx * cp * sp, fy * cp * sp, sp2 * sp + 0.6, p.floor, draw);
+    this.arrows.push(a);
+    p.shotT = 0;
+    g.audio.bowShot?.(draw);
+    g.camKick = { x: 0, y: -0.012 * draw, t: 0.12 };
+  }
+
+  updateArrows(dt) {
+    const g = this.game, w = g.world, p = g.player;
+    for (const a of this.arrows) {
+      a.t += dt;
+      if (a.stuckTo) {
+        const gr = a.stuckTo;
+        if (gr.dead && gr.deadT > 2.2) a.dead = true;
+        a.x = gr.x + a.ox; a.y = gr.y + a.oy;
+        continue;
+      }
+      if (a.stuck) {
+        if (a.t > ARROW_LIFE) a.dead = true;
+        // recoger flechas clavadas en el suelo/muro cercano
+        if (a.floor === p.floor && Math.hypot(a.x - p.x, a.y - p.y) < 1.3 && p.weapons.includes('bow')) {
+          a.dead = true; p.arrows++; g.audio.pickup(); g.toast(`🏹 Flecha recuperada (${p.arrows})`, 1.2);
+        }
+        continue;
+      }
+      // integración en sub-pasos (rápidas: evitar atravesar muros)
+      const steps = 3;
+      for (let s = 0; s < steps && !a.stuck && !a.stuckTo; s++) {
+        const h = dt / steps;
+        a.vh -= BOW.gravity * h;
+        a.x += a.vx * h; a.y += a.vy * h; a.h += a.vh * h;
+        a.yaw = Math.atan2(a.vy, a.vx);
+        a.pitch = Math.atan2(a.vh, Math.hypot(a.vx, a.vy));
+        if (a.h <= 0.03) { a.h = 0.03; a.stuck = true; a.t = 0; break; }
+        if (w.isBlocked(a.floor, a.x, a.y)) {
+          a.x -= a.vx * h * 0.6; a.y -= a.vy * h * 0.6;
+          a.stuck = true; a.t = 0; g.audio.thunk?.(); break;
+        }
+        for (const gr of g.grievers) {
+          if (!gr.active || gr.floor !== a.floor) continue;
+          if (Math.hypot(gr.x - a.x, gr.y - a.y) < 1.25 && a.h > 0.2 && a.h < 2.5) {
+            const dmg = BOW.dmgMin + (BOW.dmgMax - BOW.dmgMin) * a.power;
+            this.damageGriever(gr, dmg, a.power > 0.8 ? 0.6 : 0.25, 0.6);
+            a.stuckTo = gr; a.ox = a.x - gr.x; a.oy = a.y - gr.y; a.oh = a.h;
+            g.hitStop = 0.04;
+            break;
+          }
+        }
+      }
+      if (a.t > 6) a.dead = true;
+    }
+    this.arrows = this.arrows.filter((a) => !a.dead);
+  }
+
+  updateBlood(dt) {
+    for (const b of this.blood) {
+      b.t += dt;
+      if (!b.ground) {
+        b.vh -= 14 * dt;
+        b.x += b.vx * dt; b.y += b.vy * dt; b.h += b.vh * dt;
+        if (b.h <= 0.02) { b.h = 0.02; b.ground = true; b.life = 6 + Math.random() * 4; b.t = 0; }
+      }
+    }
+    this.blood = this.blood.filter((b) => b.t < b.life);
+  }
 }
 
 
@@ -3606,7 +4143,7 @@ class Minimap {
       if (it.taken || it.floor !== f) continue;
       const i = Math.floor(it.y) * w.W + Math.floor(it.x);
       if (!seen[i] && Math.hypot(it.x - p.x, it.y - p.y) > 30) continue;
-      ctx.fillStyle = { code: '#5ff0ff', note: '#e8dcb8', medkit: '#ff6b6b', battery: '#7dff9c', food: '#f2c14e', backpack: '#c8a070', machete: '#dfe5ea', spear: '#dfe5ea' }[it.type] || '#ffb04a';
+      ctx.fillStyle = { code: '#5ff0ff', note: '#e8dcb8', medkit: '#ff6b6b', battery: '#7dff9c', food: '#f2c14e', backpack: '#c8a070', machete: '#dfe5ea', spear: '#dfe5ea', bow: '#dfe5ea', arrows: '#c9a36a' }[it.type] || '#ffb04a';
       ctx.beginPath();
       ctx.arc(toX(it.x), toY(it.y), Math.max(2.5, cell * 0.7), 0, Math.PI * 2);
       ctx.fill();
@@ -3621,6 +4158,41 @@ class Minimap {
       ctx.beginPath();
       ctx.arc(toX(g.x), toY(g.y), Math.max(3, cell * 0.8), 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // rastro recorrido (sólo en el mapa grande)
+    const tr = full ? game.progress?.trail : null;
+    if (tr && tr.length > 1) {
+      ctx.strokeStyle = 'rgba(255,214,140,0.55)'; ctx.lineWidth = Math.max(1, cell * 0.25);
+      ctx.setLineDash([Math.max(2, cell * 0.6), Math.max(2, cell * 0.6)]);
+      ctx.beginPath();
+      let started = false;
+      for (const q of tr) {
+        if (q.f !== f) { started = false; continue; }
+        if (!started) { ctx.moveTo(toX(q.x), toY(q.y)); started = true; } else ctx.lineTo(toX(q.x), toY(q.y));
+      }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    // rumores de Teo: círculo dorado que late
+    if (f === 0) {
+      const pulse = 0.55 + 0.45 * Math.sin((game.time || 0) * 3);
+      for (const h of game.hints || []) {
+        ctx.strokeStyle = `rgba(242,193,78,${0.5 + 0.5 * pulse})`; ctx.lineWidth = Math.max(1.5, cell * 0.12);
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.arc(toX(h.x), toY(h.y), Math.max(6, h.r * cell), 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(242,193,78,0.12)'; ctx.fill();
+        if (full || labels) {
+          ctx.fillStyle = '#f2c14e'; ctx.font = `bold ${Math.max(9, cell * 1.4)}px sans-serif`; ctx.textAlign = 'center';
+          ctx.fillText('? ' + h.label, toX(h.x), toY(h.y) - Math.max(8, h.r * cell) - 3);
+        }
+      }
+      const n = game.npc;
+      if (n && n.present) {
+        ctx.fillStyle = '#ffd77a';
+        ctx.beginPath(); ctx.arc(toX(n.x), toY(n.y), Math.max(3, cell * 0.8), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#3a2a10'; ctx.lineWidth = 1; ctx.stroke();
+      }
     }
 
     // salida (si se conoce o ya hay 3 códigos)
@@ -3749,8 +4321,10 @@ class Input {
     this.lookX = 0; this.lookY = 0;
     this.press = {
       flash: false, flare: false, use: false, lookBack: false, camToggle: false,
-      attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false,
+      attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
     };
+    this.attackHeld = false;   // ATACAR mantenido (arco: tensar; armas: golpes seguidos)
+    this._holdSrc = new Set();
     this.keys = new Set();
     this.stickId = null;
     this.lookId = null;
@@ -3855,7 +4429,9 @@ class Input {
       if (e.code === 'KeyE' || e.code === 'Space') this.press.use = true;
       if (e.code === 'KeyQ' || e.code === 'KeyC') this.press.lookBack = true;
       if (e.code === 'KeyV') this.press.camToggle = true;
-      if (e.code === 'KeyR') this.press.attack = true;
+      if (e.code === 'KeyR') { this.press.attack = true; this._hold('kR', true); }
+      if (e.code === 'KeyX' || e.code === 'AltLeft') { this.press.dodge = true; e.preventDefault(); }
+      if (e.code === 'KeyB') this.press.camOrbit = true;
       if (e.code === 'KeyT') this.press.weaponNext = true;
       if (e.code === 'Digit1') this.press.useMed = true;
       if (e.code === 'Digit2') this.press.useBat = true;
@@ -3865,15 +4441,16 @@ class Input {
       if (e.code === 'Escape' && this.onPause) this.onPause();
       if (e.code === 'KeyM' && this.onToggleMap) this.onToggleMap();
     });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('keyup', (e) => { this.keys.delete(e.code); if (e.code === 'KeyR') this._hold('kR', false); });
     window.addEventListener('blur', () => { this.keys.clear(); });
 
     // ratón + pointer lock: el primer clic fija el ratón; con el ratón ya
     // fijado, el botón izquierdo ataca
     cv.addEventListener('mousedown', (e) => {
       if (!this.enabled || e.button !== 0) return;
-      if (document.pointerLockElement === cv) this.press.attack = true;
+      if (document.pointerLockElement === cv) { this.press.attack = true; this._hold('mouse', true); }
     });
+    window.addEventListener('mouseup', (e) => { if (e.button === 0) this._hold('mouse', false); });
     cv.addEventListener('click', () => {
       if (!this.enabled) return;
       if (document.pointerLockElement !== cv && window.matchMedia('(pointer:fine)').matches) {
@@ -3907,7 +4484,22 @@ class Input {
     bind(this.els.btnAction, 'use', false);
     bind(this.els.btnLookBack, 'lookBack', false);
     bind(this.els.btnCam, 'camToggle', false);
-    bind(this.els.btnAttack, 'attack', false);
+    bind(this.els.btnDodge, 'dodge', false);
+    bind(this.els.btnOrbit, 'camOrbit', false);
+    // ATACAR: toque = golpe; mantener = tensar el arco / encadenar golpes
+    const at = this.els.btnAttack;
+    if (at) {
+      at.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        at.setPointerCapture?.(e.pointerId);
+        this.press.attack = true; this._hold('btn', true); at.classList.add('held');
+      }, { passive: false });
+      const up = () => { this._hold('btn', false); at.classList.remove('held'); };
+      at.addEventListener('pointerup', up);
+      at.addEventListener('pointercancel', up);
+      at.addEventListener('lostpointercapture', up);
+      at.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
     bind(this.els.btnBag, 'bag', false);
   }
 
@@ -3920,7 +4512,13 @@ class Input {
   }
 
   /** Suelta el stick/mirada sin esperar al evento del navegador — ver _bind(). */
+  _hold(src, on) {
+    if (on) this._holdSrc.add(src); else this._holdSrc.delete(src);
+    this.attackHeld = this._holdSrc.size > 0;
+  }
+
   _releaseAll() {
+    this._holdSrc.clear(); this.attackHeld = false;
     this.stickId = null; this.lookId = null; this.lookPrev = null;
     this.moveX = 0; this.moveY = 0;
     if (this.els.stick) this.els.stick.style.display = 'none';
@@ -3965,6 +4563,527 @@ class Input {
 }
 
 
+/* ==================== bloodfx.js ==================== */
+/* =============================================================
+   Maze Runner Mobile — Sangre en pantalla al recibir un golpe (v12)
+
+   Cuando un Griever te alcanza la pantalla no solo se tiñe: aparecen
+   salpicaduras por el lado del que vino el golpe (manchas irregulares
+   con gotas satélite), regueros que escurren hacia abajo y un latido
+   rojo en los bordes que tarda en irse. Con poca vida queda un borde
+   oscuro y sanguinolento permanente que late con el corazón.
+   Se dibuja en un canvas 2D aparte solo mientras hay algo que mostrar.
+   ============================================================= */
+
+const RES = 0.5; // resolución relativa (es un efecto difuso, no necesita más)
+
+class BloodFx {
+  constructor(canvas) {
+    this.cv = canvas;
+    this.ctx = canvas?.getContext('2d');
+    this.splats = [];
+    this.pulse = 0;        // destello rojo del golpe
+    this.low = 0;          // 0..1 cuanto menos vida
+    this.t = 0;
+    this.active = false;
+    this.w = 0; this.h = 0;
+  }
+
+  _fit() {
+    const cv = this.cv;
+    const w = Math.max(2, Math.round(cv.clientWidth * RES)), h = Math.max(2, Math.round(cv.clientHeight * RES));
+    if (w !== this.w || h !== this.h) { cv.width = w; cv.height = h; this.w = w; this.h = h; }
+  }
+
+  /** dmg: daño recibido. rel: ángulo del golpe respecto a la mirada
+      (0 = de frente, >0 derecha, <0 izquierda, ±π = por la espalda). */
+  hit(dmg, rel = 0) {
+    if (!this.ctx) return;
+    this._fit();
+    const W = this.w, H = this.h;
+    const k = Math.min(1.6, 0.5 + dmg / 22);
+    this.pulse = Math.min(1.4, this.pulse + 0.7 + dmg / 40);
+    // lado del golpe en pantalla
+    const sx = Math.sin(rel);           // -1 izq … +1 der
+    const back = Math.cos(rel) < -0.3;  // por detrás: bordes inferiores
+    const n = Math.round(2 + k * 3);
+    for (let i = 0; i < n; i++) {
+      let x, y;
+      if (back) { x = W * (0.15 + Math.random() * 0.7); y = H * (0.78 + Math.random() * 0.25); }
+      else {
+        const side = Math.abs(sx) < 0.25 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(sx);
+        x = side > 0 ? W * (0.82 + Math.random() * 0.2) : W * (Math.random() * 0.18);
+        y = H * (0.08 + Math.random() * 0.8);
+        if (Math.abs(sx) < 0.25 && Math.random() < 0.4) { x = W * (0.25 + Math.random() * 0.5); y = H * (Math.random() * 0.2); }
+      }
+      this.splats.push(this._makeSplat(x, y, (0.05 + Math.random() * 0.07) * Math.min(W, H) * k));
+    }
+    if (this.splats.length > 22) this.splats.splice(0, this.splats.length - 22);
+    this.active = true;
+  }
+
+  _makeSplat(x, y, r) {
+    const blobs = [];
+    // mancha principal irregular: anillo de lóbulos
+    const lobes = 9 + ((Math.random() * 6) | 0);
+    const pts = [];
+    for (let i = 0; i < lobes; i++) {
+      const a = (i / lobes) * Math.PI * 2;
+      pts.push({ a, r: r * (0.65 + Math.random() * 0.55) });
+    }
+    // gotas satélite proyectadas en una dirección
+    const dirA = Math.random() * Math.PI * 2;
+    for (let i = 0; i < 10; i++) {
+      const a = dirA + (Math.random() - 0.5) * 1.6;
+      const d = r * (1.1 + Math.random() * 1.8);
+      blobs.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, r: r * (0.05 + Math.random() * 0.16) });
+    }
+    // regueros que escurren hacia abajo
+    const drips = [];
+    const nd = 1 + ((Math.random() * 3) | 0);
+    for (let i = 0; i < nd; i++) {
+      drips.push({ x: (Math.random() - 0.5) * r * 1.2, w: r * (0.07 + Math.random() * 0.08), len: 0, max: r * (1.5 + Math.random() * 3.5), sp: r * (0.6 + Math.random() * 1.2) });
+    }
+    return { x, y, r, pts, blobs, drips, t: 0, life: 3.2 + Math.random() * 1.6, rot: Math.random() * 6.28 };
+  }
+
+  setHealth(h) { this.low = Math.max(0, Math.min(1, (40 - h) / 40)); if (this.low > 0) this.active = true; }
+
+  clear() { this.splats = []; this.pulse = 0; this.low = 0; if (this.ctx) this.ctx.clearRect(0, 0, this.w, this.h); this.active = false; }
+
+  update(dt) {
+    if (!this.ctx || !this.active) return;
+    this._fit();
+    this.t += dt;
+    const c = this.ctx, W = this.w, H = this.h;
+    c.clearRect(0, 0, W, H);
+    this.pulse = Math.max(0, this.pulse - dt * 1.6);
+
+    // borde rojo: golpe + vida baja (late con el corazón)
+    const beat = this.low > 0 ? (0.5 + 0.5 * Math.pow(Math.max(0, Math.sin(this.t * (3.2 + this.low * 2))), 6)) : 0;
+    const edge = Math.min(1, this.pulse * 0.75 + this.low * (0.35 + 0.3 * beat));
+    if (edge > 0.01) {
+      const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.32, W / 2, H / 2, Math.max(W, H) * 0.72);
+      g.addColorStop(0, 'rgba(90,0,0,0)');
+      g.addColorStop(0.6, `rgba(120,4,2,${0.35 * edge})`);
+      g.addColorStop(1, `rgba(60,0,0,${0.92 * edge})`);
+      c.fillStyle = g;
+      c.fillRect(0, 0, W, H);
+    }
+    if (this.pulse > 0.6) {
+      c.fillStyle = `rgba(160,10,5,${(this.pulse - 0.6) * 0.35})`;
+      c.fillRect(0, 0, W, H);
+    }
+
+    for (const s of this.splats) {
+      s.t += dt;
+      const fade = s.t < s.life - 1.2 ? 1 : Math.max(0, (s.life - s.t) / 1.2);
+      const fresh = Math.max(0, 1 - s.t / 1.8); // la sangre fresca es más brillante
+      c.save();
+      c.translate(s.x, s.y);
+      c.globalAlpha = 0.82 * fade;
+      const r0 = Math.round(95 + 70 * fresh), g0 = Math.round(4 + 6 * fresh);
+      const col = `rgb(${r0},${g0},${g0})`;
+      const dark = `rgb(${Math.round(r0 * 0.45)},0,0)`;
+      // mancha
+      c.beginPath();
+      const pts = s.pts;
+      for (let i = 0; i <= pts.length; i++) {
+        const p = pts[i % pts.length], q = pts[(i + 1) % pts.length];
+        const a1 = p.a + s.rot, a2 = q.a + s.rot + (i === pts.length - 1 ? Math.PI * 2 : 0);
+        const x1 = Math.cos(a1) * p.r, y1 = Math.sin(a1) * p.r;
+        const am = (a1 + a2) / 2, rm = (p.r + q.r) / 2 * 1.08;
+        if (i === 0) c.moveTo(x1, y1);
+        else c.quadraticCurveTo(Math.cos(am - (a2 - a1) / 2) * rm, Math.sin(am - (a2 - a1) / 2) * rm, x1, y1);
+      }
+      const gr = c.createRadialGradient(-s.r * 0.2, -s.r * 0.2, s.r * 0.1, 0, 0, s.r * 1.15);
+      gr.addColorStop(0, dark); gr.addColorStop(0.55, col); gr.addColorStop(1, dark);
+      c.fillStyle = gr;
+      c.fill();
+      // gotas
+      c.fillStyle = col;
+      for (const b of s.blobs) { c.beginPath(); c.arc(b.x, b.y, b.r, 0, 6.283); c.fill(); }
+      // regueros
+      for (const d of s.drips) {
+        if (d.len < d.max) d.len = Math.min(d.max, d.len + d.sp * dt * (1 - d.len / d.max * 0.7));
+        c.fillStyle = col;
+        c.beginPath();
+        c.moveTo(d.x - d.w, 0);
+        c.lineTo(d.x + d.w, 0);
+        c.lineTo(d.x + d.w * 0.7, d.len);
+        c.arc(d.x, d.len, d.w * 1.25, 0, Math.PI);
+        c.closePath();
+        c.fill();
+      }
+      // brillo húmedo
+      if (fresh > 0) {
+        c.globalAlpha = 0.25 * fresh * fade;
+        c.fillStyle = '#ffb0a0';
+        c.beginPath(); c.ellipse(-s.r * 0.25, -s.r * 0.3, s.r * 0.22, s.r * 0.1, -0.6, 0, 6.283); c.fill();
+      }
+      c.restore();
+    }
+    this.splats = this.splats.filter((s) => s.t < s.life);
+    if (!this.splats.length && this.pulse <= 0 && this.low <= 0) { c.clearRect(0, 0, W, H); this.active = false; }
+  }
+}
+
+
+/* ==================== npc.js ==================== */
+/* =============================================================
+   Maze Runner Mobile — Teo, el Guardián de la Caja (v12)
+
+   Cada mañana la Caja vuelve a subir y trae a Teo, un veterano que
+   lleva provisiones entre el exterior y El Área. Camina hasta la
+   fogata y espera allí todo el día. Hablar con él (⚡ USAR cerca):
+   · Rumor del día: marca en el mapa una zona donde algo valioso
+     espera (un código, una página del diario). Motivo para salir.
+   · Encargo del día: explorar un sector, abatir un Griever, cartografiar
+     o traerle baterías. Al cumplirlo da recompensa y un recuerdo.
+   · Al atardecer recoge sus cosas, avisa y vuelve a bajar en la Caja:
+     su marcha es el reloj emocional del día ("vuelve antes de que
+     cierren").
+   ============================================================= */
+
+
+const NPC_NAME = 'Teo';
+
+const GREET = [
+  '¿Tú eres el nuevo? Respira. Todos salimos de la Caja igual de perdidos.',
+  'Otra mañana. Otra subida. Me alegra verte entero, corredor.',
+  'Sobreviviste a la noche. Eso ya te hace diferente a la mitad de los que conocí.',
+  'Las puertas se abrieron otra vez. El Laberinto ha cambiado mientras dormías.',
+  'Dicen que los muros se mueven. Yo digo que somos nosotros los que no paramos.',
+];
+
+const MEMORIES = [
+  'Teo baja la voz: «Antes del Área había una ciudad. Recuerdo el ruido… y una mujer de bata blanca diciendo que era por nuestro bien».',
+  'Teo mira las paredes: «Las marcas de los sectores no son al azar. Alguien numeró el Laberinto antes de que llegáramos».',
+  'Teo aprieta los dientes: «Un Griever no duerme. Se retira. Escuchan, aprenden. Mañana te buscará donde te encontró hoy».',
+  'Teo sonríe por primera vez: «El primer corredor que llegó a la salida dejó algo grabado en la piedra: CRUEL miente».',
+  'Teo saca una foto rota: «No sé quién es. La traje en el bolsillo el día que subí. Guárdala si quieres… a mí ya me pesa».',
+  'Teo señala al cielo: «Esa luna no se mueve, ¿te has dado cuenta? Nada aquí es del todo real».',
+];
+
+const TASKS = ['scout', 'hunt', 'map', 'supply'];
+
+class Npc {
+  constructor(world) {
+    this.world = world;
+    const d = world.decor || {};
+    const b = d.box || { x0: world.spawn.x - 2, y0: world.spawn.y - 2, size: 4 };
+    this.box = { x: b.x0 + b.size / 2, y: b.y0 + b.size / 2 };
+    const cf = d.campfire || { x: this.box.x + 8, y: this.box.y };
+    this.spot = { x: cf.x + 2.2, y: cf.y + 0.6 };
+    this.rng = makeRng((world.seed ^ 0x7e0) >>> 0);
+    this.state = 'away';  // away | rising | walk | idle | leave | sinking
+    this.x = this.box.x; this.y = this.box.y; this.floor = FL.SURFACE;
+    this.dir = 0; this.rise = -2.4; this.t = 0;
+    this.moving = false; this.running = false; this.bob = 0;
+    this.day = -1; this.talkedToday = false;
+    this.task = null; this.memIdx = 0; this.visits = 0;
+    // campos que la animación del personaje espera
+    this.weapon = 'fists'; this.atk = null; this.draw = 0; this.dodge = null; this.hitT = 0; this.hasBackpack = true;
+  }
+
+  get present() { return this.state !== 'away'; }
+  get canTalk() { return this.state === 'idle' || this.state === 'walk'; }
+
+  arrive(game) {
+    this.state = 'rising'; this.t = 0; this.rise = -2.4;
+    this.x = this.box.x; this.y = this.box.y;
+    this.day = game.dayCount; this.talkedToday = false;
+    if (!this.task || this.task.done) this.task = this._newTask(game);
+    game.audio.rumble(); setTimeout(() => game.audio.clang(), 900);
+    const inGlade = game.world.regionAt(FL.SURFACE, game.player.x, game.player.y) === 0 && game.player.floor === FL.SURFACE;
+    game.toast(inGlade ? `🔔 La alarma de la Caja… sube alguien. Es ${NPC_NAME}, el Guardián.` : `🔔 A lo lejos suena la alarma de la Caja: ${NPC_NAME} ha llegado al Área con noticias.`, 4.2);
+  }
+
+  _newTask(game) {
+    const p = game.player, w = game.world;
+    let kind = TASKS[this.rng.int(TASKS.length)];
+    if (game.dayCount === 0) kind = 'scout';
+    if (kind === 'hunt' && game.dayCount < 1) kind = 'map';
+    const t = { kind, done: false, claimed: false, base: 0 };
+    if (kind === 'scout') {
+      // un sector que aún no ha pisado
+      const opts = [];
+      for (let s = 1; s <= 8; s++) if (!(game.visited?.has(s))) opts.push(s);
+      t.sector = opts.length ? opts[this.rng.int(opts.length)] : 1 + this.rng.int(8);
+      t.text = `Explora el Sector ${t.sector} y vuelve a contármelo.`;
+    } else if (kind === 'hunt') {
+      t.base = game.kills; t.text = 'Abate a un Griever. Necesito saber que se les puede plantar cara.';
+    } else if (kind === 'map') {
+      const cur = Math.round((game.minimap?.percentExplored() ?? 0) * 100);
+      t.target = Math.min(95, cur + 8 + this.rng.int(6));
+      t.text = `Cartografía el Laberinto hasta el ${t.target}%. Un buen mapa salva vidas.`;
+    } else {
+      t.text = 'Tráeme 2 baterías. Las linternas del Área se están apagando.';
+    }
+    t.reward = ['arrows', 'medkit', 'flare', 'food'][this.rng.int(4)];
+    void p; void w;
+    return t;
+  }
+
+  /** ¿Se ha cumplido el encargo? (sin contar entregar baterías) */
+  taskMet(game) {
+    const t = this.task;
+    if (!t || t.done) return false;
+    if (t.kind === 'scout') return !!game.visited?.has(t.sector);
+    if (t.kind === 'hunt') return game.kills > t.base;
+    if (t.kind === 'map') return Math.round((game.minimap?.percentExplored() ?? 0) * 100) >= t.target;
+    if (t.kind === 'supply') return (game.player.inv.find((s) => s.type === 'battery')?.n || 0) >= 2;
+    return false;
+  }
+
+  /** Conversación: devuelve {name, lines[], actions[]} para la interfaz. */
+  talk(game) {
+    const lines = [];
+    const first = !this.talkedToday;
+    this.talkedToday = true;
+    this.visits++;
+    if (first) lines.push(GREET[Math.min(game.dayCount, GREET.length - 1)]);
+    const t = this.task;
+    if (t && !t.done && this.taskMet(game)) {
+      t.done = true;
+      if (t.kind === 'supply') {
+        const s = game.player.inv.find((x) => x.type === 'battery');
+        s.n -= 2; if (s.n <= 0) game.player.inv.splice(game.player.inv.indexOf(s), 1);
+      }
+      const rw = this._giveReward(game, t.reward);
+      lines.push(`«Bien hecho.» ${rw}`);
+      const mem = MEMORIES[this.memIdx++ % MEMORIES.length];
+      lines.push(mem);
+      game.progress?.addDiary('🗣 ' + mem);
+      game.progress?.gainXp(40, 'Encargo de Teo cumplido');
+      game.audio.code();
+    } else if (t && !t.done) {
+      lines.push(`Encargo: ${t.text}`);
+    } else {
+      lines.push('Hoy ya has hecho bastante. Vuelve mañana: siempre hay algo que hacer.');
+    }
+    // rumor del día: una zona con algo valioso, marcada en el mapa
+    if (first) {
+      const hint = this._rumor(game);
+      if (hint) lines.push(hint);
+      if (game.dayCount === 0) lines.push('Un consejo: las chozas guardan equipo. Hay un arco en una de ellas; mantén ⚔ para tensarlo.');
+    }
+    if (game.isNight || game.cycleT > (game.dayLen || 600) - 120) lines.push('Se hace tarde. Me vuelvo en la Caja. No te quedes fuera cuando cierren.');
+    return { name: `${NPC_NAME} · Guardián de la Caja`, lines };
+  }
+
+  _giveReward(game, kind) {
+    const p = game.player;
+    if (kind === 'arrows') { p.arrows = Math.min(40, p.arrows + 8); if (!p.weapons.includes('bow')) { p.weapons.push('bow'); return 'Toma mi arco viejo y 8 flechas.'; } return 'Toma, 8 flechas.'; }
+    if (kind === 'flare') { p.flares = Math.min(8, p.flares + 2); return 'Toma 2 bengalas. La luz los confunde.'; }
+    if (game.addToBag(kind)) return kind === 'medkit' ? 'Llévate este botiquín.' : 'Llévate esta ración.';
+    p.health = Math.min(100, p.health + 30);
+    return 'Tienes la mochila llena: te curo yo mismo las heridas.';
+  }
+
+  _rumor(game) {
+    const p = game.player;
+    const want = game.items.filter((it) => !it.taken && (it.type === 'code' || it.type === 'note') && it.floor === FL.SURFACE);
+    if (!want.length) return 'No sé de nada más ahí fuera. Lo que queda, lo encontrarás tú.';
+    // el más cercano que aún no esté marcado
+    want.sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
+    const it = want.find((x) => !game.hints.some((h) => h.item === x)) || want[0];
+    const r = 14;
+    const ang = this.rng.range(0, Math.PI * 2), off = this.rng.range(2, 9);
+    const hx = it.x + Math.cos(ang) * off, hy = it.y + Math.sin(ang) * off;
+    const label = it.type === 'code' ? 'Código CRUEL' : 'Página del diario';
+    game.hints.push({ x: hx, y: hy, r, item: it, label });
+    const sector = game.world.regionAt(FL.SURFACE, it.x, it.y);
+    return `Rumor: un corredor vio ${it.type === 'code' ? 'un brillo azul, como de código CRUEL,' : 'papeles clavados en la piedra'} en el Sector ${sector}. Te lo marco en el mapa (círculo dorado).`;
+  }
+
+  update(dt, game) {
+    this.t += dt;
+    const p = game.player;
+    const dusk = !game.isNight && game.cycleT > (game.dayLen || 600) - 95;
+    if ((game.isNight || dusk) && (this.state === 'idle' || this.state === 'walk')) {
+      this.state = 'leave';
+      if (Math.hypot(p.x - this.x, p.y - this.y) < 40) game.toast(`🗣 ${NPC_NAME}: «¡Me vuelvo a la Caja! Entra en el Área antes de que cierren las puertas».`, 4);
+    }
+    this.moving = false;
+    if (this.state === 'rising') {
+      this.rise = Math.min(0, -2.4 + this.t * 0.9);
+      if (this.rise >= 0) { this.state = 'walk'; }
+    } else if (this.state === 'walk' || this.state === 'leave') {
+      const tx = this.state === 'walk' ? this.spot.x : this.box.x, ty = this.state === 'walk' ? this.spot.y : this.box.y;
+      const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy);
+      if (d < 0.25) {
+        if (this.state === 'walk') this.state = 'idle';
+        else { this.state = 'sinking'; this.t = 0; game.audio.rumble(); }
+      } else {
+        const sp = 1.7;
+        const step = Math.min(d, sp * dt);
+        let nx = this.x + (dx / d) * step, ny = this.y + (dy / d) * step;
+        const w = game.world;
+        if (w.circleBlocked(FL.SURFACE, nx, ny, 0.3)) { // rodea obstáculos
+          const sx = -dy / d, sy = dx / d;
+          nx = this.x + sx * step; ny = this.y + sy * step;
+          if (w.circleBlocked(FL.SURFACE, nx, ny, 0.3)) { nx = this.x - sx * step; ny = this.y - sy * step; }
+          if (w.circleBlocked(FL.SURFACE, nx, ny, 0.3)) { nx = this.x + (dx / d) * step; ny = this.y + (dy / d) * step; } // atraviesa (nunca se atasca)
+        }
+        this.dir = Math.atan2(ny - this.y, nx - this.x);
+        this.x = nx; this.y = ny;
+        this.moving = true; this.bob += dt * 7;
+      }
+    } else if (this.state === 'idle') {
+      // mira al jugador si está cerca; si no, a la fogata
+      const d = Math.hypot(p.x - this.x, p.y - this.y);
+      const tx = d < 12 ? p.x : this.spot.x - 2.2, ty = d < 12 ? p.y : this.spot.y - 0.6;
+      const want = Math.atan2(ty - this.y, tx - this.x);
+      let dd = want - this.dir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+      this.dir += dd * Math.min(1, dt * 3);
+    } else if (this.state === 'sinking') {
+      this.rise = -this.t * 0.9;
+      if (this.rise < -2.4) this.state = 'away';
+    }
+  }
+}
+
+
+/* ==================== progress.js ==================== */
+/* =============================================================
+   Maze Runner Mobile — Progreso y emoción del corredor (v12)
+
+   El "por qué sigo jugando". Ver DISENO_EMOCIONAL.md. Aquí vive:
+   · Objetivo actual, siempre visible y en una frase (nunca perdido).
+   · Descubrimientos: primera vez en cada sector, primer Griever
+     abatido, primera noche superada… cada uno con su momento (sonido,
+     mensaje, entrada en el diario y experiencia).
+   · Rango de corredor que sube con lo que haces (no con el tiempo).
+   · Resumen al amanecer: "Día N superado" con lo logrado, para
+     cerrar el ciclo y provocar el "un día más".
+   · Rastro: las últimas posiciones, para el mapa grande.
+   ============================================================= */
+
+
+const RANKS = [
+  [0, 'Novato'], [60, 'Corredor'], [160, 'Corredor veterano'], [320, 'Guardián del mapa'], [520, 'Leyenda del Laberinto'],
+];
+
+class Progress {
+  constructor(game) {
+    this.game = game;
+    this.xp = 0; this.rank = 0;
+    this.diary = [];
+    this.flags = new Set();
+    this.trail = [];
+    this.trailT = 0;
+    this.objective = '';
+    this.dayStart = { kills: 0, mapped: 0, codes: 0, notes: 0 };
+  }
+
+  get rankName() { return RANKS[this.rank][1]; }
+
+  addDiary(line) {
+    this.diary.push(line);
+    const p = this.game.player;
+    p.loreLog = p.loreLog || [];
+    p.loreLog.push(line);
+  }
+
+  gainXp(n, why) {
+    this.xp += n;
+    let r = this.rank;
+    while (r + 1 < RANKS.length && this.xp >= RANKS[r + 1][0]) r++;
+    if (r !== this.rank) {
+      this.rank = r;
+      this.game.audio.win?.();
+      this.game.toast(`⭐ NUEVO RANGO: ${RANKS[r][1].toUpperCase()}${why ? ' — ' + why : ''}`, 4.5);
+      this.addDiary(`⭐ Ascendiste a ${RANKS[r][1]}.`);
+    }
+  }
+
+  /** Un momento que sólo ocurre una vez. */
+  discover(key, msg, xp = 15, diary = true) {
+    if (this.flags.has(key)) return false;
+    this.flags.add(key);
+    this.game.audio.code();
+    this.game.toast(msg, 3.6);
+    if (diary) this.addDiary(msg);
+    this.gainXp(xp, '');
+    return true;
+  }
+
+  onDawn() {
+    const g = this.game;
+    const mapped = Math.round((g.minimap?.percentExplored() ?? 0) * 100);
+    const s = this.dayStart;
+    const parts = [];
+    if (g.kills > s.kills) parts.push(`☠ ${g.kills - s.kills} Griever${g.kills - s.kills > 1 ? 's' : ''}`);
+    if (mapped > s.mapped) parts.push(`🗺 +${mapped - s.mapped}% de mapa`);
+    if (g.player.codes > s.codes) parts.push(`🔷 ${g.player.codes - s.codes} código${g.player.codes - s.codes > 1 ? 's' : ''}`);
+    if (g.player.notes > s.notes) parts.push(`📖 ${g.player.notes - s.notes} página${g.player.notes - s.notes > 1 ? 's' : ''}`);
+    const head = `🌅 DÍA ${g.dayCount} SUPERADO`;
+    g.on.summary?.(head, parts.length ? parts.join(' · ') : 'Sobreviviste. Mañana, más lejos.', this.rankName);
+    this.addDiary(`${head}${parts.length ? ': ' + parts.join(', ') : ''}.`);
+    this.gainXp(30, 'sobreviviste a la noche');
+    if (g.dayCount === 1) this.discover('night1', '🌅 Has sobrevivido a tu primera noche en el Laberinto. Pocos lo consiguen.', 25);
+    this.dayStart = { kills: g.kills, mapped, codes: g.player.codes, notes: g.player.notes };
+  }
+
+  /** Frase del objetivo actual (prioridades: peligro > encargo > meta). */
+  _objective() {
+    const g = this.game, p = g.player, w = g.world;
+    const inGlade = p.floor === FL.SURFACE && w.regionAt(FL.SURFACE, p.x, p.y) === 0;
+    const late = !g.isNight && g.cycleT > (g.dayLen || 600) - 95;
+    if (g.isNight && !inGlade) return ['SOBREVIVE', 'Es de noche: escóndete, esquiva y aguanta hasta el amanecer'];
+    if (late && !inGlade) return ['VUELVE', 'Las puertas se cerrarán pronto: regresa al Área'];
+    if (g.isNight) return ['NOCHE', 'El Área es segura. Descansa y prepárate para el amanecer'];
+    if (p.codes >= 3) return ['ESCAPA', 'Tienes los 3 códigos: busca la salida marcada en verde'];
+    if (!p.weapons.some((x) => x !== 'fists')) return ['EQUÍPATE', 'Registra las chozas del Área: hay armas y una mochila'];
+    const npc = g.npc;
+    if (npc && npc.canTalk && !npc.talkedToday) return ['TEO', `${'Teo'} te espera junto a la fogata con noticias`];
+    if (npc?.task && !npc.task.done && npc.taskMet(g)) return ['ENCARGO', 'Encargo cumplido: vuelve a hablar con Teo'];
+    if (npc?.task && !npc.task.done && npc.present) return ['ENCARGO', npc.task.text];
+    if (g.hints.length) return ['RUMOR', `Investiga el círculo dorado del mapa (${g.hints[g.hints.length - 1].label})`];
+    return ['EXPLORA', `Encuentra los códigos CRUEL (${p.codes}/3) y cartografía el Laberinto`];
+  }
+
+  update(dt) {
+    const g = this.game, p = g.player, w = g.world;
+    // rastro para el mapa grande
+    this.trailT -= dt;
+    if (this.trailT <= 0) {
+      this.trailT = 1.5;
+      const last = this.trail[this.trail.length - 1];
+      if (!last || Math.hypot(last.x - p.x, last.y - p.y) > 2 || last.f !== p.floor) {
+        this.trail.push({ x: p.x, y: p.y, f: p.floor });
+        if (this.trail.length > 600) this.trail.shift();
+      }
+    }
+    // descubrimientos por lugar
+    if (p.floor === FL.SURFACE) {
+      const r = w.regionAt(FL.SURFACE, p.x, p.y);
+      if (r >= 1 && !g.visited.has(r)) {
+        g.visited.add(r);
+        const lbl = w.regionLabel(p.floor, p.x, p.y);
+        this.discover('sec' + r, `🧭 NUEVO SECTOR: ${lbl}${g.visited.size === 1 ? ' — tu primer paso en el Laberinto' : ` (${g.visited.size}/8)`}`, 20);
+        if (g.visited.size === 8) this.discover('allsec', '🏆 Has pisado los 8 sectores del Laberinto. Eres un verdadero corredor.', 60);
+      }
+    } else this.discover('under', '⬇ Los túneles CRUEL… nadie del Área había bajado aquí.', 30);
+    // rumores alcanzados
+    for (const h of g.hints) {
+      if (!h.reached && p.floor === FL.SURFACE && Math.hypot(h.x - p.x, h.y - p.y) < h.r) {
+        h.reached = true;
+        g.toast(`✨ Estás en la zona del rumor: busca ${h.label === 'Código CRUEL' ? 'un brillo azul' : 'papeles'} cerca`, 3);
+      }
+    }
+    g.hints = g.hints.filter((h) => !h.item.taken);
+    // hitos de mapa
+    const pct = (g.minimap?.percentExplored() ?? 0) * 100;
+    for (const m of [10, 25, 50, 75]) if (pct >= m) this.discover('map' + m, `🗺 Has cartografiado el ${m}% del Laberinto`, 10 + m / 5);
+    const [tag, text] = this._objective();
+    const html = `<span class="tag">${tag}</span>${text}`;
+    if (html !== this.objective) { this.objective = html; if (g.hudEl.objective) g.hudEl.objective.innerHTML = html; }
+  }
+}
+
+
 /* ==================== ui.js ==================== */
 /* =============================================================
    Maze Runner Mobile — Interfaz (menús, HUD, ranking, ajustes)
@@ -4001,7 +5120,7 @@ class UI {
   constructor(game) {
     this.game = game;
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk'];
     this.seedMode = 'daily';
     this.lastOpts = null;
     this.toastTimer = null;
@@ -4022,6 +5141,12 @@ class UI {
     game.on.bag = () => this.openBag();
     game.on.intro = (on) => this.setIntro(on);
     game.on.introText = (t) => this.setIntroText(t);
+    this.blood = new BloodFx(this.el('bloodFx'));
+    game.bloodFx = this.blood;
+    game.on.hurt = (n, rel) => { this.blood.hit(n, rel); if (n >= 14) this.sting(); };
+    game.on.dodged = () => this.toast('💨 ¡ESQUIVADO!', 0.9);
+    game.on.talk = (d) => this.openTalk(d);
+    game.on.summary = (h, b, r) => this.showSummary(h, b, r);
     game.input.onPause = () => { if (!this.game.intro) this.togglePause(); };
     game.input.onToggleMap = () => { if (!this.game.intro) this.openMap(); };
   }
@@ -4086,6 +5211,24 @@ class UI {
   resumeFromOverlay() {
     this.game.resume();
     this.showPanel(null);
+  }
+
+  openTalk(d) {
+    if (!d) return;
+    this.el('talkName').textContent = d.name;
+    this.el('talkLines').innerHTML = d.lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('');
+    this.pauseInto('panelTalk');
+  }
+
+  showSummary(head, body, rank) {
+    const el = this.el('summary');
+    if (!el) return;
+    this.el('sumHead').textContent = head;
+    this.el('sumBody').textContent = body;
+    this.el('sumRank').textContent = rank ? `Rango: ${rank}` : '';
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this._sumT);
+    this._sumT = setTimeout(() => el.classList.add('hidden'), 6500);
   }
 
   openMap() {
@@ -4160,6 +5303,9 @@ class UI {
     this.el('minimapWrap')?.addEventListener('click', () => this.openMap());
     this.el('btnLore')?.addEventListener('click', () => this.openLore());
     this.el('btnSkip')?.addEventListener('click', () => g.skipIntro(false));
+    const wb = this.el('btnWeapon');
+    wb?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (g.state === 'play' && !g.intro) g.cycleWeapon(); }, { passive: false });
+    this.el('weaponChip')?.addEventListener('click', () => { if (g.state === 'play' && !g.intro) g.cycleWeapon(); });
     this.el('panelBag')?.addEventListener('click', (e) => {
       const use = e.target.closest('[data-use]');
       const eq = e.target.closest('[data-equip]');
@@ -4335,7 +5481,10 @@ class UI {
         <div class="stat"><div class="k">BITÁCORA</div><div class="v">${data.notes || 0}/8</div></div>
         <div class="stat"><div class="k">CARTOGRAFIADO</div><div class="v">${Math.round((data.mapped || 0) * 100)}%</div></div>
         <div class="stat"><div class="k">GRIEVERS ABATIDOS</div><div class="v">${data.kills || 0}</div></div>
+        <div class="stat"><div class="k">DÍAS SOBREVIVIDOS</div><div class="v">${data.days || 0}</div></div>
+        <div class="stat"><div class="k">RANGO</div><div class="v">${escapeHtml(data.rank || 'Novato')}</div></div>
       </div>
+      ${win ? '' : `<div class="end-hook">${escapeHtml(g.player.codes >= 3 ? 'Tenías los tres códigos. La salida estaba ahí. Una vez más.' : g.player.codes > 0 ? `Te faltaban ${3 - g.player.codes} código${3 - g.player.codes > 1 ? 's' : ''}. Ahora conoces el camino.` : 'El Laberinto te ha enseñado sus reglas. La próxima vez, corre más lejos.')}</div>`}
       <div class="tiny-note">Semilla: ${seedLabel(g.seed)}${win ? '' : ' — reinténtala con «Repetir semilla»'}</div>`;
     this.renderScores('endScores');
     this.showPanel('panelEnd');
@@ -4395,8 +5544,9 @@ class UI {
    ============================================================= */
 
 
-const DAY_LEN = 240;
-const NIGHT_LEN = 120;
+// v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
+const DAY_LEN = 600;
+const NIGHT_LEN = 180;
 const INTRO_LEN = 8.5;
 
 const BAG_STACK = 5;
@@ -4453,9 +5603,15 @@ class Game {
       btnCam: document.getElementById('btnCam'),
       btnAttack: document.getElementById('btnAttack'),
       btnBag: document.getElementById('btnBag'),
+      btnDodge: document.getElementById('btnDodge'),
+      btnOrbit: document.getElementById('btnOrbit'),
     });
+    this.combat = new Combat(this);
+    this.hitStop = 0;     // micro-pausa al impactar (s reales)
+    this.slowMo = 0;      // cámara lenta tras abatir (s reales)
+    this.camKick = null;  // retroceso de cámara {x,y,t}
     this.audio = new Sfx();
-    this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null };
+    this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
     this.hudEl = {
       sectorName: document.getElementById('sectorName'),
@@ -4478,6 +5634,12 @@ class Game {
       threatLbl: document.querySelector('#threat .lbl'),
       minimapWrap: document.getElementById('minimapWrap'),
       compass: document.getElementById('compass'),
+      objective: document.getElementById('objective'),
+      btnAttack: document.getElementById('btnAttack'),
+      atkIc: document.getElementById('btnAttackIc'),
+      atkLb: document.getElementById('btnAttackLb'),
+      weapIc: document.getElementById('btnWeaponIc'),
+      btnDodge: document.getElementById('btnDodge'),
     };
 
     this.state = 'menu';
@@ -4564,6 +5726,15 @@ class Game {
     this.time = 0; this.cycleT = 0; this.isNight = false; this.dayFactor = 1; this.sunT = 0; this.warnStage = 0; this.dayCount = 0;
     this.darkAdapt = 0; this.adaptMsg = false; this.maxSector = 1; this.threat = null; this.lastRegionLabel = null;
     this.kills = 0;
+    this.dayLen = DAY_LEN;
+    this.hints = [];
+    this.visited = new Set();
+    this.npc = new Npc(this.world);
+    this.progress = new Progress(this);
+    this.combat.reset();
+    this.bloodFx?.clear();
+    this._atkMode = null;
+    this.hitStop = 0; this.slowMo = 0; this.camKick = null;
     this.input.enabled = true;
     this.input.reset();
     this.state = 'play';
@@ -4617,6 +5788,7 @@ class Game {
       this._addItem(s, FL.SURFACE, 'flare');
       if (w.rng.chance(0.75)) this._addItem(s, FL.SURFACE, 'medkit');
       if (w.rng.chance(0.5)) this._addItem(s, FL.SURFACE, 'food');
+      if (w.rng.chance(0.55)) this._addItem(s, FL.SURFACE, 'arrows');
     }
     for (let k = 0; k < 7; k++) this._spawnGriever(w.rng.int(9), FL.UNDER);
     for (let k = 0; k < 5; k++) this._addItem(w.rng.int(9), FL.UNDER, 'battery');
@@ -4653,8 +5825,8 @@ class Game {
     put(main, 'backpack'); put(main, 'food'); put(main, 'medkit');
     put(at(0), 'machete'); put(at(0), 'battery');
     put(at(1), 'spear'); put(at(1), 'flare');
-    put(at(2), 'food'); put(at(2), 'medkit');
-    put(at(3), 'battery'); put(at(3), 'food');
+    put(at(2), 'bow'); put(at(2), 'arrows'); put(at(2), 'medkit');
+    put(at(3), 'battery'); put(at(3), 'food'); put(at(3), 'arrows');
   }
 
   _spawnGriever(region, floor) {
@@ -4711,6 +5883,12 @@ class Game {
 
   interact() {
     const w = this.world, p = this.player;
+    const npc = this.npc;
+    if (npc && npc.canTalk && p.floor === FL.SURFACE && Math.hypot(npc.x - p.x, npc.y - p.y) < 3) {
+      this.audio.click();
+      this.on.talk?.(npc.talk(this));
+      return;
+    }
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const t = w.typeAt(p.floor, cx, cy);
     if (t === T.HATCH_DOWN && p.floor === FL.SURFACE) {
@@ -4734,35 +5912,16 @@ class Game {
 
   /* ---------------------------------------------------------- combate */
 
-  attack() {
-    const p = this.player, w = this.world;
-    if (p.attackCd > 0) return;
-    const wp = WEAPONS[p.weapon] || WEAPONS.fists;
-    p.attackCd = wp.cd;
-    p.attackT = 0;
-    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
-    let best = null, bestD = Infinity;
-    for (const g of this.grievers) {
-      if (!g.active || g.floor !== p.floor) continue;
-      const dx = g.x - p.x, dy = g.y - p.y;
-      const d = Math.hypot(dx, dy);
-      if (d > wp.reach + 0.7) continue;
-      const cos = (dx * fx + dy * fy) / (d || 1);
-      const ang = Math.acos(Math.max(-1, Math.min(1, cos)));
-      if (d > 0.9 && ang > wp.arc) continue;
-      if (!w.hasLineOfSight(p.floor, p.x, p.y, g.x, g.y, wp.reach + 1.5)) continue;
-      if (d < bestD) { bestD = d; best = g; }
-    }
-    if (!best) { this.audio.swing(); return; }
-    const dmg = wp.dmg * (p.running ? 1.15 : 1);
-    const killed = best.takeHit(dmg, p.x, p.y, w);
-    this.audio.hit();
-    this.hitMarker = 0.2;
-    if (killed) {
-      this.kills++;
-      this.audio.gdie();
-      this.toast(`☠ Griever abatido (${this.kills})`, 2.2);
-    }
+  /** Un Griever falló su ataque porque esquivaste a tiempo. */
+  onKill() {
+    this.progress?.gainXp(12, '');
+    this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
+    if (this.kills === 5) this.progress?.discover('kill5', '⚔ Cinco Grievers abatidos. En el Área ya hablan de ti.', 50);
+  }
+
+  onDodged() {
+    this.on.dodged?.();
+    this.slowMo = Math.max(this.slowMo, 0.18);
   }
 
   /* ---------------------------------------------------------- mochila */
@@ -4822,7 +5981,11 @@ class Game {
   pickup(item) {
     const p = this.player;
     switch (item.type) {
-      case 'code': p.codes++; this.audio.code(); this.toast(`🔷 Código CRUEL ${p.codes}/3`, 3); break;
+      case 'code':
+        p.codes++; this.audio.code(); this.toast(`🔷 Código CRUEL ${p.codes}/3${p.codes >= 3 ? ' — ¡la salida se ha abierto! Búscala en el mapa' : ''}`, 3.5);
+        this.progress?.gainXp(35, 'código CRUEL');
+        this.progress?.addDiary(`🔷 Encontraste el código CRUEL ${p.codes}/3.`);
+        break;
       case 'note': {
         const line = LORE[Math.min(p.notes, LORE.length - 1)];
         p.notes++;
@@ -4830,18 +5993,27 @@ class Game {
         p.loreLog.push(line);
         this.audio.code();
         this.toast(`📖 ${line}`, 5.5);
+        this.progress?.gainXp(15, '');
         break;
       }
       case 'backpack':
         p.hasBackpack = true; this.audio.pickup();
         this.toast('🎒 ¡Mochila! Ahora cargas hasta 8 tipos de objeto — ábrela con 🎒 o I', 4);
         break;
+      case 'arrows': {
+        const n = 5 + ((Math.random() * 4) | 0);
+        p.arrows = Math.min(40, p.arrows + n); this.audio.pickup();
+        this.toast(`🏹 +${n} flechas (${p.arrows})${p.weapons.includes('bow') ? '' : ' — te falta un arco'}`, 2.2);
+        break;
+      }
+      case 'bow':
       case 'machete':
       case 'spear': {
         if (!p.weapons.includes(item.type)) p.weapons.push(item.type);
         p.weapon = item.type; this.audio.pickup();
         const wp = WEAPONS[item.type];
-        this.toast(`${wp.icon} ${wp.name} equipado — ataca con ⚔ / clic / R`, 3.5);
+        if (item.type === 'bow') { p.arrows = Math.max(p.arrows, 6); this.toast('🏹 Arco equipado — MANTÉN ⚔ para tensar, suelta para disparar. Más tensión = más daño', 4.5); }
+        else this.toast(`${wp.icon} ${wp.name} equipado — toca ⚔ varias veces para encadenar el combo`, 3.5);
         break;
       }
       case 'flare':
@@ -4857,24 +6029,43 @@ class Game {
     return true;
   }
 
-  damagePlayer(n, kx = 0, ky = 0) {
+  /** Daño al jugador. (kx,ky) = dirección del golpe (del atacante hacia
+      ti); force = cuánto te empuja. Sangre en pantalla por el lado del golpe. */
+  damagePlayer(n, kx = 0, ky = 0, force = 1, src = null) {
     const p = this.player;
     if (p.health <= 0) return;
     p.health = Math.max(0, p.health - n);
     p.hurtT = 8; p.regenT = 0;
+    p.hitT = 0.35;
+    p.atk = null; p.draw = 0;
     this.damageFlash = 1;
-    this.audio.hurt();
+    this.audio.hurt(); this.audio.flesh?.();
     const w = this.world;
-    const nx = p.x - kx * 0.3, ny = p.y - ky * 0.3;
-    if (!w.circleBlocked(p.floor, nx, p.y, p.radius)) p.x = nx;
-    if (!w.circleBlocked(p.floor, p.x, ny, p.radius)) p.y = ny;
-    const line = FLASHBACKS[(Math.random() * FLASHBACKS.length) | 0];
-    this.on.sting?.(line);
-    this.toast(`⚡ ${line}…`, 2.6);
+    const kl = Math.hypot(kx, ky);
+    if (kl > 0) {
+      // empuje en varios pasos (no atraviesa muros), alejándote del atacante
+      const total = 1.2 * force, steps = 8;
+      for (let i = 0; i < steps; i++) {
+        const nx = p.x + (kx / kl) * total / steps, ny = p.y + (ky / kl) * total / steps;
+        if (!w.circleBlocked(p.floor, nx, p.y, p.radius)) p.x = nx;
+        if (!w.circleBlocked(p.floor, p.x, ny, p.radius)) p.y = ny;
+      }
+    }
+    // ángulo del golpe relativo a la mirada (0 = de frente, +π/2 = derecha)
+    const rel = kl > 0 ? Math.atan2(-ky, -kx) - p.dir : 0;
+    p.hitDir = rel;
+    this.camKick = { x: Math.sin(rel) * 0.05 * force, y: 0.03 * force, t: 0.3, roll: -Math.sin(rel) * 0.07 * force };
+    this.hitStop = Math.max(this.hitStop, 0.06);
+    if (src) this.combat.splatter(p.x, p.y, 1.3, src.x, src.y, 8);
+    this.on.hurt?.(n, rel);
+    if (Math.random() < 0.35) {
+      const line = FLASHBACKS[(Math.random() * FLASHBACKS.length) | 0];
+      this.toast(`⚡ ${line}…`, 2.6);
+    }
   }
 
   _endPayload() {
-    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0 };
+    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '' };
   }
 
   win() {
@@ -4899,9 +6090,19 @@ class Game {
   /* ---------------------------------------------------------- bucle */
 
   _frame(ts) {
-    const dt = Math.min(0.05, Math.max(0, (ts - (this._lastTs || ts)) / 1000));
+    const rdt = Math.min(0.05, Math.max(0, (ts - (this._lastTs || ts)) / 1000));
     this._lastTs = ts;
-    if (this.state === 'play') this.update(dt);
+    // hitstop: el mundo se congela unas centésimas al impactar (peso del
+    // golpe); cámara lenta breve al abatir a un Griever o esquivar.
+    let dt = rdt;
+    if (this.state === 'play') {
+      if (this.hitStop > 0) { this.hitStop -= rdt; dt = rdt * 0.06; }
+      else if (this.slowMo > 0) { this.slowMo -= rdt; dt = rdt * 0.35; }
+      if (this.camKick) { this.camKick.t -= rdt; if (this.camKick.t <= 0) this.camKick = null; }
+    }
+    this.realDt = rdt;
+    const dt0 = dt;
+    if (this.state === 'play') this.update(dt0);
     if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
     requestAnimationFrame((t) => this._frame(t));
@@ -4914,7 +6115,7 @@ class Game {
     p.pitch = Math.max(-0.6, Math.min(0.6, p.pitch + inp.consumeLookY()));
     inp.pollKeyboard();
     const skip = inp.consume('skip') || inp.consume('use');
-    for (const k of ['flash', 'flare', 'camToggle', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext']) inp.consume(k);
+    for (const k of ['flash', 'flare', 'camToggle', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext']) inp.consume(k);
     if (skip) this.skipIntro(false);
 
     it.t += dt;
@@ -4938,7 +6139,6 @@ class Game {
     if (inp.consume('flash')) { p.flashOn = !p.flashOn; this.audio.click(); }
     if (inp.consume('flare')) this.throwFlare();
     if (inp.consume('use')) this.interact();
-    if (inp.consume('attack')) this.attack();
     if (inp.consume('weaponNext')) this.cycleWeapon();
     if (inp.consume('useMed')) this.useItem('medkit');
     if (inp.consume('useBat')) this.useItem('battery');
@@ -4949,8 +6149,13 @@ class Game {
       const mode = this.renderer.toggleCameraMode?.();
       if (mode) this.toast(CAM_NAMES[mode] || '🎥 Cámara', 1.6);
     }
+    if (inp.consume('camOrbit')) {
+      const v = this.renderer.cycleOrbit?.();
+      if (v) this.toast(v, 1.4);
+    }
 
     p.update(dt, inp, this);
+    this.combat.update(dt);
     this.updateCycle(dt);
 
     const dark = !p.flashOn || p.battery <= 0;
@@ -4968,6 +6173,14 @@ class Game {
     }
 
     for (const g of this.grievers) g.update(dt, this);
+
+    // Teo llega en la Caja: el primer día a los 20 s, luego cada amanecer
+    const npc = this.npc;
+    if (npc && !npc.present && npc.day !== this.dayCount && !this.isNight) {
+      if ((this.dayCount === 0 && this.time > 20) || (this.dayCount > 0 && this.cycleT > 6)) npc.arrive(this);
+    }
+    npc?.update(dt, this);
+    this.progress?.update(dt);
 
     for (const it of this.items) {
       if (it.taken) continue;
@@ -5012,25 +6225,33 @@ class Game {
       } else {
         this.dayCount++;
         this.retireGrievers();
+        this.progress?.onDawn();
         this.toast('☀ Amanece: las puertas se abren y los Grievers vuelven a sus guaridas', 3.5);
         this.maybeDayRogue();
       }
       this.warnStage = 0;
     }
+    // sin reloj: el mundo avisa (luz, sonido y frases de ambiente)
     if (!this.isNight) {
       const left = DAY_LEN - this.cycleT;
-      if (this.warnStage === 0 && left < 60) { this.warnStage = 1; this.toast('⚠ Queda un minuto: vuelve al Área antes de que anochezca', 3); }
-      else if (this.warnStage === 1 && left < 20) { this.warnStage = 2; this.toast('⚠ ¡Las puertas se cierran en 20 s!', 2.8); }
+      if (this.warnStage === 0 && left < 150) { this.warnStage = 1; this.toast('🌇 El sol empieza a bajar sobre los muros…', 3.5); }
+      else if (this.warnStage === 1 && left < 75) { this.warnStage = 2; this.audio.rumble(); this.toast('🌇 Las sombras se alargan. Si estás lejos, vuelve ya al Área.', 3.8); }
+      else if (this.warnStage === 2 && left < 28) { this.warnStage = 3; this.audio.rumble(); this.toast('⚠ Un crujido de piedra recorre el laberinto… ¡las puertas van a cerrarse!', 3.5); }
+    } else {
+      const left = total - this.cycleT;
+      if (this.warnStage === 0 && left < 40) { this.warnStage = 1; this.toast('🌅 El cielo clarea sobre los muros…', 3); }
     }
 
     // recorrido del sol a lo largo del día (0 = amanecer, 1 = anochecer)
     this.sunT = this.isNight ? 1 : this.cycleT / DAY_LEN;
 
-    const fade = 15;
-    if (this.cycleT < DAY_LEN - fade) this.dayFactor = 1;
-    else if (this.cycleT < DAY_LEN) this.dayFactor = 1 - ((this.cycleT - (DAY_LEN - fade)) / fade) * 0.82;
-    else if (this.cycleT < total - fade) this.dayFactor = 0.18;
-    else this.dayFactor = 0.18 + ((this.cycleT - (total - fade)) / fade) * 0.82;
+    // atardecer largo (90 s) y amanecer de 35 s: la luz es el reloj
+    const dusk = 90, dawn = 35;
+    const sm = (x) => x * x * (3 - 2 * x);
+    if (this.cycleT < DAY_LEN - dusk) this.dayFactor = 1;
+    else if (this.cycleT < DAY_LEN) this.dayFactor = 1 - sm((this.cycleT - (DAY_LEN - dusk)) / dusk) * 0.82;
+    else if (this.cycleT < total - dawn) this.dayFactor = 0.18;
+    else this.dayFactor = 0.18 + sm((this.cycleT - (total - dawn)) / dawn) * 0.82;
 
     // las puertas se cierran despacio (como en la película, unos 6 s): se
     // puede cruzar mientras quede hueco; abren algo más rápido al amanecer
@@ -5041,12 +6262,39 @@ class Game {
     }
   }
 
+  /** Fase del día en palabras (no hay reloj en el Área). */
+  phaseLabel() {
+    if (this.isNight) return (DAY_LEN + NIGHT_LEN - this.cycleT) < 40 ? '🌅 Amanece' : '☾ Noche';
+    const k = this.cycleT / DAY_LEN;
+    if (k < 0.08) return '🌅 Amanecer';
+    if (k < 0.4) return '☀ Mañana';
+    if (k < 0.62) return '☀ Mediodía';
+    if (k < 0.85) return '☀ Tarde';
+    return '🌇 Atardecer';
+  }
+
   updateHud(dt) {
     this.hudT -= dt;
     this.damageFlash = Math.max(0, this.damageFlash - dt * 4);
     if (this.hudEl.damage) this.hudEl.damage.style.opacity = String(this.damageFlash);
     if (this.hitMarker > 0) this.hitMarker -= dt;
     this.hudEl.crosshair?.classList.toggle('hit', this.hitMarker > 0);
+    const pl = this.player;
+    if (this.bloodFx) { this.bloodFx.setHealth(pl.health); this.bloodFx.update(this.realDt || dt); }
+    const atkB = this.hudEl.btnAttack;
+    if (atkB) {
+      const bow = pl.weapon === 'bow';
+      atkB.classList.toggle('drawing', bow && pl.draw > 0);
+      if (bow) atkB.style.setProperty('--draw', pl.draw.toFixed(3));
+      if (this._atkMode !== pl.weapon) {
+        this._atkMode = pl.weapon;
+        const wp = WEAPONS[pl.weapon] || WEAPONS.fists;
+        if (this.hudEl.atkIc) this.hudEl.atkIc.textContent = bow ? '🏹' : (pl.weapon === 'fists' ? '👊' : '⚔');
+        if (this.hudEl.atkLb) this.hudEl.atkLb.textContent = bow ? 'TENSAR' : 'ATACAR';
+        if (this.hudEl.weapIc) this.hudEl.weapIc.textContent = wp.icon;
+      }
+    }
+    this.hudEl.btnDodge?.classList.toggle('cooldown', pl.dodgeCd > 0 || pl.stamina < 12);
     if (this.hudT > 0) return;
     this.hudT = 0.1;
 
@@ -5062,12 +6310,7 @@ class Game {
     if (e.barBattery) e.barBattery.style.width = `${Math.max(0, p.battery)}%`;
     if (e.flareCount) e.flareCount.textContent = `x${p.flares}`;
 
-    const secsLeft = Math.max(0, Math.ceil(this.isNight ? total - this.cycleT : DAY_LEN - this.cycleT));
-    if (e.clock) {
-      e.clock.textContent = `${String((secsLeft / 60) | 0).padStart(2, '0')}:${String(secsLeft % 60).padStart(2, '0')}`;
-      e.clock.classList.toggle('urgent', !this.isNight && secsLeft < 20);
-    }
-    if (e.clockLabel) e.clockLabel.textContent = this.isNight ? 'Amanece en' : 'Anochece en';
+    if (e.cycleChip) e.cycleChip.textContent = this.phaseLabel();
     if (e.codesChip) e.codesChip.textContent = `Códigos ${p.codes}/3`;
     if (e.notesChip) {
       e.notesChip.classList.toggle('hidden', !p.notes);
@@ -5075,15 +6318,16 @@ class Game {
     }
     if (e.weaponChip) {
       const wp = WEAPONS[p.weapon] || WEAPONS.fists;
-      e.weaponChip.textContent = `${wp.icon} ${wp.name}`;
+      e.weaponChip.textContent = p.weapon === 'bow' ? `${wp.icon} ${wp.name} · ${p.arrows} flechas` : `${wp.icon} ${wp.name}`;
     }
-    if (e.cycleChip) e.cycleChip.textContent = this.isNight ? '☾ Noche' : '☀ Día';
     this.minimap?.drawCompass(e.compass, this);
 
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const ct = w.typeAt(p.floor, cx, cy);
     let hint = '';
-    if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
+    const npcNear = this.npc?.canTalk && p.floor === FL.SURFACE && Math.hypot(this.npc.x - p.x, this.npc.y - p.y) < 3;
+    if (npcNear) hint = `Pulsa ⚡ para hablar con ${NPC_NAME}`;
+    else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT) hint = p.codes >= 3 ? 'Pulsa ⚡ para escapar' : `Salida sellada (códigos ${p.codes}/3)`;
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }

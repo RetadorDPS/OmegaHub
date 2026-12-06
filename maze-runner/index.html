@@ -68,6 +68,7 @@
     <div id="threat" class="hidden"><div class="arrow">▲</div><div class="lbl">TE PERSIGUE</div></div>
     <div id="interactHint" class="hidden"></div>
     <div id="toast"></div>
+    <div id="summary" class="hidden"><div class="sum-h" id="sumHead"></div><div class="sum-b" id="sumBody"></div><div class="sum-r" id="sumRank"></div></div>
   </div>
 
   <!-- ===================== CONTROLES TÁCTILES ===================== -->
@@ -142,7 +143,7 @@
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
         </div>
         <button id="btnStart" class="primary" type="button">▶ ENTRAR EN EL LABERINTO</button>
-        <div class="ver-row"><span id="verLabel">v11.2</span> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+        <div class="ver-row"><span id="verLabel">v12</span> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
         <div class="links">
           <button class="link" id="btnHelp" type="button">Cómo jugar</button>
           <button class="link" id="btnScores" type="button">Clasificación</button>
@@ -204,13 +205,21 @@
         <div class="keys">
           <div>Móvil</div>
           <div>Joystick izquierdo para moverte · arrastra en el resto de la pantalla para
-            mirar · ⚔ atacar · ⚡ interactuar · 🔦 linterna · 🔥 bengala · 🏃 correr ·
-            🎒 mochila · 🎥 cámara</div>
+            mirar · ⚔ toca varias veces para encadenar el combo (con el arco: mantén para
+            tensar, suelta para disparar) · 💨 esquiva (te vuelves invulnerable un instante:
+            úsala cuando el Griever se lance) · 🗡 ARMA cambia de arma · ⚡ usar / hablar ·
+            🔦 linterna · 🔥 bengala · 🏃 correr · 🎒 mochila · 🎥 cámara · 🔄 VISTA gira la
+            cámara alrededor del personaje (detrás, lado, frente)</div>
+          <div>Combate</div>
+          <div>Los Grievers avisan antes de atacar: se alzan y sus luces parpadean (embestida)
+            o levantan una garra (zarpazo). Esquiva en ese momento y castígalos mientras se
+            recuperan: reciben más daño. El tercer golpe del combo los derriba.</div>
           <div>Escritorio</div>
           <div>WASD / flechas · ratón para mirar (clic para fijarlo) · clic izquierdo o R
             atacar · T cambiar arma · I / Tab mochila · 1 botiquín · 2 batería · 3 ración ·
             Shift correr · F linterna · G bengala · E / Espacio interactuar · Q/C mirar
-            atrás · V cámara (brazos / 3ª persona / 1ª limpia) · M mapa · Esc pausa</div>
+            atrás · X esquivar · B vista alrededor del personaje · V cámara (brazos / 3ª persona /
+            1ª limpia) · M mapa · Esc pausa · mantén clic/R con el arco para tensar</div>
         </div>
       </div>
       <button class="ghost" data-back type="button">Volver</button>
@@ -271,6 +280,12 @@
       <button class="ghost" data-resume type="button">Cerrar</button>
     </section>
 
+    <section id="panelTalk" class="panel hidden talk">
+      <div class="talk-head"><div class="talk-face">🧔</div><h2 id="talkName">Teo</h2></div>
+      <div id="talkLines" class="talk-lines"></div>
+      <button class="primary" data-resume type="button">Seguir corriendo ▸</button>
+    </section>
+
     <section id="panelBag" class="panel hidden">
       <h2 id="bagTitle">MOCHILA</h2>
       <div id="bagInfo" class="tiny-note"></div>
@@ -296,7 +311,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v11.2';
+  window.MAZE_VERSION = 'v12';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -330,6 +345,6 @@
     });
   }
 </script>
-<script type="module" src="src/main.js?v=11.2"></script>
+<script type="module" src="src/main.js?v=12"></script>
 </body>
 </html>

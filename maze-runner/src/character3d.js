@@ -91,8 +91,12 @@ const mesh = (geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => {
 };
 const pivot = (x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); return o; };
 
-export function buildCharacter(makeWeapon) {
+export function buildCharacter(makeWeapon, opts = {}) {
   const M = materials();
+  if (opts.shirt) M.shirt.color.set(opts.shirt);
+  if (opts.pants) M.pants.color.set(opts.pants);
+  if (opts.skin) M.skin.color.set(opts.skin);
+  if (opts.hair) M.hair.color.set(opts.hair);
   const g = new THREE.Group();
 
   // ---------- cadera y piernas

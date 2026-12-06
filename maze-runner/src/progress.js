@@ -1,0 +1,137 @@
+/* =============================================================
+   Maze Runner Mobile — Progreso y emoción del corredor (v12)
+
+   El "por qué sigo jugando". Ver DISENO_EMOCIONAL.md. Aquí vive:
+   · Objetivo actual, siempre visible y en una frase (nunca perdido).
+   · Descubrimientos: primera vez en cada sector, primer Griever
+     abatido, primera noche superada… cada uno con su momento (sonido,
+     mensaje, entrada en el diario y experiencia).
+   · Rango de corredor que sube con lo que haces (no con el tiempo).
+   · Resumen al amanecer: "Día N superado" con lo logrado, para
+     cerrar el ciclo y provocar el "un día más".
+   · Rastro: las últimas posiciones, para el mapa grande.
+   ============================================================= */
+
+import { FL } from './world.js';
+
+export const RANKS = [
+  [0, 'Novato'], [60, 'Corredor'], [160, 'Corredor veterano'], [320, 'Guardián del mapa'], [520, 'Leyenda del Laberinto'],
+];
+
+export class Progress {
+  constructor(game) {
+    this.game = game;
+    this.xp = 0; this.rank = 0;
+    this.diary = [];
+    this.flags = new Set();
+    this.trail = [];
+    this.trailT = 0;
+    this.objective = '';
+    this.dayStart = { kills: 0, mapped: 0, codes: 0, notes: 0 };
+  }
+
+  get rankName() { return RANKS[this.rank][1]; }
+
+  addDiary(line) {
+    this.diary.push(line);
+    const p = this.game.player;
+    p.loreLog = p.loreLog || [];
+    p.loreLog.push(line);
+  }
+
+  gainXp(n, why) {
+    this.xp += n;
+    let r = this.rank;
+    while (r + 1 < RANKS.length && this.xp >= RANKS[r + 1][0]) r++;
+    if (r !== this.rank) {
+      this.rank = r;
+      this.game.audio.win?.();
+      this.game.toast(`⭐ NUEVO RANGO: ${RANKS[r][1].toUpperCase()}${why ? ' — ' + why : ''}`, 4.5);
+      this.addDiary(`⭐ Ascendiste a ${RANKS[r][1]}.`);
+    }
+  }
+
+  /** Un momento que sólo ocurre una vez. */
+  discover(key, msg, xp = 15, diary = true) {
+    if (this.flags.has(key)) return false;
+    this.flags.add(key);
+    this.game.audio.code();
+    this.game.toast(msg, 3.6);
+    if (diary) this.addDiary(msg);
+    this.gainXp(xp, '');
+    return true;
+  }
+
+  onDawn() {
+    const g = this.game;
+    const mapped = Math.round((g.minimap?.percentExplored() ?? 0) * 100);
+    const s = this.dayStart;
+    const parts = [];
+    if (g.kills > s.kills) parts.push(`☠ ${g.kills - s.kills} Griever${g.kills - s.kills > 1 ? 's' : ''}`);
+    if (mapped > s.mapped) parts.push(`🗺 +${mapped - s.mapped}% de mapa`);
+    if (g.player.codes > s.codes) parts.push(`🔷 ${g.player.codes - s.codes} código${g.player.codes - s.codes > 1 ? 's' : ''}`);
+    if (g.player.notes > s.notes) parts.push(`📖 ${g.player.notes - s.notes} página${g.player.notes - s.notes > 1 ? 's' : ''}`);
+    const head = `🌅 DÍA ${g.dayCount} SUPERADO`;
+    g.on.summary?.(head, parts.length ? parts.join(' · ') : 'Sobreviviste. Mañana, más lejos.', this.rankName);
+    this.addDiary(`${head}${parts.length ? ': ' + parts.join(', ') : ''}.`);
+    this.gainXp(30, 'sobreviviste a la noche');
+    if (g.dayCount === 1) this.discover('night1', '🌅 Has sobrevivido a tu primera noche en el Laberinto. Pocos lo consiguen.', 25);
+    this.dayStart = { kills: g.kills, mapped, codes: g.player.codes, notes: g.player.notes };
+  }
+
+  /** Frase del objetivo actual (prioridades: peligro > encargo > meta). */
+  _objective() {
+    const g = this.game, p = g.player, w = g.world;
+    const inGlade = p.floor === FL.SURFACE && w.regionAt(FL.SURFACE, p.x, p.y) === 0;
+    const late = !g.isNight && g.cycleT > (g.dayLen || 600) - 95;
+    if (g.isNight && !inGlade) return ['SOBREVIVE', 'Es de noche: escóndete, esquiva y aguanta hasta el amanecer'];
+    if (late && !inGlade) return ['VUELVE', 'Las puertas se cerrarán pronto: regresa al Área'];
+    if (g.isNight) return ['NOCHE', 'El Área es segura. Descansa y prepárate para el amanecer'];
+    if (p.codes >= 3) return ['ESCAPA', 'Tienes los 3 códigos: busca la salida marcada en verde'];
+    if (!p.weapons.some((x) => x !== 'fists')) return ['EQUÍPATE', 'Registra las chozas del Área: hay armas y una mochila'];
+    const npc = g.npc;
+    if (npc && npc.canTalk && !npc.talkedToday) return ['TEO', `${'Teo'} te espera junto a la fogata con noticias`];
+    if (npc?.task && !npc.task.done && npc.taskMet(g)) return ['ENCARGO', 'Encargo cumplido: vuelve a hablar con Teo'];
+    if (npc?.task && !npc.task.done && npc.present) return ['ENCARGO', npc.task.text];
+    if (g.hints.length) return ['RUMOR', `Investiga el círculo dorado del mapa (${g.hints[g.hints.length - 1].label})`];
+    return ['EXPLORA', `Encuentra los códigos CRUEL (${p.codes}/3) y cartografía el Laberinto`];
+  }
+
+  update(dt) {
+    const g = this.game, p = g.player, w = g.world;
+    // rastro para el mapa grande
+    this.trailT -= dt;
+    if (this.trailT <= 0) {
+      this.trailT = 1.5;
+      const last = this.trail[this.trail.length - 1];
+      if (!last || Math.hypot(last.x - p.x, last.y - p.y) > 2 || last.f !== p.floor) {
+        this.trail.push({ x: p.x, y: p.y, f: p.floor });
+        if (this.trail.length > 600) this.trail.shift();
+      }
+    }
+    // descubrimientos por lugar
+    if (p.floor === FL.SURFACE) {
+      const r = w.regionAt(FL.SURFACE, p.x, p.y);
+      if (r >= 1 && !g.visited.has(r)) {
+        g.visited.add(r);
+        const lbl = w.regionLabel(p.floor, p.x, p.y);
+        this.discover('sec' + r, `🧭 NUEVO SECTOR: ${lbl}${g.visited.size === 1 ? ' — tu primer paso en el Laberinto' : ` (${g.visited.size}/8)`}`, 20);
+        if (g.visited.size === 8) this.discover('allsec', '🏆 Has pisado los 8 sectores del Laberinto. Eres un verdadero corredor.', 60);
+      }
+    } else this.discover('under', '⬇ Los túneles CRUEL… nadie del Área había bajado aquí.', 30);
+    // rumores alcanzados
+    for (const h of g.hints) {
+      if (!h.reached && p.floor === FL.SURFACE && Math.hypot(h.x - p.x, h.y - p.y) < h.r) {
+        h.reached = true;
+        g.toast(`✨ Estás en la zona del rumor: busca ${h.label === 'Código CRUEL' ? 'un brillo azul' : 'papeles'} cerca`, 3);
+      }
+    }
+    g.hints = g.hints.filter((h) => !h.item.taken);
+    // hitos de mapa
+    const pct = (g.minimap?.percentExplored() ?? 0) * 100;
+    for (const m of [10, 25, 50, 75]) if (pct >= m) this.discover('map' + m, `🗺 Has cartografiado el ${m}% del Laberinto`, 10 + m / 5);
+    const [tag, text] = this._objective();
+    const html = `<span class="tag">${tag}</span>${text}`;
+    if (html !== this.objective) { this.objective = html; if (g.hudEl.objective) g.hudEl.objective.innerHTML = html; }
+  }
+}

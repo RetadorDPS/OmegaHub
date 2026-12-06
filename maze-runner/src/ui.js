@@ -37,7 +37,7 @@ export class UI {
   constructor(game) {
     this.game = game;
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk'];
     this.seedMode = 'daily';
     this.lastOpts = null;
     this.toastTimer = null;
@@ -62,6 +62,8 @@ export class UI {
     game.bloodFx = this.blood;
     game.on.hurt = (n, rel) => { this.blood.hit(n, rel); if (n >= 14) this.sting(); };
     game.on.dodged = () => this.toast('💨 ¡ESQUIVADO!', 0.9);
+    game.on.talk = (d) => this.openTalk(d);
+    game.on.summary = (h, b, r) => this.showSummary(h, b, r);
     game.input.onPause = () => { if (!this.game.intro) this.togglePause(); };
     game.input.onToggleMap = () => { if (!this.game.intro) this.openMap(); };
   }
@@ -126,6 +128,24 @@ export class UI {
   resumeFromOverlay() {
     this.game.resume();
     this.showPanel(null);
+  }
+
+  openTalk(d) {
+    if (!d) return;
+    this.el('talkName').textContent = d.name;
+    this.el('talkLines').innerHTML = d.lines.map((l) => `<p>${escapeHtml(l)}</p>`).join('');
+    this.pauseInto('panelTalk');
+  }
+
+  showSummary(head, body, rank) {
+    const el = this.el('summary');
+    if (!el) return;
+    this.el('sumHead').textContent = head;
+    this.el('sumBody').textContent = body;
+    this.el('sumRank').textContent = rank ? `Rango: ${rank}` : '';
+    el.classList.remove('hidden', 'show'); void el.offsetWidth; el.classList.add('show');
+    clearTimeout(this._sumT);
+    this._sumT = setTimeout(() => el.classList.add('hidden'), 6500);
   }
 
   openMap() {
@@ -378,7 +398,10 @@ export class UI {
         <div class="stat"><div class="k">BITÁCORA</div><div class="v">${data.notes || 0}/8</div></div>
         <div class="stat"><div class="k">CARTOGRAFIADO</div><div class="v">${Math.round((data.mapped || 0) * 100)}%</div></div>
         <div class="stat"><div class="k">GRIEVERS ABATIDOS</div><div class="v">${data.kills || 0}</div></div>
+        <div class="stat"><div class="k">DÍAS SOBREVIVIDOS</div><div class="v">${data.days || 0}</div></div>
+        <div class="stat"><div class="k">RANGO</div><div class="v">${escapeHtml(data.rank || 'Novato')}</div></div>
       </div>
+      ${win ? '' : `<div class="end-hook">${escapeHtml(g.player.codes >= 3 ? 'Tenías los tres códigos. La salida estaba ahí. Una vez más.' : g.player.codes > 0 ? `Te faltaban ${3 - g.player.codes} código${3 - g.player.codes > 1 ? 's' : ''}. Ahora conoces el camino.` : 'El Laberinto te ha enseñado sus reglas. La próxima vez, corre más lejos.')}</div>`}
       <div class="tiny-note">Semilla: ${seedLabel(g.seed)}${win ? '' : ' — reinténtala con «Repetir semilla»'}</div>`;
     this.renderScores('endScores');
     this.showPanel('panelEnd');
