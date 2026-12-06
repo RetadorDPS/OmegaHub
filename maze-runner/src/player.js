@@ -38,6 +38,16 @@ export class Player {
     this.weapon = 'fists';
     this.attackT = -1;   // segundos desde el último golpe (-1 = sin animación)
     this.attackCd = 0;
+    // v12: combate
+    this.atk = null;       // golpe en curso {move,i,t,...}
+    this.atkId = 0;
+    this.comboNext = 0; this.comboWin = 0; this.holdRepeat = 0;
+    this.draw = 0;         // tensión del arco 0..1
+    this.arrows = 0;
+    this.shotT = -1;
+    this.dodge = null; this.dodgeCd = 0;
+    this.hitT = 0;         // reacción al recibir un golpe
+    this.hitDir = 0;
     this.flashOn = true;
     this.running = false;
     this.moving = false;
@@ -84,7 +94,11 @@ export class Player {
 
     const wantRun = input.run || mag > 0.85;
     this.running = wantRun && this.stamina > 2 && this.moving;
-    const speed = this.running ? RUN : WALK;
+    if (this.draw > 0 || this.atk) this.running = false;
+    let speed = this.running ? RUN : WALK;
+    if (this.draw > 0) speed *= 0.55;
+    else if (this.atk) speed *= 0.6;
+    if (this.hitT > 0) speed *= 0.5;
     if (this.stamina <= 0) this.running = false;
     this.speedNow = this.moving ? speed : 0;
 
@@ -121,6 +135,7 @@ export class Player {
     // --- golpe en curso ---
     if (this.attackCd > 0) this.attackCd -= dt;
     if (this.attackT >= 0) { this.attackT += dt; if (this.attackT > 0.7) this.attackT = -1; }
+    if (this.hitT > 0) this.hitT -= dt;
 
     // --- linterna ---
     if (this.flashOn && this.battery > 0) {

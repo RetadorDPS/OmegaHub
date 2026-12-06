@@ -20,6 +20,8 @@ export const ITEM_DEFS = {
   backpack: { sprite: 'backpack', h: 0.95, yBase: 0.03, label: 'Mochila' },
   machete: { sprite: 'machete', h: 1.1, yBase: 0.1, label: 'Machete' },
   spear: { sprite: 'spear', h: 2.1, yBase: 0.0, label: 'Lanza' },
+  bow: { sprite: 'bow', h: 1.3, yBase: 0.05, label: 'Arco' },
+  arrows: { sprite: 'arrows', h: 0.9, yBase: 0.03, label: 'Flechas' },
 };
 
 /** Armas cuerpo a cuerpo: daño, alcance (u), enfriamiento (s) y medio
@@ -29,6 +31,7 @@ export const WEAPONS = {
   fists: { name: 'Puños', icon: '✊', dmg: 10, reach: 1.8, cd: 0.5, arc: 0.75 },
   machete: { name: 'Machete', icon: '🔪', dmg: 34, reach: 2.4, cd: 0.45, arc: 0.95 },
   spear: { name: 'Lanza', icon: '🔱', dmg: 48, reach: 3.6, cd: 0.8, arc: 0.45 },
+  bow: { name: 'Arco', icon: '🏹', dmg: 45, reach: 60, cd: 0.4, arc: 0 },
 };
 
 export class Item {
@@ -67,8 +70,8 @@ export const GRIEVER_STATE = { PATROL, CHASE, SEARCH };
 // corre a 8.6 u/s: un Griever nocturno a 7.4 te alcanza si se te acaba
 // la resistencia, que es justo la tensión de la película.
 const SENSE = {
-  day: { see: 18, hearRun: 20, hearWalk: 6, chase: 4.8, search: 3.2, patrol: 2.2, alert: 4, dmg: 12 },
-  night: { see: 42, hearRun: 40, hearWalk: 16, chase: 7.4, search: 5, patrol: 3.2, alert: 9, dmg: 18 },
+  day: { see: 24, hearRun: 22, hearWalk: 8, chase: 5.4, search: 3.4, patrol: 2.2, alert: 6, dmg: 12 },
+  night: { see: 42, hearRun: 40, hearWalk: 16, chase: 7.6, search: 5, patrol: 3.2, alert: 10, dmg: 16 },
 };
 export const G_RADIUS = 0.7;
 
@@ -95,6 +98,7 @@ export class Griever {
     // los de superficie duermen de día; los del subsuelo CRUEL nunca
     this.dormant = floor === FL.SURFACE;
     this.dayRogue = false;
+    this.atk = null;
   }
 
   get active() { return !this.dead && !this.dormant; }
@@ -104,31 +108,103 @@ export class Griever {
     this.x = x; this.y = y; this.spawnX = x; this.spawnY = y;
     this.dead = false; this.deadT = 0; this.dormant = false;
     this.maxHp = hp; this.hp = hp;
-    this.state = PATROL; this.alertTimer = 0; this.stun = 0; this.hitT = 0; this.target = null;
+    this.state = PATROL; this.alertTimer = 0; this.stun = 0; this.hitT = 0; this.target = null; this.atk = null;
   }
 
   sleep() {
     this.dormant = true; this.dayRogue = false;
-    this.state = PATROL; this.alertTimer = 0; this.target = null;
+    this.state = PATROL; this.alertTimer = 0; this.target = null; this.atk = null;
   }
 
-  /** Golpe del jugador: daño, aturdimiento breve, retroceso y alerta.
+  /** Golpe del jugador: daño, aturdimiento (stagger), retroceso y alerta.
+      Un golpe fuerte (stagger >= 0.4) interrumpe su ataque. Durante la
+      recuperación tras embestir es vulnerable (+35% de daño).
       Devuelve true si el golpe lo mató. */
-  takeHit(dmg, fromX, fromY, world) {
+  takeHit(dmg, fromX, fromY, world, stagger = 0.3, knock = 1) {
     if (!this.active) return false;
+    if (this.atk && this.atk.phase === 'recover') dmg *= 1.35;
     this.hp -= dmg;
     this.hitT = 0.25;
-    this.stun = 0.45;
-    this.state = CHASE; this.alertTimer = 6;
+    if (!this.atk || stagger >= 0.4) {
+      this.stun = Math.max(this.stun, stagger);
+      if (this.atk) { this.atk = null; this.attackCd = Math.max(this.attackCd, 0.7); }
+    }
+    this.state = CHASE; this.alertTimer = 8;
     const dx = this.x - fromX, dy = this.y - fromY;
     const d = Math.hypot(dx, dy) || 1;
-    for (let k = 0; k < 6; k++) {
-      const nx = this.x + (dx / d) * 0.25, ny = this.y + (dy / d) * 0.25;
+    const steps = Math.round(4 + 6 * knock * Math.min(1, stagger + 0.3));
+    for (let k = 0; k < steps; k++) {
+      const nx = this.x + (dx / d) * 0.12, ny = this.y + (dy / d) * 0.12;
       if (!world.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
       if (!world.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
     }
-    if (this.hp <= 0) { this.hp = 0; this.dead = true; this.deadT = 0; return true; }
+    if (this.hp <= 0) { this.hp = 0; this.dead = true; this.deadT = 0; this.atk = null; return true; }
     return false;
+  }
+
+  /** Inicia un ataque telegrafiado: 'lunge' (se alza y embiste) o 'swipe'. */
+  startAttack(kind, game, S) {
+    const p = game.player;
+    const night = S === SENSE.night;
+    this.atk = {
+      kind, phase: 'wind', t: 0, hit: false,
+      dx: p.x - this.x, dy: p.y - this.y,
+      wind: kind === 'lunge' ? (night ? 0.55 : 0.72) : (night ? 0.34 : 0.42),
+    };
+    const l = Math.hypot(this.atk.dx, this.atk.dy) || 1;
+    this.atk.dx /= l; this.atk.dy /= l;
+    game.audio.gWindup?.(kind === 'lunge');
+  }
+
+  updateAttack(dt, game, S) {
+    const a = this.atk, p = game.player, w = game.world;
+    a.t += dt;
+    const night = S === SENSE.night;
+    const toX = p.x - this.x, toY = p.y - this.y, td = Math.hypot(toX, toY) || 1;
+    if (a.phase === 'wind') {
+      // sigue al jugador con la mirada hasta el último 30% (luego se compromete)
+      if (a.t < a.wind * 0.7) { a.dx = toX / td; a.dy = toY / td; }
+      if (a.kind === 'lunge') {
+        const nx = this.x - a.dx * 0.5 * dt, ny = this.y - a.dy * 0.5 * dt;
+        if (!w.circleBlocked(this.floor, nx, ny, G_RADIUS)) { this.x = nx; this.y = ny; }
+      }
+      if (a.t >= a.wind) { a.phase = 'strike'; a.t = 0; game.audio.gStrike?.(); }
+      return;
+    }
+    if (a.phase === 'strike') {
+      const dur = a.kind === 'lunge' ? 0.24 : 0.13;
+      if (a.kind === 'lunge') {
+        const sp = 15 * (1 - a.t / dur * 0.5);
+        const nx = this.x + a.dx * sp * dt, ny = this.y + a.dy * sp * dt;
+        if (!w.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
+        if (!w.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
+      }
+      if (!a.hit) {
+        // punto de impacto: el aguijón/las garras delante del cuerpo
+        const reach = a.kind === 'lunge' ? 1.5 : 1.3;
+        const hx = this.x + a.dx * reach, hy = this.y + a.dy * reach;
+        const dHit = Math.hypot(p.x - hx, p.y - hy);
+        const facing = (toX * a.dx + toY * a.dy) / td;
+        if (dHit < (a.kind === 'lunge' ? 1.35 : 1.5) && facing > 0.2 && this.floor === p.floor) {
+          a.hit = true;
+          if (game.combat?.invulnerable) {
+            game.onDodged?.(this);
+          } else {
+            const dmg = a.kind === 'lunge' ? (night ? 26 : 18) : S.dmg;
+            game.damagePlayer(dmg, a.dx, a.dy, a.kind === 'lunge' ? 1.8 : 0.9, this);
+          }
+        }
+      }
+      if (a.t >= dur) { a.phase = 'recover'; a.t = 0; }
+      return;
+    }
+    if (a.phase === 'recover') {
+      const dur = a.kind === 'lunge' ? 0.65 : 0.35;
+      if (a.t >= dur) {
+        this.atk = null;
+        this.attackCd = (a.kind === 'lunge' ? 1.3 : 0.8) + Math.random() * (night ? 0.6 : 1.1);
+      }
+    }
   }
 
   update(dt, game) {
@@ -141,10 +217,11 @@ export class Griever {
     this.growlCd -= dt;
     if (this.stun > 0) { this.stun -= dt; return; }
 
-    if (this.floor !== p.floor) return;
+    if (this.floor !== p.floor) { this.atk = null; return; }
     if (game.time < game.graceTime) return;
 
     const S = game.isNight || this.floor === FL.UNDER ? SENSE.night : SENSE.day;
+    if (this.atk) { this.updateAttack(dt, game, S); if (this.atk) return; }
     const dx = p.x - this.x, dy = p.y - this.y;
     const d = Math.hypot(dx, dy);
 
@@ -222,9 +299,10 @@ export class Griever {
     } else this.stuck = 0;
 
     const nd = Math.hypot(p.x - this.x, p.y - this.y);
-    if (nd < 1.6 && this.attackCd <= 0) {
-      this.attackCd = 1.3;
-      game.damagePlayer(S.dmg, (p.x - this.x) / (nd || 1), (p.y - this.y) / (nd || 1));
+    // ataques: zarpazo si estás encima, embestida telegrafiada a media distancia
+    if (this.state === CHASE && this.attackCd <= 0 && p.health > 0) {
+      if (nd < 2.5) this.startAttack('swipe', game, S);
+      else if (nd < (game.isNight ? 6.5 : 5.2) && sees) this.startAttack('lunge', game, S);
     }
     if (this.state === CHASE && this.growlCd <= 0) {
       this.growlCd = 1.6 + Math.random() * 2.2;

@@ -87,7 +87,7 @@ function lumpy(geo, amp, seed) {
 }
 
 /** Une geometrías no indexadas/indexadas con atributos position/normal/uv. */
-function mergeAll(list) {
+export function mergeAll(list) {
   const geos = list.map((g) => (g.index ? g.toNonIndexed() : g));
   let n = 0;
   for (const g of geos) n += g.attributes.position.count;

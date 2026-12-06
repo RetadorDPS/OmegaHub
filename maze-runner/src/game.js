@@ -21,11 +21,13 @@ import { Renderer } from './render3d.js';
 import { Minimap } from './minimap.js';
 import { Input } from './input.js';
 import { Sfx } from './audio.js';
+import { Combat } from './combat.js';
 import { dailySeed, randomSeed, seedLabel } from './rng.js';
 import * as Store from './storage.js';
 
-export const DAY_LEN = 240;
-export const NIGHT_LEN = 120;
+// v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
+export const DAY_LEN = 600;
+export const NIGHT_LEN = 180;
 export const INTRO_LEN = 8.5;
 
 const BAG_STACK = 5;
@@ -82,9 +84,15 @@ export class Game {
       btnCam: document.getElementById('btnCam'),
       btnAttack: document.getElementById('btnAttack'),
       btnBag: document.getElementById('btnBag'),
+      btnDodge: document.getElementById('btnDodge'),
+      btnOrbit: document.getElementById('btnOrbit'),
     });
+    this.combat = new Combat(this);
+    this.hitStop = 0;     // micro-pausa al impactar (s reales)
+    this.slowMo = 0;      // cámara lenta tras abatir (s reales)
+    this.camKick = null;  // retroceso de cámara {x,y,t}
     this.audio = new Sfx();
-    this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null };
+    this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null };
 
     this.hudEl = {
       sectorName: document.getElementById('sectorName'),
@@ -107,6 +115,12 @@ export class Game {
       threatLbl: document.querySelector('#threat .lbl'),
       minimapWrap: document.getElementById('minimapWrap'),
       compass: document.getElementById('compass'),
+      objective: document.getElementById('objective'),
+      btnAttack: document.getElementById('btnAttack'),
+      atkIc: document.getElementById('btnAttackIc'),
+      atkLb: document.getElementById('btnAttackLb'),
+      weapIc: document.getElementById('btnWeaponIc'),
+      btnDodge: document.getElementById('btnDodge'),
     };
 
     this.state = 'menu';
@@ -193,6 +207,10 @@ export class Game {
     this.time = 0; this.cycleT = 0; this.isNight = false; this.dayFactor = 1; this.sunT = 0; this.warnStage = 0; this.dayCount = 0;
     this.darkAdapt = 0; this.adaptMsg = false; this.maxSector = 1; this.threat = null; this.lastRegionLabel = null;
     this.kills = 0;
+    this.combat.reset();
+    this.bloodFx?.clear();
+    this._atkMode = null;
+    this.hitStop = 0; this.slowMo = 0; this.camKick = null;
     this.input.enabled = true;
     this.input.reset();
     this.state = 'play';
@@ -246,6 +264,7 @@ export class Game {
       this._addItem(s, FL.SURFACE, 'flare');
       if (w.rng.chance(0.75)) this._addItem(s, FL.SURFACE, 'medkit');
       if (w.rng.chance(0.5)) this._addItem(s, FL.SURFACE, 'food');
+      if (w.rng.chance(0.55)) this._addItem(s, FL.SURFACE, 'arrows');
     }
     for (let k = 0; k < 7; k++) this._spawnGriever(w.rng.int(9), FL.UNDER);
     for (let k = 0; k < 5; k++) this._addItem(w.rng.int(9), FL.UNDER, 'battery');
@@ -282,8 +301,8 @@ export class Game {
     put(main, 'backpack'); put(main, 'food'); put(main, 'medkit');
     put(at(0), 'machete'); put(at(0), 'battery');
     put(at(1), 'spear'); put(at(1), 'flare');
-    put(at(2), 'food'); put(at(2), 'medkit');
-    put(at(3), 'battery'); put(at(3), 'food');
+    put(at(2), 'bow'); put(at(2), 'arrows'); put(at(2), 'medkit');
+    put(at(3), 'battery'); put(at(3), 'food'); put(at(3), 'arrows');
   }
 
   _spawnGriever(region, floor) {
@@ -363,35 +382,10 @@ export class Game {
 
   /* ---------------------------------------------------------- combate */
 
-  attack() {
-    const p = this.player, w = this.world;
-    if (p.attackCd > 0) return;
-    const wp = WEAPONS[p.weapon] || WEAPONS.fists;
-    p.attackCd = wp.cd;
-    p.attackT = 0;
-    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
-    let best = null, bestD = Infinity;
-    for (const g of this.grievers) {
-      if (!g.active || g.floor !== p.floor) continue;
-      const dx = g.x - p.x, dy = g.y - p.y;
-      const d = Math.hypot(dx, dy);
-      if (d > wp.reach + 0.7) continue;
-      const cos = (dx * fx + dy * fy) / (d || 1);
-      const ang = Math.acos(Math.max(-1, Math.min(1, cos)));
-      if (d > 0.9 && ang > wp.arc) continue;
-      if (!w.hasLineOfSight(p.floor, p.x, p.y, g.x, g.y, wp.reach + 1.5)) continue;
-      if (d < bestD) { bestD = d; best = g; }
-    }
-    if (!best) { this.audio.swing(); return; }
-    const dmg = wp.dmg * (p.running ? 1.15 : 1);
-    const killed = best.takeHit(dmg, p.x, p.y, w);
-    this.audio.hit();
-    this.hitMarker = 0.2;
-    if (killed) {
-      this.kills++;
-      this.audio.gdie();
-      this.toast(`☠ Griever abatido (${this.kills})`, 2.2);
-    }
+  /** Un Griever falló su ataque porque esquivaste a tiempo. */
+  onDodged() {
+    this.on.dodged?.();
+    this.slowMo = Math.max(this.slowMo, 0.18);
   }
 
   /* ---------------------------------------------------------- mochila */
@@ -465,12 +459,20 @@ export class Game {
         p.hasBackpack = true; this.audio.pickup();
         this.toast('🎒 ¡Mochila! Ahora cargas hasta 8 tipos de objeto — ábrela con 🎒 o I', 4);
         break;
+      case 'arrows': {
+        const n = 5 + ((Math.random() * 4) | 0);
+        p.arrows = Math.min(40, p.arrows + n); this.audio.pickup();
+        this.toast(`🏹 +${n} flechas (${p.arrows})${p.weapons.includes('bow') ? '' : ' — te falta un arco'}`, 2.2);
+        break;
+      }
+      case 'bow':
       case 'machete':
       case 'spear': {
         if (!p.weapons.includes(item.type)) p.weapons.push(item.type);
         p.weapon = item.type; this.audio.pickup();
         const wp = WEAPONS[item.type];
-        this.toast(`${wp.icon} ${wp.name} equipado — ataca con ⚔ / clic / R`, 3.5);
+        if (item.type === 'bow') { p.arrows = Math.max(p.arrows, 6); this.toast('🏹 Arco equipado — MANTÉN ⚔ para tensar, suelta para disparar. Más tensión = más daño', 4.5); }
+        else this.toast(`${wp.icon} ${wp.name} equipado — toca ⚔ varias veces para encadenar el combo`, 3.5);
         break;
       }
       case 'flare':
@@ -486,20 +488,39 @@ export class Game {
     return true;
   }
 
-  damagePlayer(n, kx = 0, ky = 0) {
+  /** Daño al jugador. (kx,ky) = dirección del golpe (del atacante hacia
+      ti); force = cuánto te empuja. Sangre en pantalla por el lado del golpe. */
+  damagePlayer(n, kx = 0, ky = 0, force = 1, src = null) {
     const p = this.player;
     if (p.health <= 0) return;
     p.health = Math.max(0, p.health - n);
     p.hurtT = 8; p.regenT = 0;
+    p.hitT = 0.35;
+    p.atk = null; p.draw = 0;
     this.damageFlash = 1;
-    this.audio.hurt();
+    this.audio.hurt(); this.audio.flesh?.();
     const w = this.world;
-    const nx = p.x - kx * 0.3, ny = p.y - ky * 0.3;
-    if (!w.circleBlocked(p.floor, nx, p.y, p.radius)) p.x = nx;
-    if (!w.circleBlocked(p.floor, p.x, ny, p.radius)) p.y = ny;
-    const line = FLASHBACKS[(Math.random() * FLASHBACKS.length) | 0];
-    this.on.sting?.(line);
-    this.toast(`⚡ ${line}…`, 2.6);
+    const kl = Math.hypot(kx, ky);
+    if (kl > 0) {
+      // empuje en varios pasos (no atraviesa muros), alejándote del atacante
+      const total = 1.2 * force, steps = 8;
+      for (let i = 0; i < steps; i++) {
+        const nx = p.x + (kx / kl) * total / steps, ny = p.y + (ky / kl) * total / steps;
+        if (!w.circleBlocked(p.floor, nx, p.y, p.radius)) p.x = nx;
+        if (!w.circleBlocked(p.floor, p.x, ny, p.radius)) p.y = ny;
+      }
+    }
+    // ángulo del golpe relativo a la mirada (0 = de frente, +π/2 = derecha)
+    const rel = kl > 0 ? Math.atan2(-ky, -kx) - p.dir : 0;
+    p.hitDir = rel;
+    this.camKick = { x: Math.sin(rel) * 0.05 * force, y: 0.03 * force, t: 0.3, roll: -Math.sin(rel) * 0.07 * force };
+    this.hitStop = Math.max(this.hitStop, 0.06);
+    if (src) this.combat.splatter(p.x, p.y, 1.3, src.x, src.y, 8);
+    this.on.hurt?.(n, rel);
+    if (Math.random() < 0.35) {
+      const line = FLASHBACKS[(Math.random() * FLASHBACKS.length) | 0];
+      this.toast(`⚡ ${line}…`, 2.6);
+    }
   }
 
   _endPayload() {
@@ -528,9 +549,19 @@ export class Game {
   /* ---------------------------------------------------------- bucle */
 
   _frame(ts) {
-    const dt = Math.min(0.05, Math.max(0, (ts - (this._lastTs || ts)) / 1000));
+    const rdt = Math.min(0.05, Math.max(0, (ts - (this._lastTs || ts)) / 1000));
     this._lastTs = ts;
-    if (this.state === 'play') this.update(dt);
+    // hitstop: el mundo se congela unas centésimas al impactar (peso del
+    // golpe); cámara lenta breve al abatir a un Griever o esquivar.
+    let dt = rdt;
+    if (this.state === 'play') {
+      if (this.hitStop > 0) { this.hitStop -= rdt; dt = rdt * 0.06; }
+      else if (this.slowMo > 0) { this.slowMo -= rdt; dt = rdt * 0.35; }
+      if (this.camKick) { this.camKick.t -= rdt; if (this.camKick.t <= 0) this.camKick = null; }
+    }
+    this.realDt = rdt;
+    const dt0 = dt;
+    if (this.state === 'play') this.update(dt0);
     if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
     requestAnimationFrame((t) => this._frame(t));
@@ -543,7 +574,7 @@ export class Game {
     p.pitch = Math.max(-0.6, Math.min(0.6, p.pitch + inp.consumeLookY()));
     inp.pollKeyboard();
     const skip = inp.consume('skip') || inp.consume('use');
-    for (const k of ['flash', 'flare', 'camToggle', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext']) inp.consume(k);
+    for (const k of ['flash', 'flare', 'camToggle', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext']) inp.consume(k);
     if (skip) this.skipIntro(false);
 
     it.t += dt;
@@ -567,7 +598,6 @@ export class Game {
     if (inp.consume('flash')) { p.flashOn = !p.flashOn; this.audio.click(); }
     if (inp.consume('flare')) this.throwFlare();
     if (inp.consume('use')) this.interact();
-    if (inp.consume('attack')) this.attack();
     if (inp.consume('weaponNext')) this.cycleWeapon();
     if (inp.consume('useMed')) this.useItem('medkit');
     if (inp.consume('useBat')) this.useItem('battery');
@@ -578,8 +608,13 @@ export class Game {
       const mode = this.renderer.toggleCameraMode?.();
       if (mode) this.toast(CAM_NAMES[mode] || '🎥 Cámara', 1.6);
     }
+    if (inp.consume('camOrbit')) {
+      const v = this.renderer.cycleOrbit?.();
+      if (v) this.toast(v, 1.4);
+    }
 
     p.update(dt, inp, this);
+    this.combat.update(dt);
     this.updateCycle(dt);
 
     const dark = !p.flashOn || p.battery <= 0;
@@ -646,20 +681,27 @@ export class Game {
       }
       this.warnStage = 0;
     }
+    // sin reloj: el mundo avisa (luz, sonido y frases de ambiente)
     if (!this.isNight) {
       const left = DAY_LEN - this.cycleT;
-      if (this.warnStage === 0 && left < 60) { this.warnStage = 1; this.toast('⚠ Queda un minuto: vuelve al Área antes de que anochezca', 3); }
-      else if (this.warnStage === 1 && left < 20) { this.warnStage = 2; this.toast('⚠ ¡Las puertas se cierran en 20 s!', 2.8); }
+      if (this.warnStage === 0 && left < 150) { this.warnStage = 1; this.toast('🌇 El sol empieza a bajar sobre los muros…', 3.5); }
+      else if (this.warnStage === 1 && left < 75) { this.warnStage = 2; this.audio.rumble(); this.toast('🌇 Las sombras se alargan. Si estás lejos, vuelve ya al Área.', 3.8); }
+      else if (this.warnStage === 2 && left < 28) { this.warnStage = 3; this.audio.rumble(); this.toast('⚠ Un crujido de piedra recorre el laberinto… ¡las puertas van a cerrarse!', 3.5); }
+    } else {
+      const left = total - this.cycleT;
+      if (this.warnStage === 0 && left < 40) { this.warnStage = 1; this.toast('🌅 El cielo clarea sobre los muros…', 3); }
     }
 
     // recorrido del sol a lo largo del día (0 = amanecer, 1 = anochecer)
     this.sunT = this.isNight ? 1 : this.cycleT / DAY_LEN;
 
-    const fade = 15;
-    if (this.cycleT < DAY_LEN - fade) this.dayFactor = 1;
-    else if (this.cycleT < DAY_LEN) this.dayFactor = 1 - ((this.cycleT - (DAY_LEN - fade)) / fade) * 0.82;
-    else if (this.cycleT < total - fade) this.dayFactor = 0.18;
-    else this.dayFactor = 0.18 + ((this.cycleT - (total - fade)) / fade) * 0.82;
+    // atardecer largo (90 s) y amanecer de 35 s: la luz es el reloj
+    const dusk = 90, dawn = 35;
+    const sm = (x) => x * x * (3 - 2 * x);
+    if (this.cycleT < DAY_LEN - dusk) this.dayFactor = 1;
+    else if (this.cycleT < DAY_LEN) this.dayFactor = 1 - sm((this.cycleT - (DAY_LEN - dusk)) / dusk) * 0.82;
+    else if (this.cycleT < total - dawn) this.dayFactor = 0.18;
+    else this.dayFactor = 0.18 + sm((this.cycleT - (total - dawn)) / dawn) * 0.82;
 
     // las puertas se cierran despacio (como en la película, unos 6 s): se
     // puede cruzar mientras quede hueco; abren algo más rápido al amanecer
@@ -670,12 +712,39 @@ export class Game {
     }
   }
 
+  /** Fase del día en palabras (no hay reloj en el Área). */
+  phaseLabel() {
+    if (this.isNight) return (DAY_LEN + NIGHT_LEN - this.cycleT) < 40 ? '🌅 Amanece' : '☾ Noche';
+    const k = this.cycleT / DAY_LEN;
+    if (k < 0.08) return '🌅 Amanecer';
+    if (k < 0.4) return '☀ Mañana';
+    if (k < 0.62) return '☀ Mediodía';
+    if (k < 0.85) return '☀ Tarde';
+    return '🌇 Atardecer';
+  }
+
   updateHud(dt) {
     this.hudT -= dt;
     this.damageFlash = Math.max(0, this.damageFlash - dt * 4);
     if (this.hudEl.damage) this.hudEl.damage.style.opacity = String(this.damageFlash);
     if (this.hitMarker > 0) this.hitMarker -= dt;
     this.hudEl.crosshair?.classList.toggle('hit', this.hitMarker > 0);
+    const pl = this.player;
+    if (this.bloodFx) { this.bloodFx.setHealth(pl.health); this.bloodFx.update(this.realDt || dt); }
+    const atkB = this.hudEl.btnAttack;
+    if (atkB) {
+      const bow = pl.weapon === 'bow';
+      atkB.classList.toggle('drawing', bow && pl.draw > 0);
+      if (bow) atkB.style.setProperty('--draw', pl.draw.toFixed(3));
+      if (this._atkMode !== pl.weapon) {
+        this._atkMode = pl.weapon;
+        const wp = WEAPONS[pl.weapon] || WEAPONS.fists;
+        if (this.hudEl.atkIc) this.hudEl.atkIc.textContent = bow ? '🏹' : (pl.weapon === 'fists' ? '👊' : '⚔');
+        if (this.hudEl.atkLb) this.hudEl.atkLb.textContent = bow ? 'TENSAR' : 'ATACAR';
+        if (this.hudEl.weapIc) this.hudEl.weapIc.textContent = wp.icon;
+      }
+    }
+    this.hudEl.btnDodge?.classList.toggle('cooldown', pl.dodgeCd > 0 || pl.stamina < 12);
     if (this.hudT > 0) return;
     this.hudT = 0.1;
 
@@ -691,12 +760,7 @@ export class Game {
     if (e.barBattery) e.barBattery.style.width = `${Math.max(0, p.battery)}%`;
     if (e.flareCount) e.flareCount.textContent = `x${p.flares}`;
 
-    const secsLeft = Math.max(0, Math.ceil(this.isNight ? total - this.cycleT : DAY_LEN - this.cycleT));
-    if (e.clock) {
-      e.clock.textContent = `${String((secsLeft / 60) | 0).padStart(2, '0')}:${String(secsLeft % 60).padStart(2, '0')}`;
-      e.clock.classList.toggle('urgent', !this.isNight && secsLeft < 20);
-    }
-    if (e.clockLabel) e.clockLabel.textContent = this.isNight ? 'Amanece en' : 'Anochece en';
+    if (e.cycleChip) e.cycleChip.textContent = this.phaseLabel();
     if (e.codesChip) e.codesChip.textContent = `Códigos ${p.codes}/3`;
     if (e.notesChip) {
       e.notesChip.classList.toggle('hidden', !p.notes);
@@ -704,9 +768,8 @@ export class Game {
     }
     if (e.weaponChip) {
       const wp = WEAPONS[p.weapon] || WEAPONS.fists;
-      e.weaponChip.textContent = `${wp.icon} ${wp.name}`;
+      e.weaponChip.textContent = p.weapon === 'bow' ? `${wp.icon} ${wp.name} · ${p.arrows} flechas` : `${wp.icon} ${wp.name}`;
     }
-    if (e.cycleChip) e.cycleChip.textContent = this.isNight ? '☾ Noche' : '☀ Día';
     this.minimap?.drawCompass(e.compass, this);
 
     const cx = Math.floor(p.x), cy = Math.floor(p.y);

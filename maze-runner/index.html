@@ -14,6 +14,7 @@
   <canvas id="view"></canvas>
   <div id="vignette"></div>
   <div id="damage"></div>
+  <canvas id="bloodFx"></canvas>
   <div id="sting"></div>
 
   <!-- ===================== INTRO: SUBIDA EN LA CAJA ===================== -->
@@ -41,8 +42,7 @@
 
     <div class="hud-tc">
       <canvas id="compass" class="compass" width="320" height="34"></canvas>
-      <div id="clockLabel" class="clock-label">Anochece en</div>
-      <div id="clock">00:00</div>
+      <div id="objective" class="objective"></div>
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
         <span id="weaponChip" class="chip-mini weapon">✊ Puños</span>
@@ -81,7 +81,10 @@
       <button id="btnFlash" class="tbtn flash" type="button"><span class="ic">🔦</span><span class="lb">LUZ</span></button>
       <button id="btnFlare" class="tbtn flare" type="button"><span class="ic">🔥</span><span class="lb">FUEGO</span></button>
       <button id="btnRun" class="tbtn run" type="button"><span class="ic">🏃</span><span class="lb">CORRER</span></button>
-      <button id="btnAttack" class="tbtn atk" type="button"><span class="ic">⚔</span><span class="lb">ATACAR</span></button>
+      <button id="btnOrbit" class="tbtn small orbit" type="button"><span class="ic">🔄</span><span class="lb">VISTA</span></button>
+      <button id="btnWeapon" class="tbtn weap" type="button"><span class="ic" id="btnWeaponIc">✊</span><span class="lb">ARMA</span></button>
+      <button id="btnDodge" class="tbtn dodge" type="button"><span class="ic">💨</span><span class="lb">ESQUIVA</span></button>
+      <button id="btnAttack" class="tbtn atk" type="button"><span class="ic" id="btnAttackIc">⚔</span><span class="lb" id="btnAttackLb">ATACAR</span><span class="draw-ring" id="drawRing"></span></button>
     </div>
   </div>
 

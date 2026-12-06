@@ -294,8 +294,8 @@ html.force-land #fatal {
 #buttons {
   position: absolute;
   right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--safe-b));
-  display: grid; grid-template-columns: repeat(3, var(--btn));
-  grid-template-areas: "back cam ." "act flash atk" "flare run atk";
+  display: grid; grid-template-columns: repeat(3, var(--btn)) calc(var(--btn) * 1.3);
+  grid-template-areas: "back cam orbit ." "flash act run atk" "flare weap dodge atk";
   justify-items: center; align-items: center;
   gap: clamp(8px, calc(1.4 * var(--vh)), 14px);
 }
@@ -306,8 +306,30 @@ html.force-land #fatal {
 #btnFlare { grid-area: flare; }
 #btnRun { grid-area: run; }
 #btnAttack { grid-area: atk; }
+#btnOrbit { grid-area: orbit; }
+#btnWeapon { grid-area: weap; }
+#btnDodge { grid-area: dodge; }
+.tbtn.dodge { border-color: rgba(140,200,255,.6); background: radial-gradient(circle at 35% 28%, rgba(70,110,150,.95), rgba(14,24,36,.92)); }
+.tbtn.dodge .lb { color: #bfe0ff; }
+.tbtn.dodge.cooldown { opacity: .45; }
+.tbtn.weap { width: calc(var(--btn) * 0.86); height: calc(var(--btn) * 0.86); }
+.tbtn.orbit { border-color: rgba(233,227,214,.35); }
+.tbtn.orbit.off { opacity: .35; }
+.tbtn.atk { position: relative; }
+.tbtn.atk.held { transform: scale(.94); background: radial-gradient(circle at 35% 28%, rgba(200,70,50,.95), rgba(60,14,10,.95)); }
+.draw-ring { position: absolute; inset: -5px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(#ffd489 calc(var(--draw, 0) * 360deg), transparent 0);
+  -webkit-mask: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3px));
+          mask: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3px));
+  opacity: 0; transition: opacity .12s; }
+.tbtn.atk.drawing .draw-ring { opacity: 1; }
+#bloodFx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 11; }
+.objective { font-size: 11px; letter-spacing: .6px; color: #f2e6c8; text-shadow: 0 2px 8px rgba(0,0,0,.9);
+  max-width: min(420px, 46vw); text-align: center; line-height: 1.25; margin: 2px 0 3px; min-height: 14px; }
+.objective:empty { display: none; }
+.objective .tag { color: var(--amber, #e8a33c); font-weight: 700; letter-spacing: 1.5px; font-size: 9.5px; margin-right: 6px; }
 .tbtn.atk {
-  width: calc(var(--btn) * 1.15); height: calc(var(--btn) * 1.15);
+  width: calc(var(--btn) * 1.3); height: calc(var(--btn) * 1.3);
   border-color: var(--red);
   background: radial-gradient(circle at 35% 28%, rgba(150,52,40,.95), rgba(40,12,10,.92));
 }

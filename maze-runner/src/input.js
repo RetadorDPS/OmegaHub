@@ -13,8 +13,10 @@ export class Input {
     this.lookX = 0; this.lookY = 0;
     this.press = {
       flash: false, flare: false, use: false, lookBack: false, camToggle: false,
-      attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false,
+      attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
     };
+    this.attackHeld = false;   // ATACAR mantenido (arco: tensar; armas: golpes seguidos)
+    this._holdSrc = new Set();
     this.keys = new Set();
     this.stickId = null;
     this.lookId = null;
@@ -119,7 +121,9 @@ export class Input {
       if (e.code === 'KeyE' || e.code === 'Space') this.press.use = true;
       if (e.code === 'KeyQ' || e.code === 'KeyC') this.press.lookBack = true;
       if (e.code === 'KeyV') this.press.camToggle = true;
-      if (e.code === 'KeyR') this.press.attack = true;
+      if (e.code === 'KeyR') { this.press.attack = true; this._hold('kR', true); }
+      if (e.code === 'KeyX' || e.code === 'AltLeft') { this.press.dodge = true; e.preventDefault(); }
+      if (e.code === 'KeyB') this.press.camOrbit = true;
       if (e.code === 'KeyT') this.press.weaponNext = true;
       if (e.code === 'Digit1') this.press.useMed = true;
       if (e.code === 'Digit2') this.press.useBat = true;
@@ -129,15 +133,16 @@ export class Input {
       if (e.code === 'Escape' && this.onPause) this.onPause();
       if (e.code === 'KeyM' && this.onToggleMap) this.onToggleMap();
     });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('keyup', (e) => { this.keys.delete(e.code); if (e.code === 'KeyR') this._hold('kR', false); });
     window.addEventListener('blur', () => { this.keys.clear(); });
 
     // ratón + pointer lock: el primer clic fija el ratón; con el ratón ya
     // fijado, el botón izquierdo ataca
     cv.addEventListener('mousedown', (e) => {
       if (!this.enabled || e.button !== 0) return;
-      if (document.pointerLockElement === cv) this.press.attack = true;
+      if (document.pointerLockElement === cv) { this.press.attack = true; this._hold('mouse', true); }
     });
+    window.addEventListener('mouseup', (e) => { if (e.button === 0) this._hold('mouse', false); });
     cv.addEventListener('click', () => {
       if (!this.enabled) return;
       if (document.pointerLockElement !== cv && window.matchMedia('(pointer:fine)').matches) {
@@ -171,7 +176,22 @@ export class Input {
     bind(this.els.btnAction, 'use', false);
     bind(this.els.btnLookBack, 'lookBack', false);
     bind(this.els.btnCam, 'camToggle', false);
-    bind(this.els.btnAttack, 'attack', false);
+    bind(this.els.btnDodge, 'dodge', false);
+    bind(this.els.btnOrbit, 'camOrbit', false);
+    // ATACAR: toque = golpe; mantener = tensar el arco / encadenar golpes
+    const at = this.els.btnAttack;
+    if (at) {
+      at.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        at.setPointerCapture?.(e.pointerId);
+        this.press.attack = true; this._hold('btn', true); at.classList.add('held');
+      }, { passive: false });
+      const up = () => { this._hold('btn', false); at.classList.remove('held'); };
+      at.addEventListener('pointerup', up);
+      at.addEventListener('pointercancel', up);
+      at.addEventListener('lostpointercapture', up);
+      at.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
     bind(this.els.btnBag, 'bag', false);
   }
 
@@ -184,7 +204,13 @@ export class Input {
   }
 
   /** Suelta el stick/mirada sin esperar al evento del navegador — ver _bind(). */
+  _hold(src, on) {
+    if (on) this._holdSrc.add(src); else this._holdSrc.delete(src);
+    this.attackHeld = this._holdSrc.size > 0;
+  }
+
   _releaseAll() {
+    this._holdSrc.clear(); this.attackHeld = false;
     this.stickId = null; this.lookId = null; this.lookPrev = null;
     this.moveX = 0; this.moveY = 0;
     if (this.els.stick) this.els.stick.style.display = 'none';

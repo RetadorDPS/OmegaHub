@@ -5,6 +5,7 @@
 import * as Store from './storage.js';
 import { seedLabel } from './rng.js';
 import { WEAPONS } from './entities.js';
+import { BloodFx } from './bloodfx.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -57,6 +58,10 @@ export class UI {
     game.on.bag = () => this.openBag();
     game.on.intro = (on) => this.setIntro(on);
     game.on.introText = (t) => this.setIntroText(t);
+    this.blood = new BloodFx(this.el('bloodFx'));
+    game.bloodFx = this.blood;
+    game.on.hurt = (n, rel) => { this.blood.hit(n, rel); if (n >= 14) this.sting(); };
+    game.on.dodged = () => this.toast('💨 ¡ESQUIVADO!', 0.9);
     game.input.onPause = () => { if (!this.game.intro) this.togglePause(); };
     game.input.onToggleMap = () => { if (!this.game.intro) this.openMap(); };
   }
@@ -195,6 +200,9 @@ export class UI {
     this.el('minimapWrap')?.addEventListener('click', () => this.openMap());
     this.el('btnLore')?.addEventListener('click', () => this.openLore());
     this.el('btnSkip')?.addEventListener('click', () => g.skipIntro(false));
+    const wb = this.el('btnWeapon');
+    wb?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (g.state === 'play' && !g.intro) g.cycleWeapon(); }, { passive: false });
+    this.el('weaponChip')?.addEventListener('click', () => { if (g.state === 'play' && !g.intro) g.cycleWeapon(); });
     this.el('panelBag')?.addEventListener('click', (e) => {
       const use = e.target.closest('[data-use]');
       const eq = e.target.closest('[data-equip]');

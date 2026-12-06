@@ -516,6 +516,47 @@ function drawSpear(ctx, s) {
   ctx.beginPath(); ctx.moveTo(64 * S, 2 * S); ctx.lineTo(72 * S, 26 * S); ctx.lineTo(56 * S, 26 * S); ctx.closePath(); ctx.fill();
 }
 
+function drawBow(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 122 * S, 22 * S, 4 * S, 0, 0, Math.PI * 2); ctx.fill();
+  // palas curvas de madera
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#4a3018'; ctx.lineWidth = 7 * S;
+  ctx.beginPath(); ctx.moveTo(50 * S, 6 * S); ctx.quadraticCurveTo(86 * S, 64 * S, 50 * S, 120 * S); ctx.stroke();
+  ctx.strokeStyle = '#8a5a2c'; ctx.lineWidth = 4 * S;
+  ctx.beginPath(); ctx.moveTo(50 * S, 6 * S); ctx.quadraticCurveTo(86 * S, 64 * S, 50 * S, 120 * S); ctx.stroke();
+  // empuñadura con cuero
+  ctx.fillStyle = '#2e1d10'; ctx.fillRect(64 * S, 54 * S, 9 * S, 20 * S);
+  ctx.strokeStyle = '#5a3a1e'; ctx.lineWidth = 1 * S;
+  for (let y = 56; y < 74; y += 3) { ctx.beginPath(); ctx.moveTo(64 * S, y * S); ctx.lineTo(73 * S, (y + 2) * S); ctx.stroke(); }
+  // cuerda
+  ctx.strokeStyle = '#e6dcc0'; ctx.lineWidth = 1.3 * S;
+  ctx.beginPath(); ctx.moveTo(50 * S, 7 * S); ctx.lineTo(50 * S, 119 * S); ctx.stroke();
+}
+
+function drawArrows(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 120 * S, 26 * S, 5 * S, 0, 0, Math.PI * 2); ctx.fill();
+  // carcaj de cuero
+  const g = ctx.createLinearGradient(44 * S, 0, 84 * S, 0);
+  g.addColorStop(0, '#3a2414'); g.addColorStop(0.5, '#7a4e2a'); g.addColorStop(1, '#3a2414');
+  ctx.fillStyle = g; roundRect(ctx, 46 * S, 52 * S, 36 * S, 66 * S, 6 * S); ctx.fill();
+  ctx.fillStyle = '#2a1a0e'; ctx.fillRect(46 * S, 60 * S, 36 * S, 4 * S); ctx.fillRect(46 * S, 100 * S, 36 * S, 4 * S);
+  // astas y plumas
+  const xs = [52, 60, 68, 76];
+  xs.forEach((x, i) => {
+    const top = 14 + (i % 2) * 8;
+    ctx.fillStyle = '#b08a56'; ctx.fillRect((x - 1) * S, top * S, 2.4 * S, (56 - top) * S);
+    ctx.fillStyle = i % 2 ? '#c9c2b0' : '#8a2a1e';
+    ctx.beginPath(); ctx.moveTo(x * S, top * S); ctx.lineTo((x - 5) * S, (top + 4) * S); ctx.lineTo((x - 5) * S, (top + 15) * S); ctx.lineTo(x * S, (top + 11) * S); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x * S, top * S); ctx.lineTo((x + 5) * S, (top + 4) * S); ctx.lineTo((x + 5) * S, (top + 15) * S); ctx.lineTo(x * S, (top + 11) * S); ctx.closePath(); ctx.fill();
+  });
+}
+
 function drawFood(ctx, s) {
   const S = s / 128;
   ctx.clearRect(0, 0, s, s);
@@ -603,5 +644,7 @@ export function buildSprites() {
     machete: spriteTex(drawMachete, 256),
     spear: spriteTex(drawSpear, 256),
     food: spriteTex(drawFood, 256),
+    bow: spriteTex(drawBow, 256),
+    arrows: spriteTex(drawArrows, 256),
   };
 }
