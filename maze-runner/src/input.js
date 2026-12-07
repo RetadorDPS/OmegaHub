@@ -21,6 +21,7 @@ export const QUICK_ACTIONS = {
   flare: { ic: '🔥', lb: 'BENGALA', key: 'flare', name: 'Bengala', hint: 'lanzar fuego' },
   map: { ic: '🗺', lb: 'MAPA', key: 'map', name: 'Mapa de Teo', hint: 'abrir el pergamino' },
   bag: { ic: '🎒', lb: 'MOCHILA', key: 'bag', name: 'Mochila', hint: 'abrir la mochila' },
+  chalk: { ic: '✏', lb: 'TIZA', key: 'chalk', name: 'Tiza', hint: 'marca el muro con una flecha al Área' },
 };
 export const DEFAULT_SLOTS = ['medkit', 'cam', 'battery', 'crouch'];
 export function sanitizeSlots(a) {
@@ -39,7 +40,7 @@ export class Input {
     this.press = {
       flash: false, flare: false, use: false, lookBack: false, camToggle: false,
       attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
-      crouch: false, cancelAim: false, arrowNext: false,
+      crouch: false, cancelAim: false, arrowNext: false, chalk: false,
     };
     this.attackHeld = false;   // ATACAR mantenido (arco: tensar; armas: golpes seguidos)
     this._holdSrc = new Set();
@@ -181,6 +182,7 @@ export class Input {
       if (e.code === 'KeyC' || e.code === 'ControlLeft') this.press.crouch = true;
       if (e.code === 'KeyZ') this.press.cancelAim = true;
       if (e.code === 'KeyY') this.press.arrowNext = true;
+      if (e.code === 'KeyH') this.press.chalk = true;
       if (e.code === 'KeyV') this.press.camToggle = true;
       if (e.code === 'KeyR') { this.press.attack = true; this._hold('kR', true); }
       if (e.code === 'KeyX' || e.code === 'AltLeft') { this.press.dodge = true; e.preventDefault(); }

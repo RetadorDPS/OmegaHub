@@ -396,6 +396,160 @@ const spitDodge = await page.evaluate(async () => {
 });
 t('Escupidor: apartarse de lado esquiva el ácido', spitDodge.flew && spitDodge.h >= spitDodge.h0, JSON.stringify(spitDodge));
 
+// ---------------- v17: exploración ----------------
+await page.evaluate(() => {
+  const g = window.__maze.game;
+  g.cycleT = 0; g.isNight = false;
+  for (const o of g.grievers) o.sleep();
+  g.player.health = 100; g.player.acidT = 0; g.player.crouch = false; g.player.dodge = null; g.player.atk = null;
+});
+const gen = await page.evaluate(() => {
+  const e = window.__maze.game.explore, k = {};
+  for (const t of e.traps) k[t.kind] = (k[t.kind] || 0) + 1;
+  return { remains: e.remains.length, edda: e.remains.some((r) => r.edda), traps: k, beetles: e.beetles.length, eddaMarks: e.marks.filter((m) => m.edda).length, notes: e.notes.length, wall: !!e.wall };
+});
+t('V17: restos, trampas, escarabajos, rastro de Edda y Muro generados', gen.remains >= 10 && gen.edda && gen.traps.darts && gen.traps.pit && gen.traps.blade && gen.beetles >= 15 && gen.eddaMarks >= 4 && gen.notes === 3 && gen.wall, JSON.stringify(gen));
+
+const loot = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, e = g.explore;
+  const r = e.remains.find((x) => !x.edda && !x.looted && x.floor === 0);
+  p.floor = 0; p.x = r.x + 0.6; p.y = r.y; p.crouch = false;
+  const sum = () => Object.values(p.mats).reduce((a, b) => a + b, 0);
+  const m0 = sum(), c0 = p.coins, hint = e.hint(p);
+  g.input.press.use = true;
+  await new Promise((res) => setTimeout(res, 250));
+  return { m0, m: sum(), c0, c: p.coins, looted: r.looted, hint };
+});
+t('V17: registrar los restos de un Caído da materiales y piezas', loot.looted && loot.m > loot.m0 && loot.c > loot.c0 && /registrar/.test(loot.hint), JSON.stringify(loot));
+
+// helper: ponerse en el pasillo de una trampa
+const atTrap = (kind, along = 0, floor = 0, crouch = false) => page.evaluate((kind, along, floor, crouch) => {
+  const g = window.__maze.game, p = g.player, e = g.explore;
+  const t = e.traps.find((x) => x.kind === kind && x.floor === floor && !x.disarmed && !x.open && x.fire < 0);
+  p.floor = floor; p.x = t.x + (t.ax === 'x' ? along : 0); p.y = t.y + (t.ax === 'y' ? along : 0);
+  p.health = 100; p.stuckT = 0; p.crouch = crouch; p.dodge = null;
+  window.__t = t;
+  return { ax: t.ax };
+}, kind, along, floor, crouch);
+
+await atTrap('darts', 2.6);
+const chalk = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, e = g.explore, t = window.__t;
+  p.dir = t.ax === 'x' ? Math.PI / 2 : 0; // mirando al muro lateral
+  const n0 = e.marks.length, c0 = p.chalk;
+  g.input.press.chalk = true;
+  await new Promise((res) => setTimeout(res, 200));
+  const m = e.marks[e.marks.length - 1];
+  return { n0, n: e.marks.length, c0, c: p.chalk, side: m?.side, nx: m?.nx, ny: m?.ny };
+});
+t('V17: la tiza marca el muro con una flecha (y se gasta)', chalk.n === chalk.n0 + 1 && chalk.c === chalk.c0 - 1 && Math.abs(chalk.side) === 1, JSON.stringify(chalk));
+
+await atTrap('darts', 0);
+const darts = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player;
+  const h0 = p.health;
+  await new Promise((res) => setTimeout(res, 900));
+  return { h0, h: p.health, fired: window.__t.shot || window.__t.fire >= 0, darts: g.explore.darts.length };
+});
+t('V17: pisar una losa trampa dispara los dardos', darts.h < darts.h0 && darts.fired, JSON.stringify(darts));
+
+await atTrap('darts', 0, 0, true);
+const crouchDarts = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player;
+  const h0 = 100;
+  await new Promise((res) => setTimeout(res, 900));
+  const t = window.__t, fired = t.fire >= 0;
+  // agachado y con ⚡: se desmonta y da hierro
+  const fe0 = p.mats.hierro;
+  t.spotted = true;
+  g.input.press.use = true;
+  await new Promise((res) => setTimeout(res, 200));
+  p.crouch = false;
+  return { h0, h: p.health, fired, disarmed: t.disarmed, fe0, fe: p.mats.hierro };
+});
+t('V17: agachado cruzas la losa sin dispararla', crouchDarts.h === crouchDarts.h0 && !crouchDarts.fired, JSON.stringify(crouchDarts));
+t('V17: agachado se desmonta la trampa (da hierro)', crouchDarts.disarmed && crouchDarts.fe > crouchDarts.fe0, JSON.stringify(crouchDarts));
+
+await atTrap('pit', 0);
+const pit = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, t = window.__t;
+  const h0 = 100;
+  await new Promise((res) => setTimeout(res, 300));
+  return { h0, h: p.health, open: t.open, stuck: p.stuckT > 0, out: Math.hypot(p.x - t.x, p.y - t.y) };
+});
+t('V17: el foso tapado cede: daño, atrapado y sales por el borde', pit.h < pit.h0 && pit.open && pit.stuck && pit.out > 1, JSON.stringify(pit));
+
+const pitG = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, e = g.explore;
+  const t = e.traps.find((x) => x.kind === 'pit' && x.floor === 0 && !x.open);
+  p.x = t.x + (t.ax === 'x' ? 20 : 0); p.y = t.y + (t.ax === 'y' ? 20 : 0); p.stuckT = 0;
+  const gv = g.grievers.find((x) => x.floor === 0);
+  gv.wake(t.x, t.y, 110); gv.hp = gv.maxHp; gv.attackCd = 99; gv.pitT = 0;
+  const hp0 = gv.hp;
+  await new Promise((res) => setTimeout(res, 300));
+  const r = { hp0, hp: gv.hp, open: t.open, stun: gv.stun > 0 || gv.dead };
+  gv.sleep();
+  return r;
+});
+t('V17: un Griever cae en el foso (daño y aturdido)', pitG.hp < pitG.hp0 && pitG.open && pitG.stun, JSON.stringify(pitG));
+
+const beetle = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, e = g.explore;
+  for (const o of g.grievers) o.sleep();
+  const b = e.beetles.find((x) => x.floor === 0 && x.alive);
+  b.cd = 0; b.fleeT = 0; b.dir = 1;
+  p.floor = 0; p.crouch = false; p.health = 100;
+  p.x = b.x + b.nx * 3; p.y = b.y + b.ny * 3; p.dir = Math.atan2(-b.ny, -b.nx);
+  e.watchedT = 0;
+  await new Promise((res) => setTimeout(res, 300));
+  const seen = b.cd > 0, watched = e.watchedT > 0;
+  // y con el machete, de cerca
+  p.x = b.x + b.nx * 1.1; p.y = b.y + b.ny * 1.1; b.h = 1.2;
+  const c0 = p.mats.circuito;
+  const hit = e.meleeHit(2.8, 1.15);
+  return { seen, watched, hit, alive: b.alive, c0, c: p.mats.circuito };
+});
+t('V17: un escarabajo de CRUEL te ve y avisa', beetle.seen && beetle.watched, JSON.stringify(beetle));
+t('V17: romper un escarabajo da un circuito', beetle.hit && !beetle.alive && beetle.c === beetle.c0 + 1, JSON.stringify(beetle));
+
+const forge = await page.evaluate(() => {
+  const g = window.__maze.game, p = g.player, c = g.camp;
+  p.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 };
+  p.coins = 200; p.upgrades.quiet = false;
+  const lack = c.buy(g, 'brann', 'quiet');
+  p.mats.cuero = 5;
+  const c0 = p.coins;
+  const ok = c.buy(g, 'brann', 'quiet');
+  const list = c.shopList(g, c.vendor('brann')).find((x) => x.id === 'temper');
+  return { lack, ok, quiet: !!p.upgrades.quiet, cuero: p.mats.cuero, paid: c0 - p.coins, matsTxt: list?.matsTxt };
+});
+t('V17: la forja de Brann pide materiales y los gasta', /Faltan/.test(forge.lack) && forge.quiet && forge.cuero === 2 && forge.paid === 8 && /🔩/.test(forge.matsTxt), JSON.stringify(forge));
+
+const edda = await page.evaluate(() => {
+  const g = window.__maze.game, p = g.player, c = g.camp, e = g.explore;
+  const r = e.remains.find((x) => x.edda);
+  e.loot(r);
+  const v = c.vendor('brann'); v.chapter = Math.max(v.chapter, 3); v.lastTalkDay = g.dayCount;
+  p.upgrades.temper = false;
+  const d = c.talk(g, v);
+  const names = e.wallNames().find((n) => n.name === 'Edda');
+  return { tag: p.eddaTag, state: c.edda?.state, temper: !!p.upgrades.temper, disc: c.forgeDiscount, line: d.lines.some((l) => /martillo/.test(l)), wall: names?.state };
+});
+t('V17: llevar la chapa de Edda a Brann cierra su historia', edda.tag && edda.state === 'done' && edda.temper && edda.disc === 0.5 && edda.line && edda.wall === 'dead', JSON.stringify(edda));
+
+const sv = await page.evaluate(() => {
+  const g = window.__maze.game, e = g.explore;
+  g.saveNow();
+  const d = JSON.parse(localStorage.getItem('mazerunner.run.v1'));
+  const n = d.explore?.marks?.length, looted = d.explore?.remains?.filter((r) => r.looted).length;
+  // recargar sobre el mismo estado
+  const before = e.remains.filter((r) => r.looted).length;
+  e.remains.forEach((r) => { r.looted = false; });
+  e.load(d.explore);
+  return { saved: !!d.explore, n, looted, before, after: e.remains.filter((r) => r.looted).length, mats: !!d.player.mats };
+});
+t('V17: la exploración se guarda y se recupera', sv.saved && sv.n > 0 && sv.looted === sv.before && sv.after === sv.before && sv.mats, JSON.stringify(sv));
+
 // daño y muerte
 const death = await page.evaluate(async () => {
   const g = window.__maze.game;

@@ -10,7 +10,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Orden de dependencias (cada módulo sólo puede depender de los anteriores)
 const ORDER = [
   'rng.js', 'config.js', 'gearstats.js', 'assets.js', 'storage.js', 'audio.js', 'textures.js',
-  'world.js', 'rpg.js', 'entities.js', 'player.js', 'combat.js', 'render.js', 'minimap.js', 'input.js',
+  'world.js', 'rpg.js', 'entities.js', 'explore.js', 'player.js', 'combat.js', 'render.js', 'minimap.js', 'input.js',
   'bloodfx.js', 'camp.js', 'progress.js', 'save.js', 'ui.js', 'game.js',
 ];
 

@@ -24,6 +24,7 @@ import { buildTextures, buildSprites } from './textures.js';
 import { ITEM_DEFS, SAFE_R } from './entities.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { GrieverModel } from './griever3d.js';
+import { ExploreView } from './explore3d.js';
 import { atkPhase } from './combat.js';
 import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade } from './character3d.js';
 import { Viewmodel, makeWeapon, makeArrow, makeDesignArrow, bowDraw } from './viewmodel.js';
@@ -1309,6 +1310,11 @@ export class Renderer {
     }
     for (; fi < this.flarePool.length; fi++) this.flarePool[fi].intensity = 0;
     this._renderAcidFx(game, f, now);
+    // v17: restos, trampas, escarabajos, tiza y el Muro de los Nombres
+    if (game.explore) {
+      if (!this.exploreView) this.exploreView = new ExploreView(this.scene);
+      this.exploreView.update(game, now, this._dt || 0.016);
+    } else this.exploreView?.hideAll();
   }
 
   /** v16: bolas de ácido del Escupidor (con estela), charcos que burbujean

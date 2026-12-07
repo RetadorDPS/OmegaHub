@@ -114,6 +114,15 @@ export class Sfx {
   spit() { this.noise(0.28, 900, 0.14, 1.2, 2400); this.tone(220, 0.18, 'sawtooth', 0.05, 90); }
   splat() { this.noise(0.35, 700, 0.12, 0.9, 260); this.noise(0.6, 3200, 0.03, 2.5, 1800, 0.1); }
   clank() { this.tone(820, 0.18, 'square', 0.07, 610); this.tone(1260, 0.12, 'triangle', 0.05, 940); this.noise(0.08, 3800, 0.1, 2, 1200); }
+  // v17: exploración
+  chalk() { [0, 0.09, 0.2].forEach((d) => this.noise(0.08, 3400, 0.05, 2.5, 2200, d)); }
+  paper() { this.noise(0.18, 2600, 0.06, 1.2, 1400); this.noise(0.14, 1800, 0.05, 1.2, 3000, 0.16); }
+  trapClick() { this.tone(1500, 0.03, 'square', 0.09); this.tone(700, 0.05, 'square', 0.07, 400, 0.04); this.noise(0.05, 3000, 0.08, 3, 2000, 0.02); }
+  darts() { for (let i = 0; i < 5; i++) this.noise(0.09, 3600, 0.07, 3, 1400, i * 0.025); this.tone(240, 0.12, 'triangle', 0.04, 120); }
+  pitFall() { this.noise(0.45, 900, 0.16, 0.7, 180); this.tone(85, 0.35, 'sine', 0.18, 40, 0.18); this.noise(0.25, 400, 0.16, 1, 100, 0.22); }
+  swish(vol = 1) { this.noise(0.42, 900, 0.12 * vol, 1.4, 2600); this.tone(160, 0.3, 'sawtooth', 0.02 * vol, 90); }
+  beep() { [0, 0.14, 0.28].forEach((d) => this.tone(2200, 0.06, 'square', 0.05, 1900, d)); }
+  crunch() { this.noise(0.16, 2800, 0.16, 1.6, 600); this.tone(900, 0.08, 'square', 0.05, 200); this.noise(0.25, 5200, 0.04, 3, 3000, 0.06); }
   quake() { this.noise(0.7, 160, 0.22, 0.6, 50); this.tone(38, 0.7, 'sine', 0.2, 26); }
   /** v13: lluvia continua (ruido filtrado en bucle; amt 0..1). */
   rainLevel(amt) {

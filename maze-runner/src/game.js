@@ -17,7 +17,7 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
-export const GAME_VERSION = 'v16.1';
+export const GAME_VERSION = 'v17';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
@@ -28,6 +28,7 @@ import { Sfx } from './audio.js';
 import { Combat } from './combat.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
 import { Progress } from './progress.js';
+import { Explore } from './explore.js';
 import { dailySeed, randomSeed, seedLabel, makeRng } from './rng.js';
 import * as Store from './storage.js';
 
@@ -264,6 +265,9 @@ export class Game {
     this.visited = new Set();
     this.camp = new Camp(this.world);
     this.progress = new Progress(this);
+    // v17: restos de los Caídos, trampas, escarabajos, tiza y el rastro de Edda
+    this.explore = new Explore(this);
+    try { this.explore.generate(); } catch (e) { console.warn('explore.generate', e); }
     this.rain = 0; this.weather = { next: 140 + Math.random() * 200, until: 0, on: false, thunderT: 8 };
     this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false; this.outro = null;
     this.attract = null; // libera el mundo del título
@@ -632,6 +636,7 @@ export class Game {
       this.on.talk?.(this.camp.talk(this, v));
       return;
     }
+    if (this.explore?.interact()) return;
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const t = w.typeAt(p.floor, cx, cy);
     if (t === T.HATCH_DOWN && p.floor === FL.SURFACE) {
@@ -667,6 +672,15 @@ export class Game {
       it.value = 10 + ((Math.random() * 7) | 0);
       if (gr.elite) it.value += 30;
       this.items.push(it);
+      // v17: materiales para la forja de Brann
+      const m = this.player.mats;
+      if (m) {
+        const got = [];
+        if (Math.random() < 0.55 || gr.elite) { m.aguijon++; got.push('🦂 aguijón'); }
+        if (gr.variant === 'bruto' || gr.elite) { m.hierro += 2; got.push('🔩 2 placas de hierro'); }
+        if (gr.variant === 'escupidor' && Math.random() < 0.6) { m.cuero++; got.push('🟫 cuero ácido'); }
+        if (got.length) this.toast(`Arrancas ${got.join(' · ')}`, 2.2);
+      }
       if (gr.elite) {
         const pl = new Item(gr.x + 0.6, gr.y + 0.4, gr.floor, 'alphaplate');
         pl.owner = 'brann';
@@ -759,6 +773,7 @@ export class Game {
       const a = ARMOR[id]; return a && p.armor[a.slot] !== id && !(ARMOR[p.armor[a.slot]]?.red > a.red);
     });
     this.audio.code();
+    if (p.mats) { p.mats.hierro += 2; p.mats.circuito += 1; }
     if (!pool.length) { p.coins += 25; this.toast(`📦 Caja de CRUEL: piezas de repuesto (+25 ${COIN})`, 2.6); return; }
     const id = pool[Math.floor(Math.random() * pool.length)];
     let name = '';
@@ -1016,6 +1031,7 @@ export class Game {
     if (inp.consume('bag')) { this.on.bag?.(); return; }
     if (inp.consume('crouch')) this.toggleCrouch();
     if (inp.consume('arrowNext')) this.cycleArrow();
+    if (inp.consume('chalk')) this.explore?.chalk();
     if (inp.consume('camToggle')) {
       const mode = this.renderer.toggleCameraMode?.();
       if (mode) this.toast(CAM_NAMES[mode] || '🎥 Cámara', 1.6);
@@ -1060,6 +1076,7 @@ export class Game {
 
     for (const g of this.grievers) g.update(dt, this);
     this.updateSpits(dt);
+    this.explore?.update(dt);
 
     // los Primeros: puestos de día, fogata al atardecer; la Caja sube cada mañana
     this.camp?.update(dt, this);
@@ -1192,6 +1209,7 @@ export class Game {
     const lost = this.hints.filter((h) => inRect(h.item.x, h.item.y));
     this.hints = this.hints.filter((h) => !lost.includes(h));
     this.minimap?.forget(FL.SURFACE, rect);
+    this.explore?.onReshuffle(sector, rect);
     if (this.progress) this.progress.trail = this.progress.trail.filter((t) => t.f !== FL.SURFACE || !inRect(t.x, t.y));
     this.renderer.rebuildSurface?.(w);
     this.reshuffled = { sector, day: this.dayCount };
@@ -1280,6 +1298,7 @@ export class Game {
       let n = null;
       if (a.item) n = p.inv.reduce((t, s) => t + (s.type === a.item ? s.n : 0), 0);
       else if (id === 'flare') n = p.flares;
+      else if (id === 'chalk') n = p.chalk || 0;
       else if (id === 'arrow') n = p.weapon === 'bow' ? (p.arrowType === 'flecha_comun' ? p.arrows : (p.ammo[p.arrowType] || 0)) : null;
       const cnt = el.querySelector('.cnt');
       const txt = n === null ? '' : String(n);
@@ -1387,6 +1406,7 @@ export class Game {
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT) hint = p.codes >= 3 ? 'Pulsa ⚡ para escapar' : `Salida sellada (códigos ${p.codes}/3)`;
+    else hint = this.explore?.hint(p) || '';
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }
 
     if (e.threat) {

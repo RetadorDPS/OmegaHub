@@ -346,6 +346,9 @@ export class Minimap {
       ctx.fillText('↟', toX(a.x), toY(a.y));
     }
 
+    // v17: tiza, restos de los Caídos, trampas vistas, Muro de los Nombres, escarabajos (receptor)
+    try { game.explore?.drawMap(ctx, game, toX, toY, cell, seen, f, full, WW); } catch { /* nada */ }
+
     // Grievers cercanos: borrones de tinta roja
     for (const g of game.grievers) {
       if (g.floor !== f || !g.active || g.dead) continue;

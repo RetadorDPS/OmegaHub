@@ -122,6 +122,7 @@ export function snapshot(game, version) {
     player: plain(game.player, PLAYER_SKIP),
     items, grievers, camp,
     progress: game.progress ? plain(game.progress, ['game']) : null,
+    explore: game.explore ? plainVal(game.explore.save()) : null,
     seen: mm ? [packSeen(mm.seen[0]), packSeen(mm.seen[1])] : null,
     bounds: mm ? plainVal(mm.bounds) : null,
   };
@@ -192,6 +193,13 @@ export function restoreRun(game, d) {
     }
   }
   if (d.progress && game.progress) applyPlain(game.progress, d.progress);
+  // v17: restos, trampas, escarabajos y tiza (partidas antiguas: se generan sobre el mapa ya cambiado)
+  if (game.explore) {
+    if (d.explore) game.explore.load(d.explore);
+    else if (d.game?.reshuffleLog?.length) game.explore.generate();
+  }
+  if (!p.mats || typeof p.mats !== 'object') p.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 };
+  p.stuckT = 0;
   if (game.progress && !(game.progress.flags instanceof Set)) game.progress.flags = new Set(game.progress.flags || []);
   // 6) mapa cartografiado
   if (d.seen && game.minimap) {

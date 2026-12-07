@@ -20,6 +20,7 @@
    ============================================================= */
 
 import { FL } from './world.js';
+import { MATS, matsText } from './explore.js';
 import { makeRng } from './rng.js';
 import { HELMETS, CHESTS, SWORDS, BOWS, ARROWS, GLOVE_DATA, PANTS_DATA, BOOT_DATA } from './gearstats.js';
 
@@ -60,6 +61,7 @@ function gearShop(tiers) {
 export function armorReduction(p) {
   let r = 0;
   for (const id of Object.values(p.armor || {})) if (id && ARMOR[id]) r += ARMOR[id].red;
+  if (p.upgrades?.rivets) r += 0.05; // v17: remaches de la forja de Brann
   return Math.min(0.7, r);
 }
 
@@ -197,12 +199,19 @@ export const SHOPS = {
     { id: 'arco_tendon', name: BOWS.arco_tendon.name, icon: '🏹', price: 55, need: 1, desc: `${BOWS.arco_tendon.desc} Daño ${BOWS.arco_tendon.stats.dmg}, alcance ${BOWS.arco_tendon.stats.range}.`, stock: 1 },
     { id: 'arco_brann', name: BOWS.arco_brann.name, icon: '🏹', price: 95, need: 3, desc: `${BOWS.arco_brann.desc} Daño ${BOWS.arco_brann.stats.dmg}, alcance ${BOWS.arco_brann.stats.range}.`, stock: 1 },
     { id: 'espada_brann', name: SWORDS.espada_brann.name, icon: '⚔', price: 110, desc: `${SWORDS.espada_brann.desc} Daño ${SWORDS.espada_brann.stats.dmg}.`, stock: 1 },
+    // v17: la forja — se paga con lo que arrancas al Laberinto (restos, trampas, Grievers, escarabajos)
+    { id: 'temper', forge: true, name: 'Templar tu hoja', icon: '🔥', price: 10, mats: { hierro: 3, aguijon: 1 }, desc: 'Brann templa tu arma con aguijón fundido: +15 % de daño cuerpo a cuerpo.', stock: 1 },
+    { id: 'rivets', forge: true, name: 'Remaches de hierro', icon: '🔩', price: 15, mats: { hierro: 4, cuero: 2 }, desc: 'Refuerza tu ropa con chapa de las trampas de CRUEL: −5 % de daño extra.', stock: 1 },
+    { id: 'quiet', forge: true, name: 'Suelas de cuero', icon: '👣', price: 8, mats: { cuero: 3 }, desc: 'Cuero cosido bajo las botas: los Grievers te oyen a un 35 % menos de distancia.', stock: 1 },
+    { id: 'stingarrows', forge: true, name: 'Flechas de aguijón ×5', icon: '🦂', price: 4, mats: { aguijon: 2, hierro: 1 }, desc: 'Puntas de aguijón con su veneno: frenan a lo que tocan.', stock: 2 },
+    { id: 'receiver', forge: true, name: 'Receptor de escarabajos', icon: '📡', price: 12, mats: { circuito: 3, hierro: 2 }, desc: 'Con los circuitos de los escarabajos, Brann arma un receptor: ves en el mapa a los escarabajos cercanos.', stock: 1 },
   ],
   teo: [
     { id: 'battery', name: 'Batería', icon: '🔋', price: 6, desc: '+55 de linterna cuando la uses (tecla 2).', stock: 3 },
     { id: 'chart', name: 'Mapa de un sector', icon: '🗺', price: 15, desc: 'Teo te copia el sector que menos conoces.', stock: 2 },
     { id: 'rumor', name: 'Otro rumor', icon: '👂', price: 10, desc: 'Marca en el mapa otra zona con algo valioso.', stock: 2 },
     { id: 'exitmap', name: 'Dónde está la salida', icon: '🚪', price: 45, desc: 'Teo marca la salida en tu mapa. Necesitas al menos 1 código.', stock: 1 },
+    { id: 'chalk', name: 'Tiza ×6', icon: '✏', price: 4, desc: 'Marca los muros con flechas hacia el Área (tecla H o acceso rápido). Si el sector se mueve, se pierden.', stock: 3 },
   ],
 };
 
@@ -430,6 +439,7 @@ export class Camp {
     }
     if (v.id === 'teo') this._teoTalk(game, lines, firstToday);
     else this._questTalk(game, v, lines);
+    if (v.id === 'brann') this._eddaTalk(game, v, lines);
     if (v.id === 'brann' && !game.kills && (v.stock.plate ?? 0) > 0) lines.push('«El peto de caparazón… abate un Griever y te lo forjo. Necesito placas».');
     if (game.reshuffleNews && v.id === 'teo') {
       lines.push(game.reshuffleNews);
@@ -468,6 +478,32 @@ export class Camp {
     } else if (st.state === 'active') {
       lines.push(`«${fmt(q.remind)}»`);
     }
+  }
+
+  /** v17: Edda, el hermano de Brann — el corredor anterior. */
+  _eddaTalk(game, v, lines) {
+    const p = game.player, st = this.edda;
+    if (p.eddaTag && st?.state !== 'done') {
+      this.edda = { state: 'done' };
+      this.forgeDiscount = 0.5;
+      p.upgrades.temper = true;
+      lines.push('*Brann coge la chapa con las dos manos. Lee el nombre grabado. Lo lee otra vez.* «Le di ese martillo el día que subió. Le dije que volviera a devolvérmelo.»');
+      lines.push('*Deja el martillo de Edda sobre el yunque.* «Él marcaba el camino para los que vinieran detrás. Para ti.» Templa tu hoja con el martillo de su hermano, sin cobrarte. «Desde hoy, mi forja es tuya a mitad de precio.»');
+      lines.push('🔵 Edda vuelve a casa: hoja templada (+15 % daño) y la forja de Brann a mitad de precio.');
+      game.progress?.addDiary('🔵 Le has llevado a Brann la chapa de Edda. Por fin puede tachar su nombre del Muro.');
+      game.progress?.gainXp(80, 'Edda vuelve a casa');
+      game.progress?.discover('eddaHome', '🔵 Brann ha tachado el nombre de su hermano en el Muro. Ahora descansa.', 40);
+      game.audio?.win?.();
+      v.speak('Por Edda.', 3);
+      return;
+    }
+    if (!st && v.chapter >= 2) {
+      const sec = game.explore?.edda?.sector;
+      this.edda = { state: 'active' };
+      lines.push(`«Edda marcaba los caminos con tiza azul: una E y una flecha. Siempre. Si alguna vez ves una${sec ? ` —dicen que por el Sector ${sec}—` : ''}, síguela. Por favor. Sólo quiero saber dónde se quedó.»`);
+      lines.push('🔵 Nueva búsqueda: el rastro de Edda — busca marcas azules de tiza en los muros.');
+      game.progress?.addDiary('🔵 Brann te ha pedido que sigas el rastro de tiza azul de su hermano Edda.');
+    } else if (st?.state === 'active' && Math.random() < 0.5) lines.push('«¿Has visto alguna marca azul? …No importa. Sigue buscando.»');
   }
 
   _questReward(game, id) {
@@ -516,12 +552,21 @@ export class Camp {
     return SHOPS[v.id].map((it) => {
       const st = v.stock[it.id];
       const why = this._blocked(game, it);
-      return { ...it, left: st, can: !why && st !== 0 && p.coins >= it.price, why: st === 0 ? 'Agotado hasta mañana' : why };
+      const price = this._price(it);
+      return { ...it, price, matsTxt: it.mats ? matsText(it.mats) : '', left: st, can: !why && st !== 0 && p.coins >= price, why: st === 0 ? 'Agotado hasta mañana' : why };
     });
   }
 
+  _price(it) { return it.forge && this.forgeDiscount ? Math.ceil(it.price * this.forgeDiscount) : it.price; }
+
   _blocked(game, it) {
     const p = game.player;
+    if (it.mats) {
+      const lack = Object.entries(it.mats).filter(([k, n]) => (p.mats?.[k] || 0) < n).map(([k, n]) => `${n - (p.mats?.[k] || 0)} ${MATS[k].name.toLowerCase()}`);
+      const own = { temper: p.upgrades.temper && 'Ya está templada', rivets: p.upgrades.rivets && 'Ya los llevas', quiet: p.upgrades.quiet && 'Ya las llevas', receiver: p.upgrades.receiver && 'Ya lo tienes', stingarrows: !p.weapons.includes('bow') && 'Necesitas un arco' }[it.id];
+      if (own) return own;
+      if (lack.length) return `Faltan: ${lack.join(', ')}`;
+    }
     if (it.need && game.kills < it.need) return it.need === 1 ? 'Abate un Griever primero' : `Abate a ${it.need} Grievers (llevas ${game.kills})`;
     if (BOWS[it.id]) return p.bowId === it.id ? 'Ya lo llevas' : ((BOWS[p.bowId]?.tier || 0) > BOWS[it.id].tier ? 'Ya llevas un arco mejor' : '');
     if (it.id.startsWith('ammo_')) return p.weapons.includes('bow') ? '' : 'Necesitas un arco';
@@ -556,7 +601,8 @@ export class Camp {
     if (!v || !it) return null;
     const why = this._blocked(game, it);
     if (why || v.stock[it.id] === 0) return why || 'Agotado';
-    if (p.coins < it.price) return `Te faltan ${it.price - p.coins} ${COIN}.`;
+    const price = this._price(it);
+    if (p.coins < price) return `Te faltan ${price - p.coins} ${COIN}.`;
     let reply = '';
     let gear = false;
     if (BOWS[it.id]) {
@@ -596,10 +642,18 @@ export class Camp {
         break;
       }
       case 'rumor': reply = this.rumor(game) || 'No sé de nada más. Lo que queda, lo encontrarás tú.'; break;
+      case 'temper': p.upgrades.temper = true; reply = '*el aguijón chisporrotea en el agua* Ahora muerde.'; break;
+      case 'rivets': p.upgrades.rivets = true; reply = 'Hierro de sus propias trampas. Que se lo coman.'; break;
+      case 'quiet': p.upgrades.quiet = true; reply = 'Pisa como un gato. Un gato grande y asustado.'; break;
+      case 'stingarrows': p.ammo.flecha_aguijon = (p.ammo.flecha_aguijon || 0) + 5; p.arrowType = 'flecha_aguijon'; reply = 'No toques la punta. En serio.'; break;
+      case 'receiver': p.upgrades.receiver = true; reply = '*da golpecitos a la caja* Pita cuando hay uno cerca. Esos bichos hablan entre ellos.'; break;
+      case 'chalk': p.chalk = (p.chalk || 0) + 6; reply = 'Una flecha en cada cruce. Y no te fíes de las que no son tuyas.'; break;
       case 'exitmap': game.exitRevealed = true; reply = 'Ahí. Esquina del Laberinto. Nosotros llegamos… ojalá a ti se te abra.'; break;
       default: break;
     }
-    p.coins -= it.price;
+    p.coins -= price;
+    if (it.mats) for (const [k, n] of Object.entries(it.mats)) p.mats[k] -= n;
+    if (it.forge) game.progress?.discover('forge1', '🔥 Tu primera pieza de la forja de Brann, hecha con lo que le arrancaste al Laberinto.', 20);
     if (v.stock[it.id] > 0) v.stock[it.id]--;
     game.audio.pickup();
     v.speak(reply, 3.2);

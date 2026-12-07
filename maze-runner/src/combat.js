@@ -346,6 +346,7 @@ export class Combat {
       if (!w.hasLineOfSight(p.floor, p.x, p.y, gr.x, gr.y, m.reach + 2)) continue;
       hits.push({ gr, d });
     }
+    g.explore?.meleeHit(m.reach, m.arc); // v17: escarabajos de CRUEL en los muros
     if (!hits.length) { g.audio.swing(); return; }
     hits.sort((a, b) => a.d - b.d);
     const wide = m.arc > 0.9;
@@ -353,7 +354,7 @@ export class Combat {
     const finisher = idx === (MOVES[p.weapon] || MOVES.fists).length - 1;
     for (const { gr } of targets) {
       const up = (p.weapon === 'machete' ? bladeStats(p).dmg * (p.upgrades?.edge ? 1.3 : 1) : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
-      const dmg = m.dmg * up * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
+      const dmg = m.dmg * up * (p.upgrades?.temper ? 1.15 : 1) * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
       this.damageGriever(gr, dmg, m.stagger, finisher ? 1.6 : 1);
     }
     g.audio.swing();
@@ -530,6 +531,7 @@ export class Combat {
           }
           break;
         }
+        if (g.explore?.arrowHit(a)) { a.vx *= 0.75; a.vy *= 0.75; }
         for (const gr of g.grievers) {
           if (!gr.active || gr.floor !== a.floor) continue;
           const sc = gr.V?.scale || 1, jh = gr.jumpH || 0;

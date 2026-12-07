@@ -838,6 +838,17 @@ html.force-land .t-foot { position: absolute; }
 .arm-slot.on { border-style: solid; border-color: rgba(232,163,60,.5); background: rgba(232,163,60,.08); }
 .arm-slot.on .ic, .arm-slot.wallet .ic { opacity: 1; }
 .arm-slot.wallet .nm { color: #ffd98a; font-weight: 800; }
+.bag-mats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.bag-mats .mat { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; font: inherit; color: #d8d0c0;
+  background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.14); }
+.bag-mats .mat .ic { font-size: 17px; opacity: .5; }
+.bag-mats .mat .nm { font-size: 11.5px; }
+.bag-mats .mat b { color: #ffd98a; font-size: 13px; min-width: 1.2em; text-align: right; }
+.bag-mats .mat.on { border-style: solid; border-color: rgba(232,163,60,.45); background: rgba(232,163,60,.07); }
+.bag-mats .mat.on .ic { opacity: 1; }
+.bag-mats .mat.chalk { cursor: pointer; border-color: rgba(240,240,235,.4); }
+.bag-mats .mat.edda { border-color: rgba(90,140,230,.7); background: rgba(60,100,200,.14); }
+.shop-item .pr .mats { display: block; font-size: 11px; font-weight: 700; color: #e8c890; letter-spacing: .02em; }
 
 /* epílogo */
 .epilogue { margin: 6px auto 10px; max-width: 40em; text-align: center; }
@@ -1081,7 +1092,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v16.1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v17</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -1204,7 +1215,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <div>WASD / flechas · ratón para mirar (clic para fijarlo) · clic izquierdo o R
             atacar · T cambiar arma · I / Tab mochila · 1 botiquín · 2 batería · 3 ración ·
             Shift correr · F linterna · G bengala · E / Espacio interactuar · Q mirar
-            atrás · C / Ctrl agacharse · Y tipo de flecha · Z o clic derecho cancelar disparo ·
+            atrás · C / Ctrl agacharse · Y tipo de flecha · H marcar con tiza · Z o clic derecho cancelar disparo ·
             X esquivar · B vista alrededor del personaje · V cámara (brazos / 3ª persona) · M mapa · Esc pausa · mantén clic/R con el arco para tensar</div>
         </div>
       </div>
@@ -1264,6 +1275,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
         <span><i class="sw sw-hatch"></i> ◯ escotilla</span>
         <span><i class="sw sw-exit"></i> ✶ salida</span>
         <span>↟ flecha clavada · ┈ tu rastro</span>
+        <span>☩ restos · ⚠ trampa · ✓ tu tiza · <b style="color:#4f7fe0">E</b> rastro de Edda</span>
       </div>
       <p class="tiny-note">El mapa de Teo sólo se llena con lo que ves con tus ojos: de noche, sin linterna, apenas nada.</p>
       <button class="ghost" data-resume type="button">Cerrar</button>
@@ -1303,6 +1315,8 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
       <div id="bagArmor" class="bag-armor"></div>
       <h3 class="bag-h">Armas</h3>
       <div id="bagWeapons" class="bag-weapons"></div>
+      <h3 class="bag-h">Materiales <span class="tiny-note">· para la forja de Brann</span></h3>
+      <div id="bagMats" class="bag-mats"></div>
       <h3 class="bag-h">Objetos</h3>
       <div id="bagGrid" class="bag-grid"></div>
       <div class="row wrap"><button id="btnBagSlots" class="ghost" type="button">✚ Accesos rápidos</button><button class="ghost" data-resume type="button">Cerrar</button></div>
@@ -1331,7 +1345,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v16.1';
+  window.MAZE_VERSION = 'v17';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -1805,6 +1819,15 @@ class Sfx {
   spit() { this.noise(0.28, 900, 0.14, 1.2, 2400); this.tone(220, 0.18, 'sawtooth', 0.05, 90); }
   splat() { this.noise(0.35, 700, 0.12, 0.9, 260); this.noise(0.6, 3200, 0.03, 2.5, 1800, 0.1); }
   clank() { this.tone(820, 0.18, 'square', 0.07, 610); this.tone(1260, 0.12, 'triangle', 0.05, 940); this.noise(0.08, 3800, 0.1, 2, 1200); }
+  // v17: exploración
+  chalk() { [0, 0.09, 0.2].forEach((d) => this.noise(0.08, 3400, 0.05, 2.5, 2200, d)); }
+  paper() { this.noise(0.18, 2600, 0.06, 1.2, 1400); this.noise(0.14, 1800, 0.05, 1.2, 3000, 0.16); }
+  trapClick() { this.tone(1500, 0.03, 'square', 0.09); this.tone(700, 0.05, 'square', 0.07, 400, 0.04); this.noise(0.05, 3000, 0.08, 3, 2000, 0.02); }
+  darts() { for (let i = 0; i < 5; i++) this.noise(0.09, 3600, 0.07, 3, 1400, i * 0.025); this.tone(240, 0.12, 'triangle', 0.04, 120); }
+  pitFall() { this.noise(0.45, 900, 0.16, 0.7, 180); this.tone(85, 0.35, 'sine', 0.18, 40, 0.18); this.noise(0.25, 400, 0.16, 1, 100, 0.22); }
+  swish(vol = 1) { this.noise(0.42, 900, 0.12 * vol, 1.4, 2600); this.tone(160, 0.3, 'sawtooth', 0.02 * vol, 90); }
+  beep() { [0, 0.14, 0.28].forEach((d) => this.tone(2200, 0.06, 'square', 0.05, 1900, d)); }
+  crunch() { this.noise(0.16, 2800, 0.16, 1.6, 600); this.tone(900, 0.08, 'square', 0.05, 200); this.noise(0.25, 5200, 0.04, 3, 3000, 0.06); }
   quake() { this.noise(0.7, 160, 0.22, 0.6, 50); this.tone(38, 0.7, 'sine', 0.2, 26); }
   /** v13: lluvia continua (ruido filtrado en bucle; amt 0..1). */
   rainLevel(amt) {
@@ -3879,7 +3902,7 @@ class Griever {
     p.hidden = p.crouch && !p.flashOn && !p.moving && seeR < 6;
     const sees = d < seeR && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, seeR);
     // la lluvia tapa tus pasos (v13)
-    const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0));
+    const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1);
     const hears = noiseR > 0 && d < noiseR * underBoost * sMul;
 
     // en la sala segura no te persiguen: te pierden y se dan la vuelta
@@ -3931,7 +3954,9 @@ class Griever {
       this.huntT = (this.huntT ?? 4 + Math.random() * 6) - dt;
       if (this.huntT <= 0) {
         this.huntT = 7 + Math.random() * 7;
-        const err = Math.min(14, d * 0.18);
+        // v17: si un escarabajo te vio de día, saben dónde buscarte
+        const err = Math.min(14, d * 0.18) * (game.explore?.watchedT > 0 ? 0.3 : 1);
+        if (game.explore?.watchedT > 0) this.huntT *= 0.6;
         this.lastX = p.x + (Math.random() - 0.5) * err; this.lastY = p.y + (Math.random() - 0.5) * err;
         this.state = SEARCH;
       }
@@ -4058,6 +4083,824 @@ class Griever {
 }
 
 
+/* ==================== explore.js ==================== */
+/* =============================================================
+   Maze Runner Mobile — Exploración (v17)
+
+   Lo que el Laberinto esconde entre muro y muro:
+   · Los Caídos: restos de corredores que no volvieron. Al registrarlos
+     encuentras materiales y sus últimas palabras; su nombre queda
+     tachado en el Muro de los Nombres del Área (como en la película).
+   · Materiales (hierro, cuero, aguijón, circuito) para la forja de Brann.
+   · Escarabajos de CRUEL: cuchillas-espía con un ojo rojo que trepan por
+     los muros. Si te ven, avisan a los Grievers (o te marcan para la
+     noche). Se pueden aplastar: llevan un circuito dentro.
+   · Tiza: marca los muros con una flecha que apunta al Área.
+   · El corredor anterior: Edda, el hermano de Brann, dejó un rastro de
+     tiza azul que lleva hasta donde cayó.
+   · Trampas: losas que disparan dardos, fosos tapados con ramas y
+     cuchillas que barren el pasillo. Corriendo no las ves; agachado
+     pisas con cuidado y no las disparas. También hieren a los Grievers.
+
+   Sin three.js: sólo datos y lógica (también va en el archivo único).
+   ============================================================= */
+
+
+const MATS = {
+  hierro: { name: 'Hierro', icon: '🔩', desc: 'Chapa y tornillos de CRUEL' },
+  cuero: { name: 'Cuero', icon: '🟫', desc: 'De mochilas y correas viejas' },
+  aguijon: { name: 'Aguijón', icon: '🦂', desc: 'Se arranca a los Grievers abatidos' },
+  circuito: { name: 'Circuito', icon: '🔌', desc: 'Del vientre de los escarabajos' },
+};
+const MAT_ORDER = ['hierro', 'cuero', 'aguijon', 'circuito'];
+function matsText(m) {
+  return MAT_ORDER.filter((k) => m[k]).map((k) => `${MATS[k].icon}${m[k]}`).join(' ');
+}
+
+/** Los Caídos: corredores que no volvieron (últimas palabras). */
+const FALLEN = [
+  { name: 'Nico', words: 'Garabateado en la manga: «Los muros se mueven de noche, pero los pasillos largos casi nunca. Fíate de los largos».' },
+  { name: 'Ania', words: 'En un trozo de corteza: «Si oyes un clic bajo el pie, no corras: rueda hacia atrás».' },
+  { name: 'Tomás', words: 'Grabado en la hebilla: «Le di mi linterna a Iker. Sin luz, aquí abajo, sólo te queda contar pasos».' },
+  { name: 'Iker', words: 'En el bolsillo, una linterna sin pilas y una nota: «Tomás, te la devuelvo mañana».' },
+  { name: 'Lía', words: 'Una piedra con muescas: veintitrés. Veintitrés días corriendo. Ninguno más.' },
+  { name: 'Bruno', words: 'Su lanza sigue clavada en el muro. Debajo, a cuchillo: «AQUÍ LE DI A UNO».' },
+  { name: 'Sami', words: 'Lleva una flor seca de la Caja en la mochila. Y un mapa del Sector 2 que ya no existe.' },
+  { name: 'Dara', words: 'Escrito con sangre seca: «El escarabajo me miró. Esa noche vinieron directos».' },
+  { name: 'Gael', words: '«No me sigáis por la izquierda». Nadie sabe ya a qué izquierda se refería.' },
+  { name: 'Yago', words: 'Tiene el tobillo roto y una rama atada como férula. Llegó a arrastrarse treinta metros.' },
+  { name: 'Noa', words: 'En su diario, una sola frase repetida: «Hay una ciudad. Hay una ciudad. Hay una ciudad».' },
+  { name: 'Pol', words: 'Aún aprieta un silbato. Nadie lo oyó, o todos lo oyeron demasiado tarde.' },
+  { name: 'Irene', words: '«Mara: si encuentras esto, la flor blanca crece donde gotea el muro. Úsala».' },
+];
+
+/** Los 40 del Muro de los Nombres (además de los Caídos, Edda y los Primeros). */
+const WALL_EXTRA = ['Kell', 'Rui', 'Oto', 'Vera', 'Abel', 'Luz', 'Teresa', 'Marco', 'Héctor', 'Ona', 'Bea', 'Saúl', 'Gus', 'Inés', 'Leo', 'Rocío', 'Mateo', 'Ari', 'Cris', 'Fede', 'Paz'];
+const FIRST_FOUR = ['Silas', 'Mara', 'Brann', 'Teo'];
+
+const EDDA_NOTES = [
+  '«Día 212. Marco con tiza azul: una E y una flecha. Si alguien me sigue: las losas lisas escupen dardos. Agáchate y pisa despacio.»',
+  '«Los escarabajos me han visto. Ojo rojo, CRUEL escrito en el lomo. Esa noche vinieron tres a por mí. Rómpelos antes de que te vean.»',
+  '«Me he roto el tobillo en un foso tapado con ramas. Si llegas aquí, dile a Brann que el martillo que me dio sigue en mi mochila. Dile que…»',
+];
+
+/** Distancia de un punto a un segmento a lo largo de un eje. */
+const xclamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+class Explore {
+  constructor(game) {
+    this.game = game;
+    this.remains = [];   // {id, name, words, x, y, floor, looted, edda}
+    this.traps = [];     // {kind:'darts'|'pit'|'blade', x, y, floor, ax:'x'|'y', state…}
+    this.beetles = [];   // {x, y, floor, nx, ny, h, dir, alive, …}
+    this.marks = [];     // tiza: {x, y, floor, nx, ny, h, side, day, edda}
+    this.notes = [];     // notas de Edda {x, y, floor, text, read}
+    this.darts = [];     // dardos en vuelo (sólo efecto visual)
+    this.wall = null;    // Muro de los Nombres {x, y, nx, ny, len}
+    this.watchedT = 0;   // un escarabajo te vio de día: esta noche te buscan mejor
+    this.flags = {};
+    this.version = 1;    // sube al cambiar algo que el render deba rehacer
+  }
+
+  /* ------------------------------------------------------------ generación */
+
+  generate() {
+    const g = this.game, w = g.world;
+    this.rng = makeRng((g.seed ^ 0x51a7e) >>> 0);
+    this._placeWall();
+    this._placeRemains();
+    this._placeTraps();
+    this._placeBeetles();
+    this._placeEdda();
+    this.version++;
+  }
+
+  _lg(f, lx, ly) {
+    const w = this.game.world;
+    if (lx < 0 || ly < 0 || lx >= w.lw || ly >= w.lh) return T.WALL;
+    return w.lgrid[f][ly * w.lw + lx];
+  }
+
+  _lregion(f, lx, ly) { return this.game.world.lregion[f][ly * this.game.world.lw + lx]; }
+
+  /** Celdas lógicas de suelo de una región. */
+  _logicalCells(f, region) {
+    const w = this.game.world, out = [];
+    for (let ly = 1; ly < w.lh - 1; ly++) for (let lx = 1; lx < w.lw - 1; lx++) {
+      if (this._lg(f, lx, ly) !== T.FLOOR) continue;
+      if (region != null && this._lregion(f, lx, ly) !== region) continue;
+      out.push({ lx, ly });
+    }
+    return out;
+  }
+
+  /** Pasillo recto: devuelve el eje de avance ('x' o 'y') o null. */
+  _straight(f, lx, ly) {
+    const fl = (x, y) => { const t = this._lg(f, x, y); return t === T.FLOOR; };
+    const wl = (x, y) => this._lg(f, x, y) === T.WALL;
+    if (wl(lx - 1, ly) && wl(lx + 1, ly) && fl(lx, ly - 1) && fl(lx, ly + 1)) return 'y';
+    if (wl(lx, ly - 1) && wl(lx, ly + 1) && fl(lx - 1, ly) && fl(lx + 1, ly)) return 'x';
+    return null;
+  }
+
+  _deadEnd(f, lx, ly) {
+    let n = 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this._lg(f, lx + dx, ly + dy) === T.WALL) n++;
+    return n === 3;
+  }
+
+  _placeWall() {
+    const w = this.game.world, G = w.grid[FL.SURFACE], W = w.W;
+    const gb = w.blocks.find((b) => b.isGlade) || w.blocks[0];
+    const fire = w.decor?.campfire || w.spawn;
+    const len = 12;
+    let best = null, bd = 1e9;
+    const free = (x, y) => G[y * W + x] === T.FLOOR;
+    const wall = (x, y) => G[y * W + x] === T.WALL;
+    const faces = [
+      { x: gb.x0 + DIL, nx: 1, ny: 0, vert: true },
+      { x: gb.x0 + gb.w - DIL, nx: -1, ny: 0, vert: true },
+      { y: gb.y0 + DIL, nx: 0, ny: 1, vert: false },
+      { y: gb.y0 + gb.h - DIL, nx: 0, ny: -1, vert: false },
+    ];
+    for (const F of faces) {
+      const a0 = (F.vert ? gb.y0 : gb.x0) + DIL + 2, a1 = (F.vert ? gb.y0 + gb.h : gb.x0 + gb.w) - DIL - len - 2;
+      for (let a = a0; a < a1; a++) {
+        let ok = true;
+        for (let k = 0; k < len && ok; k++) {
+          for (let dpt = 0; dpt < 4 && ok; dpt++) {
+            const cx = F.vert ? (F.nx > 0 ? F.x + dpt : F.x - 1 - dpt) : a + k;
+            const cy = F.vert ? a + k : (F.ny > 0 ? F.y + dpt : F.y - 1 - dpt);
+            if (!free(cx, cy)) ok = false;
+          }
+          const wx = F.vert ? (F.nx > 0 ? F.x - 1 : F.x) : a + k, wy = F.vert ? a + k : (F.ny > 0 ? F.y - 1 : F.y);
+          if (!wall(wx, wy)) ok = false;
+        }
+        if (!ok) continue;
+        const cx = F.vert ? F.x : a + len / 2, cy = F.vert ? a + len / 2 : F.y;
+        const d = Math.hypot(cx - fire.x, cy - fire.y);
+        if (d < bd) { bd = d; best = { x: cx, y: cy, nx: F.nx, ny: F.ny, len }; }
+      }
+    }
+    this.wall = best;
+  }
+
+  _placeRemains() {
+    const w = this.game.world, r = this.rng;
+    const names = FALLEN.slice();
+    r.shuffle?.(names);
+    let i = 0;
+    const put = (f, region) => {
+      if (i >= names.length) return;
+      const cells = this._logicalCells(f, region);
+      if (!cells.length) return;
+      const dead = cells.filter((c) => this._deadEnd(f, c.lx, c.ly));
+      const pool = dead.length && r.next() < 0.75 ? dead : cells;
+      const c = pool[r.int(pool.length)];
+      const pos = this._nearWall(f, c.lx, c.ly);
+      const n = names[i++];
+      this.remains.push({ id: 'f' + i, name: n.name, words: n.words, x: pos.x, y: pos.y, floor: f, rot: r.next() * Math.PI * 2, looted: false });
+    };
+    for (let s = 2; s <= 8; s++) put(FL.SURFACE, s);
+    for (let s = 2; s <= 8; s += 2) put(FL.SURFACE, s);
+    for (let k = 0; k < 3; k++) put(FL.UNDER, r.int(9));
+    // mapa del total para el muro
+    this.fallenTotal = this.remains.length;
+    void w;
+  }
+
+  /** Punto junto a un muro de la celda lógica (los restos caen contra la pared). */
+  _nearWall(f, lx, ly) {
+    const r = this.rng;
+    const opts = [];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this._lg(f, lx + dx, ly + dy) === T.WALL) opts.push([dx, dy]);
+    const cx = lx * DIL + DIL / 2, cy = ly * DIL + DIL / 2;
+    if (!opts.length) return { x: cx + (r.next() - 0.5) * 2, y: cy + (r.next() - 0.5) * 2 };
+    const [dx, dy] = opts[r.int(opts.length)];
+    const along = (r.next() - 0.5) * 3;
+    return { x: cx + dx * 1.9 + (dy ? along : 0), y: cy + dy * 1.9 + (dx ? along : 0) };
+  }
+
+  _placeTraps() {
+    const r = this.rng, w = this.game.world;
+    const used = new Set();
+    const near = (f, lx, ly) => {
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (used.has(`${f}:${lx + dx}:${ly + dy}`)) return true;
+      return false;
+    };
+    const special = (f, lx, ly) => {
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const t = this._lg(f, lx + dx, ly + dy);
+        if (t === T.DOOR || t === T.HATCH_DOWN || t === T.HATCH_UP || t === T.EXIT) return true;
+      }
+      return false;
+    };
+    const put = (f, region, kind) => {
+      const cells = this._logicalCells(f, region).filter((c) => this._straight(f, c.lx, c.ly) && !special(f, c.lx, c.ly) && !near(f, c.lx, c.ly));
+      if (!cells.length) return;
+      const c = cells[r.int(cells.length)];
+      used.add(`${f}:${c.lx}:${c.ly}`);
+      const ax = this._straight(f, c.lx, c.ly);
+      this.traps.push({
+        kind, floor: f, x: c.lx * DIL + DIL / 2, y: c.ly * DIL + DIL / 2, ax, lx: c.lx, ly: c.ly,
+        region, armed: true, open: false, spotted: kind === 'blade', disarmed: false,
+        t: 0, fire: -1, phase: r.next() * 6.28, period: 2.2 + r.next() * 0.9, hitCd: 0,
+      });
+    };
+    for (let s = 1; s <= 8; s++) {
+      put(FL.SURFACE, s, 'darts');
+      if (s >= 2) { put(FL.SURFACE, s, 'pit'); put(FL.SURFACE, s, r.next() < 0.6 ? 'blade' : 'darts'); }
+    }
+    for (let k = 0; k < 3; k++) put(FL.UNDER, r.int(9), 'darts');
+    for (let k = 0; k < 2; k++) put(FL.UNDER, r.int(9), 'pit');
+    for (let k = 0; k < 3; k++) put(FL.UNDER, r.int(9), 'blade');
+    void w;
+  }
+
+  _placeBeetles() {
+    const r = this.rng;
+    const put = (f, region) => {
+      const cells = this._logicalCells(f, region).filter((c) => this._straight(f, c.lx, c.ly));
+      if (!cells.length) return;
+      const c = cells[r.int(cells.length)];
+      const ax = this._straight(f, c.lx, c.ly);
+      const side = r.next() < 0.5 ? -1 : 1;
+      // cara del muro lateral del pasillo
+      const cx = c.lx * DIL + DIL / 2, cy = c.ly * DIL + DIL / 2;
+      const b = ax === 'y'
+        ? { x: cx + side * (DIL / 2 - 0.04), y: cy + (r.next() - 0.5) * 4, nx: -side, ny: 0, tx: 0, ty: 1 }
+        : { x: cx + (r.next() - 0.5) * 4, y: cy + side * (DIL / 2 - 0.04), nx: 0, ny: -side, tx: 1, ty: 0 };
+      this.beetles.push({ ...b, floor: f, h: 0.9 + r.next() * 1.8, vh: 0, dir: r.next() < 0.5 ? -1 : 1, alive: true, cd: 0, fleeT: 0, scanT: r.next() * 6, deadT: 0, region });
+    };
+    for (let s = 1; s <= 8; s++) { put(FL.SURFACE, s); put(FL.SURFACE, s); if (s > 3) put(FL.SURFACE, s); }
+    for (let k = 0; k < 5; k++) put(FL.UNDER, this.rng.int(9));
+  }
+
+  /** El rastro de Edda: en el sector más lejano, de la entrada a sus restos. */
+  _placeEdda() {
+    const g = this.game, w = g.world, f = FL.SURFACE;
+    const gb = w.blocks.find((b) => b.isGlade) || w.blocks[0];
+    const gcx = (gb.x0 + gb.w / 2) / DIL, gcy = (gb.y0 + gb.h / 2) / DIL;
+    let sector = 8, bd = -1;
+    for (const b of w.blocks) {
+      if (!b.sector) continue;
+      const d = Math.hypot((b.x0 + b.w / 2) / DIL - gcx, (b.y0 + b.h / 2) / DIL - gcy);
+      if (d > bd && b.sector !== (w.exit?.region)) { bd = d; sector = b.sector; }
+    }
+    this.edda = { sector, found: false };
+    const cells = this._logicalCells(f, sector);
+    if (!cells.length) return;
+    // la entrada: la celda del sector más cercana al Área; el final: la más lejana a ella
+    cells.sort((a, b) => Math.hypot(a.lx - gcx, a.ly - gcy) - Math.hypot(b.lx - gcx, b.ly - gcy));
+    const start = cells[0];
+    const path = this._bfsPath(f, start, sector);
+    if (!path || path.length < 6) return;
+    const end = path[path.length - 1];
+    const pos = this._nearWall(f, end.lx, end.ly);
+    this.remains.push({ id: 'edda', name: 'Edda', words: 'Junto a él, un martillo pequeño de herrero y una chapa con su nombre grabado a punzón: «EDDA · CORREDOR».', x: pos.x, y: pos.y, floor: f, rot: 1.2, looted: false, edda: true });
+    this._eddaMarks(path);
+  }
+
+  _eddaMarks(path) {
+    const f = FL.SURFACE;
+    this.marks = this.marks.filter((m) => !m.edda);
+    this.notes = this.notes.filter((n) => !n.edda);
+    const N = path.length;
+    for (let k = 0; k < 6; k++) {
+      const i = Math.min(N - 2, Math.floor((k / 6) * (N - 1)));
+      const c = path[i], nx = path[i + 1];
+      const m = this._faceMark(f, c.lx, c.ly, nx.lx - c.lx, nx.ly - c.ly);
+      if (m) this.marks.push({ ...m, edda: true, day: 0 });
+    }
+    EDDA_NOTES.forEach((text, j) => {
+      const i = Math.min(N - 1, Math.floor(((j + 1) / 4) * (N - 1)) + 1);
+      const c = path[i];
+      this.notes.push({ x: c.lx * DIL + DIL / 2 + (this.rng.next() - 0.5) * 2, y: c.ly * DIL + DIL / 2 + (this.rng.next() - 0.5) * 2, floor: f, text, read: false, edda: true, n: j + 1 });
+    });
+  }
+
+  /** Marca en un muro lateral de la celda, con la flecha hacia (dx,dy). */
+  _faceMark(f, lx, ly, dx, dy) {
+    const cx = lx * DIL + DIL / 2, cy = ly * DIL + DIL / 2;
+    for (const [wx, wy] of [[dy, -dx], [-dy, dx], [-dx, -dy]]) {
+      if (this._lg(f, lx + wx, ly + wy) !== T.WALL) continue;
+      const nx = -wx, ny = -wy; // normal hacia el pasillo
+      const tx = -ny, ty = nx;
+      const side = Math.sign(dx * tx + dy * ty) || 1;
+      return { x: cx + wx * (DIL / 2), y: cy + wy * (DIL / 2), floor: f, nx, ny, h: 1.55, side };
+    }
+    return null;
+  }
+
+  _bfsPath(f, start, region) {
+    const w = this.game.world, LW = w.lw, LH = w.lh;
+    const prev = new Int32Array(LW * LH).fill(-2);
+    const dist = new Int32Array(LW * LH).fill(-1);
+    const q = [start.ly * LW + start.lx];
+    dist[q[0]] = 0; prev[q[0]] = -1;
+    let far = q[0];
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], x = i % LW, y = (i / LW) | 0;
+      if (dist[i] > dist[far]) far = i;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= LW || ny >= LH) continue;
+        const j = ny * LW + nx;
+        if (dist[j] >= 0 || w.lgrid[f][j] !== T.FLOOR || w.lregion[f][j] !== region) continue;
+        dist[j] = dist[i] + 1; prev[j] = i; q.push(j);
+      }
+    }
+    const out = [];
+    for (let i = far; i >= 0; i = prev[i]) out.push({ lx: i % LW, ly: (i / LW) | 0 });
+    return out.reverse();
+  }
+
+  /* ------------------------------------------------------------ guardar */
+
+  save() {
+    const strip = (a) => a.map((o) => ({ ...o }));
+    return {
+      remains: strip(this.remains), traps: strip(this.traps), beetles: strip(this.beetles),
+      marks: strip(this.marks), notes: strip(this.notes), wall: this.wall, edda: this.edda,
+      watchedT: this.watchedT, flags: { ...this.flags },
+    };
+  }
+
+  load(d) {
+    if (!d) return;
+    for (const k of ['remains', 'traps', 'beetles', 'marks', 'notes']) if (Array.isArray(d[k])) this[k] = d[k];
+    if (d.wall) this.wall = d.wall;
+    if (d.edda) this.edda = d.edda;
+    this.watchedT = d.watchedT || 0;
+    this.flags = d.flags || {};
+    for (const t of this.traps) { t.fire = -1; t.hitCd = 0; }
+    this.version++;
+  }
+
+  /* ------------------------------------------------------------ cambios del Laberinto */
+
+  /** Un sector cambió de forma: la tiza se pierde con los muros; lo que
+      quedó dentro de un muro se recoloca y las trampas se rehacen. */
+  onReshuffle(sector, rect) {
+    const g = this.game, w = g.world, f = FL.SURFACE;
+    const inR = (x, y) => x >= rect.x0 && y >= rect.y0 && x < rect.x0 + rect.w && y < rect.y0 + rect.h;
+    const lostMarks = this.marks.filter((m) => m.floor === f && !m.edda && inR(m.x, m.y)).length;
+    this.marks = this.marks.filter((m) => !(m.floor === f && !m.edda && inR(m.x, m.y)));
+    for (const r of this.remains) {
+      if (r.floor !== f || !inR(r.x, r.y)) continue;
+      if (w.isBlocked(f, Math.floor(r.x), Math.floor(r.y))) { const c = w.nearestFloor(f, r.x, r.y); r.x = c.x; r.y = c.y; }
+    }
+    // trampas: las del sector se vuelven a colocar sobre el nuevo trazado
+    const old = this.traps.filter((t) => t.floor === f && t.region === sector);
+    this.traps = this.traps.filter((t) => !old.includes(t));
+    const saved = this.rng; this.rng = makeRng((g.seed ^ (sector * 7919) ^ (g.dayCount * 104729)) >>> 0);
+    const kinds = old.map((t) => t.kind);
+    const used = new Set(this.traps.map((t) => `${t.floor}:${t.lx}:${t.ly}`));
+    for (const kind of kinds) {
+      const cells = this._logicalCells(f, sector).filter((c) => this._straight(f, c.lx, c.ly) && !used.has(`${f}:${c.lx}:${c.ly}`));
+      if (!cells.length) continue;
+      const c = cells[this.rng.int(cells.length)];
+      used.add(`${f}:${c.lx}:${c.ly}`);
+      this.traps.push({ kind, floor: f, x: c.lx * DIL + DIL / 2, y: c.ly * DIL + DIL / 2, ax: this._straight(f, c.lx, c.ly), lx: c.lx, ly: c.ly, region: sector, armed: true, open: false, spotted: kind === 'blade', disarmed: false, t: 0, fire: -1, phase: this.rng.next() * 6.28, period: 2.4, hitCd: 0 });
+    }
+    // escarabajos: vuelven a un muro del sector
+    for (const b of this.beetles) {
+      if (b.floor !== f || b.region !== sector || !b.alive) continue;
+      const cells = this._logicalCells(f, sector).filter((c) => this._straight(f, c.lx, c.ly));
+      if (!cells.length) continue;
+      const c = cells[this.rng.int(cells.length)], ax = this._straight(f, c.lx, c.ly), cx = c.lx * DIL + 3, cy = c.ly * DIL + 3;
+      Object.assign(b, ax === 'y' ? { x: cx + 2.96, y: cy, nx: -1, ny: 0, tx: 0, ty: 1 } : { x: cx, y: cy + 2.96, nx: 0, ny: -1, tx: 1, ty: 0 });
+    }
+    // el rastro de Edda se rehace si su sector cambió
+    if (this.edda && this.edda.sector === sector && !this.edda.found) {
+      const er = this.remains.find((x) => x.edda);
+      const cells = this._logicalCells(f, sector);
+      if (er && cells.length) {
+        const gb = w.blocks.find((b) => b.isGlade) || w.blocks[0];
+        const gcx = (gb.x0 + gb.w / 2) / DIL, gcy = (gb.y0 + gb.h / 2) / DIL;
+        cells.sort((a, b) => Math.hypot(a.lx - gcx, a.ly - gcy) - Math.hypot(b.lx - gcx, b.ly - gcy));
+        const path = this._bfsPath(f, cells[0], sector);
+        if (path && path.length > 5) {
+          const e = path[path.length - 1];
+          const pos = this._nearWall(f, e.lx, e.ly);
+          er.x = pos.x; er.y = pos.y;
+          this._eddaMarks(path);
+        }
+      }
+    }
+    this.rng = saved;
+    this.version++;
+    if (lostMarks) g.toast?.(`✏ Tus ${lostMarks} marcas de tiza del Sector ${sector} han desaparecido con los muros`, 3);
+  }
+
+  /* ------------------------------------------------------------ tiza */
+
+  /** Marca el muro que tienes delante con una flecha que apunta al Área. */
+  chalk() {
+    const g = this.game, p = g.player, w = g.world;
+    if ((p.chalk || 0) <= 0) { g.toast('✏ No te queda tiza — Teo la vende en su puesto', 2); return false; }
+    const dx = Math.cos(p.dir), dy = Math.sin(p.dir);
+    let px = p.x, py = p.y, hit = null;
+    for (let s = 0.1; s <= 3.6; s += 0.05) {
+      const x = p.x + dx * s, y = p.y + dy * s;
+      if (w.isBlocked(p.floor, Math.floor(x), Math.floor(y)) && w.typeAt(p.floor, Math.floor(x), Math.floor(y)) === T.WALL) {
+        const cx = Math.floor(x), cy = Math.floor(y), pcx = Math.floor(px), pcy = Math.floor(py);
+        if (cx !== pcx) hit = { x: cx > pcx ? cx : cx + 1, y, nx: cx > pcx ? -1 : 1, ny: 0 };
+        else hit = { x, y: cy > pcy ? cy : cy + 1, nx: 0, ny: cy > pcy ? -1 : 1 };
+        break;
+      }
+      px = x; py = y;
+    }
+    if (!hit) { g.toast('✏ Acércate a un muro y míralo para marcarlo', 1.6); return false; }
+    // flecha hacia el Área (a lo largo del muro)
+    const home = g.camp?.fire || w.spawn;
+    const tx = -hit.ny, ty = hit.nx;
+    let side = Math.sign((home.x - hit.x) * tx + (home.y - hit.y) * ty) || 1;
+    if (p.floor === FL.UNDER) {
+      // abajo apunta a la escotilla más cercana
+      let best = null, bd = 1e9;
+      for (const h of w.hatches || []) { const d = Math.hypot(h.x + 3 - hit.x, h.y + 3 - hit.y); if (d < bd) { bd = d; best = h; } }
+      if (best) side = Math.sign((best.x + 3 - hit.x) * tx + (best.y + 3 - hit.y) * ty) || 1;
+    }
+    // no apilar marcas en el mismo sitio
+    if (this.marks.some((m) => m.floor === p.floor && Math.hypot(m.x - hit.x, m.y - hit.y) < 0.9)) { g.toast('✏ Ya hay una marca ahí', 1.2); return false; }
+    this.marks.push({ x: hit.x, y: hit.y, floor: p.floor, nx: hit.nx, ny: hit.ny, h: 1.35 + Math.min(0.5, Math.max(-0.4, p.pitch * 0.8)), side, day: g.dayCount || 0, region: w.regionAt(p.floor, p.x, p.y) });
+    if (this.marks.length > 90) this.marks.splice(this.marks.findIndex((m) => !m.edda), 1);
+    p.chalk--;
+    g.audio?.chalk?.();
+    this.version++;
+    if (!this.flags.chalk1) { this.flags.chalk1 = true; g.progress?.discover('chalk1', '✏ Primera marca de tiza: la flecha apunta siempre hacia el Área. Si el sector se mueve de noche, se pierde.', 10); }
+    else g.toast(`✏ Marca hecha · te quedan ${p.chalk}`, 1.2);
+    return true;
+  }
+
+  /* ------------------------------------------------------------ actualización */
+
+  update(dt) {
+    const g = this.game, p = g.player;
+    if (this.watchedT > 0) this.watchedT -= dt;
+    this._updateBeetles(dt);
+    this._updateTraps(dt);
+    for (const d of this.darts) d.t += dt;
+    this.darts = this.darts.filter((d) => d.t < d.life);
+    // notas y marcas de Edda
+    for (const n of this.notes) {
+      if (n.read || n.floor !== p.floor) continue;
+      if (Math.hypot(n.x - p.x, n.y - p.y) < 1.7) {
+        n.read = true;
+        g.audio?.paper?.() ?? g.audio?.pickup?.();
+        g.toast(`📜 Nota de Edda (${n.n}/3): ${n.text}`, 7);
+        g.progress?.addDiary(`📜 Edda (${n.n}/3): ${n.text}`);
+        g.progress?.gainXp(15, 'nota de Edda');
+        this.version++;
+      }
+    }
+    if (!this.flags.eddaMark && p.floor === FL.SURFACE) {
+      for (const m of this.marks) {
+        if (!m.edda) continue;
+        if (Math.hypot(m.x - p.x, m.y - p.y) < 7 && g.world.hasLineOfSight(p.floor, p.x, p.y, m.x + m.nx * 0.5, m.y + m.ny * 0.5, 8)) {
+          this.flags.eddaMark = true;
+          g.progress?.discover('eddaMark', '🔵 Una E y una flecha en tiza azul, ya medio borradas. Alguien marcó este camino hace mucho. ¿Edda, el hermano de Brann? Síguelas.', 20);
+          break;
+        }
+      }
+    }
+    // trampas: se ven si vas con cuidado (andando o agachado) o con la linterna encima
+    for (const t of this.traps) {
+      if (t.spotted || t.floor !== p.floor || t.disarmed) continue;
+      const d = Math.hypot(t.x - p.x, t.y - p.y);
+      const careful = p.crouch || !p.running;
+      const beam = p.flashOn && p.battery > 0 && d < 7 && ((t.x - p.x) * Math.cos(p.dir) + (t.y - p.y) * Math.sin(p.dir)) / (d || 1) > 0.85;
+      if ((careful && d < 3.4) || beam) {
+        t.spotted = true; this.version++;
+        if (!this.flags['spot_' + t.kind]) {
+          this.flags['spot_' + t.kind] = true;
+          const tx = { darts: '⚠ Esa losa es más lisa que las demás… una trampa de dardos. Agáchate para cruzar, o agachado pulsa ⚡ para desmontarla (da hierro).', pit: '⚠ El suelo suena hueco: ramas tapando un foso. Agachado pasas por el borde; corriendo, te caes. Atrae a un Griever y caerá él.' };
+          if (tx[t.kind]) g.toast(tx[t.kind], 5.5);
+        } else g.toast(t.kind === 'pit' ? '⚠ Foso tapado' : '⚠ Losa trampa', 1.4);
+      }
+    }
+  }
+
+  _hurtGriever(gr, dmg, fx, fy, stun) {
+    const g = this.game;
+    const killed = gr.takeHit(dmg, fx, fy, g.world, stun, 0.5);
+    g.combat?.splatter(gr.x, gr.y, 1.2, fx, fy, killed ? 20 : 8);
+    g.audio?.hit?.();
+    if (killed) {
+      g.kills++; g.audio?.gdie?.();
+      g.toast('☠ ¡Una trampa del Laberinto ha acabado con un Griever!', 2.4);
+      g.onKill?.(gr);
+      g.progress?.discover('trapkill', '🪤 Has usado una trampa del Laberinto contra un Griever. CRUEL no lo había previsto.', 40);
+    }
+    return killed;
+  }
+
+  _updateTraps(dt) {
+    const g = this.game, p = g.player, now = g.time || 0;
+    for (const t of this.traps) {
+      if (t.hitCd > 0) t.hitCd -= dt;
+      const dist = Math.hypot(t.x - p.x, t.y - p.y);
+      if (dist > 70 && t.fire < 0) continue;
+      const along = (o) => (t.ax === 'x' ? o.x - t.x : o.y - t.y);
+      const cross = (o) => (t.ax === 'x' ? o.y - t.y : o.x - t.x);
+      if (t.kind === 'darts') {
+        if (t.disarmed) continue;
+        if (t.fire >= 0) {
+          t.fire += dt;
+          if (t.fire >= 0.38 && !t.shot) {
+            t.shot = true;
+            g.audio?.darts?.();
+            // dardos de ambos muros, a la altura de la cintura
+            for (let k = 0; k < 6; k++) this.darts.push({ floor: t.floor, t: 0, life: 0.32, ax: t.ax, x: t.x, y: t.y, a: (k - 2.5) * 0.45, side: k % 2 ? 1 : -1, h: 0.8 + (k % 3) * 0.3 });
+            if (p.floor === t.floor && Math.abs(along(p)) < 1.5 && Math.abs(cross(p)) < 3) {
+              if (g.combat?.invulnerable) g.onDodged?.(null);
+              else { g.damagePlayer(16, t.ax === 'x' ? 0 : 1, t.ax === 'x' ? 1 : 0, 0.5, { x: t.x, y: t.y }); g.toast('🎯 ¡Dardos! Pisaste una losa trampa', 1.8); }
+            }
+            for (const gr of g.grievers) {
+              if (!gr.active || gr.floor !== t.floor) continue;
+              if (Math.abs(along(gr)) < 1.7 && Math.abs(cross(gr)) < 3.2) this._hurtGriever(gr, 32, t.x, t.y, 0.6);
+            }
+          }
+          if (t.fire > 5) { t.fire = -1; t.shot = false; }
+          continue;
+        }
+        const onPlate = (o) => Math.abs(o.x - t.x) < 1.15 && Math.abs(o.y - t.y) < 1.15;
+        let trig = false;
+        if (p.floor === t.floor && p.health > 0 && onPlate(p) && !p.crouch) trig = true;
+        for (const gr of g.grievers) if (gr.active && gr.floor === t.floor && onPlate(gr)) { trig = true; break; }
+        if (trig) { t.fire = 0; t.spotted = true; g.audio?.trapClick?.(); this.version++; }
+      } else if (t.kind === 'pit') {
+        const inPit = (o, r) => Math.hypot(o.x - t.x, o.y - t.y) < r;
+        if (p.floor === t.floor && p.health > 0 && !(p.stuckT > 0) && inPit(p, 1.0) && (t.open || !p.crouch)) {
+          const first = !t.open;
+          t.open = true; t.spotted = true; this.version++;
+          if (g.combat?.invulnerable && !first) continue;
+          p.stuckT = first ? 1.3 : 0.8;
+          g.damagePlayer(first ? 22 : 9, 0, 0, 0, { x: t.x, y: t.y + 0.1 });
+          g.audio?.pitFall?.();
+          g.toast(first ? '🕳 ¡El suelo cede! Caes en un foso con pinchos' : '🕳 Vuelves a caer en el foso', 2);
+          // sales por el borde más cercano
+          const a = Math.atan2(p.y - t.y, p.x - t.x) || 0;
+          const c = g.world.nearestFloor(p.floor, t.x + Math.cos(a) * 1.4, t.y + Math.sin(a) * 1.4);
+          p.x = c.x; p.y = c.y;
+        }
+        for (const gr of g.grievers) {
+          if (!gr.active || gr.floor !== t.floor || gr.pitT > 0) continue;
+          if (inPit(gr, 1.1)) {
+            gr.pitT = 4; t.open = true; t.spotted = true; this.version++;
+            gr.stun = Math.max(gr.stun, 2.2);
+            g.audio?.pitFall?.();
+            if (Math.hypot(gr.x - p.x, gr.y - p.y) < 30) g.toast('🕳 ¡Un Griever ha caído en el foso!', 1.8);
+            this._hurtGriever(gr, 45, t.x, t.y + 0.1, 0.2);
+          }
+        }
+        for (const gr of g.grievers) if (gr.pitT > 0) gr.pitT -= dt;
+      } else if (t.kind === 'blade') {
+        // la cuchilla barre de muro a muro (perpendicular al pasillo)
+        // pivote en lo alto (abajo, el techo de los túneles es más bajo)
+        const H = t.floor === FL.UNDER ? 3.25 : 4.6, L = H - 1.15, A = t.floor === FL.UNDER ? 1.32 : 1.15;
+        const ang = Math.sin(now * (6.283 / t.period) + t.phase) * A;
+        t.ang = ang; t.H = H; t.L = L;
+        const pos = Math.sin(ang) * L, low = H - Math.cos(ang) * L; // altura del filo
+        if (dist < 16 && Math.abs(ang) < 0.12 && !(t.swishT > 0)) { t.swishT = 0.5; g.audio?.swish?.(Math.max(0.2, 1 - dist / 16)); }
+        if (t.swishT > 0) t.swishT -= dt;
+        if (low > 1.9) continue;
+        if (p.floor === t.floor && p.health > 0 && t.hitCd <= 0 && Math.abs(along(p)) < 0.55 && Math.abs(cross(p) - pos) < 0.75) {
+          t.hitCd = 0.9;
+          if (g.combat?.invulnerable) g.onDodged?.(null);
+          else {
+            const sx = Math.cos(ang) * Math.sign(Math.cos(now * (6.283 / t.period) + t.phase));
+            g.damagePlayer(24, t.ax === 'x' ? 0 : sx, t.ax === 'x' ? sx : 0, 1.6, { x: t.x, y: t.y });
+            g.toast('🪓 ¡La cuchilla! Cruza justo cuando pase de largo', 1.8);
+          }
+        }
+        for (const gr of g.grievers) {
+          if (!gr.active || gr.floor !== t.floor || gr.bladeCd > (g.time || 0)) continue;
+          if (Math.abs(along(gr)) < 0.9 && Math.abs(cross(gr) - pos) < 1.1) { gr.bladeCd = (g.time || 0) + 1; this._hurtGriever(gr, 40, t.x, t.y, 0.5); }
+        }
+      }
+    }
+  }
+
+  _updateBeetles(dt) {
+    const g = this.game, p = g.player, w = g.world;
+    for (const b of this.beetles) {
+      if (!b.alive) { b.deadT += dt; continue; }
+      const d = Math.hypot(b.x - p.x, b.y - p.y);
+      if (d > 80) continue;
+      if (b.cd > 0) b.cd -= dt;
+      b.scanT += dt;
+      // avanza por el muro; da la vuelta al acabarse el muro
+      const sp = (b.fleeT > 0 ? 4.2 : 1.1) * dt;
+      if (b.fleeT > 0) b.fleeT -= dt;
+      else if (Math.random() < dt * 0.25) b.dir = -b.dir;
+      const nx = b.x + b.tx * b.dir * sp, ny = b.y + b.ty * b.dir * sp;
+      const fx = nx + b.nx * 0.5, fy = ny + b.ny * 0.5, wx = nx - b.nx * 0.5, wy = ny - b.ny * 0.5;
+      if (!w.isBlocked(b.floor, Math.floor(fx), Math.floor(fy)) && w.isBlocked(b.floor, Math.floor(wx), Math.floor(wy))) { b.x = nx; b.y = ny; }
+      else b.dir = -b.dir;
+      b.vh += (Math.random() - 0.5) * dt * 2;
+      b.vh *= 0.97;
+      b.h = xclamp(b.h + b.vh * dt, 0.5, 3.2);
+      if (b.h <= 0.5 || b.h >= 3.2) b.vh = -b.vh;
+      // ¿te ve?
+      if (b.floor !== p.floor || p.health <= 0 || b.cd > 0) continue;
+      const dark = g.isNight || p.floor === FL.UNDER;
+      let R = dark ? (p.flashOn && p.battery > 0 ? 12 : 6) : 10;
+      if (p.crouch && !p.moving) R *= 0.35; else if (p.crouch) R *= 0.6;
+      if (d < R && w.hasLineOfSight(b.floor, b.x + b.nx * 0.6, b.y + b.ny * 0.6, p.x, p.y, R + 1)) {
+        b.cd = 30; b.fleeT = 3;
+        b.dir = Math.sign((b.x - p.x) * b.tx + (b.y - p.y) * b.ty) || 1;
+        g.audio?.beep?.();
+        let n = 0;
+        for (const gr of g.grievers) {
+          if (!gr.active || gr.floor !== b.floor || gr.state === 1) continue;
+          if (Math.hypot(gr.x - p.x, gr.y - p.y) < 55) { gr.state = 2; gr.lastX = p.x; gr.lastY = p.y; gr.alertTimer = 0; n++; }
+        }
+        if (n) g.toast(`🪲 ¡Un escarabajo de CRUEL te ha visto! ${n > 1 ? n + ' Grievers vienen' : 'Un Griever viene'} hacia aquí`, 3);
+        else { this.watchedT = 240; g.toast('🪲 Un escarabajo de CRUEL te ha visto… esta noche sabrán dónde buscarte', 3.2); }
+        if (!this.flags.beetle1) { this.flags.beetle1 = true; g.progress?.discover('beetle1', '🪲 Los escarabajos-cuchilla de CRUEL vigilan el Laberinto. Ojo rojo, CRUEL en el lomo. Rómpelos (dan circuitos) o pasa agachado.', 20); }
+      }
+    }
+  }
+
+  /** Golpe cuerpo a cuerpo: ¿aplasta un escarabajo? */
+  meleeHit(reach, arc) {
+    const g = this.game, p = g.player;
+    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    let hit = false;
+    for (const b of this.beetles) {
+      if (!b.alive || b.floor !== p.floor || b.h > 2.6) continue;
+      const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy);
+      if (d > reach + 0.6) continue;
+      if (d > 1 && Math.acos(xclamp((dx * fx + dy * fy) / d, -1, 1)) > arc + 0.2) continue;
+      this.killBeetle(b); hit = true;
+    }
+    return hit;
+  }
+
+  /** Flecha en vuelo: ¿atraviesa un escarabajo? */
+  arrowHit(a) {
+    for (const b of this.beetles) {
+      if (!b.alive || b.floor !== a.floor) continue;
+      if (Math.hypot(b.x + b.nx * 0.1 - a.x, b.y + b.ny * 0.1 - a.y) < 0.55 && Math.abs(b.h - a.h) < 0.5) { this.killBeetle(b); return true; }
+    }
+    return false;
+  }
+
+  killBeetle(b) {
+    const g = this.game, p = g.player;
+    b.alive = false; b.deadT = 0;
+    p.mats.circuito = (p.mats.circuito || 0) + 1;
+    g.audio?.crunch?.();
+    g.combat?.sparkBurst(b.x + b.nx * 0.2, b.y + b.ny * 0.2, b.h, b.floor, 10, 0xff4030);
+    g.toast(`🪲 Escarabajo destrozado · +1 ${MATS.circuito.icon} circuito`, 1.8);
+    g.progress?.gainXp(8, '');
+    this.version++;
+  }
+
+  /* ------------------------------------------------------------ interacción */
+
+  _nearRemains(p, r = 2.1) {
+    let best = null, bd = r;
+    for (const x of this.remains) {
+      if (x.looted || x.floor !== p.floor) continue;
+      const d = Math.hypot(x.x - p.x, x.y - p.y);
+      if (d < bd) { bd = d; best = x; }
+    }
+    return best;
+  }
+
+  _nearPlate(p) {
+    return this.traps.find((t) => t.kind === 'darts' && !t.disarmed && t.spotted && t.floor === p.floor && t.fire < 0 && Math.hypot(t.x - p.x, t.y - p.y) < 2.4);
+  }
+
+  _nearWallOfNames(p) {
+    const W = this.wall;
+    return W && p.floor === FL.SURFACE && Math.hypot(W.x + W.nx * 2 - p.x, W.y + W.ny * 2 - p.y) < 5.5 ? W : null;
+  }
+
+  hint(p) {
+    const r = this._nearRemains(p);
+    if (r) return `Pulsa ⚡ para registrar los restos${r.edda ? ' de Edda' : ` de ${r.name}`}`;
+    const t = this._nearPlate(p);
+    if (t) return p.crouch ? 'Pulsa ⚡ para desmontar la losa trampa' : 'Losa trampa · agáchate y pulsa ⚡ para desmontarla';
+    if (this._nearWallOfNames(p)) return 'Pulsa ⚡ para leer el Muro de los Nombres';
+    return '';
+  }
+
+  /** Devuelve true si ha hecho algo. */
+  interact() {
+    const g = this.game, p = g.player;
+    const r = this._nearRemains(p);
+    if (r) { this.loot(r); return true; }
+    const t = this._nearPlate(p);
+    if (t) {
+      if (!p.crouch) {
+        t.fire = 0; g.audio?.trapClick?.();
+        g.toast('⚠ ¡Clic! Tenías que agacharte antes de tocarla…', 2);
+        return true;
+      }
+      t.disarmed = true; t.armed = false; this.version++;
+      const n = 1 + (Math.random() < 0.5 ? 1 : 0);
+      p.mats.hierro = (p.mats.hierro || 0) + n;
+      g.audio?.clank?.();
+      g.toast(`🔧 Trampa desmontada · +${n} ${MATS.hierro.icon} hierro`, 2);
+      g.progress?.gainXp(12, 'trampa desmontada');
+      g.progress?.discover('disarm1', '🔧 Has desmontado tu primera trampa. El hierro de CRUEL vale mucho en la forja de Brann.', 15);
+      return true;
+    }
+    if (this._nearWallOfNames(p)) { this.readWall(); return true; }
+    return false;
+  }
+
+  loot(r) {
+    const g = this.game, p = g.player;
+    r.looted = true; this.version++;
+    const got = [];
+    const add = (k, n) => { if (n > 0) { p.mats[k] = (p.mats[k] || 0) + n; got.push(`${MATS[k].icon}${n}`); } };
+    if (r.edda) {
+      p.eddaTag = true; this.edda && (this.edda.found = true);
+      add('hierro', 3); add('cuero', 2);
+      g.audio?.code?.();
+      g.toast(`🔵 Edda. ${r.words} Llévale la chapa a Brann.`, 7);
+      g.progress?.addDiary('🔵 Has encontrado a Edda, el hermano de Brann. Llevas su chapa y su martillo.');
+      g.progress?.discover('edda', '🔵 Encontraste a Edda, el corredor anterior. Brann tiene que saberlo.', 60);
+      return;
+    }
+    add('cuero', 1 + (Math.random() < 0.6 ? 1 : 0));
+    add('hierro', Math.random() < 0.55 ? 1 + (Math.random() < 0.3 ? 1 : 0) : 0);
+    const coins = 4 + ((Math.random() * 7) | 0);
+    p.coins += coins; got.push(`⚙${coins}`);
+    if (p.weapons.includes('bow') && Math.random() < 0.5) { const n = 2 + ((Math.random() * 3) | 0); p.arrows = Math.min(60, p.arrows + n); got.push(`➶${n}`); }
+    if (Math.random() < 0.25 && g.addToBag('medkit')) got.push('✚');
+    if ((p.chalk || 0) < 3 && Math.random() < 0.4) { p.chalk = (p.chalk || 0) + 2; got.push('✏2'); }
+    g.audio?.pickup?.();
+    const found = this.remains.filter((x) => x.looted && !x.edda).length;
+    g.toast(`✝ ${r.name}, corredor. ${r.words}  (${got.join(' ')})`, 6.5);
+    g.progress?.addDiary(`✝ Restos de ${r.name}: ${r.words}`);
+    g.progress?.gainXp(20, `restos de ${r.name}`);
+    if (found === 1) g.progress?.discover('fallen1', '✝ Los Caídos: corredores que no volvieron. Su nombre está en el Muro del Área, a la espera de que alguien lo tache.', 20);
+    if (found === this.remains.filter((x) => !x.edda).length) g.progress?.discover('fallenAll', '✝ Has encontrado a todos los Caídos. Sus nombres ya pueden descansar.', 120);
+  }
+
+  /** Nombres del muro: [{name, state: 'alive'|'dead'|'missing'|'you'}]. */
+  wallNames() {
+    const g = this.game, out = [];
+    for (const n of FIRST_FOUR) out.push({ name: n, state: 'alive' });
+    out.push({ name: 'Edda', state: this.edda?.found ? 'dead' : 'missing' });
+    for (const r of this.remains) if (!r.edda) out.push({ name: r.name, state: r.looted ? 'dead' : 'missing' });
+    for (const n of WALL_EXTRA) out.push({ name: n, state: 'dead' });
+    while (out.length < 39) out.push({ name: '—', state: 'dead' });
+    out.push({ name: g.runName || 'Tú', state: 'you' });
+    return out;
+  }
+
+  readWall() {
+    const g = this.game, names = this.wallNames();
+    const missing = names.filter((n) => n.state === 'missing').map((n) => n.name);
+    const dead = names.filter((n) => n.state === 'dead').length;
+    g.audio?.click?.();
+    g.toast(`🪨 EL MURO DE LOS NOMBRES — ${names.length} nombres grabados a cuchillo. ${dead} tachados. Sin tachar, porque nadie los encontró: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '…' : ''}. Abajo del todo, recién grabado: «${g.runName || 'tú'}».`, 8);
+    if (!this.flags.wall) { this.flags.wall = true; g.progress?.addDiary('🪨 El Muro de los Nombres: cada corredor graba su nombre al llegar. Se tachan cuando no vuelven. Encuentra a los Caídos para que descansen.'); }
+  }
+
+  /* ------------------------------------------------------------ mapa */
+
+  drawMap(ctx, game, toX, toY, cell, seen, f, full, WW) {
+    const p = game.player, rec = !!p.upgrades?.receiver;
+    const sz = Math.max(full ? 13 : 8, cell * 1.9);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const glyph = (gl, col, x, y, s = sz) => {
+      ctx.font = `700 ${s}px Georgia, serif`;
+      ctx.fillStyle = 'rgba(255,245,220,0.7)'; ctx.fillText(gl, toX(x) + 0.6, toY(y) + 0.6);
+      ctx.fillStyle = col; ctx.fillText(gl, toX(x), toY(y));
+    };
+    const known = (x, y) => seen[Math.floor(y) * WW + Math.floor(x)];
+    for (const m of this.marks) {
+      if (m.floor !== f || !known(m.x + m.nx * 0.5, m.y + m.ny * 0.5)) continue;
+      glyph(m.edda ? 'E' : '✓', m.edda ? '#1f4f9a' : '#5a5148', m.x + m.nx * 0.9, m.y + m.ny * 0.9, sz * (m.edda ? 1 : 0.85));
+    }
+    for (const r of this.remains) {
+      if (r.floor !== f || !(r.looted || known(r.x, r.y))) continue;
+      glyph(r.looted ? '✝' : '☩', r.edda ? '#1f4f9a' : (r.looted ? '#6a6058' : '#3a2a1a'), r.x, r.y);
+    }
+    for (const t of this.traps) {
+      if (t.floor !== f) continue;
+      if (!(t.spotted || rec) || (!known(t.x, t.y) && !rec)) continue;
+      glyph(t.disarmed ? '·' : t.kind === 'pit' ? (t.open ? '◍' : '⚠') : t.kind === 'blade' ? '⚔' : '⚠', t.disarmed ? '#7a7066' : '#a3200f', t.x, t.y);
+    }
+    if (rec) for (const b of this.beetles) {
+      if (!b.alive || b.floor !== f || Math.hypot(b.x - p.x, b.y - p.y) > 60) continue;
+      glyph('✱', '#b0180c', b.x, b.y, sz * 0.9);
+    }
+    for (const n of this.notes) if (n.floor === f && n.read) glyph('✉', '#1f4f9a', n.x, n.y, sz * 0.8);
+    if (f === 0 && this.wall && full) glyph('▦', '#3a2a1a', this.wall.x + this.wall.nx, this.wall.y + this.wall.ny);
+    ctx.textBaseline = 'alphabetic';
+  }
+}
+
+
 /* ==================== player.js ==================== */
 /* =============================================================
    Maze Runner Mobile — Jugador (movimiento, stamina, linterna)
@@ -4100,6 +4943,11 @@ class Player {
     this.coins = 12;       // v13: piezas ⚙ para comerciar con los Primeros
     this.armor = { head: null, torso: null, arms: null };
     this.upgrades = {};
+    // v17: materiales de los restos, tiza y trampas
+    this.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 };
+    this.chalk = 8;
+    this.eddaTag = false;
+    this.stuckT = 0;
     this.serum = 0;
     this.stamina = 100;
     this.maxStamina = 100;
@@ -4205,6 +5053,7 @@ class Player {
     if (this.draw > 0) speed *= 0.55;
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;
+    if (this.stuckT > 0) { this.stuckT -= dt; speed *= 0.08; }
     this.speedNow = this.moving ? speed : 0;
 
     const dirX = Math.cos(this.dir), dirY = Math.sin(this.dir);
@@ -4672,6 +5521,7 @@ class Combat {
       if (!w.hasLineOfSight(p.floor, p.x, p.y, gr.x, gr.y, m.reach + 2)) continue;
       hits.push({ gr, d });
     }
+    g.explore?.meleeHit(m.reach, m.arc); // v17: escarabajos de CRUEL en los muros
     if (!hits.length) { g.audio.swing(); return; }
     hits.sort((a, b) => a.d - b.d);
     const wide = m.arc > 0.9;
@@ -4679,7 +5529,7 @@ class Combat {
     const finisher = idx === (MOVES[p.weapon] || MOVES.fists).length - 1;
     for (const { gr } of targets) {
       const up = (p.weapon === 'machete' ? bladeStats(p).dmg * (p.upgrades?.edge ? 1.3 : 1) : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
-      const dmg = m.dmg * up * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
+      const dmg = m.dmg * up * (p.upgrades?.temper ? 1.15 : 1) * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
       this.damageGriever(gr, dmg, m.stagger, finisher ? 1.6 : 1);
     }
     g.audio.swing();
@@ -4856,6 +5706,7 @@ class Combat {
           }
           break;
         }
+        if (g.explore?.arrowHit(a)) { a.vx *= 0.75; a.vy *= 0.75; }
         for (const gr of g.grievers) {
           if (!gr.active || gr.floor !== a.floor) continue;
           const sc = gr.V?.scale || 1, jh = gr.jumpH || 0;
@@ -5749,6 +6600,9 @@ class Minimap {
       ctx.fillText('↟', toX(a.x), toY(a.y));
     }
 
+    // v17: tiza, restos de los Caídos, trampas vistas, Muro de los Nombres, escarabajos (receptor)
+    try { game.explore?.drawMap(ctx, game, toX, toY, cell, seen, f, full, WW); } catch { /* nada */ }
+
     // Grievers cercanos: borrones de tinta roja
     for (const g of game.grievers) {
       if (g.floor !== f || !g.active || g.dead) continue;
@@ -5951,6 +6805,7 @@ const QUICK_ACTIONS = {
   flare: { ic: '🔥', lb: 'BENGALA', key: 'flare', name: 'Bengala', hint: 'lanzar fuego' },
   map: { ic: '🗺', lb: 'MAPA', key: 'map', name: 'Mapa de Teo', hint: 'abrir el pergamino' },
   bag: { ic: '🎒', lb: 'MOCHILA', key: 'bag', name: 'Mochila', hint: 'abrir la mochila' },
+  chalk: { ic: '✏', lb: 'TIZA', key: 'chalk', name: 'Tiza', hint: 'marca el muro con una flecha al Área' },
 };
 const DEFAULT_SLOTS = ['medkit', 'cam', 'battery', 'crouch'];
 function sanitizeSlots(a) {
@@ -5969,7 +6824,7 @@ class Input {
     this.press = {
       flash: false, flare: false, use: false, lookBack: false, camToggle: false,
       attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
-      crouch: false, cancelAim: false, arrowNext: false,
+      crouch: false, cancelAim: false, arrowNext: false, chalk: false,
     };
     this.attackHeld = false;   // ATACAR mantenido (arco: tensar; armas: golpes seguidos)
     this._holdSrc = new Set();
@@ -6111,6 +6966,7 @@ class Input {
       if (e.code === 'KeyC' || e.code === 'ControlLeft') this.press.crouch = true;
       if (e.code === 'KeyZ') this.press.cancelAim = true;
       if (e.code === 'KeyY') this.press.arrowNext = true;
+      if (e.code === 'KeyH') this.press.chalk = true;
       if (e.code === 'KeyV') this.press.camToggle = true;
       if (e.code === 'KeyR') { this.press.attack = true; this._hold('kR', true); }
       if (e.code === 'KeyX' || e.code === 'AltLeft') { this.press.dodge = true; e.preventDefault(); }
@@ -6520,6 +7376,7 @@ function gearShop(tiers) {
 function armorReduction(p) {
   let r = 0;
   for (const id of Object.values(p.armor || {})) if (id && ARMOR[id]) r += ARMOR[id].red;
+  if (p.upgrades?.rivets) r += 0.05; // v17: remaches de la forja de Brann
   return Math.min(0.7, r);
 }
 
@@ -6657,12 +7514,19 @@ const SHOPS = {
     { id: 'arco_tendon', name: BOWS.arco_tendon.name, icon: '🏹', price: 55, need: 1, desc: `${BOWS.arco_tendon.desc} Daño ${BOWS.arco_tendon.stats.dmg}, alcance ${BOWS.arco_tendon.stats.range}.`, stock: 1 },
     { id: 'arco_brann', name: BOWS.arco_brann.name, icon: '🏹', price: 95, need: 3, desc: `${BOWS.arco_brann.desc} Daño ${BOWS.arco_brann.stats.dmg}, alcance ${BOWS.arco_brann.stats.range}.`, stock: 1 },
     { id: 'espada_brann', name: SWORDS.espada_brann.name, icon: '⚔', price: 110, desc: `${SWORDS.espada_brann.desc} Daño ${SWORDS.espada_brann.stats.dmg}.`, stock: 1 },
+    // v17: la forja — se paga con lo que arrancas al Laberinto (restos, trampas, Grievers, escarabajos)
+    { id: 'temper', forge: true, name: 'Templar tu hoja', icon: '🔥', price: 10, mats: { hierro: 3, aguijon: 1 }, desc: 'Brann templa tu arma con aguijón fundido: +15 % de daño cuerpo a cuerpo.', stock: 1 },
+    { id: 'rivets', forge: true, name: 'Remaches de hierro', icon: '🔩', price: 15, mats: { hierro: 4, cuero: 2 }, desc: 'Refuerza tu ropa con chapa de las trampas de CRUEL: −5 % de daño extra.', stock: 1 },
+    { id: 'quiet', forge: true, name: 'Suelas de cuero', icon: '👣', price: 8, mats: { cuero: 3 }, desc: 'Cuero cosido bajo las botas: los Grievers te oyen a un 35 % menos de distancia.', stock: 1 },
+    { id: 'stingarrows', forge: true, name: 'Flechas de aguijón ×5', icon: '🦂', price: 4, mats: { aguijon: 2, hierro: 1 }, desc: 'Puntas de aguijón con su veneno: frenan a lo que tocan.', stock: 2 },
+    { id: 'receiver', forge: true, name: 'Receptor de escarabajos', icon: '📡', price: 12, mats: { circuito: 3, hierro: 2 }, desc: 'Con los circuitos de los escarabajos, Brann arma un receptor: ves en el mapa a los escarabajos cercanos.', stock: 1 },
   ],
   teo: [
     { id: 'battery', name: 'Batería', icon: '🔋', price: 6, desc: '+55 de linterna cuando la uses (tecla 2).', stock: 3 },
     { id: 'chart', name: 'Mapa de un sector', icon: '🗺', price: 15, desc: 'Teo te copia el sector que menos conoces.', stock: 2 },
     { id: 'rumor', name: 'Otro rumor', icon: '👂', price: 10, desc: 'Marca en el mapa otra zona con algo valioso.', stock: 2 },
     { id: 'exitmap', name: 'Dónde está la salida', icon: '🚪', price: 45, desc: 'Teo marca la salida en tu mapa. Necesitas al menos 1 código.', stock: 1 },
+    { id: 'chalk', name: 'Tiza ×6', icon: '✏', price: 4, desc: 'Marca los muros con flechas hacia el Área (tecla H o acceso rápido). Si el sector se mueve, se pierden.', stock: 3 },
   ],
 };
 
@@ -6890,6 +7754,7 @@ class Camp {
     }
     if (v.id === 'teo') this._teoTalk(game, lines, firstToday);
     else this._questTalk(game, v, lines);
+    if (v.id === 'brann') this._eddaTalk(game, v, lines);
     if (v.id === 'brann' && !game.kills && (v.stock.plate ?? 0) > 0) lines.push('«El peto de caparazón… abate un Griever y te lo forjo. Necesito placas».');
     if (game.reshuffleNews && v.id === 'teo') {
       lines.push(game.reshuffleNews);
@@ -6928,6 +7793,32 @@ class Camp {
     } else if (st.state === 'active') {
       lines.push(`«${fmt(q.remind)}»`);
     }
+  }
+
+  /** v17: Edda, el hermano de Brann — el corredor anterior. */
+  _eddaTalk(game, v, lines) {
+    const p = game.player, st = this.edda;
+    if (p.eddaTag && st?.state !== 'done') {
+      this.edda = { state: 'done' };
+      this.forgeDiscount = 0.5;
+      p.upgrades.temper = true;
+      lines.push('*Brann coge la chapa con las dos manos. Lee el nombre grabado. Lo lee otra vez.* «Le di ese martillo el día que subió. Le dije que volviera a devolvérmelo.»');
+      lines.push('*Deja el martillo de Edda sobre el yunque.* «Él marcaba el camino para los que vinieran detrás. Para ti.» Templa tu hoja con el martillo de su hermano, sin cobrarte. «Desde hoy, mi forja es tuya a mitad de precio.»');
+      lines.push('🔵 Edda vuelve a casa: hoja templada (+15 % daño) y la forja de Brann a mitad de precio.');
+      game.progress?.addDiary('🔵 Le has llevado a Brann la chapa de Edda. Por fin puede tachar su nombre del Muro.');
+      game.progress?.gainXp(80, 'Edda vuelve a casa');
+      game.progress?.discover('eddaHome', '🔵 Brann ha tachado el nombre de su hermano en el Muro. Ahora descansa.', 40);
+      game.audio?.win?.();
+      v.speak('Por Edda.', 3);
+      return;
+    }
+    if (!st && v.chapter >= 2) {
+      const sec = game.explore?.edda?.sector;
+      this.edda = { state: 'active' };
+      lines.push(`«Edda marcaba los caminos con tiza azul: una E y una flecha. Siempre. Si alguna vez ves una${sec ? ` —dicen que por el Sector ${sec}—` : ''}, síguela. Por favor. Sólo quiero saber dónde se quedó.»`);
+      lines.push('🔵 Nueva búsqueda: el rastro de Edda — busca marcas azules de tiza en los muros.');
+      game.progress?.addDiary('🔵 Brann te ha pedido que sigas el rastro de tiza azul de su hermano Edda.');
+    } else if (st?.state === 'active' && Math.random() < 0.5) lines.push('«¿Has visto alguna marca azul? …No importa. Sigue buscando.»');
   }
 
   _questReward(game, id) {
@@ -6976,12 +7867,21 @@ class Camp {
     return SHOPS[v.id].map((it) => {
       const st = v.stock[it.id];
       const why = this._blocked(game, it);
-      return { ...it, left: st, can: !why && st !== 0 && p.coins >= it.price, why: st === 0 ? 'Agotado hasta mañana' : why };
+      const price = this._price(it);
+      return { ...it, price, matsTxt: it.mats ? matsText(it.mats) : '', left: st, can: !why && st !== 0 && p.coins >= price, why: st === 0 ? 'Agotado hasta mañana' : why };
     });
   }
 
+  _price(it) { return it.forge && this.forgeDiscount ? Math.ceil(it.price * this.forgeDiscount) : it.price; }
+
   _blocked(game, it) {
     const p = game.player;
+    if (it.mats) {
+      const lack = Object.entries(it.mats).filter(([k, n]) => (p.mats?.[k] || 0) < n).map(([k, n]) => `${n - (p.mats?.[k] || 0)} ${MATS[k].name.toLowerCase()}`);
+      const own = { temper: p.upgrades.temper && 'Ya está templada', rivets: p.upgrades.rivets && 'Ya los llevas', quiet: p.upgrades.quiet && 'Ya las llevas', receiver: p.upgrades.receiver && 'Ya lo tienes', stingarrows: !p.weapons.includes('bow') && 'Necesitas un arco' }[it.id];
+      if (own) return own;
+      if (lack.length) return `Faltan: ${lack.join(', ')}`;
+    }
     if (it.need && game.kills < it.need) return it.need === 1 ? 'Abate un Griever primero' : `Abate a ${it.need} Grievers (llevas ${game.kills})`;
     if (BOWS[it.id]) return p.bowId === it.id ? 'Ya lo llevas' : ((BOWS[p.bowId]?.tier || 0) > BOWS[it.id].tier ? 'Ya llevas un arco mejor' : '');
     if (it.id.startsWith('ammo_')) return p.weapons.includes('bow') ? '' : 'Necesitas un arco';
@@ -7016,7 +7916,8 @@ class Camp {
     if (!v || !it) return null;
     const why = this._blocked(game, it);
     if (why || v.stock[it.id] === 0) return why || 'Agotado';
-    if (p.coins < it.price) return `Te faltan ${it.price - p.coins} ${COIN}.`;
+    const price = this._price(it);
+    if (p.coins < price) return `Te faltan ${price - p.coins} ${COIN}.`;
     let reply = '';
     let gear = false;
     if (BOWS[it.id]) {
@@ -7056,10 +7957,18 @@ class Camp {
         break;
       }
       case 'rumor': reply = this.rumor(game) || 'No sé de nada más. Lo que queda, lo encontrarás tú.'; break;
+      case 'temper': p.upgrades.temper = true; reply = '*el aguijón chisporrotea en el agua* Ahora muerde.'; break;
+      case 'rivets': p.upgrades.rivets = true; reply = 'Hierro de sus propias trampas. Que se lo coman.'; break;
+      case 'quiet': p.upgrades.quiet = true; reply = 'Pisa como un gato. Un gato grande y asustado.'; break;
+      case 'stingarrows': p.ammo.flecha_aguijon = (p.ammo.flecha_aguijon || 0) + 5; p.arrowType = 'flecha_aguijon'; reply = 'No toques la punta. En serio.'; break;
+      case 'receiver': p.upgrades.receiver = true; reply = '*da golpecitos a la caja* Pita cuando hay uno cerca. Esos bichos hablan entre ellos.'; break;
+      case 'chalk': p.chalk = (p.chalk || 0) + 6; reply = 'Una flecha en cada cruce. Y no te fíes de las que no son tuyas.'; break;
       case 'exitmap': game.exitRevealed = true; reply = 'Ahí. Esquina del Laberinto. Nosotros llegamos… ojalá a ti se te abra.'; break;
       default: break;
     }
-    p.coins -= it.price;
+    p.coins -= price;
+    if (it.mats) for (const [k, n] of Object.entries(it.mats)) p.mats[k] -= n;
+    if (it.forge) game.progress?.discover('forge1', '🔥 Tu primera pieza de la forja de Brann, hecha con lo que le arrancaste al Laberinto.', 20);
     if (v.stock[it.id] > 0) v.stock[it.id]--;
     game.audio.pickup();
     v.speak(reply, 3.2);
@@ -7449,6 +8358,7 @@ function snapshot(game, version) {
     player: plain(game.player, PLAYER_SKIP),
     items, grievers, camp,
     progress: game.progress ? plain(game.progress, ['game']) : null,
+    explore: game.explore ? plainVal(game.explore.save()) : null,
     seen: mm ? [packSeen(mm.seen[0]), packSeen(mm.seen[1])] : null,
     bounds: mm ? plainVal(mm.bounds) : null,
   };
@@ -7519,6 +8429,13 @@ function restoreRun(game, d) {
     }
   }
   if (d.progress && game.progress) applyPlain(game.progress, d.progress);
+  // v17: restos, trampas, escarabajos y tiza (partidas antiguas: se generan sobre el mapa ya cambiado)
+  if (game.explore) {
+    if (d.explore) game.explore.load(d.explore);
+    else if (d.game?.reshuffleLog?.length) game.explore.generate();
+  }
+  if (!p.mats || typeof p.mats !== 'object') p.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 };
+  p.stuckT = 0;
   if (game.progress && !(game.progress.flags instanceof Set)) game.progress.flags = new Set(game.progress.flags || []);
   // 6) mapa cartografiado
   if (d.seen && game.minimap) {
@@ -7747,6 +8664,15 @@ class UI {
       slots.push(`<button type="button" class="bag-slot" data-use="${s.type}"><span class="ic">${d.icon}</span><span class="nm">${d.name}</span><span class="n">x${s.n}</span><span class="use">${d.use}</span></button>`);
     }
     this.el('bagGrid').innerHTML = slots.join('');
+    // v17: materiales para la forja de Brann + tiza
+    const mt = this.el('bagMats');
+    if (mt) {
+      const m = p.mats || {};
+      mt.innerHTML = MAT_ORDER.map((k) => `<div class="mat${m[k] ? ' on' : ''}" title="${MATS[k].desc}"><span class="ic">${MATS[k].icon}</span><span class="nm">${MATS[k].name}</span><b>${m[k] || 0}</b></div>`).join('')
+        + `<button type="button" class="mat chalk${p.chalk ? ' on' : ''}" id="bagChalk" title="Marca el muro que miras (tecla H)"><span class="ic">✏</span><span class="nm">Tiza · marcar</span><b>${p.chalk || 0}</b></button>`
+        + (p.eddaTag ? '<div class="mat edda on"><span class="ic">🔵</span><span class="nm">Chapa de Edda</span><b>1</b></div>' : '');
+      this.el('bagChalk')?.addEventListener('click', () => { this.resumeFromOverlay(); setTimeout(() => this.game.explore?.chalk(), 60); });
+    }
     const arm = this.el('bagArmor');
     if (arm) {
       arm.innerHTML = Object.entries(ARMOR_SLOTS).map(([slot, label]) => {
@@ -7794,23 +8720,25 @@ class UI {
     const g = this.game, d = this._talk;
     if (!d) return;
     if (!list) { const v = g.camp?.vendor(d.id); list = v ? g.camp.shopList(g, v) : []; }
-    this.el('shopCoins').textContent = `${COIN} ${g.player?.coins ?? 0}`;
+    const pm = g.player?.mats, forge = list.some((it) => it.mats);
+    this.el('shopCoins').textContent = `${COIN} ${g.player?.coins ?? 0}${forge && pm ? '  ' + MAT_ORDER.map((k) => `${MATS[k].icon}${pm[k] || 0}`).join(' ') : ''}`;
     this.el('shopList').innerHTML = list.map((it) => {
       const left = it.left > 0 ? `<span class="left">quedan ${it.left}</span>` : '';
       const note = it.why ? `<span class="why">${escapeHtml(it.why)}</span>` : '';
       return `<button type="button" class="shop-item${it.can ? '' : ' off'}" data-buy="${it.id}">
         <span class="ic">${it.icon || '•'}</span>
         <span class="tx"><b>${escapeHtml(it.name)}</b><small>${escapeHtml(it.desc || '')}</small>${note}</span>
-        <span class="pr">${COIN} ${it.price}${left}</span></button>`;
+        <span class="pr">${COIN} ${it.price}${it.matsTxt ? `<span class="mats">+ ${it.matsTxt}</span>` : ''}${left}</span></button>`;
     }).join('');
   }
 
   buyFromShop(itemId) {
     const g = this.game, d = this._talk;
     if (!d || !g.camp) return;
-    const before = g.player.coins;
+    const sig = () => `${g.player.coins}|${JSON.stringify(g.player.mats || {})}`;
+    const before = sig();
     const reply = g.camp.buy(g, d.id, itemId);
-    const ok = g.player.coins < before;
+    const ok = sig() !== before;
     const r = this.el('shopReply');
     r.textContent = reply ? `«${reply}»` : '';
     r.classList.toggle('bad', !ok);
@@ -8278,7 +9206,7 @@ class UI {
      usarlos cuando haga falta.
    ============================================================= */
 
-const GAME_VERSION = 'v16.1';
+const GAME_VERSION = 'v17';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 const DAY_LEN = 600;
@@ -8513,6 +9441,9 @@ class Game {
     this.visited = new Set();
     this.camp = new Camp(this.world);
     this.progress = new Progress(this);
+    // v17: restos de los Caídos, trampas, escarabajos, tiza y el rastro de Edda
+    this.explore = new Explore(this);
+    try { this.explore.generate(); } catch (e) { console.warn('explore.generate', e); }
     this.rain = 0; this.weather = { next: 140 + Math.random() * 200, until: 0, on: false, thunderT: 8 };
     this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false; this.outro = null;
     this.attract = null; // libera el mundo del título
@@ -8881,6 +9812,7 @@ class Game {
       this.on.talk?.(this.camp.talk(this, v));
       return;
     }
+    if (this.explore?.interact()) return;
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const t = w.typeAt(p.floor, cx, cy);
     if (t === T.HATCH_DOWN && p.floor === FL.SURFACE) {
@@ -8916,6 +9848,15 @@ class Game {
       it.value = 10 + ((Math.random() * 7) | 0);
       if (gr.elite) it.value += 30;
       this.items.push(it);
+      // v17: materiales para la forja de Brann
+      const m = this.player.mats;
+      if (m) {
+        const got = [];
+        if (Math.random() < 0.55 || gr.elite) { m.aguijon++; got.push('🦂 aguijón'); }
+        if (gr.variant === 'bruto' || gr.elite) { m.hierro += 2; got.push('🔩 2 placas de hierro'); }
+        if (gr.variant === 'escupidor' && Math.random() < 0.6) { m.cuero++; got.push('🟫 cuero ácido'); }
+        if (got.length) this.toast(`Arrancas ${got.join(' · ')}`, 2.2);
+      }
       if (gr.elite) {
         const pl = new Item(gr.x + 0.6, gr.y + 0.4, gr.floor, 'alphaplate');
         pl.owner = 'brann';
@@ -9008,6 +9949,7 @@ class Game {
       const a = ARMOR[id]; return a && p.armor[a.slot] !== id && !(ARMOR[p.armor[a.slot]]?.red > a.red);
     });
     this.audio.code();
+    if (p.mats) { p.mats.hierro += 2; p.mats.circuito += 1; }
     if (!pool.length) { p.coins += 25; this.toast(`📦 Caja de CRUEL: piezas de repuesto (+25 ${COIN})`, 2.6); return; }
     const id = pool[Math.floor(Math.random() * pool.length)];
     let name = '';
@@ -9265,6 +10207,7 @@ class Game {
     if (inp.consume('bag')) { this.on.bag?.(); return; }
     if (inp.consume('crouch')) this.toggleCrouch();
     if (inp.consume('arrowNext')) this.cycleArrow();
+    if (inp.consume('chalk')) this.explore?.chalk();
     if (inp.consume('camToggle')) {
       const mode = this.renderer.toggleCameraMode?.();
       if (mode) this.toast(CAM_NAMES[mode] || '🎥 Cámara', 1.6);
@@ -9309,6 +10252,7 @@ class Game {
 
     for (const g of this.grievers) g.update(dt, this);
     this.updateSpits(dt);
+    this.explore?.update(dt);
 
     // los Primeros: puestos de día, fogata al atardecer; la Caja sube cada mañana
     this.camp?.update(dt, this);
@@ -9441,6 +10385,7 @@ class Game {
     const lost = this.hints.filter((h) => inRect(h.item.x, h.item.y));
     this.hints = this.hints.filter((h) => !lost.includes(h));
     this.minimap?.forget(FL.SURFACE, rect);
+    this.explore?.onReshuffle(sector, rect);
     if (this.progress) this.progress.trail = this.progress.trail.filter((t) => t.f !== FL.SURFACE || !inRect(t.x, t.y));
     this.renderer.rebuildSurface?.(w);
     this.reshuffled = { sector, day: this.dayCount };
@@ -9529,6 +10474,7 @@ class Game {
       let n = null;
       if (a.item) n = p.inv.reduce((t, s) => t + (s.type === a.item ? s.n : 0), 0);
       else if (id === 'flare') n = p.flares;
+      else if (id === 'chalk') n = p.chalk || 0;
       else if (id === 'arrow') n = p.weapon === 'bow' ? (p.arrowType === 'flecha_comun' ? p.arrows : (p.ammo[p.arrowType] || 0)) : null;
       const cnt = el.querySelector('.cnt');
       const txt = n === null ? '' : String(n);
@@ -9636,6 +10582,7 @@ class Game {
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT) hint = p.codes >= 3 ? 'Pulsa ⚡ para escapar' : `Salida sellada (códigos ${p.codes}/3)`;
+    else hint = this.explore?.hint(p) || '';
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }
 
     if (e.threat) {

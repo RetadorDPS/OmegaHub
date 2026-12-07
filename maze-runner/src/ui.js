@@ -11,6 +11,7 @@ import { SWORDS, BOWS, DEFAULT_BLADE } from './gearstats.js';
 import { BloodFx } from './bloodfx.js';
 import { QUICK_ACTIONS, DEFAULT_SLOTS, sanitizeSlots } from './input.js';
 import { ARMOR, ARMOR_SLOTS, armorReduction, COIN, VENDORS, QUESTS } from './camp.js';
+import { MATS, MAT_ORDER } from './explore.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -204,6 +205,15 @@ export class UI {
       slots.push(`<button type="button" class="bag-slot" data-use="${s.type}"><span class="ic">${d.icon}</span><span class="nm">${d.name}</span><span class="n">x${s.n}</span><span class="use">${d.use}</span></button>`);
     }
     this.el('bagGrid').innerHTML = slots.join('');
+    // v17: materiales para la forja de Brann + tiza
+    const mt = this.el('bagMats');
+    if (mt) {
+      const m = p.mats || {};
+      mt.innerHTML = MAT_ORDER.map((k) => `<div class="mat${m[k] ? ' on' : ''}" title="${MATS[k].desc}"><span class="ic">${MATS[k].icon}</span><span class="nm">${MATS[k].name}</span><b>${m[k] || 0}</b></div>`).join('')
+        + `<button type="button" class="mat chalk${p.chalk ? ' on' : ''}" id="bagChalk" title="Marca el muro que miras (tecla H)"><span class="ic">✏</span><span class="nm">Tiza · marcar</span><b>${p.chalk || 0}</b></button>`
+        + (p.eddaTag ? '<div class="mat edda on"><span class="ic">🔵</span><span class="nm">Chapa de Edda</span><b>1</b></div>' : '');
+      this.el('bagChalk')?.addEventListener('click', () => { this.resumeFromOverlay(); setTimeout(() => this.game.explore?.chalk(), 60); });
+    }
     const arm = this.el('bagArmor');
     if (arm) {
       arm.innerHTML = Object.entries(ARMOR_SLOTS).map(([slot, label]) => {
@@ -251,23 +261,25 @@ export class UI {
     const g = this.game, d = this._talk;
     if (!d) return;
     if (!list) { const v = g.camp?.vendor(d.id); list = v ? g.camp.shopList(g, v) : []; }
-    this.el('shopCoins').textContent = `${COIN} ${g.player?.coins ?? 0}`;
+    const pm = g.player?.mats, forge = list.some((it) => it.mats);
+    this.el('shopCoins').textContent = `${COIN} ${g.player?.coins ?? 0}${forge && pm ? '  ' + MAT_ORDER.map((k) => `${MATS[k].icon}${pm[k] || 0}`).join(' ') : ''}`;
     this.el('shopList').innerHTML = list.map((it) => {
       const left = it.left > 0 ? `<span class="left">quedan ${it.left}</span>` : '';
       const note = it.why ? `<span class="why">${escapeHtml(it.why)}</span>` : '';
       return `<button type="button" class="shop-item${it.can ? '' : ' off'}" data-buy="${it.id}">
         <span class="ic">${it.icon || '•'}</span>
         <span class="tx"><b>${escapeHtml(it.name)}</b><small>${escapeHtml(it.desc || '')}</small>${note}</span>
-        <span class="pr">${COIN} ${it.price}${left}</span></button>`;
+        <span class="pr">${COIN} ${it.price}${it.matsTxt ? `<span class="mats">+ ${it.matsTxt}</span>` : ''}${left}</span></button>`;
     }).join('');
   }
 
   buyFromShop(itemId) {
     const g = this.game, d = this._talk;
     if (!d || !g.camp) return;
-    const before = g.player.coins;
+    const sig = () => `${g.player.coins}|${JSON.stringify(g.player.mats || {})}`;
+    const before = sig();
     const reply = g.camp.buy(g, d.id, itemId);
-    const ok = g.player.coins < before;
+    const ok = sig() !== before;
     const r = this.el('shopReply');
     r.textContent = reply ? `«${reply}»` : '';
     r.classList.toggle('bad', !ok);

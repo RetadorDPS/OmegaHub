@@ -362,7 +362,7 @@ export class Griever {
     p.hidden = p.crouch && !p.flashOn && !p.moving && seeR < 6;
     const sees = d < seeR && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, seeR);
     // la lluvia tapa tus pasos (v13)
-    const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0));
+    const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1);
     const hears = noiseR > 0 && d < noiseR * underBoost * sMul;
 
     // en la sala segura no te persiguen: te pierden y se dan la vuelta
@@ -414,7 +414,9 @@ export class Griever {
       this.huntT = (this.huntT ?? 4 + Math.random() * 6) - dt;
       if (this.huntT <= 0) {
         this.huntT = 7 + Math.random() * 7;
-        const err = Math.min(14, d * 0.18);
+        // v17: si un escarabajo te vio de día, saben dónde buscarte
+        const err = Math.min(14, d * 0.18) * (game.explore?.watchedT > 0 ? 0.3 : 1);
+        if (game.explore?.watchedT > 0) this.huntT *= 0.6;
         this.lastX = p.x + (Math.random() - 0.5) * err; this.lastY = p.y + (Math.random() - 0.5) * err;
         this.state = SEARCH;
       }

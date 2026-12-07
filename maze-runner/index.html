@@ -151,7 +151,7 @@
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v16.1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v17</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -274,7 +274,7 @@
           <div>WASD / flechas · ratón para mirar (clic para fijarlo) · clic izquierdo o R
             atacar · T cambiar arma · I / Tab mochila · 1 botiquín · 2 batería · 3 ración ·
             Shift correr · F linterna · G bengala · E / Espacio interactuar · Q mirar
-            atrás · C / Ctrl agacharse · Y tipo de flecha · Z o clic derecho cancelar disparo ·
+            atrás · C / Ctrl agacharse · Y tipo de flecha · H marcar con tiza · Z o clic derecho cancelar disparo ·
             X esquivar · B vista alrededor del personaje · V cámara (brazos / 3ª persona) · M mapa · Esc pausa · mantén clic/R con el arco para tensar</div>
         </div>
       </div>
@@ -334,6 +334,7 @@
         <span><i class="sw sw-hatch"></i> ◯ escotilla</span>
         <span><i class="sw sw-exit"></i> ✶ salida</span>
         <span>↟ flecha clavada · ┈ tu rastro</span>
+        <span>☩ restos · ⚠ trampa · ✓ tu tiza · <b style="color:#4f7fe0">E</b> rastro de Edda</span>
       </div>
       <p class="tiny-note">El mapa de Teo sólo se llena con lo que ves con tus ojos: de noche, sin linterna, apenas nada.</p>
       <button class="ghost" data-resume type="button">Cerrar</button>
@@ -373,6 +374,8 @@
       <div id="bagArmor" class="bag-armor"></div>
       <h3 class="bag-h">Armas</h3>
       <div id="bagWeapons" class="bag-weapons"></div>
+      <h3 class="bag-h">Materiales <span class="tiny-note">· para la forja de Brann</span></h3>
+      <div id="bagMats" class="bag-mats"></div>
       <h3 class="bag-h">Objetos</h3>
       <div id="bagGrid" class="bag-grid"></div>
       <div class="row wrap"><button id="btnBagSlots" class="ghost" type="button">✚ Accesos rápidos</button><button class="ghost" data-resume type="button">Cerrar</button></div>
@@ -401,7 +404,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v16.1';
+  window.MAZE_VERSION = 'v17';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {

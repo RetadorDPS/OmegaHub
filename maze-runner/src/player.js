@@ -40,6 +40,11 @@ export class Player {
     this.coins = 12;       // v13: piezas ⚙ para comerciar con los Primeros
     this.armor = { head: null, torso: null, arms: null };
     this.upgrades = {};
+    // v17: materiales de los restos, tiza y trampas
+    this.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 };
+    this.chalk = 8;
+    this.eddaTag = false;
+    this.stuckT = 0;
     this.serum = 0;
     this.stamina = 100;
     this.maxStamina = 100;
@@ -145,6 +150,7 @@ export class Player {
     if (this.draw > 0) speed *= 0.55;
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;
+    if (this.stuckT > 0) { this.stuckT -= dt; speed *= 0.08; }
     this.speedNow = this.moving ? speed : 0;
 
     const dirX = Math.cos(this.dir), dirY = Math.sin(this.dir);

@@ -821,6 +821,17 @@ html.force-land .t-foot { position: absolute; }
 .arm-slot.on { border-style: solid; border-color: rgba(232,163,60,.5); background: rgba(232,163,60,.08); }
 .arm-slot.on .ic, .arm-slot.wallet .ic { opacity: 1; }
 .arm-slot.wallet .nm { color: #ffd98a; font-weight: 800; }
+.bag-mats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.bag-mats .mat { display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; font: inherit; color: #d8d0c0;
+  background: rgba(255,255,255,.04); border: 1px dashed rgba(255,255,255,.14); }
+.bag-mats .mat .ic { font-size: 17px; opacity: .5; }
+.bag-mats .mat .nm { font-size: 11.5px; }
+.bag-mats .mat b { color: #ffd98a; font-size: 13px; min-width: 1.2em; text-align: right; }
+.bag-mats .mat.on { border-style: solid; border-color: rgba(232,163,60,.45); background: rgba(232,163,60,.07); }
+.bag-mats .mat.on .ic { opacity: 1; }
+.bag-mats .mat.chalk { cursor: pointer; border-color: rgba(240,240,235,.4); }
+.bag-mats .mat.edda { border-color: rgba(90,140,230,.7); background: rgba(60,100,200,.14); }
+.shop-item .pr .mats { display: block; font-size: 11px; font-weight: 700; color: #e8c890; letter-spacing: .02em; }
 
 /* epílogo */
 .epilogue { margin: 6px auto 10px; max-width: 40em; text-align: center; }
