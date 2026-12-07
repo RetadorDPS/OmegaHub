@@ -433,6 +433,47 @@ export class Renderer {
     this.wallMat = this.tex.walls.slice(0, 5).map((t) => mat(t));
     this.floorMat = this.tex.floors.map((t) => mat(t));
     this.ceilMat = this.tex.ceils.map((t) => mat(t));
+    this._loadRealTextures();
+  }
+
+  /** V17.1: texturas de piedra reales (fotos PBR, ver tools/make-textures.py).
+      El juego arranca con las procedurales y las cambia en cuanto cargan;
+      si una falla (sin red, archivo ausente) se queda la procedural. */
+  _loadRealTextures() {
+    if (typeof document === 'undefined') return;
+    const loader = new THREE.TextureLoader();
+    const cache = new Map();
+    const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
+    const load = (name, srgb) => {
+      if (cache.has(name)) return cache.get(name);
+      const pr = new Promise((res, rej) => loader.load(`textures/${name}.jpg`, (t) => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.anisotropy = aniso;
+        res(t);
+      }, undefined, rej));
+      cache.set(name, pr);
+      return pr;
+    };
+    const apply = async (mat, diff, nor, repeat, normalK, tint) => {
+      try {
+        const [d, n] = await Promise.all([load(diff, true), load(nor, false)]);
+        // repeat por textura (no por material): se clona sólo si cambia
+        const rep = (t) => { const c = t.repeat.x === repeat ? t : t.clone(); c.repeat.set(repeat, repeat); return c; };
+        const old = mat.map;
+        mat.map = rep(d); mat.normalMap = rep(n);
+        mat.normalScale.set(normalK, normalK);
+        if (tint) mat.color.setHex(tint);
+        mat.needsUpdate = true;
+        old?.dispose();
+      } catch (e) { console.warn('textura real no disponible:', diff, e?.message || e); }
+    };
+    // UV = unidades × 0.5 → repeat r = una foto cada 2/r unidades
+    apply(this.wallMat[0], 'rock_moss_diff', 'rock_nor', 0.25, 1.0, 0xe8ece6);     // El Área: roca colosal con musgo
+    apply(this.wallMat[1], 'wall_stone_moss_diff', 'wall_stone_nor', 0.5, 1.0);     // Clásico: mampostería con musgo
+    apply(this.wallMat[3], 'wall_stone_diff', 'wall_stone_nor', 0.5, 1.0, 0xe4dccf);        // Ruinas: mampostería seca
+    apply(this.floorMat[1], 'floor_stone_diff', 'floor_stone_nor', 0.6, 0.9, 0x9c958c);     // Clásico: losas
+    apply(this.floorMat[3], 'rock_diff', 'rock_nor', 0.5, 0.8, 0xa49a8c);             // Ruinas: roca polvorienta
   }
 
   _buildLights() {
