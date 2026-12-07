@@ -14,6 +14,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { atkPhase } from './combat.js';
 import { attachArmor, syncArmor, dressCharacter, gearMats } from './gear3d.js';
+import { bodyMaterials, mergeByMaterial, loft, smoothRings, torsoGeo, upperArmGeo, foreArmGeo, thighGeo, shinGeo, bootGeos, addFace, hairGeo, buildRunnerTorsoGear, buildQuiver, buildBracer, buildKneePad } from './body3d.js';
 
 function canvasTex(size, draw, repeat) {
   const c = document.createElement('canvas');
@@ -141,88 +142,80 @@ export function buildCharacter(makeWeapon, opts = {}) {
   if (opts.hair) M.hair.color.set(opts.hair);
   const g = new THREE.Group();
 
-  // ---------- cadera y piernas
+  // ---------- v16: cuerpo esculpido (loft) con el mismo esqueleto de siempre
+  const BM = bodyMaterials({ seed: opts.id ? opts.id.length : 0, shirtBase: '#585c53', pantsBase: '#3d3a33' });
+  for (const k of ['skin', 'hair', 'shirt', 'pants']) { BM[k].color.copy(M[k].color); }
+  M.skin = BM.skin; M.hair = BM.hair; M.shirt = BM.shirt; M.pants = BM.pants;
+  const runner = !opts.npc;
+  const outfit = { torso: [], arms: [], legs: [] };
   const hips = pivot(0, 0.95, 0);
   g.add(hips);
-  hips.add(mesh(capV(0.12, 0.13).rotateZ(Math.PI / 2), M.pants, 0, -0.03, 0, 1, 1, 0.78));
+  hips.add(mesh(loft(smoothRings([[-0.14, 0.118, 0.084, 0.098], [-0.07, 0.14, 0.098, 0.108], [0.0, 0.137, 0.096, 0.1], [0.05, 0.13, 0.094, 0.092]], 2), { seg: 20, capBot: true, capTop: true }), M.pants));
+  const BG = bootGeos();
   const mkLeg = (side) => {
     const hip = pivot(side * 0.1, -0.05, 0);
-    hip.add(mesh(capV(0.08, 0.28), M.pants, 0, -0.2, 0, 1, 1, 1.02));
+    hip.add(mesh(thighGeo(), M.pants));
     // bolsillo cargo lateral
-    hip.add(mesh(new THREE.BoxGeometry(0.03, 0.12, 0.1), M.pants, side * 0.08, -0.25, 0));
+    hip.add(mesh(new THREE.BoxGeometry(0.03, 0.11, 0.09), M.pants, side * 0.088, -0.25, 0));
     const knee = pivot(0, -0.42, 0);
     hip.add(knee);
-    knee.add(mesh(capV(0.064, 0.28), M.pants, 0, -0.19, 0));
-    // bota: caña + pie redondeado + suela
-    knee.add(mesh(new THREE.CylinderGeometry(0.07, 0.068, 0.15, 12), M.boot, 0, -0.36, 0));
+    knee.add(mesh(shinGeo(), M.pants));
+    // bota alta: caña con vuelta, hebillas
+    knee.add(mesh(BG.shaft, BM.boot, 0, -0.215, 0));
+    knee.add(mesh(BG.cuff, BM.boot, 0, -0.215, 0));
+    for (const y of [-0.3, -0.37]) {
+      const st = mesh(new THREE.TorusGeometry(0.066, 0.006, 4, 16), BM.strap, 0, y, 0); st.rotation.x = Math.PI / 2; knee.add(st);
+      knee.add(mesh(new THREE.BoxGeometry(0.014, 0.014, 0.006), BM.metal, side * 0.058, y, 0.03));
+    }
+    if (runner) { const kp = buildKneePad(BM); kp.position.set(0, 0.0, 0.05); knee.add(kp); outfit.legs.push(kp); }
     const ankle = pivot(0, -0.42, 0);
     knee.add(ankle);
-    ankle.add(mesh(capV(0.055, 0.15).rotateX(Math.PI / 2), M.boot, 0, -0.005, 0.05, 1.2, 1, 1));
-    ankle.add(mesh(new THREE.BoxGeometry(0.13, 0.03, 0.27), M.sole, 0, -0.055, 0.05));
+    ankle.add(mesh(BG.foot, BM.boot, 0, -0.02, 0.0));
+    ankle.add(mesh(new THREE.BoxGeometry(0.1, 0.018, 0.27), M.sole, 0, -0.06, 0.055));
+    mergeByMaterial(knee); mergeByMaterial(hip);
     return { hip, knee, ankle };
   };
   const legL = mkLeg(1), legR = mkLeg(-1);
   hips.add(legL.hip, legR.hip);
 
-  // ---------- torso
+  // ---------- torso (pecho, dorsales, cintura) y cuello
   const spine = pivot(0, 0.02, 0);
   hips.add(spine);
-  spine.add(mesh(new THREE.CylinderGeometry(0.135, 0.135, 0.05, 16), M.belt, 0, 0.0, 0, 1, 1, 0.75));
-  spine.add(mesh(new THREE.BoxGeometry(0.06, 0.045, 0.02), M.buckle, 0, 0.0, 0.105));
-  spine.add(mesh(capV(0.13, 0.1), M.shirt, 0, 0.13, 0, 1.05, 1, 0.74));
-  const chest = mesh(capV(0.16, 0.1), M.shirt, 0, 0.34, 0, 1.15, 1, 0.7);
+  const chest = mesh(torsoGeo(!!opts.female), M.shirt);
   spine.add(chest);
-  // hombros redondeados
-  for (const s of [1, -1]) spine.add(mesh(new THREE.SphereGeometry(0.07, 12, 10), M.shirt, s * 0.19, 0.45, 0, 1.1, 0.9, 1));
-  // cuello del jersey y cuello
-  spine.add(mesh(new THREE.TorusGeometry(0.055, 0.016, 6, 14).rotateX(Math.PI / 2), M.shirt, 0, 0.53, 0.0));
-  spine.add(mesh(new THREE.CylinderGeometry(0.047, 0.052, 0.1, 12), M.skin, 0, 0.57, 0));
+  if (!runner) {
+    spine.add(mesh(loft([[-0.03, 0.137, 0.099, 0.097], [0.025, 0.137, 0.099, 0.097]], { seg: 22 }), M.belt));
+    spine.add(mesh(new THREE.BoxGeometry(0.06, 0.045, 0.02), M.buckle, 0, 0.0, 0.1));
+  }
+  // deltoides (redondean el hombro bajo la manga)
+  const shW = opts.female ? 0.2 : 0.22;
+  for (const s of [1, -1]) spine.add(mesh(new THREE.SphereGeometry(0.06, 14, 10), M.shirt, s * (shW - 0.035), 0.445, 0, 1.05, 0.9, 1));
+  spine.add(mesh(loft(smoothRings([[0.5, 0.064, 0.056, 0.064], [0.57, 0.056, 0.052, 0.058], [0.64, 0.052, 0.05, 0.054], [0.7, 0.045, 0.044, 0.045]], 2), { seg: 16 }), M.skin));
+  if (runner) { const tg = buildRunnerTorsoGear(BM); spine.add(tg); outfit.torso.push(tg); }
 
-  // ---------- cabeza
+  // ---------- cabeza modelada
   const head = pivot(0, 0.63, 0.005);
   spine.add(head);
-  head.add(mesh(new THREE.SphereGeometry(0.112, 22, 18), M.skin, 0, 0.11, 0, 0.88, 1.08, 1));
-  head.add(mesh(new THREE.SphereGeometry(0.085, 18, 14), M.skin, 0, 0.055, 0.022, 0.92, 0.82, 0.98)); // mandíbula
-  for (const s of [1, -1]) {
-    head.add(mesh(new THREE.SphereGeometry(0.03, 10, 8), M.skin, s * 0.1, 0.1, -0.005, 0.35, 0.8, 0.6)); // orejas
-    head.add(mesh(new THREE.SphereGeometry(0.016, 10, 8), M.eyeW, s * 0.038, 0.122, 0.092, 1, 0.8, 0.6));
-    head.add(mesh(new THREE.SphereGeometry(0.0085, 8, 6), M.eyeP, s * 0.038, 0.121, 0.101));
-    const brow = mesh(new THREE.BoxGeometry(0.036, 0.008, 0.012), M.brow, s * 0.039, 0.148, 0.098);
-    brow.rotation.z = s * -0.12;
-    head.add(brow);
-  }
-  const nose = mesh(new THREE.ConeGeometry(0.016, 0.045, 8), M.skin, 0, 0.093, 0.112);
-  nose.rotation.x = Math.PI / 2 + 0.35;
-  head.add(nose);
-  head.add(mesh(new THREE.BoxGeometry(0.036, 0.007, 0.01), M.lips, 0, 0.052, 0.1));
-  // pelo corto y despeinado
-  const hairGeo = new THREE.SphereGeometry(0.12, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.4);
-  const hp = hairGeo.attributes.position;
-  for (let i = 0; i < hp.count; i++) {
-    const n = 1 + 0.06 * Math.sin(hp.getX(i) * 90) * Math.sin(hp.getZ(i) * 70);
-    hp.setXYZ(i, hp.getX(i) * n, hp.getY(i) * n, hp.getZ(i) * n);
-  }
-  hairGeo.computeVertexNormals();
-  const hairTop = mesh(hairGeo, M.hair, 0, 0.125, -0.008, 0.92, 1.05, 1.04);
-  const hairBack = mesh(new THREE.SphereGeometry(0.11, 14, 10), M.hair, 0, 0.1, -0.05, 0.92, 0.95, 0.8); // nuca
-  head.add(hairTop, hairBack);
-  if (opts.hairStyle === 'bald') { hairTop.visible = false; hairBack.visible = false; }
+  addFace(head, BM, { stubble: !!opts.beard || runner });
+  const hairMesh = mesh(hairGeo(opts.hairStyle === 'buzz' ? 'buzz' : runner ? 'messy' : 'short', (opts.id || 'x').length + 3), M.hair, 0, 0.114, 0.004);
+  head.add(hairMesh);
+  if (opts.hairStyle === 'bald') hairMesh.visible = false;
 
-  // ---------- brazos
+  // ---------- brazos (deltoides, bíceps, antebrazo)
   const sleeves = [];
-  const shW = opts.female ? 0.2 : 0.22;
   const mkArm = (side) => {
     const sh = pivot(side * shW, 0.44, 0);
-    const shortSl = mesh(capV(0.068, 0.08), opts.bareArms ? M.skin : M.shirt, 0, -0.07, 0); // manga corta
-    sh.add(shortSl);
-    const up = mesh(capV(0.054, 0.18), opts.longSleeves ? M.shirt : M.skin, 0, -0.16, 0);
+    const k = opts.bareArms ? 1.12 : 1;
+    const up = mesh(upperArmGeo(k), opts.longSleeves ? M.shirt : M.skin);
     sh.add(up);
+    const shortSl = mesh(loft(smoothRings([[0.045, 0.056, 0.056, 0.056], [-0.04, 0.067, 0.066, 0.064], [-0.13, 0.06, 0.062, 0.058]], 2), { seg: 16, capTop: true }), opts.bareArms ? M.skin : M.shirt);
+    sh.add(shortSl);
     const elbow = pivot(0, -0.29, 0);
     sh.add(elbow);
-    const fore = mesh(capV(0.047, 0.19), opts.longSleeves ? M.shirt : M.skin, 0, -0.12, 0);
+    const fore = mesh(foreArmGeo(k), opts.longSleeves ? M.shirt : M.skin);
     elbow.add(fore);
     if (opts.longSleeves) sleeves.push(shortSl, up, fore);
-    if (opts.bareArms) { up.scale.set(1.15, 1, 1.15); fore.scale.set(1.15, 1, 1.15); }
+    if (runner) { const br = buildBracer(BM, side); elbow.add(br); outfit.arms.push(br); }
     const hand = pivot(0, -0.27, 0);
     elbow.add(hand);
     hand.add(buildGloveHand(side, M));
@@ -230,6 +223,8 @@ export function buildCharacter(makeWeapon, opts = {}) {
   };
   const armL = mkArm(1), armR = mkArm(-1);
   spine.add(armL.sh, armR.sh);
+  const quiver = runner ? buildQuiver(BM) : null;
+  if (quiver) { quiver.visible = false; hips.add(quiver); }
 
   // ---------- mochila con correas
   const bag = new THREE.Group();
@@ -272,9 +267,7 @@ export function buildCharacter(makeWeapon, opts = {}) {
     weapons[kind] = outer;
   }
 
-  if (opts.female) { chest.scale.set(1.05, 1, 0.74); for (const c of spine.children) if (c.geometry?.type === 'SphereGeometry' && Math.abs(c.position.x) > 0.15) c.position.x *= 0.9; }
-
-  Object.assign(g.userData, { hips, spine, head, chest, legL, legR, armL, armR, bag, weapons, hairMat: M.hair, sleeves, gloveMats: { glove: M.glove, cuff: M.gloveCuff } });
+  Object.assign(g.userData, { hips, spine, head, chest, legL, legR, armL, armR, bag, weapons, hairMat: M.hair, sleeves, outfit, quiver, gloveMats: { glove: M.glove, cuff: M.gloveCuff } });
   if (opts.npc) {
     // vestuario de los Primeros (sombrero, barba, bata, delantal, utensilios…)
     const ex = dressCharacter(g.userData, opts);
@@ -475,7 +468,7 @@ export function animateCharacter(g, p, t) {
   // respiración (más agitada con poca resistencia), inclinación en curvas
   const tired = p.stamina !== undefined ? 1 - Math.min(1, p.stamina / 100) : 0;
   const br = Math.sin(t * (2.1 + tired * 2.4)) * (0.012 + tired * 0.02);
-  u.chest.scale.set(1.15 + br, 1 + br, 0.7 + br * 1.4);
+  u.chest.scale.set(1 + br * 0.7, 1 + br * 0.4, 1 + br * 1.6);
   u.hips.rotation.set(0, -s * amp * 0.16, lean * 0.5);
   u.spine.rotation.set((run ? 0.24 : walking ? 0.07 : 0) + 0.42 * crouchK + br * 0.5, s * amp * 0.3, lean * 0.6);
   u.head.rotation.set((run ? -0.17 : 0) - 0.3 * crouchK, -s * amp * 0.12, -lean * 0.4);
@@ -484,6 +477,14 @@ export function animateCharacter(g, p, t) {
 
   u.bag.visible = !!p.hasBackpack;
   if (u.armor) syncArmor(u.armor, p.armor);
+  // v16: la ropa base se oculta bajo la armadura de su zona (sin atravesarse)
+  if (u.outfit) {
+    const A = p.armor || {};
+    for (const o of u.outfit.torso) o.visible = !A.torso;
+    for (const o of u.outfit.arms) o.visible = !A.arms;
+    for (const o of u.outfit.legs) o.visible = !A.legs;
+  }
+  if (u.quiver) u.quiver.visible = !!(p.weapons && p.weapons.includes('bow'));
   // v15.1: el guante base toma el color/acabado del modelo puesto
   const gl = (p.armor && p.armor.hands) || 'none';
   if (u.gloveMats && gl !== u._glove) {
