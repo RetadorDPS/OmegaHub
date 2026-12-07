@@ -210,16 +210,17 @@ t('Siempre hay un objetivo visible', campT.obj.length > 8, campT.obj);
 
 // ---------------- v12: combate ----------------
 // helper: deja al jugador en el centro del Área con un Griever delante
-const setupDuel = (dist) => page.evaluate((dist) => {
+const setupDuel = (dist, variant = 'comun') => page.evaluate((dist, variant) => {
   const g = window.__maze.game, p = g.player, w = g.world;
-  p.floor = 0; p.x = w.spawn.x; p.y = w.spawn.y; p.health = 100; p.stamina = 100; p.atk = null; p.dodge = null;
+  p.floor = 0; p.x = w.spawn.x; p.y = w.spawn.y; p.health = 100; p.stamina = 100; p.atk = null; p.dodge = null; p.acidT = 0;
   const gv = g.grievers.find((x) => x.floor === 0 && !x.dead);
   for (const o of g.grievers) if (o !== gv && o.floor === 0) o.sleep();
+  gv.variant = variant; gv.elite = false;
   gv.wake(p.x + Math.cos(p.dir) * dist, p.y + Math.sin(p.dir) * dist, 110);
   gv.hp = gv.maxHp; gv.atk = null; gv.attackCd = 99; gv.stun = 0;
   window.__gv = gv;
   return { hp: gv.hp };
-}, dist);
+}, dist, variant);
 
 await setupDuel(2.0);
 const combo = await page.evaluate(async () => {
@@ -324,6 +325,76 @@ const dodge = await page.evaluate(async () => {
   return { h0, h: p.health, dodging: dodged };
 });
 t('Esquivar a tiempo evita el golpe', dodge.h >= dodge.h0, JSON.stringify(dodge));
+
+// ---------------- v16: tipos de Griever ----------------
+const mix = await page.evaluate(() => {
+  const g = window.__maze.game, c = {};
+  for (const x of g.grievers) c[x.variant] = (c[x.variant] || 0) + 1;
+  return c;
+});
+t('Hay Grievers de varios tipos en el Laberinto', mix.comun > 0 && (mix.acechador || 0) + (mix.bruto || 0) + (mix.escupidor || 0) >= 3, JSON.stringify(mix));
+
+await setupDuel(2.0, 'bruto');
+const armor = await page.evaluate(() => {
+  const g = window.__maze.game, p = g.player, gv = window.__gv;
+  gv.fx = -Math.cos(p.dir); gv.fy = -Math.sin(p.dir); // mirando al jugador
+  const h0 = gv.hp; g.combat.damageGriever(gv, 40, 0.3, 1); const front = h0 - gv.hp;
+  gv.hp = h0; gv.fx = Math.cos(p.dir); gv.fy = Math.sin(p.dir); // de espaldas
+  g.combat.damageGriever(gv, 40, 0.3, 1); const back = h0 - gv.hp;
+  return { front: +front.toFixed(1), back: +back.toFixed(1), big: gv.maxHp, scale: gv.V.scale };
+});
+t('Bruto: la coraza frontal desvía y por la espalda duele', armor.front < armor.back * 0.4 && armor.scale > 1.2, JSON.stringify(armor));
+
+// de día (si era de noche, al amanecer se retiran: se fija antes del duelo)
+await page.evaluate(() => { window.__maze.game.cycleT = 0; });
+await wait(250);
+await setupDuel(3.2, 'bruto');
+const slam = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, gv = window.__gv;
+  g.cycleT = 0; gv.attackCd = 0; gv.state = 1;
+  const h0 = p.health; let kind = null; const t0 = performance.now();
+  while (performance.now() - t0 < 8000 && p.health === h0) { await new Promise((r) => setTimeout(r, 20)); if (gv.atk) kind = kind || gv.atk.kind; if (gv.atk) gv.atk.kind === 'swipe' && (gv.atk.kind = 'slam'); }
+  return { h0, h: p.health, kind, shocks: (g.combat.shocks || []).length };
+});
+t('Bruto: el pisotón golpea en área', slam.h < slam.h0, JSON.stringify(slam));
+
+await setupDuel(7, 'acechador');
+const leap = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, gv = window.__gv;
+  g.cycleT = 0; gv.attackCd = 0; gv.state = 1; gv.alertTimer = 10;
+  const h0 = p.health; let maxH = 0, kind = null; const t0 = performance.now();
+  while (performance.now() - t0 < 8000 && p.health === h0) { await new Promise((r) => setTimeout(r, 15)); maxH = Math.max(maxH, gv.jumpH || 0); if (gv.atk) kind = kind || gv.atk.kind; }
+  return { h0, h: p.health, kind, jump: +maxH.toFixed(2), hp: gv.maxHp };
+});
+t('Acechador: salta desde lejos y te alcanza', leap.kind === 'leap' && leap.jump > 0.5 && leap.h < leap.h0, JSON.stringify(leap));
+
+await setupDuel(10, 'escupidor');
+const spit = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, gv = window.__gv;
+  g.cycleT = 0; gv.attackCd = 0; gv.state = 1; gv.alertTimer = 10;
+  const h0 = p.health; let flew = false, pool = false; const t0 = performance.now();
+  while (performance.now() - t0 < 9000 && !(p.acidT > 0)) { await new Promise((r) => setTimeout(r, 15)); flew = flew || g.spits.length > 0; pool = pool || g.acidPools.length > 0; }
+  await new Promise((r) => setTimeout(r, 600));
+  return { h0, h: +p.health.toFixed(1), flew, acid: p.acidT > 0 || p.health < h0 - 10, kept: +Math.hypot(gv.x - p.x, gv.y - p.y).toFixed(1) };
+});
+t('Escupidor: escupe ácido que quema', spit.flew && spit.h < spit.h0 && spit.acid, JSON.stringify(spit));
+
+await setupDuel(10, 'escupidor');
+const spitDodge = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, gv = window.__gv;
+  g.cycleT = 0; gv.attackCd = 0; gv.state = 1; gv.alertTimer = 10;
+  const h0 = p.health; const t0 = performance.now(); let flew = false;
+  // el corredor se aparta de lado en cuanto sale la bola
+  while (performance.now() - t0 < 6000) {
+    await new Promise((r) => setTimeout(r, 15));
+    if (g.spits.length && !flew) { flew = true; g.input.keys.add('KeyA'); g.input.keys.add('ShiftLeft'); }
+    if (flew && !g.spits.length) break;
+  }
+  g.input.keys.delete('KeyA'); g.input.keys.delete('ShiftLeft');
+  gv.attackCd = 99;
+  return { h0, h: p.health, flew };
+});
+t('Escupidor: apartarse de lado esquiva el ácido', spitDodge.flew && spitDodge.h >= spitDodge.h0, JSON.stringify(spitDodge));
 
 // daño y muerte
 const death = await page.evaluate(async () => {

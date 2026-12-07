@@ -294,6 +294,12 @@ html.force-land #fatal {
   opacity: 0; transition: opacity .18s;
 }
 
+/* v16: quemadura de ácido del Escupidor */
+#acidFx {
+  position: absolute; inset: 0; pointer-events: none; z-index: 14; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(120,255,60,0) 45%, rgba(110,230,40,.55) 85%, rgba(60,140,20,.8) 100%);
+}
+
 /* "aguijonazo": destello de memoria al recibir un golpe de Griever */
 #sting { position: absolute; inset: 0; pointer-events: none; z-index: 15; opacity: 0; }
 #sting.show { animation: stingFx .9s ease-out; }

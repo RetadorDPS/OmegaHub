@@ -22,6 +22,7 @@
   <canvas id="view"></canvas>
   <div id="vignette"></div>
   <div id="damage"></div>
+  <div id="acidFx"></div>
   <canvas id="bloodFx"></canvas>
   <div id="sting"></div>
   <div id="titleFade"></div>
@@ -150,7 +151,7 @@
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v16</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v16.1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -400,7 +401,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v16';
+  window.MAZE_VERSION = 'v16.1';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {

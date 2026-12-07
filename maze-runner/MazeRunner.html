@@ -311,6 +311,12 @@ html.force-land #fatal {
   opacity: 0; transition: opacity .18s;
 }
 
+/* v16: quemadura de ácido del Escupidor */
+#acidFx {
+  position: absolute; inset: 0; pointer-events: none; z-index: 14; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(120,255,60,0) 45%, rgba(110,230,40,.55) 85%, rgba(60,140,20,.8) 100%);
+}
+
 /* "aguijonazo": destello de memoria al recibir un golpe de Griever */
 #sting { position: absolute; inset: 0; pointer-events: none; z-index: 15; opacity: 0; }
 #sting.show { animation: stingFx .9s ease-out; }
@@ -946,6 +952,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
   <canvas id="view"></canvas>
   <div id="vignette"></div>
   <div id="damage"></div>
+  <div id="acidFx"></div>
   <canvas id="bloodFx"></canvas>
   <div id="sting"></div>
   <div id="titleFade"></div>
@@ -1074,7 +1081,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v16</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v16.1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -1324,7 +1331,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v16';
+  window.MAZE_VERSION = 'v16.1';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -1794,6 +1801,11 @@ class Sfx {
   /** v15: maquinaria de Griever (pistones). */
   piston(vol = 1) { this.noise(0.09, 1400, 0.05 * vol, 3, 500); this.tone(110, 0.08, 'square', 0.03 * vol, 70, 0.03); }
   flesh() { this.noise(0.12, 380, 0.2, 1.4, 120); this.tone(90, 0.1, 'sine', 0.12, 50); }
+  /** v16: Escupidor (gárgaras y salivazo), charco de ácido, coraza del Bruto y pisotón. */
+  spit() { this.noise(0.28, 900, 0.14, 1.2, 2400); this.tone(220, 0.18, 'sawtooth', 0.05, 90); }
+  splat() { this.noise(0.35, 700, 0.12, 0.9, 260); this.noise(0.6, 3200, 0.03, 2.5, 1800, 0.1); }
+  clank() { this.tone(820, 0.18, 'square', 0.07, 610); this.tone(1260, 0.12, 'triangle', 0.05, 940); this.noise(0.08, 3800, 0.1, 2, 1200); }
+  quake() { this.noise(0.7, 160, 0.22, 0.6, 50); this.tone(38, 0.7, 'sine', 0.2, 26); }
   /** v13: lluvia continua (ruido filtrado en bucle; amt 0..1). */
   rainLevel(amt) {
     if (!this.ctx) return;
@@ -3493,9 +3505,12 @@ function scaleGriever(game, g) {
   const L = grieverLevel(game, g);
   const S = grieverStats(L, D);
   g.level = L;
-  g.maxHp = Math.round(S.hp * (g.elite ? 2.2 : 1));
+  // v16: cada tipo (Acechador, Bruto, Escupidor) modifica la base
+  const V = g.V || { hp: 1, dmg: 1, spd: 1, sense: 1, xp: 1 };
+  g.maxHp = Math.round(S.hp * V.hp * (g.elite ? 2.2 : 1));
   g.hp = g.maxHp;
-  g.dmgMul = S.dmg; g.spdMul = S.speed; g.senseMul = S.sense; g.xpVal = S.xp * (g.elite ? 3 : 1);
+  g.dmgMul = S.dmg * V.dmg; g.spdMul = S.speed * V.spd; g.senseMul = S.sense * V.sense;
+  g.xpVal = Math.round(S.xp * V.xp * (g.elite ? 3 : 1));
   g.fled = false; g.fleeT = 0; g.enraged = false;
 }
 
@@ -3596,6 +3611,43 @@ const SENSE = {
 };
 const G_RADIUS = 0.7;
 
+/** v16: tipos de Griever. Todos son la misma pesadilla de CRUEL (carne,
+    patas mecánicas, aguijón), pero cada uno caza distinto y pide otra
+    táctica:
+    · Acechador: pequeño, pálido y rapidísimo; salta sobre ti desde lejos.
+      Poca vida: aguanta el salto (esquiva) y castígalo al aterrizar.
+    · Bruto: enorme y lento, con placas de metal en la cabeza y el pecho.
+      Por delante casi no le haces nada: rodéalo. Su pisotón golpea en
+      área — aléjate cuando se alce.
+    · Escupidor: guarda las distancias y escupe ácido con la cola. El
+      charco quema. Acércate rápido (en zigzag) o usa el arco. */
+const VARIANTS = {
+  comun: { name: 'Griever', hp: 1, dmg: 1, spd: 1, sense: 1, xp: 1, scale: 1, rad: 1 },
+  acechador: { name: 'Acechador', hp: 0.55, dmg: 0.8, spd: 1.22, sense: 1.2, xp: 0.95, scale: 0.74, rad: 0.78 },
+  bruto: { name: 'Bruto', hp: 1.9, dmg: 1.3, spd: 0.8, sense: 0.85, xp: 1.9, scale: 1.3, rad: 1.15 },
+  escupidor: { name: 'Escupidor', hp: 0.8, dmg: 0.9, spd: 0.95, sense: 1.12, xp: 1.3, scale: 0.95, rad: 0.95 },
+};
+
+/** Parámetros de cada ataque: preparación (día/noche), golpe, recuperación
+    (ventana para castigarlo), alcance del impacto y empuje. */
+const ATK = {
+  swipe: { wind: [0.42, 0.34], dur: 0.13, rec: 0.35, reach: 1.3, hitR: 1.5, dmg: 'dmg', mul: 1, force: 0.9, cd: 0.8 },
+  lunge: { wind: [0.72, 0.55], dur: 0.24, rec: 0.65, reach: 1.5, hitR: 1.35, dmg: 'lunge', mul: 1, force: 1.8, cd: 1.3, dash: 15, back: 0.5 },
+  leap: { wind: [0.62, 0.48], dur: 0.44, rec: 0.75, reach: 0.8, hitR: 1.55, dmg: 'lunge', mul: 0.85, force: 1.5, cd: 1.7, dash: 18, back: 0.8 },
+  slam: { wind: [0.95, 0.78], dur: 0.18, rec: 0.95, reach: 1.7, hitR: 3.1, dmg: 'lunge', mul: 1, force: 2.8, cd: 1.9, aoe: true },
+  spit: { wind: [0.75, 0.6], dur: 0.16, rec: 0.45, cd: 2.4, ranged: true },
+};
+const ATTACKS = ATK;
+
+/** Bola de ácido del Escupidor: vuela en parábola y deja un charco. */
+class Spit {
+  constructor(x, y, h, floor, vx, vy, vh, dmg) {
+    this.x = x; this.y = y; this.h = h; this.floor = floor;
+    this.vx = vx; this.vy = vy; this.vh = vh; this.dmg = dmg;
+    this.t = 0; this.dead = false;
+  }
+}
+
 class Griever {
   constructor(x, y, floor, id) {
     this.id = id;
@@ -3620,7 +3672,13 @@ class Griever {
     this.dormant = floor === FL.SURFACE;
     this.dayRogue = false;
     this.atk = null;
+    this.variant = 'comun';
+    this.jumpH = 0;
   }
+
+  get V() { return VARIANTS[this.variant] || VARIANTS.comun; }
+  /** Radio de colisión según el tamaño del tipo. */
+  get rad() { return G_RADIUS * this.V.rad; }
 
   get active() { return !this.dead && !this.dormant; }
 
@@ -3629,7 +3687,8 @@ class Griever {
     this.x = x; this.y = y; this.spawnX = x; this.spawnY = y;
     this.dead = false; this.deadT = 0; this.dormant = false;
     this.maxHp = hp; this.hp = hp;
-    this.state = PATROL; this.alertTimer = 0; this.stun = 0; this.hitT = 0; this.target = null; this.atk = null;
+    this.state = PATROL; this.alertTimer = 0; this.stun = 0; this.hitT = 0; this.target = null; this.atk = null; this.jumpH = 0;
+    this.fled = false; this.fleeT = 0; this.enraged = false; this.slowT = 0; this.burnT = 0; this.bleedT = 0;
   }
 
   sleep() {
@@ -3643,7 +3702,16 @@ class Griever {
       Devuelve true si el golpe lo mató. */
   takeHit(dmg, fromX, fromY, world, stagger = 0.3, knock = 1) {
     if (!this.active) return false;
-    if (this.atk && this.atk.phase === 'recover') dmg *= 1.35;
+    this.lastBlock = false;
+    const recov = this.atk && this.atk.phase === 'recover';
+    if (recov) dmg *= 1.35;
+    if (this.variant === 'bruto' && !recov && this.fx !== undefined) {
+      // coraza frontal: por delante el golpe resbala en el metal
+      const bx = fromX - this.x, by = fromY - this.y, bl = Math.hypot(bx, by) || 1;
+      if ((bx * this.fx + by * this.fy) / bl > 0.4) {
+        dmg *= 0.35; stagger *= 0.3; knock *= 0.25; this.lastBlock = true;
+      } else knock *= 0.6;
+    } else if (this.variant === 'acechador') { knock *= 1.4; stagger *= 1.2; }
     this.hp -= dmg;
     this.hitT = 0.25;
     if (!this.atk || stagger >= 0.4) {
@@ -3656,81 +3724,117 @@ class Griever {
     const steps = Math.round(4 + 6 * knock * Math.min(1, stagger + 0.3));
     for (let k = 0; k < steps; k++) {
       const nx = this.x + (dx / d) * 0.12, ny = this.y + (dy / d) * 0.12;
-      if (!world.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
-      if (!world.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
+      if (!world.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
+      if (!world.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
     }
     if (this.hp <= 0) { this.hp = 0; this.dead = true; this.deadT = 0; this.atk = null; return true; }
     return false;
   }
 
-  /** Inicia un ataque telegrafiado: 'lunge' (se alza y embiste) o 'swipe'. */
+  /** Inicia un ataque telegrafiado: 'lunge' (se alza y embiste), 'swipe'
+      (zarpazo), 'leap' (salto del Acechador), 'slam' (pisotón del Bruto) o
+      'spit' (ácido del Escupidor). */
   startAttack(kind, game, S) {
     const p = game.player;
     const night = S === SENSE.night;
+    const K = ATK[kind];
     this.atk = {
       kind, phase: 'wind', t: 0, hit: false,
       dx: p.x - this.x, dy: p.y - this.y,
-      wind: kind === 'lunge' ? (night ? 0.55 : 0.72) : (night ? 0.34 : 0.42),
+      wind: K.wind[night ? 1 : 0], dur: K.dur, rec: K.rec,
     };
     const l = Math.hypot(this.atk.dx, this.atk.dy) || 1;
     this.atk.dx /= l; this.atk.dy /= l;
-    game.audio.gWindup?.(kind === 'lunge');
+    this.atk.dist = l;
+    game.audio.gWindup?.(kind !== 'swipe');
   }
 
   updateAttack(dt, game, S) {
     const a = this.atk, p = game.player, w = game.world;
+    const K = ATK[a.kind];
     a.t += dt;
     const night = S === SENSE.night;
     const toX = p.x - this.x, toY = p.y - this.y, td = Math.hypot(toX, toY) || 1;
     if (a.phase === 'wind') {
       // sigue al jugador con la mirada hasta el último 30% (luego se compromete)
-      if (a.t < a.wind * 0.7) { a.dx = toX / td; a.dy = toY / td; }
-      if (a.kind === 'lunge') {
-        const nx = this.x - a.dx * 0.5 * dt, ny = this.y - a.dy * 0.5 * dt;
-        if (!w.circleBlocked(this.floor, nx, ny, G_RADIUS)) { this.x = nx; this.y = ny; }
+      if (a.t < a.wind * 0.7) { a.dx = toX / td; a.dy = toY / td; a.dist = td; }
+      if (K.back) {
+        const nx = this.x - a.dx * K.back * dt, ny = this.y - a.dy * K.back * dt;
+        if (!w.circleBlocked(this.floor, nx, ny, this.rad)) { this.x = nx; this.y = ny; }
       }
-      if (a.t >= a.wind) { a.phase = 'strike'; a.t = 0; game.audio.gStrike?.(); }
+      if (a.t >= a.wind) {
+        a.phase = 'strike'; a.t = 0; game.audio.gStrike?.();
+        if (a.kind === 'spit') this.spit(game, S);
+      }
       return;
     }
     if (a.phase === 'strike') {
-      const dur = a.kind === 'lunge' ? 0.24 : 0.13;
-      if (a.kind === 'lunge') {
-        const sp = 15 * (1 - a.t / dur * 0.5);
+      if (K.dash) {
+        // el salto cubre la distancia que tenía al comprometerse (sin pasarse)
+        const sp = a.kind === 'leap' ? Math.min(K.dash, (a.dist + 0.6) / K.dur) : K.dash * (1 - a.t / K.dur * 0.5);
         const nx = this.x + a.dx * sp * dt, ny = this.y + a.dy * sp * dt;
-        if (!w.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
-        if (!w.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
+        if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
+        if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
       }
-      if (!a.hit) {
-        // punto de impacto: el aguijón/las garras delante del cuerpo
-        const reach = a.kind === 'lunge' ? 1.5 : 1.3;
-        const hx = this.x + a.dx * reach, hy = this.y + a.dy * reach;
+      if (a.kind === 'leap') this.jumpH = Math.sin(Math.min(1, a.t / K.dur) * Math.PI) * Math.min(2.2, 0.8 + a.dist * 0.18);
+      // el salto sólo golpea al caer; el pisotón, al tocar el suelo
+      const live = a.kind === 'leap' ? a.t > K.dur * 0.6 : a.kind === 'slam' ? a.t > K.dur * 0.5 : true;
+      if (!a.hit && live && !K.ranged) {
+        const hx = this.x + a.dx * K.reach * this.V.scale, hy = this.y + a.dy * K.reach * this.V.scale;
         const dHit = Math.hypot(p.x - hx, p.y - hy);
         const facing = (toX * a.dx + toY * a.dy) / td;
-        if (dHit < (a.kind === 'lunge' ? 1.35 : 1.5) && facing > 0.2 && this.floor === p.floor) {
+        if (a.kind === 'slam' && !a.fx) {
+          a.fx = true;
+          game.combat?.shockwave?.(hx, hy, this.floor, K.hitR);
+          const dd = Math.hypot(p.x - hx, p.y - hy);
+          if (dd < 14 && this.floor === p.floor) game.camKick = { x: 0.01, y: 0.05 * (1 - dd / 14), t: 0.35, roll: 0.02 };
+        }
+        if (dHit < K.hitR * (a.kind === 'slam' ? 1 : this.V.scale ** 0.5) && (K.aoe || facing > 0.2) && this.floor === p.floor) {
           a.hit = true;
           if (game.combat?.invulnerable) {
             game.onDodged?.(this);
           } else {
-            const dmg = (a.kind === 'lunge' ? S.lunge : S.dmg) * (this.elite ? 1.35 : 1) * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
-            game.damagePlayer(dmg, a.dx, a.dy, a.kind === 'lunge' ? 1.8 : 0.9, this);
+            const dmg = S[K.dmg] * K.mul * (this.elite ? 1.35 : 1) * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
+            const kx = K.aoe ? p.x - hx : a.dx, ky = K.aoe ? p.y - hy : a.dy;
+            game.damagePlayer(dmg, kx, ky, K.force, this);
           }
         }
       }
-      if (a.t >= dur) { a.phase = 'recover'; a.t = 0; }
+      if (a.t >= K.dur) { a.phase = 'recover'; a.t = 0; this.jumpH = 0; }
       return;
     }
     if (a.phase === 'recover') {
-      const dur = a.kind === 'lunge' ? 0.65 : 0.35;
-      if (a.t >= dur) {
+      if (a.t >= K.rec) {
         this.atk = null;
-        this.attackCd = (a.kind === 'lunge' ? 1.3 : 0.8) + Math.random() * (night ? 0.6 : 1.1);
+        this.attackCd = K.cd + Math.random() * (night ? 0.6 : 1.1);
       }
     }
+  }
+
+  /** El Escupidor lanza una bola de ácido en parábola hacia donde vas a
+      estar (anticipa un poco tu movimiento). */
+  spit(game, S) {
+    const p = game.player;
+    const vx0 = p.vx || 0, vy0 = p.vy || 0;
+    let tx = p.x, ty = p.y;
+    const H = 15; // velocidad horizontal (u/s)
+    for (let k = 0; k < 2; k++) {
+      const tt = Math.hypot(tx - this.x, ty - this.y) / H;
+      tx = p.x + vx0 * tt * 0.7; ty = p.y + vy0 * tt * 0.7;
+    }
+    const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy) || 1;
+    const T = Math.max(0.25, d / H), g = 14, h0 = 2.4 * this.V.scale, h1 = 0.9;
+    const vh = (h1 - h0 + 0.5 * g * T * T) / T;
+    const dmg = S.dmg * 0.95 * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
+    const ox = this.x + (dx / d) * 0.6, oy = this.y + (dy / d) * 0.6;
+    (game.spits || (game.spits = [])).push(new Spit(ox, oy, h0, this.floor, (dx / d) * H, (dy / d) * H, vh, dmg));
+    game.audio.spit?.();
   }
 
   update(dt, game) {
     const p = game.player, w = game.world;
     this.animT += dt;
+    if (!this.atk && this.jumpH) this.jumpH = Math.max(0, this.jumpH - dt * 6);
     if (this.dead) { this.deadT += dt; return; }
     if (this.dormant) return;
     if (this.hitT > 0) this.hitT -= dt;
@@ -3795,10 +3899,10 @@ class Griever {
       // si un muro lo bloquea, prueba de lado
       for (const r of [0, 0.9, -0.9, 1.6, -1.6]) {
         const c = Math.cos(r), s = Math.sin(r), rx = fx * c - fy * s, ry = fx * s + fy * c;
-        if (!w.circleBlocked(this.floor, this.x + rx * sp * 3, this.y + ry * sp * 3, G_RADIUS)) { fx = rx; fy = ry; break; }
+        if (!w.circleBlocked(this.floor, this.x + rx * sp * 3, this.y + ry * sp * 3, this.rad)) { fx = rx; fy = ry; break; }
       }
-      if (!w.circleBlocked(this.floor, this.x + fx * sp, this.y, G_RADIUS)) this.x += fx * sp;
-      if (!w.circleBlocked(this.floor, this.x, this.y + fy * sp, G_RADIUS)) this.y += fy * sp;
+      if (!w.circleBlocked(this.floor, this.x + fx * sp, this.y, this.rad)) this.x += fx * sp;
+      if (!w.circleBlocked(this.floor, this.x, this.y + fy * sp, this.rad)) this.y += fy * sp;
       this.fx = fx; this.fy = fy;
       if (this.fleeT <= 0) { this.enraged = true; this.state = CHASE; this.alertTimer = S.alert; this.attackCd = 0.4; }
       return;
@@ -3815,6 +3919,7 @@ class Griever {
         game.audio.growl(Math.max(0.3, 1 - d / 30));
         if (n && d < 40) game.toast?.(`📣 Un chillido: ${n > 1 ? n + ' Grievers acuden' : 'otro Griever acude'}`, 2);
       }
+      if (this.state !== CHASE && this.variant !== 'comun' && sees) game.onVariantSeen?.(this);
       this.state = CHASE;
       this.alertTimer = S.alert;
       this.lastX = p.x; this.lastY = p.y;
@@ -3881,8 +3986,15 @@ class Griever {
         this.flankOn -= dt;
         const a = this.flankSide * 1.0, c = Math.cos(a), s = Math.sin(a);
         const rx = dirX * c - dirY * s, ry = dirX * s + dirY * c;
-        if (!w.circleBlocked(this.floor, this.x + rx * 1.2, this.y + ry * 1.2, G_RADIUS)) { dirX = rx; dirY = ry; }
+        if (!w.circleBlocked(this.floor, this.x + rx * 1.2, this.y + ry * 1.2, this.rad)) { dirX = rx; dirY = ry; }
       }
+    }
+    // v16: el Escupidor guarda las distancias (retrocede si te acercas)
+    if (this.variant === 'escupidor' && this.state === CHASE && sees && d < 9 && d > 1.8) {
+      const k = d < 6 ? -1 : 0;
+      const bx = this.x - p.x, by = this.y - p.y, bl = Math.hypot(bx, by) || 1;
+      if (k < 0 && !w.circleBlocked(this.floor, this.x + bx / bl * 1.4, this.y + by / bl * 1.4, this.rad)) { dirX = bx / bl; dirY = by / bl; }
+      else if (k === 0) { dirX *= 0.15; dirY *= 0.15; }
     }
     if (this.callCd > 0) this.callCd -= dt;
     const dl = Math.hypot(dirX, dirY) || 1;
@@ -3895,14 +4007,14 @@ class Griever {
 
     let nx = this.x + dirX * sp * dt;
     let ny = this.y + dirY * sp * dt;
-    if (inSafeRoom(w, this.floor, nx, ny, G_RADIUS) && !inSafeRoom(w, this.floor, this.x, this.y, G_RADIUS)) {
+    if (inSafeRoom(w, this.floor, nx, ny, this.rad) && !inSafeRoom(w, this.floor, this.x, this.y, this.rad)) {
       nx = this.x; ny = this.y;
       if (this.state === CHASE) { this.state = SEARCH; this.alertTimer = 0; }
       this.pickWander(w);
     }
     const before = this.x + this.y;
-    if (!w.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
-    if (!w.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
+    if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
+    if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
     if (Math.abs(this.x + this.y - before) < 0.0005) {
       this.stuck += dt;
       if (this.stuck > 0.8) { this.pickWander(w); this.stuck = 0; }
@@ -3911,8 +4023,19 @@ class Griever {
     const nd = Math.hypot(p.x - this.x, p.y - this.y);
     // ataques: zarpazo si estás encima, embestida telegrafiada a media distancia
     if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe) {
-      if (nd < 2.5) this.startAttack('swipe', game, S);
-      else if (nd < (game.isNight ? 8 : 5.5) && sees) this.startAttack('lunge', game, S);
+      const v = this.variant;
+      if (v === 'bruto') {
+        if (nd < 3.4) this.startAttack(Math.random() < 0.65 ? 'slam' : 'swipe', game, S);
+      } else if (v === 'acechador') {
+        if (nd < 2.2) this.startAttack('swipe', game, S);
+        else if (nd > 3.5 && nd < (game.isNight ? 11 : 8.5) && sees) this.startAttack('leap', game, S);
+      } else if (v === 'escupidor') {
+        if (nd < 2.3) this.startAttack('swipe', game, S);
+        else if (nd > 3.5 && nd < 17 && sees) this.startAttack('spit', game, S);
+      } else {
+        if (nd < 2.5) this.startAttack('swipe', game, S);
+        else if (nd < (game.isNight ? 8 : 5.5) && sees) this.startAttack('lunge', game, S);
+      }
     }
     if (this.state === CHASE && this.growlCd <= 0) {
       this.growlCd = 1.6 + Math.random() * 2.2;
@@ -3928,7 +4051,7 @@ class Griever {
       const a = Math.random() * Math.PI * 2;
       const r = 10 + Math.random() * 30;
       const x = this.x + Math.cos(a) * r, y = this.y + Math.sin(a) * r;
-      if (!w.circleBlocked(this.floor, x, y, G_RADIUS + 0.2)) { this.target = { x, y }; return; }
+      if (!w.circleBlocked(this.floor, x, y, this.rad + 0.2)) { this.target = { x, y }; return; }
     }
     this.target = { x: this.spawnX, y: this.spawnY };
   }
@@ -4323,10 +4446,18 @@ class Combat {
     this.blood = [];
     this.sparks = [];      // chispas de impacto en piedra/metal
     this.splinters = [];   // astillas de flechas rotas
+    this.shocks = [];      // v16: ondas del pisotón del Bruto
     this.aimTarget = null; // Griever al que atrae la ayuda al apuntar
   }
 
-  reset() { this.arrows = []; this.blood = []; this.sparks = []; this.splinters = []; this.aimTarget = null; }
+  reset() { this.arrows = []; this.blood = []; this.sparks = []; this.splinters = []; this.shocks = []; this.aimTarget = null; }
+
+  /** v16: onda del pisotón del Bruto (anillo de polvo y piedrecillas). */
+  shockwave(x, y, floor, r) {
+    (this.shocks || (this.shocks = [])).push({ x, y, floor, r, t: 0 });
+    this.game.audio.quake?.();
+    for (let i = 0; i < 3; i++) this.sparkBurst(x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r, 0.1, floor, 6, 0x9a8a72);
+  }
 
   get busy() { return !!this.game.player?.atk; }
 
@@ -4384,6 +4515,7 @@ class Combat {
     this.updateArrows(dt);
     this.updateBlood(dt);
     this.updateDebris(dt);
+    if (this.shocks?.length) { for (const s of this.shocks) s.t += dt; this.shocks = this.shocks.filter((s) => s.t < 0.6); }
   }
 
   /** Ayuda suave al apuntar: si un Griever está casi en la mira, la mirada se
@@ -4533,7 +4665,7 @@ class Combat {
       if (!gr.active || gr.floor !== p.floor) continue;
       const dx = gr.x - p.x, dy = gr.y - p.y;
       const d = Math.hypot(dx, dy);
-      if (d > m.reach + G_RADIUS + 0.5) continue;
+      if (d > m.reach + (gr.rad || G_RADIUS) + 0.5) continue;
       const cos = (dx * fx + dy * fy) / (d || 1);
       const ang = Math.acos(Math.max(-1, Math.min(1, cos)));
       if (d > 1.2 && ang > m.arc) continue;
@@ -4568,6 +4700,15 @@ class Combat {
       }
     }
     const killed = gr.takeHit(dmg, p.x, p.y, g.world, stagger, knock);
+    if (gr.lastBlock) {
+      // v16: la coraza del Bruto desvía el golpe (chispas, sin sangre)
+      g.audio.clank?.();
+      this.sparkBurst(gr.x - (gr.x - p.x) * 0.35, gr.y - (gr.y - p.y) * 0.35, 1.6, gr.floor, 12, 0xffd890);
+      g.hitMarker = 0.12;
+      if (!(this._blockMsgT > g.time)) { this._blockMsgT = g.time + 7; g.toast('🛡 ¡La coraza lo desvía! Rodéalo: golpea costados o espalda', 2); }
+      g.lastHitGriever = gr; g.lastHitT = 4;
+      return killed;
+    }
     g.audio.hit();
     g.hitMarker = 0.22;
     this.splatter(gr.x, gr.y, 1.25, p.x, p.y, killed ? 26 : 12);
@@ -4717,7 +4858,8 @@ class Combat {
         }
         for (const gr of g.grievers) {
           if (!gr.active || gr.floor !== a.floor) continue;
-          if (Math.hypot(gr.x - a.x, gr.y - a.y) < 1.25 && a.h > 0.2 && a.h < 2.5) {
+          const sc = gr.V?.scale || 1, jh = gr.jumpH || 0;
+          if (Math.hypot(gr.x - a.x, gr.y - a.y) < 1.25 * sc && a.h > 0.2 * sc + jh && a.h < 2.5 * sc + jh) {
             const dmg = Math.max(5, (BOW.dmgMin + ((a.dmgMax ?? BOW.dmgMax) - BOW.dmgMin) * a.power)) * (g.player.upgrades?.bone ? 1.25 : 1);
             const eff = ARROWS[a.type]?.stats.effect;
             this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0), 0.6);
@@ -8136,7 +8278,7 @@ class UI {
      usarlos cuando haga falta.
    ============================================================= */
 
-const GAME_VERSION = 'v16';
+const GAME_VERSION = 'v16.1';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 const DAY_LEN = 600;
@@ -8227,6 +8369,7 @@ class Game {
       weaponChip: document.getElementById('weaponChip'),
       interactHint: document.getElementById('interactHint'),
       damage: document.getElementById('damage'),
+      acid: document.getElementById('acidFx'),
       crosshair: document.getElementById('crosshair'),
       threat: document.getElementById('threat'),
       threatArrow: document.querySelector('#threat .arrow'),
@@ -8358,7 +8501,7 @@ class Game {
     this.input.applySettings(settings);
     this.minimap = new Minimap(document.getElementById('minimap'), this.world);
 
-    this.grievers = []; this.items = []; this.flares = [];
+    this.grievers = []; this.items = []; this.flares = []; this.spits = []; this.acidPools = []; this.acidFx = 0;
     this.dayCount = 0; this.isNight = false;
     this.spawnEntities();
 
@@ -8481,7 +8624,7 @@ class Game {
     let best = null, bd = -1;
     for (const g of this.grievers) {
       if (g.floor !== FL.SURFACE || g.dead || g.dormant || !g.active) continue;
-      const d = Math.hypot(g.x - p.x, g.y - p.y);
+      const d = Math.hypot(g.x - p.x, g.y - p.y) + (g.variant && g.variant !== 'comun' ? -1000 : 0);
       if (d > bd) { bd = d; best = g; }
     }
     if (!best) return;
@@ -8586,12 +8729,81 @@ class Game {
     put(at(3), 'battery'); put(at(3), 'food'); put(at(3), 'arrows');
   }
 
-  _spawnGriever(region, floor) {
+  _spawnGriever(region, floor, variant) {
     const c = this.world.randCell(region, floor);
     if (!c) return;
     const g = new Griever(c.x, c.y, floor, this.grievers.length);
+    g.variant = variant || this._pickVariant(region, floor);
     scaleGriever(this, g);
     this.grievers.push(g);
+  }
+
+  /** v16: qué tipo de Griever nace en cada sitio. Cerca del Área casi
+      todos son comunes; más lejos y en el subsuelo aparecen Acechadores,
+      Brutos y Escupidores. */
+  _pickVariant(region, floor) {
+    const r = this.world.rng.next ? this.world.rng.next() : Math.random();
+    const deep = floor === FL.UNDER ? 1 : Math.min(1, Math.max(0, (region - 1) / 7));
+    const pA = 0.14 + 0.1 * deep, pB = 0.1 + 0.1 * deep, pE = 0.1 + 0.1 * deep;
+    if (r < pA) return 'acechador';
+    if (r < pA + pB) return 'bruto';
+    if (r < pA + pB + pE) return 'escupidor';
+    return 'comun';
+  }
+
+  /** Primera vez que te caza un tipo nuevo: qué es y cómo pelear con él. */
+  onVariantSeen(g) {
+    const tips = {
+      acechador: '🦂 ACECHADOR — pequeño y rapidísimo, salta sobre ti desde lejos. Cuando se agazape, ESQUIVA de lado y golpéalo al caer.',
+      bruto: '🛡 BRUTO — coraza de metal por delante: de frente casi no le haces nada. Rodéalo y golpea los costados o la espalda. Cuando se alce, ALÉJATE: su pisotón golpea alrededor.',
+      escupidor: '🧪 ESCUPIDOR — guarda las distancias y escupe ácido con la cola. Muévete de lado cuando se le ilumine el saco, no pises el charco y acórtale distancia o usa el arco.',
+    };
+    const t = tips[g.variant];
+    if (!t) return;
+    if (this.progress) this.progress.discover('gv_' + g.variant, t, 25);
+    else this.toast(t, 5);
+  }
+
+  /** Bolas de ácido en vuelo y charcos en el suelo. */
+  updateSpits(dt) {
+    const p = this.player, w = this.world;
+    const spits = this.spits || (this.spits = []);
+    const pools = this.acidPools || (this.acidPools = []);
+    for (const s of spits) {
+      s.t += dt;
+      s.vh -= 14 * dt;
+      const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
+      s.h += s.vh * dt;
+      const wall = w.circleBlocked(s.floor, nx, ny, 0.15);
+      if (!wall) { s.x = nx; s.y = ny; }
+      // impacto directo en el corredor
+      if (s.floor === p.floor && p.health > 0 && s.h < 2.1 && Math.hypot(p.x - s.x, p.y - s.y) < 0.75) {
+        s.dead = true;
+        if (this.combat?.invulnerable) this.onDodged?.(null);
+        else {
+          this.damagePlayer(s.dmg, s.vx, s.vy, 0.6, { x: s.x - s.vx * 0.1, y: s.y - s.vy * 0.1 });
+          p.acidT = Math.max(p.acidT || 0, 3);
+          this.toast('🧪 ¡Ácido! Te quema unos segundos', 1.6);
+        }
+      }
+      if (!s.dead && (s.h <= 0.05 || wall || s.t > 4)) {
+        s.dead = true;
+        pools.push({ x: s.x, y: s.y, floor: s.floor, t: 0, life: 5.5, r: 1.35 });
+        this.audio.splat?.();
+      }
+    }
+    this.spits = spits.filter((s) => !s.dead);
+    for (const pl of pools) {
+      pl.t += dt;
+      if (pl.floor === p.floor && pl.t < pl.life - 0.6 && Math.hypot(p.x - pl.x, p.y - pl.y) < pl.r * 0.9) p.acidT = Math.max(p.acidT || 0, 0.8);
+    }
+    this.acidPools = pools.filter((pl) => pl.t < pl.life);
+    if (p.acidT > 0 && p.health > 0) {
+      p.acidT -= dt;
+      p.health = Math.max(0, p.health - 3.2 * dt * (1 - armorReduction(p) * 0.5));
+      p.hurtT = 8; p.regenT = 0;
+      this.acidFx = Math.min(1, (this.acidFx || 0) + dt * 4);
+    } else this.acidFx = Math.max(0, (this.acidFx || 0) - dt * 2);
   }
 
   _addItem(region, floor, type) {
@@ -8969,7 +9181,7 @@ class Game {
     const f = w.nearestFloor(0, spot.x, spot.y) || spot;
     p.floor = 0; p.x = f.x; p.y = f.y;
     p.health = Math.round(p.maxHealth * 0.55); p.stamina = p.maxStamina;
-    p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0; p.hurtT = 0;
+    p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0; p.hurtT = 0; p.acidT = 0;
     const lost = Math.floor((p.coins || 0) * 0.5);
     p.coins = (p.coins || 0) - lost;
     for (const g of this.grievers) { if (g.state === 1) { g.state = 2; g.alertTimer = 0; } g.atk = null; }
@@ -9065,7 +9277,10 @@ class Game {
     // arco: ATACAR es joystick de apuntar y la mirada se vuelve fina al tensar
     inp.aimPad = p.weapon === 'bow';
     inp.aiming = p.weapon === 'bow' && p.draw > 0;
+    const _px = p.x, _py = p.y;
     p.update(dt, inp, this);
+    // velocidad suavizada (el Escupidor apunta a donde vas a estar)
+    if (dt > 0) { const k = Math.min(1, dt * 6); p.vx = (p.vx || 0) + ((p.x - _px) / dt - (p.vx || 0)) * k; p.vy = (p.vy || 0) + ((p.y - _py) / dt - (p.vy || 0)) * k; }
     // sala segura del subsuelo: respiras, te curas despacio y nada entra
     const safe = inSafeRoom(w, p.floor, p.x, p.y);
     if (safe) {
@@ -9093,6 +9308,7 @@ class Game {
     }
 
     for (const g of this.grievers) g.update(dt, this);
+    this.updateSpits(dt);
 
     // los Primeros: puestos de día, fogata al atardecer; la Caja sube cada mañana
     this.camp?.update(dt, this);
@@ -9326,6 +9542,7 @@ class Game {
     this.hudT -= dt;
     this.damageFlash = Math.max(0, this.damageFlash - dt * 4);
     if (this.hudEl.damage) this.hudEl.damage.style.opacity = String(this.damageFlash);
+    if (this.hudEl.acid) { const ac = this.acidFx || 0; if (Math.abs((this._acidShown || 0) - ac) > 0.02) { this._acidShown = ac; this.hudEl.acid.style.opacity = String(ac * (0.75 + 0.25 * Math.sin(this.time * 9))); } }
     if (this.hitMarker > 0) this.hitMarker -= dt;
     this.hudEl.crosshair?.classList.toggle('hit', this.hitMarker > 0);
     const pl = this.player;
@@ -9380,7 +9597,7 @@ class Game {
       e.foeBar.classList.toggle('hidden', !gr);
       if (gr) {
         e.foeBar.classList.toggle('flee', gr.fleeT > 0);
-        const nm = `${gr.elite ? 'EL ACORAZADO' : 'Griever'} · nv ${gr.level || 1}${gr.enraged ? ' · furioso' : ''}${gr.fleeT > 0 ? ' · huye' : ''}`;
+        const nm = `${gr.elite ? 'EL ACORAZADO' : (gr.V?.name || 'Griever')} · nv ${gr.level || 1}${gr.enraged ? ' · furioso' : ''}${gr.fleeT > 0 ? ' · huye' : ''}`;
         if (e._foeNm !== nm) { e._foeNm = nm; e.foeName.textContent = nm; e.foeName.classList.toggle('elite', !!gr.elite); }
         e.foeFill.style.width = `${Math.max(0, gr.hp) / (gr.maxHp || 1) * 100}%`;
       }

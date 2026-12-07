@@ -17,7 +17,7 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
-export const GAME_VERSION = 'v16';
+export const GAME_VERSION = 'v16.1';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
@@ -120,6 +120,7 @@ export class Game {
       weaponChip: document.getElementById('weaponChip'),
       interactHint: document.getElementById('interactHint'),
       damage: document.getElementById('damage'),
+      acid: document.getElementById('acidFx'),
       crosshair: document.getElementById('crosshair'),
       threat: document.getElementById('threat'),
       threatArrow: document.querySelector('#threat .arrow'),
@@ -251,7 +252,7 @@ export class Game {
     this.input.applySettings(settings);
     this.minimap = new Minimap(document.getElementById('minimap'), this.world);
 
-    this.grievers = []; this.items = []; this.flares = [];
+    this.grievers = []; this.items = []; this.flares = []; this.spits = []; this.acidPools = []; this.acidFx = 0;
     this.dayCount = 0; this.isNight = false;
     this.spawnEntities();
 
@@ -374,7 +375,7 @@ export class Game {
     let best = null, bd = -1;
     for (const g of this.grievers) {
       if (g.floor !== FL.SURFACE || g.dead || g.dormant || !g.active) continue;
-      const d = Math.hypot(g.x - p.x, g.y - p.y);
+      const d = Math.hypot(g.x - p.x, g.y - p.y) + (g.variant && g.variant !== 'comun' ? -1000 : 0);
       if (d > bd) { bd = d; best = g; }
     }
     if (!best) return;
@@ -479,12 +480,81 @@ export class Game {
     put(at(3), 'battery'); put(at(3), 'food'); put(at(3), 'arrows');
   }
 
-  _spawnGriever(region, floor) {
+  _spawnGriever(region, floor, variant) {
     const c = this.world.randCell(region, floor);
     if (!c) return;
     const g = new Griever(c.x, c.y, floor, this.grievers.length);
+    g.variant = variant || this._pickVariant(region, floor);
     scaleGriever(this, g);
     this.grievers.push(g);
+  }
+
+  /** v16: qué tipo de Griever nace en cada sitio. Cerca del Área casi
+      todos son comunes; más lejos y en el subsuelo aparecen Acechadores,
+      Brutos y Escupidores. */
+  _pickVariant(region, floor) {
+    const r = this.world.rng.next ? this.world.rng.next() : Math.random();
+    const deep = floor === FL.UNDER ? 1 : Math.min(1, Math.max(0, (region - 1) / 7));
+    const pA = 0.14 + 0.1 * deep, pB = 0.1 + 0.1 * deep, pE = 0.1 + 0.1 * deep;
+    if (r < pA) return 'acechador';
+    if (r < pA + pB) return 'bruto';
+    if (r < pA + pB + pE) return 'escupidor';
+    return 'comun';
+  }
+
+  /** Primera vez que te caza un tipo nuevo: qué es y cómo pelear con él. */
+  onVariantSeen(g) {
+    const tips = {
+      acechador: '🦂 ACECHADOR — pequeño y rapidísimo, salta sobre ti desde lejos. Cuando se agazape, ESQUIVA de lado y golpéalo al caer.',
+      bruto: '🛡 BRUTO — coraza de metal por delante: de frente casi no le haces nada. Rodéalo y golpea los costados o la espalda. Cuando se alce, ALÉJATE: su pisotón golpea alrededor.',
+      escupidor: '🧪 ESCUPIDOR — guarda las distancias y escupe ácido con la cola. Muévete de lado cuando se le ilumine el saco, no pises el charco y acórtale distancia o usa el arco.',
+    };
+    const t = tips[g.variant];
+    if (!t) return;
+    if (this.progress) this.progress.discover('gv_' + g.variant, t, 25);
+    else this.toast(t, 5);
+  }
+
+  /** Bolas de ácido en vuelo y charcos en el suelo. */
+  updateSpits(dt) {
+    const p = this.player, w = this.world;
+    const spits = this.spits || (this.spits = []);
+    const pools = this.acidPools || (this.acidPools = []);
+    for (const s of spits) {
+      s.t += dt;
+      s.vh -= 14 * dt;
+      const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
+      s.h += s.vh * dt;
+      const wall = w.circleBlocked(s.floor, nx, ny, 0.15);
+      if (!wall) { s.x = nx; s.y = ny; }
+      // impacto directo en el corredor
+      if (s.floor === p.floor && p.health > 0 && s.h < 2.1 && Math.hypot(p.x - s.x, p.y - s.y) < 0.75) {
+        s.dead = true;
+        if (this.combat?.invulnerable) this.onDodged?.(null);
+        else {
+          this.damagePlayer(s.dmg, s.vx, s.vy, 0.6, { x: s.x - s.vx * 0.1, y: s.y - s.vy * 0.1 });
+          p.acidT = Math.max(p.acidT || 0, 3);
+          this.toast('🧪 ¡Ácido! Te quema unos segundos', 1.6);
+        }
+      }
+      if (!s.dead && (s.h <= 0.05 || wall || s.t > 4)) {
+        s.dead = true;
+        pools.push({ x: s.x, y: s.y, floor: s.floor, t: 0, life: 5.5, r: 1.35 });
+        this.audio.splat?.();
+      }
+    }
+    this.spits = spits.filter((s) => !s.dead);
+    for (const pl of pools) {
+      pl.t += dt;
+      if (pl.floor === p.floor && pl.t < pl.life - 0.6 && Math.hypot(p.x - pl.x, p.y - pl.y) < pl.r * 0.9) p.acidT = Math.max(p.acidT || 0, 0.8);
+    }
+    this.acidPools = pools.filter((pl) => pl.t < pl.life);
+    if (p.acidT > 0 && p.health > 0) {
+      p.acidT -= dt;
+      p.health = Math.max(0, p.health - 3.2 * dt * (1 - armorReduction(p) * 0.5));
+      p.hurtT = 8; p.regenT = 0;
+      this.acidFx = Math.min(1, (this.acidFx || 0) + dt * 4);
+    } else this.acidFx = Math.max(0, (this.acidFx || 0) - dt * 2);
   }
 
   _addItem(region, floor, type) {
@@ -862,7 +932,7 @@ export class Game {
     const f = w.nearestFloor(0, spot.x, spot.y) || spot;
     p.floor = 0; p.x = f.x; p.y = f.y;
     p.health = Math.round(p.maxHealth * 0.55); p.stamina = p.maxStamina;
-    p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0; p.hurtT = 0;
+    p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0; p.hurtT = 0; p.acidT = 0;
     const lost = Math.floor((p.coins || 0) * 0.5);
     p.coins = (p.coins || 0) - lost;
     for (const g of this.grievers) { if (g.state === 1) { g.state = 2; g.alertTimer = 0; } g.atk = null; }
@@ -958,7 +1028,10 @@ export class Game {
     // arco: ATACAR es joystick de apuntar y la mirada se vuelve fina al tensar
     inp.aimPad = p.weapon === 'bow';
     inp.aiming = p.weapon === 'bow' && p.draw > 0;
+    const _px = p.x, _py = p.y;
     p.update(dt, inp, this);
+    // velocidad suavizada (el Escupidor apunta a donde vas a estar)
+    if (dt > 0) { const k = Math.min(1, dt * 6); p.vx = (p.vx || 0) + ((p.x - _px) / dt - (p.vx || 0)) * k; p.vy = (p.vy || 0) + ((p.y - _py) / dt - (p.vy || 0)) * k; }
     // sala segura del subsuelo: respiras, te curas despacio y nada entra
     const safe = inSafeRoom(w, p.floor, p.x, p.y);
     if (safe) {
@@ -986,6 +1059,7 @@ export class Game {
     }
 
     for (const g of this.grievers) g.update(dt, this);
+    this.updateSpits(dt);
 
     // los Primeros: puestos de día, fogata al atardecer; la Caja sube cada mañana
     this.camp?.update(dt, this);
@@ -1219,6 +1293,7 @@ export class Game {
     this.hudT -= dt;
     this.damageFlash = Math.max(0, this.damageFlash - dt * 4);
     if (this.hudEl.damage) this.hudEl.damage.style.opacity = String(this.damageFlash);
+    if (this.hudEl.acid) { const ac = this.acidFx || 0; if (Math.abs((this._acidShown || 0) - ac) > 0.02) { this._acidShown = ac; this.hudEl.acid.style.opacity = String(ac * (0.75 + 0.25 * Math.sin(this.time * 9))); } }
     if (this.hitMarker > 0) this.hitMarker -= dt;
     this.hudEl.crosshair?.classList.toggle('hit', this.hitMarker > 0);
     const pl = this.player;
@@ -1273,7 +1348,7 @@ export class Game {
       e.foeBar.classList.toggle('hidden', !gr);
       if (gr) {
         e.foeBar.classList.toggle('flee', gr.fleeT > 0);
-        const nm = `${gr.elite ? 'EL ACORAZADO' : 'Griever'} · nv ${gr.level || 1}${gr.enraged ? ' · furioso' : ''}${gr.fleeT > 0 ? ' · huye' : ''}`;
+        const nm = `${gr.elite ? 'EL ACORAZADO' : (gr.V?.name || 'Griever')} · nv ${gr.level || 1}${gr.enraged ? ' · furioso' : ''}${gr.fleeT > 0 ? ' · huye' : ''}`;
         if (e._foeNm !== nm) { e._foeNm = nm; e.foeName.textContent = nm; e.foeName.classList.toggle('elite', !!gr.elite); }
         e.foeFill.style.width = `${Math.max(0, gr.hp) / (gr.maxHp || 1) * 100}%`;
       }

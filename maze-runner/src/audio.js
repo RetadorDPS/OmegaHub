@@ -110,6 +110,11 @@ export class Sfx {
   /** v15: maquinaria de Griever (pistones). */
   piston(vol = 1) { this.noise(0.09, 1400, 0.05 * vol, 3, 500); this.tone(110, 0.08, 'square', 0.03 * vol, 70, 0.03); }
   flesh() { this.noise(0.12, 380, 0.2, 1.4, 120); this.tone(90, 0.1, 'sine', 0.12, 50); }
+  /** v16: Escupidor (gárgaras y salivazo), charco de ácido, coraza del Bruto y pisotón. */
+  spit() { this.noise(0.28, 900, 0.14, 1.2, 2400); this.tone(220, 0.18, 'sawtooth', 0.05, 90); }
+  splat() { this.noise(0.35, 700, 0.12, 0.9, 260); this.noise(0.6, 3200, 0.03, 2.5, 1800, 0.1); }
+  clank() { this.tone(820, 0.18, 'square', 0.07, 610); this.tone(1260, 0.12, 'triangle', 0.05, 940); this.noise(0.08, 3800, 0.1, 2, 1200); }
+  quake() { this.noise(0.7, 160, 0.22, 0.6, 50); this.tone(38, 0.7, 'sine', 0.2, 26); }
   /** v13: lluvia continua (ruido filtrado en bucle; amt 0..1). */
   rainLevel(amt) {
     if (!this.ctx) return;

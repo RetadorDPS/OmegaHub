@@ -403,6 +403,7 @@ export class Renderer {
     this.scene.add(this.bloodMesh);
     this._bm = new THREE.Matrix4(); this._bq = new THREE.Quaternion(); this._bs = new THREE.Vector3(); this._bp = new THREE.Vector3();
     this._initBowFx();
+    this._initAcidFx();
     this.orbit = 0;        // 0 detrás · 1 lado derecho · 2 de frente · 3 lado izquierdo
     this._orbitA = 0;      // ángulo suavizado
     this._camPos = null;   // posición suavizada de la cámara en 3ª persona
@@ -1200,11 +1201,13 @@ export class Renderer {
       const hidden = gv.floor !== f || gv.dormant || (gv.dead && gv.deadT > 2.4) || far;
       let m = this.gModels.get(gv);
       if (hidden) { if (m) m.root.visible = false; if (m) gSeen.add(gv); continue; }
-      if (!m) { m = new GrieverModel(); this.scene.add(m.root); this.gModels.set(gv, m); }
+      if (m && m.variant !== (gv.variant || 'comun')) { this.scene.remove(m.root); m.dispose(); m = null; }
+      if (!m) { m = new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
       gSeen.add(gv);
       m.root.visible = true;
       m.update(gv, now, this._dt || 0.016);
-      m.root.scale.setScalar(gv.elite ? 1.4 : 1); // el Acorazado (misión de Brann)
+      // el Acorazado (misión de Brann) es enorme; cada tipo tiene su tamaño
+      m.root.scale.setScalar(gv.elite ? 1.4 : (gv.V?.scale || 1));
     }
     for (const [key, m] of this.gModels) {
       if (!gSeen.has(key) || !(game.grievers || []).includes(key)) { this.scene.remove(m.root); m.dispose(); this.gModels.delete(key); }
@@ -1300,10 +1303,80 @@ export class Renderer {
     for (const fl of game.flares || []) {
       if (fl.floor !== f || fi >= this.flarePool.length) continue;
       const pl = this.flarePool[fi++];
+      if (this._acidLit && pl === this.flarePool[this.flarePool.length - 1]) { pl.color.setHex(0xffac55); this._acidLit = false; }
       pl.position.set(fl.x, 0.5, fl.y);
       pl.intensity = Math.max(0, fl.intensity || 0) * 14;
     }
     for (; fi < this.flarePool.length; fi++) this.flarePool[fi].intensity = 0;
+    this._renderAcidFx(game, f, now);
+  }
+
+  /** v16: bolas de ácido del Escupidor (con estela), charcos que burbujean
+      y el anillo de polvo del pisotón del Bruto. */
+  _initAcidFx() {
+    const ballMat = new THREE.MeshBasicMaterial({ color: 0x9dff4a, fog: false });
+    const trailMat = new THREE.MeshBasicMaterial({ color: 0x6fd62a, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
+    this.spitMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), ballMat, 12);
+    this.spitTrail = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), trailMat, 12 * 5);
+    const poolTex = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const gr = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+      gr.addColorStop(0, 'rgba(170,255,90,.95)'); gr.addColorStop(0.55, 'rgba(110,210,40,.75)'); gr.addColorStop(0.85, 'rgba(70,140,20,.35)'); gr.addColorStop(1, 'rgba(40,80,10,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 26; i++) { // burbujas
+        const a = Math.random() * 6.28, r = Math.random() * 40, x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r;
+        g.strokeStyle = 'rgba(230,255,190,.7)'; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 1.5 + Math.random() * 4, 0, 7); g.stroke();
+      }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    })();
+    this.poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2 });
+    this.poolMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), this.poolMat, 16);
+    this.shockMat = new THREE.MeshBasicMaterial({ color: 0xb8a68a, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+    this.shockMesh = new THREE.InstancedMesh(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2), this.shockMat, 6);
+    for (const m of [this.spitMesh, this.spitTrail, this.poolMesh, this.shockMesh]) { m.count = 0; m.frustumCulled = false; this.scene.add(m); }
+  }
+
+  _renderAcidFx(game, f, now) {
+    const M = this._bm, P = this._bp, Q = this._bq.identity(), S = this._bs;
+    let n = 0, tn = 0, lit = null;
+    for (const s of game.spits || []) {
+      if (s.floor !== f || n >= 12) continue;
+      const wob = 1 + 0.15 * Math.sin(now * 40 + s.t * 30);
+      M.compose(P.set(s.x, s.h, s.y), Q, S.set(0.17 * wob, 0.17 / wob, 0.17 * wob));
+      this.spitMesh.setMatrixAt(n++, M);
+      for (let k = 1; k <= 5; k++) {
+        const dt = k * 0.025, r = 0.13 * (1 - k / 6.5);
+        M.compose(P.set(s.x - s.vx * dt, s.h - (s.vh + 14 * dt * 0.5) * dt, s.y - s.vy * dt), Q, S.set(r, r, r));
+        this.spitTrail.setMatrixAt(tn++, M);
+      }
+      lit = s;
+    }
+    this.spitMesh.count = n; this.spitTrail.count = tn;
+    this.spitMesh.instanceMatrix.needsUpdate = true; this.spitTrail.instanceMatrix.needsUpdate = true;
+    let pn = 0;
+    for (const pl of game.acidPools || []) {
+      if (pl.floor !== f || pn >= 16) continue;
+      const grow = Math.min(1, pl.t / 0.25), fade = Math.min(1, (pl.life - pl.t) / 0.8);
+      const r = pl.r * grow * (0.6 + 0.4 * fade) * (1 + 0.03 * Math.sin(now * 6 + pl.x));
+      M.compose(P.set(pl.x, 0.03, pl.y), Q, S.set(r, 1, r));
+      this.poolMesh.setMatrixAt(pn++, M);
+      if (!lit) lit = { x: pl.x, h: 0.4, y: pl.y, pool: fade };
+    }
+    this.poolMesh.count = pn; this.poolMesh.instanceMatrix.needsUpdate = true;
+    // reutiliza una luz de bengala libre para el resplandor verde (sin sumar luces)
+    const free = this.flarePool[this.flarePool.length - 1];
+    if (lit && free.intensity === 0) { free.color.setHex(0x8cff40); free.position.set(lit.x, lit.h + 0.2, lit.y); free.intensity = 5 * (lit.pool ?? 1); this._acidLit = true; }
+    else if (this._acidLit && !lit) { free.color.setHex(0xffac55); this._acidLit = false; }
+    let sn = 0, op = 0;
+    for (const sh of game.combat?.shocks || []) {
+      if (sh.floor !== f || sn >= 6) continue;
+      const k = sh.t / 0.6, r = sh.r * (0.3 + 1.1 * Math.sqrt(k));
+      M.compose(P.set(sh.x, 0.06 + 0.15 * k, sh.y), Q, S.set(r, 1, r));
+      this.shockMesh.setMatrixAt(sn++, M);
+      op = Math.max(op, 0.65 * (1 - k));
+    }
+    this.shockMesh.count = sn; this.shockMat.opacity = op; this.shockMesh.instanceMatrix.needsUpdate = true;
   }
 
   /* ---------------------------------------------------------- cámara */

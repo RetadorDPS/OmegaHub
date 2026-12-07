@@ -100,8 +100,11 @@ export function scaleGriever(game, g) {
   const L = grieverLevel(game, g);
   const S = grieverStats(L, D);
   g.level = L;
-  g.maxHp = Math.round(S.hp * (g.elite ? 2.2 : 1));
+  // v16: cada tipo (Acechador, Bruto, Escupidor) modifica la base
+  const V = g.V || { hp: 1, dmg: 1, spd: 1, sense: 1, xp: 1 };
+  g.maxHp = Math.round(S.hp * V.hp * (g.elite ? 2.2 : 1));
   g.hp = g.maxHp;
-  g.dmgMul = S.dmg; g.spdMul = S.speed; g.senseMul = S.sense; g.xpVal = S.xp * (g.elite ? 3 : 1);
+  g.dmgMul = S.dmg * V.dmg; g.spdMul = S.speed * V.spd; g.senseMul = S.sense * V.sense;
+  g.xpVal = Math.round(S.xp * V.xp * (g.elite ? 3 : 1));
   g.fled = false; g.fleeT = 0; g.enraged = false;
 }

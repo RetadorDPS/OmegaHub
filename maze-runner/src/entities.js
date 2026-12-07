@@ -94,6 +94,43 @@ const SENSE = {
 };
 export const G_RADIUS = 0.7;
 
+/** v16: tipos de Griever. Todos son la misma pesadilla de CRUEL (carne,
+    patas mecánicas, aguijón), pero cada uno caza distinto y pide otra
+    táctica:
+    · Acechador: pequeño, pálido y rapidísimo; salta sobre ti desde lejos.
+      Poca vida: aguanta el salto (esquiva) y castígalo al aterrizar.
+    · Bruto: enorme y lento, con placas de metal en la cabeza y el pecho.
+      Por delante casi no le haces nada: rodéalo. Su pisotón golpea en
+      área — aléjate cuando se alce.
+    · Escupidor: guarda las distancias y escupe ácido con la cola. El
+      charco quema. Acércate rápido (en zigzag) o usa el arco. */
+export const VARIANTS = {
+  comun: { name: 'Griever', hp: 1, dmg: 1, spd: 1, sense: 1, xp: 1, scale: 1, rad: 1 },
+  acechador: { name: 'Acechador', hp: 0.55, dmg: 0.8, spd: 1.22, sense: 1.2, xp: 0.95, scale: 0.74, rad: 0.78 },
+  bruto: { name: 'Bruto', hp: 1.9, dmg: 1.3, spd: 0.8, sense: 0.85, xp: 1.9, scale: 1.3, rad: 1.15 },
+  escupidor: { name: 'Escupidor', hp: 0.8, dmg: 0.9, spd: 0.95, sense: 1.12, xp: 1.3, scale: 0.95, rad: 0.95 },
+};
+
+/** Parámetros de cada ataque: preparación (día/noche), golpe, recuperación
+    (ventana para castigarlo), alcance del impacto y empuje. */
+const ATK = {
+  swipe: { wind: [0.42, 0.34], dur: 0.13, rec: 0.35, reach: 1.3, hitR: 1.5, dmg: 'dmg', mul: 1, force: 0.9, cd: 0.8 },
+  lunge: { wind: [0.72, 0.55], dur: 0.24, rec: 0.65, reach: 1.5, hitR: 1.35, dmg: 'lunge', mul: 1, force: 1.8, cd: 1.3, dash: 15, back: 0.5 },
+  leap: { wind: [0.62, 0.48], dur: 0.44, rec: 0.75, reach: 0.8, hitR: 1.55, dmg: 'lunge', mul: 0.85, force: 1.5, cd: 1.7, dash: 18, back: 0.8 },
+  slam: { wind: [0.95, 0.78], dur: 0.18, rec: 0.95, reach: 1.7, hitR: 3.1, dmg: 'lunge', mul: 1, force: 2.8, cd: 1.9, aoe: true },
+  spit: { wind: [0.75, 0.6], dur: 0.16, rec: 0.45, cd: 2.4, ranged: true },
+};
+export const ATTACKS = ATK;
+
+/** Bola de ácido del Escupidor: vuela en parábola y deja un charco. */
+export class Spit {
+  constructor(x, y, h, floor, vx, vy, vh, dmg) {
+    this.x = x; this.y = y; this.h = h; this.floor = floor;
+    this.vx = vx; this.vy = vy; this.vh = vh; this.dmg = dmg;
+    this.t = 0; this.dead = false;
+  }
+}
+
 export class Griever {
   constructor(x, y, floor, id) {
     this.id = id;
@@ -118,7 +155,13 @@ export class Griever {
     this.dormant = floor === FL.SURFACE;
     this.dayRogue = false;
     this.atk = null;
+    this.variant = 'comun';
+    this.jumpH = 0;
   }
+
+  get V() { return VARIANTS[this.variant] || VARIANTS.comun; }
+  /** Radio de colisión según el tamaño del tipo. */
+  get rad() { return G_RADIUS * this.V.rad; }
 
   get active() { return !this.dead && !this.dormant; }
 
@@ -127,7 +170,8 @@ export class Griever {
     this.x = x; this.y = y; this.spawnX = x; this.spawnY = y;
     this.dead = false; this.deadT = 0; this.dormant = false;
     this.maxHp = hp; this.hp = hp;
-    this.state = PATROL; this.alertTimer = 0; this.stun = 0; this.hitT = 0; this.target = null; this.atk = null;
+    this.state = PATROL; this.alertTimer = 0; this.stun = 0; this.hitT = 0; this.target = null; this.atk = null; this.jumpH = 0;
+    this.fled = false; this.fleeT = 0; this.enraged = false; this.slowT = 0; this.burnT = 0; this.bleedT = 0;
   }
 
   sleep() {
@@ -141,7 +185,16 @@ export class Griever {
       Devuelve true si el golpe lo mató. */
   takeHit(dmg, fromX, fromY, world, stagger = 0.3, knock = 1) {
     if (!this.active) return false;
-    if (this.atk && this.atk.phase === 'recover') dmg *= 1.35;
+    this.lastBlock = false;
+    const recov = this.atk && this.atk.phase === 'recover';
+    if (recov) dmg *= 1.35;
+    if (this.variant === 'bruto' && !recov && this.fx !== undefined) {
+      // coraza frontal: por delante el golpe resbala en el metal
+      const bx = fromX - this.x, by = fromY - this.y, bl = Math.hypot(bx, by) || 1;
+      if ((bx * this.fx + by * this.fy) / bl > 0.4) {
+        dmg *= 0.35; stagger *= 0.3; knock *= 0.25; this.lastBlock = true;
+      } else knock *= 0.6;
+    } else if (this.variant === 'acechador') { knock *= 1.4; stagger *= 1.2; }
     this.hp -= dmg;
     this.hitT = 0.25;
     if (!this.atk || stagger >= 0.4) {
@@ -154,81 +207,117 @@ export class Griever {
     const steps = Math.round(4 + 6 * knock * Math.min(1, stagger + 0.3));
     for (let k = 0; k < steps; k++) {
       const nx = this.x + (dx / d) * 0.12, ny = this.y + (dy / d) * 0.12;
-      if (!world.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
-      if (!world.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
+      if (!world.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
+      if (!world.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
     }
     if (this.hp <= 0) { this.hp = 0; this.dead = true; this.deadT = 0; this.atk = null; return true; }
     return false;
   }
 
-  /** Inicia un ataque telegrafiado: 'lunge' (se alza y embiste) o 'swipe'. */
+  /** Inicia un ataque telegrafiado: 'lunge' (se alza y embiste), 'swipe'
+      (zarpazo), 'leap' (salto del Acechador), 'slam' (pisotón del Bruto) o
+      'spit' (ácido del Escupidor). */
   startAttack(kind, game, S) {
     const p = game.player;
     const night = S === SENSE.night;
+    const K = ATK[kind];
     this.atk = {
       kind, phase: 'wind', t: 0, hit: false,
       dx: p.x - this.x, dy: p.y - this.y,
-      wind: kind === 'lunge' ? (night ? 0.55 : 0.72) : (night ? 0.34 : 0.42),
+      wind: K.wind[night ? 1 : 0], dur: K.dur, rec: K.rec,
     };
     const l = Math.hypot(this.atk.dx, this.atk.dy) || 1;
     this.atk.dx /= l; this.atk.dy /= l;
-    game.audio.gWindup?.(kind === 'lunge');
+    this.atk.dist = l;
+    game.audio.gWindup?.(kind !== 'swipe');
   }
 
   updateAttack(dt, game, S) {
     const a = this.atk, p = game.player, w = game.world;
+    const K = ATK[a.kind];
     a.t += dt;
     const night = S === SENSE.night;
     const toX = p.x - this.x, toY = p.y - this.y, td = Math.hypot(toX, toY) || 1;
     if (a.phase === 'wind') {
       // sigue al jugador con la mirada hasta el último 30% (luego se compromete)
-      if (a.t < a.wind * 0.7) { a.dx = toX / td; a.dy = toY / td; }
-      if (a.kind === 'lunge') {
-        const nx = this.x - a.dx * 0.5 * dt, ny = this.y - a.dy * 0.5 * dt;
-        if (!w.circleBlocked(this.floor, nx, ny, G_RADIUS)) { this.x = nx; this.y = ny; }
+      if (a.t < a.wind * 0.7) { a.dx = toX / td; a.dy = toY / td; a.dist = td; }
+      if (K.back) {
+        const nx = this.x - a.dx * K.back * dt, ny = this.y - a.dy * K.back * dt;
+        if (!w.circleBlocked(this.floor, nx, ny, this.rad)) { this.x = nx; this.y = ny; }
       }
-      if (a.t >= a.wind) { a.phase = 'strike'; a.t = 0; game.audio.gStrike?.(); }
+      if (a.t >= a.wind) {
+        a.phase = 'strike'; a.t = 0; game.audio.gStrike?.();
+        if (a.kind === 'spit') this.spit(game, S);
+      }
       return;
     }
     if (a.phase === 'strike') {
-      const dur = a.kind === 'lunge' ? 0.24 : 0.13;
-      if (a.kind === 'lunge') {
-        const sp = 15 * (1 - a.t / dur * 0.5);
+      if (K.dash) {
+        // el salto cubre la distancia que tenía al comprometerse (sin pasarse)
+        const sp = a.kind === 'leap' ? Math.min(K.dash, (a.dist + 0.6) / K.dur) : K.dash * (1 - a.t / K.dur * 0.5);
         const nx = this.x + a.dx * sp * dt, ny = this.y + a.dy * sp * dt;
-        if (!w.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
-        if (!w.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
+        if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
+        if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
       }
-      if (!a.hit) {
-        // punto de impacto: el aguijón/las garras delante del cuerpo
-        const reach = a.kind === 'lunge' ? 1.5 : 1.3;
-        const hx = this.x + a.dx * reach, hy = this.y + a.dy * reach;
+      if (a.kind === 'leap') this.jumpH = Math.sin(Math.min(1, a.t / K.dur) * Math.PI) * Math.min(2.2, 0.8 + a.dist * 0.18);
+      // el salto sólo golpea al caer; el pisotón, al tocar el suelo
+      const live = a.kind === 'leap' ? a.t > K.dur * 0.6 : a.kind === 'slam' ? a.t > K.dur * 0.5 : true;
+      if (!a.hit && live && !K.ranged) {
+        const hx = this.x + a.dx * K.reach * this.V.scale, hy = this.y + a.dy * K.reach * this.V.scale;
         const dHit = Math.hypot(p.x - hx, p.y - hy);
         const facing = (toX * a.dx + toY * a.dy) / td;
-        if (dHit < (a.kind === 'lunge' ? 1.35 : 1.5) && facing > 0.2 && this.floor === p.floor) {
+        if (a.kind === 'slam' && !a.fx) {
+          a.fx = true;
+          game.combat?.shockwave?.(hx, hy, this.floor, K.hitR);
+          const dd = Math.hypot(p.x - hx, p.y - hy);
+          if (dd < 14 && this.floor === p.floor) game.camKick = { x: 0.01, y: 0.05 * (1 - dd / 14), t: 0.35, roll: 0.02 };
+        }
+        if (dHit < K.hitR * (a.kind === 'slam' ? 1 : this.V.scale ** 0.5) && (K.aoe || facing > 0.2) && this.floor === p.floor) {
           a.hit = true;
           if (game.combat?.invulnerable) {
             game.onDodged?.(this);
           } else {
-            const dmg = (a.kind === 'lunge' ? S.lunge : S.dmg) * (this.elite ? 1.35 : 1) * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
-            game.damagePlayer(dmg, a.dx, a.dy, a.kind === 'lunge' ? 1.8 : 0.9, this);
+            const dmg = S[K.dmg] * K.mul * (this.elite ? 1.35 : 1) * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
+            const kx = K.aoe ? p.x - hx : a.dx, ky = K.aoe ? p.y - hy : a.dy;
+            game.damagePlayer(dmg, kx, ky, K.force, this);
           }
         }
       }
-      if (a.t >= dur) { a.phase = 'recover'; a.t = 0; }
+      if (a.t >= K.dur) { a.phase = 'recover'; a.t = 0; this.jumpH = 0; }
       return;
     }
     if (a.phase === 'recover') {
-      const dur = a.kind === 'lunge' ? 0.65 : 0.35;
-      if (a.t >= dur) {
+      if (a.t >= K.rec) {
         this.atk = null;
-        this.attackCd = (a.kind === 'lunge' ? 1.3 : 0.8) + Math.random() * (night ? 0.6 : 1.1);
+        this.attackCd = K.cd + Math.random() * (night ? 0.6 : 1.1);
       }
     }
+  }
+
+  /** El Escupidor lanza una bola de ácido en parábola hacia donde vas a
+      estar (anticipa un poco tu movimiento). */
+  spit(game, S) {
+    const p = game.player;
+    const vx0 = p.vx || 0, vy0 = p.vy || 0;
+    let tx = p.x, ty = p.y;
+    const H = 15; // velocidad horizontal (u/s)
+    for (let k = 0; k < 2; k++) {
+      const tt = Math.hypot(tx - this.x, ty - this.y) / H;
+      tx = p.x + vx0 * tt * 0.7; ty = p.y + vy0 * tt * 0.7;
+    }
+    const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy) || 1;
+    const T = Math.max(0.25, d / H), g = 14, h0 = 2.4 * this.V.scale, h1 = 0.9;
+    const vh = (h1 - h0 + 0.5 * g * T * T) / T;
+    const dmg = S.dmg * 0.95 * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
+    const ox = this.x + (dx / d) * 0.6, oy = this.y + (dy / d) * 0.6;
+    (game.spits || (game.spits = [])).push(new Spit(ox, oy, h0, this.floor, (dx / d) * H, (dy / d) * H, vh, dmg));
+    game.audio.spit?.();
   }
 
   update(dt, game) {
     const p = game.player, w = game.world;
     this.animT += dt;
+    if (!this.atk && this.jumpH) this.jumpH = Math.max(0, this.jumpH - dt * 6);
     if (this.dead) { this.deadT += dt; return; }
     if (this.dormant) return;
     if (this.hitT > 0) this.hitT -= dt;
@@ -293,10 +382,10 @@ export class Griever {
       // si un muro lo bloquea, prueba de lado
       for (const r of [0, 0.9, -0.9, 1.6, -1.6]) {
         const c = Math.cos(r), s = Math.sin(r), rx = fx * c - fy * s, ry = fx * s + fy * c;
-        if (!w.circleBlocked(this.floor, this.x + rx * sp * 3, this.y + ry * sp * 3, G_RADIUS)) { fx = rx; fy = ry; break; }
+        if (!w.circleBlocked(this.floor, this.x + rx * sp * 3, this.y + ry * sp * 3, this.rad)) { fx = rx; fy = ry; break; }
       }
-      if (!w.circleBlocked(this.floor, this.x + fx * sp, this.y, G_RADIUS)) this.x += fx * sp;
-      if (!w.circleBlocked(this.floor, this.x, this.y + fy * sp, G_RADIUS)) this.y += fy * sp;
+      if (!w.circleBlocked(this.floor, this.x + fx * sp, this.y, this.rad)) this.x += fx * sp;
+      if (!w.circleBlocked(this.floor, this.x, this.y + fy * sp, this.rad)) this.y += fy * sp;
       this.fx = fx; this.fy = fy;
       if (this.fleeT <= 0) { this.enraged = true; this.state = CHASE; this.alertTimer = S.alert; this.attackCd = 0.4; }
       return;
@@ -313,6 +402,7 @@ export class Griever {
         game.audio.growl(Math.max(0.3, 1 - d / 30));
         if (n && d < 40) game.toast?.(`📣 Un chillido: ${n > 1 ? n + ' Grievers acuden' : 'otro Griever acude'}`, 2);
       }
+      if (this.state !== CHASE && this.variant !== 'comun' && sees) game.onVariantSeen?.(this);
       this.state = CHASE;
       this.alertTimer = S.alert;
       this.lastX = p.x; this.lastY = p.y;
@@ -379,8 +469,15 @@ export class Griever {
         this.flankOn -= dt;
         const a = this.flankSide * 1.0, c = Math.cos(a), s = Math.sin(a);
         const rx = dirX * c - dirY * s, ry = dirX * s + dirY * c;
-        if (!w.circleBlocked(this.floor, this.x + rx * 1.2, this.y + ry * 1.2, G_RADIUS)) { dirX = rx; dirY = ry; }
+        if (!w.circleBlocked(this.floor, this.x + rx * 1.2, this.y + ry * 1.2, this.rad)) { dirX = rx; dirY = ry; }
       }
+    }
+    // v16: el Escupidor guarda las distancias (retrocede si te acercas)
+    if (this.variant === 'escupidor' && this.state === CHASE && sees && d < 9 && d > 1.8) {
+      const k = d < 6 ? -1 : 0;
+      const bx = this.x - p.x, by = this.y - p.y, bl = Math.hypot(bx, by) || 1;
+      if (k < 0 && !w.circleBlocked(this.floor, this.x + bx / bl * 1.4, this.y + by / bl * 1.4, this.rad)) { dirX = bx / bl; dirY = by / bl; }
+      else if (k === 0) { dirX *= 0.15; dirY *= 0.15; }
     }
     if (this.callCd > 0) this.callCd -= dt;
     const dl = Math.hypot(dirX, dirY) || 1;
@@ -393,14 +490,14 @@ export class Griever {
 
     let nx = this.x + dirX * sp * dt;
     let ny = this.y + dirY * sp * dt;
-    if (inSafeRoom(w, this.floor, nx, ny, G_RADIUS) && !inSafeRoom(w, this.floor, this.x, this.y, G_RADIUS)) {
+    if (inSafeRoom(w, this.floor, nx, ny, this.rad) && !inSafeRoom(w, this.floor, this.x, this.y, this.rad)) {
       nx = this.x; ny = this.y;
       if (this.state === CHASE) { this.state = SEARCH; this.alertTimer = 0; }
       this.pickWander(w);
     }
     const before = this.x + this.y;
-    if (!w.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
-    if (!w.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
+    if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
+    if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
     if (Math.abs(this.x + this.y - before) < 0.0005) {
       this.stuck += dt;
       if (this.stuck > 0.8) { this.pickWander(w); this.stuck = 0; }
@@ -409,8 +506,19 @@ export class Griever {
     const nd = Math.hypot(p.x - this.x, p.y - this.y);
     // ataques: zarpazo si estás encima, embestida telegrafiada a media distancia
     if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe) {
-      if (nd < 2.5) this.startAttack('swipe', game, S);
-      else if (nd < (game.isNight ? 8 : 5.5) && sees) this.startAttack('lunge', game, S);
+      const v = this.variant;
+      if (v === 'bruto') {
+        if (nd < 3.4) this.startAttack(Math.random() < 0.65 ? 'slam' : 'swipe', game, S);
+      } else if (v === 'acechador') {
+        if (nd < 2.2) this.startAttack('swipe', game, S);
+        else if (nd > 3.5 && nd < (game.isNight ? 11 : 8.5) && sees) this.startAttack('leap', game, S);
+      } else if (v === 'escupidor') {
+        if (nd < 2.3) this.startAttack('swipe', game, S);
+        else if (nd > 3.5 && nd < 17 && sees) this.startAttack('spit', game, S);
+      } else {
+        if (nd < 2.5) this.startAttack('swipe', game, S);
+        else if (nd < (game.isNight ? 8 : 5.5) && sees) this.startAttack('lunge', game, S);
+      }
     }
     if (this.state === CHASE && this.growlCd <= 0) {
       this.growlCd = 1.6 + Math.random() * 2.2;
@@ -426,7 +534,7 @@ export class Griever {
       const a = Math.random() * Math.PI * 2;
       const r = 10 + Math.random() * 30;
       const x = this.x + Math.cos(a) * r, y = this.y + Math.sin(a) * r;
-      if (!w.circleBlocked(this.floor, x, y, G_RADIUS + 0.2)) { this.target = { x, y }; return; }
+      if (!w.circleBlocked(this.floor, x, y, this.rad + 0.2)) { this.target = { x, y }; return; }
     }
     this.target = { x: this.spawnX, y: this.spawnY };
   }

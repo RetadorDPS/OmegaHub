@@ -120,10 +120,18 @@ export class Combat {
     this.blood = [];
     this.sparks = [];      // chispas de impacto en piedra/metal
     this.splinters = [];   // astillas de flechas rotas
+    this.shocks = [];      // v16: ondas del pisotón del Bruto
     this.aimTarget = null; // Griever al que atrae la ayuda al apuntar
   }
 
-  reset() { this.arrows = []; this.blood = []; this.sparks = []; this.splinters = []; this.aimTarget = null; }
+  reset() { this.arrows = []; this.blood = []; this.sparks = []; this.splinters = []; this.shocks = []; this.aimTarget = null; }
+
+  /** v16: onda del pisotón del Bruto (anillo de polvo y piedrecillas). */
+  shockwave(x, y, floor, r) {
+    (this.shocks || (this.shocks = [])).push({ x, y, floor, r, t: 0 });
+    this.game.audio.quake?.();
+    for (let i = 0; i < 3; i++) this.sparkBurst(x + (Math.random() - 0.5) * r, y + (Math.random() - 0.5) * r, 0.1, floor, 6, 0x9a8a72);
+  }
 
   get busy() { return !!this.game.player?.atk; }
 
@@ -181,6 +189,7 @@ export class Combat {
     this.updateArrows(dt);
     this.updateBlood(dt);
     this.updateDebris(dt);
+    if (this.shocks?.length) { for (const s of this.shocks) s.t += dt; this.shocks = this.shocks.filter((s) => s.t < 0.6); }
   }
 
   /** Ayuda suave al apuntar: si un Griever está casi en la mira, la mirada se
@@ -330,7 +339,7 @@ export class Combat {
       if (!gr.active || gr.floor !== p.floor) continue;
       const dx = gr.x - p.x, dy = gr.y - p.y;
       const d = Math.hypot(dx, dy);
-      if (d > m.reach + G_RADIUS + 0.5) continue;
+      if (d > m.reach + (gr.rad || G_RADIUS) + 0.5) continue;
       const cos = (dx * fx + dy * fy) / (d || 1);
       const ang = Math.acos(Math.max(-1, Math.min(1, cos)));
       if (d > 1.2 && ang > m.arc) continue;
@@ -365,6 +374,15 @@ export class Combat {
       }
     }
     const killed = gr.takeHit(dmg, p.x, p.y, g.world, stagger, knock);
+    if (gr.lastBlock) {
+      // v16: la coraza del Bruto desvía el golpe (chispas, sin sangre)
+      g.audio.clank?.();
+      this.sparkBurst(gr.x - (gr.x - p.x) * 0.35, gr.y - (gr.y - p.y) * 0.35, 1.6, gr.floor, 12, 0xffd890);
+      g.hitMarker = 0.12;
+      if (!(this._blockMsgT > g.time)) { this._blockMsgT = g.time + 7; g.toast('🛡 ¡La coraza lo desvía! Rodéalo: golpea costados o espalda', 2); }
+      g.lastHitGriever = gr; g.lastHitT = 4;
+      return killed;
+    }
     g.audio.hit();
     g.hitMarker = 0.22;
     this.splatter(gr.x, gr.y, 1.25, p.x, p.y, killed ? 26 : 12);
@@ -514,7 +532,8 @@ export class Combat {
         }
         for (const gr of g.grievers) {
           if (!gr.active || gr.floor !== a.floor) continue;
-          if (Math.hypot(gr.x - a.x, gr.y - a.y) < 1.25 && a.h > 0.2 && a.h < 2.5) {
+          const sc = gr.V?.scale || 1, jh = gr.jumpH || 0;
+          if (Math.hypot(gr.x - a.x, gr.y - a.y) < 1.25 * sc && a.h > 0.2 * sc + jh && a.h < 2.5 * sc + jh) {
             const dmg = Math.max(5, (BOW.dmgMin + ((a.dmgMax ?? BOW.dmgMax) - BOW.dmgMin) * a.power)) * (g.player.upgrades?.bone ? 1.25 : 1);
             const eff = ARROWS[a.type]?.stats.effect;
             this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0), 0.6);
