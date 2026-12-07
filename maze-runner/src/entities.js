@@ -94,6 +94,21 @@ const SENSE = {
 };
 export const G_RADIUS = 0.7;
 
+/** v19: el Pálido — carne gris sin ojos, encorvado, brazos largos y garras.
+    No es una máquina de CRUEL como los Grievers: vive en el Laberinto.
+    · De DÍA acecha agazapado en un callejón sin salida de su sector: casi
+      no ve (13 u), pero oye correr. Si pasas andando o agachado, sigue
+      quieto; si corres cerca, salta sobre ti. Corre algo más que un
+      Griever de día (5.6): trotando apenas le sacas ventaja.
+    · De NOCHE sale de caza en pareja: si uno te encuentra, avisa al otro.
+    · Odia la luz: la linterna en la cara (de noche o en los túneles) lo
+      hace retroceder unos segundos, y una bengala lo espanta de lejos.
+    · Frágil (menos vida que un Acechador) pero sus zarpazos duelen. */
+const PAL_SENSE = {
+  day: { see: 13, hearRun: 20, hearWalk: 6, chase: 5.6, search: 3.4, patrol: 1.4, alert: 6, dmg: 13, lunge: 22 },
+  night: { see: 34, hearRun: 46, hearWalk: 16, chase: 6.9, search: 4.6, patrol: 2.6, alert: 14, dmg: 22, lunge: 34 },
+};
+
 /** v16: tipos de Griever. Todos son la misma pesadilla de CRUEL (carne,
     patas mecánicas, aguijón), pero cada uno caza distinto y pide otra
     táctica:
@@ -109,6 +124,7 @@ export const VARIANTS = {
   acechador: { name: 'Acechador', hp: 0.55, dmg: 0.8, spd: 1.22, sense: 1.2, xp: 0.95, scale: 0.74, rad: 0.78 },
   bruto: { name: 'Bruto', hp: 1.9, dmg: 1.3, spd: 0.8, sense: 0.85, xp: 1.9, scale: 1.3, rad: 1.15 },
   escupidor: { name: 'Escupidor', hp: 0.8, dmg: 0.9, spd: 0.95, sense: 1.12, xp: 1.3, scale: 0.95, rad: 0.95 },
+  palido: { name: 'Pálido', hp: 0.45, dmg: 1, spd: 1, sense: 1, xp: 0.9, scale: 1, rad: 0.8 },
 };
 
 /** Parámetros de cada ataque: preparación (día/noche), golpe, recuperación
@@ -341,7 +357,9 @@ export class Griever {
     if (this.floor !== p.floor) { this.atk = null; return; }
     if (game.time < game.graceTime) return;
 
-    const S = game.isNight || this.floor === FL.UNDER ? SENSE.night : SENSE.day;
+    const pal = this.variant === 'palido';
+    const S = game.isNight || this.floor === FL.UNDER ? (pal ? PAL_SENSE.night : SENSE.night) : (pal ? PAL_SENSE.day : SENSE.day);
+    if (this.recoilCd > 0) this.recoilCd -= dt;
     if (this.atk && inSafeRoom(w, this.floor, p.x, p.y)) this.atk = null;
     if (this.atk) { this.updateAttack(dt, game, S); if (this.atk) return; }
     const dx = p.x - this.x, dy = p.y - this.y;
@@ -367,15 +385,30 @@ export class Griever {
 
     // en la sala segura no te persiguen: te pierden y se dan la vuelta
     const pSafe = inSafeRoom(w, this.floor, p.x, p.y);
+    // v19: el Pálido no soporta la luz: la linterna en la cara (a oscuras)
+    // le obliga a recular unos segundos; luego vuelve, más cauto
+    if (pal && p.flashOn && dark && d < 11 && !(this.fleeT > 0)) {
+      const fx0 = Math.cos(p.dir), fy0 = Math.sin(p.dir);
+      const dot = (-dx * fx0 - dy * fy0) / (d || 1);
+      if (dot > 0.88 && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, 12)) this.lightT = (this.lightT || 0) + dt;
+      else this.lightT = Math.max(0, (this.lightT || 0) - dt * 0.5);
+      if (this.lightT > 0.45 && !(this.recoilCd > 0)) {
+        this.lightT = 0; this.recoilCd = 7; this.atk = null; this.stun = 0.3;
+        this.fleeT = 1.8; this.lightFlee = true; this.state = CHASE; this.alertTimer = S.alert;
+        game.audio.shriek?.(Math.max(0.3, 1 - d / 20));
+        game.onPalidoRecoil?.(this);
+        return;
+      }
+    }
     // v15.2: herido de muerte, huye a lamerse las heridas (una vez) y vuelve
     // furioso: o lo rematas a tiempo o te prepara una peor
-    if (!this.fled && this.hp < this.maxHp * 0.3 && this.state === CHASE && !this.elite) {
+    if (!pal && !this.fled && this.hp < this.maxHp * 0.3 && this.state === CHASE && !this.elite) {
       this.fled = true; this.fleeT = 3.5 + Math.random() * 2; this.atk = null;
       if (d < 30) game.toast?.('🩸 El Griever huye herido… remátalo o volverá furioso', 2.2);
     }
     if (this.fleeT > 0) {
       this.fleeT -= dt;
-      this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.045 * dt);
+      if (!this.lightFlee) this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.045 * dt);
       const fl = Math.hypot(this.x - p.x, this.y - p.y) || 1;
       let fx = (this.x - p.x) / fl, fy = (this.y - p.y) / fl;
       const sp = S.chase * 0.95 * (this.spdMul || 1) * dt;
@@ -387,7 +420,10 @@ export class Griever {
       if (!w.circleBlocked(this.floor, this.x + fx * sp, this.y, this.rad)) this.x += fx * sp;
       if (!w.circleBlocked(this.floor, this.x, this.y + fy * sp, this.rad)) this.y += fy * sp;
       this.fx = fx; this.fy = fy;
-      if (this.fleeT <= 0) { this.enraged = true; this.state = CHASE; this.alertTimer = S.alert; this.attackCd = 0.4; }
+      if (this.fleeT <= 0) {
+        if (this.lightFlee) { this.lightFlee = false; this.state = SEARCH; this.lastX = p.x; this.lastY = p.y; this.attackCd = 1; }
+        else { this.enraged = true; this.state = CHASE; this.alertTimer = S.alert; this.attackCd = 0.4; }
+      }
       return;
     }
     if ((sees || hears) && !pSafe) {
@@ -403,6 +439,14 @@ export class Griever {
         if (n && d < 40) game.toast?.(`📣 Un chillido: ${n > 1 ? n + ' Grievers acuden' : 'otro Griever acude'}`, 2);
       }
       if (this.state !== CHASE && this.variant !== 'comun' && sees) game.onVariantSeen?.(this);
+      if (pal && this.state !== CHASE) {
+        // chillido agudo al lanzarse; de noche su pareja acude
+        game.audio.shriek?.(Math.max(0.25, 1 - d / 30));
+        const mate = game.grievers[this.partnerId];
+        if (mate && mate !== this && mate.active && mate.floor === this.floor && mate.state !== CHASE && Math.hypot(mate.x - this.x, mate.y - this.y) < 70) {
+          mate.state = SEARCH; mate.lastX = p.x; mate.lastY = p.y; mate.alertTimer = 0;
+        }
+      }
       this.state = CHASE;
       this.alertTimer = S.alert;
       this.lastX = p.x; this.lastY = p.y;
@@ -427,6 +471,13 @@ export class Griever {
     else if (this.state === SEARCH) {
       tx = this.lastX; ty = this.lastY;
       if (Math.hypot(tx - this.x, ty - this.y) < 2.5) this.state = PATROL;
+    } else if (pal && !dark && this.home) {
+      // de día vuelve a su escondite y espera agazapado
+      tx = this.home.x; ty = this.home.y;
+    } else if (pal && game.grievers[this.partnerId]?.active && this.partnerId < this.id && game.grievers[this.partnerId].state === PATROL) {
+      // de noche caza en pareja: sigue al otro a unos pasos
+      const m = game.grievers[this.partnerId];
+      tx = m.x - (m.fx || 0) * 2.5; ty = m.y - (m.fy || 0) * 2.5;
     } else {
       this.retarget -= dt;
       if (!this.target || this.retarget <= 0 || Math.hypot(this.target.x - this.x, this.target.y - this.y) < 2) {
@@ -459,7 +510,8 @@ export class Griever {
       if (f.floor !== this.floor) continue;
       const fx = this.x - f.x, fy = this.y - f.y;
       const fd = Math.hypot(fx, fy);
-      if (fd > 0.001 && fd < 9) { dirX += (fx / fd) * 0.9; dirY += (fy / fd) * 0.9; }
+      const fr = pal ? 15 : 9;
+      if (fd > 0.001 && fd < fr) { const k = pal ? 2.2 : 0.9; dirX += (fx / fd) * k; dirY += (fy / fd) * k; }
     }
 
     // v15.2: en persecución a media distancia, a veces flanquea (rodea en
@@ -487,6 +539,12 @@ export class Griever {
     this.fx = dirX; this.fy = dirY;
 
     let sp = (this.state === CHASE ? S.chase : this.state === SEARCH ? S.search : S.patrol) * (this.spdMul || 1) * (this.enraged ? 1.08 : 1);
+    this.lurking = false;
+    if (pal && this.state === PATROL && Math.hypot(tx - this.x, ty - this.y) < 1.4) {
+      // agazapado en su sitio (o pegado a su pareja): quieto
+      sp = 0; this.lurking = !dark;
+      this.fx = this.fx ?? dirX; this.fy = this.fy ?? dirY;
+    }
     if (this.floor === FL.UNDER) sp *= 1.05;
     if (this.slowT > 0) sp *= 0.55;
 
@@ -514,6 +572,9 @@ export class Griever {
       } else if (v === 'acechador') {
         if (nd < 2.2) this.startAttack('swipe', game, S);
         else if (nd > 3.5 && nd < (game.isNight ? 11 : 8.5) && sees) this.startAttack('leap', game, S);
+      } else if (v === 'palido') {
+        if (nd < 2.3) this.startAttack('swipe', game, S);
+        else if (nd < (game.isNight ? 7 : 5.5) && sees) this.startAttack('lunge', game, S);
       } else if (v === 'escupidor') {
         if (nd < 2.3) this.startAttack('swipe', game, S);
         else if (nd > 3.5 && nd < 17 && sees) this.startAttack('spit', game, S);
@@ -524,7 +585,8 @@ export class Griever {
     }
     if (this.state === CHASE && this.growlCd <= 0) {
       this.growlCd = 1.6 + Math.random() * 2.2;
-      game.audio.growl(Math.max(0, 1 - nd / 30));
+      if (pal) game.audio.hiss?.(Math.max(0, 1 - nd / 26));
+      else game.audio.growl(Math.max(0, 1 - nd / 30));
     }
     if (this.state === CHASE) {
       if (!game.threat || nd < game.threat.d) game.threat = { x: this.x, y: this.y, d: nd };

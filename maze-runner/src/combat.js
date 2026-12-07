@@ -392,7 +392,7 @@ export class Combat {
       g.kills++;
       g.audio.gdie();
       g.slowMo = 0.35;
-      g.toast(`☠ Griever abatido (${g.kills})`, 2.2);
+      g.toast(`☠ ${gr.V?.name || "Griever"} abatido (${g.kills})`, 2.2);
       g.onKill?.(gr);
     }
     return killed;

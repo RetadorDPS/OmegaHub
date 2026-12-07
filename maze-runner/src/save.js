@@ -180,6 +180,8 @@ export function restoreRun(game, d) {
   if (Array.isArray(d.grievers) && d.grievers.length) {
     game.grievers = d.grievers.map((o, i) => { const g = new Griever(o.x, o.y, o.floor, i); applyPlain(g, o); g.atk = null; g.target = null; return g; });
   }
+  // v19: partidas guardadas antes de que existieran los Pálidos
+  if (game.world && !game.grievers.some((g) => g.variant === 'palido')) game._spawnPalidos?.();
   // 5) el Área, los Primeros y el progreso
   if (d.camp && game.camp) {
     const { vendors, ...rest } = d.camp;

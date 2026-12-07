@@ -79,6 +79,24 @@ export class Sfx {
     this.noise(0.7, 220, 0.09 * vol, 0.8, 90);
   }
 
+  /** v19: el Pálido — chillido agudo al lanzarse y siseo húmedo al acechar. */
+  shriek(vol = 1) {
+    const now = performance.now();
+    if (now - (this.lastShriek || 0) < 900 || vol <= 0.02) return;
+    this.lastShriek = now;
+    this.tone(620 + Math.random() * 120, 0.55, 'sawtooth', 0.07 * vol, 1500);
+    this.tone(910 + Math.random() * 90, 0.4, 'square', 0.035 * vol, 380, 0.05);
+    this.noise(0.5, 3200, 0.08 * vol, 2.2, 1400);
+  }
+
+  hiss(vol = 1) {
+    const now = performance.now();
+    if (now - this.lastGrowl < 1200 || vol <= 0.02) return;
+    this.lastGrowl = now;
+    this.noise(0.8, 2400, 0.07 * vol, 1.2, 700);
+    this.tone(130 + Math.random() * 30, 0.5, 'sawtooth', 0.04 * vol, 90);
+  }
+
   door(closing) {
     this.noise(1.1, closing ? 260 : 180, 0.16, 0.7, closing ? 70 : 420);
     this.tone(closing ? 70 : 52, 1.0, 'square', 0.06, closing ? 40 : 90);

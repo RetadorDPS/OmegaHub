@@ -17,7 +17,7 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
-export const GAME_VERSION = 'v18.0';
+export const GAME_VERSION = 'v18.1';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
@@ -378,7 +378,7 @@ export class Game {
     const p = this.player;
     let best = null, bd = -1;
     for (const g of this.grievers) {
-      if (g.floor !== FL.SURFACE || g.dead || g.dormant || !g.active) continue;
+      if (g.floor !== FL.SURFACE || g.dead || g.dormant || !g.active || g.variant === 'palido') continue;
       const d = Math.hypot(g.x - p.x, g.y - p.y) + (g.variant && g.variant !== 'comun' ? -1000 : 0);
       if (d > bd) { bd = d; best = g; }
     }
@@ -430,9 +430,10 @@ export class Game {
       this._addItem(s, FL.SURFACE, 'battery');
       this._addItem(s, FL.SURFACE, 'flare');
       if (w.rng.chance(0.75)) this._addItem(s, FL.SURFACE, 'medkit');
-      if (w.rng.chance(0.5)) this._addItem(s, FL.SURFACE, 'food');
+      if (w.rng.chance(0.7)) this._addItem(s, FL.SURFACE, 'food');   // v19: sectores más grandes
       if (w.rng.chance(0.55)) this._addItem(s, FL.SURFACE, 'arrows');
     }
+    this._spawnPalidos();
     for (let k = 0; k < 7; k++) this._spawnGriever(w.rng.int(9), FL.UNDER);
     for (let k = 0; k < 5; k++) this._addItem(w.rng.int(9), FL.UNDER, 'battery');
     for (let k = 0; k < 3; k++) this._addItem(w.rng.int(9), FL.UNDER, 'flare');
@@ -453,7 +454,7 @@ export class Game {
     this.spawnGladeLoot();
     // v13: piezas tiradas por el Laberinto (moneda de los Primeros)
     for (let s = 1; s <= 8; s++) {
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < 4; k++) {
         const c = w.randCell(s, FL.SURFACE);
         if (!c) continue;
         const it = new Item(c.x, c.y, FL.SURFACE, 'scrap');
@@ -493,6 +494,76 @@ export class Game {
     this.grievers.push(g);
   }
 
+  /** v19: los Pálidos. Uno por sector; los de los sectores impares acechan
+      también de día (agazapados en un callejón), los de los pares sólo
+      salen de noche y cazan junto al del sector vecino. */
+  _spawnPalidos() {
+    const lurk = {};
+    for (let s = 1; s <= 8; s++) {
+      const c = this._lurkCell(s);
+      if (!c) continue;
+      const g = new Griever(c.x, c.y, FL.SURFACE, this.grievers.length);
+      g.variant = 'palido';
+      scaleGriever(this, g);
+      g.home = { x: c.x, y: c.y };
+      g.dayLurker = s % 2 === 1;
+      g.dormant = !g.dayLurker && !this.isNight;
+      this.grievers.push(g);
+      lurk[s] = g;
+    }
+    for (let s = 1; s <= 8; s += 2) {
+      const a = lurk[s], b = lurk[s + 1];
+      if (a && b) { a.partnerId = b.id; b.partnerId = a.id; }
+    }
+  }
+
+  /** Un rincón oscuro del sector: el sitio más cerrado (callejón sin salida). */
+  _lurkCell(sector) {
+    const w = this.world;
+    let best = null, bs = -1;
+    for (let k = 0; k < 48; k++) {
+      const c = w.randCell(sector, FL.SURFACE);
+      if (!c) continue;
+      // hueco de sobra para moverse (nunca pegado al muro)
+      if (w.circleBlocked(FL.SURFACE, c.x, c.y, 1.3)) continue;
+      // fondo de callejón: muros en casi todas direcciones a 3.6 u
+      let n = 0;
+      for (let a = 0; a < 16; a++) {
+        const an = a * Math.PI / 8;
+        if (w.circleBlocked(FL.SURFACE, c.x + Math.cos(an) * 3.6, c.y + Math.sin(an) * 3.6, 0.2)) n++;
+      }
+      if (n > bs) { bs = n; best = c; }
+    }
+    return best || w.randCell(sector, FL.SURFACE);
+  }
+
+  /** Despierta (o resucita) a un Pálido al anochecer: en su escondite o,
+      si es de los nocturnos, junto a su pareja. Nunca encima del jugador. */
+  _wakePalido(g) {
+    const p = this.player;
+    if (!g.dead && !g.dormant) { g.state = 0; g.target = null; return; }
+    const mate = this.grievers[g.partnerId];
+    let x = g.home.x, y = g.home.y;
+    if (!g.dayLurker && mate && !mate.dead) {
+      for (let k = 0; k < 10; k++) {
+        const a = Math.random() * 6.283, nx = mate.x + Math.cos(a) * 3, ny = mate.y + Math.sin(a) * 3;
+        if (!this.world.circleBlocked(FL.SURFACE, nx, ny, 0.8)) { x = nx; y = ny; break; }
+      }
+    }
+    if (Math.hypot(x - p.x, y - p.y) < 25) { const c = this._farCell(FL.SURFACE, 45); if (c) { x = c.x; y = c.y; } }
+    const home = g.home;
+    g.wake(x, y, 110);
+    g.home = home;
+    scaleGriever(this, g);
+  }
+
+  /** El jugador ha hecho retroceder a un Pálido con la linterna. */
+  onPalidoRecoil() {
+    if (this._palLightTold) return;
+    this._palLightTold = true;
+    this.progress?.discover('pal_luz', '🔦 El Pálido se ha encogido ante tu linterna. No soporta la luz: apúntale a la cara o lánzale una bengala.', 20);
+  }
+
   /** v16: qué tipo de Griever nace en cada sitio. Cerca del Área casi
       todos son comunes; más lejos y en el subsuelo aparecen Acechadores,
       Brutos y Escupidores. */
@@ -511,6 +582,7 @@ export class Game {
     const tips = {
       acechador: '🦂 ACECHADOR — pequeño y rapidísimo, salta sobre ti desde lejos. Cuando se agazape, ESQUIVA de lado y golpéalo al caer.',
       bruto: '🛡 BRUTO — coraza de metal por delante: de frente casi no le haces nada. Rodéalo y golpea los costados o la espalda. Cuando se alce, ALÉJATE: su pisotón golpea alrededor.',
+      palido: '🩶 PÁLIDO — carne gris, sin ojos: te encuentra por el oído. De día acecha agazapado en los callejones: pasa ANDANDO o agachado. De noche caza en pareja. Odia la luz: la linterna en la cara o una bengala lo hacen recular.',
       escupidor: '🧪 ESCUPIDOR — guarda las distancias y escupe ácido con la cola. Muévete de lado cuando se le ilumine el saco, no pises el charco y acórtale distancia o usa el arco.',
     };
     const t = tips[g.variant];
@@ -604,19 +676,25 @@ export class Game {
   wakeGrieversForNight() {
     for (const g of this.grievers) {
       if (g.floor === FL.UNDER && !g.dead) continue;
+      if (g.variant === 'palido') { if (g.home) this._wakePalido(g); continue; }
       const c = this._farCell(g.floor, 45);
       if (c) { g.wake(c.x, c.y, 110); scaleGriever(this, g); }
     }
   }
 
   retireGrievers() {
-    for (const g of this.grievers) if (g.floor === FL.SURFACE && !g.dead) g.sleep();
+    for (const g of this.grievers) {
+      if (g.floor !== FL.SURFACE || g.dead) continue;
+      // al amanecer el Pálido de día vuelve a su escondite; el nocturno se esfuma
+      if (g.variant === 'palido' && g.dayLurker) { if (g.state === 0) g.target = null; continue; }
+      g.sleep();
+    }
   }
 
   /** Como en la película: "un Griever de día… eso nunca había pasado". */
   maybeDayRogue() {
     if (this.dayCount < 1 || Math.random() > 0.35) return;
-    const g = this.grievers.find((x) => x.floor === FL.SURFACE && x.dormant);
+    const g = this.grievers.find((x) => x.floor === FL.SURFACE && x.dormant && x.variant !== 'palido');
     if (!g) return;
     const c = this._farCell(FL.SURFACE, 60);
     if (!c) return;
@@ -668,15 +746,17 @@ export class Game {
   onKill(gr) {
     // v13: deja piezas de caparazón que puedes arrancar (moneda de los Primeros)
     if (gr) {
+      const pal = gr.variant === 'palido';
       const it = new Item(gr.x, gr.y, gr.floor, 'scrap');
-      it.value = 10 + ((Math.random() * 7) | 0);
+      it.value = pal ? 5 + ((Math.random() * 5) | 0) : 10 + ((Math.random() * 7) | 0);
       if (gr.elite) it.value += 30;
       this.items.push(it);
       // v17: materiales para la forja de Brann
       const m = this.player.mats;
       if (m) {
         const got = [];
-        if (Math.random() < 0.55 || gr.elite) { m.aguijon++; got.push('🦂 aguijón'); }
+        if (pal) { const n = 1 + (Math.random() < 0.5 ? 1 : 0); m.cuero += n; got.push(`🩶 ${n} de piel pálida (cuero)`); }
+        else if (Math.random() < 0.55 || gr.elite) { m.aguijon++; got.push('🦂 aguijón'); }
         if (gr.variant === 'bruto' || gr.elite) { m.hierro += 2; got.push('🔩 2 placas de hierro'); }
         if (gr.variant === 'escupidor' && Math.random() < 0.6) { m.cuero++; got.push('🟫 cuero ácido'); }
         if (got.length) this.toast(`Arrancas ${got.join(' · ')}`, 2.2);
@@ -689,7 +769,8 @@ export class Game {
         this.slowMo = Math.max(this.slowMo, 0.9);
       }
     }
-    this.progress?.gainXp(gr?.xpVal || 20, gr?.level ? `Griever nv ${gr.level}` : '');
+    this.progress?.gainXp(gr?.xpVal || 20, gr?.level ? `${gr.V?.name || 'Griever'} nv ${gr.level}` : '');
+    if (gr?.variant === 'palido') { this.progress?.discover('pal_kill', '🩶 Has abatido a un Pálido. Su piel gris sirve de cuero en la forja de Brann.', 25); return; }
     this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
     if (this.kills === 5) this.progress?.discover('kill5', '⚔ Cinco Grievers abatidos. En el Área ya hablan de ti.', 50);
   }

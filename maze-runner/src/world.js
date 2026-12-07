@@ -69,8 +69,10 @@ export class World {
     const rng = this.rng;
     // el bloque central (El Área) es mucho más grande que los sectores: en la
     // película es una pradera enorme con bosque, chozas y huerto.
-    const colW = [13 + 2 * rng.int(3), 23 + 2 * rng.int(3), 13 + 2 * rng.int(3)];
-    const rowH = [13 + 2 * rng.int(3), 23 + 2 * rng.int(3), 13 + 2 * rng.int(3)];
+    // v19: sectores más grandes (17–21 celdas lógicas, antes 13–17): el
+    // laberinto crece ~40 % en superficie; El Área conserva su tamaño
+    const colW = [17 + 2 * rng.int(3), 23 + 2 * rng.int(3), 17 + 2 * rng.int(3)];
+    const rowH = [17 + 2 * rng.int(3), 23 + 2 * rng.int(3), 17 + 2 * rng.int(3)];
     const lw = colW[0] + colW[1] + colW[2], lh = rowH[0] + rowH[1] + rowH[2];
     this.lw = lw; this.lh = lh;
     const xs = [0, colW[0], colW[0] + colW[1]];

@@ -26,6 +26,7 @@ import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { loadNature, buildNature } from './nature3d.js';
 import { loadWeaponModels, onWeaponsLoaded, decorateStall } from './weapons3d.js';
 import { GrieverModel } from './griever3d.js';
+import { PalidoModel, loadPalido } from './palido3d.js';
 import { ExploreView } from './explore3d.js';
 import { atkPhase } from './combat.js';
 import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade } from './character3d.js';
@@ -151,6 +152,7 @@ class QuadBuilder {
 }
 
 const HATCH_TINT = [0.55, 0.92, 1.0];
+const CHUNK = 48;
 
 /** Suelo (y=0) o, sólo en el subsuelo, techo a su altura real. La
     superficie es a cielo abierto, como el laberinto de la película. */
@@ -160,7 +162,15 @@ function buildFloorGeoms(world, floor, ceiling) {
   const box = floor === FL.SURFACE && !ceiling ? world.decor?.box : null;
   const inBox = (x, y) => box && x >= box.x0 && x < box.x0 + box.size && y >= box.y0 && y < box.y0 + box.size;
   const builders = new Map();
-  const get = (bio) => builders.get(bio) || (builders.set(bio, new QuadBuilder()), builders.get(bio));
+  // v19: por bloques de CHUNK celdas, para que la cámara (y la sombra) sólo
+  // dibujen lo que ven; antes era una malla por bioma para todo el mundo
+  const get = (bio, x, y) => {
+    const k = bio + ':' + ((x / CHUNK) | 0) + ':' + ((y / CHUNK) | 0);
+    let qb = builders.get(k);
+    if (!qb) { qb = new QuadBuilder(); qb.bio = bio; builders.set(k, qb); }
+    return qb;
+  };
+  const sameChunk = (a, b) => ((a / CHUNK) | 0) === ((b / CHUNK) | 0);
 
   for (let y = 0; y < H; y++) {
     let x = 0;
@@ -174,13 +184,13 @@ function buildFloorGeoms(world, floor, ceiling) {
       while (x1 < W) {
         const j = y * W + x1;
         const tj = grid[j];
-        if (tj === T.WALL || inBox(x1, y) || biome[j] !== bio) break;
+        if (tj === T.WALL || inBox(x1, y) || biome[j] !== bio || !sameChunk(x, x1)) break;
         if (ceiling && ceilH[j] !== ceilH[i]) break;
         const hatchJ = tj === T.HATCH_DOWN || tj === T.HATCH_UP;
         if (hatchJ !== isHatch) break;
         x1++;
       }
-      const qb = get(bio);
+      const qb = get(bio, x, y);
       const [r, g, b] = isHatch && !ceiling ? HATCH_TINT : [1, 1, 1];
       const yy = ceiling ? (ceilH[i] || 54) / 16 : 0;
       qb.addFlatQuad(x, yy, y, x1, y + 1, ceiling ? -1 : 1, r, g, b);
@@ -202,7 +212,15 @@ function buildWallGeoms(world, floor) {
   const W = world.W, H = world.H;
   const grid = world.grid[floor], biome = world.biome[floor], wallH = world.wallH[floor];
   const builders = new Map();
-  const get = (bio) => builders.get(bio) || (builders.set(bio, new QuadBuilder()), builders.get(bio));
+  // v19: por bloques de CHUNK celdas, para que la cámara (y la sombra) sólo
+  // dibujen lo que ven; antes era una malla por bioma para todo el mundo
+  const get = (bio, x, y) => {
+    const k = bio + ':' + ((x / CHUNK) | 0) + ':' + ((y / CHUNK) | 0);
+    let qb = builders.get(k);
+    if (!qb) { qb = new QuadBuilder(); qb.bio = bio; builders.set(k, qb); }
+    return qb;
+  };
+  const sameChunk = (a, b) => ((a / CHUNK) | 0) === ((b / CHUNK) | 0);
   const isWall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.WALL;
   const exposed = (x, y, dx, dy) => {
     const nx = x + dx, ny = y + dy;
@@ -222,11 +240,11 @@ function buildWallGeoms(world, floor) {
         let x1 = x + 1;
         while (x1 < W) {
           const j = y * W + x1;
-          if (!isWall(x1, y) || !exposed(x1, y, d.dx, d.dy) || biome[j] !== bio || hOf(j) !== h) break;
+          if (!isWall(x1, y) || !exposed(x1, y, d.dx, d.dy) || biome[j] !== bio || hOf(j) !== h || !sameChunk(x, x1)) break;
           x1++;
         }
         const z = d.dy < 0 ? y : y + 1;
-        get(bio).addWallQuad(x, BASE, z, x1, BASE, z, h - BASE, d.nx, 0, d.nz, x);
+        get(bio, x, y).addWallQuad(x, BASE, z, x1, BASE, z, h - BASE, d.nx, 0, d.nz, x);
         x = x1;
       }
     }
@@ -242,11 +260,11 @@ function buildWallGeoms(world, floor) {
         let y1 = y + 1;
         while (y1 < H) {
           const j = y1 * W + x;
-          if (!isWall(x, y1) || !exposed(x, y1, d.dx, d.dy) || biome[j] !== bio || hOf(j) !== h) break;
+          if (!isWall(x, y1) || !exposed(x, y1, d.dx, d.dy) || biome[j] !== bio || hOf(j) !== h || !sameChunk(y, y1)) break;
           y1++;
         }
         const px = d.dx < 0 ? x : x + 1;
-        get(bio).addWallQuad(px, BASE, y, px, BASE, y1, h - BASE, d.nx, 0, d.nz, y);
+        get(bio, x, y).addWallQuad(px, BASE, y, px, BASE, y1, h - BASE, d.nx, 0, d.nz, y);
         y = y1;
       }
     }
@@ -261,7 +279,7 @@ function buildWallGeoms(world, floor) {
         if (!isWall(nx, ny)) continue;
         const i = y * W + x, h = hOf(i), hn = hOf(ny * W + nx);
         if (hn >= h - 0.01) continue;
-        const qb = get(biome[i]);
+        const qb = get(biome[i], x, y);
         if (d.dy !== 0) {
           const z = d.dy < 0 ? y : y + 1;
           qb.addWallQuad(x, hn, z, x + 1, hn, z, h - hn, d.nx, 0, d.nz, x);
@@ -389,6 +407,7 @@ export class Renderer {
     onActorsLoaded(() => this._useActors());
     loadWallFlora().catch((e) => console.warn('vegetación de los muros no disponible:', e?.message || e));
     loadAnimals().catch((e) => console.warn('ganado no disponible:', e?.message || e));
+    loadPalido();
     this.npcMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._markTex(), transparent: true, depthTest: false, fog: false }));
     this.npcMark.scale.set(0.42, 0.42, 1);
     this.npcMark.renderOrder = 5;
@@ -1243,21 +1262,22 @@ export class Renderer {
       const grp = new THREE.Group();
       grp.visible = false;
 
-      for (const [bio, qb] of buildFloorGeoms(world, f, false)) {
+      for (const [, qb] of buildFloorGeoms(world, f, false)) {
         const geo = qb.toGeometry(); if (!geo) continue;
-        const m = new THREE.Mesh(geo, this.floorMat[bio]);
+        geo.computeBoundingSphere();
+        const m = new THREE.Mesh(geo, this.floorMat[qb.bio]);
         m.receiveShadow = true;
         grp.add(m);
       }
       if (f === FL.UNDER) {
-        for (const [bio, qb] of buildFloorGeoms(world, f, true)) {
+        for (const [, qb] of buildFloorGeoms(world, f, true)) {
           const geo = qb.toGeometry(); if (!geo) continue;
-          grp.add(new THREE.Mesh(geo, this.ceilMat[bio]));
+          grp.add(new THREE.Mesh(geo, this.ceilMat[qb.bio]));
         }
       }
-      for (const [bio, qb] of buildWallGeoms(world, f)) {
+      for (const [, qb] of buildWallGeoms(world, f)) {
         const geo = qb.toGeometry(); if (!geo) continue;
-        const m = new THREE.Mesh(geo, this.wallMat[bio]);
+        const m = new THREE.Mesh(geo, this.wallMat[qb.bio]);
         m.castShadow = true; m.receiveShadow = true;
         grp.add(m);
         this.camColliders[f].push(m);
@@ -1369,9 +1389,15 @@ export class Renderer {
       let m = this.gModels.get(gv);
       if (hidden) { if (m) m.root.visible = false; if (m) gSeen.add(gv); continue; }
       if (m && m.variant !== (gv.variant || 'comun')) { this.scene.remove(m.root); m.dispose(); m = null; }
-      if (!m) { m = new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
+      if (!m) { m = gv.variant === 'palido' ? new PalidoModel() : new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
       gSeen.add(gv);
       m.root.visible = true;
+      if (gv.variant === 'palido') {
+        // esquelético: fuera de cámara ni se anima ni se dibuja
+        const cd = Math.hypot(gv.x - this.camera.position.x, gv.y - this.camera.position.z);
+        m.update(gv, now, this._dt || 0.016, this._npcSeen(gv.x, gv.y), cd);
+        continue;
+      }
       m.update(gv, now, this._dt || 0.016);
       // el Acorazado (misión de Brann) es enorme; cada tipo tiene su tamaño
       m.root.scale.setScalar(gv.elite ? 1.4 : (gv.V?.scale || 1));

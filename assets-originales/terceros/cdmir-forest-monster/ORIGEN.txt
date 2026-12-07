@@ -1,0 +1,8 @@
+Forest Monster — Čestmír Dammer (CDmir), www.kelgar.org. Licencia: CC0 (ver Licenses.txt dentro del 7z, copiado aquí).
+Página original: OpenGameArt, colección «CC0 - 3D Animals / Creatures» (opengameart.org bloqueado por la red del entorno).
+Copia íntegra y sin cambios de files/opengameart/forest-monster/forest-monster_0.7z en
+https://github.com/oosawak/cc0-monsters (commit 2e7d7170f86916bacc5e4198728c406f4210c9ce), repositorio que
+comprueba la licencia CC0 de cada modelo en su página de origen antes de guardarlo.
+SHA-256 del 7z: 3378edfe2441d1cee93feeeb6e045b9ff0c700d85b398dfa6c29c83f7e696a5e
+Contenido: forest-monster-final.blend (malla, esqueleto de 76 huesos, 6 acciones) y texture/ (piel, normal, AO, especular, árbol).
+Uso en el juego: models/palido.glb (tools/make-palido.py) — ver CREDITOS.md.

@@ -396,6 +396,48 @@ const spitDodge = await page.evaluate(async () => {
 });
 t('Escupidor: apartarse de lado esquiva el ácido', spitDodge.flew && spitDodge.h >= spitDodge.h0, JSON.stringify(spitDodge));
 
+// ---------------- v19: el Pálido ----------------
+const pal = await page.evaluate(() => {
+  const g = window.__maze.game, p = g.player, w = g.world, out = {};
+  const pals = g.grievers.filter((o) => o.variant === 'palido');
+  out.n = pals.length; out.lurk = pals.filter((o) => o.dayLurker).length;
+  out.paired = pals.every((o) => g.grievers[o.partnerId]?.partnerId === o.id);
+  // las pruebas anteriores duermen a todos: se repone el estado de día
+  for (const o of pals) { if (o.dead || o.dormant) { o.wake(o.home.x, o.home.y, 100); } if (!o.dayLurker) o.sleep(); }
+  out.day = pals.map((o) => (o.dormant ? 'z' : 'a')).join('');
+  const st = g.state; g.state = 'frozen';
+  for (const o of g.grievers) if (o.variant !== 'palido') o.sleep();
+  g.isNight = false; p.floor = 0; p.health = 100; p.flashOn = false; p.dodge = null;
+  const L = pals.find((o) => o.dayLurker && !o.dead);
+  L.x = L.home.x; L.y = L.home.y; L.state = 0; L.atk = null; L.attackCd = 0; L.stun = 0;
+  const spot = (r0) => { for (let r = r0; r > 2.5; r -= 0.5) for (let k = 0; k < 64; k++) { const a = k * 0.0982, x = L.x + Math.cos(a) * r, y = L.y + Math.sin(a) * r; if (!w.circleBlocked(0, x, y, 1) && w.hasLineOfSight(0, L.x, L.y, x, y, 30)) return { x, y }; } return null; };
+  const run = (s, f) => { for (let t = 0; t < s; t += 1 / 30) { f?.(); L.update(1 / 30, g); } };
+  let c = spot(9); p.x = c.x; p.y = c.y;
+  run(2, () => { p.moving = true; p.crouch = true; p.sprinting = false; p.running = false; });
+  out.crouch = L.state;
+  c = spot(12); p.x = c.x; p.y = c.y; p.crouch = false;
+  run(0.5, () => { p.moving = true; p.sprinting = true; p.running = true; });
+  out.sprint = L.state;
+  p.moving = false; p.sprinting = false; p.running = false;
+  p.regenT = 0; out.h0 = p.health; let hMin = p.health;
+  run(8, () => { hMin = Math.min(hMin, p.health); }); out.h = +hMin.toFixed(1);
+  g.isNight = true; L.atk = null; L.attackCd = 5; L.recoilCd = 0;
+  c = spot(6); p.x = c.x; p.y = c.y; p.flashOn = true; p.battery = 100;
+  out.recoil = false;
+  run(1.5, () => { p.dir = Math.atan2(L.y - p.y, L.x - p.x); if (L.lightFlee) out.recoil = true; });
+  p.flashOn = false; p.x = w.decor.box.x0; p.y = w.decor.box.y0;
+  g.wakeGrieversForNight(); out.night = pals.map((o) => (o.dormant ? 'z' : 'a')).join('');
+  g.isNight = false; g.retireGrievers(); out.dawn = pals.map((o) => (o.dormant ? 'z' : 'a')).join('');
+  const cu = p.mats.cuero; g.combat.damageGriever(L, 9999, 0.5, 1); out.cuero = p.mats.cuero - cu; out.dead = L.dead;
+  for (const o of pals) o.atk = null;
+  g.state = st;
+  return out;
+});
+t('V19: el Pálido — 8 por partida en parejas, la mitad acecha de día', pal.n === 8 && pal.lurk === 4 && pal.paired && pal.day === 'azazazaz', JSON.stringify(pal));
+t('V19: el Pálido no oye al que pasa agachado, salta sobre el que corre y ataca', pal.crouch === 0 && pal.sprint === 1 && pal.h < pal.h0, JSON.stringify(pal));
+t('V19: la linterna en la cara hace recular al Pálido', pal.recoil, JSON.stringify(pal));
+t('V19: de noche salen todos; al amanecer los nocturnos se van; dejan piel (cuero)', pal.night === 'aaaaaaaa' && pal.dawn === 'azazazaz' && pal.dead && pal.cuero >= 1, JSON.stringify(pal));
+
 // ---------------- v17: exploración ----------------
 await page.evaluate(() => {
   const g = window.__maze.game;
