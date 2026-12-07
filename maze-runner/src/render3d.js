@@ -29,6 +29,7 @@ import { GrieverModel } from './griever3d.js';
 import { ExploreView } from './explore3d.js';
 import { atkPhase } from './combat.js';
 import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade } from './character3d.js';
+import { loadActors, onActorsLoaded, buildActor, animateActor } from './actor3d.js';
 import { Viewmodel, makeWeapon, makeArrow, makeDesignArrow, bowDraw } from './viewmodel.js';
 import { buildWallDecor } from './walldecor.js';
 import { VENDORS } from './camp.js';
@@ -379,6 +380,10 @@ export class Renderer {
       this.scene.add(bubble);
       this.vendorModels.set(def.id, { g, bubble, text: null, def });
     }
+    // v18: personajes con esqueleto y animaciones reales (si no cargan,
+    // se quedan los procedurales)
+    loadActors().then(() => {}, (e) => console.warn('personajes con esqueleto no disponibles:', e?.message || e));
+    onActorsLoaded(() => this._useActors());
     this.npcMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._markTex(), transparent: true, depthTest: false, fog: false }));
     this.npcMark.scale.set(0.42, 0.42, 1);
     this.npcMark.renderOrder = 5;
@@ -520,6 +525,43 @@ export class Renderer {
     return buildCharacter(makeWeapon);
   }
 
+  /** v18: cambia el jugador y los Primeros por los personajes con esqueleto.
+      Antes de enseñarlos se compilan sus sombreadores y se suben sus texturas
+      repartidas en varios fotogramas (sin tirón al aparecer). */
+  async _useActors() {
+    try {
+      const g = buildActor('player', { makeWeapon });
+      if (!g) return;
+      const npcs = [];
+      for (const [id, vm] of this.vendorModels) { const a = buildActor(id, { look: vm.def.look }); if (a) npcs.push([vm, a]); }
+      const tmp = new THREE.Group();
+      tmp.add(g, ...npcs.map((n) => n[1]));
+      if (this.renderer.compileAsync) await this.renderer.compileAsync(tmp, this.camera, this.scene).catch(() => {});
+      const texs = new Set();
+      tmp.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k]) texs.add(m[k]); });
+      for (const t of texs) { this.renderer.initTexture(t); await new Promise((r) => requestAnimationFrame(r)); }
+      const old = this.charGroup;
+      g.visible = old.visible;
+      g.position.copy(old.position); g.rotation.copy(old.rotation);
+      this.scene.remove(old);
+      this.scene.add(g);
+      this.charGroup = g;
+      this._charBowId = Symbol('rehacer'); this._charBladeId = Symbol('rehacer');
+      for (const [vm, a] of npcs) {
+        a.visible = vm.g.visible;
+        this.scene.remove(vm.g);
+        this.scene.add(a);
+        vm.g = a; vm.shadow = undefined;
+      }
+      this._portraits = {};
+    } catch (e) { console.warn('no se pudieron montar los personajes con esqueleto:', e); }
+  }
+
+  /** Anima el cuerpo que toque (con esqueleto o procedural). */
+  _animBody(g, p, t) {
+    if (g.userData.actor) animateActor(g, p, t); else animateCharacter(g, p, t);
+  }
+
   _animateCharacter(p) {
     if ((p.bowId || null) !== (this._charBowId ?? null)) {
       this._charBowId = p.bowId || null;
@@ -529,7 +571,7 @@ export class Renderer {
       this._charBladeId = p.bladeId || null;
       setCharacterBlade(this.charGroup, makeWeapon, this._charBladeId);
     }
-    animateCharacter(this.charGroup, p, performance.now() * 0.001);
+    this._animBody(this.charGroup, p, performance.now() * 0.001);
     if (p.weapon === 'bow') this._charBowString(p);
     this._weaponTrail(p);
   }
@@ -748,7 +790,14 @@ export class Renderer {
       if (!show) { vm.bubble.visible = false; continue; }
       vm.g.position.set(v.x, 0, v.y);
       vm.g.rotation.y = -v.dir + Math.PI / 2;
-      animateCharacter(vm.g, v, t + v.i * 1.7);
+      // v18: sólo se anima a quien se ve; de lejos, a medio ritmo y sin sombra
+      const near = dist < 22;
+      if (vm.g.userData.actor) {
+        const seen = this._npcSeen(v.x, v.y);
+        if (seen && (near || (this._npcTick = (this._npcTick || 0) + 1) % 2 === 0)) this._animBody(vm.g, v, t + v.i * 1.7);
+        const sh = dist < 18;
+        if (vm.shadow !== sh) { vm.shadow = sh; vm.g.traverse((o) => { if (o.isMesh && o.visible) o.castShadow = sh; }); }
+      } else this._animBody(vm.g, v, t + v.i * 1.7);
       // bocadillo: lo que dice (si se oye) o su nombre cuando estás cerca
       const text = v.say && dist < 24 ? v.say : (dist < 7 ? '' : null);
       const key = text === null ? null : (text || '#name');
@@ -773,6 +822,19 @@ export class Renderer {
     if (markV) this.npcMark.position.set(markV.x, (markV.pose === 'sit' ? 1.8 : 2.4) + Math.sin(t * 3) * 0.08, markV.y);
   }
 
+  /** ¿Cae (x, y) dentro de lo que ve la cámara? (para no animar a quien no se ve) */
+  _npcSeen(x, y) {
+    if (!this._npcFr) { this._npcFr = new THREE.Frustum(); this._npcPV = new THREE.Matrix4(); this._npcSph = new THREE.Sphere(new THREE.Vector3(), 1.4); this._npcFrT = -1; }
+    const now = this.renderer.info.render.frame;
+    if (this._npcFrT !== now) {
+      this._npcFrT = now;
+      this._npcPV.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+      this._npcFr.setFromProjectionMatrix(this._npcPV);
+    }
+    this._npcSph.center.set(x, 0.9, y);
+    return this._npcFr.intersectsSphere(this._npcSph);
+  }
+
   /** Retrato (busto) de un vendedor para la tienda: se pinta una sola vez
       con un renderizador aparte y se guarda como imagen. */
   portrait(id) {
@@ -786,8 +848,9 @@ export class Renderer {
       const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
       r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25;
       const sc = new THREE.Scene();
-      const g = buildCharacter(makeWeapon, { ...def.look, npc: true, id: def.id });
-      animateCharacter(g, { moving: false, bob: 0, pose: 'stand', sayT: 0, drink: 0, weapon: 'fists', armor: {} }, 0);
+      const g = buildActor(id, { look: def.look }) || buildCharacter(makeWeapon, { ...def.look, npc: true, id: def.id });
+      const st = { moving: false, bob: 0, pose: 'stand', sayT: 0, drink: 0, weapon: 'fists', armor: {} };
+      this._animBody(g, st, 0); this._animBody(g, st, 0.5);
       sc.add(g);
       sc.add(new THREE.HemisphereLight(0xffe2c0, 0x2a2018, 1.4));
       const key = new THREE.DirectionalLight(0xffc89a, 3.2); key.position.set(1.2, 2.4, 2); sc.add(key);

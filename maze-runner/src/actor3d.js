@@ -1,0 +1,593 @@
+/* =============================================================
+   Maze Runner — Personajes con esqueleto (v18)
+
+   Cuerpos de Quaternius (Universal Base Characters + Modular Character
+   Outfits, CC0) con UN esqueleto de 65 huesos y las animaciones de la
+   Universal Animation Library 1 y 2 (CC0), preparados por
+   tools/make-actors.py y tools/make-anims.mjs.
+
+   Sistema modular: cada personaje es el mismo esqueleto con piezas que
+   se encienden/apagan (ropa de explorador, de aldeano, peinados, barba…)
+   y "anclas" colgadas de los huesos con los mismos nombres y ejes que el
+   cuerpo procedural de character3d.js (hips, spine, head, armL/armR
+   {sh, elbow, hand}, legL/legR {hip, knee, ankle}). Así armas, armadura,
+   sombreros, mochila, carcaj y utensilios se cuelgan igual que siempre y
+   el resto del juego no cambia: render3d sigue usando userData.weapons,
+   armR.hand, head…
+
+   Animación: AnimationMixer con mezcla por pesos (transiciones suaves).
+   - Andar/trotar/correr se mezclan según la velocidad real y comparten
+     fase (los pies no patinan ni saltan al cambiar de marcha).
+   - Los golpes no "se reproducen": se recorren con la fase del golpe del
+     combate (carga / impacto / recuperación), así lo que ves es lo que
+     golpea.
+   - Arco: torsión de cadera y hombros + IK de dos huesos en ambos brazos
+     (mano del arco en la línea de tiro, mano de la cuerda en la mandíbula).
+   - Lanza: la mano orienta la lanza hacia delante y la izquierda la
+     agarra por el asta (IK).
+   Si los modelos no cargan, el juego sigue con el cuerpo procedural.
+   ============================================================= */
+
+import * as THREE from '../vendor/three.module.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
+import { clone as skClone } from '../vendor/SkeletonUtils.js';
+import { atkPhase, DODGE } from './combat.js';
+import { attachArmor, syncArmor, dressCharacter, gearMats } from './gear3d.js';
+import { bodyMaterials, buildQuiver } from './body3d.js';
+
+/* ------------------------------------------------------------ carga */
+
+const LIB = { m: null, f: null, clips: null, ready: false, failed: false };
+const listeners = [];
+let promise = null;
+
+export function loadActors() {
+  if (promise) return promise;
+  promise = (async () => {
+    const L = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const [m, f, a] = await Promise.all([
+      L.loadAsync('models/actor_m.glb'), L.loadAsync('models/actor_f.glb'), L.loadAsync('models/anims.glb'),
+    ]);
+    LIB.m = m.scene; LIB.f = f.scene;
+    LIB.clips = new Map(a.animations.map((c) => [c.name, c]));
+    LIB.ready = true;
+    for (const cb of listeners.splice(0)) { try { cb(); } catch (e) { console.warn(e); } }
+    return LIB;
+  })().catch((e) => { LIB.failed = true; throw e; });
+  return promise;
+}
+export const actorsReady = () => LIB.ready;
+export function onActorsLoaded(cb) { if (LIB.ready) cb(); else listeners.push(cb); }
+
+/* ------------------------------------------------------------ aspecto */
+
+const RANGER = ['Ranger_Body', 'Ranger_Arms', 'Ranger_Legs', 'Ranger_Body_Belt_1', 'Ranger_Body_Belt_2'];
+const PEASANT = ['Peasant_Body', 'Peasant_Arms', 'Peasant_Legs', 'Peasant_Feet'];
+/** Qué lleva cada uno: cuerpo (m/f), piezas visibles, pelo y tintes. */
+const LOOKS = {
+  player: { body: 'm', parts: [...RANGER, 'Ranger_Feet_Boots', 'Ranger_Arms_Bracer'], hair: ['Hair_SimpleParted'], hairColor: 0x3a2a1e },
+  silas: { body: 'm', parts: PEASANT, hair: ['Hair_Long', 'Hair_Beard'], cloth: 0xc8bba4 },
+  brann: { body: 'm', parts: PEASANT, hair: ['Hair_Beard'], cloth: 0x9a8270 },
+  teo: { body: 'm', parts: [...RANGER, 'Ranger_Feet_Boots'], hair: ['Hair_Buzzed'], cloth: 0xe6dccb },
+  mara: { body: 'f', parts: PEASANT, hair: ['Hair_Buns'], cloth: 0xf2ece4 },
+};
+const SKIN_REF = new THREE.Color(0xb07a56);
+
+const pivot = () => new THREE.Object3D();
+const _m4 = new THREE.Matrix4(), _m4b = new THREE.Matrix4();
+const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
+
+/** Ancla colgada de `bone` con origen `pos` y ejes y/z dados (en el espacio
+    del actor en reposo). */
+function anchor(bone, pos, yDir, zFwd = new THREE.Vector3(0, 0, 1)) {
+  _y.copy(yDir).normalize();
+  _z.copy(zFwd).addScaledVector(_y, -zFwd.dot(_y)).normalize();
+  _x.crossVectors(_y, _z);
+  _m4.makeBasis(_x, _y, _z).setPosition(pos);
+  _m4b.copy(bone.matrixWorld).invert().multiply(_m4);
+  const o = pivot();
+  _m4b.decompose(o.position, o.quaternion, o.scale);
+  bone.add(o);
+  return o;
+}
+
+const wpos = (o, out = new THREE.Vector3()) => out.setFromMatrixPosition(o.matrixWorld);
+
+/** Mochila de explorador: cuerpo de lona, tapa de cuero, saco de dormir
+    enrollado arriba, bolsillo lateral y correas. Local del tronco. */
+function buildBackpack() {
+  const M = gearMats();
+  const g = new THREE.Group();
+  const mk = (geo, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz); g.add(m); return m; };
+  mk(new THREE.CapsuleGeometry(0.11, 0.18, 6, 14), M.felt, 0, 0.3, -0.215, 1.45, 1, 0.68);
+  const flap = mk(new THREE.SphereGeometry(0.12, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.leather, 0, 0.42, -0.215, 1.35, 0.55, 0.72);
+  flap.rotation.x = -0.12;
+  mk(new THREE.BoxGeometry(0.17, 0.11, 0.05), M.leather, 0, 0.22, -0.29);           // bolsillo
+  mk(new THREE.BoxGeometry(0.02, 0.07, 0.008), M.iron, 0, 0.255, -0.316);            // hebilla
+  const roll = mk(new THREE.CylinderGeometry(0.055, 0.055, 0.36, 14), M.duster || M.leatherDark, 0, 0.5, -0.215);
+  roll.rotation.z = Math.PI / 2;
+  for (const s of [1, -1]) {
+    const band = mk(new THREE.TorusGeometry(0.058, 0.007, 5, 14), M.strap, s * 0.12, 0.5, -0.215); band.rotation.y = Math.PI / 2;
+    mk(new THREE.CapsuleGeometry(0.04, 0.08, 4, 10), M.felt, s * 0.165, 0.24, -0.2, 0.8, 1, 0.9);       // bolsas laterales
+    const strap = mk(new THREE.TorusGeometry(0.15, 0.013, 6, 16, Math.PI), M.strap, s * 0.105, 0.34, -0.03);
+    strap.rotation.set(0, Math.PI / 2, Math.PI / 2 + 0.25);
+  }
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+/**
+ * Personaje con esqueleto. kind: 'player' o el id de un vendedor.
+ * opts: { look (el de VENDORS, para los Primeros), makeWeapon }.
+ */
+export function buildActor(kind, opts = {}) {
+  if (!LIB.ready) return null;
+  const L = LOOKS[kind] || LOOKS.player;
+  const look = opts.look || {};
+  const src = L.body === 'f' ? LIB.f : LIB.m;
+  const root = skClone(src);
+  const g = new THREE.Group();
+  g.add(root);
+  root.updateMatrixWorld(true);
+  const B = (n) => root.getObjectByName(n);
+
+  // --- piezas visibles y materiales propios (tintes por personaje)
+  const mats = new Map();
+  const own = (m) => { if (!mats.has(m)) { const c = m.clone(); mats.set(m, c); } return mats.get(m); };
+  const hairCol = new THREE.Color(look.hair ?? L.hairColor ?? 0x3a2a1e);
+  const beardCol = new THREE.Color(look.beardColor ?? look.hair ?? L.hairColor ?? 0x3a2a1e);
+  const skin = look.skin !== undefined ? new THREE.Color(look.skin) : null;
+  const skinTint = skin ? new THREE.Color(
+    Math.min(1.12, Math.max(0.72, skin.r / SKIN_REF.r)), Math.min(1.12, Math.max(0.72, skin.g / SKIN_REF.g)),
+    Math.min(1.12, Math.max(0.72, skin.b / SKIN_REF.b))) : null;
+  const meshes = { hair: [], parts: {} };
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const name = o.parent && o.parent !== root && o.parent.type === 'Group' ? o.parent.name : o.name;
+    const want = name === 'Head_Skin' || name === 'Eyes' || name === 'Eyebrows'
+      || L.hair.includes(name) || L.parts.some((p) => name.endsWith(p));
+    o.visible = want;
+    o.castShadow = want; o.receiveShadow = false;
+    o.frustumCulled = false;   // la pose animada sale de la caja de reposo
+    if (!want) return;
+    const mn = o.material.name || '';
+    if (/Hair/.test(mn)) {
+      o.material = own(o.material);
+      o.material.color.copy(name === 'Hair_Beard' ? beardCol : hairCol);
+      if (L.hair.includes(name)) meshes.hair.push(o);
+    } else if (skinTint && /Superhero|Regular_/.test(mn)) {
+      o.material = own(o.material); o.material.color.copy(skinTint);
+    } else if (L.cloth && /Peasant|Ranger/.test(mn)) {
+      o.material = own(o.material); o.material.color.setHex(L.cloth);
+    }
+    meshes.parts[name] = o;
+  });
+  if (kind === 'player') {
+    const sh = root.getObjectByName('Male_Peasant_Feet');
+    if (sh) { meshes.shoes = sh; sh.visible = false; sh.castShadow = true; sh.frustumCulled = false; }
+  }
+
+  // --- anclas con la convención del cuerpo procedural (+Z adelante)
+  const P = (n) => wpos(B(n));
+  const DOWN = new THREE.Vector3(0, -1, 0);
+  const pelvis = B('pelvis'), sp1 = B('spine_01'), head = B('Head');
+  const hips = anchor(pelvis, new THREE.Vector3(0, 0.95, 0), new THREE.Vector3(0, 1, 0));
+  const spine = anchor(sp1, new THREE.Vector3(0, 0.97, 0), new THREE.Vector3(0, 1, 0));
+  const headA = anchor(head, new THREE.Vector3(0, 1.6, 0.005), new THREE.Vector3(0, 1, 0));
+  const arm = (s) => {
+    const sh = anchor(B('upperarm_' + s), P('upperarm_' + s), P('upperarm_' + s).sub(P('lowerarm_' + s)));
+    const elbow = anchor(B('lowerarm_' + s), P('lowerarm_' + s), P('lowerarm_' + s).sub(P('hand_' + s)));
+    const hand = anchor(B('hand_' + s), P('hand_' + s), P('hand_' + s).sub(P('middle_01_' + s)));
+    return { sh, elbow, hand, bones: [B('upperarm_' + s), B('lowerarm_' + s), B('hand_' + s)] };
+  };
+  const leg = (s) => {
+    const hip = anchor(B('thigh_' + s), P('thigh_' + s), P('thigh_' + s).sub(P('calf_' + s)));
+    const knee = anchor(B('calf_' + s), P('calf_' + s), P('calf_' + s).sub(P('foot_' + s)));
+    const ankle = anchor(B('foot_' + s), P('foot_' + s), DOWN.clone().negate());
+    return { hip, knee, ankle };
+  };
+  const armL = arm('l'), armR = arm('r'), legL = leg('l'), legR = leg('r');
+  // el tronco real es algo más ancho que el procedural: la armadura se
+  // cuelga un pelo más grande para no atravesarse
+  spine.scale.set(1.07, 1.1, 1.12);
+
+  // --- mochila, carcaj y armas (igual que en character3d)
+  const bag = buildBackpack();
+  bag.visible = false;
+  spine.add(bag);
+  const quiver = kind === 'player' ? buildQuiver(bodyMaterials({ seed: 1 })) : null;
+  if (quiver) { quiver.visible = false; hips.add(quiver); quiver.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
+  const weapons = {};
+  if (kind === 'player' && opts.makeWeapon) {
+    for (const k of ['machete', 'spear', 'bow']) {
+      const outer = new THREE.Group();
+      outer.position.set(0, -0.05, 0.02);
+      outer.rotation.y = Math.PI;
+      const w = opts.makeWeapon(k);
+      w.rotation.x = k === 'machete' ? 0.5 : 0;
+      if (k === 'bow') { w.rotation.set(0, 0, 0); outer.rotation.set(0, Math.PI, -Math.PI / 2); outer.userData.inner = w; outer.userData.left = true; }
+      outer.add(w);
+      outer.visible = false;
+      if (k !== 'bow') {
+        const box = new THREE.Box3().setFromObject(w);
+        const tipZ = k === 'spear' ? -1.5 : box.min.z;
+        const tip = new THREE.Object3D(), baseM = new THREE.Object3D();
+        tip.position.set(0, 0, tipZ); baseM.position.set(0, 0, tipZ * (k === 'spear' ? 0.82 : 0.3));
+        w.add(tip, baseM);
+        outer.userData.trail = { tip, base: baseM };
+      }
+      (k === 'bow' ? armL.hand : armR.hand).add(outer);
+      outer.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      weapons[k] = outer;
+    }
+  }
+
+  // --- mezclador
+  const mixer = new THREE.AnimationMixer(root);
+  const actions = new Map();
+  const act = (name) => {
+    let a = actions.get(name);
+    if (!a) {
+      const clip = LIB.clips.get(name);
+      if (!clip) return null;
+      a = mixer.clipAction(clip);
+      a.play(); a.setEffectiveWeight(0); a.timeScale = 0;
+      a.userData = { w: 0, dur: clip.duration };
+      actions.set(name, a);
+    }
+    return a;
+  };
+
+  const u = g.userData;
+  Object.assign(u, {
+    actor: true, kind, root, mixer, act, actions, meshes, bones: {
+      pelvis, sp1, sp2: B('spine_02'), sp3: B('spine_03'), neck: B('neck_01'), head, root: B('root'),
+    },
+    pelvisRest: pelvis.position.clone(),
+    // huesos que se retocan después del mezclador (ver applyMixer)
+    touched: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'upperarm_l', 'lowerarm_l', 'hand_l',
+      'upperarm_r', 'lowerarm_r', 'hand_r'].map((n) => ({ b: B(n), q: B(n).quaternion.clone(), p: B(n).position.clone() })),
+    hips, spine, head: headA, chest: spine, armL, armR, legL, legR, bag, weapons, quiver,
+    hairMat: meshes.hair[0]?.material || null, sleeves: [], outfit: { torso: [], arms: [], legs: [] },
+    phi: Math.random(), autoT: Math.random() * 10, base: new Map(), over: { atk: 0, hit: 0, dodge: 0 },
+    atkClip: null, dodgeClip: null, yaw: 0,
+  });
+  if (kind !== 'player') {
+    // vestuario de los Primeros: sólo lo que va por encima de la ropa real
+    // (sombrero, gafas, bolsa, bufanda, delantal y utensilios)
+    const extra = { hat: look.hat, hatColor: look.hatColor, glasses: look.glasses, bag: look.bag, scarf: look.scarf,
+      prop: look.prop, coat: look.coat === 'apron' ? 'apron' : undefined, female: look.female };
+    const ex = dressCharacter(u, extra);
+    u.props = ex.props;
+    u.look = look;
+    if (look.build) g.scale.set(look.build[0], look.build[1], look.build[0]);
+  } else {
+    u.armor = attachArmor(u);
+  }
+  g.traverse((o) => { if (o.isMesh && o.visible && !o.isSkinnedMesh) o.castShadow = true; });
+  return g;
+}
+
+/* ------------------------------------------------------------ utilidades de pose */
+
+const _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _qd = new THREE.Quaternion();
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _v4 = new THREE.Vector3(), _v5 = new THREE.Vector3(), _v6 = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Gira un hueso con una rotación dada en mundo. */
+function rotWorld(bone, qWorld) {
+  bone.parent.getWorldQuaternion(_qp);
+  _qi.copy(_qp).invert();
+  bone.quaternion.premultiply(_qp).premultiply(qWorld).premultiply(_qi);
+  bone.updateMatrixWorld(true);
+}
+const rotAxis = (bone, axis, ang) => { if (Math.abs(ang) > 1e-5) rotWorld(bone, _qd.setFromAxisAngle(axis, ang)); };
+
+/** Orienta el hueso padre de un ancla para que el ancla quede con `qWorld`. */
+function setAnchorWorldQuat(anchorObj, qWorld, k = 1) {
+  const bone = anchorObj.parent;
+  // hueso_mundo = deseada · ancla_local⁻¹ ; local = padre⁻¹ · hueso_mundo
+  _q.copy(anchorObj.quaternion).invert().premultiply(qWorld);
+  bone.parent.getWorldQuaternion(_qp);
+  _q.premultiply(_qp.invert());
+  bone.quaternion.slerp(_q, k);
+  bone.updateMatrixWorld(true);
+}
+
+/** IK de dos huesos en mundo: la muñeca (c) a T, el codo hacia `pole`. */
+function twoBoneIK(a, b, c, T, pole, k) {
+  if (k <= 0.001) return;
+  const A = wpos(a, _v1), Bp = wpos(b, _v2), C = wpos(c, _v3);
+  const l1 = A.distanceTo(Bp), l2 = Bp.distanceTo(C);
+  const d = _v4.subVectors(T, A);
+  const dist = Math.min(l1 + l2 - 0.002, Math.max(0.05, d.length()));
+  d.normalize();
+  const x = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  const pl = _v5.copy(pole).addScaledVector(d, -pole.dot(d));
+  if (pl.lengthSq() < 1e-8) pl.set(0, -1, 0); pl.normalize();
+  // codo deseado
+  const Ed = pl.multiplyScalar(h).addScaledVector(d, x).add(A);
+  const from = Bp.sub(A).normalize(), to = _v6.subVectors(Ed, A).normalize();
+  _qd.setFromUnitVectors(from, to);
+  if (k < 1) _qd.slerp(_q.identity(), 1 - k);
+  rotWorld(a, _qd);
+  // antebrazo hacia la muñeca deseada
+  const B2 = wpos(b, _v2), C2 = wpos(c, _v3);
+  const Wd = _v4.copy(d).multiplyScalar(dist).add(A);
+  _qd.setFromUnitVectors(C2.sub(B2).normalize(), Wd.sub(B2).normalize());
+  if (k < 1) _qd.slerp(_q.identity(), 1 - k);
+  rotWorld(b, _qd);
+}
+
+/* ------------------------------------------------------------ golpes */
+
+// [clip, desde, hasta] (fracción del clip) para carga, impacto y recuperación.
+// Los tres tajos del machete son el combo de la librería (A → B y su
+// recuperación); el hachazo es el golpe pesado; la lanza, estocadas.
+const ATK = {
+  slashR: { wind: ['Sword_Regular_A', 0, 0.3], act: ['Sword_Regular_A', 0.3, 1], rec: ['Sword_Regular_A_Rec', 0, 0.75] },
+  rise: { wind: ['Sword_Regular_B', 0, 0.3], act: ['Sword_Regular_B', 0.3, 1], rec: ['Sword_Regular_B_Rec', 0, 0.75] },
+  chop: { wind: ['Sword_Attack', 0.04, 0.34], act: ['Sword_Attack', 0.34, 0.5], rec: ['Sword_Attack', 0.5, 0.86] },
+  thrust: { wind: ['Sword_Regular_C', 0.04, 0.3], act: ['Sword_Regular_C', 0.3, 0.42], rec: ['Sword_Regular_C', 0.42, 0.78] },
+  thrust2: { wind: ['Sword_Dash_RM', 0.0, 0.18], act: ['Sword_Dash_RM', 0.18, 0.36], rec: ['Sword_Dash_RM', 0.36, 0.86] },
+  sweep: { wind: ['Sword_Regular_B', 0, 0.3], act: ['Sword_Regular_B', 0.3, 1], rec: ['Sword_Regular_B_Rec', 0, 0.75] },
+  jab: { wind: ['Punch_Jab', 0, 0.16], act: ['Punch_Jab', 0.16, 0.3], rec: ['Punch_Jab', 0.3, 0.78] },
+  cross: { wind: ['Punch_Cross', 0.04, 0.3], act: ['Punch_Cross', 0.3, 0.45], rec: ['Punch_Cross', 0.45, 0.88] },
+  hook: { wind: ['Melee_Hook', 0, 0.45], act: ['Melee_Hook', 0.45, 1], rec: ['Melee_Hook_Rec', 0, 0.8] },
+};
+
+// zancada (m por ciclo completo) de cada marcha a velocidad natural
+const STRIDE = { Walk_Loop: 1.4, Jog_Fwd_Loop: 3.7, Sprint_Loop: 4.7, Crouch_Fwd_Loop: 1.5 };
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Pesos objetivo de la capa base según lo que hace el personaje. */
+function baseTargets(u, p, out) {
+  out.clear();
+  if (p.health !== undefined && p.health <= 0) { out.set('Death01', 1); return 'death'; }
+  const v = p.moving ? (p.speedNow || (p.running ? 5.8 : 1.4)) : 0;
+  if (u.look) {
+    const look = u.look, talking = p.sayT > 0;
+    if (p.moving) { out.set('Walk_Loop', 1); return 'loco'; }
+    if (p.pose === 'sit') { out.set(talking ? 'Sitting_Talking_Loop' : 'Sitting_Idle_Loop', 1); return 'auto'; }
+    if (p.pose === 'work') {
+      const c = { hammer: 'TreeChopping_Loop', mortar: 'Farm_Harvest', whittle: 'Fixing_Kneeling', map: 'Idle_Loop' }[look.prop] || 'Idle_Loop';
+      out.set(c, 1); return 'auto';
+    }
+    out.set(talking ? 'Idle_Talking_Loop' : look.prop === 'hammer' ? 'Idle_FoldArms_Loop' : 'Idle_Loop', 1);
+    return 'auto';
+  }
+  if (p.crouch) { out.set(p.moving ? 'Crouch_Fwd_Loop' : 'Crouch_Idle_Loop', 1); return p.moving ? 'loco' : 'auto'; }
+  if (v > 0.05) {
+    const wJ = sstep(1.9, 2.9, v), wS = sstep(4.7, 6.3, v);
+    out.set('Walk_Loop', 1 - wJ); out.set('Jog_Fwd_Loop', wJ * (1 - wS)); out.set('Sprint_Loop', wJ * wS);
+    return 'loco';
+  }
+  const armed = (p.weapon === 'machete' || p.weapon === 'spear') && !(p.draw > 0);
+  out.set(armed ? 'Sword_Idle' : 'Idle_Loop', 1);
+  return 'auto';
+}
+
+const _targets = new Map();
+const _bw = { F: new THREE.Vector3(), A: new THREE.Vector3(), H: new THREE.Vector3(), R: new THREE.Vector3(), t: new THREE.Vector3(),
+  pL: new THREE.Vector3(), pR: new THREE.Vector3(), q: new THREE.Quaternion(), q2: new THREE.Quaternion() };
+const _AX = new THREE.Vector3(1, 0, 0), _AY = new THREE.Vector3(0, 1, 0), _AZ = new THREE.Vector3(0, 0, 1);
+
+/** Pone pesos y tiempos y evalúa el mezclador. */
+function applyMixer(u, dt, mode, v, first) {
+  const fade = first ? 1 : Math.min(1, dt * 9);
+  // capa base: cada peso se acerca a su objetivo (transición) y se normaliza
+  for (const [n] of _targets) u.act(n);
+  let sum = 0;
+  for (const [n, a] of u.actions) {
+    const tgt = _targets.get(n) || 0;
+    if (!u.base.has(n) && !tgt) continue;
+    const w = (u.base.get(n) || 0) + (tgt - (u.base.get(n) || 0)) * fade;
+    if (w < 0.002 && !tgt) u.base.delete(n); else { u.base.set(n, w); sum += w; }
+  }
+  // fase compartida de la marcha
+  let stride = 0, sw = 0;
+  for (const [n, w] of u.base) if (STRIDE[n]) { stride += STRIDE[n] * w; sw += w; }
+  if (sw > 0.01) u.phi = (u.phi + dt * Math.max(0.6, v) / (stride / sw)) % 1;
+  u.autoT += dt;
+  const O = u.over, ov = Math.min(1, O.atk + O.dodge + O.hit);
+  const baseK = (1 - ov) / (sum || 1);
+  for (const [n, a] of u.actions) {
+    let w = (u.base.get(n) || 0) * baseK;
+    if (n === u.atkClip) w += O.atk;
+    if (n === u.dodgeClip) w += O.dodge;
+    if (n === 'Hit_Chest') w += O.hit;
+    a.setEffectiveWeight(w);
+    if (w <= 0) continue;
+    const D = a.userData.dur;
+    if (n === u.atkClip) a.time = u.atkT * D;
+    else if (n === u.dodgeClip) a.time = u.dodgeT * D;
+    else if (n === 'Hit_Chest') a.time = u.hitT * D;
+    else if (STRIDE[n]) a.time = u.phi * D;
+    else if (n === 'Death01') { u.deathT = Math.min(D - 0.02, (u.deathT || 0) + dt); a.time = u.deathT; }
+    else a.time = u.autoT % D;
+  }
+  if (mode !== 'death') u.deathT = 0;
+  // el mezclador sólo escribe un hueso si su valor cambió desde la vez
+  // anterior: devolvemos los retocados (IK, torsión…) a lo que él dejó para
+  // que los retoques no se acumulen
+  for (const s of u.touched) { s.b.quaternion.copy(s.q); s.b.position.copy(s.p); }
+  u.mixer.update(0);
+  for (const s of u.touched) { s.q.copy(s.b.quaternion); s.p.copy(s.b.position); }
+}
+
+/** Anima un personaje con esqueleto (mismo contrato que animateCharacter). */
+export function animateActor(g, p, t) {
+  const u = g.userData;
+  const first = u._t === undefined;
+  const dt = Math.min(0.1, Math.max(0, t - (u._t ?? t)));
+  u._t = t;
+  const mode = baseTargets(u, p, _targets);
+  const v = p.moving ? (p.speedNow || (u.look ? 1.3 : 1.4)) : 0;
+
+  // ---- golpe en curso
+  const aph = !u.look && p.atk ? atkPhase(p) : null;
+  const seg = aph && ATK[aph.anim] ? ATK[aph.anim][aph.ph] : null;
+  if (seg) {
+    u.atkClip = seg[0]; u.act(seg[0]);
+    u.atkT = Math.min(0.999, seg[1] + (seg[2] - seg[1]) * aph.u);
+    u.over.atk = Math.min(1, u.over.atk + dt * 16);
+  } else u.over.atk = Math.max(0, u.over.atk - dt * 6);
+
+  // ---- esquiva: voltereta hacia donde vas, o paso atrás
+  if (!u.look && p.dodge) {
+    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    const fwd = p.dodge.dx * fx + p.dodge.dy * fy, str = -fy * p.dodge.dx + fx * p.dodge.dy;
+    const back = fwd < -0.6;
+    u.dodgeClip = back ? 'Hit_Knockback' : 'Roll'; u.act(u.dodgeClip);
+    const k = Math.min(1, p.dodge.t / DODGE.dur);
+    u.dodgeT = back ? 0.05 + 0.5 * k : 0.06 + 0.6 * k;
+    u.yawT = back ? 0 : Math.atan2(-str, fwd);
+    u.over.dodge = Math.min(1, u.over.dodge + dt * 20);
+  } else {
+    if (u.over.dodge > 0 && u.dodgeT !== undefined) u.dodgeT = Math.min(0.95, u.dodgeT + dt * 0.9);
+    u.over.dodge = Math.max(0, u.over.dodge - dt * 7);
+    u.yawT = 0;
+  }
+  let dy = (u.yawT || 0) - u.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  u.yaw += dy * Math.min(1, dt * 22);
+
+  // ---- golpe recibido
+  if (!u.look && p.hitT > 0) { u.hitT = Math.min(0.99, 1 - p.hitT / 0.35); u.over.hit = Math.min(0.75, p.hitT / 0.35 * 1.6); u.act('Hit_Chest'); }
+  else u.over.hit = Math.max(0, u.over.hit - dt * 8);
+  // no pasar de 1 entre todas las capas superpuestas
+  const tot = u.over.atk + u.over.dodge + u.over.hit;
+  if (tot > 1) { u.over.atk /= tot; u.over.dodge /= tot; u.over.hit /= tot; }
+
+  applyMixer(u, dt, mode, v, first);
+
+  // ---- inclinación en las curvas y orientación de la voltereta
+  if (u._lastDir === undefined) u._lastDir = p.dir || 0;
+  let dd = (p.dir || 0) - u._lastDir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+  u._lastDir = p.dir || 0;
+  u._turn = (u._turn || 0) * 0.85 + dd * 0.15 * 60;
+  const lean = Math.max(-0.2, Math.min(0.2, -u._turn * (p.running ? 0.05 : 0.03)));
+  u.root.rotation.set(0, u.yaw, lean * 0.6);
+  // en los golpes, el cuerpo se adelanta la mitad de lo que marca el clip
+  // (el combate ya desplaza al jugador con el "lunge")
+  if (u.over.atk > 0.01) {
+    const pe = u.bones.pelvis, r = u.pelvisRest, k = 1 - 0.55 * u.over.atk;
+    pe.position.x = r.x + (pe.position.x - r.x) * k;
+    pe.position.y = r.y + (pe.position.y - r.y) * k;
+  }
+  g.updateMatrixWorld(true);
+
+  // ---- ropa, armadura, mochila, carcaj
+  u.bag.visible = !!p.hasBackpack;
+  if (u.armor) syncArmor(u.armor, p.armor);
+  const A = p.armor || {};
+  for (const h of u.meshes.hair) if (h.name !== 'Hair_Beard') h.visible = !A.head;
+  const P = u.meshes.parts;
+  const br = P.Male_Ranger_Arms_Bracer || P.Female_Ranger_Arms_Bracer;
+  if (br) br.visible = !A.arms;
+  // con botas de armadura, las botas altas del explorador dejan sitio a
+  // un calzado bajo (si no, se ven dos botas una encima de otra)
+  const boots = P.Male_Ranger_Feet_Boots, shoes = u.meshes.shoes;
+  if (boots && shoes) { boots.visible = !A.feet; shoes.visible = !!A.feet; }
+  if (u.quiver) u.quiver.visible = !!(p.weapons && p.weapons.includes('bow'));
+
+  if (u.look) { npcExtras(g, u, p, t); return; }
+  for (const [k, w] of Object.entries(u.weapons)) w.visible = p.weapon === k;
+
+  // ---- arco
+  if (p.weapon === 'bow') bowPose(g, u, p);
+  if (p.weapon === 'bow' && u.weapons.bow?.userData.inner) {
+    const aim = Math.min(1, (p.draw || 0) * 3);
+    const inner = u.weapons.bow.userData.inner;
+    g.getWorldQuaternion(_bw.q);
+    _bw.q2.setFromAxisAngle(_AY, Math.PI); _bw.q.multiply(_bw.q2);
+    _bw.q2.setFromAxisAngle(_AX, (p.pitch || 0) * aim - 0.95 * (1 - aim)); _bw.q.multiply(_bw.q2);
+    _bw.q2.setFromAxisAngle(_AZ, -0.12 * aim); _bw.q.multiply(_bw.q2);
+    u.weapons.bow.getWorldQuaternion(_qp);
+    inner.quaternion.copy(_qp.invert().multiply(_bw.q));
+  }
+
+  // ---- lanza: horizontal hacia delante y la izquierda en el asta
+  if (p.weapon === 'spear') {
+    const ph = aph?.anim === 'sweep';
+    g.getWorldQuaternion(_bw.q);
+    if (u.over.atk < 0.5 || !ph) {
+      _bw.q2.setFromAxisAngle(_AX, ph ? 0.3 : 0.1); _bw.q.multiply(_bw.q2);
+      setAnchorWorldQuat(u.armR.hand, _bw.q, 1 - 0.6 * u.over.dodge);
+      // agarre de la izquierda: 38 cm por delante de la derecha, sobre el asta
+      const H = wpos(u.armR.hand, _bw.H);
+      _bw.F.set(0, 0, 1).applyQuaternion(_bw.q);
+      _bw.R.copy(H).addScaledVector(_bw.F, 0.36);
+      _bw.pL.set(0, -1, 0).addScaledVector(_bw.t.set(1, 0, 0).applyQuaternion(_bw.q), 0.6);
+      twoBoneIK(...u.armL.bones, _bw.R, _bw.pL, (1 - u.over.dodge) * (1 - 0.4 * u.over.atk));
+    }
+  }
+}
+
+/** Arquero diestro: de perfil al blanco, brazo del arco extendido en la
+    línea de tiro y la mano de la cuerda anclada bajo la mandíbula. */
+function bowPose(g, u, p) {
+  const d = p.draw || 0, aim = Math.min(1, d * 3);
+  if (aim < 0.001) return;
+  const pt = (p.pitch || 0) * aim;
+  const Bn = u.bones;
+  rotAxis(Bn.pelvis, UP, -0.8 * aim);
+  rotAxis(Bn.sp1, UP, -0.3 * aim);
+  rotAxis(Bn.sp3, UP, -0.32 * aim);
+  rotAxis(Bn.neck, UP, 0.62 * aim);
+  rotAxis(Bn.head, UP, 0.7 * aim);
+  // la cabeza acompaña la inclinación de la mira
+  g.getWorldQuaternion(_bw.q);
+  const right = _bw.t.set(1, 0, 0).applyQuaternion(_bw.q);
+  rotAxis(Bn.head, right, -pt * 0.55);
+  const B = _bw;
+  B.F.set(0, Math.sin(pt), Math.cos(pt)).applyQuaternion(_bw.q);           // línea de tiro (mundo)
+  B.A.set(-0.05, -0.06, 0.05); u.head.localToWorld(B.A);                     // ancla: mandíbula derecha
+  const SL = wpos(u.armL.bones[0], _v1);
+  B.t.subVectors(B.A, SL);
+  const reach = 0.475;
+  const bq = B.t.dot(B.F), cq = B.t.lengthSq() - reach * reach;
+  const tt = -bq + Math.sqrt(Math.max(0, bq * bq - cq));
+  B.H.copy(B.A).addScaledVector(B.F, Math.max(0.28, tt));
+  const span = B.H.distanceTo(B.A);
+  const pull = 0.18 + (span - 0.18) * Math.min(1, d);
+  B.R.copy(B.H).addScaledVector(B.F, -pull - 0.09);
+  // polos: codo del arco girado hacia fuera; codo de tensar detrás, en la
+  // línea de la flecha
+  const side = _v2.crossVectors(UP, B.F).normalize();
+  B.pL.copy(side).multiplyScalar(-0.5).addScaledVector(UP, -0.45).addScaledVector(B.F, -0.1);
+  B.pR.copy(B.F).multiplyScalar(-0.25).addScaledVector(side, 0.1 + 0.45 * (1 - Math.min(1, d)));
+  B.pR.y += 0.05 - 0.15 * (1 - Math.min(1, d));
+  twoBoneIK(...u.armL.bones, B.H, B.pL, aim);
+  twoBoneIK(...u.armR.bones, B.R, B.pR, aim);
+}
+
+/** Primeros: utensilios, beber sentado, mapa sostenido, espalda encorvada. */
+function npcExtras(g, u, p, t) {
+  const look = u.look, props = u.props || {};
+  if (props.mug) props.mug.visible = p.pose === 'sit';
+  if (props.tool) props.tool.visible = p.pose === 'work';
+  g.getWorldQuaternion(_bw.q);
+  const right = _bw.t.set(1, 0, 0).applyQuaternion(_bw.q).clone();
+  if (look.stoop && p.pose !== 'sit') rotAxis(u.bones.sp1, right, look.stoop);
+  if (p.pose === 'sit' && p.drink > 0) {
+    // sube la jarra a la boca
+    const k = Math.sin(Math.min(1, (1.6 - p.drink) / 1.6) * Math.PI);
+    const T = _bw.H.set(0.02, -0.07, 0.13); u.head.localToWorld(T);
+    rotAxis(u.bones.head, right, -0.35 * k);
+    _bw.pL.set(0, -1, 0).addScaledVector(right, 0.6);
+    twoBoneIK(...u.armL.bones, T, _bw.pL, k);
+  }
+  if (p.pose === 'work' && look.prop === 'map') {
+    // mapa abierto delante del pecho, con las dos manos
+    const k = 1;
+    const c = _bw.R.set(0, 1.12, 0.36).applyMatrix4(g.matrixWorld);
+    const L = _bw.H.copy(c).addScaledVector(right, 0.15), R = _bw.A.copy(c).addScaledVector(right, -0.15);
+    rotAxis(u.bones.head, right, 0.45 + Math.sin(t * 0.7) * 0.05);
+    _bw.pL.set(0, -1, 0).addScaledVector(right, 0.5);
+    twoBoneIK(...u.armL.bones, L, _bw.pL, k);
+    _bw.pR.set(0, -1, 0).addScaledVector(right, -0.5);
+    twoBoneIK(...u.armR.bones, R, _bw.pR, k);
+  }
+}

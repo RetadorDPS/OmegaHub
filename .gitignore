@@ -55,3 +55,4 @@ yarn-error.log*
 
 # Chromium empaquetado (solo herramienta de capturas)
 .chromium/
+maze-runner/_tmp/
