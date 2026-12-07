@@ -24,6 +24,7 @@ import { mergeAll } from './griever3d.js';
 import { atkPhase } from './combat.js';
 import { fpArmorParts } from './gear3d.js';
 import { BOWS, ARROWS, SWORD_MODELS, buildDesign } from './designs.js';
+import { weaponModel } from './weapons3d.js';
 
 /* ------------------------------------------------------------ materiales */
 
@@ -342,6 +343,11 @@ export function makeWeapon(kind, opts = {}) {
     const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), M.darkWood);
     pommel.scale.set(0.8, 1.2, 0.8); pommel.position.set(0, -0.006, 0.085);
     g.add(blade, edge, guard, handle, pommel);
+  } else if (kind === 'spear' && weaponModel('Spear')) {
+    // v17.2: lanza del pack de modelos (hoja +Y → −Z, agarre en el origen)
+    const sp = weaponModel('Spear');
+    sp.rotation.x = -Math.PI / 2;
+    g.add(sp); g.userData.packSpear = true;
   } else if (kind === 'spear') {
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.023, 2.0, 10).rotateX(Math.PI / 2), M.wood);
     shaft.position.z = -0.45;
@@ -933,6 +939,17 @@ export class Viewmodel {
     nw.position.copy(old.position); nw.quaternion.copy(old.quaternion); nw.scale.copy(old.scale);
     old.parent?.add(nw); old.parent?.remove(old);
     this.weapons.machete = nw;
+  }
+
+  /** v17.2: al llegar los modelos del pack, rehace la hoja y la lanza. */
+  refreshPackModels() {
+    this._bladeId = Symbol('rehacer');
+    const old = this.weapons.spear;
+    const nw = makeWeapon('spear');
+    nw.visible = old.visible;
+    nw.position.copy(old.position); nw.quaternion.copy(old.quaternion); nw.scale.copy(old.scale);
+    old.parent?.add(nw); old.parent?.remove(old);
+    this.weapons.spear = nw;
   }
 
   _syncBowModel(p) {

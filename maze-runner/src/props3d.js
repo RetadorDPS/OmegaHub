@@ -440,5 +440,5 @@ export function buildGladeProps(world) {
   const box = buildBox(d.box);
   root.add(trees, huts, garden, camp.group, box.group, box.shaft, box.cage);
   const colliders = [...(trees.userData.colliders || []), ...(huts.userData.colliders || [])];
-  return { root, colliders, box, fire: camp.fire, campfire: d.campfire };
+  return { root, colliders, box, fire: camp.fire, campfire: d.campfire, trees };
 }

@@ -167,6 +167,7 @@ export const SHOPS = {
   silas: [
     { id: 'bow', name: BOWS.arco_tallado.name, icon: '🏹', price: 25, desc: `${BOWS.arco_tallado.desc} Con 10 flechas. Mantén 🏹 para tensar.`, stock: 1 },
     { id: 'espada_chapa', name: SWORDS.espada_chapa.name, icon: '🔪', price: 12, desc: `${SWORDS.espada_chapa.desc} Rápida: daño ${SWORDS.espada_chapa.stats.dmg}.`, stock: 1 },
+    { id: 'daga_corredor', name: SWORDS.daga_corredor.name, icon: '🗡', price: 14, desc: `${SWORDS.daga_corredor.desc} Muy rápida: daño ${SWORDS.daga_corredor.stats.dmg}.`, stock: 1 },
     { id: 'ammo_hueso', name: `${ARROWS.flecha_hueso.name} ×5`, icon: '🦴', price: 12, desc: ARROWS.flecha_hueso.desc, stock: 2 },
     { id: 'ammo_incendiaria', name: `${ARROWS.flecha_incendiaria.name} ×3`, icon: '🔥', price: 15, desc: ARROWS.flecha_incendiaria.desc, stock: 2 },
     { id: 'ammo_silbadora', name: `${ARROWS.flecha_silbadora.name} ×3`, icon: '🎐', price: 8, desc: ARROWS.flecha_silbadora.desc, stock: 2 },
@@ -199,6 +200,10 @@ export const SHOPS = {
     { id: 'arco_tendon', name: BOWS.arco_tendon.name, icon: '🏹', price: 55, need: 1, desc: `${BOWS.arco_tendon.desc} Daño ${BOWS.arco_tendon.stats.dmg}, alcance ${BOWS.arco_tendon.stats.range}.`, stock: 1 },
     { id: 'arco_brann', name: BOWS.arco_brann.name, icon: '🏹', price: 95, need: 3, desc: `${BOWS.arco_brann.desc} Daño ${BOWS.arco_brann.stats.dmg}, alcance ${BOWS.arco_brann.stats.range}.`, stock: 1 },
     { id: 'espada_brann', name: SWORDS.espada_brann.name, icon: '⚔', price: 110, desc: `${SWORDS.espada_brann.desc} Daño ${SWORDS.espada_brann.stats.dmg}.`, stock: 1 },
+    // v17.2: armas forjadas (pack de modelos): hacha, martillo y hacha doble
+    { id: 'hacha_area', forge: true, name: SWORDS.hacha_area.name, icon: '🪓', price: 22, mats: { hierro: 2 }, desc: `${SWORDS.hacha_area.desc} Daño ${SWORDS.hacha_area.stats.dmg}.`, stock: 1 },
+    { id: 'martillo_forja', forge: true, name: SWORDS.martillo_forja.name, icon: '🔨', price: 45, need: 1, mats: { hierro: 4 }, desc: `${SWORDS.martillo_forja.desc} Daño ${SWORDS.martillo_forja.stats.dmg}, lento.`, stock: 1 },
+    { id: 'hacha_doble', forge: true, name: SWORDS.hacha_doble.name, icon: '🪓', price: 95, need: 3, mats: { hierro: 5, aguijon: 2 }, desc: `${SWORDS.hacha_doble.desc} Daño ${SWORDS.hacha_doble.stats.dmg}, gran alcance.`, stock: 1 },
     // v17: la forja — se paga con lo que arrancas al Laberinto (restos, trampas, Grievers, escarabajos)
     { id: 'temper', forge: true, name: 'Templar tu hoja', icon: '🔥', price: 10, mats: { hierro: 3, aguijon: 1 }, desc: 'Brann templa tu arma con aguijón fundido: +15 % de daño cuerpo a cuerpo.', stock: 1 },
     { id: 'rivets', forge: true, name: 'Remaches de hierro', icon: '🔩', price: 15, mats: { hierro: 4, cuero: 2 }, desc: 'Refuerza tu ropa con chapa de las trampas de CRUEL: −5 % de daño extra.', stock: 1 },
@@ -616,7 +621,7 @@ export class Camp {
     } else if (SWORDS[it.id]) {
       if (!p.weapons.includes('machete')) p.weapons.push('machete');
       p.bladeId = it.id; p.weapon = 'machete'; gear = true;
-      reply = it.id === 'espada_brann' ? '*la sostiene a contraluz* Tres semanas. Escúchala cuando roce un muro.' : it.id === 'espada_aguijon' ? 'Todavía tiene veneno en la punta. No te cortes tú.' : 'Chapa de la Caja. Corta lo justo, pero no pesa.';
+      reply = it.id === 'hacha_area' ? 'Mango de fresno. Si se raja, tráemela; no la tires.' : it.id === 'martillo_forja' ? '*te lo pone en las manos* Pesa, ¿eh? Pues imagina lo que pesa al bajar.' : it.id === 'hacha_doble' ? '*la descuelga despacio* Era de Alby… del que vino antes que Alby. Vuelve con ella.' : it.id === 'daga_corredor' ? 'No es para pelear. Es para no tener que pelear dos veces.' : it.id === 'espada_brann' ? '*la sostiene a contraluz* Tres semanas. Escúchala cuando roce un muro.' : it.id === 'espada_aguijon' ? 'Todavía tiene veneno en la punta. No te cortes tú.' : 'Chapa de la Caja. Corta lo justo, pero no pesa.';
     } else if (ARMOR[it.id]) {
       p.armor[ARMOR[it.id].slot] = it.id; gear = true;
       reply = it.id === 'plate' ? '*golpea el peto con el puño* Esto aguanta lo que tú no.' : it.id === 'casco_brann' ? 'El nasal te protege la cara. No te lo quites ni para dormir.' : it.id === 'helmet' ? 'Sartén la quiere de vuelta. Que venga a buscarla.' : 'Te queda bien. Muévete, que vea si roza.';

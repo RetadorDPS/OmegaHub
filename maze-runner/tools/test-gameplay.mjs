@@ -550,6 +550,38 @@ const sv = await page.evaluate(() => {
 });
 t('V17: la exploración se guarda y se recupera', sv.saved && sv.n > 0 && sv.looted === sv.before && sv.after === sv.before && sv.mats, JSON.stringify(sv));
 
+// ---------- V17.2: modelos del pack (vegetación, armas)
+await page.waitForFunction(() => {
+  const r = window.__maze.game.renderer;
+  let nat = 0; r.props?.root.traverse((o) => { if (o.userData?.nature) nat++; });
+  return nat > 10 && r.viewmodel.weapons.spear.userData.packSpear;
+}, { timeout: 20000 }).catch(() => {});
+const pack = await page.evaluate(async () => {
+  const g = window.__maze.game, r = g.renderer, p = g.player, c = g.camp;
+  let nat = 0, tris = 0; r.props?.root.traverse((o) => { if (o.userData?.nature) { nat++; tris += o.count; } });
+  // mejora progresiva: aquí (GL por software) se queda con los árboles simples;
+  // se comprueba que el cambio funciona en los dos sentidos
+  const prev = r._natureOn;
+  r._setNature(true);
+  const procHidden = r.props.nature.visible && r.props.trees.children.every((m) => !m.visible);
+  r._setNature(false);
+  const back = !r.props.nature.visible && r.props.trees.children.every((m) => m.visible);
+  r._setNature(prev === true);
+  p.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 }; p.coins = 300;
+  const lack = c.buy(g, 'brann', 'hacha_area');
+  p.mats.hierro = 3; const c0 = p.coins;
+  const expect = Math.ceil(22 * (c.forgeDiscount || 1));
+  const ok = c.buy(g, 'brann', 'hacha_area');
+  const bought = { blade: p.bladeId, weapon: p.weapon, hierro: p.mats.hierro, paid: c0 - p.coins, expect };
+  await new Promise((res) => setTimeout(res, 400));
+  const vmBlade = r.viewmodel.weapons.machete.userData.bladeId;
+  let rack = 0; r.scene.traverse((o) => { if (o.userData?.packDeco) rack++; });
+  return { nat, instances: tris, procHidden, back, natureOn: prev, lack, ok, ...bought, vmBlade, spear: !!r.viewmodel.weapons.spear.userData.packSpear, rack };
+});
+t('V17.2: el Área tiene árboles, arbustos y hierba de verdad (y vuelve a los simples si no da)', pack.nat > 10 && pack.instances > 150 && pack.procHidden && pack.back, JSON.stringify({ nat: pack.nat, inst: pack.instances, hid: pack.procHidden, back: pack.back, on: pack.natureOn }));
+t('V17.2: la lanza y los puestos usan los modelos nuevos', pack.spear && pack.rack >= 2, JSON.stringify({ spear: pack.spear, rack: pack.rack }));
+t('V17.2: Brann forja el hacha (pide hierro) y se ve en la mano', /Faltan/.test(pack.lack) && pack.blade === 'hacha_area' && pack.weapon === 'machete' && pack.hierro === 1 && pack.paid === pack.expect && pack.vmBlade === 'hacha_area', JSON.stringify(pack));
+
 // daño y muerte
 const death = await page.evaluate(async () => {
   const g = window.__maze.game;

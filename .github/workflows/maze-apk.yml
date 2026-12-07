@@ -47,7 +47,7 @@ jobs:
           cd apk
           cp -r ../maze-runner/index.html ../maze-runner/styles.css ../maze-runner/sw.js \
                 ../maze-runner/manifest.webmanifest ../maze-runner/src ../maze-runner/vendor \
-                ../maze-runner/icons ../maze-runner/textures www/
+                ../maze-runner/icons ../maze-runner/textures ../maze-runner/models www/
           npm init -y > /dev/null
           npm install --no-audit --no-fund @capacitor/core@6.2.0 @capacitor/cli@6.2.0 @capacitor/android@6.2.0
           cat > capacitor.config.json <<'EOF'

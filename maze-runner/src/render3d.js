@@ -23,6 +23,8 @@ import { T, FL, DIL, DOOR_THICK } from './world.js';
 import { buildTextures, buildSprites } from './textures.js';
 import { ITEM_DEFS, SAFE_R } from './entities.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
+import { loadNature, buildNature } from './nature3d.js';
+import { loadWeaponModels, onWeaponsLoaded, decorateStall } from './weapons3d.js';
 import { GrieverModel } from './griever3d.js';
 import { ExploreView } from './explore3d.js';
 import { atkPhase } from './combat.js';
@@ -358,6 +360,14 @@ export class Renderer {
     this.charGroup.visible = false;
     this.scene.add(this.charGroup);
     this.viewmodel = new Viewmodel();
+    // v17.2: armas del pack (hacha, martillo, daga, lanza, escudos)
+    loadWeaponModels().catch((e) => console.warn('armas del pack no disponibles:', e?.message || e));
+    onWeaponsLoaded(() => {
+      this.viewmodel.refreshPackModels();
+      this._charBladeId = Symbol('rehacer');
+      const outer = this.charGroup?.userData.weapons?.spear;
+      if (outer) { for (const c of [...outer.children]) outer.remove(c); outer.add(makeWeapon('spear')); }
+    });
     // v13: Los Primeros (cuatro supervivientes con ropa, cara y oficio propios)
     this.vendorModels = new Map();
     for (const def of VENDORS) {
@@ -645,6 +655,15 @@ export class Renderer {
     }
   }
 
+  /** v17.2: vegetación real (true) o árboles procedurales (false). Los troncos
+      procedurales siguen siempre como colisión de la cámara. */
+  _setNature(on) {
+    const pr = this.props;
+    if (!pr?.nature) return;
+    pr.nature.visible = on;
+    for (const m of pr.trees.children) m.visible = !on;
+  }
+
   /** Resolución dinámica: si los fps caen, baja la densidad de píxeles (y en
       último extremo las sombras); si sobran, la vuelve a subir. */
   _adaptResolution() {
@@ -662,6 +681,13 @@ export class Renderer {
     else if (fps > 56 && s < 1) s = Math.min(1, s + 0.08);
     if (s !== this.dynScale) { this.dynScale = s; this._applyPixelRatio(); }
     if (fps < 26 && this.dynScale <= 0.55 && this.shadowsAuto) { this.shadowsAuto = false; this._applyShadows(); }
+    // v17.2: árboles/hierba reales sólo si sobra potencia; si luego no da, se quitan
+    if (this._natureOn == null && this.props?.nature) {
+      if (fps >= 30) { this._natureOn = true; this._setNature(true); }
+      else if (this.dynScale <= 0.55 && !this.shadowsAuto) this._natureOn = false;
+    } else if (this._natureOn && fps < 20 && this.dynScale <= 0.55 && !this.shadowsAuto) {
+      this._natureOn = false; this._setNature(false);
+    }
   }
 
   _markTex() {
@@ -1117,7 +1143,7 @@ export class Renderer {
 
   _disposeGroup(grp) {
     if (!grp) return;
-    grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    grp.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); });
     this.scene.remove(grp);
   }
 
@@ -1182,12 +1208,24 @@ export class Renderer {
         }
         this.props = buildGladeProps(world);
         grp.add(this.props.root);
+        // v17.2: árboles, arbustos, flores y hierba de verdad (se cargan aparte)
+        const props = this.props;
+        loadNature(this.renderer).then((lib) => {
+          if (this.props !== props) return; // el Área se reconstruyó mientras cargaba
+          const nat = buildNature(lib, world, world.decor?.trees || [], { leafShadows: this.quality >= 0.95 });
+          nat.traverse((o) => { o.userData.shared = true; });
+          props.root.add(nat);
+          props.nature = nat;
+          // mejora progresiva: se enseña sólo si el aparato va sobrado (ver _adaptResolution)
+          this._setNature(this._natureOn === true);
+        }).catch((e) => console.warn('vegetación real no disponible:', e?.message || e));
         this.camColliders[f].push(...this.props.colliders);
         // v13: puestos de Los Primeros y troncos alrededor de la fogata
         const colors = Object.fromEntries(VENDORS.map((v) => [v.id, v.color]));
         for (const st of world.decor?.stalls || []) {
           const sg = buildStall(st, colors[st.id] || '#a0522d');
           grp.add(sg);
+          onWeaponsLoaded(() => decorateStall(sg, st.id)); // v17.2: armero de Brann, lanza de Silas
           if (!st.mat) sg.traverse((o) => { if (o.isMesh && o.geometry.type === 'BoxGeometry') this.camColliders[f].push(o); });
         }
         const cf = world.decor?.campfire;
