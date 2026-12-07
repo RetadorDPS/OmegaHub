@@ -532,6 +532,9 @@ export class UI {
     this.el('rngBob').value = s.bob;
     this.el('bobVal').textContent = `${Math.round(s.bob * 100)}%`;
     this.el('chkSound').checked = s.sound !== false;
+    const VOLS = [['rngVolMaster', 'volMaster'], ['rngVolMusic', 'volMusic'], ['rngVolSfx', 'volSfx'], ['rngVolAmb', 'volAmb'], ['rngVolUi', 'volUi']];
+    for (const [id, k] of VOLS) if (this.el(id)) { this.el(id).value = s[k]; this.el(id + 'Val').textContent = `${Math.round(s[k] * 100)}%`; }
+    if (this.el('chkSoundCues')) this.el('chkSoundCues').checked = !!s.soundCues;
 
     const apply = () => {
       const st = {
@@ -543,7 +546,9 @@ export class UI {
         assist: this.el('chkAssist').checked,
         bob: parseFloat(this.el('rngBob').value),
         sound: this.el('chkSound').checked,
+        soundCues: !!this.el('chkSoundCues')?.checked,
       };
+      for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
       Store.saveSettings({ ...Store.getSettings(), ...st });
       this.el('sensVal').textContent = st.sens.toFixed(1);
       this.el('aimSensVal').textContent = st.aimSens.toFixed(2);
@@ -551,7 +556,7 @@ export class UI {
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound'].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
   }
 
   cfgStatus(t) {

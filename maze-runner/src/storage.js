@@ -59,7 +59,7 @@ export function setConfig(c) {
 export function getSettings() {
   let s = {};
   try { s = JSON.parse(safeGet(LS_SETTINGS) || '{}'); } catch { s = {}; }
-  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, ...s };
+  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, ...s };
 }
 
 export function saveSettings(s) { safeSet(LS_SETTINGS, JSON.stringify(s || {})); }

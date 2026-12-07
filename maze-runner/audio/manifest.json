@@ -1,0 +1,1570 @@
+{
+"amb/beast_far": {
+"dur": 37.6,
+"loop": true,
+"bytes": 301392,
+"pad": 0.12
+},
+"amb/birds_day": {
+"dur": 37.24,
+"loop": true,
+"bytes": 298466,
+"pad": 0.12
+},
+"amb/crickets": {
+"dur": 10.192,
+"loop": true,
+"bytes": 82173,
+"pad": 0.12
+},
+"amb/drips_cave": {
+"dur": 28.24,
+"loop": true,
+"bytes": 226577,
+"pad": 0.12
+},
+"amb/dungeon_drone": {
+"dur": 42.24,
+"loop": true,
+"bytes": 338381,
+"pad": 0.12
+},
+"amb/fire_camp": {
+"dur": 23.24,
+"loop": true,
+"bytes": 186453,
+"pad": 0.12
+},
+"amb/heart_fast": {
+"dur": 1.315,
+"loop": true,
+"bytes": 11119,
+"pad": 0.12
+},
+"amb/heart_slow": {
+"dur": 1.99,
+"loop": true,
+"bytes": 16553,
+"pad": 0.12
+},
+"amb/rain": {
+"dur": 25.24,
+"loop": true,
+"bytes": 202545,
+"pad": 0.12
+},
+"amb/rumble_far": {
+"dur": 13.24,
+"loop": true,
+"bytes": 106414,
+"pad": 0.12
+},
+"amb/water_flow": {
+"dur": 6.254,
+"loop": true,
+"bytes": 50617,
+"pad": 0.12
+},
+"amb/wind_gusts": {
+"dur": 5.199,
+"loop": true,
+"bytes": 42257,
+"pad": 0.12
+},
+"amb/wind_maze": {
+"dur": 37.24,
+"loop": true,
+"bytes": 298466,
+"pad": 0.12
+},
+"music/camp": {
+"dur": 103.079,
+"loop": true,
+"bytes": 1031098,
+"src": "camp_guitar.mp3"
+},
+"music/chase": {
+"dur": 36.075,
+"loop": true,
+"bytes": 361057,
+"src": "chase_run.ogg"
+},
+"music/combat": {
+"dur": 18.991,
+"loop": true,
+"bytes": 190279,
+"src": "combat_heavy.mp3"
+},
+"music/explore_day": {
+"dur": 137.012,
+"loop": true,
+"bytes": 1370429,
+"src": "explore_day.ogg"
+},
+"music/explore_myst": {
+"dur": 31.347,
+"loop": true,
+"bytes": 313776,
+"src": "explore_myst.ogg"
+},
+"music/menu": {
+"dur": 144.222,
+"loop": true,
+"bytes": 1442809,
+"src": "menu_eerie.mp3"
+},
+"music/night": {
+"dur": 134.766,
+"loop": true,
+"bytes": 1347963,
+"src": "night.ogg"
+},
+"music/sting_danger": {
+"dur": 7.576,
+"loop": false,
+"bytes": 91264,
+"src": "sting_abyss.ogg"
+},
+"music/sting_defeat": {
+"dur": 10.031,
+"loop": false,
+"bytes": 120730,
+"src": "sting_defeat.ogg"
+},
+"music/sting_discovery": {
+"dur": 9.038,
+"loop": false,
+"bytes": 109011,
+"src": "sting_piano.mp3"
+},
+"music/sting_night": {
+"dur": 12.042,
+"loop": false,
+"bytes": 144867,
+"src": "sting_dark.mp3"
+},
+"music/sting_victory": {
+"dur": 7.654,
+"loop": false,
+"bytes": 92205,
+"src": "sting_victory.ogg"
+},
+"music/tension": {
+"dur": 75.05,
+"loop": true,
+"bytes": 750804,
+"src": "tension.ogg"
+},
+"music/tunnels": {
+"dur": 136.333,
+"loop": true,
+"bytes": 1363637,
+"src": "tunnels.ogg"
+},
+"sfx/anvil": {
+"dur": 1.939,
+"loop": false,
+"bytes": 16135
+},
+"sfx/arrow_flesh_1": {
+"dur": 0.439,
+"loop": false,
+"bytes": 4014
+},
+"sfx/arrow_flesh_2": {
+"dur": 0.635,
+"loop": false,
+"bytes": 5686
+},
+"sfx/arrow_fly_1": {
+"dur": 0.255,
+"loop": false,
+"bytes": 2551
+},
+"sfx/arrow_fly_2": {
+"dur": 0.494,
+"loop": false,
+"bytes": 4432
+},
+"sfx/arrow_fly_3": {
+"dur": 0.313,
+"loop": false,
+"bytes": 2969
+},
+"sfx/arrow_snap": {
+"dur": 0.708,
+"loop": false,
+"bytes": 6313
+},
+"sfx/arrow_stone_1": {
+"dur": 0.619,
+"loop": false,
+"bytes": 5477
+},
+"sfx/arrow_stone_2": {
+"dur": 0.524,
+"loop": false,
+"bytes": 4850
+},
+"sfx/arrow_stone_3": {
+"dur": 0.558,
+"loop": false,
+"bytes": 5059
+},
+"sfx/arrow_whistle": {
+"dur": 0.478,
+"loop": false,
+"bytes": 4432
+},
+"sfx/arrow_wood_1": {
+"dur": 0.33,
+"loop": false,
+"bytes": 3178
+},
+"sfx/arrow_wood_2": {
+"dur": 0.33,
+"loop": false,
+"bytes": 3178
+},
+"sfx/bird_1": {
+"dur": 2.733,
+"loop": false,
+"bytes": 22404
+},
+"sfx/bird_2": {
+"dur": 2.385,
+"loop": false,
+"bytes": 19688
+},
+"sfx/bird_3": {
+"dur": 3.481,
+"loop": false,
+"bytes": 28465
+},
+"sfx/bird_4": {
+"dur": 2.416,
+"loop": false,
+"bytes": 19897
+},
+"sfx/bird_night": {
+"dur": 0.84,
+"loop": false,
+"bytes": 7358
+},
+"sfx/block_1": {
+"dur": 0.94,
+"loop": false,
+"bytes": 7985
+},
+"sfx/block_2": {
+"dur": 0.686,
+"loop": false,
+"bytes": 6104
+},
+"sfx/book_close": {
+"dur": 0.231,
+"loop": false,
+"bytes": 2342
+},
+"sfx/book_open": {
+"dur": 0.151,
+"loop": false,
+"bytes": 1715
+},
+"sfx/bow_draw_1": {
+"dur": 0.631,
+"loop": false,
+"bytes": 5686
+},
+"sfx/bow_draw_2": {
+"dur": 0.775,
+"loop": false,
+"bytes": 6731
+},
+"sfx/bow_release_1": {
+"dur": 0.393,
+"loop": false,
+"bytes": 3805
+},
+"sfx/bow_release_2": {
+"dur": 0.397,
+"loop": false,
+"bytes": 3805
+},
+"sfx/bow_release_3": {
+"dur": 0.374,
+"loop": false,
+"bytes": 3596
+},
+"sfx/breath_1": {
+"dur": 0.25,
+"loop": false,
+"bytes": 2551
+},
+"sfx/breath_2": {
+"dur": 0.25,
+"loop": false,
+"bytes": 2551
+},
+"sfx/breath_3": {
+"dur": 0.25,
+"loop": false,
+"bytes": 2551
+},
+"sfx/breath_tired_loop": {
+"dur": 3.11,
+"loop": true,
+"bytes": 25539,
+"pad": 0.12
+},
+"sfx/cave_in": {
+"dur": 3.965,
+"loop": false,
+"bytes": 32226
+},
+"sfx/chains": {
+"dur": 0.908,
+"loop": false,
+"bytes": 7776
+},
+"sfx/chop": {
+"dur": 0.24,
+"loop": false,
+"bytes": 2551
+},
+"sfx/clash_1": {
+"dur": 0.608,
+"loop": false,
+"bytes": 5477
+},
+"sfx/clash_2": {
+"dur": 0.489,
+"loop": false,
+"bytes": 4432
+},
+"sfx/clash_3": {
+"dur": 0.466,
+"loop": false,
+"bytes": 4223
+},
+"sfx/cloth_1": {
+"dur": 0.608,
+"loop": false,
+"bytes": 5477
+},
+"sfx/cloth_2": {
+"dur": 0.386,
+"loop": false,
+"bytes": 3596
+},
+"sfx/cloth_3": {
+"dur": 0.477,
+"loop": false,
+"bytes": 4432
+},
+"sfx/cloth_4": {
+"dur": 0.384,
+"loop": false,
+"bytes": 3596
+},
+"sfx/cloth_5": {
+"dur": 0.302,
+"loop": false,
+"bytes": 2969
+},
+"sfx/coins_1": {
+"dur": 0.726,
+"loop": false,
+"bytes": 6313
+},
+"sfx/coins_2": {
+"dur": 0.338,
+"loop": false,
+"bytes": 3178
+},
+"sfx/cr_acechador_alert_1": {
+"dur": 0.823,
+"loop": false,
+"bytes": 7149
+},
+"sfx/cr_acechador_attack_1": {
+"dur": 0.646,
+"loop": false,
+"bytes": 5686
+},
+"sfx/cr_acechador_attack_2": {
+"dur": 0.644,
+"loop": false,
+"bytes": 5686
+},
+"sfx/cr_acechador_chase_1": {
+"dur": 0.874,
+"loop": false,
+"bytes": 7567
+},
+"sfx/cr_acechador_death_1": {
+"dur": 1.437,
+"loop": false,
+"bytes": 12164
+},
+"sfx/cr_acechador_growl_1": {
+"dur": 0.912,
+"loop": false,
+"bytes": 7776
+},
+"sfx/cr_acechador_growl_2": {
+"dur": 0.538,
+"loop": false,
+"bytes": 4850
+},
+"sfx/cr_acechador_growl_3": {
+"dur": 0.378,
+"loop": false,
+"bytes": 3596
+},
+"sfx/cr_acechador_hurt_1": {
+"dur": 0.299,
+"loop": false,
+"bytes": 2969
+},
+"sfx/cr_acechador_hurt_2": {
+"dur": 0.291,
+"loop": false,
+"bytes": 2969
+},
+"sfx/cr_acechador_idle_1": {
+"dur": 0.916,
+"loop": false,
+"bytes": 7985
+},
+"sfx/cr_acechador_idle_2": {
+"dur": 0.748,
+"loop": false,
+"bytes": 6522
+},
+"sfx/cr_acechador_idle_3": {
+"dur": 0.428,
+"loop": false,
+"bytes": 4014
+},
+"sfx/cr_acechador_retreat_1": {
+"dur": 0.256,
+"loop": false,
+"bytes": 2551
+},
+"sfx/cr_acechador_roar_1": {
+"dur": 0.854,
+"loop": false,
+"bytes": 7358
+},
+"sfx/cr_acechador_step_1": {
+"dur": 0.223,
+"loop": false,
+"bytes": 2342
+},
+"sfx/cr_acechador_step_2": {
+"dur": 0.312,
+"loop": false,
+"bytes": 2969
+},
+"sfx/cr_acechador_windup_1": {
+"dur": 0.405,
+"loop": false,
+"bytes": 3805
+},
+"sfx/cr_bruto_alert_1": {
+"dur": 1.583,
+"loop": false,
+"bytes": 13209
+},
+"sfx/cr_bruto_attack_1": {
+"dur": 1.43,
+"loop": false,
+"bytes": 11955
+},
+"sfx/cr_bruto_attack_2": {
+"dur": 0.987,
+"loop": false,
+"bytes": 8403
+},
+"sfx/cr_bruto_chase_1": {
+"dur": 3.19,
+"loop": false,
+"bytes": 26166
+},
+"sfx/cr_bruto_death_1": {
+"dur": 2.764,
+"loop": false,
+"bytes": 22613
+},
+"sfx/cr_bruto_growl_1": {
+"dur": 1.615,
+"loop": false,
+"bytes": 13418
+},
+"sfx/cr_bruto_growl_2": {
+"dur": 1.638,
+"loop": false,
+"bytes": 13627
+},
+"sfx/cr_bruto_growl_3": {
+"dur": 2.296,
+"loop": false,
+"bytes": 18852
+},
+"sfx/cr_bruto_hurt_1": {
+"dur": 0.808,
+"loop": false,
+"bytes": 6940
+},
+"sfx/cr_bruto_hurt_2": {
+"dur": 0.531,
+"loop": false,
+"bytes": 4850
+},
+"sfx/cr_bruto_idle_1": {
+"dur": 3.833,
+"loop": false,
+"bytes": 31181
+},
+"sfx/cr_bruto_idle_2": {
+"dur": 7.352,
+"loop": false,
+"bytes": 59394
+},
+"sfx/cr_bruto_retreat_1": {
+"dur": 1.27,
+"loop": false,
+"bytes": 10701
+},
+"sfx/cr_bruto_roar_1": {
+"dur": 7.512,
+"loop": false,
+"bytes": 60648
+},
+"sfx/cr_bruto_slam_1": {
+"dur": 1.24,
+"loop": false,
+"bytes": 10493
+},
+"sfx/cr_bruto_step_1": {
+"dur": 1.023,
+"loop": false,
+"bytes": 8821
+},
+"sfx/cr_bruto_step_2": {
+"dur": 0.879,
+"loop": false,
+"bytes": 7567
+},
+"sfx/cr_bruto_windup_1": {
+"dur": 0.781,
+"loop": false,
+"bytes": 6731
+},
+"sfx/cr_comun_alert_1": {
+"dur": 1.199,
+"loop": false,
+"bytes": 10075
+},
+"sfx/cr_comun_alert_2": {
+"dur": 1.422,
+"loop": false,
+"bytes": 11955
+},
+"sfx/cr_comun_attack_1": {
+"dur": 1.1,
+"loop": false,
+"bytes": 9448
+},
+"sfx/cr_comun_attack_2": {
+"dur": 1.403,
+"loop": false,
+"bytes": 11746
+},
+"sfx/cr_comun_chase_1": {
+"dur": 0.883,
+"loop": false,
+"bytes": 7567
+},
+"sfx/cr_comun_death_1": {
+"dur": 1.913,
+"loop": false,
+"bytes": 15926
+},
+"sfx/cr_comun_growl_1": {
+"dur": 0.693,
+"loop": false,
+"bytes": 6104
+},
+"sfx/cr_comun_growl_2": {
+"dur": 1.17,
+"loop": false,
+"bytes": 9866
+},
+"sfx/cr_comun_growl_3": {
+"dur": 1.565,
+"loop": false,
+"bytes": 13000
+},
+"sfx/cr_comun_hurt_1": {
+"dur": 0.58,
+"loop": false,
+"bytes": 5268
+},
+"sfx/cr_comun_hurt_2": {
+"dur": 0.598,
+"loop": false,
+"bytes": 5268
+},
+"sfx/cr_comun_idle_1": {
+"dur": 0.756,
+"loop": false,
+"bytes": 6522
+},
+"sfx/cr_comun_idle_2": {
+"dur": 0.652,
+"loop": false,
+"bytes": 5686
+},
+"sfx/cr_comun_retreat_1": {
+"dur": 0.57,
+"loop": false,
+"bytes": 5059
+},
+"sfx/cr_comun_roar_1": {
+"dur": 1.6,
+"loop": false,
+"bytes": 13418
+},
+"sfx/cr_comun_step_1": {
+"dur": 1.091,
+"loop": false,
+"bytes": 9239
+},
+"sfx/cr_comun_step_2": {
+"dur": 0.917,
+"loop": false,
+"bytes": 7985
+},
+"sfx/cr_comun_step_3": {
+"dur": 0.981,
+"loop": false,
+"bytes": 8403
+},
+"sfx/cr_comun_windup_1": {
+"dur": 0.956,
+"loop": false,
+"bytes": 8194
+},
+"sfx/cr_escarabajo_death_1": {
+"dur": 0.452,
+"loop": false,
+"bytes": 4223
+},
+"sfx/cr_escarabajo_hurt_1": {
+"dur": 0.709,
+"loop": false,
+"bytes": 6313
+},
+"sfx/cr_escarabajo_idle_1": {
+"dur": 0.272,
+"loop": false,
+"bytes": 2760
+},
+"sfx/cr_escarabajo_idle_2": {
+"dur": 0.481,
+"loop": false,
+"bytes": 4432
+},
+"sfx/cr_escarabajo_idle_3": {
+"dur": 0.367,
+"loop": false,
+"bytes": 3596
+},
+"sfx/cr_escupidor_alert_1": {
+"dur": 0.534,
+"loop": false,
+"bytes": 4850
+},
+"sfx/cr_escupidor_attack_1": {
+"dur": 0.77,
+"loop": false,
+"bytes": 6731
+},
+"sfx/cr_escupidor_chase_1": {
+"dur": 0.995,
+"loop": false,
+"bytes": 8612
+},
+"sfx/cr_escupidor_death_1": {
+"dur": 1.883,
+"loop": false,
+"bytes": 15717
+},
+"sfx/cr_escupidor_growl_1": {
+"dur": 1.288,
+"loop": false,
+"bytes": 10910
+},
+"sfx/cr_escupidor_growl_2": {
+"dur": 1.296,
+"loop": false,
+"bytes": 10910
+},
+"sfx/cr_escupidor_hurt_1": {
+"dur": 0.46,
+"loop": false,
+"bytes": 4223
+},
+"sfx/cr_escupidor_hurt_2": {
+"dur": 0.436,
+"loop": false,
+"bytes": 4014
+},
+"sfx/cr_escupidor_idle_1": {
+"dur": 1.117,
+"loop": false,
+"bytes": 9448
+},
+"sfx/cr_escupidor_idle_2": {
+"dur": 0.915,
+"loop": false,
+"bytes": 7985
+},
+"sfx/cr_escupidor_retreat_1": {
+"dur": 0.818,
+"loop": false,
+"bytes": 7149
+},
+"sfx/cr_escupidor_roar_1": {
+"dur": 0.953,
+"loop": false,
+"bytes": 8194
+},
+"sfx/cr_escupidor_spit_1": {
+"dur": 0.544,
+"loop": false,
+"bytes": 4850
+},
+"sfx/cr_escupidor_spit_2": {
+"dur": 0.664,
+"loop": false,
+"bytes": 5895
+},
+"sfx/cr_escupidor_splat_1": {
+"dur": 0.604,
+"loop": false,
+"bytes": 5477
+},
+"sfx/cr_escupidor_step_1": {
+"dur": 0.676,
+"loop": false,
+"bytes": 5895
+},
+"sfx/cr_escupidor_step_2": {
+"dur": 0.741,
+"loop": false,
+"bytes": 6522
+},
+"sfx/cr_escupidor_windup_1": {
+"dur": 0.865,
+"loop": false,
+"bytes": 7567
+},
+"sfx/cr_palido_alert_1": {
+"dur": 0.7,
+"loop": false,
+"bytes": 6104
+},
+"sfx/cr_palido_attack_1": {
+"dur": 1.314,
+"loop": false,
+"bytes": 11119
+},
+"sfx/cr_palido_attack_2": {
+"dur": 1.481,
+"loop": false,
+"bytes": 12373
+},
+"sfx/cr_palido_breath_1": {
+"dur": 2.694,
+"loop": false,
+"bytes": 22195
+},
+"sfx/cr_palido_breath_2": {
+"dur": 2.694,
+"loop": false,
+"bytes": 22195
+},
+"sfx/cr_palido_chase_1": {
+"dur": 1.699,
+"loop": false,
+"bytes": 14254
+},
+"sfx/cr_palido_death_1": {
+"dur": 3.568,
+"loop": false,
+"bytes": 29092
+},
+"sfx/cr_palido_growl_1": {
+"dur": 1.931,
+"loop": false,
+"bytes": 15926
+},
+"sfx/cr_palido_growl_2": {
+"dur": 1.547,
+"loop": false,
+"bytes": 13000
+},
+"sfx/cr_palido_hurt_1": {
+"dur": 0.426,
+"loop": false,
+"bytes": 4014
+},
+"sfx/cr_palido_hurt_2": {
+"dur": 0.921,
+"loop": false,
+"bytes": 7985
+},
+"sfx/cr_palido_idle_1": {
+"dur": 2.207,
+"loop": false,
+"bytes": 18225
+},
+"sfx/cr_palido_idle_2": {
+"dur": 2.844,
+"loop": false,
+"bytes": 23240
+},
+"sfx/cr_palido_recoil_1": {
+"dur": 0.741,
+"loop": false,
+"bytes": 6522
+},
+"sfx/cr_palido_retreat_1": {
+"dur": 0.557,
+"loop": false,
+"bytes": 5059
+},
+"sfx/cr_palido_roar_1": {
+"dur": 1.049,
+"loop": false,
+"bytes": 9030
+},
+"sfx/cr_palido_roar_2": {
+"dur": 1.676,
+"loop": false,
+"bytes": 14045
+},
+"sfx/cr_palido_step_1": {
+"dur": 0.427,
+"loop": false,
+"bytes": 4014
+},
+"sfx/cr_palido_step_2": {
+"dur": 0.454,
+"loop": false,
+"bytes": 4223
+},
+"sfx/cr_palido_windup_1": {
+"dur": 0.604,
+"loop": false,
+"bytes": 5477
+},
+"sfx/cr_vaca_idle_1": {
+"dur": 4.208,
+"loop": false,
+"bytes": 34316
+},
+"sfx/cr_vaca_idle_2": {
+"dur": 4.724,
+"loop": false,
+"bytes": 38287
+},
+"sfx/crow": {
+"dur": 0.603,
+"loop": false,
+"bytes": 5477
+},
+"sfx/defeat_1": {
+"dur": 2.17,
+"loop": false,
+"bytes": 18016
+},
+"sfx/defeat_2": {
+"dur": 2.07,
+"loop": false,
+"bytes": 17180
+},
+"sfx/distant_growl_1": {
+"dur": 4.977,
+"loop": false,
+"bytes": 40377
+},
+"sfx/distant_growl_2": {
+"dur": 5.12,
+"loop": false,
+"bytes": 41421
+},
+"sfx/distant_metal": {
+"dur": 2.596,
+"loop": false,
+"bytes": 21359
+},
+"sfx/distant_unknown": {
+"dur": 7.427,
+"loop": false,
+"bytes": 60021
+},
+"sfx/dodge_1": {
+"dur": 0.654,
+"loop": false,
+"bytes": 5895
+},
+"sfx/dodge_2": {
+"dur": 0.448,
+"loop": false,
+"bytes": 4223
+},
+"sfx/dodge_3": {
+"dur": 0.496,
+"loop": false,
+"bytes": 4432
+},
+"sfx/door_close": {
+"dur": 0.653,
+"loop": false,
+"bytes": 5895
+},
+"sfx/door_open": {
+"dur": 0.916,
+"loop": false,
+"bytes": 7985
+},
+"sfx/drink": {
+"dur": 0.386,
+"loop": false,
+"bytes": 3596
+},
+"sfx/drip_1": {
+"dur": 0.5,
+"loop": false,
+"bytes": 4641
+},
+"sfx/drip_2": {
+"dur": 0.56,
+"loop": false,
+"bytes": 5059
+},
+"sfx/effort_1": {
+"dur": 0.66,
+"loop": false,
+"bytes": 5895
+},
+"sfx/effort_2": {
+"dur": 0.69,
+"loop": false,
+"bytes": 6104
+},
+"sfx/effort_3": {
+"dur": 0.78,
+"loop": false,
+"bytes": 6731
+},
+"sfx/equip_1": {
+"dur": 0.4,
+"loop": false,
+"bytes": 3805
+},
+"sfx/equip_2": {
+"dur": 0.446,
+"loop": false,
+"bytes": 4223
+},
+"sfx/equip_3": {
+"dur": 0.325,
+"loop": false,
+"bytes": 3178
+},
+"sfx/equip_armor": {
+"dur": 0.455,
+"loop": false,
+"bytes": 4223
+},
+"sfx/flare_ignite": {
+"dur": 1.2,
+"loop": false,
+"bytes": 10075
+},
+"sfx/frog": {
+"dur": 0.277,
+"loop": false,
+"bytes": 2760
+},
+"sfx/gear_1": {
+"dur": 0.251,
+"loop": false,
+"bytes": 2551
+},
+"sfx/gear_2": {
+"dur": 0.425,
+"loop": false,
+"bytes": 4014
+},
+"sfx/gear_3": {
+"dur": 0.446,
+"loop": false,
+"bytes": 4223
+},
+"sfx/grunt_1": {
+"dur": 0.21,
+"loop": false,
+"bytes": 2342
+},
+"sfx/grunt_2": {
+"dur": 0.28,
+"loop": false,
+"bytes": 2760
+},
+"sfx/grunt_3": {
+"dur": 0.21,
+"loop": false,
+"bytes": 2342
+},
+"sfx/hammer_1": {
+"dur": 0.27,
+"loop": false,
+"bytes": 2760
+},
+"sfx/hammer_2": {
+"dur": 0.22,
+"loop": false,
+"bytes": 2342
+},
+"sfx/heal": {
+"dur": 0.799,
+"loop": false,
+"bytes": 6940
+},
+"sfx/hit_armor_1": {
+"dur": 0.738,
+"loop": false,
+"bytes": 6522
+},
+"sfx/hit_armor_2": {
+"dur": 0.639,
+"loop": false,
+"bytes": 5686
+},
+"sfx/hit_flesh_1": {
+"dur": 0.787,
+"loop": false,
+"bytes": 6940
+},
+"sfx/hit_flesh_2": {
+"dur": 0.623,
+"loop": false,
+"bytes": 5477
+},
+"sfx/hit_flesh_3": {
+"dur": 0.638,
+"loop": false,
+"bytes": 5686
+},
+"sfx/hit_flesh_4": {
+"dur": 0.487,
+"loop": false,
+"bytes": 4432
+},
+"sfx/hit_heavy_1": {
+"dur": 0.796,
+"loop": false,
+"bytes": 6940
+},
+"sfx/hit_heavy_2": {
+"dur": 0.631,
+"loop": false,
+"bytes": 5686
+},
+"sfx/hit_heavy_3": {
+"dur": 0.655,
+"loop": false,
+"bytes": 5895
+},
+"sfx/hurt_1": {
+"dur": 0.5,
+"loop": false,
+"bytes": 4641
+},
+"sfx/hurt_2": {
+"dur": 0.57,
+"loop": false,
+"bytes": 5059
+},
+"sfx/hurt_3": {
+"dur": 0.69,
+"loop": false,
+"bytes": 6104
+},
+"sfx/hurt_4": {
+"dur": 0.57,
+"loop": false,
+"bytes": 5059
+},
+"sfx/insect_1": {
+"dur": 0.771,
+"loop": false,
+"bytes": 6731
+},
+"sfx/insect_2": {
+"dur": 0.629,
+"loop": false,
+"bytes": 5686
+},
+"sfx/insect_3": {
+"dur": 0.36,
+"loop": false,
+"bytes": 3387
+},
+"sfx/interact_1": {
+"dur": 0.393,
+"loop": false,
+"bytes": 3805
+},
+"sfx/interact_2": {
+"dur": 0.228,
+"loop": false,
+"bytes": 2342
+},
+"sfx/interact_3": {
+"dur": 0.429,
+"loop": false,
+"bytes": 4014
+},
+"sfx/iron_door": {
+"dur": 0.834,
+"loop": false,
+"bytes": 7149
+},
+"sfx/jump_1": {
+"dur": 0.624,
+"loop": false,
+"bytes": 5477
+},
+"sfx/jump_2": {
+"dur": 0.403,
+"loop": false,
+"bytes": 3805
+},
+"sfx/kill_crunch": {
+"dur": 3.143,
+"loop": false,
+"bytes": 25748
+},
+"sfx/land_1": {
+"dur": 0.586,
+"loop": false,
+"bytes": 5268
+},
+"sfx/land_2": {
+"dur": 0.559,
+"loop": false,
+"bytes": 5059
+},
+"sfx/land_3": {
+"dur": 0.677,
+"loop": false,
+"bytes": 5895
+},
+"sfx/land_heavy": {
+"dur": 0.588,
+"loop": false,
+"bytes": 5268
+},
+"sfx/lock": {
+"dur": 0.667,
+"loop": false,
+"bytes": 5895
+},
+"sfx/mechanism_1": {
+"dur": 0.954,
+"loop": false,
+"bytes": 8194
+},
+"sfx/mechanism_2": {
+"dur": 0.677,
+"loop": false,
+"bytes": 5895
+},
+"sfx/page_1": {
+"dur": 0.657,
+"loop": false,
+"bytes": 5895
+},
+"sfx/page_2": {
+"dur": 0.413,
+"loop": false,
+"bytes": 3805
+},
+"sfx/pickup_1": {
+"dur": 0.254,
+"loop": false,
+"bytes": 2551
+},
+"sfx/pickup_2": {
+"dur": 0.275,
+"loop": false,
+"bytes": 2760
+},
+"sfx/pickup_3": {
+"dur": 0.326,
+"loop": false,
+"bytes": 3178
+},
+"sfx/pot": {
+"dur": 1.34,
+"loop": false,
+"bytes": 11328
+},
+"sfx/quake": {
+"dur": 5.0,
+"loop": false,
+"bytes": 40586
+},
+"sfx/smith_hammer": {
+"dur": 0.5,
+"loop": false,
+"bytes": 4641
+},
+"sfx/step_dirt_1": {
+"dur": 0.443,
+"loop": false,
+"bytes": 4014
+},
+"sfx/step_dirt_2": {
+"dur": 0.406,
+"loop": false,
+"bytes": 3805
+},
+"sfx/step_dirt_3": {
+"dur": 0.32,
+"loop": false,
+"bytes": 3178
+},
+"sfx/step_dirt_4": {
+"dur": 0.34,
+"loop": false,
+"bytes": 3387
+},
+"sfx/step_dirt_5": {
+"dur": 0.302,
+"loop": false,
+"bytes": 2969
+},
+"sfx/step_dirt_6": {
+"dur": 0.329,
+"loop": false,
+"bytes": 3178
+},
+"sfx/step_grass_1": {
+"dur": 0.178,
+"loop": false,
+"bytes": 1924
+},
+"sfx/step_grass_2": {
+"dur": 0.167,
+"loop": false,
+"bytes": 1924
+},
+"sfx/step_grass_3": {
+"dur": 0.17,
+"loop": false,
+"bytes": 1924
+},
+"sfx/step_grass_4": {
+"dur": 0.154,
+"loop": false,
+"bytes": 1715
+},
+"sfx/step_grass_5": {
+"dur": 0.138,
+"loop": false,
+"bytes": 1715
+},
+"sfx/step_grass_6": {
+"dur": 0.391,
+"loop": false,
+"bytes": 3596
+},
+"sfx/step_grass_7": {
+"dur": 0.45,
+"loop": false,
+"bytes": 4223
+},
+"sfx/step_gravel_1": {
+"dur": 0.4,
+"loop": false,
+"bytes": 3805
+},
+"sfx/step_gravel_2": {
+"dur": 0.205,
+"loop": false,
+"bytes": 2133
+},
+"sfx/step_gravel_3": {
+"dur": 0.212,
+"loop": false,
+"bytes": 2342
+},
+"sfx/step_gravel_4": {
+"dur": 0.212,
+"loop": false,
+"bytes": 2342
+},
+"sfx/step_gravel_5": {
+"dur": 0.371,
+"loop": false,
+"bytes": 3596
+},
+"sfx/step_metal_1": {
+"dur": 0.099,
+"loop": false,
+"bytes": 1297
+},
+"sfx/step_metal_2": {
+"dur": 0.133,
+"loop": false,
+"bytes": 1715
+},
+"sfx/step_metal_3": {
+"dur": 0.145,
+"loop": false,
+"bytes": 1715
+},
+"sfx/step_metal_4": {
+"dur": 0.1,
+"loop": false,
+"bytes": 1297
+},
+"sfx/step_stone_1": {
+"dur": 0.357,
+"loop": false,
+"bytes": 3387
+},
+"sfx/step_stone_2": {
+"dur": 0.332,
+"loop": false,
+"bytes": 3178
+},
+"sfx/step_stone_3": {
+"dur": 0.32,
+"loop": false,
+"bytes": 3178
+},
+"sfx/step_stone_4": {
+"dur": 0.328,
+"loop": false,
+"bytes": 3178
+},
+"sfx/step_stone_5": {
+"dur": 0.339,
+"loop": false,
+"bytes": 3178
+},
+"sfx/step_stone_6": {
+"dur": 0.078,
+"loop": false,
+"bytes": 1088
+},
+"sfx/step_stone_7": {
+"dur": 0.086,
+"loop": false,
+"bytes": 1297
+},
+"sfx/step_stone_8": {
+"dur": 0.087,
+"loop": false,
+"bytes": 1297
+},
+"sfx/step_stone_9": {
+"dur": 0.084,
+"loop": false,
+"bytes": 1297
+},
+"sfx/step_water_1": {
+"dur": 0.443,
+"loop": false,
+"bytes": 4014
+},
+"sfx/step_water_2": {
+"dur": 0.406,
+"loop": false,
+"bytes": 3805
+},
+"sfx/step_water_3": {
+"dur": 0.32,
+"loop": false,
+"bytes": 3178
+},
+"sfx/step_water_4": {
+"dur": 0.42,
+"loop": false,
+"bytes": 4014
+},
+"sfx/step_wood_1": {
+"dur": 0.271,
+"loop": false,
+"bytes": 2760
+},
+"sfx/step_wood_2": {
+"dur": 0.249,
+"loop": false,
+"bytes": 2551
+},
+"sfx/step_wood_3": {
+"dur": 0.248,
+"loop": false,
+"bytes": 2551
+},
+"sfx/step_wood_4": {
+"dur": 0.249,
+"loop": false,
+"bytes": 2551
+},
+"sfx/stone_door": {
+"dur": 3.0,
+"loop": false,
+"bytes": 24494
+},
+"sfx/stones_fall_1": {
+"dur": 1.103,
+"loop": false,
+"bytes": 9448
+},
+"sfx/stones_fall_2": {
+"dur": 1.557,
+"loop": false,
+"bytes": 13000
+},
+"sfx/swing_1": {
+"dur": 0.144,
+"loop": false,
+"bytes": 1715
+},
+"sfx/swing_2": {
+"dur": 0.107,
+"loop": false,
+"bytes": 1506
+},
+"sfx/swing_3": {
+"dur": 0.118,
+"loop": false,
+"bytes": 1506
+},
+"sfx/swing_heavy_1": {
+"dur": 0.476,
+"loop": false,
+"bytes": 4432
+},
+"sfx/swing_heavy_2": {
+"dur": 0.534,
+"loop": false,
+"bytes": 4850
+},
+"sfx/swing_heavy_3": {
+"dur": 0.504,
+"loop": false,
+"bytes": 4641
+},
+"sfx/thunder_1": {
+"dur": 6.0,
+"loop": false,
+"bytes": 48527
+},
+"sfx/thunder_2": {
+"dur": 6.0,
+"loop": false,
+"bytes": 48527
+},
+"sfx/thunder_3": {
+"dur": 6.0,
+"loop": false,
+"bytes": 48527
+},
+"sfx/tree_creak": {
+"dur": 3.5,
+"loop": false,
+"bytes": 28465
+},
+"sfx/ui_buy": {
+"dur": 0.726,
+"loop": false,
+"bytes": 6313
+},
+"sfx/ui_chalk": {
+"dur": 1.144,
+"loop": false,
+"bytes": 9657
+},
+"sfx/ui_click": {
+"dur": 0.393,
+"loop": false,
+"bytes": 3805
+},
+"sfx/ui_close": {
+"dur": 0.231,
+"loop": false,
+"bytes": 2342
+},
+"sfx/ui_coin": {
+"dur": 0.338,
+"loop": false,
+"bytes": 3178
+},
+"sfx/ui_equip": {
+"dur": 0.425,
+"loop": false,
+"bytes": 4014
+},
+"sfx/ui_open": {
+"dur": 0.151,
+"loop": false,
+"bytes": 1715
+},
+"sfx/ui_page": {
+"dur": 0.413,
+"loop": false,
+"bytes": 3805
+},
+"sfx/unsheathe_1": {
+"dur": 0.376,
+"loop": false,
+"bytes": 3596
+},
+"sfx/unsheathe_2": {
+"dur": 0.317,
+"loop": false,
+"bytes": 3178
+},
+"sfx/vine_rustle": {
+"dur": 0.764,
+"loop": false,
+"bytes": 6731
+},
+"sfx/wall_boom": {
+"dur": 2.55,
+"loop": false,
+"bytes": 20941
+},
+"sfx/wall_grind": {
+"dur": 3.5,
+"loop": false,
+"bytes": 28465
+},
+"sfx/woodcut": {
+"dur": 1.085,
+"loop": false,
+"bytes": 9239
+}
+}

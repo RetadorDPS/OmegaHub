@@ -384,7 +384,7 @@ export class Combat {
       g.lastHitGriever = gr; g.lastHitT = 4;
       return killed;
     }
-    g.audio.hit();
+    g.audio.hit(stagger >= 0.6 || knock > 1.2, gr.x, gr.y);
     g.hitMarker = 0.22;
     this.splatter(gr.x, gr.y, 1.25, p.x, p.y, killed ? 26 : 12);
     g.lastHitGriever = gr; g.lastHitT = 4;
@@ -490,7 +490,7 @@ export class Combat {
             const l = Math.hypot(dx, dy) || 1;
             const sp = Math.hypot(a.vx, a.vy) || 1;
             a.x = tree.x + dx / l * (r - 0.05); a.y = tree.y + dy / l * (r - 0.05);
-            a.stuck = true; a.t = 0; a.wobble = 1; a.inWall = true; g.audio.thunk?.();
+            a.stuck = true; a.t = 0; a.wobble = 1; a.inWall = true; g.audio.thunk?.(a.x, a.y, 'wood');
             this.sparkBurst(a.x - a.vx / sp * 0.1, a.y - a.vy / sp * 0.1, a.h, a.floor, 5, 0xb08a5a);
             this.arrowEffect(a, null);
             this.maybeBreak(a, 0.03);
@@ -514,7 +514,7 @@ export class Combat {
             const step = 0.02;
             for (let k = 0; k < 30 && !w.isBlocked(a.floor, Math.floor(a.x + a.vx / sp * step), Math.floor(a.y + a.vy / sp * step)); k++) { a.x += a.vx / sp * step; a.y += a.vy / sp * step; }
             a.x += a.vx / sp * 0.04; a.y += a.vy / sp * 0.04;
-            a.stuck = true; a.t = 0; a.wobble = 1; a.inWall = true; g.audio.thunk?.();
+            a.stuck = true; a.t = 0; a.wobble = 1; a.inWall = true; g.audio.thunk?.(a.x, a.y, prop ? 'wood' : 'stone');
             this.sparkBurst(a.x, a.y, a.h, a.floor, prop ? 5 : 9, prop ? 0xb08a5a : 0xffd08a);
             this.arrowEffect(a, null);
             this.maybeBreak(a, prop ? 0.03 : (ARROWS[a.type]?.stats.breakChance ?? 0.35) * (BOW.breakWall / BOW.breakGriever));
@@ -525,7 +525,7 @@ export class Combat {
             a.vx += (Math.random() - 0.5) * 1.2; a.vy += (Math.random() - 0.5) * 1.2;
             a.bounced = (a.bounced || 0) + 1; a.spin = (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 10);
             a.power *= 0.3;
-            g.audio.thunk?.();
+            g.audio.thunk?.(a.x, a.y, 'stone');
             this.sparkBurst(a.x, a.y, a.h, a.floor, 7, 0xffe0a0);
             if (Math.random() < (a.shots >= BOW.maxShots ? 0.25 : 0.04)) { this.maybeBreak(a, 1); }
           }
@@ -539,6 +539,7 @@ export class Combat {
             const dmg = Math.max(5, (BOW.dmgMin + ((a.dmgMax ?? BOW.dmgMax) - BOW.dmgMin) * a.power)) * (g.player.upgrades?.bone ? 1.25 : 1);
             const eff = ARROWS[a.type]?.stats.effect;
             this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0), 0.6);
+            g.audio.arrowFlesh?.(a.x, a.y);
             this.sparkBurst(a.x, a.y, a.h, a.floor, 6, 0xff9a5a);
             this.arrowEffect(a, gr);
             a.stuckTo = gr; a.ox = a.x - gr.x; a.oy = a.y - gr.y; a.oh = a.h;

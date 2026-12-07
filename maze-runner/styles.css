@@ -938,3 +938,12 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 }
 #minimapWrap.live { box-shadow: 0 0 0 2px var(--amber), 0 6px 18px rgba(0,0,0,.5); }
 #mapLive.on #mapLiveFull { pointer-events: auto; }
+
+/* v19: indicadores visuales de sonidos importantes (accesibilidad) */
+#soundCues { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 6; }
+#soundCues .sc-cue { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; transition: opacity .15s; }
+#soundCues .sc-cue i { position: absolute; top: 2px; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 14px solid rgba(255, 236, 200, .9); filter: drop-shadow(0 0 3px rgba(0,0,0,.8)); }
+#soundCues .sc-cue.hot i { border-bottom-color: #ff5a3c; }
+#soundCues .sc-cue span { font: 600 11px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap; margin-top: 30px; }
+#soundCues .sc-banner { position: absolute; left: 0; top: -38vh; transform: translateX(-50%); padding: 4px 12px; border-radius: 12px; background: rgba(0,0,0,.45); color: #ffe9c4; font: 600 13px/1.3 system-ui, sans-serif; white-space: nowrap; animation: scfade 2.6s forwards; }
+@keyframes scfade { 0%, 75% { opacity: 1 } 100% { opacity: 0 } }

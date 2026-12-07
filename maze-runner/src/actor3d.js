@@ -29,6 +29,7 @@
    ============================================================= */
 
 import * as THREE from '../vendor/three.module.js';
+import { STRIDE, sstep } from './gait.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { clone as skClone } from '../vendor/SkeletonUtils.js';
@@ -338,9 +339,8 @@ const ATK = {
   hook: { wind: ['Melee_Hook', 0, 0.45], act: ['Melee_Hook', 0.45, 1], rec: ['Melee_Hook_Rec', 0, 0.8] },
 };
 
-// zancada (m por ciclo completo) de cada marcha a velocidad natural
-const STRIDE = { Walk_Loop: 1.4, Jog_Fwd_Loop: 3.7, Sprint_Loop: 4.7, Crouch_Fwd_Loop: 1.5 };
-const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// zancada (m por ciclo completo) de cada marcha: compartida con la lógica
+// del jugador y el audio de pisadas (src/gait.js)
 
 /** Pesos objetivo de la capa base según lo que hace el personaje. */
 function baseTargets(u, p, out) {
@@ -389,7 +389,9 @@ function applyMixer(u, dt, mode, v, first) {
   // fase compartida de la marcha
   let stride = 0, sw = 0;
   for (const [n, w] of u.base) if (STRIDE[n]) { stride += STRIDE[n] * w; sw += w; }
-  if (sw > 0.01) u.phi = (u.phi + dt * Math.max(0.6, v) / (stride / sw)) % 1;
+  // el jugador trae su propia fase (lógica): el esqueleto la sigue tal cual
+  if (u.extPhi != null) u.phi = ((u.extPhi % 1) + 1) % 1;
+  else if (sw > 0.01) u.phi = (u.phi + dt * Math.max(0.6, v) / (stride / sw)) % 1;
   u.autoT += dt;
   const O = u.over, ov = Math.min(1, O.atk + O.dodge + O.hit);
   const baseK = (1 - ov) / (sum || 1);
@@ -460,6 +462,7 @@ export function animateActor(g, p, t) {
   const tot = u.over.atk + u.over.dodge + u.over.hit;
   if (tot > 1) { u.over.atk /= tot; u.over.dodge /= tot; u.over.hit /= tot; }
 
+  u.extPhi = !u.look && typeof p.gaitPhi === 'number' ? p.gaitPhi : null;
   applyMixer(u, dt, mode, v, first);
 
   // ---- inclinación en las curvas y orientación de la voltereta

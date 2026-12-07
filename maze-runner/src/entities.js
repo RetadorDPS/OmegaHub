@@ -245,7 +245,7 @@ export class Griever {
     const l = Math.hypot(this.atk.dx, this.atk.dy) || 1;
     this.atk.dx /= l; this.atk.dy /= l;
     this.atk.dist = l;
-    game.audio.gWindup?.(kind !== 'swipe');
+    game.audio.creature?.(this, 'windup');
   }
 
   updateAttack(dt, game, S) {
@@ -262,7 +262,7 @@ export class Griever {
         if (!w.circleBlocked(this.floor, nx, ny, this.rad)) { this.x = nx; this.y = ny; }
       }
       if (a.t >= a.wind) {
-        a.phase = 'strike'; a.t = 0; game.audio.gStrike?.();
+        a.phase = 'strike'; a.t = 0; game.audio.creature?.(this, 'strike');
         if (a.kind === 'spit') this.spit(game, S);
       }
       return;
@@ -327,7 +327,7 @@ export class Griever {
     const dmg = S.dmg * 0.95 * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
     const ox = this.x + (dx / d) * 0.6, oy = this.y + (dy / d) * 0.6;
     (game.spits || (game.spits = [])).push(new Spit(ox, oy, h0, this.floor, (dx / d) * H, (dy / d) * H, vh, dmg));
-    game.audio.spit?.();
+    game.audio.creature?.(this, 'spit');
   }
 
   update(dt, game) {
@@ -395,7 +395,7 @@ export class Griever {
       if (this.lightT > 0.45 && !(this.recoilCd > 0)) {
         this.lightT = 0; this.recoilCd = 7; this.atk = null; this.stun = 0.3;
         this.fleeT = 1.8; this.lightFlee = true; this.state = CHASE; this.alertTimer = S.alert;
-        game.audio.shriek?.(Math.max(0.3, 1 - d / 20));
+        game.audio.creature?.(this, 'shriek', Math.max(0.3, 1 - d / 20));
         game.onPalidoRecoil?.(this);
         return;
       }
@@ -435,13 +435,13 @@ export class Griever {
           if (o === this || !o.active || o.floor !== this.floor || o.state === CHASE) continue;
           if (Math.hypot(o.x - this.x, o.y - this.y) < 34) { o.state = SEARCH; o.lastX = p.x; o.lastY = p.y; o.alertTimer = 0; n++; }
         }
-        game.audio.growl(Math.max(0.3, 1 - d / 30));
+        game.audio.creature?.(this, 'call', Math.max(0.3, 1 - d / 30));
         if (n && d < 40) game.toast?.(`📣 Un chillido: ${n > 1 ? n + ' Grievers acuden' : 'otro Griever acude'}`, 2);
       }
       if (this.state !== CHASE && this.variant !== 'comun' && sees) game.onVariantSeen?.(this);
       if (pal && this.state !== CHASE) {
         // chillido agudo al lanzarse; de noche su pareja acude
-        game.audio.shriek?.(Math.max(0.25, 1 - d / 30));
+        game.audio.creature?.(this, 'shriek', Math.max(0.25, 1 - d / 30));
         const mate = game.grievers[this.partnerId];
         if (mate && mate !== this && mate.active && mate.floor === this.floor && mate.state !== CHASE && Math.hypot(mate.x - this.x, mate.y - this.y) < 70) {
           mate.state = SEARCH; mate.lastX = p.x; mate.lastY = p.y; mate.alertTimer = 0;
@@ -585,8 +585,7 @@ export class Griever {
     }
     if (this.state === CHASE && this.growlCd <= 0) {
       this.growlCd = 1.6 + Math.random() * 2.2;
-      if (pal) game.audio.hiss?.(Math.max(0, 1 - nd / 26));
-      else game.audio.growl(Math.max(0, 1 - nd / 30));
+      game.audio.creature?.(this, pal ? 'hiss' : 'growl', Math.max(0, 1 - nd / 30));
     }
     if (this.state === CHASE) {
       if (!game.threat || nd < game.threat.d) game.threat = { x: this.x, y: this.y, d: nd };

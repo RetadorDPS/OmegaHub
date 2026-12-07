@@ -9,6 +9,7 @@
    ============================================================= */
 
 import { FL } from './world.js';
+import { strideAt } from './gait.js';
 
 // v15: velocidades de persona real (1 u ≈ 1 m). Por defecto se TROTA; con el
 // botón de correr se corre de verdad (gasta resistencia); empujando el joystick
@@ -83,6 +84,7 @@ export class Player {
     this.sprinting = false; this.gait = 0; this.exhausted = false;
     this.moving = false;
     this.speedNow = 0;
+    this.gaitPhi = 0;      // fase de la marcha 0..1 (dos pisadas por ciclo)
     this.bob = 0;
     this.bobScale = 0.5;   // 0..1, ajustable en opciones
     this.hurtT = 0;
@@ -207,7 +209,9 @@ export class Player {
     // --- balanceo de cámara ---
     if (this.moving) {
       this.bob += dt * (this.sprinting ? 12 : this.running ? 10.5 : this.ambling ? 4.6 : 7.4);
-      game.audio?.step(this.running, this.sprinting);
+      // fase de la zancada (src/gait.js): la siguen el esqueleto y las pisadas
+      const v = this.speedNow || 1.4;
+      this.gaitPhi = (this.gaitPhi + dt * Math.max(0.6, v) / strideAt(v, this.crouch)) % 1;
     } else this.bob += dt * 1.5;
 
     // --- si una hoja de puerta se cierra encima, expulsa al corredor al

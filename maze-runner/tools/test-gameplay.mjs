@@ -501,13 +501,14 @@ const crouchDarts = await page.evaluate(async () => {
   const h0 = 100;
   await new Promise((res) => setTimeout(res, 900));
   const t = window.__t, fired = t.fire >= 0;
+  const hWalk = p.health; // antes de desmontar: desmontar da XP y puede subir de nivel (más vida)
   // agachado y con ⚡: se desmonta y da hierro
   const fe0 = p.mats.hierro;
   t.spotted = true;
   g.input.press.use = true;
   await new Promise((res) => setTimeout(res, 200));
   p.crouch = false;
-  return { h0, h: p.health, fired, disarmed: t.disarmed, fe0, fe: p.mats.hierro };
+  return { h0, h: hWalk, fired, disarmed: t.disarmed, fe0, fe: p.mats.hierro };
 });
 t('V17: agachado cruzas la losa sin dispararla', crouchDarts.h === crouchDarts.h0 && !crouchDarts.fired, JSON.stringify(crouchDarts));
 t('V17: agachado se desmonta la trampa (da hierro)', crouchDarts.disarmed && crouchDarts.fe > crouchDarts.fe0, JSON.stringify(crouchDarts));

@@ -956,6 +956,15 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 #minimapWrap.live { box-shadow: 0 0 0 2px var(--amber), 0 6px 18px rgba(0,0,0,.5); }
 #mapLive.on #mapLiveFull { pointer-events: auto; }
 
+/* v19: indicadores visuales de sonidos importantes (accesibilidad) */
+#soundCues { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 6; }
+#soundCues .sc-cue { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; transition: opacity .15s; }
+#soundCues .sc-cue i { position: absolute; top: 2px; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 14px solid rgba(255, 236, 200, .9); filter: drop-shadow(0 0 3px rgba(0,0,0,.8)); }
+#soundCues .sc-cue.hot i { border-bottom-color: #ff5a3c; }
+#soundCues .sc-cue span { font: 600 11px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap; margin-top: 30px; }
+#soundCues .sc-banner { position: absolute; left: 0; top: -38vh; transform: translateX(-50%); padding: 4px 12px; border-radius: 12px; background: rgba(0,0,0,.45); color: #ffe9c4; font: 600 13px/1.3 system-ui, sans-serif; white-space: nowrap; animation: scfade 2.6s forwards; }
+@keyframes scfade { 0%, 75% { opacity: 1 } 100% { opacity: 0 } }
+
 </style>
 </head>
 <body>
@@ -1092,7 +1101,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v18.1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v19.0</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -1118,6 +1127,32 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           </div>
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
         </div>
+        <details class="adv">
+          <summary>Sonido</summary>
+          <div class="field slider">
+            <span>Volumen general <b id="rngVolMasterVal">80%</b></span>
+            <input id="rngVolMaster" type="range" min="0" max="1" step="0.05" value="0.8">
+          </div>
+          <div class="field slider">
+            <span>Música <b id="rngVolMusicVal">60%</b></span>
+            <input id="rngVolMusic" type="range" min="0" max="1" step="0.05" value="0.6">
+          </div>
+          <div class="field slider">
+            <span>Efectos (jugador, combate, criaturas) <b id="rngVolSfxVal">90%</b></span>
+            <input id="rngVolSfx" type="range" min="0" max="1" step="0.05" value="0.9">
+          </div>
+          <div class="field slider">
+            <span>Ambiente <b id="rngVolAmbVal">80%</b></span>
+            <input id="rngVolAmb" type="range" min="0" max="1" step="0.05" value="0.8">
+          </div>
+          <div class="field slider">
+            <span>Interfaz <b id="rngVolUiVal">70%</b></span>
+            <input id="rngVolUi" type="range" min="0" max="1" step="0.05" value="0.7">
+          </div>
+          <div class="row wrap">
+            <label class="check"><input id="chkSoundCues" type="checkbox"> Indicadores visuales de sonidos importantes</label>
+          </div>
+        </details>
         <details class="adv" open>
           <summary>Cámara y movimiento</summary>
           <div class="field slider">
@@ -1345,7 +1380,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v18.1';
+  window.MAZE_VERSION = 'v19.0';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -1615,7 +1650,7 @@ function setConfig(c) {
 function getSettings() {
   let s = {};
   try { s = JSON.parse(safeGet(LS_SETTINGS) || '{}'); } catch { s = {}; }
-  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, ...s };
+  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, ...s };
 }
 
 function saveSettings(s) { safeSet(LS_SETTINGS, JSON.stringify(s || {})); }
@@ -1702,73 +1737,1531 @@ async function sbEnsureDaily(cfg, seed) {
 }
 
 
-/* ==================== audio.js ==================== */
+/* ==================== events.js ==================== */
 /* =============================================================
-   Maze Runner Mobile — Audio procedural (WebAudio, sin assets)
+   Maze Runner — GameplayEventBus (contrato compartido)
+
+   Un bus de eventos síncrono y mínimo para que la jugabilidad avise de lo
+   que pasa sin conocer a quién le interesa (audio, música, interfaz,
+   director de experiencia, pruebas). Los sistemas de juego EMITEN; los de
+   presentación ESCUCHAN. Nadie escucha para cambiar las reglas del mundo.
+
+   Catálogo de eventos (docs/audio/CONTRATOS.md tiene la tabla completa):
+     player.step {surface, gait, x, y}      player.jump / player.land {h}
+     player.hurt {dmg, src}                 player.dodge / player.heal
+     player.pickup {type}                   player.equip {slot, id}
+     player.defeat                          player.gait {from, to}
+     combat.swing {weapon, heavy}           combat.hit {target, dmg, kind, x, y}
+     combat.block / combat.kill {g}         bow.draw / bow.release {draw}
+     arrow.impact {surface, x, y}           creature.state {g, from, to}
+     creature.vocal {g, ev}                 creature.attack {g, kind, phase}
+     world.doors {closing}                  world.reshuffle / world.quake
+     world.thunder / world.weather {rain}   world.discovery {id}
+     time.dusk / time.night / time.dawn     zone.enter {zone, region, biome}
+     ui.open / ui.close / ui.click          game.start / game.end {win}
    ============================================================= */
 
-class Sfx {
+class EventBus {
+  constructor() {
+    this.map = new Map();
+    this.log = null;          // array opcional para pruebas: [{t, type, data}]
+  }
+
+  on(type, fn) {
+    let l = this.map.get(type);
+    if (!l) this.map.set(type, (l = []));
+    l.push(fn);
+    return () => this.off(type, fn);
+  }
+
+  off(type, fn) {
+    const l = this.map.get(type);
+    if (!l) return;
+    const i = l.indexOf(fn);
+    if (i >= 0) l.splice(i, 1);
+  }
+
+  emit(type, data) {
+    if (this.log) { this.log.push({ t: performance.now(), type, data }); if (this.log.length > 400) this.log.shift(); }
+    const l = this.map.get(type);
+    if (l) for (let i = 0; i < l.length; i++) {
+      try { l[i](data, type); } catch (e) { console.warn('evento', type, e); }
+    }
+    const any = this.map.get('*');
+    if (any) for (let i = 0; i < any.length; i++) { try { any[i](data, type); } catch (e) { /* */ } }
+  }
+}
+
+
+/* ==================== gait.js ==================== */
+/* =============================================================
+   Zancada compartida entre la lógica del jugador y su animación.
+
+   La lógica (player.js) integra la fase de la marcha `gaitPhi` (0..1 por
+   ciclo completo = dos pasos) con la velocidad real; el esqueleto
+   (actor3d.js) usa esa misma fase para colocar los ciclos Walk/Jog/
+   Sprint/Crouch, y el audio dispara cada pisada cuando la fase cruza el
+   contacto de un pie. Así pies, sonido y desplazamiento van a la vez y no
+   hay patinaje (la animación avanza exactamente lo que avanza el cuerpo).
+   ============================================================= */
+
+/** Metros por ciclo completo de cada clip a su velocidad natural. */
+const STRIDE = { Walk_Loop: 1.4, Jog_Fwd_Loop: 3.7, Sprint_Loop: 4.7, Crouch_Fwd_Loop: 1.5 };
+
+/** Fase (0..1) del ciclo en la que apoya cada pie. Medido en el navegador
+    con el esqueleto real (tools/test-audio.mjs, altura de foot_l/foot_r por
+    fase al andar): el pie izquierdo llega al punto más bajo en ≈0,07 y el
+    derecho en ≈0,57; el golpe de talón suena un pelo antes. */
+const CONTACTS = [0.05, 0.55];
+
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Zancada efectiva (m/ciclo) a velocidad v con la misma mezcla que el esqueleto. */
+function strideAt(v, crouch) {
+  if (crouch) return STRIDE.Crouch_Fwd_Loop;
+  const wJ = sstep(1.9, 2.9, v), wS = sstep(4.7, 6.3, v);
+  return STRIDE.Walk_Loop * (1 - wJ) + STRIDE.Jog_Fwd_Loop * wJ * (1 - wS) + STRIDE.Sprint_Loop * wJ * wS;
+}
+
+
+/* ==================== audio/catalog.js ==================== */
+/* =============================================================
+   Catálogo central de sonidos (Misión 1)
+
+   Cada ID lógico apunta a un grupo de archivos de audio/manifest.json
+   (todas las variantes «prefijo_N») y fija cómo suena en el mundo:
+     cat    categoría → bus de mezcla (ver CATS)
+     vol    volumen base (0..1)       pr   ±variación de tono (semitonos)
+     vr     ±variación de volumen     max  voces simultáneas de este ID
+     pri    prioridad (0..3) para robar voces cuando se llena el cupo
+     ref    distancia (u) a la que suena a volumen completo
+     far    distancia máxima audible (más lejos no se reproduce)
+     cd     separación mínima entre dos disparos (ms)
+     load   lote de precarga: core | combat | creatures | world | camp | lazy
+   Un ID puede cargarse aunque nadie lo use todavía (no cuesta CPU).
+   ============================================================= */
+
+/** Categorías del encargo → grupo de volumen que controla el jugador. */
+const CATS = {
+  music: 'music', amb: 'amb', nature: 'amb',
+  player: 'sfx', creatures: 'sfx', combat: 'sfx', npc: 'sfx', arch: 'sfx', events: 'sfx', ui: 'ui',
+};
+
+const sndDef = (prefix, o) => ({ prefix, cat: 'player', vol: 1, pr: 0.6, vr: 0.12, max: 3, pri: 1, ref: 2, far: 40, cd: 0, load: 'core', ...o });
+
+const SOUNDS = {
+  // ---------------------------------------------------------- jugador
+  'step.stone': sndDef('step_stone', { vol: 0.55, max: 4, far: 26, load: 'core' }),
+  'step.dirt': sndDef('step_dirt', { vol: 0.55, max: 4, far: 24 }),
+  'step.grass': sndDef('step_grass', { vol: 0.5, max: 4, far: 22 }),
+  'step.wood': sndDef('step_wood', { vol: 0.55, max: 4, far: 26 }),
+  'step.gravel': sndDef('step_gravel', { vol: 0.55, max: 4, far: 26 }),
+  'step.metal': sndDef('step_metal', { vol: 0.5, max: 4, far: 30 }),
+  'step.water': sndDef('step_water', { vol: 0.6, max: 4, far: 26 }),
+  'player.cloth': sndDef('cloth', { vol: 0.35, max: 2, cd: 120 }),
+  'player.gear': sndDef('gear', { vol: 0.32, max: 2, cd: 160 }),
+  'player.jump': sndDef('jump', { vol: 0.6, max: 1, cd: 200 }),
+  'player.land': sndDef('land', { vol: 0.75, max: 2, cd: 120 }),
+  'player.landHeavy': sndDef('land_heavy', { vol: 0.9, max: 1 }),
+  'player.breath': sndDef('breath', { vol: 0.4, max: 1, cd: 900, pr: 0.4 }),
+  'player.breathLoop': sndDef('breath_tired_loop', { vol: 0.45, max: 1, pr: 0 }),
+  'player.hurt': sndDef('hurt', { vol: 0.85, max: 1, cd: 260, pri: 3, pr: 0.8 }),
+  'player.effort': sndDef('effort', { vol: 0.5, max: 1, cd: 500 }),
+  'player.grunt': sndDef('grunt', { vol: 0.5, max: 1, cd: 400 }),
+  'player.defeat': sndDef('defeat', { vol: 0.95, max: 1, pri: 3, pr: 0 }),
+  'player.dodge': sndDef('dodge', { vol: 0.7, max: 2 }),
+  'player.pickup': sndDef('pickup', { vol: 0.6, max: 2, cd: 60 }),
+  'player.coins': sndDef('coins', { vol: 0.6, max: 2, cd: 60 }),
+  'player.equip': sndDef('equip', { vol: 0.6, max: 1, cd: 80 }),
+  'player.equipArmor': sndDef('equip_armor', { vol: 0.7, max: 1 }),
+  'player.unsheathe': sndDef('unsheathe', { vol: 0.6, max: 1, cd: 120 }),
+  'player.interact': sndDef('interact', { vol: 0.55, max: 2, cd: 60 }),
+  'player.page': sndDef('page', { vol: 0.5, max: 2, cd: 60 }),
+  'player.drink': sndDef('drink', { vol: 0.6, max: 1 }),
+  'player.heal': sndDef('heal', { vol: 0.6, max: 1, cd: 400 }),
+
+  // ---------------------------------------------------------- combate
+  'combat.swing': sndDef('swing', { cat: 'combat', vol: 0.7, max: 3, load: 'core', pr: 1 }),
+  'combat.swingHeavy': sndDef('swing_heavy', { cat: 'combat', vol: 0.8, max: 2, load: 'core' }),
+  'combat.hitFlesh': sndDef('hit_flesh', { cat: 'combat', vol: 0.9, max: 3, pri: 2, load: 'core' }),
+  'combat.hitHeavy': sndDef('hit_heavy', { cat: 'combat', vol: 0.95, max: 2, pri: 2, load: 'core' }),
+  'combat.hitArmor': sndDef('hit_armor', { cat: 'combat', vol: 0.85, max: 2, pri: 2, load: 'core' }),
+  'combat.clash': sndDef('clash', { cat: 'combat', vol: 0.8, max: 2, pri: 2, load: 'core' }),
+  'combat.block': sndDef('block', { cat: 'combat', vol: 0.85, max: 2, pri: 2, load: 'core' }),
+  'combat.kill': sndDef('kill_crunch', { cat: 'combat', vol: 1, max: 1, pri: 3, load: 'core', pr: 0.4 }),
+  'bow.draw': sndDef('bow_draw', { cat: 'combat', vol: 0.55, max: 1, cd: 200, load: 'core' }),
+  'bow.release': sndDef('bow_release', { cat: 'combat', vol: 0.8, max: 2, pri: 2, load: 'core' }),
+  'arrow.fly': sndDef('arrow_fly', { cat: 'combat', vol: 0.5, max: 3, ref: 1.5, far: 30, load: 'core' }),
+  'arrow.wood': sndDef('arrow_wood', { cat: 'combat', vol: 0.8, max: 3, far: 40, load: 'core' }),
+  'arrow.stone': sndDef('arrow_stone', { cat: 'combat', vol: 0.75, max: 3, far: 40, load: 'core' }),
+  'arrow.flesh': sndDef('arrow_flesh', { cat: 'combat', vol: 0.9, max: 3, pri: 2, far: 40, load: 'core' }),
+  'arrow.whistle': sndDef('arrow_whistle', { cat: 'combat', vol: 0.6, max: 2, far: 60, load: 'core' }),
+  'arrow.snap': sndDef('arrow_snap', { cat: 'combat', vol: 0.6, max: 2, load: 'core' }),
+  'flare.ignite': sndDef('flare_ignite', { cat: 'events', vol: 0.7, max: 2, load: 'core' }),
+
+  // ---------------------------------------------------------- arquitectura y sucesos
+  'world.thunder': sndDef('thunder', { cat: 'nature', vol: 0.9, max: 1, pri: 2, pr: 0.8, load: 'world' }),
+  'world.quake': sndDef('quake', { cat: 'events', vol: 0.9, max: 1, pri: 3, load: 'world' }),
+  'world.caveIn': sndDef('cave_in', { cat: 'arch', vol: 0.8, max: 1, pri: 2, far: 90, ref: 6, load: 'world' }),
+  'world.stoneDoor': sndDef('stone_door', { cat: 'arch', vol: 1, max: 3, pri: 3, ref: 8, far: 160, load: 'world' }),
+  'world.wallGrind': sndDef('wall_grind', { cat: 'arch', vol: 1, max: 3, pri: 3, ref: 8, far: 160, load: 'world' }),
+  'world.wallBoom': sndDef('wall_boom', { cat: 'arch', vol: 1, max: 2, pri: 3, ref: 8, far: 200, load: 'world' }),
+  'world.chains': sndDef('chains', { cat: 'arch', vol: 0.8, max: 2, ref: 4, far: 70, load: 'world' }),
+  'world.mechanism': sndDef('mechanism', { cat: 'arch', vol: 0.75, max: 2, ref: 3, far: 60, load: 'world' }),
+  'world.ironDoor': sndDef('iron_door', { cat: 'arch', vol: 0.8, max: 1, ref: 3, far: 50, load: 'world' }),
+  'world.doorOpen': sndDef('door_open', { cat: 'arch', vol: 0.7, max: 1, ref: 3, far: 30, load: 'world' }),
+  'world.doorClose': sndDef('door_close', { cat: 'arch', vol: 0.7, max: 1, ref: 3, far: 30, load: 'world' }),
+  'world.lock': sndDef('lock', { cat: 'arch', vol: 0.6, max: 1, load: 'world' }),
+  'world.stonesFall': sndDef('stones_fall', { cat: 'arch', vol: 0.6, max: 1, ref: 3, far: 70, load: 'world' }),
+  'world.treeCreak': sndDef('tree_creak', { cat: 'nature', vol: 0.45, max: 1, ref: 4, far: 50, load: 'world' }),
+  'world.vines': sndDef('vine_rustle', { cat: 'nature', vol: 0.4, max: 1, ref: 3, far: 30, load: 'world' }),
+  'world.drip': sndDef('drip', { cat: 'nature', vol: 0.45, max: 2, ref: 3, far: 40, load: 'world' }),
+  'world.distantGrowl': sndDef('distant_growl', { cat: 'events', vol: 0.55, max: 1, ref: 30, far: 400, pr: 1.5, load: 'world' }),
+  'world.distantUnknown': sndDef('distant_unknown', { cat: 'events', vol: 0.5, max: 1, ref: 30, far: 400, pr: 1.5, load: 'world' }),
+  'world.distantMetal': sndDef('distant_metal', { cat: 'arch', vol: 0.45, max: 1, ref: 30, far: 400, pr: 1.5, load: 'world' }),
+  'nature.bird': sndDef('bird', { cat: 'nature', vol: 0.4, max: 2, ref: 6, far: 120, pr: 1.2, load: 'world' }),
+  'nature.birdNight': sndDef('bird_night', { cat: 'nature', vol: 0.35, max: 1, ref: 8, far: 120, load: 'world' }),
+  'nature.crow': sndDef('crow', { cat: 'nature', vol: 0.4, max: 1, ref: 8, far: 140, load: 'world' }),
+  'nature.frog': sndDef('frog', { cat: 'nature', vol: 0.3, max: 1, ref: 4, far: 60, load: 'world' }),
+  'nature.insect': sndDef('insect', { cat: 'nature', vol: 0.3, max: 2, ref: 2, far: 25, load: 'world' }),
+
+  // ---------------------------------------------------------- campamento (NPC)
+  'npc.anvil': sndDef('anvil', { cat: 'npc', vol: 0.55, max: 1, ref: 4, far: 70, load: 'camp' }),
+  'npc.smith': sndDef('smith_hammer', { cat: 'npc', vol: 0.55, max: 1, ref: 4, far: 60, load: 'camp' }),
+  'npc.woodcut': sndDef('woodcut', { cat: 'npc', vol: 0.5, max: 1, ref: 4, far: 60, load: 'camp' }),
+  'npc.hammer': sndDef('hammer', { cat: 'npc', vol: 0.45, max: 1, ref: 3, far: 45, load: 'camp' }),
+  'npc.chop': sndDef('chop', { cat: 'npc', vol: 0.4, max: 1, ref: 3, far: 40, load: 'camp' }),
+  'npc.pot': sndDef('pot', { cat: 'npc', vol: 0.4, max: 1, ref: 3, far: 35, load: 'camp' }),
+  'npc.page': sndDef('page', { cat: 'npc', vol: 0.35, max: 1, ref: 2, far: 18, load: 'camp' }),
+
+  // ---------------------------------------------------------- interfaz
+  'ui.click': sndDef('ui_click', { cat: 'ui', vol: 0.5, max: 2, pr: 0.3, load: 'core' }),
+  'ui.open': sndDef('ui_open', { cat: 'ui', vol: 0.5, max: 1, load: 'core' }),
+  'ui.close': sndDef('ui_close', { cat: 'ui', vol: 0.5, max: 1, load: 'core' }),
+  'ui.page': sndDef('ui_page', { cat: 'ui', vol: 0.5, max: 1, load: 'core' }),
+  'ui.coin': sndDef('ui_coin', { cat: 'ui', vol: 0.55, max: 2, load: 'core' }),
+  'ui.buy': sndDef('ui_buy', { cat: 'ui', vol: 0.6, max: 1, load: 'core' }),
+  'ui.equip': sndDef('ui_equip', { cat: 'ui', vol: 0.55, max: 1, load: 'core' }),
+  'ui.chalk': sndDef('ui_chalk', { cat: 'player', vol: 0.5, max: 1, load: 'core' }),
+};
+
+/* Perfiles sonoros de criaturas: cada especie tiene su propio juego de
+   voces (prefijo cr_<especie>_<evento>) y su forma de moverse. */
+const CREATURE_EVENTS = ['idle', 'breath', 'step', 'growl', 'alert', 'roar', 'chase', 'windup', 'attack', 'slam', 'spit', 'splat', 'hurt', 'recoil', 'retreat', 'death'];
+
+const CREATURE_PROFILE = {
+  comun: { stride: 1.7, stepVol: 0.55, idleEvery: [5, 11], chaseEvery: [1.8, 3.2], ref: 5, far: 70, vol: 1, voice: 'growl' },
+  acechador: { stride: 0.9, stepVol: 0.35, idleEvery: [3, 7], chaseEvery: [1.2, 2.2], ref: 3, far: 55, vol: 0.85, voice: 'growl' },
+  bruto: { stride: 2.6, stepVol: 0.9, idleEvery: [6, 12], chaseEvery: [2.4, 4], ref: 8, far: 110, vol: 1, voice: 'growl' },
+  escupidor: { stride: 1.4, stepVol: 0.45, idleEvery: [4, 9], chaseEvery: [1.6, 3], ref: 5, far: 70, vol: 0.95, voice: 'growl' },
+  palido: { stride: 1.15, stepVol: 0.4, idleEvery: [3.5, 8], chaseEvery: [1.4, 2.6], ref: 4, far: 60, vol: 0.95, voice: 'growl', breath: true },
+  escarabajo: { stride: 0.5, stepVol: 0, idleEvery: [3, 8], ref: 2, far: 22, vol: 0.6 },
+  vaca: { stride: 0, stepVol: 0, idleEvery: [14, 30], ref: 6, far: 90, vol: 0.7 },
+};
+
+for (const sp of Object.keys(CREATURE_PROFILE)) {
+  const P = CREATURE_PROFILE[sp];
+  for (const ev of CREATURE_EVENTS) {
+    const imp = ev === 'death' || ev === 'roar' || ev === 'alert' || ev === 'recoil';
+    SOUNDS[`cr.${sp}.${ev}`] = sndDef(`cr_${sp}_${ev}`, {
+      cat: 'creatures', vol: P.vol * (ev === 'step' ? P.stepVol : ev === 'breath' || ev === 'idle' ? 0.7 : 1),
+      pr: ev === 'step' ? 1 : 0.9, max: ev === 'step' ? 4 : 2, pri: imp ? 3 : ev === 'step' || ev === 'idle' ? 0 : 2,
+      ref: ev === 'step' ? Math.max(1.5, P.ref * 0.5) : P.ref, far: ev === 'step' ? P.far * 0.45 : imp ? P.far * 1.4 : P.far,
+      cd: ev === 'step' ? 90 : 250, load: 'creatures',
+    });
+  }
+}
+
+/** Ambientes en bucle (camas sonoras). */
+const BEDS = {
+  wind: { file: 'amb/wind_maze', cat: 'amb' },
+  gusts: { file: 'amb/wind_gusts', cat: 'amb' },
+  drips: { file: 'amb/drips_cave', cat: 'amb' },
+  drone: { file: 'amb/dungeon_drone', cat: 'amb' },
+  birds: { file: 'amb/birds_day', cat: 'nature' },
+  crickets: { file: 'amb/crickets', cat: 'nature' },
+  fire: { file: 'amb/fire_camp', cat: 'nature', spatial: true, ref: 3, far: 60 },
+  rain: { file: 'amb/rain', cat: 'nature' },
+  water: { file: 'amb/water_flow', cat: 'nature' },
+  rumble: { file: 'amb/rumble_far', cat: 'amb' },
+  beasts: { file: 'amb/beast_far', cat: 'amb' },
+  heartSlow: { file: 'amb/heart_slow', cat: 'player' },
+  heartFast: { file: 'amb/heart_fast', cat: 'player' },
+  breath: { file: 'sfx/breath_tired_loop', cat: 'player' },
+};
+
+/** Estados de música → pista (audio/music/*.mp3). */
+const MUSIC = {
+  menu: { file: 'menu', vol: 0.8 },
+  camp: { file: 'camp', vol: 0.75 },
+  explore_day: { file: 'explore_day', vol: 0.55, rest: true },
+  explore_myst: { file: 'explore_myst', vol: 0.55, rest: true },
+  discovery: { file: 'explore_day', vol: 0.6 },
+  danger: { file: 'tension', vol: 0.65 },
+  tension: { file: 'tension', vol: 0.7 },
+  night: { file: 'night', vol: 0.65, rest: true },
+  tunnels: { file: 'tunnels', vol: 0.6, rest: true },
+  chase: { file: 'chase', vol: 0.75 },
+  flee: { file: 'chase', vol: 0.65 },
+  combat: { file: 'combat', vol: 0.75 },
+  return: { file: 'camp', vol: 0.6 },
+  silence: { file: null, vol: 0 },
+};
+
+const STINGS = {
+  victory: 'sting_victory', defeat: 'sting_defeat', discovery: 'sting_discovery', danger: 'sting_danger', night: 'sting_night',
+};
+
+
+/* ==================== audio/engine.js ==================== */
+/* =============================================================
+   Maze Runner — Motor de audio (Misión 1)
+
+   WebAudio puro, sin dependencias:
+   - Contexto creado tras un gesto del jugador (política de autoplay) y
+     reanudado en el primer toque si el navegador lo suspende.
+   - Buses: master → compresor → salida; debajo music / amb / sfx / ui y,
+     colgando de ellos, las categorías del catálogo (jugador, criaturas,
+     combate, NPC, arquitectura, naturaleza, eventos).
+   - Voces 3D con PannerNode (atenuación inversa por distancia, orientación
+     del oyente = cámara), oclusión por muros (paso bajo + atenuación con
+     línea de visión del laberinto) y envío a reverberación.
+   - Reverberación por zona acústica con respuestas al impulso generadas
+     (sin archivos): Área abierta, corredor de piedra (con eco), túneles,
+     sala segura. Dos convolvers que se funden al cambiar de zona.
+   - Polifonía controlada: tope global y por ID, prioridades, robo de la
+     voz menos importante, descarte por distancia y por volumen audible.
+   - Variaciones de tono y volumen, separación mínima entre disparos.
+   - Carga progresiva por lotes, caché con presupuesto de memoria (LRU) y
+     liberación de lo que no suena; pausa/reanudación al cambiar de pestaña.
+   ============================================================= */
+
+
+const AUDIO_DECODE_RATE = 32000;
+const AUDIO_BASE = 'audio/';
+const REV_ZONES = {
+  //            decay(s) wet   eco(s) fb    tono
+  open: { decay: 1.1, wet: 0.10, echo: 0, fb: 0, lp: 7000 },
+  corridor: { decay: 2.2, wet: 0.24, echo: 0.11, fb: 0.28, lp: 5200 },
+  tunnel: { decay: 3.0, wet: 0.36, echo: 0.07, fb: 0.35, lp: 3800 },
+  safe: { decay: 1.4, wet: 0.2, echo: 0, fb: 0, lp: 4500 },
+};
+
+const engClamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const engRnd = (a, b) => a + Math.random() * (b - a);
+
+class AudioEngine {
   constructor() {
     this.ctx = null;
-    this.enabled = true;
-    this.master = null;
-    this.lastGrowl = 0;
-    this.lastStep = 0;
+    this.ready = false;
+    this.manifest = null;
+    this.buffers = new Map();     // ruta → {buf, bytes, last, loading}
+    this.queue = [];
+    this.inflight = 0;
+    this.voices = [];             // voces de un disparo vivas
+    this.loops = new Set();       // bucles vivos (camas, fuegos…)
+    this.maxVoices = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') ? 24 : 36;
+    this.memBudget = (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') ? 40 : 90) * 1e6;
+    this.vol = { master: 0.8, music: 0.6, sfx: 0.9, amb: 0.8, ui: 0.7 };
+    this.muted = false;
+    this.listener = { x: 0, y: 0, z: 0, yaw: 0, floor: 0 };
+    this.world = null;            // para oclusión: {hasLineOfSight(floor,x0,y0,x1,y1)}
+    this.lastPlay = new Map();
+    this.zone = 'open';
+    this.stats = { played: 0, culled: 0, stolen: 0, occluded: 0, missing: 0 };
+    this.paused = false;
   }
 
+  /* ------------------------------------------------ arranque */
+
+  /** Llamar desde un gesto del usuario (botón Jugar, primer toque). */
   init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { this.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = 0.55;
-    this.master.connect(this.ctx.destination);
-    const n = this.ctx.sampleRate * 1.2;
-    this.noiseBuf = this.ctx.createBuffer(1, n, this.ctx.sampleRate);
+    try { this.ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { this.ctx = new AC(); }
+    const c = this.ctx;
+    this.comp = c.createDynamicsCompressor();
+    this.comp.threshold.value = -14; this.comp.knee.value = 10; this.comp.ratio.value = 3.5;
+    this.comp.attack.value = 0.004; this.comp.release.value = 0.25;
+    this.master = c.createGain();
+    this.master.connect(this.comp); this.comp.connect(c.destination);
+    this.groups = {};
+    for (const g of ['music', 'amb', 'sfx', 'ui']) { const n = c.createGain(); n.connect(this.master); this.groups[g] = n; }
+    // la música se agacha cuando suena algo importante
+    this.duck = c.createGain(); this.duck.connect(this.groups.music);
+    this.cats = {};
+    for (const [cat, grp] of Object.entries(CATS)) {
+      const n = c.createGain();
+      n.connect(cat === 'music' ? this.duck : this.groups[grp]);
+      this.cats[cat] = n;
+    }
+    // reverberación (2 convolvers para fundir zonas) + eco de corredor
+    this.revIn = c.createGain();
+    this.revA = c.createConvolver(); this.revB = c.createConvolver();
+    this.revGA = c.createGain(); this.revGB = c.createGain(); this.revGB.gain.value = 0;
+    this.revLP = c.createBiquadFilter(); this.revLP.type = 'lowpass'; this.revLP.frequency.value = 6000;
+    this.revIn.connect(this.revLP);
+    this.revLP.connect(this.revA); this.revLP.connect(this.revB);
+    this.revA.connect(this.revGA); this.revB.connect(this.revGB);
+    this.revOut = c.createGain(); this.revOut.gain.value = 1;
+    this.revGA.connect(this.revOut); this.revGB.connect(this.revOut);
+    this.revOut.connect(this.groups.sfx);
+    this.echo = c.createDelay(1); this.echoFb = c.createGain(); this.echoLP = c.createBiquadFilter();
+    this.echoLP.type = 'lowpass'; this.echoLP.frequency.value = 2400;
+    this.echoOut = c.createGain(); this.echoOut.gain.value = 0;
+    this.revIn.connect(this.echo); this.echo.connect(this.echoLP); this.echoLP.connect(this.echoFb); this.echoFb.connect(this.echo);
+    this.echoLP.connect(this.echoOut); this.echoOut.connect(this.groups.sfx);
+    this.revActive = 'A';
+    this._irCache = {};
+    this.setZone('open', true);
+    this.applyVolumes(true);
+    // ruido de reserva para los sonidos procedurales que quedan
+    const n = c.sampleRate;
+    this.noiseBuf = c.createBuffer(1, n, c.sampleRate);
     const d = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    // iOS / Android: reanudar en el primer gesto; pausa con la pestaña oculta
+    const kick = () => this.resume();
+    ['pointerdown', 'touchend', 'keydown'].forEach((e) => window.addEventListener(e, kick, { passive: true }));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) this.suspend('hidden'); else if (!this.paused) this.resume();
+    });
+    this.ready = true;
+    this.loadManifest();
   }
 
-  setEnabled(v) {
-    this.enabled = v;
-    if (this.master) this.master.gain.value = v ? 0.55 : 0;
+  resume() {
+    if (!this.ctx) return;
+    if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') this.ctx.resume().catch(() => {});
+    this.onResume?.();
+  }
+
+  suspend(why) {
+    if (!this.ctx) return;
+    this.onSuspend?.(why);
+    if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
   }
 
   get t() { return this.ctx ? this.ctx.currentTime : 0; }
 
-  tone(freq, dur, type = 'sine', gain = 0.2, slideTo = null, delay = 0) {
-    if (!this.ctx || !this.enabled) return;
-    const t0 = this.t + delay;
-    const o = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
+  async loadManifest() {
+    try {
+      const r = await fetch(AUDIO_BASE + 'manifest.json');
+      this.manifest = await r.json();
+    } catch (e) { console.warn('audio: sin manifiesto', e); this.manifest = {}; }
+    // índice prefijo → archivos
+    this.groupsIdx = {};
+    for (const k of Object.keys(this.manifest)) {
+      const name = k.split('/')[1];
+      const m = name.match(/^(.*)_(\d+)$/);
+      const pre = k.split('/')[0] + '/' + (m ? m[1] : name);
+      (this.groupsIdx[pre] ||= []).push(k);
+      if (m) (this.groupsIdx[k] ||= []).push(k);
+    }
+    this.preload('core');
+    setTimeout(() => this.preload('combat'), 300);
+    setTimeout(() => this.preload('creatures'), 900);
+    setTimeout(() => this.preload('world'), 1600);
+    setTimeout(() => this.preload('camp'), 2200);
+    this.onManifest?.();
+  }
+
+  /** Archivos de un ID del catálogo (todas sus variantes). */
+  files(id) {
+    const s = SOUNDS[id];
+    if (!s || !this.groupsIdx) return [];
+    return this.groupsIdx['sfx/' + s.prefix] || [];
+  }
+
+  preload(lot) {
+    if (!this.groupsIdx) return;
+    for (const [id, s] of Object.entries(SOUNDS)) if (s.load === lot) for (const f of this.files(id)) this.request(f);
+    // las camas de ambiente se cargan cuando suenan (loop → _startLoop)
+  }
+
+  request(key, front = false) {
+    const e = this.buffers.get(key);
+    if (e) { e.last = this.t; return e.buf; }
+    if (!this.manifest || !this.manifest[key]) return null;
+    this.buffers.set(key, { buf: null, bytes: 0, last: this.t, loading: true });
+    if (front) this.queue.unshift(key); else this.queue.push(key);
+    this._pump();
+    return null;
+  }
+
+  _pump() {
+    while (this.inflight < 4 && this.queue.length) {
+      const key = this.queue.shift();
+      this.inflight++;
+      fetch(AUDIO_BASE + key + '.mp3')
+        .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+        .then((ab) => new Promise((ok, ko) => { const p = this._decoder().decodeAudioData(ab, ok, ko); if (p && p.catch) p.catch(ko); }))
+        .then((buf) => {
+          const e = this.buffers.get(key) || {};
+          e.buf = buf; e.loading = false; e.bytes = buf.length * buf.numberOfChannels * 4; e.last = this.t;
+          this.buffers.set(key, e);
+          this._evict();
+        })
+        .catch((err) => { this.buffers.delete(key); this.stats.missing++; console.warn('audio:', key, err?.message || err); })
+        .finally(() => { this.inflight--; this._pump(); });
+    }
+  }
+
+  /** Decodificador a 32 kHz: los MP3 del banco (64 kbps) no tienen contenido
+      por encima de 16 kHz (medido: <0,2 % de energía), así que se guardan a
+      32 kHz sin pérdida audible y ocupan un tercio menos que a 48 kHz. */
+  _decoder() {
+    if (this._dec === undefined) {
+      try { this._dec = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, AUDIO_DECODE_RATE); } catch (e) { this._dec = null; }
+    }
+    return this._dec || this.ctx;
+  }
+
+  /** Libera los búferes menos usados si se pasa del presupuesto de memoria.
+      Primero los de ambiente/mundo; los del núcleo, combate y criaturas
+      (los que avisan de peligro) son los últimos en salir. */
+  _evict() {
+    let tot = 0;
+    for (const e of this.buffers.values()) tot += e.bytes;
+    if (tot <= this.memBudget) return;
+    const busy = new Set();
+    for (const v of this.voices) busy.add(v.key);
+    for (const l of this.loops) busy.add(l.key);
+    const keep = this._pinned || (this._pinned = this._pinnedKeys());
+    const rank = (k, e) => e.last + (keep.has(k) ? 1e6 : 0);
+    const list = [...this.buffers.entries()].filter(([k, e]) => e.buf && !busy.has(k)).sort((a, b) => rank(...a) - rank(...b));
+    for (const [k, e] of list) {
+      if (tot <= this.memBudget * 0.8) break;
+      tot -= e.bytes; this.buffers.delete(k);
+    }
+  }
+
+  _pinnedKeys() {
+    const set = new Set();
+    for (const [id, s] of Object.entries(SOUNDS)) if (s.load === 'core' || s.load === 'combat' || s.load === 'creatures') for (const f of this.files(id)) set.add(f);
+    return set;
+  }
+
+  memoryUsed() { let t = 0; for (const e of this.buffers.values()) t += e.bytes; return t; }
+
+  /* ------------------------------------------------ volúmenes y zonas */
+
+  setVolumes(v) { Object.assign(this.vol, v); this.applyVolumes(); }
+  setMuted(m) { this.muted = m; this.applyVolumes(); }
+
+  applyVolumes(now) {
+    if (!this.ctx) return;
+    const t = this.t, k = now ? 0.001 : 0.08;
+    this.master.gain.setTargetAtTime(this.muted ? 0 : this.vol.master, t, k);
+    this.groups.music.gain.setTargetAtTime(this.vol.music, t, k);
+    this.groups.amb.gain.setTargetAtTime(this.vol.amb * (this.paused ? 0 : 1), t, k);
+    this.groups.sfx.gain.setTargetAtTime(this.vol.sfx * (this.paused ? 0 : 1), t, k);
+    this.groups.ui.gain.setTargetAtTime(this.vol.ui, t, k);
+  }
+
+  /** Pausa del juego (menú): el mundo calla, la música baja. */
+  setPaused(p) {
+    this.paused = !!p;
+    this.applyVolumes();
+    if (this.ctx) this.duck.gain.setTargetAtTime(p ? 0.45 : 1, this.t, 0.3);
+  }
+
+  /** Agacha la música (y el ambiente) un momento para que se oiga algo. */
+  duckMusic(amount = 0.45, hold = 1.2) {
+    if (!this.ctx) return;
+    const g = this.duck.gain, t = this.t;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(this.paused ? 0.45 : amount, t, 0.05);
+    g.setTargetAtTime(this.paused ? 0.45 : 1, t + hold, 0.9);
+  }
+
+  _ir(zone) {
+    if (this._irCache[zone]) return this._irCache[zone];
+    const Z = REV_ZONES[zone], c = this.ctx, sr = c.sampleRate;
+    const len = Math.floor(sr * Z.decay);
+    const b = c.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch);
+      let lp = 0;
+      const a = Math.exp(-2 * Math.PI * Z.lp / sr);
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        // primeras reflexiones de muros cercanos + cola difusa
+        const er = (i < sr * 0.08 && Math.random() < 0.004) ? (Math.random() * 2 - 1) * 2.5 : 0;
+        lp = a * lp + (1 - a) * (Math.random() * 2 - 1);
+        d[i] = (lp * 1.6 + er) * Math.pow(1 - t / Z.decay, 2.2) * Math.exp(-t * 2.2 / Z.decay);
+      }
+    }
+    return (this._irCache[zone] = b);
+  }
+
+  /** Zona acústica: open | corridor | tunnel | safe. */
+  setZone(zone, now = false) {
+    if (!this.ctx || !REV_ZONES[zone]) return;
+    if (zone === this.zone && !now) return;
+    this.zone = zone;
+    const Z = REV_ZONES[zone], t = this.t, tc = now ? 0.001 : 0.6;
+    const useB = this.revActive === 'A';
+    const conv = useB ? this.revB : this.revA, gIn = useB ? this.revGB : this.revGA, gOut = useB ? this.revGA : this.revGB;
+    conv.buffer = this._ir(zone);
+    gIn.gain.setTargetAtTime(1, t, tc); gOut.gain.setTargetAtTime(0, t, tc);
+    this.revActive = useB ? 'B' : 'A';
+    this.revOut.gain.setTargetAtTime(Z.wet * 4, t, tc);
+    this.echo.delayTime.setTargetAtTime(Math.max(0.02, Z.echo || 0.05), t, tc);
+    this.echoFb.gain.setTargetAtTime(Z.fb, t, tc);
+    this.echoOut.gain.setTargetAtTime(Z.echo ? 0.22 : 0, t, tc);
+    this.revLP.frequency.setTargetAtTime(Z.lp, t, tc);
+  }
+
+  /* ------------------------------------------------ oyente */
+
+  /** x,y = plano del laberinto; z = altura; yaw = hacia dónde mira la cámara. */
+  setListener(x, y, z, yaw, floor = 0) {
+    const L = this.listener;
+    L.x = x; L.y = y; L.z = z; L.yaw = yaw; L.floor = floor;
+    if (!this.ctx) return;
+    const l = this.ctx.listener, fx = Math.cos(yaw), fz = Math.sin(yaw), t = this.t;
+    if (l.positionX) {
+      l.positionX.setTargetAtTime(x, t, 0.02); l.positionY.setTargetAtTime(z, t, 0.02); l.positionZ.setTargetAtTime(y, t, 0.02);
+      l.forwardX.setTargetAtTime(fx, t, 0.02); l.forwardY.setTargetAtTime(0, t, 0.02); l.forwardZ.setTargetAtTime(fz, t, 0.02);
+      l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0;
+    } else {
+      l.setPosition(x, z, y);
+      l.setOrientation(fx, 0, fz, 0, 1, 0);
+    }
+  }
+
+  /** 0 = libre, 1 = detrás de muros, 2 = en otro piso. */
+  occlusion(x, y, floor) {
+    const L = this.listener;
+    if (floor !== undefined && floor !== L.floor) return 2;
+    if (!this.world) return 0;
+    const d = Math.hypot(x - L.x, y - L.y);
+    if (d < 2.5) return 0;
+    return this.world.hasLineOfSight(L.floor, L.x, L.y, x, y, Math.min(d + 1, 400)) ? 0 : 1;
+  }
+
+  /* ------------------------------------------------ reproducción */
+
+  /**
+   * Dispara un sonido del catálogo.
+   * o: {x, y, z, floor} posición (sin x → sonido «en la cabeza» del jugador)
+   *    vol, rate, pitch (semitonos extra), delay, variant, wet, noOcc
+   * Devuelve la voz o null si se descartó (distancia, cupo, sin cargar).
+   */
+  play(id, o = {}) {
+    if (!this.ctx || this.muted) return null;
+    const S = SOUNDS[id];
+    if (!S) return null;
+    const files = this.files(id);
+    if (!files.length) { this.stats.missing++; return null; }
+    const now = performance.now();
+    if (S.cd) {
+      const lp = this.lastPlay.get(id) || 0;
+      if (now - lp < S.cd) return null;
+    }
+    // distancia y oclusión antes de gastar una voz
+    const spatial = o.x !== undefined;
+    let dist = 0, occ = 0;
+    if (spatial) {
+      const L = this.listener;
+      dist = Math.hypot(o.x - L.x, o.y - L.y, (o.z || 1.2) - L.z);
+      const far = o.far || S.far;
+      if (dist > far) { this.stats.culled++; return null; }
+      occ = o.noOcc ? 0 : this.occlusion(o.x, o.y, o.floor);
+    }
+    const ref = o.ref || S.ref;
+    const audible = (o.vol ?? 1) * S.vol * (spatial ? ref / Math.max(ref, dist) : 1) * (occ ? 0.45 : 1);
+    if (audible < 0.012) { this.stats.culled++; return null; }
+    // variante (evita repetir la última)
+    let key;
+    if (o.variant !== undefined) key = files[o.variant % files.length];
+    else {
+      const lastK = this.lastPlay.get(id + '#');
+      const pool = files.length > 2 ? files.filter((f) => f !== lastK) : files;
+      key = pool[(Math.random() * pool.length) | 0];
+    }
+    const buf = this.request(key, true);
+    if (!buf) { this.stats.missing++; return null; }
+    // cupo de voces
+    const pri = S.pri + audible * 0.5;
+    const same = this.voices.filter((v) => v.id === id);
+    if (same.length >= S.max) this._stop(same.reduce((a, b) => (a.start < b.start ? a : b)));
+    if (this.voices.length >= this.maxVoices) {
+      const victim = this.voices.reduce((a, b) => (a.pri < b.pri || (a.pri === b.pri && a.start < b.start) ? a : b));
+      if (victim.pri > pri) { this.stats.culled++; return null; }
+      this._stop(victim); this.stats.stolen++;
+    }
+    this.lastPlay.set(id, now); this.lastPlay.set(id + '#', key);
+    const c = this.ctx, t = this.t + (o.delay || 0);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const st = (o.pitch || 0) + (S.pr ? engRnd(-S.pr, S.pr) : 0);
+    src.playbackRate.value = (o.rate || 1) * Math.pow(2, st / 12);
+    const g = c.createGain();
+    g.gain.value = engClamp((o.vol ?? 1) * S.vol * (1 + engRnd(-S.vr, S.vr)), 0, 2);
+    let node = src;
+    let lp = null;
+    if (occ) {
+      lp = c.createBiquadFilter(); lp.type = 'lowpass';
+      lp.frequency.value = occ === 2 ? 380 : 900; lp.Q.value = 0.4;
+      g.gain.value *= occ === 2 ? 0.35 : 0.55;
+      node.connect(lp); node = lp;
+      this.stats.occluded++;
+    }
+    node.connect(g);
+    let out = g, pan = null;
+    if (spatial) {
+      pan = c.createPanner();
+      pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse';
+      pan.refDistance = ref; pan.maxDistance = 10000; pan.rolloffFactor = o.rolloff || 1;
+      if (pan.positionX) { pan.positionX.value = o.x; pan.positionY.value = o.z ?? 1.2; pan.positionZ.value = o.y; }
+      else pan.setPosition(o.x, o.z ?? 1.2, o.y);
+      g.connect(pan); out = pan;
+    }
+    out.connect(this.cats[S.cat] || this.groups.sfx);
+    // envío a reverberación: más húmedo cuanto más lejos u ocluido
+    const wet = o.wet ?? engClamp(0.18 + (spatial ? dist / 60 : 0) + (occ ? 0.25 : 0), 0, 0.85);
+    let send = null;
+    if (wet > 0.02 && S.cat !== 'ui') { send = c.createGain(); send.gain.value = wet; out.connect(send); send.connect(this.revIn); }
+    src.start(t);
+    const v = { id, key, src, g, pan, lp, send, start: t, pri, cat: S.cat };
+    src.onended = () => this._release(v);
+    this.voices.push(v);
+    this.stats.played++;
+    return v;
+  }
+
+  _release(v) {
+    const i = this.voices.indexOf(v);
+    if (i >= 0) this.voices.splice(i, 1);
+    try { v.src.disconnect(); v.g.disconnect(); v.pan?.disconnect(); v.lp?.disconnect(); v.send?.disconnect(); } catch (e) { /* */ }
+  }
+
+  _stop(v, fade = 0.04) {
+    try {
+      v.g.gain.setTargetAtTime(0, this.t, fade / 3);
+      v.src.stop(this.t + fade);
+    } catch (e) { /* */ }
+    this._release(v);
+  }
+
+  stopAll(cat) { for (const v of [...this.voices]) if (!cat || v.cat === cat) this._stop(v, 0.15); }
+
+  /* ------------------------------------------------ bucles (camas) */
+
+  /**
+   * Bucle continuo (ambiente, fuego, respiración). Devuelve un manejador con
+   * setGain(g, segundos), setPos(x,y), stop(). El archivo trae relleno
+   * (manifest.pad) que se recorta para que el bucle no tenga corte.
+   */
+  loop(name, o = {}) {
+    const B = BEDS[name];
+    if (!this.ctx || !B) return null;
+    const key = B.file;
+    const h = { name, key, gain: 0, target: o.gain ?? 0, node: null, src: null, pan: null, lp: null, x: o.x, y: o.y, occ: 0, alive: true };
+    h.out = this.ctx.createGain(); h.out.gain.value = 0;
+    h.lpf = this.ctx.createBiquadFilter(); h.lpf.type = 'lowpass'; h.lpf.frequency.value = 20000;
+    h.lpf.connect(h.out);
+    let dest = this.cats[B.cat] || this.groups.amb;
+    if (B.spatial) {
+      h.pan = this.ctx.createPanner(); h.pan.panningModel = 'equalpower'; h.pan.distanceModel = 'inverse';
+      h.pan.refDistance = B.ref || 4; h.pan.rolloffFactor = 1;
+      h.out.connect(h.pan); h.pan.connect(dest);
+      h.far = B.far || 60;
+      const s = this.ctx.createGain(); s.gain.value = 0.25; h.pan.connect(s); s.connect(this.revIn); h.send = s;
+    } else h.out.connect(dest);
+    h.setGain = (g, sec = 1.5) => { h.target = g; h.zeroSince = g > 0.001 ? 0 : (h.zeroSince || performance.now()); if (h.out) h.out.gain.setTargetAtTime(g, this.t, Math.max(0.01, sec / 3)); if (g > 0.001) this._startLoop(h); };
+    h.setPos = (x, y) => { h.x = x; h.y = y; if (h.pan) { if (h.pan.positionX) { h.pan.positionX.value = x; h.pan.positionY.value = 1; h.pan.positionZ.value = y; } else h.pan.setPosition(x, 1, y); } };
+    h.setRate = (r) => { if (h.src) h.src.playbackRate.setTargetAtTime(r, this.t, 0.3); h.rate = r; };
+    h.setMuffle = (f) => { h.lpf.frequency.setTargetAtTime(f, this.t, 0.25); };
+    h.stop = (sec = 1) => { h.alive = false; h.out.gain.setTargetAtTime(0, this.t, sec / 3); setTimeout(() => { try { h.src?.stop(); } catch (e) { /* */ } this.loops.delete(h); try { h.out.disconnect(); h.pan?.disconnect(); h.send?.disconnect(); } catch (e) { /* */ } }, sec * 1000 + 100); };
+    if (h.x !== undefined) h.setPos(h.x, h.y);
+    this.loops.add(h);
+    h.setGain(h.target, o.fade ?? 2);
+    return h;
+  }
+
+  _startLoop(h) {
+    if (h.src || !h.alive) return;
+    const buf = this.request(h.key, true);
+    if (!buf) { clearTimeout(h._retry); h._retry = setTimeout(() => this._startLoop(h), 400); return; }
+    const pad = (this.manifest[h.key] && this.manifest[h.key].pad) || 0;
+    const s = this.ctx.createBufferSource();
+    s.buffer = buf; s.loop = true;
+    s.loopStart = pad; s.loopEnd = buf.duration - pad;
+    if (h.rate) s.playbackRate.value = h.rate;
+    s.connect(h.lpf);
+    s.start(this.t, pad + Math.random() * Math.max(0, buf.duration - 2 * pad - 0.1));
+    h.src = s;
+  }
+
+  /** Actualiza oclusión/descartes de los bucles con posición (≈4 veces/s). */
+  updateLoops() {
+    const now = performance.now();
+    for (const h of this.loops) {
+      // un bucle callado más de 20 s se detiene y suelta su búfer (vuelve
+      // a arrancar solo si su ganancia sube)
+      if (h.src && h.zeroSince && now - h.zeroSince > 20000) { try { h.src.stop(); } catch (e) { /* */ } h.src.disconnect(); h.src = null; }
+      if (!h.pan || h.x === undefined) continue;
+      const d = Math.hypot(h.x - this.listener.x, h.y - this.listener.y);
+      const occ = d > (h.far || 60) ? 2 : this.occlusion(h.x, h.y);
+      h.lpf.frequency.setTargetAtTime(occ === 2 ? 250 : occ ? 1100 : 18000, this.t, 0.3);
+      h.out.gain.setTargetAtTime(d > (h.far || 60) * 1.3 ? 0 : h.target * (occ ? 0.55 : 1), this.t, 0.4);
+    }
+  }
+
+  /* ------------------------------------------------ procedural (reserva) */
+
+  tone(freq, dur, type = 'sine', gain = 0.2, slideTo = null, delay = 0, cat = 'events') {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.t + delay, c = this.ctx;
+    const o = c.createOscillator(), g = c.createGain();
     o.type = type;
     o.frequency.setValueAtTime(freq, t0);
     if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.02, dur * 0.3));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g); g.connect(this.master);
+    o.connect(g); g.connect(this.cats[cat] || this.groups.sfx);
     o.start(t0); o.stop(t0 + dur + 0.02);
   }
 
-  noise(dur, freq = 800, gain = 0.15, q = 1, sweepTo = null, delay = 0) {
-    if (!this.ctx || !this.enabled) return;
-    const t0 = this.t + delay;
-    const s = this.ctx.createBufferSource();
+  noise(dur, freq = 800, gain = 0.15, q = 1, sweepTo = null, delay = 0, cat = 'events') {
+    if (!this.ctx || this.muted) return;
+    const t0 = this.t + delay, c = this.ctx;
+    const s = c.createBufferSource();
     s.buffer = this.noiseBuf;
-    const f = this.ctx.createBiquadFilter();
+    const f = c.createBiquadFilter();
     f.type = 'bandpass'; f.frequency.setValueAtTime(freq, t0); f.Q.value = q;
     if (sweepTo) f.frequency.exponentialRampToValueAtTime(Math.max(40, sweepTo), t0 + dur);
-    const g = this.ctx.createGain();
+    const g = c.createGain();
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    s.connect(f); f.connect(g); g.connect(this.master);
+    s.connect(f); f.connect(g); g.connect(this.cats[cat] || this.groups.sfx);
     s.start(t0); s.stop(t0 + dur + 0.02);
   }
+}
 
-  step(running, sprint) {
+
+/* ==================== audio/music.js ==================== */
+/* =============================================================
+   Música adaptativa (Misión 1)
+
+   - Streaming: cada pista se reproduce con un <audio> (se descarga poco a
+     poco, no se decodifica entera en memoria) conectado al bus de música.
+   - Dos «platos» A/B: los cambios de estado y los bucles se hacen con
+     fundido cruzado, sin cortes ni saltos.
+   - Capas verticales: bajo cualquier pista se mezclan una capa de tensión
+     (zumbido grave) y una de pulso (latido) según el peligro 0..1, de modo
+     que la intensidad sube y baja sin cambiar de pista.
+   - Histéresis: combate y persecución se mantienen unos segundos tras
+     terminar, y un estado nuevo no entra antes de su tiempo mínimo.
+   - Silencios: tras una pista de exploración puede venir un descanso
+     (20-60 s) antes de volver a sonar, para que el silencio también cuente.
+   - Golpes musicales (stingers) por encima, agachando la pista.
+   ============================================================= */
+
+
+const MUS_XF = { // segundos de fundido según hacia dónde se va
+  combat: 1.2, chase: 1.0, flee: 1.6, danger: 2.5, tension: 3, discovery: 2.5,
+  camp: 5, return: 5, explore_day: 5, explore_myst: 5, night: 5, tunnels: 4, menu: 2.5, silence: 4,
+};
+const MUS_HOLD = { combat: 6, chase: 5, flee: 4, danger: 4, tension: 4, discovery: 20 };
+
+class MusicDirector {
+  constructor(engine) {
+    this.e = engine;
+    this.state = null;
+    this.want = null;
+    this.since = 0;
+    this.decks = [];
+    this.cur = null;
+    this.danger = 0;
+    this.restUntil = 0;
+    this.lastEnd = 0;
+    this.layers = null;
+    this.stingEl = null;
+    this.enabled = true;
+    this.log = [];
+  }
+
+  _deck() {
+    const el = new Audio();
+    el.preload = 'auto'; el.crossOrigin = 'anonymous';
+    el.setAttribute('playsinline', '');
+    const d = { el, node: null, gain: null, track: null, fading: false };
+    if (this.e.ctx) {
+      try {
+        d.node = this.e.ctx.createMediaElementSource(el);
+        d.gain = this.e.ctx.createGain(); d.gain.gain.value = 0;
+        d.node.connect(d.gain); d.gain.connect(this.e.cats.music);
+      } catch (err) { d.node = null; }
+    }
+    if (!d.node) el.volume = 0;
+    return d;
+  }
+
+  _setDeckGain(d, v, sec) {
+    if (d.gain) d.gain.gain.setTargetAtTime(v, this.e.t, Math.max(0.02, sec / 3));
+    else { // sin WebAudio: rampa simple de volume
+      clearInterval(d._iv);
+      const from = d.el.volume, t0 = performance.now();
+      d._iv = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / (sec * 1000)); d.el.volume = from + (v * this.e.vol.music * this.e.vol.master - from) * k; if (k >= 1) clearInterval(d._iv); }, 50);
+    }
+  }
+
+  /** Capas verticales (zumbido + latido) que siguen al peligro. */
+  _ensureLayers() {
+    if (this.layers || !this.e.ready) return;
+    this.layers = { drone: this.e.loop('drone', { gain: 0 }), pulse: this.e.loop('heartSlow', { gain: 0 }) };
+    // estas capas van al bus de música, no al de ambiente
+    for (const h of Object.values(this.layers)) if (h) { h.out.disconnect(); h.out.connect(this.e.cats.music); h.setMuffle(1600); }
+  }
+
+  /** Pide un estado; el cambio real lo decide update() con histéresis. */
+  request(state) { if (MUSIC[state]) this.want = state; }
+
+  /** Golpe musical encima de lo que suene. */
+  sting(name) {
+    if (!this.enabled || !this.e.ctx || !STINGS[name]) return;
+    const el = new Audio('audio/music/' + STINGS[name] + '.mp3');
+    el.setAttribute('playsinline', '');
+    try {
+      const n = this.e.ctx.createMediaElementSource(el), g = this.e.ctx.createGain();
+      g.gain.value = 0.9; n.connect(g); g.connect(this.e.groups.music);
+      el.onended = () => { try { n.disconnect(); g.disconnect(); } catch (err) { /* */ } };
+    } catch (err) { el.volume = this.e.vol.music; }
+    el.play().catch(() => {});
+    this.e.duckMusic(0.35, 3.5);
+    this.log.push({ t: performance.now(), sting: name });
+  }
+
+  _switch(state) {
+    const M = MUSIC[state];
+    const xf = MUS_XF[state] || 3;
+    const old = this.cur;
+    if (old) {
+      old.fading = true;
+      old.resumeAt = old.el.currentTime || 0; old.leftAt = performance.now();
+      this._setDeckGain(old, 0, xf);
+      const el = old.el;
+      setTimeout(() => { if (old !== this.cur) { el.pause(); } }, xf * 1000 + 300);
+    }
+    this.state = state; this.since = performance.now();
+    this.log.push({ t: this.since, state });
+    if (this.log.length > 100) this.log.shift();
+    if (!M.file) { this.cur = null; return; }
+    // plato que ya tenía esta pista (para continuarla) o uno libre
+    let d = this.decks.find((x) => x !== old && x.track === M.file && (x.el.paused || x.fading))
+      || this.decks.find((x) => x !== old && (x.el.paused || x.fading));
+    if (!d && this.decks.length < 3) { d = this._deck(); this.decks.push(d); }
+    if (!d) d = this.decks.find((x) => x !== old) || this._deck();
+    d.fading = false;
+    const src = 'audio/music/' + M.file + '.mp3';
+    const same = d.track === M.file;
+    if (!same) { d.el.src = src; d.track = M.file; }
+    // continuar donde se dejó si es la misma pista y fue hace poco (vuelta
+    // tras un susto); el bucle de una misma pista empieza de cero
+    const resume = same && d.resumeAt > 1 && performance.now() - (d.leftAt || 0) < 90000 && !this._looping;
+    try { d.el.currentTime = resume ? d.resumeAt : 0; } catch (err) { /* aún sin metadatos */ }
+    d.resumeAt = 0;
+    d.el.play().catch(() => {});
+    this._setDeckGain(d, M.vol, xf);
+    this.cur = d;
+  }
+
+  /** Llamar cada fotograma (o 4-10 veces por segundo). */
+  update(dt, ctx = {}) {
+    if (!this.enabled || !this.e.ready) return;
+    this._ensureLayers();
+    const now = performance.now();
+    const want = this.want || 'silence';
+    // capas verticales siguen al peligro (suavizado)
+    const target = Math.max(0, Math.min(1, ctx.danger || 0));
+    this.danger += (target - this.danger) * Math.min(1, dt * (target > this.danger ? 1.5 : 0.35));
+    if (this.layers) {
+      const calm = this.state === 'camp' || this.state === 'menu';
+      this.layers.drone?.setGain(calm ? 0 : this.danger * 0.55, 0.8);
+      this.layers.pulse?.setGain(calm ? 0 : Math.max(0, this.danger - 0.35) * 0.9, 0.8);
+      this.layers.pulse?.setRate(0.85 + this.danger * 0.5);
+    }
+    if (want !== this.state) {
+      const held = (now - this.since) / 1000;
+      const hold = MUS_HOLD[this.state] || 0;
+      const urgent = want === 'combat' || want === 'chase' || want === 'menu';
+      const calmTarget = want === 'explore_day' || want === 'explore_myst' || want === 'night' || want === 'tunnels';
+      if (urgent || held >= hold) {
+        // descanso: si toca un estado tranquilo y venimos de otro tranquilo
+        // que ya acabó, puede quedar en silencio un rato
+        if (calmTarget && this.restUntil > now) { if (this.state !== 'silence') this._switch('silence'); }
+        else this._switch(want);
+      }
+    } else if (this.cur && this.cur.el.duration && !this.cur.fading) {
+      const el = this.cur.el, left = el.duration - el.currentTime;
+      const M = MUSIC[this.state];
+      if (left < (MUS_XF[this.state] || 3) + 0.2) {
+        if (M.rest && Math.random() < 0.55) {
+          // silencio de 20-60 s tras una pista de exploración
+          this.restUntil = now + (20 + Math.random() * 40) * 1000;
+          this._switch('silence');
+        } else {
+          const st = this.state; this.state = null; this._looping = true; this._switch(st); this._looping = false; // bucle con fundido
+        }
+      }
+    } else if (this.state === 'silence' && this.restUntil < now && want !== 'silence') this._switch(want);
+    if (this.state === 'silence' && want !== 'silence' && !MUSIC[want].rest && want !== this.state) this._switch(want);
+  }
+
+  pause() { for (const d of this.decks) if (!d.el.paused) { d._wasPlaying = true; d.el.pause(); } }
+  resume() { for (const d of this.decks) if (d._wasPlaying) { d._wasPlaying = false; if (d === this.cur) d.el.play().catch(() => {}); } }
+
+  setEnabled(v) {
+    this.enabled = v;
+    if (!v) { for (const d of this.decks) { this._setDeckGain(d, 0, 0.5); } this.state = null; }
+  }
+}
+
+
+/* ==================== audio/ambience.js ==================== */
+/* =============================================================
+   Ambiente sonoro por zonas (Misión 1)
+
+   Zonas acústicas: Área (campamento, abierta), corredor de piedra de cada
+   sector, túneles del subsuelo, sala segura. Cada zona tiene:
+   - camas en bucle con volúmenes que cambian con la hora (día, atardecer,
+     noche), la lluvia y la profundidad;
+   - sonidos puntuales colocados alrededor del jugador (detrás de muros →
+     apagados por la oclusión), con un presupuesto para que no suenen todos
+     a la vez y con más amenaza de noche;
+   - reverberación/eco propios (engine.setZone).
+   El campamento suma el fuego (posicional), los oficios de los Primeros
+   (yunque, talla, mortero, mapas) sincronizados con su animación y el
+   ganado.
+   ============================================================= */
+
+
+const ambRnd = (a, b) => a + Math.random() * (b - a);
+const ambPick = (a) => a[(Math.random() * a.length) | 0];
+
+// sonidos puntuales por zona: [id, peso, {día, noche}, distancia]
+const AMB_SPOTS = {
+  glade: [['nature.bird', 5, [1, 0.1], [12, 40]], ['nature.crow', 1.5, [1, 0.2], [20, 60]], ['nature.birdNight', 2, [0, 1], [15, 40]],
+    ['nature.frog', 1.5, [0.2, 1], [10, 30]], ['world.treeCreak', 1, [1, 1], [15, 40]], ['world.distantGrowl', 1.4, [0, 1], [70, 160]]],
+  maze: [['world.stonesFall', 2, [1, 1], [12, 40]], ['world.vines', 2, [1, 0.6], [6, 20]], ['world.distantMetal', 1.2, [0.6, 1], [40, 120]],
+    ['world.distantGrowl', 2.2, [0.25, 1.6], [40, 130]], ['world.distantUnknown', 0.9, [0.3, 1.2], [60, 160]], ['nature.crow', 1, [1, 0], [20, 60]],
+    ['nature.insect', 2, [0.8, 1.2], [3, 10]], ['world.mechanism', 1, [0.6, 1], [20, 60]], ['world.chains', 0.6, [0.5, 1], [30, 80]],
+    ['world.drip', 1, [1, 1], [6, 20]]],
+  tunnel: [['world.drip', 6, [1, 1], [4, 18]], ['world.stonesFall', 1.5, [1, 1], [10, 30]], ['world.mechanism', 1.5, [1, 1], [15, 40]],
+    ['world.distantGrowl', 1.2, [1, 1], [30, 90]], ['world.chains', 1, [1, 1], [15, 50]], ['nature.insect', 1.5, [1, 1], [3, 8]]],
+  safe: [['world.drip', 3, [1, 1], [4, 12]]],
+};
+
+class Ambience {
+  constructor(engine) {
+    this.e = engine;
+    this.beds = {};
+    this.zone = null;
+    this.spotT = 3;
+    this.zoneT = 0;
+    this.fire = null;
+    this.npcT = new Map();
+    this.cowT = 8;
+    this.loopsT = 0;
+  }
+
+  _bed(name) {
+    if (!this.beds[name]) this.beds[name] = this.e.loop(name, { gain: 0 });
+    return this.beds[name];
+  }
+
+  /** Clasifica dónde está el jugador. */
+  classify(game) {
+    const p = game.player, w = game.world;
+    if (!p || !w) return 'glade';
+    if (p.floor === FL.UNDER) return inSafeRoom(w, p.floor, p.x, p.y) ? 'safe' : 'tunnel';
+    return w.regionAt(p.floor, p.x, p.y) === 0 ? 'glade' : 'maze';
+  }
+
+  /** Mezcla de camas por zona/hora/tiempo. g = ganancia objetivo 0..1. */
+  _mix(zone, game) {
+    const night = game.isNight, dayK = Math.max(0, Math.min(1, ((game.dayFactor ?? 1) - 0.18) / 0.82)); // 1 día … 0 noche
+    const dusk = !night && dayK < 0.95;
+    const rain = game.rain || 0, under = zone === 'tunnel' || zone === 'safe';
+    const biome = game.world?.biomeAt?.(game.player.floor, game.player.x, game.player.y);
+    const m = { wind: 0, gusts: 0, drips: 0, drone: 0, birds: 0, crickets: 0, rain: 0, water: 0, rumble: 0, beasts: 0 };
+    if (zone === 'glade') {
+      m.birds = 0.55 * dayK * (1 - rain * 0.7);
+      m.crickets = 0.5 * (1 - dayK);
+      m.wind = 0.18 + rain * 0.15;
+      m.beasts = night ? 0.22 : 0;
+      m.rumble = dusk ? 0.25 * (1 - dayK) : 0;
+    } else if (zone === 'maze') {
+      m.wind = 0.42 + (night ? 0.2 : 0) + rain * 0.1;
+      m.gusts = 0.15 + (night ? 0.12 : 0);
+      m.drone = biome === BIOME.B || biome === BIOME.CRUEL ? 0.3 : 0.1;
+      m.drips = biome === BIOME.C ? 0.18 : 0;
+      m.birds = 0.15 * dayK * (1 - rain);
+      m.crickets = night ? 0.18 : 0;
+      m.beasts = night ? 0.45 : dusk ? 0.15 : 0;
+      m.rumble = dusk ? 0.3 : night ? 0.12 : 0;
+    } else if (zone === 'tunnel') {
+      m.drips = 0.55; m.drone = 0.5; m.water = 0.22; m.wind = 0.08; m.rumble = 0.12;
+    } else if (zone === 'safe') {
+      m.drips = 0.3; m.drone = 0.25; m.water = 0.1;
+    }
+    m.rain = under ? rain * 0.12 : rain * 0.85;
+    return m;
+  }
+
+  update(dt, game) {
+    const e = this.e;
+    if (!e.ready || !game.player) return;
+    const p = game.player;
+    const zone = this.classify(game);
+    if (zone !== this.zone) {
+      this.zone = zone;
+      e.setZone(zone === 'glade' ? 'open' : zone === 'maze' ? 'corridor' : zone === 'tunnel' ? 'tunnel' : 'safe');
+      game.events?.emit('zone.enter', { zone, region: game.world.regionAt(p.floor, p.x, p.y), biome: game.world.biomeAt(p.floor, p.x, p.y) });
+    }
+    this.zoneT -= dt;
+    if (this.zoneT <= 0) {
+      this.zoneT = 0.5;
+      const m = this._mix(zone, game);
+      for (const [k, g] of Object.entries(m)) {
+        if (g > 0.005 || this.beds[k]) this._bed(k)?.setGain(g, 3);
+      }
+    }
+    // fuego del campamento: posicional, sólo cerca
+    const camp = game.camp;
+    if (camp?.fire && p.floor === FL.SURFACE) {
+      const d = Math.hypot(p.x - camp.fire.x, p.y - camp.fire.y);
+      if (d < 70) {
+        if (!this.fire) this.fire = e.loop('fire', { gain: 0.7, x: camp.fire.x, y: camp.fire.y });
+      } else if (this.fire) { this.fire.stop(2); this.fire = null; }
+    } else if (this.fire) { this.fire.stop(1); this.fire = null; }
+    this.loopsT -= dt;
+    if (this.loopsT <= 0) { this.loopsT = 0.25; e.updateLoops(); }
+    // sonidos puntuales con presupuesto (uno cada pocos segundos)
+    this.spotT -= dt;
+    if (this.spotT <= 0) {
+      const night = game.isNight;
+      this.spotT = zone === 'glade' ? ambRnd(3, 8) : zone === 'tunnel' ? ambRnd(2.5, 6) : ambRnd(3.5, 9) * (night ? 0.75 : 1);
+      const list = AMB_SPOTS[zone] || [];
+      let tot = 0;
+      const w = list.map(([id, wt, dn]) => { const v = wt * (night ? dn[1] : dn[0]); tot += v; return v; });
+      let r = Math.random() * tot;
+      for (let i = 0; i < list.length; i++) {
+        r -= w[i];
+        if (r > 0) continue;
+        const [id, , , [d0, d1]] = list[i];
+        const a = Math.random() * Math.PI * 2, d = ambRnd(d0, d1);
+        e.play(id, { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, z: ambRnd(0.5, 6), floor: p.floor });
+        game.events?.emit('amb.spot', { id, zone });
+        break;
+      }
+    }
+    if (camp && p.floor === FL.SURFACE && zone === 'glade') this._camp(dt, game);
+  }
+
+  /** Oficios de los Primeros: suenan al ritmo de su animación de trabajo. */
+  _camp(dt, game) {
+    const p = game.player, e = this.e;
+    for (const v of game.camp.vendors || []) {
+      const d = Math.hypot(v.x - p.x, v.y - p.y);
+      if (d > 45) continue;
+      let t = this.npcT.get(v) ?? ambRnd(0.5, 2);
+      t -= dt;
+      if (t <= 0) {
+        const prop = v.def?.prop;
+        if (v.pose === 'work') {
+          const id = prop === 'hammer' ? ambPick(['npc.anvil', 'npc.smith', 'npc.smith']) : prop === 'whittle' ? ambPick(['npc.chop', 'npc.woodcut']) : prop === 'mortar' ? 'npc.pot' : 'npc.page';
+          e.play(id, { x: v.x, y: v.y, z: 1, floor: v.floor });
+          // golpe de herramienta ≈ ciclo de la animación de trabajo
+          t = prop === 'hammer' ? 1.1 : prop === 'whittle' ? ambRnd(1.4, 2.6) : prop === 'mortar' ? ambRnd(1.6, 3) : ambRnd(4, 8);
+        } else if (v.moving) {
+          e.play('step.grass', { x: v.x, y: v.y, z: 0.1, floor: v.floor, vol: 0.5 });
+          t = v.running ? 0.32 : 0.52;
+        } else t = ambRnd(1, 3);
+      }
+      this.npcT.set(v, t);
+    }
+    // ganado del Área
+    this.cowT -= dt;
+    const herd = game.renderer?.herd;
+    if (this.cowT <= 0 && herd?.animals?.length) {
+      this.cowT = ambRnd(14, 34);
+      const a = ambPick(herd.animals);
+      e.play('cr.vaca.idle', { x: a.x, y: a.y, z: 1.2 });
+    }
+  }
+
+  stopAll() {
+    for (const b of Object.values(this.beds)) b?.stop(1);
+    this.beds = {};
+    this.fire?.stop(1); this.fire = null;
+  }
+}
+
+
+
+/* ==================== audio/creatures.js ==================== */
+/* =============================================================
+   Voces de las criaturas (Misión 1)
+
+   Cada especie (VARIANTS de entities.js + escarabajos + ganado) tiene su
+   propio juego de sonidos (catalog.CREATURE_PROFILE) y se oye ANTES de
+   verse: respiraciones, pasos con su propia zancada, gruñidos, alerta al
+   detectar, rugido al lanzarse, preparación y golpe de cada ataque,
+   heridas, retirada y muerte.
+
+   Sincronía con la IA sin tocar sus reglas: este módulo observa el estado
+   de cada criatura (CR_PATROL/CR_CHASE/CR_SEARCH, atk.phase, hp, fleeT, dead…) y
+   dispara el sonido en la transición; las decisiones puntuales de la IA
+   (chillido de caza, siseo, escupitajo) llegan por creature() desde
+   entities.js. Sólo se procesan las criaturas cercanas (nivel de detalle).
+   ============================================================= */
+
+
+const crRnd = (a, b) => a + Math.random() * (b - a);
+const CR_PATROL = 0, CR_CHASE = 1, CR_SEARCH = 2;
+const CR_NEAR = 90;          // más lejos ni se observa (sólo eventos fuertes)
+
+class CreatureAudio {
+  constructor(engine) {
+    this.e = engine;
+    this.track = new Map();   // criatura → memoria de su último estado
+    this.scanT = 0;
+  }
+
+  sp(g) { return CREATURE_PROFILE[g.variant] ? g.variant : 'comun'; }
+
+  /** Disparo de una voz en la posición de la criatura. */
+  voice(g, ev, o = {}) {
+    const sp = o.sp || this.sp(g);
+    this.onVocal?.(g, ev, sp);
+    return this.e.play(`cr.${sp}.${ev}`, { x: g.x, y: g.y, z: (g.jumpH || 0) + (sp === 'bruto' ? 2 : 1.2), floor: g.floor, ...o });
+  }
+
+  /** Sonidos que decide la propia IA (entities.js). */
+  event(g, ev, vol = 1) {
+    const sp = this.sp(g);
+    const map = { growl: 'growl', hiss: 'growl', shriek: sp === 'palido' && g.lightFlee ? 'recoil' : 'roar', call: 'roar', windup: 'windup', strike: 'attack', spit: 'spit', splat: 'splat' };
+    let e = map[ev] || ev;
+    // en plena caza alterna el gruñido con su sonido de persecución
+    if (ev === 'growl' && g.state === CR_CHASE && Math.random() < 0.5) e = 'chase';
+    // el bruto golpea el suelo en su ataque de aplastamiento
+    if (ev === 'strike' && g.atk?.kind === 'slam') { this.voice(g, 'slam'); this.e.duckMusic(0.6, 0.8); }
+    const v = this.voice(g, e, { vol: Math.max(0.35, vol) });
+    if (v && (e === 'roar' || e === 'recoil')) this.e.duckMusic(0.5, 1.4);
+    return v;
+  }
+
+  update(dt, game) {
+    const p = game.player;
+    if (!p || !this.e.ready) return;
+    const now = performance.now() / 1000;
+    for (const g of game.grievers || []) {
+      const d = Math.hypot(g.x - p.x, g.y - p.y);
+      let m = this.track.get(g);
+      if (!m) { m = { state: g.state, hp: g.hp, dead: g.dead, flee: 0, atk: null, px: g.x, py: g.y, acc: 0, idleT: crRnd(1, 6), chaseT: 1, dorm: g.dormant }; this.track.set(g, m); }
+      const P = CREATURE_PROFILE[this.sp(g)] || CREATURE_PROFILE.comun;
+      if (d > CR_NEAR || g.dormant) {
+        m.state = g.state; m.hp = g.hp; m.dead = g.dead; m.px = g.x; m.py = g.y; m.dorm = g.dormant; m.flee = g.fleeT || 0;
+        continue;
+      }
+      // --- transiciones de estado de la IA
+      if (g.dead && !m.dead) { this.voice(g, 'death'); game.events?.emit('creature.state', { g, from: m.state, to: 'dead' }); }
+      else if (!g.dead) {
+        if (g.state !== m.state) {
+          game.events?.emit('creature.state', { g, from: m.state, to: g.state });
+          if (g.state === CR_CHASE && m.state !== CR_CHASE) {
+            // detección: alerta y, un instante después, el rugido de caza
+            this.voice(g, 'alert');
+            setTimeout(() => { if (!g.dead && g.state === CR_CHASE) this.voice(g, 'roar'); }, 450 + Math.random() * 300);
+            this.e.duckMusic(0.55, 1.2);
+            m.chaseT = crRnd(...(P.chaseEvery || [2, 3]));
+          } else if (g.state === CR_SEARCH) this.voice(g, 'growl', { vol: 0.7 });
+          else if (g.state === CR_PATROL && m.state === CR_SEARCH) this.voice(g, 'idle', { vol: 0.8 });
+        }
+        if (g.hp < m.hp - 0.5) this.voice(g, 'hurt');
+        const fl = g.fleeT || 0;
+        if (fl > 0 && !(m.flee > 0)) this.voice(g, g.lightFlee && this.sp(g) === 'palido' ? 'recoil' : 'retreat');
+        // pasos: según la distancia recorrida y la zancada de la especie
+        const mv = Math.hypot(g.x - m.px, g.y - m.py);
+        if (mv < 5 && P.stride > 0 && P.stepVol > 0) {
+          m.acc += mv;
+          if (m.acc >= P.stride) { m.acc = 0; if (d < 30) this.voice(g, 'step', { vol: g.state === CR_CHASE ? 1 : 0.7 }); }
+        }
+        // presencia: respiración/idle al patrullar o acechar; ruido de caza
+        m.idleT -= dt;
+        if (m.idleT <= 0) {
+          m.idleT = crRnd(...P.idleEvery) * (g.state === CR_CHASE ? 2 : 1);
+          if (g.state !== CR_CHASE) this.voice(g, P.breath && d < 22 && Math.random() < 0.6 ? 'breath' : 'idle');
+        }
+      }
+      m.state = g.state; m.hp = g.hp; m.dead = g.dead; m.px = g.x; m.py = g.y; m.flee = g.fleeT || 0; m.dorm = g.dormant;
+    }
+    // escarabajos de CRUEL: chasquidos al acecho
+    this.scanT -= dt;
+    if (this.scanT <= 0) {
+      this.scanT = crRnd(1.5, 4);
+      const bs = game.explore?.beetles || [];
+      let best = null, bd = 26;
+      for (const b of bs) {
+        if (!b.alive || b.floor !== p.floor) continue;
+        const d = Math.hypot(b.x - p.x, b.y - p.y);
+        if (d < bd) { bd = d; best = b; }
+      }
+      if (best) this.e.play('cr.escarabajo.idle', { x: best.x, y: best.y, z: best.h || 1.5, floor: best.floor });
+    }
+    // memoria sólo de los que existen
+    if (this.track.size > (game.grievers?.length || 0) + 8) for (const k of this.track.keys()) if (!game.grievers.includes(k)) this.track.delete(k);
+    void now;
+  }
+
+  reset() { this.track.clear(); }
+}
+
+
+/* ==================== audio.js ==================== */
+/* =============================================================
+   Maze Runner — Audio del juego (fachada)
+
+   v19 (Misión 1): la clase Sfx conserva TODOS los métodos que ya usaba el
+   juego (step, growl, door, pickup, hurt…) para no tocar las llamadas
+   existentes, pero ahora suenan con el banco de grabaciones CC0
+   (audio/, ver tools/make-audio.py) a través de:
+     src/audio/engine.js     motor: buses, 3D, oclusión, reverb, voces, caché
+     src/audio/catalog.js    catálogo central de IDs
+     src/audio/music.js      música adaptativa en streaming con capas
+     src/audio/ambience.js   ambientes por zona, hora y tiempo + campamento
+     src/audio/creatures.js  voces de criaturas sincronizadas con su IA
+   Si un sonido aún no ha cargado (o falta), suena la versión procedural de
+   siempre: el juego nunca se queda mudo.
+   ============================================================= */
+
+
+const AU_PATROL = 0, AU_CHASE = 1, AU_SEARCH = 2;
+
+/** Superficie bajo los pies (coincide con el suelo que se ve). */
+function surfaceAt(game, x, y, floor) {
+  const w = game.world;
+  if (!w) return 'stone';
+  const cx = Math.floor(x), cy = Math.floor(y);
+  const h = ((cx * 73856093) ^ (cy * 19349663)) >>> 0;
+  const r = (h % 1000) / 1000;
+  if (floor === FL.UNDER) return (game.rain > 0.3 && r < 0.12) || r < 0.06 ? 'water' : 'stone';
+  // charcos con lluvia
+  if (game.rain > 0.45 && r < 0.22 * game.rain) return 'water';
+  const t = w.typeAt(floor, cx, cy);
+  if (t === T.DOOR || t === T.HATCH_DOWN || t === T.HATCH_UP) return 'metal';
+  const b = w.biomeAt(floor, x, y);
+  if (b === BIOME.GLADE) {
+    // tablones junto a las chozas y la fogata: madera; resto hierba/tierra
+    const near = game.camp?.vendors?.some((v) => v.home && Math.hypot(v.home.x - x, v.home.y - y) < 2.2);
+    return near ? 'wood' : r < 0.22 ? 'dirt' : 'grass';
+  }
+  if (b === BIOME.A) return r < 0.12 ? 'gravel' : r < 0.2 ? 'grass' : 'stone';
+  if (b === BIOME.B) return r < 0.6 ? 'metal' : 'gravel';
+  if (b === BIOME.C) return r < 0.5 ? 'dirt' : r < 0.8 ? 'gravel' : 'stone';
+  return 'metal';
+}
+
+class Sfx {
+  constructor() {
+    this.e = new AudioEngine();
+    this.music = new MusicDirector(this.e);
+    this.amb = new Ambience(this.e);
+    this.cr = new CreatureAudio(this.e);
+    this.cr.onVocal = (g, ev, sp) => this.game?.events?.emit('creature.vocal', { x: g.x, y: g.y, floor: g.floor, ev, sp });
+    this.enabled = true;
+    this.game = null;
+    this.lastGrowl = 0;
+    this.lastStep = 0;
+    this._phi = 0;
+    this._gait = 0;
+    this._wasAir = false;
+    this.breath = null;
+    this.lastHurt = -99;
+    this.lastHitT = -99;
+    this.musicState = null;
+    this.discoveryUntil = 0;
+    this.returnUntil = 0;
+    this.e.onSuspend = () => this.music.pause();
+    this.e.onResume = () => this.music.resume();
+  }
+
+  /* ------------------------------------------------ compatibilidad */
+  get ctx() { return this.e.ctx; }
+  get master() { return this.e.master; }
+  get t() { return this.e.t; }
+
+  init() { this.e.init(); }
+
+  setEnabled(v) {
+    this.enabled = v;
+    this.e.setMuted(!v);
+    this.music.setEnabled(v);
+  }
+
+  /** Volúmenes 0..1: {master, music, sfx, amb, ui}. */
+  setVolumes(v) { this.e.setVolumes(v); }
+
+  attach(game) {
+    this.game = game;
+    const ev = game.events;
+    if (!ev || this._attached) return;
+    this._attached = true;
+    ev.on('world.discovery', () => { this.music.sting('discovery'); this.discoveryUntil = performance.now() / 1000 + 25; });
+    ev.on('time.night', () => this.music.sting('night'));
+    ev.on('player.hurt', () => { this.lastHurt = performance.now() / 1000; });
+    ev.on('combat.hit', () => { this.lastHitT = performance.now() / 1000; });
+  }
+
+  /** Reproduce un ID del catálogo; si no está, ejecuta `fb` (procedural). */
+  play(id, o, fb) {
+    if (!this.enabled) return null;
+    const v = this.e.ready ? this.e.play(id, o || {}) : null;
+    if (!v && fb && (!this.e.ready || !this.e.files(id).length || !this.e.buffers.get(this.e.files(id)[0])?.buf)) fb();
+    return v;
+  }
+
+  tone(...a) { if (this.enabled) this.e.tone(...a); }
+  noise(...a) { if (this.enabled) this.e.noise(...a); }
+
+  _pos(o = {}) {
+    const p = this.game?.player;
+    return p ? { x: p.x, y: p.y, z: 1, floor: p.floor, noOcc: true, ...o } : o;
+  }
+
+  /* ------------------------------------------------ por fotograma */
+
+  update(dt, game) {
+    if (!this.e.ready || !game) return;
+    const p = game.player;
+    const playing = game.state === 'play';
+    this.e.setPaused(game.state === 'paused');
+    if (p) {
+      this.e.world = game.world;
+      this.e.setListener(p.x, p.y, 1.6, p.dir, p.floor);
+    }
+    this._music(dt, game);
+    if (!playing || !p) return;
+    this.amb.update(dt, game);
+    this.cr.update(dt, game);
+    this._player(dt, game);
+  }
+
+  /** Pisadas por superficie en los contactos de la zancada, respiración, ropa. */
+  _player(dt, game) {
+    const p = game.player;
+    const phi = p.gaitPhi || 0;
+    if (p.moving) {
+      for (const c of CONTACTS) {
+        const a = this._phi, b = phi;
+        const crossed = b >= a ? (c > a && c <= b) : (c > a || c <= b);
+        if (crossed) {
+          const surf = surfaceAt(game, p.x, p.y, p.floor);
+          const gait = p.crouch ? 0.35 : p.sprinting ? 1 : p.running ? 0.8 : p.ambling ? 0.45 : 0.6;
+          this.play('step.' + surf, this._pos({ z: 0.05, vol: gait, pitch: p.sprinting ? 0.6 : 0 }), () => this._pstep(p.running, p.sprinting));
+          if (Math.random() < (p.sprinting ? 0.35 : p.running ? 0.2 : 0.08)) this.play(Math.random() < 0.7 ? 'player.cloth' : 'player.gear', this._pos({ vol: gait }));
+          game.events?.emit('player.step', { surface: surf, gait: p.sprinting ? 2 : p.running ? 1 : 0, x: p.x, y: p.y });
+        }
+      }
+    }
+    this._phi = phi;
+    // cambio de marcha (arrancar a correr): ropa y esfuerzo
+    const gait = p.moving ? (p.sprinting ? 2 : p.running ? 1 : 0) : -1;
+    if (gait !== this._gait) {
+      if (gait === 2 && this._gait < 2) this.play('player.cloth', this._pos());
+      game.events?.emit('player.gait', { from: this._gait, to: gait });
+      this._gait = gait;
+    }
+    // cansancio: respiración en bucle según el aguante
+    const tired = Math.max(0, Math.min(1, (35 - p.stamina) / 35)) * (p.exhausted ? 1.2 : 1);
+    if (tired > 0.02 && !this.breath) this.breath = this.e.loop('breath', { gain: 0 });
+    if (this.breath) {
+      this.breath.setGain(Math.min(0.55, tired * 0.5), 1.2);
+      this.breath.setRate(0.9 + tired * 0.25);
+      if (tired <= 0.01 && this.breath.target <= 0.01) { this.breath.stop(1.5); this.breath = null; }
+    }
+    // latido con poca vida (la capa de música ya sube con el peligro)
+    const low = p.health / (p.maxHealth || 100);
+    if (low < 0.3 && !this.heartLoop) this.heartLoop = this.e.loop('heartFast', { gain: 0 });
+    if (this.heartLoop) {
+      this.heartLoop.setGain(low < 0.3 ? (0.3 - low) * 2.2 : 0, 1);
+      if (low >= 0.35) { this.heartLoop.stop(2); this.heartLoop = null; }
+    }
+  }
+
+  /** Elige el estado musical a partir de lo que pasa (sin tocar reglas). */
+  _music(dt, game) {
+    const M = this.music;
+    const st = game.state;
+    let want = 'silence', danger = 0;
+    if (st === 'menu' || st === 'cinematic') want = 'menu';
+    else if (st === 'dead' || st === 'win') want = 'silence';
+    else if (game.player) {
+      const p = game.player, w = game.world;
+      const now = performance.now() / 1000;
+      let chase = 0, search = 0, near = 99, chaseNear = 99;
+      for (const g of game.grievers || []) {
+        if (!g.active || g.dead || g.floor !== p.floor) continue;
+        // una criatura dormida o al acecho no delata su presencia con la música
+        const d = Math.hypot(g.x - p.x, g.y - p.y);
+        if (d < near && !g.dormant) near = d;
+        if (g.state === AU_CHASE && d < 45) { chase++; chaseNear = Math.min(chaseNear, d); }
+        else if (g.state === AU_SEARCH && d < 40) search++;
+      }
+      const recentHit = now - this.lastHitT < 5 || now - this.lastHurt < 5;
+      const region = w?.regionAt(p.floor, p.x, p.y) ?? 0;
+      danger = Math.max(chase ? 0.6 + 0.4 * (1 - chaseNear / 45) : 0, search ? 0.45 : 0, near < 30 ? (1 - near / 30) * 0.45 : 0);
+      if (chase && (chaseNear < 7 || recentHit)) want = 'combat';
+      else if (chase) want = p.health < 40 && p.sprinting ? 'flee' : 'chase';
+      else if (search) want = 'tension';
+      else if (near < 16 && region !== 0) want = 'danger';
+      else if (p.floor === FL.UNDER) want = 'tunnels';
+      else if (region === 0) want = game.isNight ? 'night' : now < this.returnUntil ? 'return' : 'camp';
+      else if (game.isNight) want = 'night';
+      else if ((game.warnStage || 0) >= 2) want = 'tension';
+      else if (now < this.discoveryUntil) want = 'discovery';
+      else {
+        const b = w.biomeAt(p.floor, p.x, p.y);
+        want = b === BIOME.B || b === BIOME.CRUEL || near < 30 ? 'explore_myst' : 'explore_day';
+      }
+      // primer aviso de peligro tras un rato tranquilo: golpe musical
+      if (want === 'danger' && this.musicState !== 'danger' && now - (this._dangerSting || -99) > 45) { this._dangerSting = now; M.sting('danger'); }
+      // vuelta al Área tras una expedición: el campamento entra suave
+      if (region === 0 && this._lastRegion && this._lastRegion !== 0 && !game.isNight) { this.returnUntil = now + 45; game.events?.emit('player.return', {}); }
+      this._lastRegion = region;
+    }
+    M.request(want);
+    M.update(dt, { danger });
+    if (want !== this.musicState) { this.musicState = want; game.events?.emit('music.state', { state: want }); }
+  }
+
+  /* ------------------------------------------------ voces de criaturas */
+
+  /** Sonido decidido por la IA de una criatura (entities.js). */
+  creature(g, ev, vol = 1) {
+    if (ev === 'windup' || ev === 'strike' || ev === 'spit') this.game?.events?.emit('creature.attack', { g, kind: g?.atk?.kind || ev, phase: ev });
+    if (!this.enabled) return;
+    if (this.e.ready && this.cr.event(g, ev, vol)) return;
+    // reserva procedural
+    if (ev === 'growl') this._pgrowl(vol);
+    else if (ev === 'shriek' || ev === 'call') this._pshriek(vol);
+    else if (ev === 'windup') this.gWindup(g?.atk?.kind !== 'swipe');
+    else if (ev === 'strike') this.gStrike();
+    else if (ev === 'spit') this.spit();
+  }
+
+  /* ------------------------------------------------ API de siempre */
+
+  step(running, sprint) { /* las pisadas salen de la zancada (update) */ void running; void sprint; }
+  _pstep(running, sprint) {
     const now = performance.now();
     const gap = sprint ? 235 : running ? 300 : 470;
     if (now - this.lastStep < gap) return;
@@ -1776,7 +3269,8 @@ class Sfx {
     this.noise(0.09, running ? 340 : 240, running ? 0.10 : 0.06, 1.4, 120);
   }
 
-  growl(vol) {
+  growl(vol) { this._pgrowl(vol); }
+  _pgrowl(vol) {
     const now = performance.now();
     if (now - this.lastGrowl < 1400 || vol <= 0.02) return;
     this.lastGrowl = now;
@@ -1784,8 +3278,8 @@ class Sfx {
     this.noise(0.7, 220, 0.09 * vol, 0.8, 90);
   }
 
-  /** v19: el Pálido — chillido agudo al lanzarse y siseo húmedo al acechar. */
-  shriek(vol = 1) {
+  shriek(vol = 1) { this._pshriek(vol); }
+  _pshriek(vol = 1) {
     const now = performance.now();
     if (now - (this.lastShriek || 0) < 900 || vol <= 0.02) return;
     this.lastShriek = now;
@@ -1802,69 +3296,205 @@ class Sfx {
     this.tone(130 + Math.random() * 30, 0.5, 'sawtooth', 0.04 * vol, 90);
   }
 
+  /** Puertas monumentales: suenan en las puertas más cercanas + golpe lejano. */
   door(closing) {
-    this.noise(1.1, closing ? 260 : 180, 0.16, 0.7, closing ? 70 : 420);
-    this.tone(closing ? 70 : 52, 1.0, 'square', 0.06, closing ? 40 : 90);
+    const g = this.game, p = g?.player, w = g?.world;
+    let any = false;
+    if (p && w?.doors?.length && p.floor === FL.SURFACE) {
+      const list = w.doors.map((d) => ({ d, k: Math.hypot(d.x + 3 - p.x, d.y + 3 - p.y) })).sort((a, b) => a.k - b.k).slice(0, 3);
+      list.forEach(({ d }, i) => {
+        const o = { x: d.x + 3, y: d.y + 3, z: 4, floor: FL.SURFACE, delay: i * 0.35 };
+        if (this.play('world.wallGrind', o)) any = true;
+        this.play('world.chains', { ...o, delay: o.delay + 0.6 });
+        if (closing) this.play('world.wallBoom', { ...o, delay: o.delay + 3.4 });
+      });
+    }
+    this.play('world.quake', {}, null);
+    this.e.duckMusic?.(0.5, 4);
+    if (!any) { this.noise(1.1, closing ? 260 : 180, 0.16, 0.7, closing ? 70 : 420); this.tone(closing ? 70 : 52, 1.0, 'square', 0.06, closing ? 40 : 90); }
+    g?.events?.emit('world.doors', { closing });
   }
 
-  pickup() { this.tone(660, 0.10, 'triangle', 0.16); this.tone(990, 0.12, 'triangle', 0.12, null, 0.07); }
-  code() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.14, null, i * 0.09)); }
-  hurt() { this.noise(0.35, 900, 0.22, 0.6, 120); this.tone(140, 0.32, 'sawtooth', 0.14, 60); }
-  heart() { this.tone(52, 0.16, 'sine', 0.22, 34); this.tone(46, 0.18, 'sine', 0.16, 30, 0.20); }
-  flare() { this.noise(0.5, 1800, 0.12, 0.5, 500); this.tone(880, 0.25, 'triangle', 0.08, 1600); }
-  descend() { this.tone(300, 0.9, 'sine', 0.12, 70); this.noise(0.9, 500, 0.10, 0.6, 90); }
-  win() { [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.5, 'triangle', 0.16, null, i * 0.14)); }
-  lose() { [330, 262, 220, 165].forEach((f, i) => this.tone(f, 0.6, 'sawtooth', 0.14, null, i * 0.20)); }
-  click() { this.tone(520, 0.05, 'square', 0.08); }
-  swing() { this.noise(0.2, 1500, 0.09, 0.9, 450); }
-  hit() { this.noise(0.14, 650, 0.22, 1.1, 180); this.tone(120, 0.16, 'square', 0.09, 55); }
-  gdie() { this.tone(95, 1.3, 'sawtooth', 0.13, 28); this.noise(1.1, 320, 0.13, 0.7, 60); }
-  rumble() { this.noise(1.5, 110, 0.13, 0.6, 70); this.tone(46, 1.4, 'sine', 0.11, 38); }
+  pickup() { this.play('player.pickup', this._pos(), () => { this.tone(660, 0.10, 'triangle', 0.16); this.tone(990, 0.12, 'triangle', 0.12, null, 0.07); }); this.game?.events?.emit('player.pickup', {}); }
+  code() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.14, null, i * 0.09)); this.play('player.interact', this._pos()); }
+  hurt() {
+    this.play('player.hurt', this._pos(), () => { this.noise(0.35, 900, 0.22, 0.6, 120); this.tone(140, 0.32, 'sawtooth', 0.14, 60); });
+    this.e.duckMusic?.(0.55, 0.8);
+    this.game?.events?.emit('player.hurt', {});
+  }
+  heart() { if (!this.heartLoop) { this.tone(52, 0.16, 'sine', 0.22, 34); this.tone(46, 0.18, 'sine', 0.16, 30, 0.20); } }
+  flare() { this.play('flare.ignite', this._pos(), () => { this.noise(0.5, 1800, 0.12, 0.5, 500); this.tone(880, 0.25, 'triangle', 0.08, 1600); }); }
+  descend() {
+    this.play('world.ironDoor', this._pos(), null);
+    this.tone(300, 0.9, 'sine', 0.06, 70);
+  }
+  win() { this.music.sting('victory'); if (!this.e.ready) [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.5, 'triangle', 0.16, null, i * 0.14)); }
+  lose() { this.game?.events?.emit('player.defeat', {}); this.play('player.defeat', this._pos()); this.music.sting('defeat'); if (!this.e.ready) [330, 262, 220, 165].forEach((f, i) => this.tone(f, 0.6, 'sawtooth', 0.14, null, i * 0.20)); }
+  click() { this.play('ui.click', {}, () => this.tone(520, 0.05, 'square', 0.08)); }
+  swing(heavy) {
+    const w = this.game?.player?.weapon;
+    const hv = heavy || w === 'hammer' || w === 'axe' || w === 'mace';
+    this.play(hv ? 'combat.swingHeavy' : 'combat.swing', this._pos(), () => this.noise(0.2, 1500, 0.09, 0.9, 450));
+    if (Math.random() < 0.3) this.play('player.effort', this._pos());
+    this.game?.events?.emit('combat.swing', { weapon: w, heavy: hv });
+  }
+  hit(heavy, x, y) {
+    this.play(heavy ? 'combat.hitHeavy' : 'combat.hitFlesh', x !== undefined ? { x, y, z: 1.2, floor: this.game?.player?.floor, noOcc: true } : this._pos(), () => { this.noise(0.14, 650, 0.22, 1.1, 180); this.tone(120, 0.16, 'square', 0.09, 55); });
+    this.game?.events?.emit('combat.hit', { heavy, x, y });
+  }
+  gdie() { this.game?.events?.emit('combat.kill', {}); this.play('combat.kill', this._pos(), () => { this.tone(95, 1.3, 'sawtooth', 0.13, 28); this.noise(1.1, 320, 0.13, 0.7, 60); }); }
+  rumble() { this.play('world.quake', {}, () => { this.noise(1.5, 110, 0.13, 0.6, 70); this.tone(46, 1.4, 'sine', 0.11, 38); }); }
   gWindup(big) { this.noise(big ? 0.55 : 0.3, 2600, 0.11, 1.6, 900); this.tone(big ? 70 : 90, big ? 0.5 : 0.3, 'sawtooth', 0.09, big ? 140 : 60); }
   gStrike() { this.noise(0.22, 900, 0.18, 0.8, 200); this.tone(65, 0.2, 'square', 0.08, 40); }
-  bowDraw() { this.noise(0.6, 300, 0.05, 3, 520); this.tone(140, 0.6, 'triangle', 0.025, 210); }
-  bowShot(k = 1) { this.tone(180 + 120 * k, 0.12, 'triangle', 0.14, 70); this.noise(0.25, 2200, 0.08 + 0.06 * k, 0.6, 700); }
-  thunk() { this.tone(160, 0.1, 'square', 0.1, 70); this.noise(0.1, 500, 0.12, 1.5, 200); }
-  dodge() { this.noise(0.25, 700, 0.1, 0.8, 1600); }
-  whistle() { this.tone(2600, 0.9, 'sine', 0.06, 3400); this.tone(1900, 0.9, 'triangle', 0.03, 2500, 0.05); }
-  snap() { this.noise(0.08, 2600, 0.14, 2.2, 900); this.tone(420, 0.05, 'square', 0.05, 180, 0.02); }
-  /** v15: aviso al bajar al subsuelo (eco grave + goteo). */
-  underWarn() { this.tone(62, 1.8, 'sine', 0.14, 44); this.noise(1.6, 240, 0.08, 0.7, 90, 0.2); [0.5, 1.1, 1.6].forEach((d) => this.tone(1800, 0.05, 'sine', 0.05, 1200, d)); }
-  /** v15: maquinaria de Griever (pistones). */
-  piston(vol = 1) { this.noise(0.09, 1400, 0.05 * vol, 3, 500); this.tone(110, 0.08, 'square', 0.03 * vol, 70, 0.03); }
-  flesh() { this.noise(0.12, 380, 0.2, 1.4, 120); this.tone(90, 0.1, 'sine', 0.12, 50); }
-  /** v16: Escupidor (gárgaras y salivazo), charco de ácido, coraza del Bruto y pisotón. */
-  spit() { this.noise(0.28, 900, 0.14, 1.2, 2400); this.tone(220, 0.18, 'sawtooth', 0.05, 90); }
-  splat() { this.noise(0.35, 700, 0.12, 0.9, 260); this.noise(0.6, 3200, 0.03, 2.5, 1800, 0.1); }
-  clank() { this.tone(820, 0.18, 'square', 0.07, 610); this.tone(1260, 0.12, 'triangle', 0.05, 940); this.noise(0.08, 3800, 0.1, 2, 1200); }
-  // v17: exploración
-  chalk() { [0, 0.09, 0.2].forEach((d) => this.noise(0.08, 3400, 0.05, 2.5, 2200, d)); }
-  paper() { this.noise(0.18, 2600, 0.06, 1.2, 1400); this.noise(0.14, 1800, 0.05, 1.2, 3000, 0.16); }
-  trapClick() { this.tone(1500, 0.03, 'square', 0.09); this.tone(700, 0.05, 'square', 0.07, 400, 0.04); this.noise(0.05, 3000, 0.08, 3, 2000, 0.02); }
-  darts() { for (let i = 0; i < 5; i++) this.noise(0.09, 3600, 0.07, 3, 1400, i * 0.025); this.tone(240, 0.12, 'triangle', 0.04, 120); }
-  pitFall() { this.noise(0.45, 900, 0.16, 0.7, 180); this.tone(85, 0.35, 'sine', 0.18, 40, 0.18); this.noise(0.25, 400, 0.16, 1, 100, 0.22); }
-  swish(vol = 1) { this.noise(0.42, 900, 0.12 * vol, 1.4, 2600); this.tone(160, 0.3, 'sawtooth', 0.02 * vol, 90); }
-  beep() { [0, 0.14, 0.28].forEach((d) => this.tone(2200, 0.06, 'square', 0.05, 1900, d)); }
-  crunch() { this.noise(0.16, 2800, 0.16, 1.6, 600); this.tone(900, 0.08, 'square', 0.05, 200); this.noise(0.25, 5200, 0.04, 3, 3000, 0.06); }
-  quake() { this.noise(0.7, 160, 0.22, 0.6, 50); this.tone(38, 0.7, 'sine', 0.2, 26); }
-  /** v13: lluvia continua (ruido filtrado en bucle; amt 0..1). */
-  rainLevel(amt) {
-    if (!this.ctx) return;
-    if (!this._rain && amt > 0.01) {
-      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
-      const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400;
-      const hp = this.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380;
-      const g = this.ctx.createGain(); g.gain.value = 0;
-      src.connect(f); f.connect(hp); hp.connect(g); g.connect(this.master); src.start();
-      this._rain = { src, g };
-    }
-    if (this._rain) this._rain.g.gain.setTargetAtTime(this.enabled ? amt * 0.16 : 0, this.t, 0.4);
+  bowDraw() { this.play('bow.draw', this._pos(), () => { this.noise(0.6, 300, 0.05, 3, 520); this.tone(140, 0.6, 'triangle', 0.025, 210); }); this.game?.events?.emit('bow.draw', {}); }
+  bowShot(k = 1) {
+    this.play('bow.release', this._pos({ vol: 0.7 + 0.3 * k }), () => { this.tone(180 + 120 * k, 0.12, 'triangle', 0.14, 70); this.noise(0.25, 2200, 0.08 + 0.06 * k, 0.6, 700); });
+    this.play('arrow.fly', this._pos({ delay: 0.04, vol: 0.6 + 0.4 * k }));
+    this.game?.events?.emit('bow.release', { draw: k });
   }
-  thunder() { this.noise(2.6, 90, 0.2, 0.5, 40); this.noise(0.9, 400, 0.1, 0.7, 120, 0.1); this.tone(38, 2.2, 'sine', 0.12, 28); }
-  /** Muros que se mueven: piedra que rechina a lo lejos. */
-  grind() { this.noise(3.2, 160, 0.16, 0.9, 60); this.tone(55, 3, 'sawtooth', 0.05, 40); this.noise(1.2, 900, 0.05, 2, 300, 0.6); }
-  coin() { this.tone(1320, 0.07, 'triangle', 0.1); this.tone(1760, 0.1, 'triangle', 0.08, null, 0.05); }
-  clang() { this.tone(190, 0.7, 'square', 0.08, 95); this.noise(0.55, 2400, 0.15, 2, 600); }
+  /** Flecha (u otro golpe seco) contra muro o madera, en su posición. */
+  thunk(x, y, surf) {
+    const o = x !== undefined ? { x, y, z: 1.2, floor: this.game?.player?.floor } : this._pos();
+    const s = surf || (this.game && x !== undefined ? surfaceAt(this.game, x, y, o.floor) : 'stone');
+    this.play(s === 'wood' || s === 'grass' || s === 'dirt' ? 'arrow.wood' : 'arrow.stone', o, () => { this.tone(160, 0.1, 'square', 0.1, 70); this.noise(0.1, 500, 0.12, 1.5, 200); });
+    this.game?.events?.emit('arrow.impact', { surface: s, x, y });
+  }
+  arrowFlesh(x, y) { this.play('arrow.flesh', x !== undefined ? { x, y, z: 1.2 } : this._pos(), () => this.flesh()); }
+  dodge() { this.play('player.dodge', this._pos(), () => this.noise(0.25, 700, 0.1, 0.8, 1600)); this.game?.events?.emit('player.dodge', {}); }
+  whistle() { this.play('arrow.whistle', this._pos(), () => { this.tone(2600, 0.9, 'sine', 0.06, 3400); this.tone(1900, 0.9, 'triangle', 0.03, 2500, 0.05); }); }
+  snap() { this.play('arrow.snap', this._pos(), () => { this.noise(0.08, 2600, 0.14, 2.2, 900); this.tone(420, 0.05, 'square', 0.05, 180, 0.02); }); }
+  underWarn() { this.tone(62, 1.8, 'sine', 0.1, 44); [0.5, 1.1, 1.6].forEach((d) => this.play('world.drip', this._pos({ delay: d, noOcc: false }))); }
+  piston(vol = 1) { this.play('world.mechanism', this._pos({ vol }), () => { this.noise(0.09, 1400, 0.05 * vol, 3, 500); this.tone(110, 0.08, 'square', 0.03 * vol, 70, 0.03); }); }
+  flesh() { this.play('combat.hitFlesh', this._pos({ vol: 0.7 }), () => { this.noise(0.12, 380, 0.2, 1.4, 120); this.tone(90, 0.1, 'sine', 0.12, 50); }); }
+  spit() { this.noise(0.28, 900, 0.14, 1.2, 2400); this.tone(220, 0.18, 'sawtooth', 0.05, 90); }
+  splat(x, y) { this.play('cr.escupidor.splat', x !== undefined ? { x, y, z: 0.3 } : this._pos(), () => { this.noise(0.35, 700, 0.12, 0.9, 260); this.noise(0.6, 3200, 0.03, 2.5, 1800, 0.1); }); }
+  clank() { this.play('combat.clash', this._pos(), () => { this.tone(820, 0.18, 'square', 0.07, 610); this.tone(1260, 0.12, 'triangle', 0.05, 940); this.noise(0.08, 3800, 0.1, 2, 1200); }); this.game?.events?.emit('combat.block', {}); }
+  chalk() { this.play('ui.chalk', this._pos(), () => [0, 0.09, 0.2].forEach((d) => this.noise(0.08, 3400, 0.05, 2.5, 2200, d))); }
+  paper() { this.play('player.page', this._pos(), () => { this.noise(0.18, 2600, 0.06, 1.2, 1400); this.noise(0.14, 1800, 0.05, 1.2, 3000, 0.16); }); }
+  trapClick() { this.play('world.lock', this._pos(), () => { this.tone(1500, 0.03, 'square', 0.09); this.tone(700, 0.05, 'square', 0.07, 400, 0.04); }); }
+  darts() { for (let i = 0; i < 5; i++) this.noise(0.09, 3600, 0.07, 3, 1400, i * 0.025); this.play('arrow.fly', this._pos()); }
+  pitFall() { this.play('world.stonesFall', this._pos(), () => { this.noise(0.45, 900, 0.16, 0.7, 180); this.tone(85, 0.35, 'sine', 0.18, 40, 0.18); }); this.play('player.landHeavy', this._pos({ delay: 0.25 })); }
+  swish(vol = 1) { this.play('player.dodge', this._pos({ vol }), () => { this.noise(0.42, 900, 0.12 * vol, 1.4, 2600); this.tone(160, 0.3, 'sawtooth', 0.02 * vol, 90); }); }
+  beep() { [0, 0.14, 0.28].forEach((d) => this.tone(2200, 0.06, 'square', 0.05, 1900, d)); }
+  crunch() { this.play('cr.escarabajo.death', this._pos(), () => { this.noise(0.16, 2800, 0.16, 1.6, 600); this.tone(900, 0.08, 'square', 0.05, 200); }); }
+  quake() { this.play('world.quake', {}, () => { this.noise(0.7, 160, 0.22, 0.6, 50); this.tone(38, 0.7, 'sine', 0.2, 26); }); this.game?.events?.emit('world.quake', {}); }
+  /** Lluvia: la cama del ambiente sigue a game.rain; esto queda por compatibilidad. */
+  rainLevel(amt) { this._rain = amt; }
+  thunder() {
+    const p = this.game?.player;
+    const a = Math.random() * 6.28, d = 120 + Math.random() * 200;
+    this.play('world.thunder', p ? { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, z: 60, ref: 200, far: 2000, noOcc: true, floor: p.floor } : {},
+      () => { this.noise(2.6, 90, 0.2, 0.5, 40); this.noise(0.9, 400, 0.1, 0.7, 120, 0.1); this.tone(38, 2.2, 'sine', 0.12, 28); });
+    this.game?.events?.emit('world.thunder', {});
+  }
+  grind() {
+    const g = this.game, p = g?.player;
+    if (p) {
+      for (let i = 0; i < 2; i++) {
+        const a = Math.random() * 6.28, d = 25 + Math.random() * 60;
+        this.play('world.wallGrind', { x: p.x + Math.cos(a) * d, y: p.y + Math.sin(a) * d, z: 5, floor: p.floor, delay: i * 0.8 });
+      }
+    } else this.noise(3.2, 160, 0.16, 0.9, 60);
+    g?.events?.emit('world.reshuffle', {});
+  }
+  coin() { this.play('ui.coin', {}, () => { this.tone(1320, 0.07, 'triangle', 0.1); this.tone(1760, 0.1, 'triangle', 0.08, null, 0.05); }); }
+  clang() { this.play('world.wallBoom', {}, () => { this.tone(190, 0.7, 'square', 0.08, 95); this.noise(0.55, 2400, 0.15, 2, 600); }); }
+  // nuevos
+  jump() { this.play('player.jump', this._pos()); this.game?.events?.emit('player.jump', {}); }
+  land(h = 1) { this.play(h > 1.5 ? 'player.landHeavy' : 'player.land', this._pos({ vol: Math.min(1, 0.5 + h * 0.3) })); this.game?.events?.emit('player.land', { h }); }
+  equip(kind) { this.play(kind === 'armor' ? 'player.equipArmor' : kind === 'blade' ? 'player.unsheathe' : 'player.equip', this._pos()); this.game?.events?.emit('player.equip', { kind }); }
+  heal() { this.play('player.heal', this._pos()); this.game?.events?.emit('player.heal', {}); }
+  ui(kind) { this.play('ui.' + kind, {}); }
+}
+
+
+/* ==================== soundcues.js ==================== */
+/* =============================================================
+   Indicadores visuales de sonidos importantes (accesibilidad, v19)
+
+   Opción «Indicadores visuales de sonidos importantes» de Ajustes →
+   Sonido. Muestra alrededor de la mira una marca orientada hacia la
+   fuente de los sonidos que afectan al juego (criaturas que alertan,
+   rugen, preparan un ataque o se acercan; muros que se mueven; truenos)
+   para que se pueda jugar sin sonido. Lee los eventos del bus
+   (creature.vocal, world.doors, world.thunder); no cambia ninguna regla.
+
+   Orientación: ángulo relativo = atan2(dy, dx) − yaw del jugador
+   (positivo = a la derecha, igual que el panorama del motor de audio).
+   ============================================================= */
+
+const CUE_LEVEL = { alert: 3, roar: 3, chase: 2, growl: 1, windup: 3, attack: 3, spit: 3, slam: 3, step: 0, breath: 0, idle: 0, retreat: 1, death: 1, hurt: 1, recoil: 1 };
+const CUE_NAMES = { comun: 'Griever', acechador: 'Acechador', bruto: 'Bruto', escupidor: 'Escupidor', palido: 'Pálido', escarabajo: 'Escarabajo', vaca: '' };
+
+class SoundCues {
+  constructor(game) {
+    this.game = game;
+    this.cues = [];
+    this.root = null;
+    const ev = game.events;
+    ev.on('creature.vocal', (d) => this.add(d));
+    ev.on('world.doors', (d) => this.banner(d.closing ? '⟳ Los muros se cierran' : '⟳ Los muros se mueven'));
+    ev.on('world.thunder', () => this.banner('⚡ Trueno'));
+  }
+
+  _el() {
+    if (this.root) return this.root;
+    const r = document.createElement('div');
+    r.id = 'soundCues';
+    r.setAttribute('aria-live', 'polite');
+    document.getElementById('hud')?.appendChild(r);
+    return (this.root = r);
+  }
+
+  add({ x, y, ev, sp, floor }) {
+    const g = this.game, p = g.player;
+    if (!g.soundCues || !p || g.state !== 'play') return;
+    const lvl = CUE_LEVEL[ev] ?? 1;
+    if (lvl <= 0 && !(ev === 'step' && sp !== 'vaca' && Math.hypot(x - p.x, y - p.y) < 14)) return;
+    if (sp === 'vaca' || sp === 'escarabajo' && lvl < 3) return;
+    const d = Math.hypot(x - p.x, y - p.y);
+    if (d > 60 || (floor != null && floor !== p.floor && d > 20)) return;
+    const now = performance.now() / 1000;
+    // una marca por criatura: se refresca en lugar de apilarse
+    const key = `${sp}:${Math.round(x / 4)}:${Math.round(y / 4)}`;
+    let c = this.cues.find((q) => q.key === key);
+    if (!c) { c = { key, el: null }; this.cues.push(c); }
+    Object.assign(c, { x, y, lvl: Math.max(lvl, 1), t: now, life: lvl >= 3 ? 2.2 : 1.4, label: CUE_NAMES[sp] || '', d });
+    while (this.cues.length > 6) { const o = this.cues.shift(); o.el?.remove(); }
+  }
+
+  banner(text) {
+    if (!this.game.soundCues || this.game.state !== 'play') return;
+    const r = this._el();
+    const b = document.createElement('div');
+    b.className = 'sc-banner';
+    b.textContent = text;
+    r.appendChild(b);
+    setTimeout(() => b.remove(), 2600);
+  }
+
+  update() {
+    const g = this.game, p = g.player;
+    if (!this.cues.length) return;
+    const now = performance.now() / 1000;
+    const r = this._el();
+    const W = Math.min(innerWidth, innerHeight) * 0.24;
+    for (let i = this.cues.length - 1; i >= 0; i--) {
+      const c = this.cues[i];
+      const age = now - c.t;
+      if (!g.soundCues || age > c.life || !p) { c.el?.remove(); this.cues.splice(i, 1); continue; }
+      if (!c.el) { c.el = document.createElement('div'); c.el.className = 'sc-cue'; c.el.innerHTML = '<i></i><span></span>'; r.appendChild(c.el); }
+      const rel = Math.atan2(c.y - p.y, c.x - p.x) - (p.dir || 0);
+      const sx = Math.sin(rel) * W, sy = -Math.cos(rel) * W;
+      const near = Math.max(0.35, 1 - c.d / 60);
+      c.el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) rotate(${rel.toFixed(3)}rad)`;
+      c.el.style.opacity = (Math.min(1, (c.life - age) * 2) * near).toFixed(2);
+      c.el.className = 'sc-cue' + (c.lvl >= 3 ? ' hot' : '');
+      const s = c.el.lastChild;
+      if (s.textContent !== c.label) s.textContent = c.label;
+      s.style.transform = `rotate(${(-rel).toFixed(3)}rad)`;
+    }
+  }
 }
 
 
@@ -3805,7 +5435,7 @@ class Griever {
     const l = Math.hypot(this.atk.dx, this.atk.dy) || 1;
     this.atk.dx /= l; this.atk.dy /= l;
     this.atk.dist = l;
-    game.audio.gWindup?.(kind !== 'swipe');
+    game.audio.creature?.(this, 'windup');
   }
 
   updateAttack(dt, game, S) {
@@ -3822,7 +5452,7 @@ class Griever {
         if (!w.circleBlocked(this.floor, nx, ny, this.rad)) { this.x = nx; this.y = ny; }
       }
       if (a.t >= a.wind) {
-        a.phase = 'strike'; a.t = 0; game.audio.gStrike?.();
+        a.phase = 'strike'; a.t = 0; game.audio.creature?.(this, 'strike');
         if (a.kind === 'spit') this.spit(game, S);
       }
       return;
@@ -3887,7 +5517,7 @@ class Griever {
     const dmg = S.dmg * 0.95 * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
     const ox = this.x + (dx / d) * 0.6, oy = this.y + (dy / d) * 0.6;
     (game.spits || (game.spits = [])).push(new Spit(ox, oy, h0, this.floor, (dx / d) * H, (dy / d) * H, vh, dmg));
-    game.audio.spit?.();
+    game.audio.creature?.(this, 'spit');
   }
 
   update(dt, game) {
@@ -3955,7 +5585,7 @@ class Griever {
       if (this.lightT > 0.45 && !(this.recoilCd > 0)) {
         this.lightT = 0; this.recoilCd = 7; this.atk = null; this.stun = 0.3;
         this.fleeT = 1.8; this.lightFlee = true; this.state = CHASE; this.alertTimer = S.alert;
-        game.audio.shriek?.(Math.max(0.3, 1 - d / 20));
+        game.audio.creature?.(this, 'shriek', Math.max(0.3, 1 - d / 20));
         game.onPalidoRecoil?.(this);
         return;
       }
@@ -3995,13 +5625,13 @@ class Griever {
           if (o === this || !o.active || o.floor !== this.floor || o.state === CHASE) continue;
           if (Math.hypot(o.x - this.x, o.y - this.y) < 34) { o.state = SEARCH; o.lastX = p.x; o.lastY = p.y; o.alertTimer = 0; n++; }
         }
-        game.audio.growl(Math.max(0.3, 1 - d / 30));
+        game.audio.creature?.(this, 'call', Math.max(0.3, 1 - d / 30));
         if (n && d < 40) game.toast?.(`📣 Un chillido: ${n > 1 ? n + ' Grievers acuden' : 'otro Griever acude'}`, 2);
       }
       if (this.state !== CHASE && this.variant !== 'comun' && sees) game.onVariantSeen?.(this);
       if (pal && this.state !== CHASE) {
         // chillido agudo al lanzarse; de noche su pareja acude
-        game.audio.shriek?.(Math.max(0.25, 1 - d / 30));
+        game.audio.creature?.(this, 'shriek', Math.max(0.25, 1 - d / 30));
         const mate = game.grievers[this.partnerId];
         if (mate && mate !== this && mate.active && mate.floor === this.floor && mate.state !== CHASE && Math.hypot(mate.x - this.x, mate.y - this.y) < 70) {
           mate.state = SEARCH; mate.lastX = p.x; mate.lastY = p.y; mate.alertTimer = 0;
@@ -4145,8 +5775,7 @@ class Griever {
     }
     if (this.state === CHASE && this.growlCd <= 0) {
       this.growlCd = 1.6 + Math.random() * 2.2;
-      if (pal) game.audio.hiss?.(Math.max(0, 1 - nd / 26));
-      else game.audio.growl(Math.max(0, 1 - nd / 30));
+      game.audio.creature?.(this, pal ? 'hiss' : 'growl', Math.max(0, 1 - nd / 30));
     }
     if (this.state === CHASE) {
       if (!game.threat || nd < game.threat.d) game.threat = { x: this.x, y: this.y, d: nd };
@@ -5068,6 +6697,7 @@ class Player {
     this.sprinting = false; this.gait = 0; this.exhausted = false;
     this.moving = false;
     this.speedNow = 0;
+    this.gaitPhi = 0;      // fase de la marcha 0..1 (dos pisadas por ciclo)
     this.bob = 0;
     this.bobScale = 0.5;   // 0..1, ajustable en opciones
     this.hurtT = 0;
@@ -5192,7 +6822,9 @@ class Player {
     // --- balanceo de cámara ---
     if (this.moving) {
       this.bob += dt * (this.sprinting ? 12 : this.running ? 10.5 : this.ambling ? 4.6 : 7.4);
-      game.audio?.step(this.running, this.sprinting);
+      // fase de la zancada (src/gait.js): la siguen el esqueleto y las pisadas
+      const v = this.speedNow || 1.4;
+      this.gaitPhi = (this.gaitPhi + dt * Math.max(0.6, v) / strideAt(v, this.crouch)) % 1;
     } else this.bob += dt * 1.5;
 
     // --- si una hoja de puerta se cierra encima, expulsa al corredor al
@@ -5641,7 +7273,7 @@ class Combat {
       g.lastHitGriever = gr; g.lastHitT = 4;
       return killed;
     }
-    g.audio.hit();
+    g.audio.hit(stagger >= 0.6 || knock > 1.2, gr.x, gr.y);
     g.hitMarker = 0.22;
     this.splatter(gr.x, gr.y, 1.25, p.x, p.y, killed ? 26 : 12);
     g.lastHitGriever = gr; g.lastHitT = 4;
@@ -5747,7 +7379,7 @@ class Combat {
             const l = Math.hypot(dx, dy) || 1;
             const sp = Math.hypot(a.vx, a.vy) || 1;
             a.x = tree.x + dx / l * (r - 0.05); a.y = tree.y + dy / l * (r - 0.05);
-            a.stuck = true; a.t = 0; a.wobble = 1; a.inWall = true; g.audio.thunk?.();
+            a.stuck = true; a.t = 0; a.wobble = 1; a.inWall = true; g.audio.thunk?.(a.x, a.y, 'wood');
             this.sparkBurst(a.x - a.vx / sp * 0.1, a.y - a.vy / sp * 0.1, a.h, a.floor, 5, 0xb08a5a);
             this.arrowEffect(a, null);
             this.maybeBreak(a, 0.03);
@@ -5771,7 +7403,7 @@ class Combat {
             const step = 0.02;
             for (let k = 0; k < 30 && !w.isBlocked(a.floor, Math.floor(a.x + a.vx / sp * step), Math.floor(a.y + a.vy / sp * step)); k++) { a.x += a.vx / sp * step; a.y += a.vy / sp * step; }
             a.x += a.vx / sp * 0.04; a.y += a.vy / sp * 0.04;
-            a.stuck = true; a.t = 0; a.wobble = 1; a.inWall = true; g.audio.thunk?.();
+            a.stuck = true; a.t = 0; a.wobble = 1; a.inWall = true; g.audio.thunk?.(a.x, a.y, prop ? 'wood' : 'stone');
             this.sparkBurst(a.x, a.y, a.h, a.floor, prop ? 5 : 9, prop ? 0xb08a5a : 0xffd08a);
             this.arrowEffect(a, null);
             this.maybeBreak(a, prop ? 0.03 : (ARROWS[a.type]?.stats.breakChance ?? 0.35) * (BOW.breakWall / BOW.breakGriever));
@@ -5782,7 +7414,7 @@ class Combat {
             a.vx += (Math.random() - 0.5) * 1.2; a.vy += (Math.random() - 0.5) * 1.2;
             a.bounced = (a.bounced || 0) + 1; a.spin = (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 10);
             a.power *= 0.3;
-            g.audio.thunk?.();
+            g.audio.thunk?.(a.x, a.y, 'stone');
             this.sparkBurst(a.x, a.y, a.h, a.floor, 7, 0xffe0a0);
             if (Math.random() < (a.shots >= BOW.maxShots ? 0.25 : 0.04)) { this.maybeBreak(a, 1); }
           }
@@ -5796,6 +7428,7 @@ class Combat {
             const dmg = Math.max(5, (BOW.dmgMin + ((a.dmgMax ?? BOW.dmgMax) - BOW.dmgMin) * a.power)) * (g.player.upgrades?.bone ? 1.25 : 1);
             const eff = ARROWS[a.type]?.stats.effect;
             this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0), 0.6);
+            g.audio.arrowFlesh?.(a.x, a.y);
             this.sparkBurst(a.x, a.y, a.h, a.floor, 6, 0xff9a5a);
             this.arrowEffect(a, gr);
             a.stuckTo = gr; a.ox = a.x - gr.x; a.oy = a.y - gr.y; a.oh = a.h;
@@ -8240,6 +9873,7 @@ class Progress {
     if (this.flags.has(key)) return false;
     this.flags.add(key);
     this.game.audio.code();
+    this.game.events?.emit('world.discovery', { id: key });
     this.game.toast(msg, 3.6);
     if (diary) this.addDiary(msg);
     this.gainXp(xp, '');
@@ -9080,6 +10714,9 @@ class UI {
     this.el('rngBob').value = s.bob;
     this.el('bobVal').textContent = `${Math.round(s.bob * 100)}%`;
     this.el('chkSound').checked = s.sound !== false;
+    const VOLS = [['rngVolMaster', 'volMaster'], ['rngVolMusic', 'volMusic'], ['rngVolSfx', 'volSfx'], ['rngVolAmb', 'volAmb'], ['rngVolUi', 'volUi']];
+    for (const [id, k] of VOLS) if (this.el(id)) { this.el(id).value = s[k]; this.el(id + 'Val').textContent = `${Math.round(s[k] * 100)}%`; }
+    if (this.el('chkSoundCues')) this.el('chkSoundCues').checked = !!s.soundCues;
 
     const apply = () => {
       const st = {
@@ -9091,7 +10728,9 @@ class UI {
         assist: this.el('chkAssist').checked,
         bob: parseFloat(this.el('rngBob').value),
         sound: this.el('chkSound').checked,
+        soundCues: !!this.el('chkSoundCues')?.checked,
       };
+      for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
       Store.saveSettings({ ...Store.getSettings(), ...st });
       this.el('sensVal').textContent = st.sens.toFixed(1);
       this.el('aimSensVal').textContent = st.aimSens.toFixed(2);
@@ -9099,7 +10738,7 @@ class UI {
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound'].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
   }
 
   cfgStatus(t) {
@@ -9295,7 +10934,7 @@ class UI {
      usarlos cuando haga falta.
    ============================================================= */
 
-const GAME_VERSION = 'v18.1';
+const GAME_VERSION = 'v19.0';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 const DAY_LEN = 600;
@@ -9361,7 +11000,10 @@ class Game {
     this.hitStop = 0;     // micro-pausa al impactar (s reales)
     this.slowMo = 0;      // cámara lenta tras abatir (s reales)
     this.camKick = null;  // retroceso de cámara {x,y,t}
+    this.events = new EventBus();
     this.audio = new Sfx();
+    this.audio.attach(this);
+    this.cues = new SoundCues(this);
     this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
     this.hudEl = {
@@ -9516,6 +11158,7 @@ class Game {
     const settings = Store.getSettings();
     this.player.applySettings(settings);
     this.input.applySettings(settings);
+    this._volumes(settings);
     this.minimap = new Minimap(document.getElementById('minimap'), this.world);
 
     this.grievers = []; this.items = []; this.flares = []; this.spits = []; this.acidPools = []; this.acidFx = 0;
@@ -9544,6 +11187,7 @@ class Game {
     this.input.enabled = true;
     this.input.reset();
     this.state = 'play';
+    this.events.emit('game.start', { seed: this.seed });
     this.intro = { t: 0, dur: INTRO_LEN, line: -1, doorSnd: false, rumbleT: 0 };
     this.on.intro?.(true);
     this._saveT = 0;
@@ -9606,6 +11250,14 @@ class Game {
     this.player?.applySettings(settings);
     this.input.applySettings(settings);
     this.audio.setEnabled(settings.sound !== false);
+    this._volumes(settings);
+  }
+
+  /** v19: volúmenes por grupo (maestro, música, efectos, ambiente, interfaz). */
+  _volumes(s) {
+    const n = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
+    this.audio.setVolumes?.({ master: n(s.volMaster, 0.8), music: n(s.volMusic, 0.6), sfx: n(s.volSfx, 0.9), amb: n(s.volAmb, 0.8), ui: n(s.volUi, 0.7) });
+    this.soundCues = !!s.soundCues;
   }
 
   /* ---------------------------------------------------------- misiones de los Primeros (v14) */
@@ -9881,7 +11533,7 @@ class Game {
       if (!s.dead && (s.h <= 0.05 || wall || s.t > 4)) {
         s.dead = true;
         pools.push({ x: s.x, y: s.y, floor: s.floor, t: 0, life: 5.5, r: 1.35 });
-        this.audio.splat?.();
+        this.audio.splat?.(s.x, s.y);
       }
     }
     this.spits = spits.filter((s) => !s.dead);
@@ -10092,7 +11744,7 @@ class Game {
     } else return false;
     p.inv[i].n--;
     if (p.inv[i].n <= 0) p.inv.splice(i, 1);
-    this.audio.pickup();
+    if (type === 'medkit') this.audio.heal?.(); else if (type === 'food') this.audio.play?.('player.drink', this.audio._pos?.()); else this.audio.pickup();
     return true;
   }
 
@@ -10101,6 +11753,7 @@ class Game {
     if (!p.weapons.includes(weapon)) return;
     p.weapon = weapon;
     const wp = WEAPONS[weapon];
+    this.audio.equip?.(weapon === 'bow' ? 'weapon' : 'blade');
     this.toast(`${wp.icon} ${wp.name} en la mano`, 1.6);
   }
 
@@ -10258,6 +11911,7 @@ class Game {
   win() {
     if (this.state !== 'play') return;
     this.state = 'win';
+    this.events.emit('game.end', { win: true });
     clearRun();
     this.input.enabled = false;
     this.audio.win();
@@ -10273,6 +11927,7 @@ class Game {
     this.setMapLive(false);
     if (this.state !== 'play') return;
     this.state = 'dead';
+    this.events.emit('game.end', { win: false });
     this.input.enabled = false;
     this.audio.lose();
     // v15.2: si te quedan resurrecciones, la partida sigue guardada
@@ -10331,6 +11986,8 @@ class Game {
       if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
     } else if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
+    this.audio.update(dt, this);
+    this.cues?.update();
     if (this.state === 'play' && !this.intro && this.player?.health > 0) {
       this._saveT = (this._saveT || 0) + dt;
       if (this._saveT > 20) { this._saveT = 0; this.saveNow(); }
@@ -10470,6 +12127,7 @@ class Game {
       this.isNight = night;
       for (const d of this.world.doors) d.target = night ? 0 : 1;
       this.audio.door(night);
+      this.events.emit(night ? 'time.night' : 'time.dawn', { day: this.dayCount });
       if (night) {
         this.wakeGrieversForNight();
         this.toast('☾ ANOCHECE — las puertas grandes se cierran. Los Grievers salen al laberinto: sólo El Área es segura.', 4);
@@ -10486,7 +12144,7 @@ class Game {
     // sin reloj: el mundo avisa (luz, sonido y frases de ambiente)
     if (!this.isNight) {
       const left = DAY_LEN - this.cycleT;
-      if (this.warnStage === 0 && left < 150) { this.warnStage = 1; this.toast('🌇 El sol empieza a bajar sobre los muros…', 3.5); }
+      if (this.warnStage === 0 && left < 150) { this.warnStage = 1; this.events.emit('time.dusk', { left }); this.toast('🌇 El sol empieza a bajar sobre los muros…', 3.5); }
       else if (this.warnStage === 1 && left < 75) { this.warnStage = 2; this.audio.rumble(); this.toast('🌇 Las sombras se alargan. Si estás lejos, vuelve ya al Área.', 3.8); }
       else if (this.warnStage === 2 && left < 28) { this.warnStage = 3; this.audio.rumble(); this.toast('⚠ Un crujido de piedra recorre el laberinto… ¡las puertas van a cerrarse!', 3.5); }
     } else {
@@ -10604,6 +12262,7 @@ class Game {
     }
     if (W.on) { W.until -= dt; if (W.until <= 0) { W.on = false; this.toast('🌤 Deja de llover', 2); } }
     const target = W.on ? 1 : 0;
+    if ((target > 0) !== (this._rainOn || false)) { this._rainOn = target > 0; this.events.emit('world.weather', { rain: target }); }
     this.rain += (target - this.rain) * Math.min(1, dt / 6);
     if (this.rain < 0.002) this.rain = 0;
     this.audio.rainLevel?.(this.player.floor === FL.SURFACE ? this.rain : this.rain * 0.25);

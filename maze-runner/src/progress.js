@@ -78,6 +78,7 @@ export class Progress {
     if (this.flags.has(key)) return false;
     this.flags.add(key);
     this.game.audio.code();
+    this.game.events?.emit('world.discovery', { id: key });
     this.game.toast(msg, 3.6);
     if (diary) this.addDiary(msg);
     this.gainXp(xp, '');

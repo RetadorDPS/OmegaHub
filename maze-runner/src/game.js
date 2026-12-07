@@ -17,7 +17,7 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
-export const GAME_VERSION = 'v18.1';
+export const GAME_VERSION = 'v19.0';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
@@ -25,6 +25,8 @@ import { Minimap } from './minimap.js';
 import { BOWS, ARROWS, ARROW_ORDER, SWORDS, HELMETS, CHESTS, DEFAULT_BLADE } from './gearstats.js';
 import { Input, QUICK_ACTIONS } from './input.js';
 import { Sfx } from './audio.js';
+import { EventBus } from './events.js';
+import { SoundCues } from './soundcues.js';
 import { Combat } from './combat.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
 import { Progress } from './progress.js';
@@ -96,7 +98,10 @@ export class Game {
     this.hitStop = 0;     // micro-pausa al impactar (s reales)
     this.slowMo = 0;      // cámara lenta tras abatir (s reales)
     this.camKick = null;  // retroceso de cámara {x,y,t}
+    this.events = new EventBus();
     this.audio = new Sfx();
+    this.audio.attach(this);
+    this.cues = new SoundCues(this);
     this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
     this.hudEl = {
@@ -251,6 +256,7 @@ export class Game {
     const settings = Store.getSettings();
     this.player.applySettings(settings);
     this.input.applySettings(settings);
+    this._volumes(settings);
     this.minimap = new Minimap(document.getElementById('minimap'), this.world);
 
     this.grievers = []; this.items = []; this.flares = []; this.spits = []; this.acidPools = []; this.acidFx = 0;
@@ -279,6 +285,7 @@ export class Game {
     this.input.enabled = true;
     this.input.reset();
     this.state = 'play';
+    this.events.emit('game.start', { seed: this.seed });
     this.intro = { t: 0, dur: INTRO_LEN, line: -1, doorSnd: false, rumbleT: 0 };
     this.on.intro?.(true);
     this._saveT = 0;
@@ -341,6 +348,14 @@ export class Game {
     this.player?.applySettings(settings);
     this.input.applySettings(settings);
     this.audio.setEnabled(settings.sound !== false);
+    this._volumes(settings);
+  }
+
+  /** v19: volúmenes por grupo (maestro, música, efectos, ambiente, interfaz). */
+  _volumes(s) {
+    const n = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
+    this.audio.setVolumes?.({ master: n(s.volMaster, 0.8), music: n(s.volMusic, 0.6), sfx: n(s.volSfx, 0.9), amb: n(s.volAmb, 0.8), ui: n(s.volUi, 0.7) });
+    this.soundCues = !!s.soundCues;
   }
 
   /* ---------------------------------------------------------- misiones de los Primeros (v14) */
@@ -616,7 +631,7 @@ export class Game {
       if (!s.dead && (s.h <= 0.05 || wall || s.t > 4)) {
         s.dead = true;
         pools.push({ x: s.x, y: s.y, floor: s.floor, t: 0, life: 5.5, r: 1.35 });
-        this.audio.splat?.();
+        this.audio.splat?.(s.x, s.y);
       }
     }
     this.spits = spits.filter((s) => !s.dead);
@@ -827,7 +842,7 @@ export class Game {
     } else return false;
     p.inv[i].n--;
     if (p.inv[i].n <= 0) p.inv.splice(i, 1);
-    this.audio.pickup();
+    if (type === 'medkit') this.audio.heal?.(); else if (type === 'food') this.audio.play?.('player.drink', this.audio._pos?.()); else this.audio.pickup();
     return true;
   }
 
@@ -836,6 +851,7 @@ export class Game {
     if (!p.weapons.includes(weapon)) return;
     p.weapon = weapon;
     const wp = WEAPONS[weapon];
+    this.audio.equip?.(weapon === 'bow' ? 'weapon' : 'blade');
     this.toast(`${wp.icon} ${wp.name} en la mano`, 1.6);
   }
 
@@ -993,6 +1009,7 @@ export class Game {
   win() {
     if (this.state !== 'play') return;
     this.state = 'win';
+    this.events.emit('game.end', { win: true });
     clearRun();
     this.input.enabled = false;
     this.audio.win();
@@ -1008,6 +1025,7 @@ export class Game {
     this.setMapLive(false);
     if (this.state !== 'play') return;
     this.state = 'dead';
+    this.events.emit('game.end', { win: false });
     this.input.enabled = false;
     this.audio.lose();
     // v15.2: si te quedan resurrecciones, la partida sigue guardada
@@ -1066,6 +1084,8 @@ export class Game {
       if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
     } else if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
+    this.audio.update(dt, this);
+    this.cues?.update();
     if (this.state === 'play' && !this.intro && this.player?.health > 0) {
       this._saveT = (this._saveT || 0) + dt;
       if (this._saveT > 20) { this._saveT = 0; this.saveNow(); }
@@ -1205,6 +1225,7 @@ export class Game {
       this.isNight = night;
       for (const d of this.world.doors) d.target = night ? 0 : 1;
       this.audio.door(night);
+      this.events.emit(night ? 'time.night' : 'time.dawn', { day: this.dayCount });
       if (night) {
         this.wakeGrieversForNight();
         this.toast('☾ ANOCHECE — las puertas grandes se cierran. Los Grievers salen al laberinto: sólo El Área es segura.', 4);
@@ -1221,7 +1242,7 @@ export class Game {
     // sin reloj: el mundo avisa (luz, sonido y frases de ambiente)
     if (!this.isNight) {
       const left = DAY_LEN - this.cycleT;
-      if (this.warnStage === 0 && left < 150) { this.warnStage = 1; this.toast('🌇 El sol empieza a bajar sobre los muros…', 3.5); }
+      if (this.warnStage === 0 && left < 150) { this.warnStage = 1; this.events.emit('time.dusk', { left }); this.toast('🌇 El sol empieza a bajar sobre los muros…', 3.5); }
       else if (this.warnStage === 1 && left < 75) { this.warnStage = 2; this.audio.rumble(); this.toast('🌇 Las sombras se alargan. Si estás lejos, vuelve ya al Área.', 3.8); }
       else if (this.warnStage === 2 && left < 28) { this.warnStage = 3; this.audio.rumble(); this.toast('⚠ Un crujido de piedra recorre el laberinto… ¡las puertas van a cerrarse!', 3.5); }
     } else {
@@ -1339,6 +1360,7 @@ export class Game {
     }
     if (W.on) { W.until -= dt; if (W.until <= 0) { W.on = false; this.toast('🌤 Deja de llover', 2); } }
     const target = W.on ? 1 : 0;
+    if ((target > 0) !== (this._rainOn || false)) { this._rainOn = target > 0; this.events.emit('world.weather', { rain: target }); }
     this.rain += (target - this.rain) * Math.min(1, dt / 6);
     if (this.rain < 0.002) this.rain = 0;
     this.audio.rainLevel?.(this.player.floor === FL.SURFACE ? this.rain : this.rain * 0.25);

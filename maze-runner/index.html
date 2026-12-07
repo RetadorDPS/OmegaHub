@@ -151,7 +151,7 @@
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v18.1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v19.0</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -177,6 +177,32 @@
           </div>
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
         </div>
+        <details class="adv">
+          <summary>Sonido</summary>
+          <div class="field slider">
+            <span>Volumen general <b id="rngVolMasterVal">80%</b></span>
+            <input id="rngVolMaster" type="range" min="0" max="1" step="0.05" value="0.8">
+          </div>
+          <div class="field slider">
+            <span>Música <b id="rngVolMusicVal">60%</b></span>
+            <input id="rngVolMusic" type="range" min="0" max="1" step="0.05" value="0.6">
+          </div>
+          <div class="field slider">
+            <span>Efectos (jugador, combate, criaturas) <b id="rngVolSfxVal">90%</b></span>
+            <input id="rngVolSfx" type="range" min="0" max="1" step="0.05" value="0.9">
+          </div>
+          <div class="field slider">
+            <span>Ambiente <b id="rngVolAmbVal">80%</b></span>
+            <input id="rngVolAmb" type="range" min="0" max="1" step="0.05" value="0.8">
+          </div>
+          <div class="field slider">
+            <span>Interfaz <b id="rngVolUiVal">70%</b></span>
+            <input id="rngVolUi" type="range" min="0" max="1" step="0.05" value="0.7">
+          </div>
+          <div class="row wrap">
+            <label class="check"><input id="chkSoundCues" type="checkbox"> Indicadores visuales de sonidos importantes</label>
+          </div>
+        </details>
         <details class="adv" open>
           <summary>Cámara y movimiento</summary>
           <div class="field slider">
@@ -404,7 +430,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v18.1';
+  window.MAZE_VERSION = 'v19.0';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
