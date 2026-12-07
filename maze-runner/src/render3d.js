@@ -32,6 +32,9 @@ import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, s
 import { loadActors, onActorsLoaded, buildActor, animateActor } from './actor3d.js';
 import { Viewmodel, makeWeapon, makeArrow, makeDesignArrow, bowDraw } from './viewmodel.js';
 import { buildWallDecor } from './walldecor.js';
+import { enhanceWall, enhanceFloor, buildWallMask, floorUniforms, setSurfaceDetail } from './wallshade.js';
+import { loadWallFlora, WallFlora, windUniform } from './wallflora3d.js';
+import { loadAnimals, Herd } from './animals3d.js';
 import { VENDORS } from './camp.js';
 import { buildStall, buildSeats } from './gear3d.js';
 
@@ -384,6 +387,8 @@ export class Renderer {
     // se quedan los procedurales)
     loadActors().then(() => {}, (e) => console.warn('personajes con esqueleto no disponibles:', e?.message || e));
     onActorsLoaded(() => this._useActors());
+    loadWallFlora().catch((e) => console.warn('vegetación de los muros no disponible:', e?.message || e));
+    loadAnimals().catch((e) => console.warn('ganado no disponible:', e?.message || e));
     this.npcMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._markTex(), transparent: true, depthTest: false, fog: false }));
     this.npcMark.scale.set(0.42, 0.42, 1);
     this.npcMark.renderOrder = 5;
@@ -448,6 +453,11 @@ export class Renderer {
     this.wallMat = this.tex.walls.slice(0, 5).map((t) => mat(t));
     this.floorMat = this.tex.floors.map((t) => mat(t));
     this.ceilMat = this.tex.ceils.map((t) => mat(t));
+    // v18: muros con manchas, chorreones, musgo y grietas; suelo con
+    // oclusión al pie de los muros (musgo según el sector)
+    const MOSS = [0.9, 1, 0.25, 0.5, 0];
+    this.wallMat.forEach((m, i) => enhanceWall(m, MOSS[i] ?? 0.5));
+    this.floorMat.forEach((m, i) => enhanceFloor(m, [0.35, 1, 0.2, 0.45, 0][i] ?? 0.3));
     this._loadRealTextures();
   }
 
@@ -669,6 +679,7 @@ export class Renderer {
     this._cssW = Math.max(1, cssW || 360);
     this._cssH = Math.max(1, cssH || 200);
     this.quality = Math.max(0.4, Math.min(1, quality || 1));
+    setSurfaceDetail(this.quality);
     this._applyPixelRatio();
     const aspect = this._cssW / this._cssH;
     this.camera.aspect = aspect;
@@ -794,6 +805,9 @@ export class Renderer {
       const near = dist < 22;
       if (vm.g.userData.actor) {
         const seen = this._npcSeen(v.x, v.y);
+        // fuera de cámara ni se dibuja (sus mallas no se recortan solas:
+        // frustumCulled = false por el esqueleto); de muy cerca se deja por la sombra
+        vm.g.visible = seen || dist < 6;
         if (seen && (near || (this._npcTick = (this._npcTick || 0) + 1) % 2 === 0)) this._animBody(vm.g, v, t + v.i * 1.7);
         const sh = dist < 18;
         if (vm.shadow !== sh) { vm.shadow = sh; vm.g.traverse((o) => { if (o.isMesh && o.visible) o.castShadow = sh; }); }
@@ -824,7 +838,7 @@ export class Renderer {
 
   /** ¿Cae (x, y) dentro de lo que ve la cámara? (para no animar a quien no se ve) */
   _npcSeen(x, y) {
-    if (!this._npcFr) { this._npcFr = new THREE.Frustum(); this._npcPV = new THREE.Matrix4(); this._npcSph = new THREE.Sphere(new THREE.Vector3(), 1.4); this._npcFrT = -1; }
+    if (!this._npcFr) { this._npcFr = new THREE.Frustum(); this._npcPV = new THREE.Matrix4(); this._npcSph = new THREE.Sphere(new THREE.Vector3(), 1.9); this._npcFrT = -1; }
     const now = this.renderer.info.render.frame;
     if (this._npcFrT !== now) {
       this._npcFrT = now;
@@ -1250,6 +1264,16 @@ export class Renderer {
       }
       // humedad, musgo y lianas pegados a los muros
       for (const m of buildWallDecor(world, f)) grp.add(m);
+      // v18: mapa de muros (oclusión del suelo) y vegetación al pie de los muros
+      this.wallMasks = this.wallMasks || [];
+      this.wallMasks[f]?.dispose();
+      this.wallMasks[f] = buildWallMask(world, f);
+      if (f === FL.SURFACE) {
+        this.wallFlora?.dispose();
+        this.wallFlora = new WallFlora(world, f, grp, this.quality);
+        this.herd?.dispose();
+        this.herd = new Herd(world, grp);
+      }
 
       if (f === FL.SURFACE) {
         // puertas de piedra: dos hojas que se deslizan desde los muros
@@ -1926,6 +1950,11 @@ export class Renderer {
     for (let f = 0; f < 2; f++) if (this.floorGroups[f]) this.floorGroups[f].visible = f === p.floor;
 
     this._updateCamera(game);
+    floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;
+    floorUniforms.uMaskSize.value.set(w.W, w.H);
+    windUniform.value = performance.now() * 0.001;
+    if (this.wallFlora && p.floor === FL.SURFACE) this.wallFlora.update(this.camera.position);
+    if (this.herd && p.floor === FL.SURFACE) this.herd.update(this._dt || 0.016, p, this.camera.position, (x, y) => this._npcSeen(x, y));
     this._updateAtmosphere(game);
     this._updateDoors();
     this._updateIntroProps(game);

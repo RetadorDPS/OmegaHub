@@ -190,6 +190,44 @@ export function mergeAll(list) {
   return out;
 }
 
+/** v18: relieve de la carne (arrugas, venas, poros) sacado de su propia
+    textura: la luminancia hace de altura y se convierte en normales. */
+function normalFromCanvas(src, strength = 2.2) {
+  const W = src.width, H = src.height;
+  const d = src.getContext('2d').getImageData(0, 0, W, H).data;
+  const h = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) h[i] = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), img = g.createImageData(W, H), o = img.data;
+  const at = (x, y) => h[((y + H) % H) * W + ((x + W) % W)];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * strength, dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+    const l = Math.hypot(dx, dy, 1), k = (y * W + x) * 4;
+    o[k] = (-dx / l * 0.5 + 0.5) * 255; o[k + 1] = (dy / l * 0.5 + 0.5) * 255; o[k + 2] = (1 / l * 0.5 + 0.5) * 255; o[k + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** v18: metal oxidado real (Poly Haven, CC0) para patas, juntas y placas. */
+function rustMaps(mats) {
+  const L = new THREE.TextureLoader();
+  const ld = (n, srgb) => new Promise((res) => L.load(`textures/metal_rust_${n}.jpg`, (t) => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; res(t);
+  }, undefined, () => res(null)));
+  Promise.all([ld('diff', true), ld('nor', false), ld('rough', false)]).then(([d, n, r]) => {
+    if (!d) return;
+    for (const [m, rep, tint] of mats) {
+      const cl = (t) => { if (!t) return null; const c = t.clone(); c.repeat.set(rep[0], rep[1]); return c; };
+      m.map = cl(d); m.normalMap = cl(n); m.roughnessMap = cl(r);
+      m.color.setHex(tint); m.roughness = 1; m.metalness = 0.75;
+      m.needsUpdate = true;
+    }
+  });
+}
+
 function shared() {
   if (SHARED) return SHARED;
   const fleshMap = fleshTexture();
@@ -242,6 +280,10 @@ function shared() {
   SHARED.glowGreen = new THREE.MeshBasicMaterial({ color: 0x8cff40, fog: false });
   SHARED.iron = new THREE.MeshStandardMaterial({ map: ironTexture(), color: 0xb0aaa0, metalness: 0.7, roughness: 0.55, side: THREE.DoubleSide });
   SHARED.rivet = new THREE.MeshStandardMaterial({ color: 0x8a8378, metalness: 0.85, roughness: 0.35 });
+  if (typeof document !== 'undefined') {
+    SHARED.fleshNormal = normalFromCanvas(fleshMap.image);
+    rustMaps([[SHARED.metal, [1, 3], 0x9a8f86], [SHARED.joint, [1, 1], 0x6a625c], [SHARED.iron, [1.5, 1.5], 0xb8aca0]]);
+  }
   const bp = brutePlates();
   SHARED.plates = bp.plates; SHARED.rivets = bp.rivets;
   // espinas extra del lomo del Acechador (más finas y largas)
@@ -291,7 +333,8 @@ export class GrieverModel {
     const LK = this.look = LOOK[variant] || LOOK.comun;
     this.variant = variant;
     this.flesh = new THREE.MeshStandardMaterial({
-      map: S.fleshMap, roughness: variant === 'acechador' ? 0.42 : 0.32, metalness: 0.08, color: LK.tint,
+      map: S.fleshMap, roughness: variant === 'acechador' ? 0.6 : 0.55, metalness: 0.02, color: new THREE.Color(LK.tint).multiplyScalar(0.7),
+      normalMap: S.fleshNormal || null, normalScale: new THREE.Vector2(1.7, 1.7),
       emissive: new THREE.Color(0x000000),
     });
     const root = this.root = new THREE.Group();

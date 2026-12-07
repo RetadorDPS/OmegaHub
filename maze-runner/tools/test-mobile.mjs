@@ -77,7 +77,9 @@ const q1 = await page.evaluate(() => ({ hp: window.__maze.game.player.health, le
 t('Acceso rápido: botiquín se usa sin abrir la mochila', q1.hp >= 80 && q1.left === 0, JSON.stringify(q1));
 const qb = await (await page.$('#btnQ3')).boundingBox();
 await page.touchscreen.touchStart(qb.x + qb.width / 2, qb.y + qb.height / 2);
-await wait(750);
+// v18: 1,5 s (con GL por software cada fotograma tarda 300–450 ms y 0,75 s
+// quedaba justo en el límite del temporizador de 0,52 s)
+await wait(1500);
 await page.touchscreen.touchEnd();
 await wait(300);
 const q2 = await page.evaluate(() => ({ open: !document.getElementById('panelSlots').classList.contains('hidden'), sel: document.querySelector('.slot-pick.sel')?.dataset.i, crouch: window.__maze.game.player.crouch }));
