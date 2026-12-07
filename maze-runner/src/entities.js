@@ -83,12 +83,14 @@ export function inSafeRoom(world, floor, x, y, pad = 0) {
   return false;
 }
 
-// sentidos y velocidad (unidades de mundo; pasillos de 6u). v15: el corredor
-// trota a 3.2 y corre a 5.8 u/s; un Griever nocturno a 5.4 te alcanza si se
-// te acaba la resistencia, que es justo la tensión de la película.
+// sentidos y velocidad (unidades de mundo; pasillos de 6u). v15.1: el
+// corredor anda a 3.2, trota a 5.8 y corre a 8.1 u/s (unos 13 s de aire).
+// De día un Griever (5.0) se deja atrás trotando; de noche (7.3) solo
+// corriendo a tope, y la resistencia no da para mucho: quedarse fuera de
+// noche es una muerte casi segura, como en la película.
 const SENSE = {
-  day: { see: 24, hearRun: 22, hearWalk: 8, chase: 4.3, search: 2.6, patrol: 1.6, alert: 6, dmg: 12 },
-  night: { see: 42, hearRun: 40, hearWalk: 16, chase: 5.4, search: 3.6, patrol: 2.3, alert: 10, dmg: 16 },
+  day: { see: 26, hearRun: 24, hearWalk: 8, chase: 5.0, search: 3.0, patrol: 1.7, alert: 7, dmg: 15, lunge: 24 },
+  night: { see: 58, hearRun: 60, hearWalk: 22, chase: 7.3, search: 4.8, patrol: 3.0, alert: 18, dmg: 28, lunge: 42 },
 };
 export const G_RADIUS = 0.7;
 
@@ -207,7 +209,7 @@ export class Griever {
           if (game.combat?.invulnerable) {
             game.onDodged?.(this);
           } else {
-            const dmg = (a.kind === 'lunge' ? (night ? 26 : 18) : S.dmg) * (this.elite ? 1.35 : 1);
+            const dmg = (a.kind === 'lunge' ? S.lunge : S.dmg) * (this.elite ? 1.35 : 1) * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
             game.damagePlayer(dmg, a.dx, a.dy, a.kind === 'lunge' ? 1.8 : 0.9, this);
           }
         }
@@ -264,24 +266,68 @@ export class Griever {
     // persigue solo te ve de muy cerca; la linterna encendida en la oscuridad
     // te delata desde más lejos
     const dark = game.isNight || this.floor === FL.UNDER;
-    let seeR = S.see * underBoost;
+    const sMul = this.senseMul || 1;
+    let seeR = S.see * underBoost * sMul;
     if (p.crouch && !p.flashOn && this.state !== CHASE) seeR *= p.moving ? 0.5 : (dark ? 0.18 : 0.35);
     else if (p.flashOn && dark) seeR *= 1.2;
     p.hidden = p.crouch && !p.flashOn && !p.moving && seeR < 6;
     const sees = d < seeR && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, seeR);
     // la lluvia tapa tus pasos (v13)
-    const noiseR = (p.running ? S.hearRun : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0));
-    const hears = noiseR > 0 && d < noiseR * underBoost;
+    const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0));
+    const hears = noiseR > 0 && d < noiseR * underBoost * sMul;
 
     // en la sala segura no te persiguen: te pierden y se dan la vuelta
     const pSafe = inSafeRoom(w, this.floor, p.x, p.y);
+    // v15.2: herido de muerte, huye a lamerse las heridas (una vez) y vuelve
+    // furioso: o lo rematas a tiempo o te prepara una peor
+    if (!this.fled && this.hp < this.maxHp * 0.3 && this.state === CHASE && !this.elite) {
+      this.fled = true; this.fleeT = 3.5 + Math.random() * 2; this.atk = null;
+      if (d < 30) game.toast?.('🩸 El Griever huye herido… remátalo o volverá furioso', 2.2);
+    }
+    if (this.fleeT > 0) {
+      this.fleeT -= dt;
+      this.hp = Math.min(this.maxHp, this.hp + this.maxHp * 0.045 * dt);
+      const fl = Math.hypot(this.x - p.x, this.y - p.y) || 1;
+      let fx = (this.x - p.x) / fl, fy = (this.y - p.y) / fl;
+      const sp = S.chase * 0.95 * (this.spdMul || 1) * dt;
+      // si un muro lo bloquea, prueba de lado
+      for (const r of [0, 0.9, -0.9, 1.6, -1.6]) {
+        const c = Math.cos(r), s = Math.sin(r), rx = fx * c - fy * s, ry = fx * s + fy * c;
+        if (!w.circleBlocked(this.floor, this.x + rx * sp * 3, this.y + ry * sp * 3, G_RADIUS)) { fx = rx; fy = ry; break; }
+      }
+      if (!w.circleBlocked(this.floor, this.x + fx * sp, this.y, G_RADIUS)) this.x += fx * sp;
+      if (!w.circleBlocked(this.floor, this.x, this.y + fy * sp, G_RADIUS)) this.y += fy * sp;
+      this.fx = fx; this.fy = fy;
+      if (this.fleeT <= 0) { this.enraged = true; this.state = CHASE; this.alertTimer = S.alert; this.attackCd = 0.4; }
+      return;
+    }
     if ((sees || hears) && !pSafe) {
+      if (this.state !== CHASE && game.isNight && sees && !(this.callCd > 0)) {
+        // v15.2: chillido de caza — avisa a los que estén cerca
+        this.callCd = 25;
+        let n = 0;
+        for (const o of game.grievers) {
+          if (o === this || !o.active || o.floor !== this.floor || o.state === CHASE) continue;
+          if (Math.hypot(o.x - this.x, o.y - this.y) < 34) { o.state = SEARCH; o.lastX = p.x; o.lastY = p.y; o.alertTimer = 0; n++; }
+        }
+        game.audio.growl(Math.max(0.3, 1 - d / 30));
+        if (n && d < 40) game.toast?.(`📣 Un chillido: ${n > 1 ? n + ' Grievers acuden' : 'otro Griever acude'}`, 2);
+      }
       this.state = CHASE;
       this.alertTimer = S.alert;
       this.lastX = p.x; this.lastY = p.y;
     } else if (this.alertTimer > 0) {
       this.alertTimer -= dt;
       if (this.alertTimer <= 0) this.state = SEARCH;
+    } else if (game.isNight && this.floor === FL.SURFACE && !pSafe && d < 90 && this.state === PATROL) {
+      // v15.1: de noche cazan — te huelen y van acercándose a donde estás
+      this.huntT = (this.huntT ?? 4 + Math.random() * 6) - dt;
+      if (this.huntT <= 0) {
+        this.huntT = 7 + Math.random() * 7;
+        const err = Math.min(14, d * 0.18);
+        this.lastX = p.x + (Math.random() - 0.5) * err; this.lastY = p.y + (Math.random() - 0.5) * err;
+        this.state = SEARCH;
+      }
     }
 
     let tx, ty;
@@ -324,10 +370,24 @@ export class Griever {
       if (fd > 0.001 && fd < 9) { dirX += (fx / fd) * 0.9; dirY += (fy / fd) * 0.9; }
     }
 
+    // v15.2: en persecución a media distancia, a veces flanquea (rodea en
+    // arco) antes de embestir: no basta con retroceder en línea recta
+    if (this.state === CHASE && sees) {
+      this.flankT = (this.flankT ?? 2) - dt;
+      if (this.flankT <= 0) { this.flankT = 3 + Math.random() * 4; this.flankOn = Math.random() < (game.isNight ? 0.6 : 0.4) ? 1.1 + Math.random() * 0.8 : 0; this.flankSide = Math.random() < 0.5 ? 1 : -1; }
+      if (this.flankOn > 0 && d > 3.2 && d < 11) {
+        this.flankOn -= dt;
+        const a = this.flankSide * 1.0, c = Math.cos(a), s = Math.sin(a);
+        const rx = dirX * c - dirY * s, ry = dirX * s + dirY * c;
+        if (!w.circleBlocked(this.floor, this.x + rx * 1.2, this.y + ry * 1.2, G_RADIUS)) { dirX = rx; dirY = ry; }
+      }
+    }
+    if (this.callCd > 0) this.callCd -= dt;
     const dl = Math.hypot(dirX, dirY) || 1;
     dirX /= dl; dirY /= dl;
+    this.fx = dirX; this.fy = dirY;
 
-    let sp = this.state === CHASE ? S.chase : this.state === SEARCH ? S.search : S.patrol;
+    let sp = (this.state === CHASE ? S.chase : this.state === SEARCH ? S.search : S.patrol) * (this.spdMul || 1) * (this.enraged ? 1.08 : 1);
     if (this.floor === FL.UNDER) sp *= 1.05;
     if (this.slowT > 0) sp *= 0.55;
 
@@ -350,7 +410,7 @@ export class Griever {
     // ataques: zarpazo si estás encima, embestida telegrafiada a media distancia
     if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe) {
       if (nd < 2.5) this.startAttack('swipe', game, S);
-      else if (nd < (game.isNight ? 6.5 : 5.2) && sees) this.startAttack('lunge', game, S);
+      else if (nd < (game.isNight ? 8 : 5.5) && sees) this.startAttack('lunge', game, S);
     }
     if (this.state === CHASE && this.growlCd <= 0) {
       this.growlCd = 1.6 + Math.random() * 2.2;

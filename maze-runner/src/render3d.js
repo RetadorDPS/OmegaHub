@@ -477,8 +477,38 @@ export class Renderer {
       setCharacterBlade(this.charGroup, makeWeapon, this._charBladeId);
     }
     animateCharacter(this.charGroup, p, performance.now() * 0.001);
-    if (p.weapon === 'bow') bowDraw(this.charGroup.userData.weapons.bow.userData.inner, p.draw || 0);
+    if (p.weapon === 'bow') this._charBowString(p);
     this._weaponTrail(p);
+  }
+
+  /** v15.1: en 3ª persona la cuerda sale de la mano derecha (dedos) y,
+      mientras tensas, se ve la flecha encochada apuntando al blanco. */
+  _charBowString(p) {
+    const u = this.charGroup.userData, inner = u.weapons.bow.userData.inner;
+    const draw = p.draw || 0;
+    this.charGroup.updateMatrixWorld(true);
+    const fingers = (this._fingerV || (this._fingerV = new THREE.Vector3())).set(0, -0.085, 0.015);
+    u.armR.hand.localToWorld(fingers);
+    const nock = bowDraw(inner, draw, draw > 0.02 ? fingers : null);
+    const b = inner.userData.bowGroup;
+    if (!b) return;
+    if (!this._tpArrow || this._tpArrowType !== (p.arrowType || 'flecha_comun')) {
+      if (this._tpArrow) this._tpArrow.parent?.remove(this._tpArrow);
+      this._tpArrowType = p.arrowType || 'flecha_comun';
+      this._tpArrow = makeDesignArrow(this._tpArrowType) || makeArrow(1);
+      this._tpArrow.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    }
+    const a = this._tpArrow;
+    if (a.parent !== b) b.add(a);
+    const at = p.arrowType || 'flecha_comun';
+    a.visible = !!nock && draw > 0.04 && (at === 'flecha_comun' ? (p.arrows || 0) : ((p.ammo && p.ammo[at]) || 0)) > 0;
+    if (a.visible) {
+      // de la cuerda hacia el reposo de la flecha (junto a la empuñadura, -Z)
+      a.position.copy(nock);
+      const restV = (this._restV || (this._restV = new THREE.Vector3())).set(0, nock.y * 0.2, -0.04);
+      const dir = restV.sub(nock).normalize();
+      a.quaternion.setFromUnitVectors(this._negZ || (this._negZ = new THREE.Vector3(0, 0, -1)), dir);
+    }
   }
 
   /** v15: estela del arma en 3ª persona: muestras de base y punta de la hoja
@@ -1240,8 +1270,13 @@ export class Renderer {
       const cp = Math.cos(a.pitch);
       this._bp.set(cp * Math.cos(a.yaw), Math.sin(a.pitch), cp * Math.sin(a.yaw)).normalize();
       m.quaternion.setFromUnitVectors(this._negZ || (this._negZ = new THREE.Vector3(0, 0, -1)), this._bp);
-      const back = a.stuck || a.stuckTo ? 0.78 : 0.5; // clavada: la punta entra
-      m.position.set(a.x, a.stuckTo ? a.oh : a.h, a.y).addScaledVector(this._bp, -back * 1.35 + (a.stuck || a.stuckTo ? 0.12 : 0));
+      if (a.wobble > 0) { // vibra al clavarse
+        this._wq = this._wq || new THREE.Quaternion();
+        this._wq.setFromAxisAngle(_UP, a.wobble * 0.14 * Math.sin(now * 46));
+        m.quaternion.premultiply(this._wq);
+      }
+      const back = a.lying ? 0.5 : a.stuck || a.stuckTo ? 0.78 : 0.5; // clavada: la punta entra
+      m.position.set(a.x, a.stuckTo ? a.oh : a.h, a.y).addScaledVector(this._bp, -back * 1.35 + (a.stuck && !a.lying || a.stuckTo ? 0.12 : 0));
     }
     for (; ai < this.arrowPool.length; ai++) this.arrowPool[ai].visible = false;
     this._renderBowFx(game, f);
@@ -1319,7 +1354,7 @@ export class Renderer {
     this._lastDir = p.dir;
     const wantRoll = Math.max(-0.05, Math.min(0.05, -turn * 0.012)) * (p.moving ? 1 : 0.4);
     this._roll += (wantRoll - this._roll) * Math.min(1, dt * 6);
-    const wantFov = p.running ? 6 : 0;
+    const wantFov = p.sprinting ? 9 : p.running ? 4 : 0;
     this._fovKick += (wantFov - this._fovKick) * Math.min(1, dt * 3);
     const kick = game.camKick;
     const kx = kick ? kick.x * Math.max(0, kick.t / 0.3) : 0;
@@ -1364,7 +1399,7 @@ export class Renderer {
     const ox = bx * ca - bz * sa, oz = bx * sa + bz * ca;
     const wantX = p.x + ox * camDist * Math.cos(p.pitch * 0.5);
     const wantZ = p.y + oz * camDist * Math.cos(p.pitch * 0.5);
-    const wantY = camHeight - (front ? p.pitch * 0.8 : p.pitch * 2.2);
+    const wantY = Math.max(0.35, camHeight - (front ? p.pitch * 0.8 : p.pitch * 2.2));
     const originY = Math.min(1.2, ceilMargin);
     this._camFwd.set(wantX - p.x, wantY - originY, wantZ - p.y);
     const dist = this._camFwd.length();
@@ -1393,6 +1428,41 @@ export class Renderer {
     this.camera.rotation.y = Math.atan2(lx, lz) + Math.PI + kx;
     this.camera.rotation.x = Math.atan2(ly, Math.hypot(lx, lz)) + ky;
     this.camera.rotation.z = kr * 0.5;
+
+    // v15.2: al tensar el arco, cámara sobre el hombro derecho que sigue la
+    // mira en los dos ejes (sin topes); el centro de la pantalla es donde va
+    // la flecha (combat.launch apunta a ese punto)
+    const aimWant = p.weapon === 'bow' && (p.draw || 0) > 0 && !this.orbit ? 1 : 0;
+    this._aimK = (this._aimK || 0) + (aimWant - (this._aimK || 0)) * Math.min(1, dt * (aimWant ? 7 : 5));
+    const ak = this._aimK;
+    if (ak > 0.002) {
+      const cp = Math.cos(p.pitch), spp = Math.sin(p.pitch);
+      const hx = p.x, hy = Math.min(1.62, ceilMargin - 0.1), hz = p.y;
+      const rx = -dirZ, rz = dirX;                    // derecha del corredor
+      const D = 2.1;
+      let ox2 = -dirX * cp * D + rx * 0.62, oy2 = -spp * D + 0.12, oz2 = -dirZ * cp * D + rz * 0.62;
+      // que no atraviese muros ni el suelo
+      const ol = Math.hypot(ox2, oy2, oz2);
+      this._camFwd.set(ox2 / ol, oy2 / ol, oz2 / ol);
+      this._camOrigin.set(hx, hy, hz);
+      this._raycaster.set(this._camOrigin, this._camFwd);
+      this._raycaster.far = ol;
+      const hh = this._raycaster.intersectObjects(this.camColliders[p.floor] || [], false);
+      const dd = hh.length ? Math.max(0.35, hh[0].distance - 0.25) : ol;
+      const cx = hx + this._camFwd.x * dd, cy = Math.max(0.25, Math.min(ceilMargin, hy + this._camFwd.y * dd)), cz = hz + this._camFwd.z * dd;
+      this.camera.position.set(
+        this.camera.position.x + (cx - this.camera.position.x) * ak,
+        this.camera.position.y + (cy - this.camera.position.y) * ak,
+        this.camera.position.z + (cz - this.camera.position.z) * ak);
+      if (ak > 0.98) this._camPos.set(this.camera.position.x, this.camera.position.y, this.camera.position.z);
+      const ry = -p.dir - Math.PI / 2 + kx, rxx = p.pitch + ky;
+      const blendA = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * ak;
+      this.camera.rotation.y = blendA(this.camera.rotation.y, ry);
+      this.camera.rotation.x = this.camera.rotation.x + (rxx - this.camera.rotation.x) * ak;
+      this.camera.rotation.z *= 1 - ak;
+      // se ve el personaje de espaldas, un poco transparente si tapa la mira
+      if (dd < 0.9) this.charGroup.visible = false;
+    }
   }
 
   /* ---------------------------------------------------------- luz, cielo, niebla */

@@ -16,6 +16,9 @@
 
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
+import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
+export const GAME_VERSION = 'v15.2';
+import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
 import { Minimap } from './minimap.js';
@@ -110,6 +113,8 @@ export class Game {
       clock: document.getElementById('clock'),
       clockLabel: document.getElementById('clockLabel'),
       codesChip: document.getElementById('codesChip'),
+      lvlChip: document.getElementById('lvlChip'), lvlNum: document.getElementById('lvlNum'), lvlFill: document.getElementById('lvlFill'),
+      foeBar: document.getElementById('foeBar'), foeName: document.getElementById('foeName'), foeFill: document.getElementById('foeFill'),
       notesChip: document.getElementById('notesChip'),
       cycleChip: document.getElementById('cycleChip'),
       weaponChip: document.getElementById('weaponChip'),
@@ -206,7 +211,8 @@ export class Game {
   async startRun(opts = {}) {
     this.audio.init();
     this.audio.setEnabled(opts.sound !== false);
-    this.runName = (opts.name || 'Corredor').slice(0, 16);
+    const resume = opts.resume || null;   // v15.2: continuar partida guardada
+    this.runName = ((resume && resume.runName) || opts.name || 'Corredor').slice(0, 16);
     this.quality = opts.quality || 1;
     this._resizeRenderer();
 
@@ -225,16 +231,25 @@ export class Game {
     } else {
       seed = randomSeed();
     }
+    if (resume) seed = resume.seed;
     this.seed = seed >>> 0;
+    if (resume) opts.difficulty = resume.difficulty;
 
+    // v15.2: dificultad elegida al empezar (o la de la partida guardada)
+    this.difficulty = diffOf(opts.difficulty).id;
+    this.diffK = diffOf(this.difficulty);
+    this.revivesLeft = this.diffK.revives;
+    this.reshuffleLog = [];
     this.world = new World(this.seed);
     this.player = new Player(this.world);
+    applyLevel(this.player, 1);
     const settings = Store.getSettings();
     this.player.applySettings(settings);
     this.input.applySettings(settings);
     this.minimap = new Minimap(document.getElementById('minimap'), this.world);
 
     this.grievers = []; this.items = []; this.flares = [];
+    this.dayCount = 0; this.isNight = false;
     this.spawnEntities();
 
     this.time = 0; this.cycleT = 0; this.isNight = false; this.dayFactor = 1; this.sunT = 0; this.warnStage = 0; this.dayCount = 0;
@@ -258,7 +273,24 @@ export class Game {
     this.state = 'play';
     this.intro = { t: 0, dur: INTRO_LEN, line: -1, doorSnd: false, rumbleT: 0 };
     this.on.intro?.(true);
+    this._saveT = 0;
+    if (resume) {
+      try {
+        restoreRun(this, resume);
+        this.hints = [];
+        this.intro = null;
+        this.on.intro?.(false);
+        this.minimap?.reveal(this);
+        this.toast(`💾 Partida continuada — día ${(this.dayCount || 0) + 1} · nivel ${this.player.level || 1} · ${this.diffK.name}`, 4);
+      } catch (e) {
+        console.warn('No se pudo restaurar la partida', e);
+        this.toast('⚠ La partida guardada no se pudo cargar del todo; empiezas desde el Área', 4);
+      }
+    }
   }
+
+  /** v15.2: guarda la partida (silencioso). */
+  saveNow() { return saveRun(this, GAME_VERSION); }
 
   /** Salta la subida en la Caja: completa (tests) o hasta el momento en
       que se abren las compuertas (botón "Saltar"). */
@@ -277,6 +309,7 @@ export class Game {
   }
 
   quit() {
+    if ((this.state === 'play' || this.state === 'paused') && this.player?.health > 0) this.saveNow();
     this.state = 'menu';
     this.intro = null;
     this.on.intro?.(false);
@@ -284,7 +317,7 @@ export class Game {
     this.input.reset();
   }
 
-  pause() { if (this.state === 'play') this.state = 'paused'; }
+  pause() { if (this.state === 'play') { this.saveNow(); this.state = 'paused'; } }
   resume() { if (this.state === 'paused') this.state = 'play'; }
 
   applySettings(settings) {
@@ -334,7 +367,7 @@ export class Game {
     }
     if (!best) return;
     best.elite = true;
-    best.maxHp = 320; best.hp = 320;
+    scaleGriever(this, best);
     this.audio.thunder?.();
     this.toast('🩸 Un rugido distinto, más grave, cruza el Laberinto. El Acorazado ha salido (calavera roja en el mapa).', 4.5);
   }
@@ -373,7 +406,8 @@ export class Game {
     const w = this.world;
     for (let s = 1; s <= 8; s++) {
       const b = w.blocks.find((x) => x.sector === s);
-      const n = b && b.biome !== BIOME.A ? 3 : 2;
+      // v15.1: un Griever más por sector (las noches son para morir)
+      const n = b && b.biome !== BIOME.A ? 4 : 3;
       for (let k = 0; k < n; k++) this._spawnGriever(s, FL.SURFACE);
       this._addItem(s, FL.SURFACE, 'battery');
       this._addItem(s, FL.SURFACE, 'battery');
@@ -436,7 +470,9 @@ export class Game {
   _spawnGriever(region, floor) {
     const c = this.world.randCell(region, floor);
     if (!c) return;
-    this.grievers.push(new Griever(c.x, c.y, floor, this.grievers.length));
+    const g = new Griever(c.x, c.y, floor, this.grievers.length);
+    scaleGriever(this, g);
+    this.grievers.push(g);
   }
 
   _addItem(region, floor, type) {
@@ -483,7 +519,7 @@ export class Game {
     for (const g of this.grievers) {
       if (g.floor === FL.UNDER && !g.dead) continue;
       const c = this._farCell(g.floor, 45);
-      if (c) g.wake(c.x, c.y, 110);
+      if (c) { g.wake(c.x, c.y, 110); scaleGriever(this, g); }
     }
   }
 
@@ -499,6 +535,8 @@ export class Game {
     const c = this._farCell(FL.SURFACE, 60);
     if (!c) return;
     g.wake(c.x, c.y, 80);
+    scaleGriever(this, g);
+    g.maxHp = g.hp = Math.round(g.maxHp * 0.75); // aturdido por la luz del día
     g.dayRogue = true;
     this.on.sting?.('');
     this.toast('⚠ Algo va mal: un Griever se mueve a plena luz del día…', 4);
@@ -555,7 +593,7 @@ export class Game {
         this.slowMo = Math.max(this.slowMo, 0.9);
       }
     }
-    this.progress?.gainXp(12, '');
+    this.progress?.gainXp(gr?.xpVal || 20, gr?.level ? `Griever nv ${gr.level}` : '');
     this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
     if (this.kills === 5) this.progress?.discover('kill5', '⚔ Cinco Grievers abatidos. En el Área ya hablan de ti.', 50);
   }
@@ -608,7 +646,7 @@ export class Game {
       if (p.battery >= 99) { this.toast('La linterna ya está cargada', 1.6); return false; }
       p.battery = Math.min(100, p.battery + 55); this.toast('🔋 Linterna recargada', 1.8);
     } else if (type === 'food') {
-      p.health = Math.min(p.maxHealth, p.health + 15); p.stamina = 100; this.toast('🍖 Ración: resistencia al máximo', 1.8);
+      p.health = Math.min(p.maxHealth, p.health + 15); p.stamina = p.maxStamina; this.toast('🍖 Ración: resistencia al máximo', 1.8);
     } else return false;
     p.inv[i].n--;
     if (p.inv[i].n <= 0) p.inv.splice(i, 1);
@@ -777,6 +815,7 @@ export class Game {
   win() {
     if (this.state !== 'play') return;
     this.state = 'win';
+    clearRun();
     this.input.enabled = false;
     this.audio.win();
     const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
@@ -792,7 +831,36 @@ export class Game {
     this.state = 'dead';
     this.input.enabled = false;
     this.audio.lose();
-    this.on.end?.('dead', this._endPayload());
+    // v15.2: si te quedan resurrecciones, la partida sigue guardada
+    const canRevive = (this.revivesLeft || 0) > 0;
+    if (!canRevive) clearRun();
+    else markDeathInSave(); // si sales ahora, la resurrección ya cuenta como gastada
+    this.on.end?.('dead', { ...this._endPayload(), canRevive, revivesLeft: this.revivesLeft || 0 });
+  }
+
+  /** v15.2: los Medicuras te arrastran de vuelta al Área (como en la
+      película): vuelves con algo de vida, sin la mitad de las monedas y
+      perdiendo lo que llevabas en la mano si era de un solo uso. */
+  revive() {
+    if (this.state !== 'dead' || !(this.revivesLeft > 0)) return false;
+    this.revivesLeft--;
+    const p = this.player, w = this.world, c = this.camp;
+    const spot = c ? { x: c.fire.x + 1.5, y: c.fire.y + 1.5 } : { x: w.spawn.x, y: w.spawn.y };
+    const f = w.nearestFloor(0, spot.x, spot.y) || spot;
+    p.floor = 0; p.x = f.x; p.y = f.y;
+    p.health = Math.round(p.maxHealth * 0.55); p.stamina = p.maxStamina;
+    p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0; p.hurtT = 0;
+    const lost = Math.floor((p.coins || 0) * 0.5);
+    p.coins = (p.coins || 0) - lost;
+    for (const g of this.grievers) { if (g.state === 1) { g.state = 2; g.alertTimer = 0; } g.atk = null; }
+    this.state = 'play';
+    this.input.enabled = true;
+    this.input.reset();
+    this.damageFlash = 0;
+    this.progress?.addDiary(`✚ Los Medicuras te sacaron del Laberinto medio muerto (día ${(this.dayCount || 0) + 1}).`);
+    this.toast(`✚ Despiertas junto a la fogata. Los Medicuras te arrastraron de vuelta${lost ? ` (perdiste ${lost} monedas)` : ''}. ${this.revivesLeft ? `Te queda ${this.revivesLeft} resurrección` + (this.revivesLeft > 1 ? 'es' : '') : 'No habrá otra vez.'}`, 5.5);
+    this.saveNow();
+    return true;
   }
 
   /* ---------------------------------------------------------- bucle */
@@ -819,6 +887,10 @@ export class Game {
       if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
     } else if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
+    if (this.state === 'play' && !this.intro && this.player?.health > 0) {
+      this._saveT = (this._saveT || 0) + dt;
+      if (this._saveT > 20) { this._saveT = 0; this.saveNow(); }
+    }
     requestAnimationFrame((t) => this._frame(t));
   }
 
@@ -953,6 +1025,7 @@ export class Game {
         this.progress?.onDawn();
         this.toast(this.reshuffled ? `☀ Amanece. Teo grita desde el muro: «¡Esta noche se ha movido el Sector ${this.reshuffled.sector}! Vuestros mapas de allí ya no sirven»` : '☀ Amanece: las puertas se abren y los Grievers vuelven a sus guaridas', this.reshuffled ? 5.5 : 3.5);
         this.maybeDayRogue();
+        this.saveNow();
       }
       this.warnStage = 0;
     }
@@ -1010,8 +1083,10 @@ export class Game {
     }
     const sector = forced || (cands.length ? cands[(Math.random() * cands.length) | 0] : 0);
     if (!sector) return null;
-    const rect = w.reshuffleSector(sector, (this.seed ^ ((this.dayCount + 1) * 2654435761)) >>> 0);
+    const rseed = (this.seed ^ ((this.dayCount + 1) * 2654435761)) >>> 0;
+    const rect = w.reshuffleSector(sector, rseed);
     if (!rect) return null;
+    (this.reshuffleLog = this.reshuffleLog || []).push({ sector, seed: rseed }); // v15.2: para el guardado
     const inRect = (x, y) => x >= rect.x0 && y >= rect.y0 && x < rect.x0 + rect.w && y < rect.y0 + rect.h;
     for (const it of this.items) {
       if (it.taken || it.floor !== FL.SURFACE || !inRect(it.x, it.y)) continue;
@@ -1163,8 +1238,30 @@ export class Game {
     if (e.barHealthLag) e.barHealthLag.style.width = `${this._hpLag}%`;
     if (e.hpNum) e.hpNum.textContent = Math.ceil(Math.max(0, p.health));
     e.vbHealth?.classList.toggle('low', hpPct < 30);
-    if (e.barStamina) e.barStamina.style.width = `${Math.max(0, p.stamina)}%`;
-    e.vbStamina?.classList.toggle('low', p.stamina < 20);
+    if (e.barStamina) e.barStamina.style.width = `${Math.max(0, p.stamina) / (p.maxStamina || 100) * 100}%`;
+    // v15.2: nivel + XP, y la vida del último Griever con el que peleaste
+    if (e.lvlNum) {
+      const L = p.level || 1;
+      if (e._lvl !== L) { if (e._lvl) { e.lvlChip.classList.remove('up'); void e.lvlChip.offsetWidth; e.lvlChip.classList.add('up'); } e._lvl = L; e.lvlNum.textContent = `Nv ${L}`; }
+      e.lvlFill.style.width = `${Math.round((this.progress?.levelProgress() || 0) * 100)}%`;
+    }
+    if (e.foeBar) {
+      if (this.lastHitT > 0) this.lastHitT -= dt;
+      let gr = this.lastHitT > 0 ? this.lastHitGriever : null;
+      if (!gr || gr.dead && gr.deadT > 1.2) {
+        // si nadie está herido, el que te persigue más cerca
+        gr = null; let bd = 14;
+        for (const o of this.grievers) if (o.active && o.floor === p.floor && o.state === 1) { const dd = Math.hypot(o.x - p.x, o.y - p.y); if (dd < bd) { bd = dd; gr = o; } }
+      }
+      e.foeBar.classList.toggle('hidden', !gr);
+      if (gr) {
+        e.foeBar.classList.toggle('flee', gr.fleeT > 0);
+        const nm = `${gr.elite ? 'EL ACORAZADO' : 'Griever'} · nv ${gr.level || 1}${gr.enraged ? ' · furioso' : ''}${gr.fleeT > 0 ? ' · huye' : ''}`;
+        if (e._foeNm !== nm) { e._foeNm = nm; e.foeName.textContent = nm; e.foeName.classList.toggle('elite', !!gr.elite); }
+        e.foeFill.style.width = `${Math.max(0, gr.hp) / (gr.maxHp || 1) * 100}%`;
+      }
+    }
+    e.vbStamina?.classList.toggle('low', p.stamina < 20 || !!p.exhausted);
     if (e.barBattery) e.barBattery.style.width = `${Math.max(0, p.battery)}%`;
     e.vbBattery?.classList.toggle('low', p.battery < 15);
     e.vbBattery?.classList.toggle('on', !!p.flashOn && p.battery > 0);

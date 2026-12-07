@@ -1,0 +1,222 @@
+/* =============================================================
+   Maze Runner — Guardar y continuar la partida (v15.2)
+
+   Se guarda sola (cada 20 s, al pausar, al salir de la app y al
+   amanecer) en localStorage. El formato es tolerante a versiones:
+   sólo se copian campos «planos» y al cargar se aplican sobre una
+   partida recién creada con la misma semilla, así que lo que una
+   versión nueva añada toma su valor por defecto y lo que ya no
+   exista se ignora. Si el mapa cambió entre versiones, todo lo que
+   quede dentro de un muro se recoloca en el suelo más cercano.
+   ============================================================= */
+
+import { Griever, Item } from './entities.js';
+import { applyLevel, levelFromXp } from './rpg.js';
+
+const LS_RUN = 'mazerunner.run.v1';
+export const SAVE_FORMAT = 1;
+
+function saveGet() { try { return localStorage.getItem(LS_RUN); } catch { return null; } }
+function saveSet(v) { try { localStorage.setItem(LS_RUN, v); return true; } catch { return false; } }
+
+/* ---------------------------------------------------- copia de campos planos */
+
+function plainVal(v, depth = 0) {
+  if (v == null || typeof v === 'number' || typeof v === 'string' || typeof v === 'boolean') {
+    return typeof v === 'number' && !Number.isFinite(v) ? 0 : v;
+  }
+  if (depth > 4) return undefined;
+  if (v instanceof Set) return { __set: [...v].filter((x) => typeof x !== 'object') };
+  if (Array.isArray(v)) {
+    const out = [];
+    for (const x of v) { const c = plainVal(x, depth + 1); if (c !== undefined) out.push(c); }
+    return out;
+  }
+  if (Object.getPrototypeOf(v) === Object.prototype) {
+    const o = {};
+    for (const k of Object.keys(v)) { const c = plainVal(v[k], depth + 1); if (c !== undefined) o[k] = c; }
+    return o;
+  }
+  return undefined; // instancias de clases (mallas, mundo…) no se guardan
+}
+
+function plain(obj, skip = []) {
+  const o = {};
+  for (const k of Object.keys(obj)) {
+    if (skip.includes(k) || k.startsWith('_')) continue;
+    const c = plainVal(obj[k]);
+    if (c !== undefined) o[k] = c;
+  }
+  return o;
+}
+
+function revive(v) {
+  if (v && typeof v === 'object' && !Array.isArray(v)) {
+    if (v.__set) return new Set(v.__set);
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = revive(v[k]);
+    return o;
+  }
+  if (Array.isArray(v)) return v.map(revive);
+  return v;
+}
+
+function applyPlain(target, data, skip = []) {
+  if (!data) return;
+  for (const k of Object.keys(data)) {
+    if (skip.includes(k)) continue;
+    const cur = target[k];
+    if (typeof cur === 'function') continue;
+    // no pisar objetos complejos (instancias) con datos planos
+    if (cur && typeof cur === 'object' && !(cur instanceof Set) && !Array.isArray(cur) && Object.getPrototypeOf(cur) !== Object.prototype) continue;
+    target[k] = revive(data[k]);
+  }
+}
+
+/* ---------------------------------------------------- mapa visto (RLE) */
+
+function packSeen(arr) {
+  const out = [];
+  let v = arr[0], n = 0;
+  for (let i = 0; i < arr.length; i++) {
+    if (arr[i] === v) { n++; continue; }
+    out.push(v + ':' + n.toString(36)); v = arr[i]; n = 1;
+  }
+  out.push(v + ':' + n.toString(36));
+  return out.join(',');
+}
+function unpackSeen(str, arr) {
+  if (!str) return;
+  let i = 0;
+  for (const run of str.split(',')) {
+    const [v, n36] = run.split(':');
+    const n = parseInt(n36, 36) || 0, val = +v || 0;
+    for (let k = 0; k < n && i < arr.length; k++) arr[i++] = val;
+  }
+}
+
+/* ---------------------------------------------------- guardar */
+
+const PLAYER_SKIP = ['world', 'atk', 'dodge', 'draw', 'moving', 'running', 'sprinting', 'gait', 'hitT', 'hurtT',
+  'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted'];
+const GAME_FIELDS = ['time', 'cycleT', 'isNight', 'dayFactor', 'sunT', 'warnStage', 'dayCount', 'darkAdapt', 'adaptMsg',
+  'maxSector', 'kills', 'dayLen', 'rain', 'weather', 'reshuffled', 'reshuffleNews', 'reshuffleNight', 'exitRevealed',
+  'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName'];
+
+export function snapshot(game, version) {
+  const g = {};
+  for (const k of GAME_FIELDS) if (game[k] !== undefined) { const c = plainVal(game[k]); if (c !== undefined) g[k] = c; }
+  g.visited = plainVal(game.visited);
+  const items = game.items.filter((it) => !it.taken).map((it) => plain(it, ['bob']));
+  const grievers = game.grievers.map((gr) => plain(gr, ['atk', 'target']));
+  const camp = game.camp ? {
+    ...plain(game.camp, ['world', 'fire', 'box', 'rng', 'seats', 'stalls', 'vendors', 'chat']),
+    vendors: game.camp.vendors.map((v) => ({ id: v.id, chapter: v.chapter, lastTalkDay: v.lastTalkDay, visits: v.visits, stock: plainVal(v.stock), armor: plainVal(v.armor) })),
+  } : null;
+  const mm = game.minimap;
+  return {
+    format: SAVE_FORMAT, version: version || '', savedAt: Date.now(),
+    seed: game.seed, difficulty: game.difficulty, runName: game.runName,
+    summary: { day: (game.dayCount || 0) + 1, level: game.player.level || 1, sector: game.maxSector, kills: game.kills, night: !!game.isNight },
+    game: g,
+    player: plain(game.player, PLAYER_SKIP),
+    items, grievers, camp,
+    progress: game.progress ? plain(game.progress, ['game']) : null,
+    seen: mm ? [packSeen(mm.seen[0]), packSeen(mm.seen[1])] : null,
+    bounds: mm ? plainVal(mm.bounds) : null,
+  };
+}
+
+export function saveRun(game, version) {
+  if (!game || !game.player || !game.world) return false;
+  if (game.state !== 'play' && game.state !== 'paused' && game.state !== 'frozen') return false;
+  if (game.intro || game.outro) return false;
+  try { return saveSet(JSON.stringify(snapshot(game, version))); } catch { return false; }
+}
+
+export function loadRunData() {
+  try {
+    const d = JSON.parse(saveGet() || 'null');
+    return d && d.seed != null && d.player ? d : null;
+  } catch { return null; }
+}
+
+/** Al morir con resurrecciones: si cierras el juego en la pantalla de
+    muerte, al continuar despiertas en el Área con una resurrección menos. */
+export function markDeathInSave() {
+  const d = loadRunData();
+  if (!d) return;
+  d.game = d.game || {};
+  d.game.revivesLeft = Math.max(0, (d.game.revivesLeft || 0) - 1);
+  d.reviveOnLoad = true;
+  try { saveSet(JSON.stringify(d)); } catch { /* ignorar */ }
+}
+
+export function clearRun() { try { localStorage.removeItem(LS_RUN); } catch { /* ignorar */ } }
+
+/* ---------------------------------------------------- cargar */
+
+/** Aplica una partida guardada sobre una recién creada con la misma semilla. */
+export function restoreRun(game, d) {
+  const w = game.world;
+  // 1) el Laberinto cambió de noche: se repiten los mismos cambios
+  for (const r of d.game?.reshuffleLog || []) {
+    try { w.reshuffleSector(r.sector, r.seed); } catch { /* versión distinta: se ignora */ }
+  }
+  // 2) estado de la partida
+  applyPlain(game, d.game || {});
+  if (d.game?.visited) game.visited = revive(d.game.visited);
+  if (!(game.visited instanceof Set)) game.visited = new Set();
+  // 3) corredor
+  const p = game.player;
+  applyPlain(p, d.player || {}, PLAYER_SKIP);
+  p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0;
+  if (!(p.health > 0)) p.health = 1;
+  // 4) objetos del suelo y Grievers
+  if (Array.isArray(d.items)) {
+    game.items = d.items.map((o) => { const it = new Item(o.x, o.y, o.floor, o.type); applyPlain(it, o); it.taken = false; return it; });
+  }
+  if (Array.isArray(d.grievers) && d.grievers.length) {
+    game.grievers = d.grievers.map((o, i) => { const g = new Griever(o.x, o.y, o.floor, i); applyPlain(g, o); g.atk = null; g.target = null; return g; });
+  }
+  // 5) el Área, los Primeros y el progreso
+  if (d.camp && game.camp) {
+    const { vendors, ...rest } = d.camp;
+    applyPlain(game.camp, rest);
+    for (const v of vendors || []) {
+      const cv = game.camp.vendor(v.id);
+      if (!cv) continue;
+      cv.chapter = v.chapter || 0; cv.lastTalkDay = v.lastTalkDay ?? -1; cv.visits = v.visits || 0;
+      if (v.stock) Object.assign(cv.stock, v.stock);
+      if (v.armor) cv.armor = v.armor;
+    }
+  }
+  if (d.progress && game.progress) applyPlain(game.progress, d.progress);
+  if (game.progress && !(game.progress.flags instanceof Set)) game.progress.flags = new Set(game.progress.flags || []);
+  // 6) mapa cartografiado
+  if (d.seen && game.minimap) {
+    unpackSeen(d.seen[0], game.minimap.seen[0]);
+    unpackSeen(d.seen[1], game.minimap.seen[1]);
+    if (d.bounds) game.minimap.bounds = d.bounds;
+  }
+  // 7) nivel (recalculado de la experiencia: si cambian las tablas, cuadra)
+  const L = levelFromXp(game.progress?.xp || 0);
+  const hp = p.health, st = p.stamina;
+  applyLevel(p, L);
+  p.health = Math.min(p.maxHealth, hp); p.stamina = Math.min(p.maxStamina, st);
+  // 8) nada dentro de un muro (por si el mapa cambió entre versiones)
+  const unstick = (o, r) => {
+    if (!w.circleBlocked(o.floor, o.x, o.y, r)) return;
+    const c = w.nearestFloor(o.floor, o.x, o.y);
+    if (c) { o.x = c.x; o.y = c.y; }
+  };
+  if (d.reviveOnLoad && game.camp) {
+    const c = game.camp.fire, f = w.nearestFloor(0, c.x + 1.5, c.y + 1.5);
+    p.floor = 0; p.x = f.x; p.y = f.y;
+    p.health = Math.round(p.maxHealth * 0.55);
+    game.progress?.addDiary?.('✚ Los Medicuras te sacaron del Laberinto medio muerto.');
+  }
+  unstick(p, p.radius || 0.3);
+  for (const it of game.items) unstick(it, 0.2);
+  for (const g of game.grievers) unstick(g, 0.7);
+}

@@ -45,13 +45,14 @@
         <div class="vbar hp" id="vbHealth"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.2 2.3 8.6A3.4 3.4 0 0 1 8 3.9a3.4 3.4 0 0 1 5.7 4.7Z"/></svg><div class="track"><i id="barHealthLag" class="lag"></i><i id="barHealth" class="fill health" style="width:100%"></i></div><b id="hpNum" class="num">100</b></div>
         <div class="vbar st" id="vbStamina"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.6 1.5 3.5 9h4l-1.2 5.5L12.5 7h-4z"/></svg><div class="track"><i id="barStamina" class="fill stamina" style="width:100%"></i></div></div>
         <div class="vbar bt" id="vbBattery"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h10.5v6H2zM13.5 6.8h1.4v2.4h-1.4z" /></svg><div class="track"><i id="barBattery" class="fill battery" style="width:100%"></i></div></div>
-        <div class="vflares"><span class="fl-ic">🔥</span><span id="flareCount">x3</span></div>
+        <div class="vflares"><span class="fl-ic">🔥</span><span id="flareCount">x3</span><span id="lvlChip" class="lvl-chip" title="Nivel del corredor"><b id="lvlNum">Nv 1</b><i><u id="lvlFill"></u></i></span></div>
       </div>
     </div>
 
     <div class="hud-tc">
       <canvas id="compass" class="compass" width="640" height="44"></canvas>
       <div id="objective" class="objective"></div>
+      <div id="foeBar" class="foe-bar hidden"><span id="foeName">Griever · nv 1</span><div class="foe-track"><i id="foeFill"></i></div></div>
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
         <span id="weaponChip" class="chip-mini weapon">✊ Puños</span>
@@ -121,6 +122,17 @@
         <h1 class="t-title"><span>MAZE</span> <span>RUNNER</span></h1>
         <div class="t-sub"><i></i>EL LABERINTO<i></i></div>
         <p class="t-quote">«Los primeros llegaron hace muchos inviernos. Encontraron la salida… y no se abrió para ellos. Ahora te esperan junto al fuego.»</p>
+        <div id="contBox" class="t-continue hidden">
+          <button id="btnContinue" class="t-play cont" type="button"><b>⟲</b> CONTINUAR PARTIDA</button>
+          <span id="contInfo" class="t-continfo"></span>
+        </div>
+        <div class="t-diff" id="diffChips" role="radiogroup" aria-label="Dificultad">
+          <button type="button" class="dchip" data-diff="facil">🌿 Fácil</button>
+          <button type="button" class="dchip on" data-diff="normal">⚔ Normal</button>
+          <button type="button" class="dchip" data-diff="dificil">☠ Difícil</button>
+          <button type="button" class="dchip" data-diff="pesadilla">🩸 Pesadilla</button>
+          <span id="diffDesc" class="t-diffdesc">Como en la película: la noche mata. 1 resurrección.</span>
+        </div>
         <div class="t-actions">
           <label class="t-name"><span>Corredor</span><input id="inpName" type="text" maxlength="16" placeholder="Tu nombre"></label>
           <button id="btnStart" class="t-play" type="button"><b>▶</b> ENTRAR EN EL LABERINTO</button>
@@ -131,7 +143,7 @@
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v15</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v15.2</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -290,6 +302,10 @@
       <div id="endEpilogue" class="epilogue"></div>
       <div id="endBody"></div>
       <div class="scores" id="endScores"></div>
+      <div id="reviveBox" class="revive-box hidden">
+        <button id="btnRevive" class="t-play" type="button">✚ REVIVIR EN EL ÁREA</button>
+        <span id="reviveInfo"></span>
+      </div>
       <div class="row wrap">
         <button id="btnAgain" class="ghost" type="button">Repetir semilla</button>
         <button id="btnNewSeed" class="ghost" type="button">Semilla nueva</button>
@@ -377,7 +393,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v15';
+  window.MAZE_VERSION = 'v15.2';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {

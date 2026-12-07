@@ -340,6 +340,9 @@ t('El daño letal termina la partida', death.health <= 0 && death.state === 'dea
 await page.evaluate(() => { window.__maze.game.quit(); window.__maze.ui.showPanel('panelTitle'); });
 await wait(150);
 await page.click('#btnStart');
+await wait(250);
+// con partida guardada, «Nueva partida» pide un segundo toque
+if (await page.evaluate(() => window.__maze.game.state !== 'play')) await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 6000 });
 await page.evaluate(() => window.__maze.game.skipIntro(true));
 const win = await page.evaluate(async () => {

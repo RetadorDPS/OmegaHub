@@ -6,6 +6,8 @@
 
 /* Accesos rápidos: los 4 botones pequeños se pueden cambiar (mantén pulsado
    uno, o desde la mochila/pausa). key = pulsación que consume el juego. */
+import { TROT_PUSH, SPRINT_PUSH } from './player.js';
+
 export const QUICK_ACTIONS = {
   medkit: { ic: '✚', lb: 'BOTIQUÍN', key: 'useMed', item: 'medkit', name: 'Botiquín', hint: '+40 de vida' },
   battery: { ic: '🔋', lb: 'BATERÍA', key: 'useBat', item: 'battery', name: 'Batería', hint: 'recarga la linterna' },
@@ -43,6 +45,7 @@ export class Input {
     this._holdSrc = new Set();
     this.keys = new Set();
     this.stickId = null;
+    this.stickPush = 0;
     this.lookId = null;
 
     // ajustes de cámara (configurables desde la UI)
@@ -129,6 +132,10 @@ export class Input {
         let dx = px - this.stickOrigin.x, dy = py - this.stickOrigin.y;
         const R = 52;
         const d = Math.hypot(dx, dy);
+        // v15.1: cuánto se estira el dedo (1 = borde del aro; más allá = correr)
+        this.stickPush = d / R;
+        this.els.stick?.classList.toggle('sprint', this.stickPush >= SPRINT_PUSH);
+        this.els.stick?.classList.toggle('trot', this.stickPush >= TROT_PUSH && this.stickPush < SPRINT_PUSH);
         if (d > R) { dx *= R / d; dy *= R / d; }
         const nd = Math.min(1, d / R);
         if (nd < this.deadZone) { this.moveX = 0; this.moveY = 0; }
@@ -297,8 +304,8 @@ export class Input {
 
   _up(e) {
     if (e.pointerId === this.stickId) {
-      this.stickId = null; this.moveX = 0; this.moveY = 0;
-      if (this.els.stick) this.els.stick.style.display = 'none';
+      this.stickId = null; this.moveX = 0; this.moveY = 0; this.stickPush = 0;
+      if (this.els.stick) { this.els.stick.style.display = 'none'; this.els.stick.classList.remove('trot', 'sprint'); }
     }
     if (e.pointerId === this.lookId) { this.lookId = null; this.lookPrev = null; }
   }
@@ -312,8 +319,8 @@ export class Input {
   _releaseAll() {
     this._holdSrc.clear(); this.attackHeld = false;
     this.stickId = null; this.lookId = null; this.lookPrev = null;
-    this.moveX = 0; this.moveY = 0;
-    if (this.els.stick) this.els.stick.style.display = 'none';
+    this.moveX = 0; this.moveY = 0; this.stickPush = 0;
+    if (this.els.stick) { this.els.stick.style.display = 'none'; this.els.stick.classList.remove('trot', 'sprint'); }
   }
 
   _setKnob(dx, dy) {
@@ -337,6 +344,8 @@ export class Input {
     }
     if (k.has('ShiftLeft') || k.has('ShiftRight')) this.run = true;
     else this.run = this.runToggle;
+    // v15.1: con teclado, V = trotar (Mayús = correr a tope)
+    this.trot = k.has('KeyV');
   }
 
   consumeLookX() { const v = this.lookX * this.response; this.lookX -= v; return v; }

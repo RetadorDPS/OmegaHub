@@ -144,6 +144,33 @@ html.force-land #fatal {
 #clock.urgent { color: var(--red); animation: clockPulse .55s infinite; }
 @keyframes clockPulse { 50% { opacity: .35; } }
 .chips-mini { display: flex; gap: 4px; justify-content: center; margin-top: 3px; flex-wrap: wrap; }
+/* v15.2: nivel del corredor y vida del Griever con el que peleas */
+.lvl-chip { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; font-size: 10px; letter-spacing: .5px; color: #f3d48a; }
+.lvl-chip b { font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+.lvl-chip i { display: block; width: 46px; height: 3px; border-radius: 2px; background: rgba(0,0,0,.45); overflow: hidden; box-shadow: 0 0 0 1px rgba(243,212,138,.18); }
+.lvl-chip u { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #c99a3c, #ffe39a); text-decoration: none; transition: width .3s; }
+.lvl-chip.up { animation: lvlUp 1.6s ease-out; }
+@keyframes lvlUp { 0% { transform: scale(1.5); filter: drop-shadow(0 0 8px #ffd56a); } 100% { transform: scale(1); filter: none; } }
+.foe-bar { margin: 4px auto 0; width: min(260px, 40vw); text-align: center; pointer-events: none; transition: opacity .3s; }
+.foe-bar span { display: block; font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,214,200,.9); text-shadow: 0 1px 3px #000; }
+.foe-bar span.elite { color: #ff6a5a; }
+.foe-track { height: 4px; margin-top: 2px; border-radius: 2px; background: rgba(0,0,0,.5); box-shadow: 0 0 0 1px rgba(255,120,100,.22); overflow: hidden; }
+.foe-track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #7d1410, #d8432c); transition: width .15s; }
+.foe-bar.flee .foe-track i { background: linear-gradient(90deg, #7d1410, #f0a030); }
+/* v15.2: continuar partida, dificultad y revivir */
+.t-continue { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; flex-wrap: wrap; }
+.t-continue.hidden { display: none; }
+.t-play.cont { background: linear-gradient(180deg, #3e6b3a, #23401f); border-color: rgba(170,230,150,.5); }
+.t-continfo { font-size: 12px; color: rgba(233,227,214,.75); letter-spacing: .5px; }
+.t-diff { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.dchip { font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 14px; cursor: pointer;
+  color: rgba(233,227,214,.8); background: rgba(10,12,14,.45); border: 1px solid rgba(233,227,214,.18); }
+.dchip.on { color: #1a140c; background: linear-gradient(180deg, #f3d48a, #c99a3c); border-color: #f3d48a; font-weight: 700; }
+.dchip[data-diff="pesadilla"].on { background: linear-gradient(180deg, #e06a50, #8d1f14); color: #fff; border-color: #ff8a70; }
+.t-diffdesc { flex-basis: 100%; font-size: 11px; color: rgba(233,227,214,.6); }
+.revive-box { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 10px 0; }
+.revive-box.hidden { display: none; }
+.revive-box span { font-size: 12px; color: rgba(233,227,214,.7); }
 .chip-mini {
   font-size: 9.5px; letter-spacing: .4px; padding: 1px 7px; border-radius: 8px;
   background: rgba(8,10,12,.28); border: 1px solid rgba(255,255,255,.10); color: #f0b45a;
@@ -298,6 +325,15 @@ html.force-land #fatal {
   background: radial-gradient(circle, rgba(232,163,60,.10), rgba(10,12,14,.35) 70%);
   box-shadow: inset 0 0 24px rgba(0,0,0,.5);
 }
+/* v15.1: aro exterior = zona de CORRER (sacar el dedo más allá del aro) */
+#stick::after {
+  content: ''; position: absolute; inset: -14px; border-radius: 50%;
+  border: 2px dashed rgba(232,163,60,.16); pointer-events: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+#stick.trot #stickBase { border-color: rgba(255,200,110,.75); }
+#stick.sprint::after { border-color: rgba(255,120,60,.85); box-shadow: 0 0 16px rgba(255,90,40,.35); }
+#stick.sprint #stickKnob { background: radial-gradient(circle at 35% 30%, rgba(255,200,150,.98), rgba(240,110,50,.85) 45%, rgba(130,40,10,.85)); }
 #stickKnob {
   position: absolute; left: 50%; top: 50%; width: 54px; height: 54px;
   margin: -27px 0 0 -27px; border-radius: 50%;

@@ -81,6 +81,8 @@ function materials() {
     lips: new THREE.MeshStandardMaterial({ color: 0x8a5a48, roughness: 0.6 }),
     pack: new THREE.MeshStandardMaterial({ map: pack, roughness: 0.9 }),
     strap: new THREE.MeshStandardMaterial({ color: 0x2c2418, roughness: 0.8 }),
+    glove: new THREE.MeshStandardMaterial({ color: 0x5a3c26, roughness: 0.78 }),
+    gloveCuff: new THREE.MeshStandardMaterial({ color: 0x2e1d12, roughness: 0.8, side: THREE.DoubleSide }),
   };
 }
 
@@ -90,6 +92,45 @@ const mesh = (geo, mat, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => {
   m.position.set(x, y, z); m.scale.set(sx, sy, sz);
   return m;
 };
+/** v15.1: [color, caña, metal] del guante base según el modelo puesto. */
+const GLOVE_TINT = {
+  none: [0x5a3c26, 0x2e1d12, 0], guantes_trapo: [0xa88a5e, 0x7d6440, 0], guantes_cuero: [0x83512e, 0x46301d, 0],
+  guantes_caparazon: [0x2a2630, 0x1a1612, 0.15], guantes_brann: [0x9aa0a5, 0x3a2a1c, 0.75], guantes_cruel: [0x7d848a, 0xd8dde0, 0.1],
+};
+
+/** Cápsula de A a B (para dedos). */
+const capAB = (A, B, r, mat) => {
+  const d = new THREE.Vector3(B[0] - A[0], B[1] - A[1], B[2] - A[2]);
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, d.length()), 3, 8), mat);
+  m.position.set((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return m;
+};
+
+/** v15.1: mano enguantada (cuelga −Y; palma hacia −X·side, pulgar a +Z):
+    palma, cuatro dedos medio flexionados, pulgar, nudillos y caña con correa. */
+function buildGloveHand(side, M) {
+  const g = new THREE.Group();
+  const s = side;
+  g.add(mesh(capV(0.04, 0.035), M.glove, 0, -0.058, 0.002, 0.42, 1, 1));            // palma
+  g.add(mesh(new THREE.CylinderGeometry(0.036, 0.033, 0.05, 12, 1, true), M.gloveCuff, 0, 0.004, 0, 0.62, 1, 1.05)); // caña
+  g.add(mesh(new THREE.TorusGeometry(0.034, 0.005, 6, 14).rotateX(Math.PI / 2), M.gloveCuff, 0, 0.012, 0, 0.66, 1, 1.08)); // correa
+  g.add(mesh(new THREE.BoxGeometry(0.006, 0.012, 0.012), M.buckle, s * 0.024, 0.012, 0));
+  const fz = [0.027, 0.009, -0.009, -0.026], fl = [1, 1.08, 1.02, 0.84];
+  for (let i = 0; i < 4; i++) {
+    const z = fz[i], L = fl[i];
+    const k = [0, -0.094, z], m1 = [-s * 0.006, -0.094 - 0.03 * L, z * 1.03], m2 = [-s * 0.018, -0.094 - 0.052 * L, z * 1.02];
+    g.add(mesh(new THREE.SphereGeometry(0.0115, 8, 6), M.glove, s * 0.002, k[1] + 0.004, z)); // nudillo
+    g.add(capAB(k, m1, 0.0098, M.glove), capAB(m1, m2, 0.0088, M.glove));
+  }
+  // pulgar: base sobre la palma, hacia delante y abajo, cerrándose un poco
+  const t0 = [-s * 0.008, -0.03, 0.03], t1 = [-s * 0.014, -0.06, 0.05], t2 = [-s * 0.022, -0.083, 0.054];
+  g.add(mesh(new THREE.SphereGeometry(0.016, 8, 6), M.glove, -s * 0.006, -0.038, 0.026, 0.9, 1.3, 1));
+  g.add(capAB(t0, t1, 0.0118, M.glove), capAB(t1, t2, 0.0105, M.glove));
+  g.userData.isGlove = true;
+  return g;
+}
+
 const pivot = (x, y, z) => { const o = new THREE.Group(); o.position.set(x, y, z); return o; };
 
 export function buildCharacter(makeWeapon, opts = {}) {
@@ -184,8 +225,7 @@ export function buildCharacter(makeWeapon, opts = {}) {
     if (opts.bareArms) { up.scale.set(1.15, 1, 1.15); fore.scale.set(1.15, 1, 1.15); }
     const hand = pivot(0, -0.27, 0);
     elbow.add(hand);
-    hand.add(mesh(capV(0.04, 0.045), M.skin, 0, -0.04, 0, 1, 1, 0.7));
-    hand.add(mesh(capV(0.016, 0.03), M.skin, -side * 0.035, -0.035, 0.02));
+    hand.add(buildGloveHand(side, M));
     return { sh, elbow, hand };
   };
   const armL = mkArm(1), armR = mkArm(-1);
@@ -234,7 +274,7 @@ export function buildCharacter(makeWeapon, opts = {}) {
 
   if (opts.female) { chest.scale.set(1.05, 1, 0.74); for (const c of spine.children) if (c.geometry?.type === 'SphereGeometry' && Math.abs(c.position.x) > 0.15) c.position.x *= 0.9; }
 
-  Object.assign(g.userData, { hips, spine, head, chest, legL, legR, armL, armR, bag, weapons, hairMat: M.hair, sleeves });
+  Object.assign(g.userData, { hips, spine, head, chest, legL, legR, armL, armR, bag, weapons, hairMat: M.hair, sleeves, gloveMats: { glove: M.glove, cuff: M.gloveCuff } });
   if (opts.npc) {
     // vestuario de los Primeros (sombrero, barba, bata, delantal, utensilios…)
     const ex = dressCharacter(g.userData, opts);
@@ -351,6 +391,36 @@ function mixPose(out, a, b, k) {
 const _pose = {};
 const _qA = new THREE.Quaternion(), _qB = new THREE.Quaternion(), _qC = new THREE.Quaternion();
 const _AX = new THREE.Vector3(1, 0, 0), _AY = new THREE.Vector3(0, 1, 0), _AZ = new THREE.Vector3(0, 0, 1);
+const _ik = { S: new THREE.Vector3(), E: new THREE.Vector3(), d: new THREE.Vector3(), p: new THREE.Vector3(),
+  x: new THREE.Vector3(), y: new THREE.Vector3(), z: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion() };
+const UPPER = 0.29, FORE = 0.27;
+
+/** v15.1: IK de dos huesos para un brazo (todo en coordenadas del tronco).
+    Lleva la muñeca a T con el codo hacia `pole`; mezcla con la pose actual
+    según k (0 = pose actual, 1 = IK). */
+function armIK(arm, T, pole, k) {
+  const S = _ik.S.copy(arm.sh.position);
+  const d = _ik.d.subVectors(T, S);
+  const dist = Math.min(UPPER + FORE - 0.004, Math.max(0.08, d.length()));
+  d.normalize();
+  const x = (UPPER * UPPER - FORE * FORE + dist * dist) / (2 * dist);
+  const h = Math.sqrt(Math.max(0, UPPER * UPPER - x * x));
+  const pl = _ik.p.copy(pole).addScaledVector(d, -pole.dot(d)).normalize();
+  const E = _ik.E.copy(S).addScaledVector(d, x).addScaledVector(pl, h);
+  const W = _ik.x.copy(S).addScaledVector(d, dist);           // muñeca alcanzable
+  // marco del brazo: -Y hacia el codo; +Z hacia donde se dobla el antebrazo
+  const yA = _ik.y.subVectors(S, E).normalize();
+  const zA = _ik.z.subVectors(W, E); zA.addScaledVector(yA, -zA.dot(yA));
+  if (zA.lengthSq() < 1e-8) zA.copy(pl); zA.normalize();
+  const xA = _ik.x.crossVectors(yA, zA);
+  _ik.q.setFromRotationMatrix(_ik.m.makeBasis(xA, yA, zA));
+  arm.sh.quaternion.slerp(_ik.q, k);
+  const cosE = (UPPER * UPPER + FORE * FORE - dist * dist) / (2 * UPPER * FORE);
+  const bend = Math.PI - Math.acos(Math.max(-1, Math.min(1, cosE)));
+  arm.elbow.rotation.x += (-bend - arm.elbow.rotation.x) * k;
+}
+const _bw = { F: new THREE.Vector3(), A: new THREE.Vector3(), H: new THREE.Vector3(), R: new THREE.Vector3(),
+  t: new THREE.Vector3(), poleL: new THREE.Vector3(), poleR: new THREE.Vector3(), qs: new THREE.Quaternion(), qh: new THREE.Quaternion() };
 const _N = {};
 
 /** Pose del golpe en curso (o null). */
@@ -369,7 +439,7 @@ export function animateCharacter(g, p, t) {
   const u = g.userData;
   const walking = p.moving, run = p.running, crouch = !!p.crouch;
   const ph = walking ? p.bob : 0;
-  const amp = walking ? (run ? 0.85 : crouch ? 0.35 : p.ambling ? 0.32 : 0.55) : 0;
+  const amp = walking ? (p.sprinting ? 1.0 : run ? 0.78 : crouch ? 0.35 : p.ambling ? 0.32 : 0.55) : 0;
   const s = Math.sin(ph), c = Math.cos(ph);
 
   // giro (para inclinarse en las curvas como un cuerpo con inercia)
@@ -414,6 +484,13 @@ export function animateCharacter(g, p, t) {
 
   u.bag.visible = !!p.hasBackpack;
   if (u.armor) syncArmor(u.armor, p.armor);
+  // v15.1: el guante base toma el color/acabado del modelo puesto
+  const gl = (p.armor && p.armor.hands) || 'none';
+  if (u.gloveMats && gl !== u._glove) {
+    u._glove = gl;
+    const L = GLOVE_TINT[gl] || GLOVE_TINT.guantes_cuero;
+    u.gloveMats.glove.color.setHex(L[0]); u.gloveMats.glove.metalness = L[2]; u.gloveMats.cuff.color.setHex(L[1]);
+  }
   if (u.look) { animateNpc(g, p, t); return; }
   for (const [k, w] of Object.entries(u.weapons)) w.visible = p.weapon === k;
   // con arma: el brazo derecho la sostiene un poco adelantada
@@ -428,22 +505,57 @@ export function animateCharacter(g, p, t) {
   const sp = u.weapons.spear?.children[0];
   if (sp) sp.position.z = 0;
 
-  // arco: brazo izquierdo extendido, el derecho tensa hasta la mejilla
+  // arco (v15.1, postura de arquero real): de perfil al blanco, brazo del
+  // arco recto hacia el objetivo a la altura del hombro, codo de tensar alto
+  // y por detrás, y la mano de la cuerda anclada bajo la mandíbula. Los
+  // brazos se resuelven con IK para que las manos lleguen de verdad.
+  if (!u._shR0) u._shR0 = u.armR.sh.position.clone();
+  u.armR.sh.position.copy(u._shR0);
   if (p.weapon === 'bow') {
     const d = p.draw || 0, aim = Math.min(1, d * 3);
     const pt = (p.pitch || 0) * aim;
-    // postura de arquero: hombro izquierdo hacia el objetivo (el pecho gira a
-    // la derecha), brazo izquierdo recto al blanco, mano derecha a la mejilla
-    u.armL.sh.rotation.set(-1.5 * aim - 0.35 * (1 - aim) - pt, 0, 0.62 * aim);
-    u.armL.elbow.rotation.x = -0.06 - 0.7 * (1 - aim);
-    u.armR.sh.rotation.set(-1.45 * aim - 0.3 * (1 - aim) - pt, 0, 0.55 * aim);
-    u.armR.elbow.rotation.x = -0.5 - 1.75 * d;
-    u.spine.rotation.y = -0.38 * aim;
-    u.hips.rotation.y = -0.22 * aim;
-    u.head.rotation.y = 0.55 * aim;
-    u.head.rotation.x -= pt * 0.6;
-    // pies abiertos, peso atrás
-    u.legL.hip.rotation.x -= 0.2 * aim; u.legR.hip.rotation.x += 0.15 * aim;
+    // el hombro de tensar se recoge (escápula atrás y arriba) al abrir
+    u.armR.sh.position.y += 0.03 * aim;
+    // de perfil al blanco (como un arquero real): cadera ~45°, hombros ~85°,
+    // la cabeza gira para mirar por encima del hombro del arco
+    u.hips.rotation.y = u.hips.rotation.y * (1 - aim) - 0.8 * aim;
+    u.spine.rotation.y = u.spine.rotation.y * (1 - aim) - 0.4 * aim;
+    u.spine.rotation.z += 0.03 * aim;                      // ligero apoyo atrás
+    u.head.rotation.y = u.head.rotation.y * (1 - aim) + 1.12 * aim;
+    u.head.rotation.x -= pt * 0.55;
+    u.legL.hip.rotation.x -= 0.18 * aim; u.legR.hip.rotation.x += 0.12 * aim;
+    u.legL.hip.rotation.z += 0.08 * aim; u.legR.hip.rotation.z -= 0.08 * aim;
+    if (aim > 0.001) {
+      g.updateMatrixWorld(true);
+      // dirección de tiro (mundo del personaje: +Z con la inclinación de la mira)
+      const B = _bw;
+      B.F.set(0, Math.sin(pt), Math.cos(pt)).applyQuaternion(g.getWorldQuaternion(_qA));
+      u.spine.getWorldQuaternion(B.qs);
+      B.F.applyQuaternion(B.qs.invert());                   // → tronco
+      // ancla: comisura derecha de la boca / mandíbula (local de cabeza)
+      B.A.set(-0.05, -0.055, 0.08).applyQuaternion(u.head.quaternion).add(u.head.position);
+      // mano del arco: sobre la línea de tiro, a un brazo casi recto del hombro
+      const SL = u.armL.sh.position;
+      B.t.subVectors(B.A, SL);
+      const bq = B.t.dot(B.F), cq = B.t.lengthSq() - 0.545 * 0.545;
+      const tt = -bq + Math.sqrt(Math.max(0, bq * bq - cq));
+      B.H.copy(B.A).addScaledVector(B.F, Math.max(0.3, tt));
+      // la mano de la cuerda: del arco hacia la mandíbula según la tensión
+      const span = B.H.distanceTo(B.A);
+      // los dedos llegan al ancla; la muñeca queda 7 cm por detrás
+      const pull = 0.2 + (span - 0.2) * Math.min(1, d);
+      B.R.copy(B.H).addScaledVector(B.F, -pull - 0.07);
+      // polos: brazo del arco con el codo girado hacia fuera (sin bloquear);
+      // brazo de tensar con el codo alto, atrás y fuera, en línea con la flecha
+      B.poleL.set(-0.6, 0.45, 0).addScaledVector(B.F, -0.15);   // pliegue del codo hacia dentro: palma hacia el arco
+      // codo de tensar: como en un arquero real, sale por detrás de la
+      // espalda a la altura de la flecha (vista cenital: codo, mano y arco
+      // en línea), nunca levantado por encima de la cabeza
+      B.poleR.set(-0.15, 0.02, -1);
+      armIK(u.armL, B.H, B.poleL, aim);
+      armIK(u.armR, B.R, B.poleR, aim);
+      u.armL.hand.rotation.set(0, 0, 0); u.armR.hand.rotation.set(0, 0, 0);
+    }
   }
 
   // arco: orientación en mundo (palas verticales, mirando al frente; en

@@ -98,6 +98,39 @@ function skinTexture() {
   });
 }
 
+/** v15.1: cuero de guante (gris: se tiñe con el color del modelo puesto):
+    grano, costuras y desgaste en los nudillos. */
+function gloveTexture() {
+  return canvasTex(128, 128, (g) => {
+    g.fillStyle = '#b8b8b8'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 1400; i++) {
+      const v = 150 + Math.random() * 90 | 0;
+      g.fillStyle = `rgba(${v},${v},${v},${0.12 + Math.random() * 0.18})`;
+      g.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 2, 1 + Math.random() * 2);
+    }
+    // arrugas del cuero
+    g.strokeStyle = 'rgba(40,40,40,.22)'; g.lineWidth = 0.8;
+    for (let i = 0; i < 70; i++) { const x = Math.random() * 128, y = Math.random() * 128; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 4, y + (Math.random() - 0.5) * 5, x + 6 + Math.random() * 6, y + (Math.random() - 0.5) * 3); g.stroke(); }
+    // costuras
+    g.strokeStyle = 'rgba(235,225,200,.55)'; g.lineWidth = 1.1; g.setLineDash([2.5, 2]);
+    for (const x of [22, 54, 86, 116]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 3, 128); g.stroke(); }
+    g.setLineDash([]);
+    // roces y suciedad
+    for (let i = 0; i < 26; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.12})`; g.beginPath(); g.ellipse(Math.random() * 128, Math.random() * 128, 3 + Math.random() * 7, 2 + Math.random() * 3, Math.random() * 3, 0, 7); g.fill(); }
+    for (let i = 0; i < 20; i++) { g.fillStyle = `rgba(30,22,14,${Math.random() * 0.25})`; g.beginPath(); g.arc(Math.random() * 128, Math.random() * 128, 2 + Math.random() * 6, 0, 7); g.fill(); }
+  });
+}
+
+/** Color/acabado del guante según lo que lleves (sin guantes: cuero viejo). */
+export const GLOVE_LOOK = {
+  none: { color: 0x5a3c26, metal: 0, rough: 0.78, cuff: 0x2e1d12 },
+  guantes_trapo: { color: 0xa88a5e, metal: 0, rough: 0.95, cuff: 0x7d6440 },
+  guantes_cuero: { color: 0x83512e, metal: 0, rough: 0.72, cuff: 0x46301d },
+  guantes_caparazon: { color: 0x2a2630, metal: 0.15, rough: 0.5, cuff: 0x1a1612 },
+  guantes_brann: { color: 0x9aa0a5, metal: 0.75, rough: 0.38, cuff: 0x3a2a1c },
+  guantes_cruel: { color: 0x7d848a, metal: 0.1, rough: 0.6, cuff: 0xd8dde0 },
+};
+
 function clothTexture() {
   return canvasTex(64, 64, (g) => {
     g.fillStyle = '#5d6650'; g.fillRect(0, 0, 64, 64);
@@ -168,8 +201,8 @@ function buildBow(M) {
 const _A = new THREE.Vector3(), _B = new THREE.Vector3(), _C = new THREE.Vector3();
 /** Dobla las palas y coloca la cuerda según la tensión (0..1). Devuelve
     la posición del punto de encoche en coordenadas del arco. */
-function setBowDraw(g, draw) {
-  if (g.userData.bow.design) return setDesignBowDraw(g, draw);
+function setBowDraw(g, draw, nockAt = null) {
+  if (g.userData.bow.design) return setDesignBowDraw(g, draw, nockAt);
   const { limbs, strings } = g.userData.bow;
   const L = 0.56, bend = 0.06 + 0.13 * draw;
   // cada pala: curva desde el extremo del riser (y=±0.13) hasta la punta
@@ -188,7 +221,7 @@ function setBowDraw(g, draw) {
       limbs[k - 1].scale.z = r * 0.55; // palas planas
     }
   }
-  const nock = new THREE.Vector3(0, 0, 0.03 + 0.42 * draw);
+  const nock = nockAt ? nockAt.clone() : new THREE.Vector3(0, 0, 0.03 + 0.42 * draw);
   pt(1, 1, _A); placeSeg(strings[0], _A, nock, 0.0018);
   pt(-1, 1, _B); placeSeg(strings[1], _B, nock, 0.0018);
   return nock;
@@ -215,19 +248,30 @@ function buildDesignBow(id) {
   setDesignBowDraw(g, 0);
   return g;
 }
-function setDesignBowDraw(g, draw) {
+function setDesignBowDraw(g, draw, nockAt = null) {
   const { top, bot, strings } = g.userData.bow;
   // las poleas del Teseo dejan tensar más con menos curva de cuerda
-  const nock = new THREE.Vector3(0, (top.y + bot.y) / 2, (top.z + bot.z) / 2 + 0.005 + 0.44 * draw);
+  const nock = nockAt ? nockAt.clone() : new THREE.Vector3(0, (top.y + bot.y) / 2, (top.z + bot.z) / 2 + 0.005 + 0.44 * draw);
   placeSeg(strings[0], top, nock, 0.0018);
   placeSeg(strings[1], bot, nock, 0.0018);
   return nock;
 }
 
 /** Tensa la cuerda de un arma-arco hecha con makeWeapon('bow'). */
-export function bowDraw(weaponGroup, draw) {
+export function bowDraw(weaponGroup, draw, handWorld = null) {
   const b = weaponGroup?.userData?.bowGroup;
-  if (b) setBowDraw(b, draw);
+  if (!b) return null;
+  // v15.1: en 3ª persona la cuerda va a la mano que tensa (en mundo)
+  let at = null;
+  if (handWorld && draw > 0.02) {
+    b.updateMatrixWorld(true);
+    at = b.worldToLocal(handWorld.clone());
+    const rest = setBowDraw(b, 0);
+    // si la mano está lejos de la cuerda (p. ej. aún subiendo), mezcla
+    const k = Math.min(1, draw * 4);
+    at.lerp(rest, 1 - k);
+  }
+  return setBowDraw(b, draw, at);
 }
 
 /** Flecha diseñada (src/designs/flechas.js) apuntando a -Z, culatín en el origen. */
@@ -544,9 +588,17 @@ class Arm {
     }
     // mano
     this.hand = new THREE.Group();
-    const fist = new THREE.Mesh(M.fistGeo, M.skin);
+    const fist = new THREE.Mesh(M.fistGeo, M.glove);
     fist.scale.x = side; // izquierda = derecha en espejo (pulgar a +X)
     this.hand.add(fist);
+    // v15.1: puño del guante (caña con correa y hebilla) sobre la muñeca
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.041, 0.036, 0.055, 14, 1, true).rotateX(Math.PI / 2), M.gloveCuff);
+    cuff.position.set(0, 0.02, 0.112); cuff.scale.set(1.08, 0.88, 1);
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.0055, 6, 18), M.gloveCuff);
+    strap.position.set(0, 0.02, 0.1); strap.scale.set(1.1, 0.9, 1);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.014), M.buckle);
+    buckle.position.set(side * -0.02, 0.055, 0.1);
+    this.hand.add(cuff, strap, buckle);
     this.group.add(this.upper, this.link, this.shJoint, this.elbow, this.cuff, this.fore, this.hand);
     if (this.band) this.group.add(this.band);
     // v13: armadura visible en tus brazos (brazal de cuero, codera de caparazón)
@@ -657,6 +709,9 @@ export class Viewmodel {
       skin: new THREE.MeshStandardMaterial({ map: skinTexture(), roughness: 0.6, metalness: 0, emissive: 0x2a0d06, emissiveIntensity: 0.25 }),
       shirt: new THREE.MeshStandardMaterial({ map: clothTexture(), roughness: 0.95, side: THREE.DoubleSide }),
       band: new THREE.MeshStandardMaterial({ color: 0x3b2614, roughness: 0.7 }),
+      glove: new THREE.MeshStandardMaterial({ map: gloveTexture(), color: GLOVE_LOOK.none.color, roughness: 0.78 }),
+      gloveCuff: new THREE.MeshStandardMaterial({ color: GLOVE_LOOK.none.cuff, roughness: 0.8, side: THREE.DoubleSide }),
+      buckle: new THREE.MeshStandardMaterial({ color: 0xc9a45a, roughness: 0.35, metalness: 0.8 }),
       fistGeo: fistGeometry(),
     };
 
@@ -769,6 +824,13 @@ export class Viewmodel {
     const kind = p.weapon === 'bow' ? 'bow' : (POSES[p.weapon] ? p.weapon : 'fists');
     for (const [k, w] of Object.entries(this.weapons)) w.visible = k === kind;
     this.armR.setArmor(p.armor); this.armL.setArmor(p.armor);
+    const gl = (p.armor && p.armor.hands) || 'none';
+    if (gl !== this._glove) {
+      this._glove = gl;
+      const L = GLOVE_LOOK[gl] || GLOVE_LOOK.guantes_cuero;
+      this.M.glove.color.setHex(L.color); this.M.glove.metalness = L.metal; this.M.glove.roughness = L.rough;
+      this.M.gloveCuff.color.setHex(L.cuff);
+    }
     this._syncBladeModel(p);
     if (kind !== this._kind) { // al cambiar de arma: sube desde abajo
       this._kind = kind; this.sW.init = false; this.sL.init = false; this.sR.init = false;
@@ -787,7 +849,7 @@ export class Viewmodel {
     this.sway.y = Math.max(-0.05, Math.min(0.05, this.sway.y));
 
     // balanceo al andar (figura de 8), respiración, golpe recibido, esquiva
-    const amp = p.moving ? (p.running ? 1.7 : 1) : 0.2;
+    const amp = p.moving ? (p.sprinting ? 2.1 : p.running ? 1.6 : 1) : 0.2;
     const bx = Math.cos(p.bob * 0.5) * 0.013 * amp;
     const by = Math.abs(Math.sin(p.bob * 0.5)) * 0.017 * amp + Math.sin(this._t * 1.7) * 0.003;
     let ox = bx + this.sway.x, oy = -by + this.sway.y - (1 - easeOut(this._equipT)) * 0.35, oz = 0;

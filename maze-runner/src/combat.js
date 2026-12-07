@@ -77,7 +77,13 @@ export const BOW = {
 export const DODGE = { dur: 0.32, iframes: 0.26, speed: 13, cost: 20, cd: 0.55 };
 
 const QUEUE_OPEN = 0.5;  // fracción del impacto a partir de la cual se puede encadenar
-const ARROW_LIFE = 240;   // clavadas: brillan y esperan a que las recojas
+const ARROW_LIFE = 240;
+const WALL_TOP = 40;       // los muros del Laberinto son altísimos
+/** Árbol del Área que ocupa la celda (x, y), si lo hay. */
+function treeAt(w, cx, cy) {
+  if (!w._treeMap) { w._treeMap = new Map(); for (const t of w.decor?.trees || []) w._treeMap.set(Math.floor(t.y) * w.W + Math.floor(t.x), t); }
+  return w._treeMap.get(cy * w.W + cx) || null;
+}   // clavadas: brillan y esperan a que las recojas
 
 export class Arrow {
   constructor(x, y, h, vx, vy, vh, floor, power) {
@@ -204,11 +210,30 @@ export class Combat {
 
   /** Posición y velocidad de salida de la flecha con la tensión dada. */
   launch(draw) {
-    const p = this.game.player;
+    const g = this.game, p = g.player, w = g.world;
     const sp = BOW.speedMin + (bowStats(p).speedMax - BOW.speedMin) * draw;
     const cp = Math.cos(p.pitch), sp2 = Math.sin(p.pitch);
     const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
-    return { x: p.x + fx * 0.5, y: p.y + fy * 0.5, h: 1.45, vx: fx * cp * sp, vy: fy * cp * sp, vh: sp2 * sp + 0.6 };
+    const x0 = p.x + fx * 0.5, y0 = p.y + fy * 0.5, h0 = 1.45;
+    // v15.2: la flecha va a donde marca la mira: punto que ve la mirada
+    // (muro, suelo o Griever, hasta 70 m) y compensación de la caída
+    const ex = p.x, ey = p.y, eh = 1.6;
+    let tx = ex + fx * cp * 70, ty = ey + fy * cp * 70, th = eh + sp2 * 70;
+    for (let d = 1; d <= 70; d += 0.35) {
+      const x = ex + fx * cp * d, y = ey + fy * cp * d, h = eh + sp2 * d;
+      const tr = p.floor === 0 ? treeAt(w, Math.floor(x), Math.floor(y)) : null;
+      let hit = h <= 0.05 || (tr ? Math.hypot(x - tr.x, y - tr.y) < 0.3 * tr.s && h < 6 : (h < WALL_TOP && w.isBlocked(p.floor, Math.floor(x), Math.floor(y))));
+      if (!hit) for (const gr of g.grievers) {
+        if (gr.active && gr.floor === p.floor && h > 0.2 && h < 2.4 && Math.hypot(gr.x - x, gr.y - y) < 1.1) { hit = true; break; }
+      }
+      if (hit) { tx = x; ty = y; th = Math.max(0.05, h); break; }
+    }
+    let dx = tx - x0, dy = ty - y0, dh = th - h0;
+    const horiz = Math.hypot(dx, dy) || 0.001, dist = Math.hypot(horiz, dh);
+    const t = dist / sp;
+    dh += 0.5 * BOW.gravity * t * t;                   // apunta un poco más alto
+    const l = Math.hypot(dx, dy, dh) || 1;
+    return { x: x0, y: y0, h: h0, vx: dx / l * sp, vy: dy / l * sp, vh: dh / l * sp };
   }
 
   /** Trayectoria prevista (línea punteada mientras tensas): puntos cada
@@ -220,11 +245,13 @@ export class Combat {
     out.length = 0;
     let hit = null;
     const step = 1 / 60;
-    for (let i = 0; i < 160 && !hit; i++) {
+    for (let i = 0; i < 360 && !hit; i++) {
       vh -= BOW.gravity * step;
       x += vx * step; y += vy * step; h += vh * step;
       if (h <= 0.03) { hit = { x, y, h: 0.03, kind: 'ground' }; break; }
-      if (w.isBlocked(p.floor, x, y)) { hit = { x, y, h, kind: 'wall' }; break; }
+      const tr = p.floor === 0 ? treeAt(w, Math.floor(x), Math.floor(y)) : null;
+      if (tr) { if (Math.hypot(x - tr.x, y - tr.y) < 0.3 * tr.s && h < 6) { hit = { x, y, h, kind: 'wall' }; break; } }
+      else if (h < WALL_TOP && w.isBlocked(p.floor, Math.floor(x), Math.floor(y))) { hit = { x, y, h, kind: 'wall' }; break; }
       for (const gr of g.grievers) {
         if (!gr.active || gr.dead || gr.floor !== p.floor) continue;
         if (Math.hypot(gr.x - x, gr.y - y) < 1.25 && h > 0.2 && h < 2.5) { hit = { x, y, h, kind: 'griever' }; break; }
@@ -327,10 +354,21 @@ export class Combat {
 
   damageGriever(gr, dmg, stagger, knock = 1) {
     const g = this.game, p = g.player;
+    // v15.2: el nivel del corredor sube el daño; por la espalda (o mientras
+    // huye herido) el Griever no se protege: ×1.5 y se tambalea más
+    dmg *= p.lvlDmg || 1;
+    if (gr.fx !== undefined) {
+      const bx = p.x - gr.x, by = p.y - gr.y, bl = Math.hypot(bx, by) || 1;
+      if ((bx * gr.fx + by * gr.fy) / bl < -0.25 || gr.fleeT > 0) {
+        dmg *= 1.5; stagger += 0.25;
+        if (!(this._backMsgT > g.time)) { this._backMsgT = g.time + 6; g.toast('🎯 ¡Por la espalda! ×1.5', 1.2); }
+      }
+    }
     const killed = gr.takeHit(dmg, p.x, p.y, g.world, stagger, knock);
     g.audio.hit();
     g.hitMarker = 0.22;
     this.splatter(gr.x, gr.y, 1.25, p.x, p.y, killed ? 26 : 12);
+    g.lastHitGriever = gr; g.lastHitT = 4;
     if (killed) {
       g.kills++;
       g.audio.gdie();
@@ -393,7 +431,8 @@ export class Combat {
       if (a.stuck) {
         if (a.t > ARROW_LIFE) a.dead = true;
         // recoger flechas clavadas en el suelo/muro cercano
-        if (a.floor === p.floor && Math.hypot(a.x - p.x, a.y - p.y) < 1.3 && p.weapons.includes('bow')) {
+        if (a.wobble > 0) a.wobble = Math.max(0, a.wobble - dt * 2.2);
+        if (a.floor === p.floor && a.h < 3.1 && Math.hypot(a.x - p.x, a.y - p.y) < 1.4 && p.weapons.includes('bow')) {
           a.dead = true; g.audio.pickup();
           if (a.type && a.type !== 'flecha_comun') {
             p.ammo[a.type] = (p.ammo[a.type] || 0) + 1;
@@ -413,19 +452,64 @@ export class Combat {
         a.x += a.vx * h; a.y += a.vy * h; a.h += a.vh * h;
         a.yaw = Math.atan2(a.vy, a.vx);
         a.pitch = Math.atan2(a.vh, Math.hypot(a.vx, a.vy));
+        if (a.bounced) { a.tumble = (a.tumble || 0) + a.spin * h; a.pitch += a.tumble; a.yaw += a.tumble * 0.4; }
         if (a.h <= 0.03) {
           a.h = 0.03; a.stuck = true; a.t = 0;
+          // de rebote o casi plana: queda tumbada en el suelo, no clavada
+          if (a.bounced || a.pitch > -0.35) { a.lying = true; a.pitch = 0.04; a.yaw += a.bounced ? (Math.random() - 0.5) * 1.2 : 0; }
+          else a.wobble = 0.7;
           this.sparkBurst(a.x, a.y, 0.05, a.floor, 5, 0x9a8a6a);
           this.arrowEffect(a, null);
           this.maybeBreak(a, (ARROWS[a.type]?.stats.breakChance ?? 0.35) * (BOW.breakWall / BOW.breakGriever));
           break;
         }
-        if (w.isBlocked(a.floor, a.x, a.y)) {
-          a.x -= a.vx * h * 0.6; a.y -= a.vy * h * 0.6;
-          a.stuck = true; a.t = 0; g.audio.thunk?.();
-          this.sparkBurst(a.x, a.y, a.h, a.floor, 9, 0xffd08a);
-          this.arrowEffect(a, null);
-          this.maybeBreak(a, (ARROWS[a.type]?.stats.breakChance ?? 0.35) * (BOW.breakWall / BOW.breakGriever));
+        // v15.2: los árboles del Área chocan con su tronco (no con la celda)
+        const tree = a.floor === 0 ? treeAt(w, Math.floor(a.x), Math.floor(a.y)) : null;
+        if (tree) {
+          const r = 0.3 * tree.s, dx = a.x - tree.x, dy = a.y - tree.y;
+          if (Math.hypot(dx, dy) < r && a.h < 6) {
+            const l = Math.hypot(dx, dy) || 1;
+            const sp = Math.hypot(a.vx, a.vy) || 1;
+            a.x = tree.x + dx / l * (r - 0.05); a.y = tree.y + dy / l * (r - 0.05);
+            a.stuck = true; a.t = 0; a.wobble = 1; a.inWall = true; g.audio.thunk?.();
+            this.sparkBurst(a.x - a.vx / sp * 0.1, a.y - a.vy / sp * 0.1, a.h, a.floor, 5, 0xb08a5a);
+            this.arrowEffect(a, null);
+            this.maybeBreak(a, 0.03);
+            break;
+          }
+        } else if (a.h < WALL_TOP && w.isBlocked(a.floor, Math.floor(a.x), Math.floor(a.y))) {
+          // v15.2: ¿de qué cara del bloque venía? (normal del impacto)
+          const px = a.x - a.vx * h, py = a.y - a.vy * h;
+          const hitX = w.isBlocked(a.floor, Math.floor(a.x), Math.floor(py));
+          const hitY = w.isBlocked(a.floor, Math.floor(px), Math.floor(a.y));
+          let nx = 0, ny = 0;
+          if (hitX && !hitY) nx = -Math.sign(a.vx); else if (hitY && !hitX) ny = -Math.sign(a.vy);
+          else { nx = -Math.sign(a.vx); ny = -Math.sign(a.vy); const l = Math.SQRT2; nx /= l; ny /= l; }
+          const sp = Math.hypot(a.vx, a.vy, a.vh) || 1;
+          const cosI = -(a.vx * nx + a.vy * ny) / sp;          // 1 = de frente
+          const prop = w.typeAt(a.floor, Math.floor(a.x), Math.floor(a.y)) === 6; // árbol/choza: madera
+          a.x = px; a.y = py;
+          // madera o de frente con fuerza → se clava; de refilón o floja → rebota
+          if (prop || (cosI > 0.55 && a.power > 0.45) || (cosI > 0.8 && a.power > 0.25)) {
+            // la punta entra unos centímetros en el muro
+            const step = 0.02;
+            for (let k = 0; k < 30 && !w.isBlocked(a.floor, Math.floor(a.x + a.vx / sp * step), Math.floor(a.y + a.vy / sp * step)); k++) { a.x += a.vx / sp * step; a.y += a.vy / sp * step; }
+            a.x += a.vx / sp * 0.04; a.y += a.vy / sp * 0.04;
+            a.stuck = true; a.t = 0; a.wobble = 1; a.inWall = true; g.audio.thunk?.();
+            this.sparkBurst(a.x, a.y, a.h, a.floor, prop ? 5 : 9, prop ? 0xb08a5a : 0xffd08a);
+            this.arrowEffect(a, null);
+            this.maybeBreak(a, prop ? 0.03 : (ARROWS[a.type]?.stats.breakChance ?? 0.35) * (BOW.breakWall / BOW.breakGriever));
+          } else {
+            // rebote: refleja la componente normal (amortiguada) y pierde fuerza
+            const vn = a.vx * nx + a.vy * ny;
+            a.vx = (a.vx - 1.6 * vn * nx) * 0.35; a.vy = (a.vy - 1.6 * vn * ny) * 0.35; a.vh *= 0.35;
+            a.vx += (Math.random() - 0.5) * 1.2; a.vy += (Math.random() - 0.5) * 1.2;
+            a.bounced = (a.bounced || 0) + 1; a.spin = (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 10);
+            a.power *= 0.3;
+            g.audio.thunk?.();
+            this.sparkBurst(a.x, a.y, a.h, a.floor, 7, 0xffe0a0);
+            if (Math.random() < (a.shots >= BOW.maxShots ? 0.25 : 0.04)) { this.maybeBreak(a, 1); }
+          }
           break;
         }
         for (const gr of g.grievers) {
@@ -464,7 +548,7 @@ export class Combat {
   /** Al impactar, la flecha puede romperse: siempre en su 2º disparo; si no,
       con la probabilidad dada. Rota, deja astillas y no se recoge. */
   maybeBreak(a, chance) {
-    if (a.shots < BOW.maxShots && Math.random() >= chance) return false;
+    if (Math.random() >= (a.shots >= BOW.maxShots ? Math.max(chance, 0.55) : chance)) return false;
     a.dead = true;
     if (a.stuckTo) a.stuckTo = null;
     const n = 5 + (Math.random() * 3 | 0);

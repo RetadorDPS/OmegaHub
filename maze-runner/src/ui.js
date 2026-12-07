@@ -2,6 +2,8 @@
    Maze Runner Mobile — Interfaz (menús, HUD, ranking, ajustes)
    ============================================================= */
 
+import { DIFFICULTY } from './rpg.js';
+import { loadRunData, clearRun } from './save.js';
 import * as Store from './storage.js';
 import { seedLabel } from './rng.js';
 import { WEAPONS } from './entities.js';
@@ -67,6 +69,7 @@ export class UI {
     this.el = (id) => document.getElementById(id);
     this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots'];
     this.seedMode = 'daily';
+    this.difficulty = (() => { try { return localStorage.getItem('mazerunner.diff') || 'normal'; } catch { return 'normal'; } })();
     this.lastOpts = null;
     this.toastTimer = null;
 
@@ -351,6 +354,7 @@ export class UI {
   /* ---------------------------------------------------------- paneles */
 
   showPanel(name) {
+    if (name === 'panelTitle') this.refreshContinue?.();
     if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
     this.el('menus').classList.toggle('title-mode', name === 'panelTitle' || (name === 'panelSettings' && !this._settingsFromPause) || name === 'panelHelp' || name === 'panelScores');
@@ -374,7 +378,30 @@ export class UI {
       });
     }
 
-    this.el('btnStart').addEventListener('click', () => this.start('random'));
+    this.el('btnStart').addEventListener('click', () => {
+      // empezar de cero borra la partida guardada (se pide confirmación)
+      if (loadRunData() && !this._newArmed) {
+        this._newArmed = true;
+        const b = this.el('btnStart'); const old = b.innerHTML;
+        b.innerHTML = '<b>⚠</b> PULSA OTRA VEZ: SE BORRA LA PARTIDA GUARDADA';
+        setTimeout(() => { this._newArmed = false; b.innerHTML = old; }, 3500);
+        return;
+      }
+      this._newArmed = false;
+      clearRun();
+      this.start('random');
+    });
+    this.el('btnContinue')?.addEventListener('click', () => this.continueRun());
+    // guarda al salir de la app / cambiar de pestaña
+    const saveOut = () => { if (g.state === 'play' || g.state === 'paused') g.saveNow?.(); };
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveOut(); });
+    window.addEventListener('pagehide', saveOut);
+    for (const c of document.querySelectorAll('#diffChips .dchip')) {
+      c.addEventListener('click', () => this.setDifficulty(c.dataset.diff));
+    }
+    this.setDifficulty(this.difficulty);
+    this.refreshContinue();
+    this.el('btnRevive')?.addEventListener('click', () => { if (g.revive()) this.showPanel(null); });
     this.el('btnHelp').addEventListener('click', () => this.showPanel('panelHelp'));
     this.el('btnSettings')?.addEventListener('click', () => this.showPanel('panelSettings'));
     this.el('shopList')?.addEventListener('click', (e) => {
@@ -544,7 +571,8 @@ export class UI {
       seedMode = this.seedMode;
       seed = parseInt(this.el('inpSeed').value, 10) || 0;
     }
-    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig() };
+    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty };
+    clearRun(); // partida nueva: la guardada se sustituye
     this.lastOpts = opts;
     this.showPanel(null);
     this.toggleFullscreenOnStart();
@@ -577,6 +605,38 @@ export class UI {
     }
   }
 
+  /** v15.2: dificultad elegida en la portada. */
+  setDifficulty(id) {
+    const D = DIFFICULTY[id] || DIFFICULTY.normal;
+    this.difficulty = D.id;
+    try { localStorage.setItem('mazerunner.diff', D.id); } catch { /* ignorar */ }
+    for (const c of document.querySelectorAll('#diffChips .dchip')) c.classList.toggle('on', c.dataset.diff === D.id);
+    const d = this.el('diffDesc'); if (d) d.textContent = D.desc;
+  }
+
+  /** Muestra «Continuar partida» si hay una guardada. */
+  refreshContinue() {
+    const d = loadRunData();
+    this.el('contBox')?.classList.toggle('hidden', !d);
+    if (d) {
+      const s = d.summary || {};
+      const D = DIFFICULTY[d.difficulty] || DIFFICULTY.normal;
+      const ago = Math.max(0, Math.round((Date.now() - (d.savedAt || Date.now())) / 60000));
+      this.el('contInfo').textContent = `${d.runName || 'Corredor'} · día ${s.day || 1}${s.night ? ' (noche)' : ''} · nivel ${s.level || 1} · ${D.icon} ${D.name} · hace ${ago < 60 ? ago + ' min' : Math.round(ago / 60) + ' h'}`;
+    }
+  }
+
+  continueRun() {
+    const d = loadRunData();
+    if (!d) { this.refreshContinue(); return; }
+    const quality = parseFloat(this.el('selQuality').value);
+    const sound = this.el('chkSound').checked;
+    this.lastOpts = { name: d.runName, seedMode: 'manual', seed: d.seed, quality, sound, cfg: Store.getConfig(), difficulty: d.difficulty };
+    this.showPanel(null);
+    this.toggleFullscreenOnStart();
+    this.game.startRun({ ...this.lastOpts, resume: d });
+  }
+
   showEnd(kind, data) {
     const g = this.game, win = kind === 'win';
     this.el('endTitle').textContent = win ? '🟢 ¡HAS ESCAPADO DEL LABERINTO!' : '☠ TE HAN ATRAPADO';
@@ -600,6 +660,13 @@ export class UI {
       ${win ? '' : `<div class="end-hook">${escapeHtml(g.player.codes >= 3 ? 'Tenías los tres códigos. La salida estaba ahí. Una vez más.' : g.player.codes > 0 ? `Te faltaban ${3 - g.player.codes} código${3 - g.player.codes > 1 ? 's' : ''}. Ahora conoces el camino.` : 'El Laberinto te ha enseñado sus reglas. La próxima vez, corre más lejos.')}</div>`}
       <div class="tiny-note">Semilla: ${seedLabel(g.seed)}${win ? '' : ' — reinténtala con «Repetir semilla»'}</div>`;
     this.renderScores('endScores');
+    // v15.2: revivir (si la dificultad lo permite y te quedan)
+    const rb = this.el('reviveBox');
+    if (rb) {
+      rb.classList.toggle('hidden', win || !data.canRevive);
+      const ri = this.el('reviveInfo');
+      if (ri && data.canRevive) ri.textContent = `Los Medicuras pueden arrastrarte de vuelta: ${data.revivesLeft} resurrección${data.revivesLeft > 1 ? 'es' : ''} · pierdes la mitad de tus monedas`;
+    }
     this.showPanel('panelEnd');
   }
 

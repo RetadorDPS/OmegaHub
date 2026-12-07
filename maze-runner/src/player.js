@@ -13,9 +13,18 @@ import { FL } from './world.js';
 // v15: velocidades de persona real (1 u ≈ 1 m). Por defecto se TROTA; con el
 // botón de correr se corre de verdad (gasta resistencia); empujando el joystick
 // poco se anda. Antes WALK=4.6 y RUN=8.6: el Laberinto se quedaba pequeño.
-export const AMBLE = 1.5;  // andar (joystick suave)
-export const WALK = 3.2;   // trote (paso normal)
-export const RUN = 5.8;    // carrera (botón)
+export const AMBLE = 1.5;  // andar despacio (joystick apenas empujado)
+export const WALK = 3.2;   // andar (joystick normal) — no gasta, recupera
+export const RUN = 5.8;    // trotar (joystick hasta el aro) — gasta el 30 %
+export const SPRINT = 8.1; // correr (dedo más allá del aro / botón) — gasta todo
+// v15.1: resistencia por segundo (aguante alto). Correr a tope vacía la
+// barra en ~13 s; trotar gasta el 30 % de eso (~42 s); andar recupera.
+export const SPRINT_DRAIN = 7.8;
+// v15.1: cuánto se estira el joystick: andar (poco), trotar (hasta el aro) y
+// correr (sacando el dedo más allá del aro).
+export const TROT_PUSH = 0.62;
+export const SPRINT_PUSH = 1.22;
+export const TROT_DRAIN = SPRINT_DRAIN * 0.3;
 
 export class Player {
   constructor(world) {
@@ -33,6 +42,8 @@ export class Player {
     this.upgrades = {};
     this.serum = 0;
     this.stamina = 100;
+    this.maxStamina = 100;
+    this.level = 1; this.lvlDmg = 1; this.lvlRegen = 1; this.lvlStam = 1;
     this.battery = 100;
     this.flares = 3;
     this.codes = 0;
@@ -64,6 +75,7 @@ export class Player {
     this.hitDir = 0;
     this.flashOn = true;
     this.running = false;
+    this.sprinting = false; this.gait = 0; this.exhausted = false;
     this.moving = false;
     this.speedNow = 0;
     this.bob = 0;
@@ -74,7 +86,6 @@ export class Player {
     this.assist = true;    // asistencia de movimiento, ajustable en opciones
   }
 
-  get maxStamina() { return 100; }
 
   applySettings(s = {}) {
     if (typeof s.bob === 'number') this.bobScale = Math.max(0, Math.min(1, s.bob));
@@ -97,7 +108,9 @@ export class Player {
         this.turnTarget = normAngle(this.dir + Math.PI);
       }
     }
-    this.pitch = Math.max(-0.6, Math.min(0.6, this.pitch + input.consumeLookY()));
+    // v15.2: con el arco tensado se puede mirar casi en vertical (sin topes)
+    const pMax = this.weapon === 'bow' && this.draw > 0 ? 1.2 : 0.8;
+    this.pitch = Math.max(-pMax, Math.min(pMax, this.pitch + input.consumeLookY()));
 
     // --- movimiento deseado ---
     let fwd = -input.moveY;
@@ -106,19 +119,32 @@ export class Player {
     if (mag > 1) { fwd /= mag; str /= mag; }
     this.moving = mag > 0.08;
 
-    // sólo se corre con el botón (o Mayús); ya no se corre solo al empujar fuerte
-    const wantRun = !!input.run;
+    // v15.1: tres pasos según cuánto se estira el joystick (o Mayús / botón
+    // CORRER = correr a tope). Sin resistencia se baja un paso hasta
+    // recuperar el 25 %.
+    const push = input.stickId != null ? (input.stickPush || 0) : (this.moving ? 0.5 : 0);
+    let gait = 0;
+    if (this.moving) {
+      if (input.run || push >= SPRINT_PUSH) gait = 2;
+      else if (push >= TROT_PUSH || input.trot) gait = 1;
+    }
     // pulsar CORRER estando agachado te levanta
-    if (wantRun && this.crouch && this.moving) this.crouch = false;
-    this.running = wantRun && this.stamina > 2 && this.moving && !this.crouch;
-    if (this.draw > 0 || this.atk) this.running = false;
-    this.ambling = !this.running && mag < 0.55;
-    let speed = this.running ? RUN : this.ambling ? AMBLE + (WALK - AMBLE) * Math.max(0, (mag - 0.08) / 0.47) * 0.35 : WALK;
+    if (gait > 0 && this.crouch && this.moving) this.crouch = false;
+    if (this.stamina <= 0) this.exhausted = true;
+    else if (this.exhausted && this.stamina >= 25) this.exhausted = false;
+    if (this.exhausted) gait = 0;
+    else if (gait === 2 && this.stamina < 3) gait = 1;
+    if (this.crouch || this.draw > 0 || this.atk) gait = 0;
+    this.gait = gait;
+    this.running = gait >= 1;
+    this.sprinting = gait === 2;
+    this.ambling = gait === 0 && mag < 0.55;
+    let speed = gait === 2 ? SPRINT : gait === 1 ? RUN
+      : this.ambling ? AMBLE + (WALK - AMBLE) * Math.max(0, (mag - 0.08) / 0.47) * 0.35 : WALK;
     if (this.crouch) speed = Math.min(speed, 1.6);
     if (this.draw > 0) speed *= 0.55;
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;
-    if (this.stamina <= 0) this.running = false;
     this.speedNow = this.moving ? speed : 0;
 
     const dirX = Math.cos(this.dir), dirY = Math.sin(this.dir);
@@ -147,9 +173,11 @@ export class Player {
     this.moveWithAssist(vx * dt, vy * dt, w, dt);
 
     // --- stamina ---
-    if (this.running) this.stamina -= 10 * dt;
-    else this.stamina += (this.moving && !this.ambling ? 9 : 18) * dt;
-    this.stamina = Math.max(0, Math.min(100, this.stamina));
+    const sEff = this.lvlStam || 1, sReg = game.diffK?.stamRegen || 1;
+    if (this.gait === 2) this.stamina -= SPRINT_DRAIN * sEff * dt;
+    else if (this.gait === 1) this.stamina -= TROT_DRAIN * sEff * dt;
+    else this.stamina += (this.moving ? (this.ambling ? 16 : 11) : 20) * sReg * dt;
+    this.stamina = Math.max(0, Math.min(this.maxStamina || 100, this.stamina));
 
     // --- golpe en curso ---
     if (this.attackCd > 0) this.attackCd -= dt;
@@ -168,12 +196,12 @@ export class Player {
     this.regenT = this.hurtT > 0 ? 0 : this.regenT + dt;
     // con el ungüento de Mara (misión) se empieza antes y se cura el doble
     const ung = this.upgrades && this.upgrades.regen;
-    if (this.regenT > (ung ? 5 : 8) && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + (ung ? 3.4 : 1.6) * dt);
+    if (this.regenT > (ung ? 5 : 8) && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + (ung ? 3.4 : 1.6) * (this.lvlRegen || 1) * dt);
 
     // --- balanceo de cámara ---
     if (this.moving) {
-      this.bob += dt * (this.running ? 10.5 : this.ambling ? 4.6 : 7.4);
-      game.audio?.step(this.running);
+      this.bob += dt * (this.sprinting ? 12 : this.running ? 10.5 : this.ambling ? 4.6 : 7.4);
+      game.audio?.step(this.running, this.sprinting);
     } else this.bob += dt * 1.5;
 
     // --- si una hoja de puerta se cierra encima, expulsa al corredor al

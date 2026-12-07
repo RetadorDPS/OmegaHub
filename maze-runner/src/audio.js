@@ -63,9 +63,9 @@ export class Sfx {
     s.start(t0); s.stop(t0 + dur + 0.02);
   }
 
-  step(running) {
+  step(running, sprint) {
     const now = performance.now();
-    const gap = running ? 300 : 470;
+    const gap = sprint ? 235 : running ? 300 : 470;
     if (now - this.lastStep < gap) return;
     this.lastStep = now;
     this.noise(0.09, running ? 340 : 240, running ? 0.10 : 0.06, 1.4, 120);

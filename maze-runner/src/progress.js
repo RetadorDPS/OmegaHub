@@ -13,6 +13,7 @@
    ============================================================= */
 
 import { FL } from './world.js';
+import { levelFromXp, applyLevel, levelStats, xpForLevel, diffOf } from './rpg.js';
 
 export const RANKS = [
   [0, 'Novato'], [60, 'Corredor'], [160, 'Corredor veterano'], [320, 'Guardián del mapa'], [520, 'Leyenda del Laberinto'],
@@ -32,6 +33,13 @@ export class Progress {
 
   get rankName() { return RANKS[this.rank][1]; }
 
+  /** Progreso dentro del nivel actual (0..1) para la barrita de XP. */
+  levelProgress() {
+    const L = this.game.player?.level || 1;
+    const a = xpForLevel(L), b = xpForLevel(L + 1);
+    return b > a ? Math.max(0, Math.min(1, (this.xp - a) / (b - a))) : 1;
+  }
+
   addDiary(line) {
     this.diary.push(line);
     const p = this.game.player;
@@ -40,7 +48,21 @@ export class Progress {
   }
 
   gainXp(n, why) {
+    n = Math.round(n * diffOf(this.game.difficulty).xp);
     this.xp += n;
+    // v15.2: niveles del corredor (vida, resistencia, daño, regeneración)
+    const p = this.game.player;
+    const L = levelFromXp(this.xp);
+    if (p && L > (p.level || 1)) {
+      const a = levelStats(p.level || 1), b = levelStats(L);
+      applyLevel(p, L);
+      p.health = Math.min(p.maxHealth, p.health + (b.maxHealth - a.maxHealth) + p.maxHealth * 0.25);
+      p.stamina = p.maxStamina;
+      this.game.audio.win?.();
+      this.game.levelUpFx = 1.6;
+      this.game.toast(`⬆ NIVEL ${L} — vida ${b.maxHealth} · resistencia ${b.maxStamina} · daño +${Math.round((b.dmg - 1) * 100)} %`, 4.5);
+      this.addDiary(`⬆ Llegaste al nivel ${L}.`);
+    }
     let r = this.rank;
     while (r + 1 < RANKS.length && this.xp >= RANKS[r + 1][0]) r++;
     if (r !== this.rank) {

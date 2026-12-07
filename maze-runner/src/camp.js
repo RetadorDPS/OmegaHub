@@ -542,7 +542,7 @@ export class Camp {
       case 'tip': return p.upgrades.tip ? 'Ya la tienes' : (!p.weapons.includes('spear') ? 'Necesitas una lanza' : '');
       case 'bone': return p.upgrades.bone ? 'Ya las tienes' : '';
       case 'stitch': return p.health >= p.maxHealth ? 'No estás herido' : '';
-      case 'tonic': return p.maxHealth > 100 ? 'Ya lo tomaste' : '';
+      case 'tonic': return p.upgrades?.tonic ? 'Ya lo tomaste' : '';
       case 'exitmap': return game.exitRevealed ? 'Ya la conoces' : (p.codes < 1 ? 'Consigue 1 código primero' : '');
       case 'chart': return game.minimap ? '' : '…';
       default: return '';
@@ -589,7 +589,7 @@ export class Camp {
         reply = it.id === 'medkit' ? 'Úsalo antes de necesitarlo, no después.' : it.id === 'food' ? 'Come. Es una orden.' : 'Cargada. Más o menos.';
         break;
       case 'serum': p.serum = 3; reply = 'Pincha un poco. Lo de ellos pincha más.'; break;
-      case 'tonic': p.maxHealth = 120; p.health = Math.min(p.maxHealth, p.health + 20); reply = 'Bébelo de un trago. No lo huelas.'; break;
+      case 'tonic': p.upgrades = p.upgrades || {}; p.upgrades.tonic = true; p.maxHealth += 20; p.health = Math.min(p.maxHealth, p.health + 20); reply = 'Bébelo de un trago. No lo huelas.'; break;
       case 'chart': {
         const s = game.revealWorstSector?.();
         reply = s ? `Te he copiado el Sector ${s}. No te fíes si se mueve.` : 'Ya conoces todo lo que yo conozco.';
