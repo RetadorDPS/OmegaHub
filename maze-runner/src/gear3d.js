@@ -16,7 +16,8 @@
    ============================================================= */
 
 import * as THREE from '../vendor/three.module.js';
-import { DESIGNS } from './designs.js';
+import { DESIGNS, HELMET_MODELS, CHEST_MODELS, BOOT_MODELS, GLOVE_MODELS, PANTS_MODELS } from './designs.js';
+import { ARMOR } from './camp.js';
 
 export function canvasTex(w, h, draw, repeat = [1, 1]) {
   const c = document.createElement('canvas');
@@ -241,31 +242,63 @@ function buildBracer(side) {
   return g;
 }
 
-/** Crea todas las piezas de armadura y las cuelga (ocultas) de un personaje. */
+/** v15: la armadura se construye al ponérsela (diseños de src/designs/*). */
 export function attachArmor(u) {
-  const M = gearMats();
-  const pieces = { helmet: [], vest: [], plate: [], bracers: [] };
-  const helm = tryDesign('armor', 'helmet') || buildHelmet();
-  u.head.add(helm); pieces.helmet.push(helm);
-  const vest = tryDesign('armor', 'vest') || buildVest();
-  vest.position.y = 0.02; u.spine.add(vest); pieces.vest.push(vest);
-  const plate = tryDesign('armor', 'plate') || buildPlate();
-  plate.position.y = 0.01; u.spine.add(plate); pieces.plate.push(plate);
-  for (const [arm, side] of [[u.armR, -1], [u.armL, 1]]) {
-    const pa = buildPauldron(side); pa.position.set(0, 0.01, 0); arm.sh.add(pa); pieces.plate.push(pa);
-    const br = tryDesign('armor', 'bracers', side) || buildBracer(side);
-    arm.elbow.add(br); pieces.bracers.push(br);
-  }
-  for (const list of Object.values(pieces)) for (const o of list) { o.visible = false; o.traverse((x) => { if (x.isMesh) x.castShadow = true; }); }
-  void M;
-  return pieces;
+  return { u, built: {} };
 }
 
-/** Muestra lo que lleva puesto (p.armor = {head, torso, arms}). */
+/** Construye un trozo de diseño con seguridad: si falla, null. */
+function safeBuild(d, fn, ...args) {
+  if (!d || typeof d[fn] !== 'function') return null;
+  try { const g = d[fn](THREE, null, ...args); return g && g.isObject3D ? g : null; } catch (e) { console.warn('diseño', d.id, fn, e); return null; }
+}
+
+/** Crea y cuelga del personaje las piezas visibles de la armadura `id`. */
+function buildArmorPieces(u, id) {
+  const a = ARMOR[id]; const out = [];
+  if (!a) return out;
+  const put = (parent, o, y = 0) => { if (!o || !parent) return; o.position.y += y; parent.add(o); out.push(o); };
+  const arms = [[u.armL, 1], [u.armR, -1]], legs = [[u.legL, 1], [u.legR, -1]];
+  switch (a.slot) {
+    case 'head': {
+      const h = safeBuild(HELMET_MODELS[a.design], 'build');
+      if (h) { h.scale.set(0.94, 1, 0.97); put(u.head, h, -0.012); } else put(u.head, tryDesign('armor', 'helmet') || buildHelmet());
+      break;
+    }
+    case 'torso': {
+      const d = CHEST_MODELS[a.design];
+      const c = safeBuild(d, 'build');
+      if (c) {
+        put(u.spine, c, -0.02);
+        for (const [arm, side] of arms) put(arm.sh, safeBuild(d, 'buildPauldron', side));
+      } else {
+        const legacy = id === 'vest' ? buildVest() : buildPlate();
+        put(u.spine, legacy, 0.01);
+        if (id !== 'vest') for (const [arm, side] of arms) put(arm.sh, buildPauldron(side), 0.01);
+      }
+      break;
+    }
+    case 'arms': for (const [arm, side] of arms) put(arm.elbow, tryDesign('armor', 'bracers', side) || buildBracer(side)); break;
+    case 'hands': for (const [arm, side] of arms) put(arm.hand, safeBuild(GLOVE_MODELS[a.design], 'build', side)); break;
+    case 'feet': for (const [leg, side] of legs) put(leg.ankle, safeBuild(BOOT_MODELS[a.design], 'build', side)); break;
+    case 'legs': {
+      const d = PANTS_MODELS[a.design];
+      put(u.hips, safeBuild(d, 'buildBelt'));
+      for (const [leg, side] of legs) { put(leg.hip, safeBuild(d, 'buildThigh', side)); put(leg.knee, safeBuild(d, 'buildShin', side)); }
+      break;
+    }
+    default: break;
+  }
+  for (const o of out) o.traverse((x) => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = false; } });
+  return out;
+}
+
+/** Muestra lo que lleva puesto (p.armor = {head, torso, arms, hands, legs, feet}). */
 export function syncArmor(pieces, armor) {
   if (!pieces) return;
-  const on = new Set(Object.values(armor || {}).filter(Boolean).map((id) => (id === 'alpha' ? 'plate' : id)));
-  for (const [id, list] of Object.entries(pieces)) for (const o of list) o.visible = on.has(id);
+  const want = new Set(Object.values(armor || {}).filter(Boolean));
+  for (const id of want) if (!pieces.built[id]) pieces.built[id] = buildArmorPieces(pieces.u, id);
+  for (const [id, list] of Object.entries(pieces.built)) { const on = want.has(id); for (const o of list) o.visible = on; }
 }
 
 /* ============================================================ armadura en 1ª persona */

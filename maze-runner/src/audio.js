@@ -103,6 +103,12 @@ export class Sfx {
   bowShot(k = 1) { this.tone(180 + 120 * k, 0.12, 'triangle', 0.14, 70); this.noise(0.25, 2200, 0.08 + 0.06 * k, 0.6, 700); }
   thunk() { this.tone(160, 0.1, 'square', 0.1, 70); this.noise(0.1, 500, 0.12, 1.5, 200); }
   dodge() { this.noise(0.25, 700, 0.1, 0.8, 1600); }
+  whistle() { this.tone(2600, 0.9, 'sine', 0.06, 3400); this.tone(1900, 0.9, 'triangle', 0.03, 2500, 0.05); }
+  snap() { this.noise(0.08, 2600, 0.14, 2.2, 900); this.tone(420, 0.05, 'square', 0.05, 180, 0.02); }
+  /** v15: aviso al bajar al subsuelo (eco grave + goteo). */
+  underWarn() { this.tone(62, 1.8, 'sine', 0.14, 44); this.noise(1.6, 240, 0.08, 0.7, 90, 0.2); [0.5, 1.1, 1.6].forEach((d) => this.tone(1800, 0.05, 'sine', 0.05, 1200, d)); }
+  /** v15: maquinaria de Griever (pistones). */
+  piston(vol = 1) { this.noise(0.09, 1400, 0.05 * vol, 3, 500); this.tone(110, 0.08, 'square', 0.03 * vol, 70, 0.03); }
   flesh() { this.noise(0.12, 380, 0.2, 1.4, 120); this.tone(90, 0.1, 'sine', 0.12, 50); }
   /** v13: lluvia continua (ruido filtrado en bucle; amt 0..1). */
   rainLevel(amt) {

@@ -162,9 +162,35 @@ hacia una luz que lo ciega mientras aparecen unas líneas; al final, una voz:
 «Sujeto A-2. Fascinante. Que pase el siguiente». Después, el epílogo recuerda
 las misiones cumplidas.
 
-## 12. Siguientes pasos
+## 12. V15 — El cuerpo del corredor y el equipo
 
-1. **Diseños externos** (ver `ENCARGO_DISENOS.md`).
+**Moverse como alguien que tiene miedo.** Trote por defecto, carrera con su botón
+y paso lento al empujar poco el joystick; agacharse con la luz apagada te esconde
+de un Griever que no te persigue. La linterna va en el pecho.
+
+**El arco como herramienta de nervio.** Tensar es un joystick: el pulgar apunta
+fino, la trayectoria se dibuja y una ✕ permite arrepentirse sin gastar flecha.
+Las flechas se ven, se clavan, se rompen y se recogen gastadas; las especiales
+(hueso, aguijón, fuego, silbato) cambian la táctica: el silbato *atrae*.
+
+**Equipo con historia.** Los 40 diseños del encargo (arcos, flechas, hojas,
+cascos, petos, guantes, pantalones y botas) están en el juego con su nivel:
+Mara cose lo de cuero y saco, Brann forja caparazón y acero cuando has abatido
+Grievers, Silas vende arcos y flechas. El nivel 5 no se compra: son cajas
+selladas de CRUEL en el subsuelo con la etiqueta «Variable A-7» — el equipo
+mejor viene de quien te encerró, y eso incomoda.
+
+**La interfaz deja ver el Laberinto.** Barras finas de hierro con muescas y
+rastro de daño, brújula translúcida que se funde con el cielo, y cuatro accesos
+rápidos que el jugador elige (botiquín, batería…) para no abrir la mochila en
+plena huida.
+
+**Underground.** Lámparas rojas, salas seguras con luz verde donde nada entra y
+el cuerpo se cura despacio: un respiro que se gana.
+
+## 13. Siguientes pasos
+
+1. **Forja de Brann con materiales** (las recetas de los diseños) y restos de corredores caídos.
 2. **Corredores compañeros** que salen contigo al Laberinto y pueden caer.
 3. **Segunda parte tras la salida**: el complejo de CRUEL, como continuación jugable.
 4. **Teo con misión personal**: el mapa del primer día, el que dibujó cuando eran cuarenta.

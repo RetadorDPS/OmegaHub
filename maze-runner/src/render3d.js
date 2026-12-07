@@ -21,11 +21,12 @@
 import * as THREE from '../vendor/three.module.js';
 import { T, FL, DIL, DOOR_THICK } from './world.js';
 import { buildTextures, buildSprites } from './textures.js';
-import { ITEM_DEFS } from './entities.js';
+import { ITEM_DEFS, SAFE_R } from './entities.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { GrieverModel } from './griever3d.js';
-import { buildCharacter, animateCharacter } from './character3d.js';
-import { Viewmodel, makeWeapon, makeArrow } from './viewmodel.js';
+import { atkPhase } from './combat.js';
+import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade } from './character3d.js';
+import { Viewmodel, makeWeapon, makeArrow, makeDesignArrow, bowDraw } from './viewmodel.js';
 import { buildWallDecor } from './walldecor.js';
 import { VENDORS } from './camp.js';
 import { buildStall, buildSeats } from './gear3d.js';
@@ -41,7 +42,7 @@ const ATM = [
   { fog: 0.013, horizon: [0.64, 0.68, 0.68], top: [0.31, 0.46, 0.68], hemiGround: 0x3a3426 },
   { fog: 0.016, horizon: [0.56, 0.60, 0.64], top: [0.27, 0.38, 0.56], hemiGround: 0x30323a },
   { fog: 0.011, horizon: [0.82, 0.74, 0.60], top: [0.42, 0.56, 0.76], hemiGround: 0x5a4a32 },
-  { fog: 0.05, horizon: [0.02, 0.025, 0.03], top: [0.02, 0.025, 0.03], hemiGround: 0x101012 },
+  { fog: 0.03, horizon: [0.05, 0.018, 0.016], top: [0.03, 0.012, 0.012], hemiGround: 0x1a0c0a },
 ];
 const NIGHT_HORIZON = [0.05, 0.065, 0.11];
 const NIGHT_TOP = [0.012, 0.02, 0.055];
@@ -351,7 +352,7 @@ export class Renderer {
     this._buildMaterials();
     this._buildLights();
 
-    this.mode = 'arms'; // 'arms' | 'third' | 'first'
+    this.mode = 'arms'; // 'arms' | 'third' (v15: se quitó la 1ª persona sin manos)
     this.charGroup = this._buildCharacter();
     this.charGroup.visible = false;
     this.scene.add(this.charGroup);
@@ -401,6 +402,7 @@ export class Renderer {
     this.bloodMesh.frustumCulled = false;
     this.scene.add(this.bloodMesh);
     this._bm = new THREE.Matrix4(); this._bq = new THREE.Quaternion(); this._bs = new THREE.Vector3(); this._bp = new THREE.Vector3();
+    this._initBowFx();
     this.orbit = 0;        // 0 detrás · 1 lado derecho · 2 de frente · 3 lado izquierdo
     this._orbitA = 0;      // ángulo suavizado
     this._camPos = null;   // posición suavizada de la cámara en 3ª persona
@@ -445,12 +447,16 @@ export class Renderer {
     this.sun.shadow.mapSize.set(2048, 2048);
     this.scene.add(this.sun);
 
+    // v15: la linterna ya no va pegada a la cámara (en 3ª persona la cámara mira
+    // al suelo y la luz también): va en el pecho del corredor y apunta hacia
+    // donde mira, con un haz que llega lejos y un relleno suave alrededor.
     this.flashTarget = new THREE.Object3D();
-    this.flashTarget.position.set(0, 0, -1);
-    this.camera.add(this.flashTarget);
-    this.flash = new THREE.SpotLight(0xfff0cf, 0, 60, 0.5, 0.55, 1.3);
+    this.scene.add(this.flashTarget);
+    this.flash = new THREE.SpotLight(0xfff0cf, 0, 34, 0.44, 0.5, 1.0);
     this.flash.target = this.flashTarget;
-    this.camera.add(this.flash);
+    this.scene.add(this.flash);
+    this.flashFill = new THREE.PointLight(0xffe8c4, 0, 7, 1.6);
+    this.scene.add(this.flashFill);
     this.scene.add(this.camera);
   }
 
@@ -462,7 +468,74 @@ export class Renderer {
   }
 
   _animateCharacter(p) {
+    if ((p.bowId || null) !== (this._charBowId ?? null)) {
+      this._charBowId = p.bowId || null;
+      setCharacterBow(this.charGroup, makeWeapon, this._charBowId);
+    }
+    if ((p.bladeId || null) !== (this._charBladeId ?? null)) {
+      this._charBladeId = p.bladeId || null;
+      setCharacterBlade(this.charGroup, makeWeapon, this._charBladeId);
+    }
     animateCharacter(this.charGroup, p, performance.now() * 0.001);
+    if (p.weapon === 'bow') bowDraw(this.charGroup.userData.weapons.bow.userData.inner, p.draw || 0);
+    this._weaponTrail(p);
+  }
+
+  /** v15: estela del arma en 3ª persona: muestras de base y punta de la hoja
+      durante el golpe, dibujadas como una cinta que se desvanece. */
+  _weaponTrail(p) {
+    if (!this.wTrail) {
+      const N = 18;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      const idx = [];
+      for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      g.setIndex(idx);
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.75,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      m.frustumCulled = false;
+      this.scene.add(m);
+      this.wTrail = { mesh: m, N, samples: [], tip: new THREE.Vector3(), base: new THREE.Vector3() };
+    }
+    const T = this.wTrail;
+    const ph = p.atk ? atkPhase(p) : null;
+    const live = this.mode === 'third' && ph && (ph.ph === 'act' || (ph.ph === 'rec' && ph.u < 0.25) || (ph.ph === 'wind' && ph.u > 0.85));
+    if (live && weaponTrailPoints(this.charGroup, p.weapon, T.tip, T.base)) {
+      T.samples.push({ tip: T.tip.clone(), base: T.base.clone(), age: 0 });
+      if (T.samples.length > T.N) T.samples.shift();
+    }
+    for (const sm of T.samples) sm.age += 1;
+    while (T.samples.length && T.samples[0].age > (live ? 30 : 6)) T.samples.shift();
+    if (!live && T.samples.length) T.samples.shift();
+    const n = T.samples.length;
+    const pos = T.mesh.geometry.attributes.position.array, col = T.mesh.geometry.attributes.color.array;
+    const tint = p.weapon === 'spear' ? [0.75, 0.85, 1] : [1, 0.95, 0.85];
+    for (let i = 0; i < n; i++) {
+      const sm = T.samples[i], k = (i + 1) / n;
+      pos.set([sm.base.x, sm.base.y, sm.base.z, sm.tip.x, sm.tip.y, sm.tip.z], i * 6);
+      const b0 = 0.12 * k, b1 = 0.85 * k * k;
+      col.set([tint[0] * b0, tint[1] * b0, tint[2] * b0, tint[0] * b1, tint[1] * b1, tint[2] * b1], i * 6);
+    }
+    T.mesh.geometry.setDrawRange(0, Math.max(0, (n - 1) * 6));
+    T.mesh.geometry.attributes.position.needsUpdate = true;
+    T.mesh.geometry.attributes.color.needsUpdate = true;
+    T.mesh.visible = n > 1;
+  }
+
+  /** Coloca la linterna: en 1ª persona sale de los ojos; en 3ª, del pecho del
+      personaje. Siempre apunta hacia donde mira el corredor (un poco por encima
+      del horizonte para alumbrar el pasillo, no los pies). */
+  _aimFlash(p) {
+    const third = this.mode === 'third';
+    const eye = third ? 1.32 : this.camera.position.y - 0.12;
+    const px = third ? p.x + Math.cos(p.dir) * 0.25 : this.camera.position.x;
+    const pz = third ? p.y + Math.sin(p.dir) * 0.25 : this.camera.position.z;
+    const pitch = (third ? p.pitch * 0.5 : p.pitch) + 0.06;
+    const cp = Math.cos(pitch);
+    this.flash.position.set(px, eye, pz);
+    this.flashTarget.position.set(px + Math.cos(p.dir) * cp * 10, eye + Math.sin(pitch) * 10, pz + Math.sin(p.dir) * cp * 10);
+    this.flashFill.position.set(px + Math.cos(p.dir) * 1.6, eye + 0.2, pz + Math.sin(p.dir) * 1.6);
   }
 
   /* ---------------------------------------------------------- API pública */
@@ -681,8 +754,274 @@ export class Renderer {
     u.col.value.setRGB(0.45 + 0.35 * d, 0.5 + 0.35 * d, 0.58 + 0.32 * d);
   }
 
+  /* ---------------------------------------------------------- v15: subsuelo */
+
+  /** Lámparas rojas de emergencia de CRUEL en los muros de los túneles (una
+      por zona de 12 u) y la sala segura junto a cada escotilla, con luz verde. */
+  _buildUnderLamps(world, grp) {
+    const f = FL.UNDER, W = world.W, H = world.H;
+    const blocked = (x, y) => world.isBlocked(f, x, y);
+    const lamps = [];
+    const buckets = new Set();
+    const B = 12;
+    const hash = (x, y) => { let h = (x * 73856093) ^ (y * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; };
+    for (let y = 2; y < H - 2; y += 2) {
+      for (let x = 2; x < W - 2; x += 2) {
+        if (blocked(x, y)) continue;
+        const key = `${Math.floor(x / B)},${Math.floor(y / B)}`;
+        if (buckets.has(key) || hash(x, y) > 0.35) continue;
+        // pegada al primer muro vecino
+        const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+        for (const [dx, dy] of dirs) {
+          if (!blocked(x + dx, y + dy)) continue;
+          buckets.add(key);
+          lamps.push({ x: x + 0.5 + dx * 0.47, y: y + 0.5 + dy * 0.47, nx: -dx, ny: -dy, broken: hash(y, x) < 0.18, ph: hash(x + 7, y) * 6.28 });
+          break;
+        }
+      }
+    }
+    const safe = (world.hatches || []).map((h) => ({ x: h.x + DIL / 2, y: h.y + DIL / 2 }));
+    // carcasas metálicas con rejilla + bombilla emisiva
+    const housing = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.22, 0.14), new THREE.MeshStandardMaterial({ color: 0x2a2a2c, metalness: 0.7, roughness: 0.5 }), lamps.length + safe.length * 4);
+    const bulb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), lamps.length + safe.length * 4);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), col = new THREE.Color();
+    const glowPos = [];
+    const glowCol = [];
+    const all = [];
+    const put = (L, i, color) => {
+      q.setFromAxisAngle(_UP, Math.atan2(L.nx, L.ny));
+      v.set(L.x, 2.5, L.y); m4.compose(v, q, sc); housing.setMatrixAt(i, m4);
+      v.set(L.x + L.nx * 0.09, 2.5, L.y + L.ny * 0.09); m4.compose(v, q, sc); bulb.setMatrixAt(i, m4);
+      col.setHex(color); bulb.setColorAt(i, col);
+      glowPos.push(L.x + L.nx * 0.12, 2.5, L.y + L.ny * 0.12);
+      glowCol.push(col.r, col.g, col.b);
+      all.push(L);
+    };
+    lamps.forEach((L, i) => { L.color = 0xff2a14; put(L, i, L.broken ? 0x661008 : 0xff2a14); });
+    let k = lamps.length;
+    for (const s of safe) {
+      // sala segura: 4 lámparas verdes alrededor de la escotilla
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        let x = s.x, y = s.y;
+        for (let r = 0; r < 9 && !blocked(Math.floor(x + dx), Math.floor(y + dy)); r++) { x += dx; y += dy; }
+        const L = { x: x + dx * 0.45, y: y + dy * 0.45, nx: -dx, ny: -dy, broken: false, ph: 0, safe: true, color: 0x46ff8a };
+        put(L, k++, L.color);
+      }
+    }
+    housing.count = bulb.count = k;
+    if (bulb.instanceColor) bulb.instanceColor.needsUpdate = true;
+    grp.add(housing, bulb);
+    // halos (un único Points aditivo)
+    const pg = new THREE.BufferGeometry();
+    pg.setAttribute('position', new THREE.Float32BufferAttribute(glowPos, 3));
+    pg.setAttribute('color', new THREE.Float32BufferAttribute(glowCol, 3));
+    if (!this._glowTex) this._initBowFx();
+    const pts = new THREE.Points(pg, new THREE.PointsMaterial({ size: 1.6, map: this._glowTex, vertexColors: true, transparent: true,
+      blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true }));
+    grp.add(pts);
+    // marca en el suelo de cada sala segura: círculo verde pintado
+    for (const s of safe) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(SAFE_R - 0.35, SAFE_R, 48),
+        new THREE.MeshBasicMaterial({ color: 0x2fae5a, transparent: true, opacity: 0.35, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.set(s.x, 0.03, s.y);
+      grp.add(ring);
+    }
+    this.underLamps = all;
+    if (!this.lampLights) {
+      this.lampLights = [];
+      for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xff2a14, 0, 15, 1.5); this.scene.add(l); this.lampLights.push(l); }
+    }
+    this._lampT = 0;
+  }
+
+  _updateUnderLamps(game) {
+    if (!this.lampLights) return;
+    const p = game.player, under = p.floor === FL.UNDER && !game.intro;
+    const now = performance.now() / 1000;
+    if (!under) { for (const l of this.lampLights) l.intensity = 0; return; }
+    // reasignar luces reales a las lámparas más cercanas cada ~0.3 s
+    if (now - (this._lampT || 0) > 0.3) {
+      this._lampT = now;
+      const near = this.underLamps
+        .map((L) => ({ L, d: (L.x - p.x) ** 2 + (L.y - p.y) ** 2 }))
+        .filter((o) => o.d < 32 * 32)
+        .sort((a, b) => a.d - b.d).slice(0, this.lampLights.length);
+      this._lampNear = near.map((o) => o.L);
+    }
+    const near = this._lampNear || [];
+    this.lampLights.forEach((l, i) => {
+      const L = near[i];
+      if (!L) { l.intensity = 0; return; }
+      l.position.set(L.x + L.nx * 0.4, 2.35, L.y + L.ny * 0.4);
+      l.color.setHex(L.color);
+      // parpadeo: las rotas fallan a ratos; las buenas laten despacio
+      let k = L.safe ? 1 : 0.8 + 0.2 * Math.sin(now * 2.2 + L.ph);
+      if (L.broken) k = (Math.sin(now * 23 + L.ph) > 0.3 && Math.sin(now * 1.7 + L.ph) > -0.2) ? 0.6 : 0.04;
+      l.intensity = (L.safe ? 9 : 11) * k;
+    });
+  }
+
+  /* ---------------------------------------------------------- v15: arco */
+
+  _initBowFx() {
+    const add = (o) => { o.frustumCulled = false; this.scene.add(o); return o; };
+    // chispas de impacto
+    this.sparkMesh = add(new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.03, 0.03),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 120));
+    this.sparkMesh.count = 0;
+    this.sparkMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(120 * 3), 3);
+    // astillas de flechas rotas
+    this.splinterMesh = add(new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.012, 1),
+      new THREE.MeshStandardMaterial({ color: 0x8a6a42, roughness: 0.85 }), 160));
+    this.splinterMesh.count = 0;
+    // estela de las flechas en vuelo: cinta de triángulos con color que se apaga
+    const MAXV = 40 * 14 * 6;
+    const tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAXV * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    tg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAXV * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    tg.setDrawRange(0, 0);
+    this.trailMesh = add(new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+    // trayectoria prevista: puntos + marca de impacto
+    this.trajMesh = add(new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 8, 6),
+      new THREE.MeshBasicMaterial({ color: 0xffe2a8, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }), 48));
+    this.trajMesh.count = 0;
+    this.trajHit = add(new THREE.Mesh(new THREE.RingGeometry(0.16, 0.24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+    this.trajHit.visible = false;
+    this.aimRing = add(new THREE.Mesh(new THREE.RingGeometry(0.55, 0.66, 32),
+      new THREE.MeshBasicMaterial({ color: 0xff5040, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })));
+    this.aimRing.visible = false;
+    // brillo de las flechas clavadas (para encontrarlas y recogerlas)
+    const c = document.createElement('canvas'); c.width = c.height = 64;
+    const x = c.getContext('2d'); const gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,236,190,1)'); gr.addColorStop(0.35, 'rgba(255,190,90,.55)'); gr.addColorStop(1, 'rgba(255,160,60,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+    this._glowTex = new THREE.CanvasTexture(c);
+    this.arrowGlow = [];
+    this._trajPts = [];
+    this._v1 = new THREE.Vector3(); this._v2 = new THREE.Vector3(); this._v3 = new THREE.Vector3();
+  }
+
+  _renderBowFx(game, f) {
+    const cb = game.combat; if (!cb) return;
+    const cam = this.camera.position, now = performance.now() / 1000;
+    // chispas
+    let n = 0;
+    const col = this._col || (this._col = new THREE.Color());
+    for (const s of cb.sparks) {
+      if (s.floor !== f || n >= 120) continue;
+      const k = 1 - s.t / s.life;
+      this._bp.set(s.x, s.h, s.y); this._bq.identity(); this._bs.setScalar(0.4 + k);
+      this._bm.compose(this._bp, this._bq, this._bs);
+      this.sparkMesh.setMatrixAt(n, this._bm);
+      col.setHex(s.color).multiplyScalar(0.6 + 1.4 * k);
+      this.sparkMesh.setColorAt(n++, col);
+    }
+    this.sparkMesh.count = n; this.sparkMesh.instanceMatrix.needsUpdate = true;
+    if (this.sparkMesh.instanceColor) this.sparkMesh.instanceColor.needsUpdate = true;
+    // astillas
+    n = 0;
+    for (const s of cb.splinters) {
+      if (s.floor !== f || n >= 160) continue;
+      const fade = Math.min(1, (s.life - s.t) / 3);
+      this._bp.set(s.x, s.h, s.y);
+      (this._eul || (this._eul = new THREE.Euler())).set(s.ground ? Math.PI / 2 - 0.05 : s.rot, s.rot * 0.7, s.ground ? 0 : s.rot * 0.3);
+      this._bq.setFromEuler(this._eul);
+      this._bs.set(fade, fade, s.len * fade);
+      this._bm.compose(this._bp, this._bq, this._bs);
+      this.splinterMesh.setMatrixAt(n++, this._bm);
+    }
+    this.splinterMesh.count = n; this.splinterMesh.instanceMatrix.needsUpdate = true;
+
+    // estelas
+    const pos = this.trailMesh.geometry.attributes.position.array;
+    const cols = this.trailMesh.geometry.attributes.color.array;
+    let v = 0;
+    const MAXV = pos.length / 3;
+    const A = this._v1, B = this._v2, side = this._v3;
+    for (const a of cb.arrows) {
+      if (a.floor !== f || a.stuck || a.stuckTo || a.trail.length < 6) continue;
+      const tr = a.trail, np = tr.length / 3;
+      for (let i = 0; i < np - 1 && v + 6 <= MAXV; i++) {
+        A.set(tr[i * 3], tr[i * 3 + 1], tr[i * 3 + 2]);
+        B.set(tr[i * 3 + 3], tr[i * 3 + 4], tr[i * 3 + 5]);
+        side.subVectors(B, A).cross((this._v4 || (this._v4 = new THREE.Vector3())).subVectors(A, cam)).normalize();
+        const t0 = i / (np - 1), t1 = (i + 1) / (np - 1);
+        const w0 = 0.004 + 0.028 * t0, w1 = 0.004 + 0.028 * t1;
+        const quad = [
+          [A, side, w0, t0], [B, side, w1, t1], [A, side, -w0, t0],
+          [A, side, -w0, t0], [B, side, w1, t1], [B, side, -w1, t1],
+        ];
+        for (const [P, S, wv, tt] of quad) {
+          pos[v * 3] = P.x + S.x * wv; pos[v * 3 + 1] = P.y + S.y * wv; pos[v * 3 + 2] = P.z + S.z * wv;
+          const b = tt * tt * (0.4 + 0.6 * a.power);
+          cols[v * 3] = 1.0 * b; cols[v * 3 + 1] = 0.82 * b; cols[v * 3 + 2] = 0.55 * b;
+          v++;
+        }
+      }
+    }
+    this.trailMesh.geometry.setDrawRange(0, v);
+    this.trailMesh.geometry.attributes.position.needsUpdate = true;
+    this.trailMesh.geometry.attributes.color.needsUpdate = true;
+
+    // brillo de flechas clavadas: late suave para encontrarlas de noche
+    let gi = 0;
+    for (const a of cb.arrows) {
+      if (a.floor !== f || !(a.stuck) || gi >= 30) continue;
+      let sp = this.arrowGlow[gi];
+      if (!sp) {
+        sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this._glowTex, color: 0xffd9a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+        this.scene.add(sp); this.arrowGlow[gi] = sp;
+      }
+      gi++;
+      const cp = Math.cos(a.pitch);
+      sp.position.set(a.x - cp * Math.cos(a.yaw) * 0.55, a.h - Math.sin(a.pitch) * 0.55 + 0.04, a.y - cp * Math.sin(a.yaw) * 0.55);
+      const pulse = 0.55 + 0.45 * Math.sin(now * 3 + a.x);
+      sp.scale.setScalar(0.45 + 0.2 * pulse);
+      sp.material.opacity = 0.35 + 0.4 * pulse;
+      sp.visible = true;
+    }
+    for (; gi < this.arrowGlow.length; gi++) this.arrowGlow[gi].visible = false;
+
+    // trayectoria prevista mientras tensas
+    const p = game.player;
+    const drawing = p && p.weapon === 'bow' && p.draw > 0 && p.floor === f;
+    n = 0;
+    this.trajHit.visible = false;
+    if (drawing) {
+      const { pts, hit } = cb.trajectory(p.draw, this._trajPts);
+      const show = Math.min(1, p.draw / 0.35);
+      for (let i = 0; i < pts.length && n < 48; i++) {
+        const q = pts[i];
+        this._bp.set(q.x, q.h, q.y); this._bq.identity();
+        // los puntos cercanos más pequeños (no tapan la mira)
+        this._bs.setScalar((0.5 + Math.min(1, i / 6) * 0.7) * show);
+        this._bm.compose(this._bp, this._bq, this._bs);
+        this.trajMesh.setMatrixAt(n++, this._bm);
+      }
+      if (hit) {
+        this.trajHit.visible = true;
+        this.trajHit.position.set(hit.x, hit.h + (hit.kind === 'ground' ? 0.02 : 0), hit.y);
+        if (hit.kind === 'ground') this.trajHit.rotation.set(-Math.PI / 2, 0, 0);
+        else this.trajHit.lookAt(cam);
+        this.trajHit.material.color.setHex(hit.kind === 'griever' ? 0xff5a40 : 0xffc070);
+        this.trajHit.scale.setScalar(0.8 + 0.4 * Math.sin(now * 8) * 0.25);
+      }
+    }
+    this.trajMesh.count = n; this.trajMesh.instanceMatrix.needsUpdate = true;
+    // aro rojo sobre el Griever al que atrae la ayuda al apuntar
+    const tg = drawing ? cb.aimTarget : null;
+    this.aimRing.visible = !!tg;
+    if (tg) {
+      this.aimRing.position.set(tg.x, 1.3, tg.y);
+      this.aimRing.lookAt(cam);
+      this.aimRing.scale.setScalar(1 + 0.08 * Math.sin(now * 10));
+    }
+  }
+
   setCameraMode(mode) {
-    this.mode = ['arms', 'third', 'first'].includes(mode) ? mode : 'arms';
+    this.mode = ['arms', 'third'].includes(mode) ? mode : 'arms';
     if (this.mode !== 'third') this.orbit = 0;
     this._camPos = null;
     this.charGroup.visible = this.mode === 'third';
@@ -696,7 +1035,7 @@ export class Renderer {
   }
 
   toggleCameraMode() {
-    const order = ['arms', 'third', 'first'];
+    const order = ['arms', 'third'];
     this.setCameraMode(order[(order.indexOf(this.mode) + 1) % order.length]);
     return this.mode;
   }
@@ -787,6 +1126,7 @@ export class Renderer {
       }
 
       this.scene.add(grp);
+      if (f === FL.UNDER) this._buildUnderLamps(world, grp);
       this.floorGroups[f] = grp;
     }
   }
@@ -886,7 +1226,15 @@ export class Renderer {
       if (a.floor !== f) continue;
       if (ai >= 40) break;
       let m = this.arrowPool[ai];
-      if (!m) { m = makeArrow(1.35); this.scene.add(m); this.arrowPool[ai] = m; }
+      const type = a.type || 'flecha_comun';
+      if (!m || m.userData.type !== type) {
+        if (m) { this.scene.remove(m); }
+        // v15: flechas diseñadas (o la de serie); más gruesas para verlas volar
+        m = makeDesignArrow(type) || makeArrow(1);
+        m.scale.set(2.2, 2.2, 1.35);
+        m.userData.type = type;
+        this.scene.add(m); this.arrowPool[ai] = m;
+      }
       ai++;
       m.visible = true;
       const cp = Math.cos(a.pitch);
@@ -896,6 +1244,7 @@ export class Renderer {
       m.position.set(a.x, a.stuckTo ? a.oh : a.h, a.y).addScaledVector(this._bp, -back * 1.35 + (a.stuck || a.stuckTo ? 0.12 : 0));
     }
     for (; ai < this.arrowPool.length; ai++) this.arrowPool[ai].visible = false;
+    this._renderBowFx(game, f);
     // sangre: gotas en el aire y manchas en el suelo
     const blood = game.combat?.blood || [];
     let bi = 0;
@@ -993,6 +1342,7 @@ export class Renderer {
       this.camera.rotation.x = p.pitch + ky;
       this.camera.rotation.z = this._roll + kr + dodgeR;
       this.charGroup.visible = false;
+      if (this.wTrail) this.wTrail.mesh.visible = false;
       return;
     }
 
@@ -1119,7 +1469,10 @@ export class Renderer {
     this.hemi.intensity = (under ? 0.9 : 0.75 + 1.65 * dayK) * adaptMul * introK + (under ? 0 : (game.flashSky || 0) * 4);
 
     const flashOn = p.flashOn && p.battery > 0 && !game.intro;
-    this.flash.intensity = flashOn ? 18 : 0;
+    this._aimFlash(p);
+    const low = p.battery < 12 ? 0.55 + 0.45 * Math.abs(Math.sin(performance.now() * 0.013)) : 1;
+    this.flash.intensity = flashOn ? 62 * low : 0;
+    this.flashFill.intensity = flashOn ? 1.6 * low : 0;
 
     // fogata: se enciende al atardecer (y hace de luz roja en la intro)
     const fl = this.fireLight;
@@ -1287,6 +1640,7 @@ export class Renderer {
     this._updateIntroProps(game);
     this._syncEntities(game);
     this._syncNpc(game);
+    this._updateUnderLamps(game);
     this._updateRain(game);
 
     this.renderer.clear();

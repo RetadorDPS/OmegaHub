@@ -214,7 +214,21 @@ export function buildCharacter(makeWeapon, opts = {}) {
     if (kind === 'bow') { w.rotation.set(0, 0, 0); outer.rotation.set(0, Math.PI, -Math.PI / 2); }
     outer.add(w);
     outer.visible = false;
-    armR.hand.add(outer);
+    if (kind === 'bow') {
+      // v15: el arco va en la mano IZQUIERDA (como un arquero diestro)
+      outer.userData.inner = w;
+      outer.userData.left = true;
+    }
+    if (kind !== 'bow') {
+      // marcadores de la hoja para la estela: base y punta (en el arma, -Z)
+      const box = new THREE.Box3().setFromObject(w);
+      const tipZ = kind === 'spear' ? -1.5 : box.min.z;
+      const tip = new THREE.Object3D(), baseM = new THREE.Object3D();
+      tip.position.set(0, 0, tipZ); baseM.position.set(0, 0, tipZ * (kind === 'spear' ? 0.82 : 0.3));
+      w.add(tip, baseM);
+      outer.userData.trail = { tip, base: baseM };
+    }
+    (kind === 'bow' ? armL.hand : armR.hand).add(outer);
     weapons[kind] = outer;
   }
 
@@ -289,36 +303,114 @@ function animateNpc(g, p, t) {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   v15: golpes de cuerpo entero. Cada golpe tiene 2 poses clave — W (carga) y
+   S (final del golpe, "follow-through") — y se interpola N→W→S→N con curvas
+   distintas por fase: la carga frena al llegar (se ve venir), el impacto
+   acelera (latigazo), la vuelta se asienta suave. La pose incluye paso al
+   frente, giro de cadera, torsión del pecho, muñeca (la hoja barre un arco)
+   y caída del peso.
+   Ejes del personaje: mira a +Z; su derecha es -X. hombro.x < 0 = brazo
+   adelante/arriba; hombro.z < 0 = brazo derecho hacia fuera.
+--------------------------------------------------------------------------- */
+const POSE0 = { hipY: 0, spY: 0, spX: 0, spZ: 0, drop: 0, step: 0, rSx: -0.35, rSy: 0, rSz: -0.08, rEl: -0.7, rWx: 0, rWz: 0,
+  lSx: 0, lSz: 0.08, lEl: -0.3, ext: 0, hd: 0 };
+const ATK_POSES = {
+  // machete: tajo de derecha a izquierda, subida, y hachazo vertical
+  slashR: { W: { hipY: -0.35, spY: -0.75, spX: -0.05, spZ: 0.08, drop: 0.04, step: 0.1, rSx: -2.2, rSy: 0.3, rSz: -1.25, rEl: -1.5, rWx: -0.4, rWz: 1.1, lSx: -0.9, lSz: 0.5, lEl: -1.2, hd: 0.3 },
+            S: { hipY: 0.3, spY: 0.7, spX: 0.18, spZ: -0.1, drop: 0.1, step: 0.55, rSx: -1.0, rSy: -0.6, rSz: 0.55, rEl: -0.2, rWx: 0.3, rWz: -0.9, lSx: 0.2, lSz: 0.35, lEl: -0.9, hd: -0.25 } },
+  rise:   { W: { hipY: 0.3, spY: 0.6, spX: 0.2, spZ: -0.05, drop: 0.1, step: 0.2, rSx: -0.4, rSy: -0.4, rSz: 0.5, rEl: -0.6, rWx: 0.6, rWz: -1.0, lSx: -0.6, lSz: 0.4, lEl: -1.2, hd: -0.2 },
+            S: { hipY: -0.3, spY: -0.65, spX: -0.1, spZ: 0.12, drop: 0.02, step: 0.5, rSx: -2.5, rSy: 0.4, rSz: -1.1, rEl: -0.35, rWx: -0.5, rWz: 1.0, lSx: -0.2, lSz: 0.7, lEl: -0.8, hd: 0.25 } },
+  chop:   { W: { hipY: -0.15, spY: -0.25, spX: -0.3, spZ: 0, drop: 0.02, step: 0.15, rSx: -3.0, rSy: 0, rSz: -0.2, rEl: -1.7, rWx: -0.9, rWz: 0, lSx: -2.6, lSz: -0.2, lEl: -1.4, hd: 0.15 },
+            S: { hipY: 0.1, spY: 0.1, spX: 0.55, spZ: 0, drop: 0.2, step: 0.7, rSx: -0.75, rSy: 0, rSz: -0.05, rEl: -0.15, rWx: 0.5, rWz: 0, lSx: -0.8, lSz: 0.1, lEl: -0.5, hd: -0.35 } },
+  // lanza: estocadas con todo el cuerpo (la lanza corre por la mano) y barrido
+  thrust: { W: { hipY: -0.4, spY: -0.6, spX: -0.08, spZ: 0, drop: 0.08, step: 0.1, rSx: -0.9, rSy: 0.2, rSz: -0.3, rEl: -1.9, rWx: 0.25, rWz: 0, lSx: -1.3, lSz: -0.2, lEl: -0.8, ext: -0.25, hd: 0.4 },
+            S: { hipY: 0.25, spY: 0.35, spX: 0.25, spZ: 0, drop: 0.16, step: 0.8, rSx: -1.5, rSy: -0.1, rSz: 0.1, rEl: -0.05, rWx: 0.1, rWz: 0, lSx: -1.5, lSz: 0.3, lEl: -0.15, ext: 0.45, hd: -0.2 } },
+  thrust2: { W: { hipY: -0.3, spY: -0.5, spX: -0.12, spZ: -0.06, drop: 0.12, step: 0.15, rSx: -1.1, rSy: 0.2, rSz: -0.3, rEl: -1.8, rWx: 0.1, rWz: 0, lSx: -1.2, lSz: -0.2, lEl: -0.9, ext: -0.2, hd: 0.35 },
+            S: { hipY: 0.3, spY: 0.4, spX: 0.32, spZ: 0.05, drop: 0.22, step: 0.9, rSx: -1.35, rSy: -0.15, rSz: 0.15, rEl: -0.05, rWx: 0.35, rWz: 0, lSx: -1.35, lSz: 0.35, lEl: -0.1, ext: 0.5, hd: -0.2 } },
+  sweep:  { W: { hipY: -0.5, spY: -0.95, spX: 0.05, spZ: 0.1, drop: 0.12, step: 0.1, rSx: -1.2, rSy: 0.3, rSz: -1.1, rEl: -0.9, rWx: 0, rWz: 0.9, lSx: -1.0, lSz: 0.2, lEl: -1.3, ext: 0.1, hd: 0.4 },
+            S: { hipY: 0.45, spY: 0.9, spX: 0.2, spZ: -0.12, drop: 0.2, step: 0.45, rSx: -1.2, rSy: -0.5, rSz: 0.6, rEl: -0.3, rWx: 0, rWz: -0.9, lSx: -0.4, lSz: 0.7, lEl: -0.7, ext: 0.25, hd: -0.35 } },
+  // puños (izq = jab/gancho, der = directo) — la pose describe el brazo que golpea
+  jab:    { W: { hipY: -0.1, spY: -0.15, spX: 0.05, drop: 0.06, step: 0.1, lSx: -0.8, lSz: 0.1, lEl: -2.0, rSx: -0.9, rSz: 0.2, rEl: -2.0, hd: 0.05 },
+            S: { hipY: 0.15, spY: 0.3, spX: 0.12, drop: 0.08, step: 0.45, lSx: -1.6, lSz: -0.1, lEl: -0.1, rSx: -0.9, rSz: 0.25, rEl: -2.0, hd: -0.1 } },
+  cross:  { W: { hipY: -0.3, spY: -0.4, spX: 0.05, drop: 0.08, step: 0.15, lSx: -0.9, lSz: 0.1, lEl: -2.0, rSx: -0.7, rSz: -0.1, rEl: -2.1, hd: 0.15 },
+            S: { hipY: 0.35, spY: 0.55, spX: 0.15, drop: 0.1, step: 0.55, lSx: -0.8, lSz: 0.3, lEl: -1.9, rSx: -1.6, rSz: 0.15, rEl: -0.05, hd: -0.2 } },
+  hook:   { W: { hipY: 0.25, spY: 0.45, spX: 0.05, drop: 0.12, step: 0.2, lSx: -1.0, lSz: 0.9, lEl: -1.6, rSx: -0.9, rSz: 0.2, rEl: -2.0, hd: -0.15 },
+            S: { hipY: -0.35, spY: -0.6, spX: 0.15, drop: 0.12, step: 0.45, lSx: -1.4, lSz: -0.6, lEl: -1.4, rSx: -0.9, rSz: 0.2, rEl: -2.0, hd: 0.2 } },
+};
+const chEaseOut = (u) => 1 - (1 - u) * (1 - u);
+const chEaseIn = (u) => u * u * u;
+const chSmooth = (u) => u * u * (3 - 2 * u);
+function mixPose(out, a, b, k) {
+  for (const key in POSE0) {
+    const va = a[key] ?? POSE0[key], vb = b[key] ?? POSE0[key];
+    out[key] = va + (vb - va) * k;
+  }
+  return out;
+}
+const _pose = {};
+const _qA = new THREE.Quaternion(), _qB = new THREE.Quaternion(), _qC = new THREE.Quaternion();
+const _AX = new THREE.Vector3(1, 0, 0), _AY = new THREE.Vector3(0, 1, 0), _AZ = new THREE.Vector3(0, 0, 1);
+const _N = {};
+
+/** Pose del golpe en curso (o null). */
+function attackPose(p, base) {
+  const aph = atkPhase(p);
+  if (!aph) return null;
+  const P = ATK_POSES[aph.anim];
+  if (!P) return null;
+  Object.assign(_N, POSE0, base);
+  if (aph.ph === 'wind') return mixPose(_pose, _N, P.W, chEaseOut(aph.u));
+  if (aph.ph === 'act') return mixPose(_pose, P.W, P.S, chEaseIn(Math.min(1, aph.u * 1.15)));
+  return mixPose(_pose, P.S, _N, chSmooth(aph.u));
+}
+
 export function animateCharacter(g, p, t) {
   const u = g.userData;
-  const walking = p.moving, run = p.running;
+  const walking = p.moving, run = p.running, crouch = !!p.crouch;
   const ph = walking ? p.bob : 0;
-  const amp = walking ? (run ? 0.8 : 0.5) : 0;
+  const amp = walking ? (run ? 0.85 : crouch ? 0.35 : p.ambling ? 0.32 : 0.55) : 0;
   const s = Math.sin(ph), c = Math.cos(ph);
 
-  // piernas: muslo adelante/atrás, rodilla que se dobla al recoger el pie
-  const thighL = -s * amp, thighR = s * amp;
-  u.legL.hip.rotation.x = thighL;
-  u.legR.hip.rotation.x = thighR;
-  u.legL.knee.rotation.x = walking ? Math.max(0, c) * (run ? 1.3 : 0.75) + 0.05 : 0.04;
-  u.legR.knee.rotation.x = walking ? Math.max(0, -c) * (run ? 1.3 : 0.75) + 0.05 : 0.04;
-  u.legL.ankle.rotation.x = -u.legL.knee.rotation.x * 0.35;
-  u.legR.ankle.rotation.x = -u.legR.knee.rotation.x * 0.35;
+  // giro (para inclinarse en las curvas como un cuerpo con inercia)
+  if (u._lastDir === undefined) u._lastDir = p.dir || 0;
+  let dd = (p.dir || 0) - u._lastDir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+  u._lastDir = p.dir || 0;
+  u._turn = (u._turn || 0) * 0.85 + dd * 0.15 * 60;
+  const lean = Math.max(-0.22, Math.min(0.22, -u._turn * (run ? 0.06 : 0.035)));
 
-  // brazos: balanceo contrario, codos más doblados al correr
-  const elbowBase = run ? -1.25 : -0.3;
+  // piernas: muslo adelante/atrás, rodilla que recoge, pie que se planta plano
+  const thighL = -s * amp, thighR = s * amp;
+  const kneeL = walking ? Math.max(0, c) * (run ? 1.35 : 0.8) + 0.06 : 0.04;
+  const kneeR = walking ? Math.max(0, -c) * (run ? 1.35 : 0.8) + 0.06 : 0.04;
+  const crouchK = crouch ? 1 : 0;
+  u.legL.hip.rotation.set(thighL - 0.75 * crouchK, 0, 0);
+  u.legR.hip.rotation.set(thighR - 0.75 * crouchK, 0, 0);
+  u.legL.knee.rotation.x = kneeL + 1.25 * crouchK;
+  u.legR.knee.rotation.x = kneeR + 1.25 * crouchK;
+  // pie plano en el apoyo; punta abajo al despegar (empuje)
+  const toeL = walking && s > 0 ? -0.25 * s * amp : 0, toeR = walking && s < 0 ? 0.25 * s * amp : 0;
+  u.legL.ankle.rotation.x = -(u.legL.hip.rotation.x + u.legL.knee.rotation.x) * 0.9 + toeL;
+  u.legR.ankle.rotation.x = -(u.legR.hip.rotation.x + u.legR.knee.rotation.x) * 0.9 + toeR;
+
+  // brazos: balanceo contrario a las piernas; codos más doblados al correr
+  const elbowBase = run ? -1.3 : crouch ? -0.9 : -0.32;
   u.armL.sh.rotation.set(s * amp * 0.9, 0, 0.08);
   u.armR.sh.rotation.set(-s * amp * 0.9, 0, -0.08);
-  u.armL.elbow.rotation.x = elbowBase - (walking ? Math.max(0, s) * 0.3 : 0);
-  u.armR.elbow.rotation.x = elbowBase - (walking ? Math.max(0, -s) * 0.3 : 0);
+  u.armL.elbow.rotation.x = elbowBase - (walking ? Math.max(0, s) * 0.35 : 0);
+  u.armR.elbow.rotation.x = elbowBase - (walking ? Math.max(0, -s) * 0.35 : 0);
+  u.armL.hand.rotation.set(0, 0, 0); u.armR.hand.rotation.set(0, 0, 0);
 
-  // respiración, giro de torso al andar e inclinación al correr
-  const breathe = Math.sin(t * 2.1) * 0.012;
-  u.chest.scale.set(1.15 + breathe, 1 + breathe, 0.7 + breathe);
-  u.spine.rotation.set(run ? 0.22 : walking ? 0.06 : 0, s * amp * 0.12, 0);
-  u.head.rotation.set(run ? -0.15 : 0, -s * amp * 0.08, 0);
-  const bob = walking ? Math.abs(c) * (run ? 0.07 : 0.035) : 0;
-  u.hips.position.y = 0.95 - (walking ? 0.03 : 0) + bob;
+  // cadera que gira con la pierna y pecho que contra-gira (marcha humana),
+  // respiración (más agitada con poca resistencia), inclinación en curvas
+  const tired = p.stamina !== undefined ? 1 - Math.min(1, p.stamina / 100) : 0;
+  const br = Math.sin(t * (2.1 + tired * 2.4)) * (0.012 + tired * 0.02);
+  u.chest.scale.set(1.15 + br, 1 + br, 0.7 + br * 1.4);
+  u.hips.rotation.set(0, -s * amp * 0.16, lean * 0.5);
+  u.spine.rotation.set((run ? 0.24 : walking ? 0.07 : 0) + 0.42 * crouchK + br * 0.5, s * amp * 0.3, lean * 0.6);
+  u.head.rotation.set((run ? -0.17 : 0) - 0.3 * crouchK, -s * amp * 0.12, -lean * 0.4);
+  const bob = walking ? Math.abs(c) * (run ? 0.075 : 0.035) : 0;
+  u.hips.position.set(0, 0.95 - (walking ? 0.03 : 0) + bob - 0.3 * crouchK, 0);
 
   u.bag.visible = !!p.hasBackpack;
   if (u.armor) syncArmor(u.armor, p.armor);
@@ -329,55 +421,81 @@ export function animateCharacter(g, p, t) {
     u.armR.sh.rotation.x = -0.35 - s * amp * 0.3;
     u.armR.elbow.rotation.x = -0.7;
   }
+  if (p.weapon === 'spear' && !p.atk) {
+    // lanza en guardia baja con las dos manos
+    u.armL.sh.rotation.set(-0.7, 0, -0.25); u.armL.elbow.rotation.x = -1.0;
+  }
+  const sp = u.weapons.spear?.children[0];
+  if (sp) sp.position.z = 0;
 
-  // arco: brazo izquierdo extendido, el derecho tensa hacia la cara
+  // arco: brazo izquierdo extendido, el derecho tensa hasta la mejilla
   if (p.weapon === 'bow') {
     const d = p.draw || 0, aim = Math.min(1, d * 3);
-    u.armL.sh.rotation.set(-1.45 * aim - 0.3 * (1 - aim), 0, 0.25 * aim);
-    u.armL.elbow.rotation.x = -0.1 - 0.6 * (1 - aim);
-    u.armR.sh.rotation.set(-1.4 * aim - 0.3 * (1 - aim), 0, -0.5 * aim);
-    u.armR.elbow.rotation.x = -0.5 - 1.6 * d;
-    u.spine.rotation.y = 0.45 * aim;
-    u.head.rotation.y = -0.4 * aim;
+    const pt = (p.pitch || 0) * aim;
+    // postura de arquero: hombro izquierdo hacia el objetivo (el pecho gira a
+    // la derecha), brazo izquierdo recto al blanco, mano derecha a la mejilla
+    u.armL.sh.rotation.set(-1.5 * aim - 0.35 * (1 - aim) - pt, 0, 0.62 * aim);
+    u.armL.elbow.rotation.x = -0.06 - 0.7 * (1 - aim);
+    u.armR.sh.rotation.set(-1.45 * aim - 0.3 * (1 - aim) - pt, 0, 0.55 * aim);
+    u.armR.elbow.rotation.x = -0.5 - 1.75 * d;
+    u.spine.rotation.y = -0.38 * aim;
+    u.hips.rotation.y = -0.22 * aim;
+    u.head.rotation.y = 0.55 * aim;
+    u.head.rotation.x -= pt * 0.6;
+    // pies abiertos, peso atrás
+    u.legL.hip.rotation.x -= 0.2 * aim; u.legR.hip.rotation.x += 0.15 * aim;
   }
 
-  // golpes por fases (preparación → impacto → recuperación)
-  const aph = atkPhase(p);
-  if (aph) {
-    const kind = p.weapon || 'fists';
-    // k: -0.35 (cargado) … 1 (impacto) … 0 (vuelta)
-    const k = aph.ph === 'wind' ? -0.35 * (1 - (1 - aph.u) * (1 - aph.u)) : aph.ph === 'act' ? -0.35 + 1.35 * aph.u * aph.u : 1 - aph.u * aph.u * (3 - 2 * aph.u);
-    const arc = Math.max(0, k);
-    if (kind === 'machete') {
-      const dirS = aph.anim === 'rise' ? -1 : 1;
-      if (aph.anim === 'chop') {
-        u.armR.sh.rotation.x = -2.7 + 2.5 * Math.max(0, k) - (k < 0 ? 0.0 : 0);
-        u.armR.sh.rotation.z = -0.15;
-        u.armR.elbow.rotation.x = -1.0 + 0.9 * arc;
-        u.spine.rotation.x = 0.25 * arc;
-      } else {
-        u.armR.sh.rotation.x = dirS > 0 ? -2.4 + 2.4 * (k + 0.35) / 1.35 : -0.4 - 1.9 * (k + 0.35) / 1.35;
-        u.armR.sh.rotation.z = -0.6 + 0.8 * (k + 0.35) / 1.35;
-        u.armR.elbow.rotation.x = -0.9 + 0.8 * arc;
-      }
-      u.spine.rotation.y = 0.4 - 0.85 * (k + 0.35) / 1.35;
-    } else if (kind === 'spear') {
-      u.armR.sh.rotation.x = -1.25;
-      u.armR.elbow.rotation.x = -1.4 + 1.35 * arc + 0.3 * Math.min(0, k);
-      u.armL.sh.rotation.x = -1.2; u.armL.elbow.rotation.x = -0.9 + 0.65 * arc;
-      if (aph.anim === 'sweep') { u.spine.rotation.y = 0.6 - 1.2 * (k + 0.35) / 1.35; }
-      else u.spine.rotation.y = -0.3 * arc + 0.15 * Math.min(0, k) * -1;
-      u.spine.rotation.x = 0.15 * arc;
-    } else {
-      const left = aph.anim === 'jab' || aph.anim === 'hook';
-      const A = left ? u.armL : u.armR;
-      A.sh.rotation.x = -1.5 * arc - 0.35;
-      A.sh.rotation.z = aph.anim === 'hook' ? (left ? 1 : -1) * 0.9 * arc : 0;
-      A.elbow.rotation.x = -1.7 + 1.55 * arc;
-      const O = left ? u.armR : u.armL;
-      O.sh.rotation.x = -0.9; O.elbow.rotation.x = -1.9; // guardia
-      u.spine.rotation.y = (left ? 0.3 : -0.35) * arc;
-    }
+  // arco: orientación en mundo (palas verticales, mirando al frente; en
+  // reposo, apuntando al suelo)
+  if (p.weapon === 'bow' && u.weapons.bow?.userData.inner) {
+    const aim = Math.min(1, (p.draw || 0) * 3);
+    const inner = u.weapons.bow.userData.inner;
+    g.updateMatrixWorld(true);
+    g.getWorldQuaternion(_qA);
+    _qB.setFromAxisAngle(_AY, Math.PI); _qA.multiply(_qB);
+    _qB.setFromAxisAngle(_AX, (p.pitch || 0) * aim - 0.95 * (1 - aim)); _qA.multiply(_qB);
+    _qB.setFromAxisAngle(_AZ, -0.12 * aim); _qA.multiply(_qB);   // ligera inclinación del arquero
+    u.weapons.bow.getWorldQuaternion(_qC);
+    inner.quaternion.copy(_qC.invert().multiply(_qA));
+  }
+
+  // golpes de cuerpo entero
+  const base = { rSx: u.armR.sh.rotation.x, rSz: u.armR.sh.rotation.z, rEl: u.armR.elbow.rotation.x,
+    lSx: u.armL.sh.rotation.x, lSz: u.armL.sh.rotation.z, lEl: u.armL.elbow.rotation.x,
+    spY: u.spine.rotation.y, spX: u.spine.rotation.x, hipY: u.hips.rotation.y, hd: 0 };
+  const q = attackPose(p, base);
+  if (q) {
+    u.hips.rotation.y = q.hipY;
+    u.spine.rotation.set(q.spX, q.spY - q.hipY * 0.3, q.spZ);
+    u.head.rotation.y = q.hd - q.spY * 0.6;   // la mirada se queda en el objetivo
+    u.armR.sh.rotation.set(q.rSx, q.rSy, q.rSz);
+    u.armR.elbow.rotation.x = q.rEl;
+    u.armR.hand.rotation.set(q.rWx, 0, q.rWz);
+    u.armL.sh.rotation.set(q.lSx, 0, q.lSz);
+    u.armL.elbow.rotation.x = q.lEl;
+    // paso al frente con la izquierda, la derecha empuja; el peso baja
+    u.legL.hip.rotation.x = -0.55 * q.step; u.legL.knee.rotation.x = 0.15 + 0.45 * q.step;
+    u.legR.hip.rotation.x = 0.4 * q.step; u.legR.knee.rotation.x = 0.1 + 0.25 * q.step;
+    u.legL.ankle.rotation.x = -(u.legL.hip.rotation.x + u.legL.knee.rotation.x) * 0.9;
+    u.legR.ankle.rotation.x = -(u.legR.hip.rotation.x + u.legR.knee.rotation.x) * 0.6;
+    u.hips.position.y -= q.drop;
+    u.hips.position.z = 0.12 * q.step;
+    if (sp) sp.position.z = -q.ext;          // la lanza corre por la mano
+  }
+  // lanza: la muñeca compensa el brazo para que la lanza vaya siempre
+  // horizontal hacia delante (como se sujeta de verdad), salvo el barrido
+  if (p.weapon === 'spear') {
+    // orientación deseada en mundo = la del cuerpo (caderas) inclinada un pelo
+    // hacia abajo; la mano se pone como (padre)⁻¹ · deseada
+    const sweep = q && atkPhase(p)?.anim === 'sweep';
+    g.updateMatrixWorld(true);
+    u.hips.getWorldQuaternion(_qA);
+    _qB.setFromAxisAngle(_AX, sweep ? 0.3 : 0.1);
+    _qA.multiply(_qB);
+    if (sweep) { _qB.setFromAxisAngle(_AY, q.spY * 0.6); _qA.premultiply(_qB); }
+    u.armR.elbow.getWorldQuaternion(_qC);
+    u.armR.hand.quaternion.copy(_qC.invert().multiply(_qA));
   }
   // esquiva: el cuerpo se agacha y se inclina hacia el lado
   if (p.dodge) {
@@ -392,4 +510,44 @@ export function animateCharacter(g, p, t) {
     u.spine.rotation.x -= 0.35 * k;
     u.head.rotation.x -= 0.3 * k;
   }
+}
+
+/** v15: cambia la hoja del arma de filo (diseños de src/designs/espadas.js). */
+export function setCharacterBlade(g, makeWeapon, bladeId) {
+  const outer = g.userData.weapons?.machete;
+  if (!outer) return null;
+  for (const c of [...outer.children]) outer.remove(c);
+  const w = makeWeapon('machete', { bladeId });
+  w.rotation.x = 0.5;
+  const box = new THREE.Box3().setFromObject(w);
+  const tip = new THREE.Object3D(), baseM = new THREE.Object3D();
+  tip.position.set(0, 0, box.min.z); baseM.position.set(0, 0, box.min.z * 0.3);
+  w.add(tip, baseM);
+  outer.userData.trail = { tip, base: baseM };
+  outer.add(w);
+  w.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return w;
+}
+
+/** v15: cambia el arco que lleva el personaje (diseños de src/designs). */
+export function setCharacterBow(g, makeWeapon, bowId) {
+  const outer = g.userData.weapons?.bow;
+  if (!outer) return null;
+  const old = outer.userData.inner;
+  const w = makeWeapon('bow', { bowId });
+  if (old) outer.remove(old);
+  outer.add(w);
+  outer.userData.inner = w;
+  w.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return w;
+}
+
+/** Puntas del arma en mundo (para la estela): devuelve false si no hay. */
+export function weaponTrailPoints(g, kind, outTip, outBase) {
+  const w = g.userData.weapons?.[kind];
+  const m = w && w.userData.trail;
+  if (!m || !w.visible) return false;
+  m.tip.getWorldPosition(outTip);
+  m.base.getWorldPosition(outBase);
+  return true;
 }

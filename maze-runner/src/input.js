@@ -4,6 +4,29 @@
    invertir Y configurables (ajustes de cámara).
    ============================================================= */
 
+/* Accesos rápidos: los 4 botones pequeños se pueden cambiar (mantén pulsado
+   uno, o desde la mochila/pausa). key = pulsación que consume el juego. */
+export const QUICK_ACTIONS = {
+  medkit: { ic: '✚', lb: 'BOTIQUÍN', key: 'useMed', item: 'medkit', name: 'Botiquín', hint: '+40 de vida' },
+  battery: { ic: '🔋', lb: 'BATERÍA', key: 'useBat', item: 'battery', name: 'Batería', hint: 'recarga la linterna' },
+  food: { ic: '🍖', lb: 'RACIÓN', key: 'useFood', item: 'food', name: 'Ración', hint: 'resistencia al máximo' },
+  crouch: { ic: '🧎', lb: 'AGACHAR', key: 'crouch', name: 'Agacharse', hint: 'sigilo y esconderse' },
+  lookBack: { ic: '↩', lb: 'ATRÁS', key: 'lookBack', name: 'Mirar atrás', hint: 'ver quién te sigue' },
+  cam: { ic: '🎥', lb: 'CÁMARA', key: 'camToggle', name: 'Cámara', hint: 'tercera persona / brazos' },
+  orbit: { ic: '🔄', lb: 'VISTA', key: 'camOrbit', name: 'Girar vista', hint: 'ver al corredor de lado' },
+  arrow: { ic: '➶', lb: 'FLECHA', key: 'arrowNext', name: 'Tipo de flecha', hint: 'común, hueso, veneno…' },
+  weapon: { ic: '⚔', lb: 'ARMA', key: 'weaponNext', name: 'Cambiar arma', hint: 'siguiente arma' },
+  flare: { ic: '🔥', lb: 'BENGALA', key: 'flare', name: 'Bengala', hint: 'lanzar fuego' },
+  map: { ic: '🗺', lb: 'MAPA', key: 'map', name: 'Mapa de Teo', hint: 'abrir el pergamino' },
+  bag: { ic: '🎒', lb: 'MOCHILA', key: 'bag', name: 'Mochila', hint: 'abrir la mochila' },
+};
+export const DEFAULT_SLOTS = ['medkit', 'cam', 'battery', 'crouch'];
+export function sanitizeSlots(a) {
+  const out = DEFAULT_SLOTS.slice();
+  if (Array.isArray(a)) for (let i = 0; i < 4; i++) if (QUICK_ACTIONS[a[i]]) out[i] = a[i];
+  return out;
+}
+
 export class Input {
   constructor(canvas, els = {}) {
     this.canvas = canvas;
@@ -14,6 +37,7 @@ export class Input {
     this.press = {
       flash: false, flare: false, use: false, lookBack: false, camToggle: false,
       attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
+      crouch: false, cancelAim: false, arrowNext: false,
     };
     this.attackHeld = false;   // ATACAR mantenido (arco: tensar; armas: golpes seguidos)
     this._holdSrc = new Set();
@@ -26,18 +50,43 @@ export class Input {
     this.invertY = false;
     this.deadZone = 0.14;
     this.response = 0.7;      // 0..1: 1 = instantáneo, menos = más suave
+    this.aimSens = 0.55;      // multiplicador mientras se tensa el arco (apuntar fino)
+    this.accel = true;        // aceleración: arrastres lentos = precisos, rápidos = giran más
+    this.aiming = false;      // lo pone el juego mientras el arco está tensado
+    this.aimPad = false;      // ATACAR funciona como joystick de apuntar (arco equipado)
 
     this.runToggle = false;
     this.enabled = false;
     this.onPause = null;
     this.onToggleMap = null;
+    this.onSlotEdit = null;   // mantener pulsado un acceso rápido → elegir qué hace
+    this.slots = DEFAULT_SLOTS.slice();
     this._bind();
   }
 
   applySettings(s = {}) {
     if (typeof s.sens === 'number') this.sens = Math.max(0.3, Math.min(2.5, s.sens));
     if (typeof s.invertY === 'boolean') this.invertY = s.invertY;
+    if (typeof s.aimSens === 'number') this.aimSens = Math.max(0.2, Math.min(1.5, s.aimSens));
+    if (typeof s.smooth === 'number') this.response = 1 - 0.75 * Math.max(0, Math.min(0.9, s.smooth));
+    if (typeof s.accel === 'boolean') this.accel = s.accel;
+    if (s.slots) this.slots = sanitizeSlots(s.slots);
   }
+
+  /** Ejecuta la acción asignada al acceso rápido i. */
+  triggerSlot(i) {
+    const a = QUICK_ACTIONS[this.slots[i]];
+    if (!a || !this.enabled) return;
+    if (a.key === 'map') { this.onToggleMap?.(); return; }
+    this.press[a.key] = true;
+  }
+
+  /** Curva de respuesta del arrastre: lento = fino, rápido = amplio. */
+  _curve(d) {
+    if (!this.accel) return 1;
+    return 0.7 + 0.6 * Math.min(1, Math.abs(d) / 22);
+  }
+
 
   /* coordenadas del toque en el marco del juego. Con el horizontal forzado
      (#app girado 90°) la pantalla sigue en vertical: hay que deshacer el giro. */
@@ -91,8 +140,10 @@ export class Input {
       } else if (e.pointerId === this.lookId && this.lookPrev) {
         const TOUCH_SENS = 0.0022;
         const q = this._local(e);
-        this.lookX += (q.x - this.lookPrev.x) * TOUCH_SENS * this.sens * 1.6;
-        const dy = (q.y - this.lookPrev.y) * TOUCH_SENS * this.sens * 1.1;
+        const ddx = q.x - this.lookPrev.x, ddy = q.y - this.lookPrev.y;
+        const k = this.sens * (this.aiming ? this.aimSens : 1);
+        this.lookX += ddx * TOUCH_SENS * k * 1.6 * this._curve(ddx);
+        const dy = ddy * TOUCH_SENS * k * 1.1 * this._curve(ddy);
         this.lookY += this.invertY ? dy : -dy;
         this.lookPrev = q;
       }
@@ -119,7 +170,10 @@ export class Input {
       if (e.code === 'KeyF') this.press.flash = true;
       if (e.code === 'KeyG') this.press.flare = true;
       if (e.code === 'KeyE' || e.code === 'Space') this.press.use = true;
-      if (e.code === 'KeyQ' || e.code === 'KeyC') this.press.lookBack = true;
+      if (e.code === 'KeyQ') this.press.lookBack = true;
+      if (e.code === 'KeyC' || e.code === 'ControlLeft') this.press.crouch = true;
+      if (e.code === 'KeyZ') this.press.cancelAim = true;
+      if (e.code === 'KeyY') this.press.arrowNext = true;
       if (e.code === 'KeyV') this.press.camToggle = true;
       if (e.code === 'KeyR') { this.press.attack = true; this._hold('kR', true); }
       if (e.code === 'KeyX' || e.code === 'AltLeft') { this.press.dodge = true; e.preventDefault(); }
@@ -139,9 +193,11 @@ export class Input {
     // ratón + pointer lock: el primer clic fija el ratón; con el ratón ya
     // fijado, el botón izquierdo ataca
     cv.addEventListener('mousedown', (e) => {
+      if (this.enabled && e.button === 2) { this.press.cancelAim = true; return; }
       if (!this.enabled || e.button !== 0) return;
       if (document.pointerLockElement === cv) { this.press.attack = true; this._hold('mouse', true); }
     });
+    cv.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('mouseup', (e) => { if (e.button === 0) this._hold('mouse', false); });
     cv.addEventListener('click', () => {
       if (!this.enabled) return;
@@ -153,8 +209,9 @@ export class Input {
       if (!this.enabled) return;
       if (document.pointerLockElement === cv) {
         const MOUSE_SENS = 0.0014;
-        this.lookX += e.movementX * MOUSE_SENS * this.sens;
-        const dy = e.movementY * MOUSE_SENS * this.sens * 0.7;
+        const k = this.sens * (this.aiming ? this.aimSens : 1);
+        this.lookX += e.movementX * MOUSE_SENS * k;
+        const dy = e.movementY * MOUSE_SENS * k * 0.7;
         this.lookY += this.invertY ? dy : -dy;
       }
     });
@@ -174,10 +231,27 @@ export class Input {
     bind(this.els.btnFlash, 'flash', false);
     bind(this.els.btnFlare, 'flare', false);
     bind(this.els.btnAction, 'use', false);
-    bind(this.els.btnLookBack, 'lookBack', false);
-    bind(this.els.btnCam, 'camToggle', false);
     bind(this.els.btnDodge, 'dodge', false);
-    bind(this.els.btnOrbit, 'camOrbit', false);
+    // accesos rápidos: toque = acción; mantener ~0,5 s = cambiar qué hacen
+    (this.els.slots || []).forEach((el, i) => {
+      if (!el) return;
+      let timer = 0, long = false, pid = null;
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        pid = e.pointerId; long = false; el.classList.add('pressed');
+        clearTimeout(timer);
+        timer = setTimeout(() => { long = true; el.classList.remove('pressed'); this.onSlotEdit?.(i); }, 520);
+      }, { passive: false });
+      const end = (e, fire) => {
+        if (pid === null || (e && e.pointerId !== pid)) return;
+        pid = null; clearTimeout(timer); el.classList.remove('pressed');
+        if (fire && !long) this.triggerSlot(i);
+      };
+      el.addEventListener('pointerup', (e) => end(e, true));
+      el.addEventListener('pointercancel', (e) => end(e, false));
+      el.addEventListener('pointerleave', (e) => end(e, false));
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    });
     // ATACAR: toque = golpe; mantener = tensar el arco / encadenar golpes
     const at = this.els.btnAttack;
     if (at) {
@@ -185,8 +259,34 @@ export class Input {
         e.preventDefault(); e.stopPropagation();
         at.setPointerCapture?.(e.pointerId);
         this.press.attack = true; this._hold('btn', true); at.classList.add('held');
+        this._padPrev = { x: e.clientX, y: e.clientY }; this._padOverCancel = false;
       }, { passive: false });
-      const up = () => { this._hold('btn', false); at.classList.remove('held'); };
+      // con el arco, ATACAR es un joystick de apuntar: mantener = tensar,
+      // arrastrar = apuntar fino, soltar = disparar; soltar sobre ✕ = cancelar
+      at.addEventListener('pointermove', (e) => {
+        if (!this._padPrev || !this.aimPad || !this._holdSrc.has('btn')) return;
+        e.preventDefault(); e.stopPropagation();
+        let dx = e.clientX - this._padPrev.x, dy = e.clientY - this._padPrev.y;
+        // con #app girado (horizontal forzado) los ejes de pantalla se cruzan
+        if (document.documentElement.classList.contains('force-land')) { const t = dx; dx = dy; dy = -t; }
+        this._padPrev = { x: e.clientX, y: e.clientY };
+        const k = 0.0022 * this.sens * this.aimSens * 1.25;
+        this.lookX += dx * k * this._curve(dx);
+        const ly = dy * k * 0.85 * this._curve(dy);
+        this.lookY += this.invertY ? ly : -ly;
+        const cx = this.els.btnCancelAim;
+        if (cx) {
+          const r = cx.getBoundingClientRect();
+          const over = e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10;
+          if (over !== this._padOverCancel) { this._padOverCancel = over; cx.classList.toggle('hot', over); }
+        }
+      }, { passive: false });
+      const up = () => {
+        if (this._padOverCancel) this.press.cancelAim = true;
+        this._padOverCancel = false; this._padPrev = null;
+        this.els.btnCancelAim?.classList.remove('hot');
+        this._hold('btn', false); at.classList.remove('held');
+      };
       at.addEventListener('pointerup', up);
       at.addEventListener('pointercancel', up);
       at.addEventListener('lostpointercapture', up);

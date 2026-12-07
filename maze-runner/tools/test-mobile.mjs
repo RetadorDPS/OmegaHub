@@ -69,6 +69,26 @@ await wait(200);
 const fl1 = await page.evaluate(() => ({ flares: window.__maze.game.player.flares, activas: window.__maze.game.flares.length }));
 t('Botón de bengala', fl1.flares === fl0 - 1 && fl1.activas >= 1, JSON.stringify(fl1));
 
+// accesos rápidos: tocar = usar (botiquín sin abrir la mochila); mantener = elegir
+await page.evaluate(() => { const g = window.__maze.game; g.input.applySettings({ slots: ['medkit', 'cam', 'battery', 'crouch'] }); g.player.health = 40; g.player.inv.push({ type: 'medkit', n: 1 }); });
+await page.tap('#btnQ0');
+await wait(250);
+const q1 = await page.evaluate(() => ({ hp: window.__maze.game.player.health, left: window.__maze.game.player.inv.filter((s) => s.type === 'medkit').length }));
+t('Acceso rápido: botiquín se usa sin abrir la mochila', q1.hp >= 80 && q1.left === 0, JSON.stringify(q1));
+const qb = await (await page.$('#btnQ3')).boundingBox();
+await page.touchscreen.touchStart(qb.x + qb.width / 2, qb.y + qb.height / 2);
+await wait(750);
+await page.touchscreen.touchEnd();
+await wait(300);
+const q2 = await page.evaluate(() => ({ open: !document.getElementById('panelSlots').classList.contains('hidden'), sel: document.querySelector('.slot-pick.sel')?.dataset.i, crouch: window.__maze.game.player.crouch }));
+await wait(500);
+await page.evaluate(() => document.querySelector('.slot-opt[data-id="map"]').click());
+await page.evaluate(() => document.getElementById('btnSlotsDone').click());
+await wait(200);
+const q3 = await page.evaluate(() => ({ slot: window.__maze.game.input.slots[3], state: window.__maze.game.state }));
+t('Mantener pulsado abre el selector y cambia el botón', q2.open && q2.sel === '3' && !q2.crouch && q3.slot === 'map' && q3.state === 'play', JSON.stringify({ ...q2, ...q3 }));
+await page.evaluate(() => window.__maze.game.input.applySettings({ slots: ['medkit', 'cam', 'battery', 'crouch'] }));
+
 await page.tap('#btnPause');
 await wait(250);
 t('Botón de pausa', await page.evaluate(() => window.__maze.game.state === 'paused' && !document.getElementById('panelPause').classList.contains('hidden')));

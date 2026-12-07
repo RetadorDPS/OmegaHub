@@ -154,7 +154,22 @@ const campT = await page.evaluate(async () => {
 await page.evaluate(() => window.__maze.ui && (window.__maze.game.on.talk = (d) => window.__maze.ui.openTalk(d)));
 t('Hay 4 vendedores (Los Primeros) con su puesto', campT.ids.length === 4 && campT.stalls === 4, JSON.stringify(campT.ids) + ' puestos=' + campT.stalls);
 t('Hablar con Teo da historia, encargo y tienda', campT.lines >= 2 && campT.shop >= 3 && !!campT.task, JSON.stringify({ l: campT.lines, s: campT.shop, t: campT.task }));
-t('Comprar armadura la equipa y cobra piezas', campT.armor.head === 'helmet' && campT.armor.torso === 'vest' && campT.coinsAfter === 200 - 22 - 26, JSON.stringify(campT.armor) + ' ⚙' + campT.coinsAfter);
+t('Comprar armadura la equipa y cobra piezas', campT.armor.head === 'helmet' && campT.armor.torso === 'vest' && campT.coinsAfter === 200 - 16 - 26, JSON.stringify(campT.armor) + ' ⚙' + campT.coinsAfter);
+// v15: diseños del otro Claude: espadas, cascos, petos, guantes, pantalones y botas
+const gearT = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, c = g.camp;
+  const { ARMOR, armorReduction } = await import('/src/camp.js');
+  const { bladeStats } = await import('/src/combat.js');
+  p.coins = 500; g.kills = Math.max(g.kills, 3);
+  const b = c.vendor('brann'); b.stock.espada_brann = 1; b.stock.guantes_brann = 1;
+  c.buy(g, 'brann', 'espada_brann'); c.buy(g, 'brann', 'guantes_brann');
+  const m = c.vendor('mara'); m.stock.botas_cuero = 1; m.stock.pantalon_cuero = 1;
+  c.buy(g, 'mara', 'botas_cuero'); c.buy(g, 'mara', 'pantalon_cuero');
+  const st = bladeStats(p);
+  const nArmor = Object.keys(ARMOR).length;
+  return { blade: p.bladeId, weapon: p.weapon, dmg: +st.dmg.toFixed(2), armor: { ...p.armor }, red: +armorReduction(p).toFixed(2), nArmor };
+});
+t('Diseños: Brann forja la Espada y Mara cose botas/pantalón', gearT.blade === 'espada_brann' && gearT.weapon === 'machete' && gearT.dmg > 1.3 && gearT.armor.hands === 'guantes_brann' && gearT.armor.feet === 'botas_cuero' && gearT.armor.legs === 'pantalon_cuero' && gearT.nArmor >= 25, JSON.stringify(gearT));
 t('La armadura reduce el daño', campT.dmgArmor > 0 && campT.dmgArmor < 20, 'daño=' + campT.dmgArmor);
 t('De noche un sector puede cambiar de forma', campT.moved && campT.ver, JSON.stringify({ m: campT.moved, v: campT.ver }));
 t('Hay sistema de lluvia', campT.rain === 'number', campT.rain);
@@ -238,10 +253,44 @@ const bow = await page.evaluate(async () => {
   g.input._hold('test', false);
   const t1 = performance.now();
   while (gv.hp === hp0 && performance.now() - t1 < 6000) { await new Promise((r) => setTimeout(r, 50)); gv.attackCd = 99; }
-  return { draw, hp0, hp: gv.hp, arrowsLeft: p.arrows, a0, stuck: g.combat.arrows.some((a) => a.stuckTo === gv) };
+  // con 35% de rotura, la flecha o queda clavada o deja astillas
+  return { draw, hp0, hp: gv.hp, arrowsLeft: p.arrows, a0, stuck: g.combat.arrows.some((a) => a.stuckTo === gv) || g.combat.splinters.length > 0 };
 });
 t('Arco: mantener tensa y soltar dispara', bow.draw >= 0.99 && bow.arrowsLeft === bow.a0 - 1, JSON.stringify(bow));
-t('La flecha se clava en el Griever y lo hiere', bow.hp < bow.hp0 && bow.stuck, JSON.stringify(bow));
+t('La flecha se clava (o se rompe en astillas) y hiere al Griever', bow.hp < bow.hp0 && bow.stuck, JSON.stringify(bow));
+
+const bow2 = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, cb = g.combat;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (const gr of g.grievers) { gr.x += 400; }
+  // cancelar: tensar y soltar sobre ✕ no dispara
+  p.arrows = 3; p.arrowsWorn = 0; p.weapon = 'bow';
+  g.input._hold('test', true);
+  await wait(400);
+  const drew = p.draw;
+  const traj = cb.trajectory(p.draw);
+  g.input.press.cancelAim = true;
+  await wait(120);
+  g.input._hold('test', false);
+  await wait(200);
+  const afterCancel = p.arrows;
+  // una flecha gastada (2º disparo) siempre se rompe al impactar
+  const n0 = cb.splinters.length;
+  const a = { shots: 2, x: p.x, y: p.y, h: 1, vx: 1, vy: 0, dead: false, stuckTo: null };
+  const broke = cb.maybeBreak(a, 0);
+  // una nueva nunca se rompe con probabilidad 0
+  const keep = cb.maybeBreak({ shots: 1, x: p.x, y: p.y, h: 1, vx: 1, vy: 0 }, 0);
+  // recoger una flecha clavada la devuelve gastada
+  const ar = { stuck: true, stuckTo: null, floor: p.floor, x: p.x + 0.4, y: p.y, h: 0.03, t: 0, dead: false, trail: [] };
+  cb.arrows.push(ar);
+  const w0 = p.arrowsWorn;
+  await wait(200);
+  return { drew, pts: traj.pts.length, hit: !!traj.hit, afterCancel, broke, splinters: cb.splinters.length - n0, keep, worn: p.arrowsWorn - w0, picked: ar.dead };
+});
+t('Arco: ✕ cancela el disparo sin gastar flecha', bow2.drew > 0 && bow2.afterCancel === 3, JSON.stringify(bow2));
+t('Arco: la trayectoria prevista tiene puntos y punto de impacto', bow2.pts > 3 && bow2.hit, JSON.stringify(bow2));
+t('Flecha: en su 2º uso se rompe y deja astillas; nueva no', bow2.broke && bow2.splinters > 0 && !bow2.keep, JSON.stringify(bow2));
+t('Flecha recogida vuelve gastada (1 uso)', bow2.picked && bow2.worn === 1, JSON.stringify(bow2));
 
 await setupDuel(4.5);
 const gAtk = await page.evaluate(async () => {

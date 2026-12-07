@@ -19,7 +19,24 @@
    resistencia. Es la respuesta a la embestida telegrafiada del Griever.
    ============================================================= */
 
-import { G_RADIUS } from './entities.js';
+import { G_RADIUS, Flare } from './entities.js';
+import { BOWS, ARROWS, SWORDS, DEFAULT_BLADE, BLADE_BASE_DMG } from './gearstats.js';
+
+/** v15: características del arco equipado (diseños del otro Claude).
+    stats.dmg (35..70) → daño a tensión máxima ×1,5; drawTime; range → velocidad. */
+/** v15: multiplicadores de la hoja equipada (el Machete del Área = ×1). */
+export function bladeStats(p) {
+  const d = SWORDS[p.bladeId] || SWORDS[DEFAULT_BLADE];
+  if (!d) return { dmg: 1, speed: 1, reach: 1 };
+  return { dmg: d.stats.dmg / BLADE_BASE_DMG, speed: d.stats.speed / 1.15, reach: d.stats.reach / 2.35 };
+}
+
+export function bowStats(p) {
+  const d = BOWS[p.bowId];
+  if (!d) return { drawTime: BOW.drawTime, dmgMax: BOW.dmgMax, speedMax: BOW.speedMax };
+  const st = d.stats;
+  return { drawTime: st.drawTime, dmgMax: st.dmg * 1.5, speedMax: BOW.speedMax * Math.sqrt(st.range / 52) };
+}
 
 export const MOVES = {
   fists: [
@@ -49,11 +66,18 @@ export function atkPhase(p) {
   return { anim: m.anim, ph: 'rec', u: Math.min(1, (a.t - m.wind - m.act) / m.rec), id: a.id };
 }
 
-export const BOW = { drawTime: 0.85, minDraw: 0.15, speedMin: 22, speedMax: 52, dmgMin: 20, dmgMax: 70, gravity: 7.5 };
+/* v15: flechas más lentas (se ven volar), con estela; cada flecha aguanta 2
+   disparos y puede romperse al impactar (35% en un Griever, 10% en muro o
+   suelo) dejando astillas. */
+export const BOW = {
+  drawTime: 0.85, minDraw: 0.15, speedMin: 15, speedMax: 33, dmgMin: 22, dmgMax: 75, gravity: 6.2,
+  breakGriever: 0.35, breakWall: 0.1, maxShots: 2,
+  assistCone: 0.13, assistRange: 42,
+};
 export const DODGE = { dur: 0.32, iframes: 0.26, speed: 13, cost: 20, cd: 0.55 };
 
 const QUEUE_OPEN = 0.5;  // fracción del impacto a partir de la cual se puede encadenar
-const ARROW_LIFE = 30;
+const ARROW_LIFE = 240;   // clavadas: brillan y esperan a que las recojas
 
 export class Arrow {
   constructor(x, y, h, vx, vy, vh, floor, power) {
@@ -62,6 +86,8 @@ export class Arrow {
     this.floor = floor; this.power = power;
     this.stuck = false; this.stuckTo = null; this.ox = 0; this.oy = 0; this.oh = 0;
     this.t = 0; this.dead = false;
+    this.shots = 1;          // veces que esta flecha ha sido disparada
+    this.trail = [];         // últimas posiciones (estela)
     this.yaw = Math.atan2(vy, vx);
     this.pitch = Math.atan2(vh, Math.hypot(vx, vy));
   }
@@ -86,9 +112,12 @@ export class Combat {
     this.game = game;
     this.arrows = [];
     this.blood = [];
+    this.sparks = [];      // chispas de impacto en piedra/metal
+    this.splinters = [];   // astillas de flechas rotas
+    this.aimTarget = null; // Griever al que atrae la ayuda al apuntar
   }
 
-  reset() { this.arrows = []; this.blood = []; }
+  reset() { this.arrows = []; this.blood = []; this.sparks = []; this.splinters = []; this.aimTarget = null; }
 
   get busy() { return !!this.game.player?.atk; }
 
@@ -113,12 +142,16 @@ export class Combat {
     // ---- arco: mantener para tensar, soltar para disparar
     if (p.weapon === 'bow') {
       p.atk = null;
-      if (held && p.arrows > 0 && !p.dodge) {
+      // ✕ / clic derecho / Z: destensar sin disparar
+      if (inp.consume('cancelAim') && p.draw > 0) { p.draw = 0; p.drawCancel = true; this.aimTarget = null; g.audio.click?.(); g.toast('✕ Disparo cancelado', 0.9); }
+      if (!held) p.drawCancel = false;
+      if (held && !p.drawCancel && p.arrows > 0 && !p.dodge) {
         if (p.draw === 0) g.audio.bowDraw?.();
-        p.draw = Math.min(1, p.draw + dt / BOW.drawTime);
+        p.draw = Math.min(1, p.draw + dt / bowStats(p).drawTime);
+        this.aimAssist(dt);
       } else if (p.draw > 0) {
         if (p.draw >= BOW.minDraw && p.arrows > 0) this.fireArrow(p.draw);
-        p.draw = 0;
+        p.draw = 0; this.aimTarget = null;
       }
       if (pressed && p.arrows <= 0) g.toast('🏹 No te quedan flechas — búscalas en las chozas o recoge las clavadas', 2.4);
       if (p.shotT >= 0) { p.shotT += dt; if (p.shotT > 0.35) p.shotT = -1; }
@@ -138,8 +171,67 @@ export class Combat {
       if (p.atk) this.stepMove(dt);
     }
 
+    if (p.weapon !== 'bow') inp.consume('cancelAim');
     this.updateArrows(dt);
     this.updateBlood(dt);
+    this.updateDebris(dt);
+  }
+
+  /** Ayuda suave al apuntar: si un Griever está casi en la mira, la mirada se
+      desliza hacia él (no lo fija: si apartas el dedo, se suelta). */
+  aimAssist(dt) {
+    const g = this.game, p = g.player, w = g.world;
+    this.aimTarget = null;
+    if (p.assist === false) return;
+    let best = null, bestA = BOW.assistCone;
+    for (const gr of g.grievers) {
+      if (!gr.active || gr.dead || gr.floor !== p.floor) continue;
+      const dx = gr.x - p.x, dy = gr.y - p.y, d = Math.hypot(dx, dy);
+      if (d < 2 || d > BOW.assistRange) continue;
+      let da = Math.atan2(dy, dx) - p.dir;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      // el cono se ensancha un poco de cerca (el Griever ocupa más)
+      const cone = bestA * (d < 10 ? 1.6 : 1);
+      if (Math.abs(da) > cone) continue;
+      if (!w.hasLineOfSight(p.floor, p.x, p.y, gr.x, gr.y, d + 1)) continue;
+      best = { gr, da, d }; bestA = Math.abs(da);
+    }
+    if (!best) return;
+    this.aimTarget = best.gr;
+    const pull = Math.min(Math.abs(best.da), dt * 0.55 * (1 - Math.abs(best.da) / (BOW.assistCone * 1.6)));
+    p.dir += Math.sign(best.da) * Math.max(0, pull);
+  }
+
+  /** Posición y velocidad de salida de la flecha con la tensión dada. */
+  launch(draw) {
+    const p = this.game.player;
+    const sp = BOW.speedMin + (bowStats(p).speedMax - BOW.speedMin) * draw;
+    const cp = Math.cos(p.pitch), sp2 = Math.sin(p.pitch);
+    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    return { x: p.x + fx * 0.5, y: p.y + fy * 0.5, h: 1.45, vx: fx * cp * sp, vy: fy * cp * sp, vh: sp2 * sp + 0.6 };
+  }
+
+  /** Trayectoria prevista (línea punteada mientras tensas): puntos cada
+      ~0.06 s hasta que choca con muro, suelo o Griever. */
+  trajectory(draw, out = []) {
+    const g = this.game, w = g.world, p = g.player;
+    const L = this.launch(Math.max(BOW.minDraw, draw));
+    let { x, y, h, vx, vy, vh } = L;
+    out.length = 0;
+    let hit = null;
+    const step = 1 / 60;
+    for (let i = 0; i < 160 && !hit; i++) {
+      vh -= BOW.gravity * step;
+      x += vx * step; y += vy * step; h += vh * step;
+      if (h <= 0.03) { hit = { x, y, h: 0.03, kind: 'ground' }; break; }
+      if (w.isBlocked(p.floor, x, y)) { hit = { x, y, h, kind: 'wall' }; break; }
+      for (const gr of g.grievers) {
+        if (!gr.active || gr.dead || gr.floor !== p.floor) continue;
+        if (Math.hypot(gr.x - x, gr.y - y) < 1.25 && h > 0.2 && h < 2.5) { hit = { x, y, h, kind: 'griever' }; break; }
+      }
+      if (i % 4 === 3) out.push({ x, y, h });
+    }
+    return { pts: out, hit };
   }
 
   tryDodge() {
@@ -180,7 +272,7 @@ export class Combat {
     const g = this.game, p = g.player, w = g.world;
     const a = p.atk, m = a.move;
     if (a.weapon !== p.weapon) { p.atk = null; return; }
-    a.t += dt;
+    a.t += dt * (a.weapon === 'machete' ? bladeStats(p).speed : 1);
     // embestida durante el impacto: el cuerpo acompaña al arma
     if (a.t > m.wind && a.t < m.wind + m.act) {
       const sp = m.lunge / m.act;
@@ -201,8 +293,10 @@ export class Combat {
     }
   }
 
-  resolveHit(m, idx) {
+  resolveHit(m0, idx) {
     const g = this.game, p = g.player, w = g.world;
+    // las hojas (src/designs/espadas.js) cambian el alcance del machete
+    const m = p.weapon === 'machete' ? { ...m0, reach: m0.reach * bladeStats(p).reach } : m0;
     const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
     const hits = [];
     for (const gr of g.grievers) {
@@ -222,7 +316,7 @@ export class Combat {
     const targets = wide ? hits.slice(0, 3) : hits.slice(0, 1);
     const finisher = idx === (MOVES[p.weapon] || MOVES.fists).length - 1;
     for (const { gr } of targets) {
-      const up = (p.weapon === 'machete' && p.upgrades?.edge ? 1.3 : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
+      const up = (p.weapon === 'machete' ? bladeStats(p).dmg * (p.upgrades?.edge ? 1.3 : 1) : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
       const dmg = m.dmg * up * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
       this.damageGriever(gr, dmg, m.stagger, finisher ? 1.6 : 1);
     }
@@ -263,12 +357,24 @@ export class Combat {
 
   fireArrow(draw) {
     const g = this.game, p = g.player;
-    p.arrows--;
-    const sp = BOW.speedMin + (BOW.speedMax - BOW.speedMin) * draw;
-    const cp = Math.cos(p.pitch), sp2 = Math.sin(p.pitch);
-    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
-    const a = new Arrow(p.x + fx * 0.5, p.y + fy * 0.5, 1.5, fx * cp * sp, fy * cp * sp, sp2 * sp + 0.6, p.floor, draw);
+    // flecha especial seleccionada (si quedan); si no, común
+    let type = p.arrowType || 'flecha_comun';
+    if (type !== 'flecha_comun' && !(p.ammo?.[type] > 0)) type = p.arrowType = 'flecha_comun';
+    let worn = false;
+    if (type === 'flecha_comun') {
+      p.arrows--;
+      // primero se gastan las flechas ya usadas (las nuevas, para luego)
+      worn = p.arrowsWorn > 0;
+      if (worn) p.arrowsWorn--;
+      p.arrowsWorn = Math.min(p.arrowsWorn, p.arrows);
+    } else p.ammo[type]--;
+    const L = this.launch(draw);
+    const a = new Arrow(L.x, L.y, L.h, L.vx, L.vy, L.vh, p.floor, draw);
+    a.shots = worn ? 2 : 1;
+    a.type = type;
+    a.dmgMax = bowStats(p).dmgMax + (ARROWS[type]?.stats.dmg || 0);
     this.arrows.push(a);
+    if (type === 'flecha_silbadora') g.audio.whistle?.();
     p.shotT = 0;
     g.audio.bowShot?.(draw);
     g.camKick = { x: 0, y: -0.012 * draw, t: 0.12 };
@@ -288,7 +394,14 @@ export class Combat {
         if (a.t > ARROW_LIFE) a.dead = true;
         // recoger flechas clavadas en el suelo/muro cercano
         if (a.floor === p.floor && Math.hypot(a.x - p.x, a.y - p.y) < 1.3 && p.weapons.includes('bow')) {
-          a.dead = true; p.arrows++; g.audio.pickup(); g.toast(`🏹 Flecha recuperada (${p.arrows})`, 1.2);
+          a.dead = true; g.audio.pickup();
+          if (a.type && a.type !== 'flecha_comun') {
+            p.ammo[a.type] = (p.ammo[a.type] || 0) + 1;
+            g.toast(`🏹 ${ARROWS[a.type].name} recuperada (${p.ammo[a.type]})`, 1.5);
+          } else {
+            p.arrows++; p.arrowsWorn++;
+            g.toast(`🏹 Flecha recuperada — gastada, aguanta 1 disparo más (${p.arrows})`, 1.5);
+          }
         }
         continue;
       }
@@ -300,25 +413,121 @@ export class Combat {
         a.x += a.vx * h; a.y += a.vy * h; a.h += a.vh * h;
         a.yaw = Math.atan2(a.vy, a.vx);
         a.pitch = Math.atan2(a.vh, Math.hypot(a.vx, a.vy));
-        if (a.h <= 0.03) { a.h = 0.03; a.stuck = true; a.t = 0; break; }
+        if (a.h <= 0.03) {
+          a.h = 0.03; a.stuck = true; a.t = 0;
+          this.sparkBurst(a.x, a.y, 0.05, a.floor, 5, 0x9a8a6a);
+          this.arrowEffect(a, null);
+          this.maybeBreak(a, (ARROWS[a.type]?.stats.breakChance ?? 0.35) * (BOW.breakWall / BOW.breakGriever));
+          break;
+        }
         if (w.isBlocked(a.floor, a.x, a.y)) {
           a.x -= a.vx * h * 0.6; a.y -= a.vy * h * 0.6;
-          a.stuck = true; a.t = 0; g.audio.thunk?.(); break;
+          a.stuck = true; a.t = 0; g.audio.thunk?.();
+          this.sparkBurst(a.x, a.y, a.h, a.floor, 9, 0xffd08a);
+          this.arrowEffect(a, null);
+          this.maybeBreak(a, (ARROWS[a.type]?.stats.breakChance ?? 0.35) * (BOW.breakWall / BOW.breakGriever));
+          break;
         }
         for (const gr of g.grievers) {
           if (!gr.active || gr.floor !== a.floor) continue;
           if (Math.hypot(gr.x - a.x, gr.y - a.y) < 1.25 && a.h > 0.2 && a.h < 2.5) {
-            const dmg = (BOW.dmgMin + (BOW.dmgMax - BOW.dmgMin) * a.power) * (g.player.upgrades?.bone ? 1.25 : 1);
-            this.damageGriever(gr, dmg, a.power > 0.8 ? 0.6 : 0.25, 0.6);
+            const dmg = Math.max(5, (BOW.dmgMin + ((a.dmgMax ?? BOW.dmgMax) - BOW.dmgMin) * a.power)) * (g.player.upgrades?.bone ? 1.25 : 1);
+            const eff = ARROWS[a.type]?.stats.effect;
+            this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0), 0.6);
+            this.sparkBurst(a.x, a.y, a.h, a.floor, 6, 0xff9a5a);
+            this.arrowEffect(a, gr);
             a.stuckTo = gr; a.ox = a.x - gr.x; a.oy = a.y - gr.y; a.oh = a.h;
             g.hitStop = 0.04;
+            this.maybeBreak(a, ARROWS[a.type]?.stats.breakChance ?? BOW.breakGriever);
             break;
           }
         }
+        if (!a.stuck && !a.stuckTo) {
+          // estela: una muestra por sub-paso
+          a.trail.push(a.x, a.h, a.y);
+          if (a.trail.length > 42) a.trail.splice(0, 3);
+        }
       }
-      if (a.t > 6) a.dead = true;
+      if (a.t > 6 && !a.stuck && !a.stuckTo) a.dead = true;
+    }
+    // flechas clavadas en Grievers muertos: caen al suelo y se recogen
+    for (const a of this.arrows) {
+      if (a.stuckTo && a.stuckTo.dead && !a.dead) {
+        a.x = a.stuckTo.x + a.ox * 0.6; a.y = a.stuckTo.y + a.oy * 0.6; a.h = 0.03;
+        a.pitch = -0.25; a.stuckTo = null; a.stuck = true; a.t = 0;
+      }
     }
     this.arrows = this.arrows.filter((a) => !a.dead);
+    if (this.arrows.length > 60) this.arrows.splice(0, this.arrows.length - 60);
+  }
+
+  /** Al impactar, la flecha puede romperse: siempre en su 2º disparo; si no,
+      con la probabilidad dada. Rota, deja astillas y no se recoge. */
+  maybeBreak(a, chance) {
+    if (a.shots < BOW.maxShots && Math.random() >= chance) return false;
+    a.dead = true;
+    if (a.stuckTo) a.stuckTo = null;
+    const n = 5 + (Math.random() * 3 | 0);
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 2.6;
+      this.splinters.push({ x: a.x, y: a.y, h: Math.max(0.05, a.h), vx: Math.cos(ang) * sp - a.vx * 0.05, vy: Math.sin(ang) * sp - a.vy * 0.05,
+        vh: 1 + Math.random() * 2.5, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 22, len: 0.08 + Math.random() * 0.16,
+        floor: a.floor, t: 0, life: 25 + Math.random() * 10, ground: false, head: i === 0 });
+    }
+    if (this.splinters.length > 160) this.splinters.splice(0, this.splinters.length - 160);
+    this.game.audio.snap?.();
+    return true;
+  }
+
+  /** Efecto especial de cada flecha al impactar (gr = Griever o null). */
+  arrowEffect(a, gr) {
+    const g = this.game;
+    const eff = ARROWS[a.type]?.stats.effect;
+    if (!eff || eff === 'ninguno') return;
+    if (eff === 'veneno' && gr) { gr.slowT = 7; g.toast('☣ Veneno: el Griever se mueve más lento', 1.6); }
+    if (eff === 'perfora' && gr) { gr.bleedT = 4; }
+    if (eff === 'fuego') {
+      if (gr) gr.burnT = 4.5;
+      this.sparkBurst(a.x, a.y, Math.max(0.2, a.h), a.floor, 18, 0xff7a20);
+      // arde en el suelo/muro un rato: los Grievers no cruzan el fuego
+      if (g.flares) { const fl = new Flare(a.x - a.vx * 0.01, a.y - a.vy * 0.01, a.floor, 0, 0); fl.life = 6; fl.fire = true; g.flares.push(fl); }
+    }
+    if (eff === 'ruido') {
+      // el silbido atrae a todos los Grievers cercanos al punto de impacto
+      let n = 0;
+      for (const o of g.grievers) {
+        if (!o.active || o.dead || o.floor !== a.floor) continue;
+        if (Math.hypot(o.x - a.x, o.y - a.y) > 50) continue;
+        o.state = 2; o.lastX = a.x; o.lastY = a.y; o.alertTimer = 0; n++;
+      }
+      g.audio.whistle?.();
+      if (n) g.toast(`📯 El silbato atrae a ${n} Griever${n > 1 ? 's' : ''} hacia allí`, 2.2);
+    }
+  }
+
+  sparkBurst(x, y, h, floor, n, color) {
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 5;
+      this.sparks.push({ x, y, h, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, vh: 1 + Math.random() * 3.5, floor, t: 0, life: 0.25 + Math.random() * 0.3, color });
+    }
+    if (this.sparks.length > 120) this.sparks.splice(0, this.sparks.length - 120);
+  }
+
+  updateDebris(dt) {
+    for (const s of this.sparks) {
+      s.t += dt; s.vh -= 12 * dt;
+      s.x += s.vx * dt; s.y += s.vy * dt; s.h = Math.max(0.02, s.h + s.vh * dt);
+    }
+    this.sparks = this.sparks.filter((s) => s.t < s.life);
+    for (const s of this.splinters) {
+      s.t += dt;
+      if (!s.ground) {
+        s.vh -= 11 * dt; s.rot += s.spin * dt;
+        s.x += s.vx * dt; s.y += s.vy * dt; s.h += s.vh * dt;
+        if (s.h <= 0.015) { s.h = 0.015; s.ground = true; }
+      }
+    }
+    this.splinters = this.splinters.filter((s) => s.t < s.life);
   }
 
   updateBlood(dt) {

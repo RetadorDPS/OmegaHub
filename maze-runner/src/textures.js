@@ -614,6 +614,30 @@ function drawAlphaPlate(ctx, s) {
   for (const [x, y] of [[40, 44], [88, 44], [44, 96], [84, 96]]) { ctx.beginPath(); ctx.arc(x * S, y * S, 3 * S, 0, Math.PI * 2); ctx.fill(); }
 }
 
+/** v15: caja de suministros de CRUEL (equipo de nivel 5). */
+function drawCruelCrate(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 118 * S, 46 * S, 8 * S, 0, 0, Math.PI * 2); ctx.fill();
+  // tapa en perspectiva + frente
+  ctx.fillStyle = '#d9dde0';
+  ctx.beginPath(); ctx.moveTo(18 * S, 54 * S); ctx.lineTo(40 * S, 38 * S); ctx.lineTo(110 * S, 38 * S); ctx.lineTo(110 * S, 50 * S); ctx.lineTo(88 * S, 54 * S); ctx.closePath(); ctx.fill();
+  const g = ctx.createLinearGradient(0, 54 * S, 0, 114 * S);
+  g.addColorStop(0, '#eef0f1'); g.addColorStop(1, '#a9afb4');
+  ctx.fillStyle = g; ctx.fillRect(18 * S, 54 * S, 70 * S, 60 * S);
+  ctx.fillStyle = '#8d9398';
+  ctx.beginPath(); ctx.moveTo(88 * S, 54 * S); ctx.lineTo(110 * S, 50 * S); ctx.lineTo(110 * S, 104 * S); ctx.lineTo(88 * S, 114 * S); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#3a4046'; ctx.lineWidth = 1.6 * S;
+  ctx.strokeRect(18 * S, 54 * S, 70 * S, 60 * S);
+  // franja azul y piloto
+  ctx.fillStyle = '#3f9fd8'; ctx.fillRect(18 * S, 92 * S, 70 * S, 5 * S);
+  ctx.fillStyle = '#7fd4ff'; ctx.beginPath(); ctx.arc(80 * S, 64 * S, 3 * S, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2b3036'; ctx.font = `bold ${15 * S}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('CRUEL', 53 * S, 76 * S);
+  ctx.font = `${7 * S}px monospace`; ctx.fillText('VAR. A-7', 53 * S, 106 * S);
+}
+
 function drawScrap(ctx, s) {
   const S = s / 128;
   ctx.clearRect(0, 0, s, s);
@@ -740,5 +764,6 @@ export function buildSprites() {
     compass: spriteTex(drawCompassItem, 256),
     moonflower: spriteTex(drawMoonflower, 256),
     alphaplate: spriteTex(drawAlphaPlate, 256),
+    cruelcrate: spriteTex(drawCruelCrate, 256),
   };
 }

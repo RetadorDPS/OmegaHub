@@ -16,10 +16,11 @@
 
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
-import { Griever, Item, Flare, WEAPONS, ITEM_DEFS } from './entities.js';
+import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
 import { Minimap } from './minimap.js';
-import { Input } from './input.js';
+import { BOWS, ARROWS, ARROW_ORDER, SWORDS, HELMETS, CHESTS, DEFAULT_BLADE } from './gearstats.js';
+import { Input, QUICK_ACTIONS } from './input.js';
 import { Sfx } from './audio.js';
 import { Combat } from './combat.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
@@ -68,7 +69,6 @@ const INTRO_LINES = [
 const CAM_NAMES = {
   arms: '🎥 Primera persona (brazos)',
   third: '🎥 Tercera persona',
-  first: '🎥 Primera persona (sin cuerpo)',
 };
 
 export class Game {
@@ -82,12 +82,11 @@ export class Game {
       btnFlash: document.getElementById('btnFlash'),
       btnFlare: document.getElementById('btnFlare'),
       btnAction: document.getElementById('btnAction'),
-      btnLookBack: document.getElementById('btnLookBack'),
-      btnCam: document.getElementById('btnCam'),
+      slots: [0, 1, 2, 3].map((i) => document.getElementById(`btnQ${i}`)),
       btnAttack: document.getElementById('btnAttack'),
       btnBag: document.getElementById('btnBag'),
       btnDodge: document.getElementById('btnDodge'),
-      btnOrbit: document.getElementById('btnOrbit'),
+      btnCancelAim: document.getElementById('btnCancelAim'),
     });
     this.combat = new Combat(this);
     this.hitStop = 0;     // micro-pausa al impactar (s reales)
@@ -100,6 +99,11 @@ export class Game {
       sectorName: document.getElementById('sectorName'),
       doorState: document.getElementById('doorState'),
       barHealth: document.getElementById('barHealth'),
+      barHealthLag: document.getElementById('barHealthLag'),
+      hpNum: document.getElementById('hpNum'),
+      vbHealth: document.getElementById('vbHealth'),
+      vbStamina: document.getElementById('vbStamina'),
+      vbBattery: document.getElementById('vbBattery'),
       barStamina: document.getElementById('barStamina'),
       barBattery: document.getElementById('barBattery'),
       flareCount: document.getElementById('flareCount'),
@@ -382,6 +386,8 @@ export class Game {
     for (let k = 0; k < 5; k++) this._addItem(w.rng.int(9), FL.UNDER, 'battery');
     for (let k = 0; k < 3; k++) this._addItem(w.rng.int(9), FL.UNDER, 'flare');
     for (let k = 0; k < 2; k++) this._addItem(w.rng.int(9), FL.UNDER, 'medkit');
+    // v15: cajas de suministros de CRUEL (equipo de nivel 5) escondidas en el subsuelo
+    for (let k = 0; k < 4; k++) this._addItem(1 + w.rng.int(8), FL.UNDER, 'cruelcrate');
 
     const order = [1, 2, 3, 4, 5, 6, 7, 8];
     w.rng.shuffle(order);
@@ -436,7 +442,26 @@ export class Game {
   _addItem(region, floor, type) {
     const c = this.world.randCell(region, floor);
     if (!c) return;
-    this.items.push(new Item(c.x, c.y, floor, type));
+    const it = new Item(c.x, c.y, floor, type);
+    // v15: algunos carcajes traen flechas especiales (más en el subsuelo)
+    if (type === 'arrows') {
+      const r = this.world.rng.next ? this.world.rng.next() : Math.random();
+      const deep = floor === FL.UNDER ? 0.12 : 0;
+      it.kind = r < 0.62 - deep ? 'flecha_comun' : r < 0.76 - deep ? 'flecha_hueso' : r < 0.87 - deep / 2 ? 'flecha_aguijon' : r < 0.95 ? 'flecha_incendiaria' : 'flecha_silbadora';
+    }
+    this.items.push(it);
+  }
+
+  /** Cambia el tipo de flecha (sólo entre las que tienes). */
+  cycleArrow() {
+    const p = this.player;
+    const have = ARROW_ORDER.filter((id) => id === 'flecha_comun' ? p.arrows > 0 : (p.ammo[id] || 0) > 0);
+    if (!have.length) { this.toast('🏹 No tienes flechas', 1.4); return; }
+    const i = have.indexOf(p.arrowType);
+    p.arrowType = have[(i + 1) % have.length];
+    const d = ARROWS[p.arrowType];
+    this.audio.click();
+    this.toast(`🏹 ${d.name} — ${d.desc}`, 3.2);
   }
 
   /** Celda libre de un sector lejos del jugador (para que los Grievers
@@ -490,7 +515,11 @@ export class Game {
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const t = w.typeAt(p.floor, cx, cy);
     if (t === T.HATCH_DOWN && p.floor === FL.SURFACE) {
-      p.floor = FL.UNDER; this.audio.descend(); this.toast('⬇ Bajas a los túneles CRUEL', 2.4);
+      p.floor = FL.UNDER; this.audio.descend(); this.audio.underWarn?.();
+      if (!this._underTold) {
+        this._underTold = true;
+        this.toast('⬇ Los túneles de CRUEL. Aquí abajo siempre es de noche: sigue las lámparas rojas. El círculo verde junto a la escotilla es una SALA SEGURA', 6);
+      } else this.toast('⬇ Bajas a los túneles CRUEL — vuelve al círculo verde si te persiguen', 3);
     } else if (t === T.HATCH_UP && p.floor === FL.UNDER) {
       p.floor = FL.SURFACE; this.audio.descend(); this.toast('⬆ Subes a la superficie', 2.4);
     } else if (t === T.EXIT) {
@@ -555,6 +584,18 @@ export class Game {
     this.toast(this.player.hasBackpack ? '🎒 Mochila llena' : '🎒 Bolsillos llenos — busca la mochila en la casa grande del Área', 3);
   }
 
+  /** Agacharse: más lento y casi silencioso; a oscuras y quieto, un Griever
+      que no te esté persiguiendo no te ve (esconderse). */
+  toggleCrouch() {
+    const p = this.player;
+    p.crouch = !p.crouch;
+    if (p.crouch) p.runToggleWas = this.input.runToggle;
+    this.input.runToggle = false;
+    this.input.els.btnRun?.classList.remove('on');
+    this.audio.click();
+    if (p.crouch && !this._crouchTip) { this._crouchTip = true; this.toast('🧎 Agachado: casi no haces ruido. Quieto y con la luz apagada, te escondes', 3.2); }
+  }
+
   useItem(type) {
     const p = this.player;
     const i = p.inv.findIndex((s) => s.type === type);
@@ -589,6 +630,25 @@ export class Game {
     this.equip(p.weapons[(i + 1) % p.weapons.length]);
   }
 
+  /** v15: abre una caja de CRUEL: una pieza de nivel 5 que aún no llevas. */
+  openCruelCrate() {
+    const p = this.player;
+    const pool = ['espada_cruel', 'arco_cruel', 'casco_cruel', 'peto_cruel', 'guantes_cruel', 'pantalon_cruel', 'botas_cruel'].filter((id) => {
+      if (id === 'espada_cruel') return p.bladeId !== id;
+      if (id === 'arco_cruel') return p.bowId !== id;
+      const a = ARMOR[id]; return a && p.armor[a.slot] !== id && !(ARMOR[p.armor[a.slot]]?.red > a.red);
+    });
+    this.audio.code();
+    if (!pool.length) { p.coins += 25; this.toast(`📦 Caja de CRUEL: piezas de repuesto (+25 ${COIN})`, 2.6); return; }
+    const id = pool[Math.floor(Math.random() * pool.length)];
+    let name = '';
+    if (id === 'espada_cruel') { if (!p.weapons.includes('machete')) p.weapons.push('machete'); p.bladeId = id; p.weapon = 'machete'; name = SWORDS[id].name; }
+    else if (id === 'arco_cruel') { if (!p.weapons.includes('bow')) p.weapons.push('bow'); p.bowId = id; p.arrows = Math.max(p.arrows, 8); name = BOWS[id].name; }
+    else { p.armor[ARMOR[id].slot] = id; name = ARMOR[id].name; }
+    this.toast(`📦 CAJA DE CRUEL · «Variable A-7» — ${name}. Alguien quiere ver qué haces con esto.`, 4.2);
+    this.progress?.discover?.('cruelcrate', '📦 Una caja sellada de CRUEL en el subsuelo. Te están observando.', 25);
+  }
+
   /** Devuelve true si el objeto se recogió (si no cabe, se queda en el suelo). */
   pickup(item) {
     const p = this.player;
@@ -613,9 +673,18 @@ export class Game {
         this.toast('🎒 ¡Mochila! Ahora cargas hasta 8 tipos de objeto — ábrela con 🎒 o I', 4);
         break;
       case 'arrows': {
-        const n = 5 + ((Math.random() * 4) | 0);
-        p.arrows = Math.min(40, p.arrows + n); this.audio.pickup();
-        this.toast(`🏹 +${n} flechas (${p.arrows})${p.weapons.includes('bow') ? '' : ' — te falta un arco'}`, 2.2);
+        const kind = item.kind || 'flecha_comun';
+        this.audio.pickup();
+        if (kind === 'flecha_comun') {
+          const n = 5 + ((Math.random() * 4) | 0);
+          p.arrows = Math.min(40, p.arrows + n);
+          this.toast(`🏹 +${n} flechas (${p.arrows})${p.weapons.includes('bow') ? '' : ' — te falta un arco'}`, 2.2);
+        } else {
+          const n = 2 + ((Math.random() * 3) | 0);
+          p.ammo[kind] = Math.min(20, (p.ammo[kind] || 0) + n);
+          const d = ARROWS[kind];
+          this.toast(`🏹 +${n} ${d.name} — toca el nombre del arma (o Y) para elegirla. ${d.desc}`, 5);
+        }
         break;
       }
       case 'bow':
@@ -624,10 +693,12 @@ export class Game {
         if (!p.weapons.includes(item.type)) p.weapons.push(item.type);
         p.weapon = item.type; this.audio.pickup();
         const wp = WEAPONS[item.type];
-        if (item.type === 'bow') { p.arrows = Math.max(p.arrows, 6); this.toast('🏹 Arco equipado — MANTÉN ⚔ para tensar, suelta para disparar. Más tensión = más daño', 4.5); }
+        if (item.type === 'machete' && !p.bladeId) p.bladeId = DEFAULT_BLADE;
+        if (item.type === 'bow') { p.arrows = Math.max(p.arrows, 6); if (!p.bowId) p.bowId = 'arco_rama'; this.toast('🏹 Arco: MANTÉN 🏹 para tensar y ARRASTRA el pulgar para apuntar fino. Suelta = disparar · suelta sobre ✕ = cancelar', 4.5); }
         else this.toast(`${wp.icon} ${wp.name} equipado — toca ⚔ varias veces para encadenar el combo`, 3.5);
         break;
       }
+      case 'cruelcrate': this.openCruelCrate(); break;
       case 'compass': case 'moonflower': case 'alphaplate':
         this.audio.code();
         this.camp?.questItemFound(this, item.owner || (item.type === 'compass' ? 'silas' : item.type === 'moonflower' ? 'mara' : 'brann'));
@@ -646,6 +717,10 @@ export class Game {
         break;
       default:
         if (!this.addToBag(item.type)) { this._fullToast(); return false; }
+        if (!this._slotTip && ['medkit', 'battery', 'food'].includes(item.type) && this.input.slots.includes(item.type === 'medkit' ? 'medkit' : item.type)) {
+          this._slotTip = true;
+          setTimeout(() => this.toast('✚ Úsalo al momento con su botón rápido (sin abrir la mochila). Mantén pulsado un botón pequeño para cambiar lo que hace', 4.2), 1900);
+        }
         this.audio.pickup();
         this.toast(`+1 ${ITEM_DEFS[item.type]?.label || item.type} → ${p.hasBackpack ? 'mochila' : 'bolsillo'}`, 1.6);
     }
@@ -754,7 +829,7 @@ export class Game {
     p.pitch = Math.max(-0.6, Math.min(0.6, p.pitch + inp.consumeLookY()));
     inp.pollKeyboard();
     const skip = inp.consume('skip') || inp.consume('use');
-    for (const k of ['flash', 'flare', 'camToggle', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext']) inp.consume(k);
+    for (const k of ['flash', 'flare', 'camToggle', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext', 'crouch', 'cancelAim', 'arrowNext']) inp.consume(k);
     if (skip) this.skipIntro(false);
 
     it.t += dt;
@@ -784,6 +859,8 @@ export class Game {
     if (inp.consume('useFood')) this.useItem('food');
     inp.consume('skip');
     if (inp.consume('bag')) { this.on.bag?.(); return; }
+    if (inp.consume('crouch')) this.toggleCrouch();
+    if (inp.consume('arrowNext')) this.cycleArrow();
     if (inp.consume('camToggle')) {
       const mode = this.renderer.toggleCameraMode?.();
       if (mode) this.toast(CAM_NAMES[mode] || '🎥 Cámara', 1.6);
@@ -793,7 +870,17 @@ export class Game {
       if (v) this.toast(v, 1.4);
     }
 
+    // arco: ATACAR es joystick de apuntar y la mirada se vuelve fina al tensar
+    inp.aimPad = p.weapon === 'bow';
+    inp.aiming = p.weapon === 'bow' && p.draw > 0;
     p.update(dt, inp, this);
+    // sala segura del subsuelo: respiras, te curas despacio y nada entra
+    const safe = inSafeRoom(w, p.floor, p.x, p.y);
+    if (safe) {
+      p.health = Math.min(p.maxHealth, p.health + 2.2 * dt);
+      if (!this._wasSafe) this.toast('🟢 Sala segura — aquí no entran. Recupera el aliento', 2.4);
+    }
+    this._wasSafe = safe;
     this.combat.update(dt);
     this.updateCycle(dt);
     this._eliteT = (this._eliteT || 0) - dt;
@@ -1011,6 +1098,31 @@ export class Game {
     return '🌇 Atardecer';
   }
 
+  /** Accesos rápidos: icono, nombre, cantidad que llevas y estado. */
+  updateSlots() {
+    const p = this.player, els = this.input.els.slots || [];
+    els.forEach((el, i) => {
+      if (!el) return;
+      const id = this.input.slots[i], a = QUICK_ACTIONS[id];
+      if (!a) return;
+      if (el.dataset.act !== id) {
+        el.dataset.act = id;
+        el.querySelector('.ic').textContent = a.ic;
+        el.querySelector('.lb').textContent = a.lb;
+        el.title = `${a.name} — mantén pulsado para cambiarlo`;
+      }
+      let n = null;
+      if (a.item) n = p.inv.reduce((t, s) => t + (s.type === a.item ? s.n : 0), 0);
+      else if (id === 'flare') n = p.flares;
+      else if (id === 'arrow') n = p.weapon === 'bow' ? (p.arrowType === 'flecha_comun' ? p.arrows : (p.ammo[p.arrowType] || 0)) : null;
+      const cnt = el.querySelector('.cnt');
+      const txt = n === null ? '' : String(n);
+      if (cnt.textContent !== txt) cnt.textContent = txt;
+      el.classList.toggle('empty', n === 0);
+      el.classList.toggle('on', id === 'crouch' && p.crouch);
+    });
+  }
+
   updateHud(dt) {
     this.hudT -= dt;
     this.damageFlash = Math.max(0, this.damageFlash - dt * 4);
@@ -1023,6 +1135,7 @@ export class Game {
     if (atkB) {
       const bow = pl.weapon === 'bow';
       atkB.classList.toggle('drawing', bow && pl.draw > 0);
+      atkB.parentElement?.classList.toggle('aiming', bow && pl.draw > 0);
       if (bow) atkB.style.setProperty('--draw', pl.draw.toFixed(3));
       if (this._atkMode !== pl.weapon) {
         this._atkMode = pl.weapon;
@@ -1043,22 +1156,37 @@ export class Game {
       const anyMoving = this.world.doors.some((d) => d.open !== d.target);
       e.doorState.textContent = anyMoving ? (this.isNight ? 'Puertas cerrándose…' : 'Puertas abriéndose…') : (this.isNight ? 'Puertas cerradas' : 'Puertas abiertas');
     }
-    if (e.barHealth) e.barHealth.style.width = `${Math.max(0, p.health)}%`;
+    // barras vitales: la vida deja un rastro claro que baja despacio al recibir daño
+    const hpPct = Math.max(0, p.health) / Math.max(100, p.maxHealth) * 100;
+    this._hpLag = Math.max(hpPct, (this._hpLag ?? hpPct) - 0.1 * 38);
+    if (e.barHealth) e.barHealth.style.width = `${hpPct}%`;
+    if (e.barHealthLag) e.barHealthLag.style.width = `${this._hpLag}%`;
+    if (e.hpNum) e.hpNum.textContent = Math.ceil(Math.max(0, p.health));
+    e.vbHealth?.classList.toggle('low', hpPct < 30);
     if (e.barStamina) e.barStamina.style.width = `${Math.max(0, p.stamina)}%`;
+    e.vbStamina?.classList.toggle('low', p.stamina < 20);
     if (e.barBattery) e.barBattery.style.width = `${Math.max(0, p.battery)}%`;
+    e.vbBattery?.classList.toggle('low', p.battery < 15);
+    e.vbBattery?.classList.toggle('on', !!p.flashOn && p.battery > 0);
+    this.updateSlots();
     if (e.flareCount) e.flareCount.textContent = `x${p.flares}`;
 
     if (e.cycleChip) e.cycleChip.textContent = this.phaseLabel();
     if (e.codesChip) e.codesChip.textContent = `Códigos ${p.codes}/3`;
     if (e.coinChip) e.coinChip.textContent = `${COIN} ${p.coins}`;
-    if (e.barHealth && p.maxHealth > 100) e.barHealth.style.width = `${Math.max(0, p.health) / p.maxHealth * 100}%`;
     if (e.notesChip) {
       e.notesChip.classList.toggle('hidden', !p.notes);
       if (p.notes) e.notesChip.textContent = `📖 ${p.notes}/8`;
     }
     if (e.weaponChip) {
       const wp = WEAPONS[p.weapon] || WEAPONS.fists;
-      e.weaponChip.textContent = p.weapon === 'bow' ? `${wp.icon} ${wp.name} · ${p.arrows} flechas` : `${wp.icon} ${wp.name}`;
+      if (p.weapon === 'bow') {
+        const bn = BOWS[p.bowId]?.name || wp.name;
+        const at = p.arrowType || 'flecha_comun';
+        const left = at === 'flecha_comun' ? `${p.arrows} flechas${p.arrowsWorn ? ` (${p.arrowsWorn} gastadas)` : ''}` : `${p.ammo[at] || 0} ${ARROWS[at].name.toLowerCase()} · ${p.arrows} comunes`;
+        e.weaponChip.textContent = `${wp.icon} ${bn} · ${left}`;
+      } else if (p.weapon === 'machete') e.weaponChip.textContent = `${wp.icon} ${SWORDS[p.bladeId || DEFAULT_BLADE]?.name || wp.name}`;
+      else e.weaponChip.textContent = `${wp.icon} ${wp.name}`;
     }
     this.minimap?.drawCompass(e.compass, this);
 

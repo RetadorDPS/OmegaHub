@@ -8,7 +8,7 @@
    matar: tienen vida, se aturden y retroceden con cada golpe.
    ============================================================= */
 
-import { FL } from './world.js';
+import { FL, DIL } from './world.js';
 
 export const ITEM_DEFS = {
   battery: { sprite: 'battery', h: 0.8, yBase: 0.03, label: 'Batería' },
@@ -26,6 +26,7 @@ export const ITEM_DEFS = {
   compass: { sprite: 'compass', h: 0.65, yBase: 0.03, label: 'Brújula de Kell' },
   moonflower: { sprite: 'moonflower', h: 0.85, yBase: 0.0, label: 'Flor de luna' },
   alphaplate: { sprite: 'alphaplate', h: 0.95, yBase: 0.02, label: 'Placa del Acorazado' },
+  cruelcrate: { sprite: 'cruelcrate', h: 1.0, yBase: 0.0, label: 'Caja de CRUEL' },
 };
 
 /** Armas cuerpo a cuerpo: daño, alcance (u), enfriamiento (s) y medio
@@ -70,12 +71,24 @@ export class Flare {
 const PATROL = 0, CHASE = 1, SEARCH = 2;
 export const GRIEVER_STATE = { PATROL, CHASE, SEARCH };
 
-// sentidos y velocidad (unidades de mundo; pasillos de 6u). El corredor
-// corre a 8.6 u/s: un Griever nocturno a 7.4 te alcanza si se te acaba
-// la resistencia, que es justo la tensión de la película.
+/** v15: radio de la sala segura junto a cada escotilla del subsuelo: los
+    Grievers no entran (luces verdes de CRUEL, la maquinaria los repele). */
+export const SAFE_R = 8.5;
+export function inSafeRoom(world, floor, x, y, pad = 0) {
+  if (floor !== FL.UNDER) return false;
+  for (const h of world.hatches || []) {
+    const dx = x - (h.x + DIL / 2), dy = y - (h.y + DIL / 2);
+    if (dx * dx + dy * dy < (SAFE_R + pad) * (SAFE_R + pad)) return true;
+  }
+  return false;
+}
+
+// sentidos y velocidad (unidades de mundo; pasillos de 6u). v15: el corredor
+// trota a 3.2 y corre a 5.8 u/s; un Griever nocturno a 5.4 te alcanza si se
+// te acaba la resistencia, que es justo la tensión de la película.
 const SENSE = {
-  day: { see: 24, hearRun: 22, hearWalk: 8, chase: 5.4, search: 3.4, patrol: 2.2, alert: 6, dmg: 12 },
-  night: { see: 42, hearRun: 40, hearWalk: 16, chase: 7.6, search: 5, patrol: 3.2, alert: 10, dmg: 16 },
+  day: { see: 24, hearRun: 22, hearWalk: 8, chase: 4.3, search: 2.6, patrol: 1.6, alert: 6, dmg: 12 },
+  night: { see: 42, hearRun: 40, hearWalk: 16, chase: 5.4, search: 3.6, patrol: 2.3, alert: 10, dmg: 16 },
 };
 export const G_RADIUS = 0.7;
 
@@ -218,6 +231,19 @@ export class Griever {
     if (this.dormant) return;
     if (this.hitT > 0) this.hitT -= dt;
     if (this.attackCd > 0) this.attackCd -= dt;
+    // v15: efectos de flechas especiales
+    if (this.slowT > 0) this.slowT -= dt;
+    if (this.burnT > 0 || this.bleedT > 0) {
+      this._dotT = (this._dotT || 0) + dt;
+      if (this.burnT > 0) this.burnT -= dt;
+      if (this.bleedT > 0) this.bleedT -= dt;
+      if (this._dotT >= 0.5) {
+        this._dotT = 0;
+        const dmg = (this.burnT > 0 ? 4 : 0) + (this.bleedT > 0 ? 2 : 0);
+        if (dmg && game.combat) game.combat.damageGriever(this, dmg, 0, 0);
+        if (this.dead) return;
+      }
+    }
     this.growlCd -= dt;
     if (this.stun > 0) { this.stun -= dt; return; }
 
@@ -225,6 +251,7 @@ export class Griever {
     if (game.time < game.graceTime) return;
 
     const S = game.isNight || this.floor === FL.UNDER ? SENSE.night : SENSE.day;
+    if (this.atk && inSafeRoom(w, this.floor, p.x, p.y)) this.atk = null;
     if (this.atk) { this.updateAttack(dt, game, S); if (this.atk) return; }
     const dx = p.x - this.x, dy = p.y - this.y;
     const d = Math.hypot(dx, dy);
@@ -233,12 +260,22 @@ export class Griever {
     if (d > 140) { this.state = PATROL; return; }
 
     const underBoost = this.floor === FL.UNDER ? 1.12 : 1;
-    const sees = d < S.see * underBoost && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, S.see * underBoost);
+    // esconderse (v15): agachado y con la luz apagada, un Griever que no te
+    // persigue solo te ve de muy cerca; la linterna encendida en la oscuridad
+    // te delata desde más lejos
+    const dark = game.isNight || this.floor === FL.UNDER;
+    let seeR = S.see * underBoost;
+    if (p.crouch && !p.flashOn && this.state !== CHASE) seeR *= p.moving ? 0.5 : (dark ? 0.18 : 0.35);
+    else if (p.flashOn && dark) seeR *= 1.2;
+    p.hidden = p.crouch && !p.flashOn && !p.moving && seeR < 6;
+    const sees = d < seeR && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, seeR);
     // la lluvia tapa tus pasos (v13)
-    const noiseR = (p.running ? S.hearRun : (p.moving ? S.hearWalk : 0)) * (1 - 0.55 * (game.rain || 0));
+    const noiseR = (p.running ? S.hearRun : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0));
     const hears = noiseR > 0 && d < noiseR * underBoost;
 
-    if (sees || hears) {
+    // en la sala segura no te persiguen: te pierden y se dan la vuelta
+    const pSafe = inSafeRoom(w, this.floor, p.x, p.y);
+    if ((sees || hears) && !pSafe) {
       this.state = CHASE;
       this.alertTimer = S.alert;
       this.lastX = p.x; this.lastY = p.y;
@@ -292,9 +329,15 @@ export class Griever {
 
     let sp = this.state === CHASE ? S.chase : this.state === SEARCH ? S.search : S.patrol;
     if (this.floor === FL.UNDER) sp *= 1.05;
+    if (this.slowT > 0) sp *= 0.55;
 
-    const nx = this.x + dirX * sp * dt;
-    const ny = this.y + dirY * sp * dt;
+    let nx = this.x + dirX * sp * dt;
+    let ny = this.y + dirY * sp * dt;
+    if (inSafeRoom(w, this.floor, nx, ny, G_RADIUS) && !inSafeRoom(w, this.floor, this.x, this.y, G_RADIUS)) {
+      nx = this.x; ny = this.y;
+      if (this.state === CHASE) { this.state = SEARCH; this.alertTimer = 0; }
+      this.pickWander(w);
+    }
     const before = this.x + this.y;
     if (!w.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
     if (!w.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
@@ -305,7 +348,7 @@ export class Griever {
 
     const nd = Math.hypot(p.x - this.x, p.y - this.y);
     // ataques: zarpazo si estás encima, embestida telegrafiada a media distancia
-    if (this.state === CHASE && this.attackCd <= 0 && p.health > 0) {
+    if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe) {
       if (nd < 2.5) this.startAttack('swipe', game, S);
       else if (nd < (game.isNight ? 6.5 : 5.2) && sees) this.startAttack('lunge', game, S);
     }

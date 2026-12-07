@@ -21,24 +21,46 @@
 
 import { FL } from './world.js';
 import { makeRng } from './rng.js';
+import { HELMETS, CHESTS, SWORDS, BOWS, ARROWS, GLOVE_DATA, PANTS_DATA, BOOT_DATA } from './gearstats.js';
 
 export const COIN = '⚙';
 
 /** Armaduras: ranura, reducción de daño y aspecto (ver gear3d.js). */
 export const ARMOR = {
   bracers: { slot: 'arms', name: 'Brazales de cuero', icon: '🧤', red: 0.08 },
-  helmet: { slot: 'head', name: 'Casco de chatarra', icon: '⛑', red: 0.1 },
-  vest: { slot: 'torso', name: 'Chaleco de cuero', icon: '🦺', red: 0.15 },
-  plate: { slot: 'torso', name: 'Peto de caparazón', icon: '🛡', red: 0.3 },
-  alpha: { slot: 'torso', name: 'Peto del Acorazado', icon: '⚜', red: 0.4 },
+  // cabeza (modelos de src/designs/cascos.js)
+  helmet: { slot: 'head', name: HELMETS.casco_olla.name, icon: '⛑', red: 0.08, design: 'casco_olla' },
+  casco_cuero: { slot: 'head', name: HELMETS.casco_cuero.name, icon: '🪖', red: 0.1, design: 'casco_cuero' },
+  casco_griever: { slot: 'head', name: HELMETS.casco_griever.name, icon: '🦂', red: 0.13, design: 'casco_griever' },
+  casco_brann: { slot: 'head', name: HELMETS.casco_brann.name, icon: '⚒', red: 0.16, design: 'casco_brann' },
+  casco_cruel: { slot: 'head', name: HELMETS.casco_cruel.name, icon: '🥽', red: 0.18, design: 'casco_cruel' },
+  // torso (modelos de src/designs/petos.js)
+  peto_saco: { slot: 'torso', name: CHESTS.peto_saco.name, icon: '🧥', red: 0.1, design: 'peto_saco' },
+  vest: { slot: 'torso', name: CHESTS.peto_cuero.name, icon: '🦺', red: 0.15, design: 'peto_cuero' },
+  plate: { slot: 'torso', name: CHESTS.peto_caparazon.name, icon: '🛡', red: 0.3, design: 'peto_caparazon' },
+  peto_cruel: { slot: 'torso', name: CHESTS.peto_cruel.name, icon: '🦾', red: 0.34, design: 'peto_cruel' },
+  alpha: { slot: 'torso', name: 'Peto del Acorazado', icon: '⚜', red: 0.4, design: 'peto_brann' },
 };
-export const ARMOR_SLOTS = { head: 'Cabeza', torso: 'Torso', arms: 'Brazos' };
+// manos, piernas y pies (modelos de src/designs/guantes|pantalones|botas.js)
+const GEAR_SLOTS = [['hands', GLOVE_DATA, '🧤', [0.03, 0.05, 0.06, 0.08, 0.09]], ['legs', PANTS_DATA, '👖', [0.05, 0.07, 0.09, 0.11, 0.13]], ['feet', BOOT_DATA, '🥾', [0.03, 0.05, 0.06, 0.08, 0.09]]];
+for (const [slot, list, icon, reds] of GEAR_SLOTS) for (const d of list) ARMOR[d.id] = { slot, name: d.name, icon, red: reds[d.tier - 1], design: d.id, tier: d.tier, desc: d.desc };
+export const ARMOR_SLOTS = { head: 'Cabeza', torso: 'Torso', arms: 'Brazos', hands: 'Manos', legs: 'Piernas', feet: 'Pies' };
+/** Artículos de la tienda para ropa de un nivel: Mara cose (1-2), Brann forja (3-4). */
+function gearShop(tiers) {
+  const PRICE = [10, 20, 40, 70, 110], NEED = [0, 0, 1, 3, 5];
+  const out = [];
+  for (const [, list] of GEAR_SLOTS) for (const d of list) if (tiers.includes(d.tier)) {
+    const a = ARMOR[d.id];
+    out.push({ id: d.id, name: d.name, icon: a.icon, price: PRICE[d.tier - 1], need: NEED[d.tier - 1], desc: `${d.desc} −${Math.round(a.red * 100)} % de daño.`, stock: 1 });
+  }
+  return out;
+}
 
-/** Reducción total de daño de lo que lleva puesto (tope 60 %). */
+/** Reducción total de daño de lo que lleva puesto (tope 70 %). */
 export function armorReduction(p) {
   let r = 0;
   for (const id of Object.values(p.armor || {})) if (id && ARMOR[id]) r += ARMOR[id].red;
-  return Math.min(0.6, r);
+  return Math.min(0.7, r);
 }
 
 /* ---------------------------------------------------------- los personajes */
@@ -141,7 +163,12 @@ export const VENDORS = [
 // kind: what (qué hace al comprar). stock: unidades por día (-1 = sin límite)
 export const SHOPS = {
   silas: [
-    { id: 'bow', name: 'Arco de fresno', icon: '🏹', price: 25, desc: 'Arco tallado por Silas, con 10 flechas. Mantén ⚔ para tensar.', stock: 1 },
+    { id: 'bow', name: BOWS.arco_tallado.name, icon: '🏹', price: 25, desc: `${BOWS.arco_tallado.desc} Con 10 flechas. Mantén 🏹 para tensar.`, stock: 1 },
+    { id: 'espada_chapa', name: SWORDS.espada_chapa.name, icon: '🔪', price: 12, desc: `${SWORDS.espada_chapa.desc} Rápida: daño ${SWORDS.espada_chapa.stats.dmg}.`, stock: 1 },
+    { id: 'ammo_hueso', name: `${ARROWS.flecha_hueso.name} ×5`, icon: '🦴', price: 12, desc: ARROWS.flecha_hueso.desc, stock: 2 },
+    { id: 'ammo_incendiaria', name: `${ARROWS.flecha_incendiaria.name} ×3`, icon: '🔥', price: 15, desc: ARROWS.flecha_incendiaria.desc, stock: 2 },
+    { id: 'ammo_silbadora', name: `${ARROWS.flecha_silbadora.name} ×3`, icon: '🎐', price: 8, desc: ARROWS.flecha_silbadora.desc, stock: 2 },
+    { id: 'ammo_aguijon', name: `${ARROWS.flecha_aguijon.name} ×3`, icon: '🦂', price: 14, need: 1, desc: ARROWS.flecha_aguijon.desc, stock: 2 },
     { id: 'arrows', name: 'Haz de 10 flechas', icon: '➶', price: 6, desc: 'Flechas rectas, plumas de cuervo de la Caja.', stock: -1 },
     { id: 'flares', name: 'Bengalas ×2', icon: '🔥', price: 8, desc: 'La luz roja confunde a los Grievers.', stock: 3 },
     { id: 'edge', name: 'Afilado del machete', icon: '🔪', price: 22, desc: '+30 % de daño con el machete. Para siempre.', stock: 1 },
@@ -154,12 +181,22 @@ export const SHOPS = {
     { id: 'food', name: 'Ración', icon: '🍖', price: 5, desc: 'Resistencia al máximo y +15 de vida.', stock: 4 },
     { id: 'serum', name: 'Suero contra el aguijón', icon: '💉', price: 20, desc: 'Los 3 próximos golpes de Griever te hacen la mitad de daño.', stock: 2 },
     { id: 'tonic', name: 'Tónico de raíz', icon: '🧪', price: 35, desc: 'Vida máxima +20. Sabe a tierra mojada.', stock: 1 },
+    ...gearShop([1, 2]),
   ],
   brann: [
     { id: 'bracers', name: 'Brazales de cuero', icon: '🧤', price: 18, desc: 'Cuero doble con correas. −8 % de daño. Se ven en tus brazos.', stock: 1 },
-    { id: 'helmet', name: 'Casco de chatarra', icon: '⛑', price: 22, desc: 'Remachado a mano con restos de la Caja. −10 % de daño.', stock: 1 },
-    { id: 'vest', name: 'Chaleco de cuero', icon: '🦺', price: 26, desc: 'Cuero curtido con cordones. −15 % de daño.', stock: 1 },
-    { id: 'plate', name: 'Peto de caparazón', icon: '🛡', price: 60, desc: 'Placas de Griever sobre cuero. −30 % de daño. Brann sólo lo forja si has abatido a uno.', stock: 1 },
+    { id: 'helmet', name: HELMETS.casco_olla.name, icon: '⛑', price: 16, desc: `${HELMETS.casco_olla.desc} −8 % de daño.`, stock: 1 },
+    { id: 'casco_cuero', name: HELMETS.casco_cuero.name, icon: '🪖', price: 28, desc: `${HELMETS.casco_cuero.desc} −10 % de daño.`, stock: 1 },
+    { id: 'peto_saco', name: CHESTS.peto_saco.name, icon: '🧥', price: 14, desc: `${CHESTS.peto_saco.desc} −10 % de daño.`, stock: 1 },
+    { id: 'vest', name: CHESTS.peto_cuero.name, icon: '🦺', price: 26, desc: `${CHESTS.peto_cuero.desc} −15 % de daño.`, stock: 1 },
+    { id: 'plate', name: CHESTS.peto_caparazon.name, icon: '🛡', price: 60, desc: `${CHESTS.peto_caparazon.desc} −30 % de daño. Brann sólo la forja si has abatido a un Griever.`, stock: 1 },
+    { id: 'casco_griever', name: HELMETS.casco_griever.name, icon: '🦂', price: 48, desc: `${HELMETS.casco_griever.desc} −13 % de daño. Necesita placas: abate un Griever.`, stock: 1 },
+    { id: 'casco_brann', name: HELMETS.casco_brann.name, icon: '⚒', price: 80, desc: `${HELMETS.casco_brann.desc} −16 % de daño. Lo forja para quien ya ha abatido a tres.`, stock: 1 },
+    { id: 'espada_aguijon', name: SWORDS.espada_aguijon.name, icon: '🗡', price: 65, desc: `${SWORDS.espada_aguijon.desc} Daño ${SWORDS.espada_aguijon.stats.dmg}.`, stock: 1 },
+    ...gearShop([3, 4]),
+    { id: 'arco_tendon', name: BOWS.arco_tendon.name, icon: '🏹', price: 55, need: 1, desc: `${BOWS.arco_tendon.desc} Daño ${BOWS.arco_tendon.stats.dmg}, alcance ${BOWS.arco_tendon.stats.range}.`, stock: 1 },
+    { id: 'arco_brann', name: BOWS.arco_brann.name, icon: '🏹', price: 95, need: 3, desc: `${BOWS.arco_brann.desc} Daño ${BOWS.arco_brann.stats.dmg}, alcance ${BOWS.arco_brann.stats.range}.`, stock: 1 },
+    { id: 'espada_brann', name: SWORDS.espada_brann.name, icon: '⚔', price: 110, desc: `${SWORDS.espada_brann.desc} Daño ${SWORDS.espada_brann.stats.dmg}.`, stock: 1 },
   ],
   teo: [
     { id: 'battery', name: 'Batería', icon: '🔋', price: 6, desc: '+55 de linterna cuando la uses (tecla 2).', stock: 3 },
@@ -485,6 +522,20 @@ export class Camp {
 
   _blocked(game, it) {
     const p = game.player;
+    if (it.need && game.kills < it.need) return it.need === 1 ? 'Abate un Griever primero' : `Abate a ${it.need} Grievers (llevas ${game.kills})`;
+    if (BOWS[it.id]) return p.bowId === it.id ? 'Ya lo llevas' : ((BOWS[p.bowId]?.tier || 0) > BOWS[it.id].tier ? 'Ya llevas un arco mejor' : '');
+    if (it.id.startsWith('ammo_')) return p.weapons.includes('bow') ? '' : 'Necesitas un arco';
+    if (SWORDS[it.id] || ARMOR[it.id]) {
+      if (SWORDS[it.id]) return p.bladeId === it.id ? 'Ya la llevas' : (it.id === 'espada_aguijon' && !game.kills ? 'Abate un Griever primero (hace falta su aguijón)' : '');
+      const a = ARMOR[it.id];
+      if (!a) return '';
+      if (p.armor[a.slot] === it.id) return 'Ya lo llevas puesto';
+      const cur = ARMOR[p.armor[a.slot]];
+      if (cur && cur.red >= a.red) return `Ya llevas algo mejor (${cur.name})`;
+      if ((it.id === 'plate' || it.id === 'casco_griever') && !game.kills) return 'Abate un Griever primero';
+      if (it.id === 'casco_brann' && game.kills < 3) return `Abate a tres Grievers (llevas ${game.kills})`;
+      return '';
+    }
     switch (it.id) {
       case 'bow': return p.weapons.includes('bow') ? 'Ya tienes arco' : '';
       case 'edge': return p.upgrades.edge ? 'Ya está afilado' : (!p.weapons.includes('machete') ? 'Necesitas un machete' : '');
@@ -492,14 +543,6 @@ export class Camp {
       case 'bone': return p.upgrades.bone ? 'Ya las tienes' : '';
       case 'stitch': return p.health >= p.maxHealth ? 'No estás herido' : '';
       case 'tonic': return p.maxHealth > 100 ? 'Ya lo tomaste' : '';
-      case 'bracers': case 'helmet': case 'vest': case 'plate': {
-        const a = ARMOR[it.id];
-        if (p.armor[a.slot] === it.id) return 'Ya lo llevas puesto';
-        if (p.armor.torso === 'alpha' && a.slot === 'torso') return 'Ya llevas el Peto del Acorazado';
-        if (it.id === 'vest' && p.armor.torso === 'plate') return 'Ya llevas el peto';
-        if (it.id === 'plate' && !game.kills) return 'Abate un Griever primero';
-        return '';
-      }
       case 'exitmap': return game.exitRevealed ? 'Ya la conoces' : (p.codes < 1 ? 'Consigue 1 código primero' : '');
       case 'chart': return game.minimap ? '' : '…';
       default: return '';
@@ -515,8 +558,26 @@ export class Camp {
     if (why || v.stock[it.id] === 0) return why || 'Agotado';
     if (p.coins < it.price) return `Te faltan ${it.price - p.coins} ${COIN}.`;
     let reply = '';
-    switch (it.id) {
-      case 'bow': p.weapons.push('bow'); p.weapon = 'bow'; p.arrows = Math.max(p.arrows, 10); reply = 'Cuídalo. Lo tallé el invierno que murió Kell.'; break;
+    let gear = false;
+    if (BOWS[it.id]) {
+      if (!p.weapons.includes('bow')) p.weapons.push('bow');
+      p.bowId = it.id; p.weapon = 'bow'; p.arrows = Math.max(p.arrows, 10); gear = true;
+      reply = it.id === 'arco_brann' ? 'Madera laminada y cuerno. Tensa despacio la primera vez.' : 'Tendón de Griever en la cuerda. No hace ruido al soltar.';
+    } else if (it.id.startsWith('ammo_')) {
+      const kind = 'flecha_' + it.id.slice(5), n = kind === 'flecha_hueso' ? 5 : 3;
+      p.ammo[kind] = (p.ammo[kind] || 0) + n; p.arrowType = kind; gear = true;
+      reply = 'Cuéntalas. Y recógelas: no crecen en los árboles. Bueno… éstas sí.';
+    } else if (SWORDS[it.id]) {
+      if (!p.weapons.includes('machete')) p.weapons.push('machete');
+      p.bladeId = it.id; p.weapon = 'machete'; gear = true;
+      reply = it.id === 'espada_brann' ? '*la sostiene a contraluz* Tres semanas. Escúchala cuando roce un muro.' : it.id === 'espada_aguijon' ? 'Todavía tiene veneno en la punta. No te cortes tú.' : 'Chapa de la Caja. Corta lo justo, pero no pesa.';
+    } else if (ARMOR[it.id]) {
+      p.armor[ARMOR[it.id].slot] = it.id; gear = true;
+      reply = it.id === 'plate' ? '*golpea el peto con el puño* Esto aguanta lo que tú no.' : it.id === 'casco_brann' ? 'El nasal te protege la cara. No te lo quites ni para dormir.' : it.id === 'helmet' ? 'Sartén la quiere de vuelta. Que venga a buscarla.' : 'Te queda bien. Muévete, que vea si roza.';
+      game.progress?.discover('armor1', '🛡 Tu primera armadura. Ahora el Laberinto tendrá que esforzarse más.', 15);
+    }
+    if (!gear) switch (it.id) {
+      case 'bow': p.weapons.push('bow'); p.weapon = 'bow'; p.bowId = 'arco_tallado'; p.arrows = Math.max(p.arrows, 10); reply = 'Cuídalo. Lo tallé el invierno que murió Kell.'; break;
       case 'arrows': p.arrows = Math.min(60, p.arrows + 10); reply = 'Diez. Cuéntalas antes de irte.'; break;
       case 'flares': p.flares = Math.min(8, p.flares + 2); reply = 'Que ardan bien.'; break;
       case 'edge': p.upgrades.edge = true; reply = '*zzzing* Ahora corta el aire.'; break;
@@ -529,13 +590,6 @@ export class Camp {
         break;
       case 'serum': p.serum = 3; reply = 'Pincha un poco. Lo de ellos pincha más.'; break;
       case 'tonic': p.maxHealth = 120; p.health = Math.min(p.maxHealth, p.health + 20); reply = 'Bébelo de un trago. No lo huelas.'; break;
-      case 'bracers': case 'helmet': case 'vest': case 'plate': {
-        const a = ARMOR[it.id];
-        p.armor[a.slot] = it.id;
-        reply = it.id === 'plate' ? '*golpea el peto con el puño* Esto aguanta lo que tú no.' : 'Te queda bien. Muévete, que vea si roza.';
-        game.progress?.discover('armor1', '🛡 Tu primera armadura. Ahora el Laberinto tendrá que esforzarse más.', 15);
-        break;
-      }
       case 'chart': {
         const s = game.revealWorstSector?.();
         reply = s ? `Te he copiado el Sector ${s}. No te fíes si se mueve.` : 'Ya conoces todo lo que yo conozco.';

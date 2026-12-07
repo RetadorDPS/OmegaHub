@@ -5,7 +5,9 @@
 import * as Store from './storage.js';
 import { seedLabel } from './rng.js';
 import { WEAPONS } from './entities.js';
+import { SWORDS, BOWS, DEFAULT_BLADE } from './gearstats.js';
 import { BloodFx } from './bloodfx.js';
+import { QUICK_ACTIONS, DEFAULT_SLOTS, sanitizeSlots } from './input.js';
 import { ARMOR, ARMOR_SLOTS, armorReduction, COIN, VENDORS, QUESTS } from './camp.js';
 
 const ITEMS_UI = {
@@ -63,7 +65,7 @@ export class UI {
   constructor(game) {
     this.game = game;
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots'];
     this.seedMode = 'daily';
     this.lastOpts = null;
     this.toastTimer = null;
@@ -93,6 +95,59 @@ export class UI {
     game.on.summary = (h, b, r) => this.showSummary(h, b, r);
     game.input.onPause = () => { if (!this.game.intro) this.togglePause(); };
     game.input.onToggleMap = () => { if (!this.game.intro) this.openMap(); };
+    game.input.onSlotEdit = (i) => { if (!this.game.intro && this.game.state === 'play') this.openSlots(i); };
+    this.bindSlots();
+  }
+
+  /* ---------------------------------------------------------- accesos rápidos */
+
+  bindSlots() {
+    this._slotSel = 0;
+    this.el('btnPauseSlots')?.addEventListener('click', () => { this._slotsBack = 'panelPause'; this.renderSlots(); this.showPanel('panelSlots'); });
+    this.el('btnBagSlots')?.addEventListener('click', () => { this._slotsBack = 'panelBag'; this.renderSlots(); this.showPanel('panelSlots'); });
+    this.el('btnSlotsReset')?.addEventListener('click', () => { this.saveSlots(DEFAULT_SLOTS.slice()); this.renderSlots(); });
+    this.el('btnSlotsDone')?.addEventListener('click', () => {
+      if (performance.now() < (this._slotGuard || 0)) return;
+      const back = this._slotsBack; this._slotsBack = null;
+      if (back) { if (back === 'panelBag') this.renderBag(); this.showPanel(back); } else this.resumeFromOverlay();
+    });
+  }
+
+  /** Abre el selector con el hueco i ya elegido (mantener pulsado en partida). */
+  openSlots(i = 0) {
+    this._slotSel = i; this._slotsBack = null;
+    this._slotGuard = performance.now() + 450;   // el dedo que se levanta no debe elegir nada
+    this.renderSlots();
+    this.pauseInto('panelSlots');
+  }
+
+  saveSlots(slots) {
+    const st = { ...Store.getSettings(), slots: sanitizeSlots(slots) };
+    Store.saveSettings(st);
+    this.game.input.applySettings({ slots: st.slots });
+    this.game.updateSlots?.();
+  }
+
+  renderSlots() {
+    const slots = sanitizeSlots(Store.getSettings().slots);
+    const p = this.game.player;
+    const count = (a) => (a.item && p ? p.inv.reduce((t, s) => t + (s.type === a.item ? s.n : 0), 0) : null);
+    const row = this.el('slotRow'), opts = this.el('slotOpts');
+    row.innerHTML = slots.map((id, i) => { const a = QUICK_ACTIONS[id];
+      return `<button type="button" class="slot-pick${i === this._slotSel ? ' sel' : ''}" data-i="${i}"><span class="n">${i + 1}</span><span class="ic">${a.ic}</span><span class="lb">${a.lb}</span></button>`; }).join('');
+    opts.innerHTML = Object.entries(QUICK_ACTIONS).map(([id, a]) => { const n = count(a);
+      return `<button type="button" class="slot-opt${slots[this._slotSel] === id ? ' cur' : ''}${slots.includes(id) ? ' used' : ''}" data-id="${id}"><span class="ic">${a.ic}</span><span class="t"><b>${a.name}</b><small>${a.hint}${n !== null ? ` · llevas ${n}` : ''}</small></span></button>`; }).join('');
+    const guard = () => performance.now() < (this._slotGuard || 0);
+    row.querySelectorAll('.slot-pick').forEach((b) => b.addEventListener('click', () => { if (guard()) return; this._slotSel = +b.dataset.i; this.renderSlots(); }));
+    opts.querySelectorAll('.slot-opt').forEach((b) => b.addEventListener('click', () => {
+      if (guard()) return;
+      const next = slots.slice(), id = b.dataset.id, j = next.indexOf(id);
+      if (j >= 0 && j !== this._slotSel) next[j] = next[this._slotSel];   // si ya estaba en otro hueco, se intercambian
+      next[this._slotSel] = id;
+      this.saveSlots(next);
+      this.game.audio?.click?.();
+      this.renderSlots();
+    }));
   }
 
   /* ---------------------------------------------------------- intro (la Caja) */
@@ -132,7 +187,11 @@ export class UI {
     this.el('bagWeapons').innerHTML = p.weapons.map((w) => {
       const d = W[w] || { icon: '?', name: w };
       const on = p.weapon === w;
-      return `<button type="button" class="bag-w${on ? ' on' : ''}" data-equip="${w}"><span class="ic">${d.icon}</span><span>${d.name}</span>${on ? '<em>en la mano</em>' : ''}</button>`;
+      // v15: nombre del modelo (hoja/arco del diseñador) y su daño
+      const sw = w === 'machete' ? SWORDS[p.bladeId || DEFAULT_BLADE] : null, bw = w === 'bow' ? BOWS[p.bowId] : null;
+      const nm = sw?.name || bw?.name || d.name;
+      const sub = sw ? `<small>daño ${sw.stats.dmg} · nivel ${sw.tier}</small>` : bw ? `<small>daño ${bw.stats.dmg} · alcance ${bw.stats.range}</small>` : '';
+      return `<button type="button" class="bag-w${on ? ' on' : ''}" data-equip="${w}"><span class="ic">${d.icon}</span><span>${nm}${sub}</span>${on ? '<em>en la mano</em>' : ''}</button>`;
     }).join('');
     const slots = [];
     for (let i = 0; i < cap; i++) {
@@ -294,7 +353,7 @@ export class UI {
   showPanel(name) {
     if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
-    this.el('menus').classList.toggle('title-mode', name === 'panelTitle' || name === 'panelSettings' || name === 'panelHelp' || name === 'panelScores');
+    this.el('menus').classList.toggle('title-mode', name === 'panelTitle' || (name === 'panelSettings' && !this._settingsFromPause) || name === 'panelHelp' || name === 'panelScores');
     this.el('menus').classList.toggle('hidden', !name);
     this.el('hud').classList.toggle('hidden', !!name);
     if (name) this.el('rotate').classList.remove('armed');
@@ -324,10 +383,17 @@ export class UI {
     });
     this.el('inpName')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.el('btnStart').click(); });
     this.el('btnScores').addEventListener('click', () => { this.renderScores('scoreList'); this.showPanel('panelScores'); });
-    for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => this.showPanel('panelTitle'));
+    for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => {
+      // los ajustes abiertos desde la pausa vuelven a la pausa
+      if (this._settingsFromPause && b.closest('#panelSettings')) { this._settingsFromPause = false; this.showPanel('panelPause'); return; }
+      this.showPanel('panelTitle');
+    });
+    this.el('btnPauseSettings')?.addEventListener('click', () => { this._settingsFromPause = true; this.showPanel('panelSettings'); });
     for (const b of document.querySelectorAll('[data-resume]')) b.addEventListener('click', () => this.resumeFromOverlay());
 
     this.el('minimapWrap')?.addEventListener('click', () => this.openMap());
+    // v15: tocar el nombre del arma con el arco cambia de flecha
+    this.el('weaponChip')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (this.game.player?.weapon === 'bow') this.game.cycleArrow(); });
     this.el('btnLore')?.addEventListener('click', () => this.openLore());
     for (const b of document.querySelectorAll('[data-lore]')) {
       b.addEventListener('click', () => {
@@ -406,6 +472,11 @@ export class UI {
     this.el('rngSens').value = s.sens;
     this.el('sensVal').textContent = Number(s.sens).toFixed(1);
     this.el('chkInvert').checked = !!s.invertY;
+    this.el('rngAimSens').value = s.aimSens;
+    this.el('aimSensVal').textContent = Number(s.aimSens).toFixed(2);
+    this.el('rngSmooth').value = s.smooth;
+    this.el('smoothVal').textContent = `${Math.round(s.smooth * 100)}%`;
+    this.el('chkAccel').checked = s.accel !== false;
     this.el('chkAssist').checked = s.assist !== false;
     this.el('rngBob').value = s.bob;
     this.el('bobVal').textContent = `${Math.round(s.bob * 100)}%`;
@@ -415,16 +486,21 @@ export class UI {
       const st = {
         sens: parseFloat(this.el('rngSens').value),
         invertY: this.el('chkInvert').checked,
+        aimSens: parseFloat(this.el('rngAimSens').value),
+        smooth: parseFloat(this.el('rngSmooth').value),
+        accel: this.el('chkAccel').checked,
         assist: this.el('chkAssist').checked,
         bob: parseFloat(this.el('rngBob').value),
         sound: this.el('chkSound').checked,
       };
-      Store.saveSettings(st);
+      Store.saveSettings({ ...Store.getSettings(), ...st });
       this.el('sensVal').textContent = st.sens.toFixed(1);
+      this.el('aimSensVal').textContent = st.aimSens.toFixed(2);
+      this.el('smoothVal').textContent = `${Math.round(st.smooth * 100)}%`;
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound'].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound'].forEach((id) => this.el(id)?.addEventListener('input', apply));
   }
 
   cfgStatus(t) {

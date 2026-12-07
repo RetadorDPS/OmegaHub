@@ -42,15 +42,15 @@
         <div id="doorState" class="sub">Puertas abiertas</div>
       </div>
       <div id="bars">
-        <div class="bar"><span class="lab">VID</span><div class="track"><i id="barHealth" class="health" style="width:100%"></i></div></div>
-        <div class="bar"><span class="lab">RES</span><div class="track"><i id="barStamina" class="stamina" style="width:100%"></i></div></div>
-        <div class="bar"><span class="lab">BAT</span><div class="track"><i id="barBattery" class="battery" style="width:100%"></i></div></div>
-        <div class="bar mini"><span>Bengalas</span><span id="flareCount">x3</span></div>
+        <div class="vbar hp" id="vbHealth"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.2 2.3 8.6A3.4 3.4 0 0 1 8 3.9a3.4 3.4 0 0 1 5.7 4.7Z"/></svg><div class="track"><i id="barHealthLag" class="lag"></i><i id="barHealth" class="fill health" style="width:100%"></i></div><b id="hpNum" class="num">100</b></div>
+        <div class="vbar st" id="vbStamina"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.6 1.5 3.5 9h4l-1.2 5.5L12.5 7h-4z"/></svg><div class="track"><i id="barStamina" class="fill stamina" style="width:100%"></i></div></div>
+        <div class="vbar bt" id="vbBattery"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h10.5v6H2zM13.5 6.8h1.4v2.4h-1.4z" /></svg><div class="track"><i id="barBattery" class="fill battery" style="width:100%"></i></div></div>
+        <div class="vflares"><span class="fl-ic">🔥</span><span id="flareCount">x3</span></div>
       </div>
     </div>
 
     <div class="hud-tc">
-      <canvas id="compass" class="compass" width="320" height="34"></canvas>
+      <canvas id="compass" class="compass" width="640" height="44"></canvas>
       <div id="objective" class="objective"></div>
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
@@ -86,15 +86,17 @@
     <div id="stickHint"><span>MOVER</span></div>
     <div id="stick"><div id="stickBase"></div><div id="stickKnob"></div></div>
     <div id="buttons">
-      <button id="btnLookBack" class="tbtn small back" type="button"><span class="ic">↩</span><span class="lb">ATRÁS</span></button>
-      <button id="btnCam" class="tbtn small cam" type="button"><span class="ic">🎥</span><span class="lb">CÁMARA</span></button>
+      <button id="btnQ0" class="tbtn small qslot" data-slot="0" type="button"><span class="ic"></span><span class="lb"></span><span class="cnt"></span></button>
+      <button id="btnQ1" class="tbtn small qslot" data-slot="1" type="button"><span class="ic"></span><span class="lb"></span><span class="cnt"></span></button>
+      <button id="btnQ2" class="tbtn small qslot" data-slot="2" type="button"><span class="ic"></span><span class="lb"></span><span class="cnt"></span></button>
+      <button id="btnQ3" class="tbtn small qslot" data-slot="3" type="button"><span class="ic"></span><span class="lb"></span><span class="cnt"></span></button>
       <button id="btnAction" class="tbtn act" type="button"><span class="ic">⚡</span><span class="lb">USAR</span></button>
       <button id="btnFlash" class="tbtn flash" type="button"><span class="ic">🔦</span><span class="lb">LUZ</span></button>
       <button id="btnFlare" class="tbtn flare" type="button"><span class="ic">🔥</span><span class="lb">FUEGO</span></button>
       <button id="btnRun" class="tbtn run" type="button"><span class="ic">🏃</span><span class="lb">CORRER</span></button>
-      <button id="btnOrbit" class="tbtn small orbit" type="button"><span class="ic">🔄</span><span class="lb">VISTA</span></button>
       <button id="btnWeapon" class="tbtn weap" type="button"><span class="ic" id="btnWeaponIc">✊</span><span class="lb">ARMA</span></button>
       <button id="btnDodge" class="tbtn dodge" type="button"><span class="ic">💨</span><span class="lb">ESQUIVA</span></button>
+      <div id="btnCancelAim" aria-label="Cancelar disparo"><span>✕</span></div>
       <button id="btnAttack" class="tbtn atk" type="button"><span class="ic" id="btnAttackIc">⚔</span><span class="lb" id="btnAttackLb">ATACAR</span><span class="draw-ring" id="drawRing"></span></button>
     </div>
   </div>
@@ -129,7 +131,7 @@
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v14</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v15</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -162,14 +164,23 @@
             <input id="rngSens" type="range" min="0.3" max="2.5" step="0.1" value="1">
           </div>
           <div class="field slider">
+            <span>Sensibilidad al apuntar con arco <b id="aimSensVal">0.55</b></span>
+            <input id="rngAimSens" type="range" min="0.2" max="1.5" step="0.05" value="0.55">
+          </div>
+          <div class="field slider">
+            <span>Suavizado de cámara <b id="smoothVal">40%</b></span>
+            <input id="rngSmooth" type="range" min="0" max="0.9" step="0.05" value="0.4">
+          </div>
+          <div class="field slider">
             <span>Balanceo de cámara <b id="bobVal">50%</b></span>
             <input id="rngBob" type="range" min="0" max="1" step="0.1" value="0.5">
           </div>
           <div class="row wrap">
             <label class="check"><input id="chkInvert" type="checkbox"> Invertir eje Y</label>
-            <label class="check"><input id="chkAssist" type="checkbox" checked> Asistencia al mover</label>
+            <label class="check"><input id="chkAssist" type="checkbox" checked> Asistencia al mover y apuntar</label>
+            <label class="check"><input id="chkAccel" type="checkbox" checked> Aceleración de mirada</label>
           </div>
-          <p class="tiny-note">La asistencia suaviza las esquinas y te centra en los pasillos estrechos.</p>
+          <p class="tiny-note">La asistencia suaviza las esquinas, te centra en los pasillos y atrae suavemente la flecha hacia el Griever más cercano a tu mira. Con aceleración, los arrastres lentos son precisos y los rápidos giran más.</p>
         </details>
         <details class="cfg">
           <summary>Supabase (ranking online, opcional)</summary>
@@ -223,8 +234,18 @@
             mirar · ⚔ toca varias veces para encadenar el combo (con el arco: mantén para
             tensar, suelta para disparar) · 💨 esquiva (te vuelves invulnerable un instante:
             úsala cuando el Griever se lance) · 🗡 ARMA cambia de arma · ⚡ usar / hablar ·
-            🔦 linterna · 🔥 bengala · 🏃 correr · 🎒 mochila · 🎥 cámara · 🔄 VISTA gira la
-            cámara alrededor del personaje (detrás, lado, frente)</div>
+            🔦 linterna · 🔥 bengala · 🏃 correr · 🎒 mochila<br>
+            <b>Accesos rápidos</b>: los 4 botones pequeños de arriba (de serie ✚ botiquín, 🎥 cámara,
+            🔋 batería y 🧎 agacharse) se pueden cambiar: <b>mantén pulsado</b> uno y elige qué hace
+            (ración, flecha, mapa, mirar atrás, bengala…). El número es lo que te queda. También
+            desde la mochila o la pausa.<br>
+            <b>Arco</b>: mantén 🏹 para tensar y arrastra el pulgar para apuntar fino; suelta
+            para disparar, o suelta sobre ✕ para no disparar. Toca el nombre del arma (arriba)
+            para cambiar de flecha.</div>
+          <div>Equipo</div>
+          <div>Brann forja hojas, cascos, petos, guantes, pantalones y botas; Mara cose la ropa
+            de cuero y saco; Silas vende arcos y flechas especiales (hueso, aguijón, fuego,
+            silbato). En el subsuelo hay cajas selladas de CRUEL con equipo de nivel 5.</div>
           <div>Combate</div>
           <div>Los Grievers avisan antes de atacar: se alzan y sus luces parpadean (embestida)
             o levantan una garra (zarpazo). Esquiva en ese momento y castígalos mientras se
@@ -232,9 +253,9 @@
           <div>Escritorio</div>
           <div>WASD / flechas · ratón para mirar (clic para fijarlo) · clic izquierdo o R
             atacar · T cambiar arma · I / Tab mochila · 1 botiquín · 2 batería · 3 ración ·
-            Shift correr · F linterna · G bengala · E / Espacio interactuar · Q/C mirar
-            atrás · X esquivar · B vista alrededor del personaje · V cámara (brazos / 3ª persona /
-            1ª limpia) · M mapa · Esc pausa · mantén clic/R con el arco para tensar</div>
+            Shift correr · F linterna · G bengala · E / Espacio interactuar · Q mirar
+            atrás · C / Ctrl agacharse · Y tipo de flecha · Z o clic derecho cancelar disparo ·
+            X esquivar · B vista alrededor del personaje · V cámara (brazos / 3ª persona) · M mapa · Esc pausa · mantén clic/R con el arco para tensar</div>
         </div>
       </div>
       <button class="ghost" data-back type="button">Volver</button>
@@ -254,6 +275,8 @@
       <h2>PAUSA</h2>
       <div id="pauseStats" class="stats"></div>
       <button id="btnResume" class="primary" type="button">▶ Continuar</button>
+      <button id="btnPauseSettings" class="ghost" type="button">⚙ Cámara, sensibilidad y sonido</button>
+      <button id="btnPauseSlots" class="ghost" type="button">✚ Accesos rápidos (botiquín, batería…)</button>
       <div class="row wrap">
         <button id="btnRestart" class="ghost" type="button">Reiniciar (misma semilla)</button>
         <button id="btnQuit" class="ghost" type="button">Salir al menú</button>
@@ -281,12 +304,14 @@
       </div>
       <canvas id="mapBig" width="900" height="900"></canvas>
       <div class="map-legend">
-        <span><i class="sw sw-floor"></i> explorado</span>
-        <span><i class="sw sw-wall"></i> muro</span>
-        <span><i class="sw sw-door"></i> puerta</span>
-        <span><i class="sw sw-hatch"></i> escotilla</span>
-        <span><i class="sw sw-exit"></i> salida</span>
+        <span><i class="sw sw-floor"></i> lo que has visto</span>
+        <span><i class="sw sw-wall"></i> muro (a plumilla)</span>
+        <span><i class="sw sw-door"></i> puerta cerrada</span>
+        <span><i class="sw sw-hatch"></i> ◯ escotilla</span>
+        <span><i class="sw sw-exit"></i> ✶ salida</span>
+        <span>↟ flecha clavada · ┈ tu rastro</span>
       </div>
+      <p class="tiny-note">El mapa de Teo sólo se llena con lo que ves con tus ojos: de noche, sin linterna, apenas nada.</p>
       <button class="ghost" data-resume type="button">Cerrar</button>
     </section>
 
@@ -326,7 +351,15 @@
       <div id="bagWeapons" class="bag-weapons"></div>
       <h3 class="bag-h">Objetos</h3>
       <div id="bagGrid" class="bag-grid"></div>
-      <button class="ghost" data-resume type="button">Cerrar</button>
+      <div class="row wrap"><button id="btnBagSlots" class="ghost" type="button">✚ Accesos rápidos</button><button class="ghost" data-resume type="button">Cerrar</button></div>
+    </section>
+
+    <section id="panelSlots" class="panel hidden">
+      <h2>ACCESOS RÁPIDOS</h2>
+      <div class="tiny-note">Toca un hueco y elige qué hace. Usa el botiquín o la batería en plena carrera, sin abrir la mochila. En partida: <b>mantén pulsado</b> un botón pequeño para cambiarlo.</div>
+      <div id="slotRow" class="slot-row"></div>
+      <div id="slotOpts" class="slot-opts"></div>
+      <div class="row wrap"><button id="btnSlotsReset" class="ghost" type="button">Restablecer</button><button id="btnSlotsDone" class="primary" type="button">Listo</button></div>
     </section>
   </div>
 </div>
@@ -344,7 +377,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v14';
+  window.MAZE_VERSION = 'v15';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -411,6 +444,6 @@
     });
   }
 </script>
-<script type="module" src="src/main.js?v=14"></script>
+<script type="module" src="src/main.js?v=15"></script>
 </body>
 </html>

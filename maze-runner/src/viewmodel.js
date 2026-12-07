@@ -23,6 +23,7 @@ import { FL } from './world.js';
 import { mergeAll } from './griever3d.js';
 import { atkPhase } from './combat.js';
 import { fpArmorParts } from './gear3d.js';
+import { BOWS, ARROWS, SWORD_MODELS, buildDesign } from './designs.js';
 
 /* ------------------------------------------------------------ materiales */
 
@@ -168,6 +169,7 @@ const _A = new THREE.Vector3(), _B = new THREE.Vector3(), _C = new THREE.Vector3
 /** Dobla las palas y coloca la cuerda según la tensión (0..1). Devuelve
     la posición del punto de encoche en coordenadas del arco. */
 function setBowDraw(g, draw) {
+  if (g.userData.bow.design) return setDesignBowDraw(g, draw);
   const { limbs, strings } = g.userData.bow;
   const L = 0.56, bend = 0.06 + 0.13 * draw;
   // cada pala: curva desde el extremo del riser (y=±0.13) hasta la punta
@@ -190,6 +192,54 @@ function setBowDraw(g, draw) {
   pt(1, 1, _A); placeSeg(strings[0], _A, nock, 0.0018);
   pt(-1, 1, _B); placeSeg(strings[1], _B, nock, 0.0018);
   return nock;
+}
+
+/* v15: arcos diseñados (src/designs/arcos.js). El diseño mira a +Z; aquí se
+   gira para que, como el de serie, dispare hacia -Z, y se le añade la cuerda
+   (dos tramos hasta el punto de encoche) para poder tensarla. */
+const _Yax = new THREE.Vector3(0, 1, 0);
+function buildDesignBow(id) {
+  const model = buildDesign(THREE, BOWS[id]);
+  if (!model) return null;
+  const M = mats();
+  const g = new THREE.Group();
+  model.rotation.y = Math.PI;
+  g.add(model);
+  const strGeo = new THREE.CylinderGeometry(1, 1, 1, 4, 1);
+  const strings = [new THREE.Mesh(strGeo, M.string), new THREE.Mesh(strGeo, M.string)];
+  g.add(...strings);
+  const top = (model.userData.stringTop || new THREE.Vector3(0, 0.6, -0.1)).clone().applyAxisAngle(_Yax, Math.PI);
+  const bot = (model.userData.stringBottom || new THREE.Vector3(0, -0.6, -0.1)).clone().applyAxisAngle(_Yax, Math.PI);
+  g.userData.bow = { design: true, id, top, bot, strings, tier: BOWS[id].tier };
+  model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  setDesignBowDraw(g, 0);
+  return g;
+}
+function setDesignBowDraw(g, draw) {
+  const { top, bot, strings } = g.userData.bow;
+  // las poleas del Teseo dejan tensar más con menos curva de cuerda
+  const nock = new THREE.Vector3(0, (top.y + bot.y) / 2, (top.z + bot.z) / 2 + 0.005 + 0.44 * draw);
+  placeSeg(strings[0], top, nock, 0.0018);
+  placeSeg(strings[1], bot, nock, 0.0018);
+  return nock;
+}
+
+/** Tensa la cuerda de un arma-arco hecha con makeWeapon('bow'). */
+export function bowDraw(weaponGroup, draw) {
+  const b = weaponGroup?.userData?.bowGroup;
+  if (b) setBowDraw(b, draw);
+}
+
+/** Flecha diseñada (src/designs/flechas.js) apuntando a -Z, culatín en el origen. */
+export function makeDesignArrow(id, scale = 1) {
+  const model = buildDesign(THREE, ARROWS[id]);
+  if (!model) return null;
+  const g = new THREE.Group();
+  model.rotation.y = Math.PI;
+  g.add(model);
+  g.scale.setScalar(scale);
+  g.userData.arrowId = id;
+  return g;
 }
 
 /** Flecha apuntando a -Z con el culatín en el origen. */
@@ -218,9 +268,22 @@ export function makeArrow(scale = 1) {
 }
 
 /** Arma apuntando hacia -Z, con el agarre principal en el origen. */
-export function makeWeapon(kind) {
+export function makeWeapon(kind, opts = {}) {
   const M = mats();
   const g = new THREE.Group();
+  if (kind === 'bow' && opts.bowId) {
+    const db = buildDesignBow(opts.bowId);
+    if (db) { g.add(db); g.userData.bowGroup = db; g.userData.bowId = opts.bowId; return g; }
+  }
+  if (kind === 'machete' && opts.bladeId) {
+    // hojas del diseñador: hoja +Y y filo +Z → hoja −Z y filo −Y (como el machete de serie)
+    const b = buildDesign(THREE, SWORD_MODELS[opts.bladeId]);
+    if (b) {
+      b.rotation.order = 'ZYX'; b.rotation.set(-Math.PI / 2, 0, Math.PI);
+      g.add(b); g.userData.bladeId = opts.bladeId;
+      return g;
+    }
+  }
   if (kind === 'machete') {
     const blade = new THREE.Mesh(bladeGeometry(), M.steel);
     // filo pulido a lo largo del borde inferior
@@ -604,6 +667,7 @@ export class Viewmodel {
     this.root.add(this.armR.group, this.armL.group);
 
     this.weapons = { machete: makeWeapon('machete'), spear: makeWeapon('spear'), bow: makeWeapon('bow') };
+    this._bowId = null; this._arrowId = null;
     for (const w of Object.values(this.weapons)) { w.visible = false; this.root.add(w); }
     this.arrow = makeArrow();
     this.arrow.visible = false;
@@ -705,6 +769,7 @@ export class Viewmodel {
     const kind = p.weapon === 'bow' ? 'bow' : (POSES[p.weapon] ? p.weapon : 'fists');
     for (const [k, w] of Object.entries(this.weapons)) w.visible = k === kind;
     this.armR.setArmor(p.armor); this.armL.setArmor(p.armor);
+    this._syncBladeModel(p);
     if (kind !== this._kind) { // al cambiar de arma: sube desde abajo
       this._kind = kind; this.sW.init = false; this.sL.init = false; this.sR.init = false;
       this._equipT = 0;
@@ -792,7 +857,46 @@ export class Viewmodel {
     outQ.copy(w.quaternion).multiply(g._q);
   }
 
+  /** v15: cambia el modelo de arco/flecha si el corredor equipa otro. */
+  /** v15: cambia la hoja del arma de filo (src/designs/espadas.js). */
+  _syncBladeModel(p) {
+    const id = p.bladeId || null;
+    if (id === (this._bladeId ?? null)) return;
+    this._bladeId = id;
+    const old = this.weapons.machete;
+    const nw = makeWeapon('machete', { bladeId: id });
+    // en la vista de brazos la hoja se acorta un poco (perspectiva cercana)
+    if (nw.userData.bladeId) nw.children[0]?.scale.multiplyScalar(0.72);
+    nw.visible = old.visible;
+    nw.position.copy(old.position); nw.quaternion.copy(old.quaternion); nw.scale.copy(old.scale);
+    old.parent?.add(nw); old.parent?.remove(old);
+    this.weapons.machete = nw;
+  }
+
+  _syncBowModel(p) {
+    const id = p.bowId || null;
+    if (id !== this._bowId) {
+      this._bowId = id;
+      const old = this.weapons.bow;
+      const nw = makeWeapon('bow', { bowId: id });
+      nw.visible = old.visible;
+      this.root.remove(old);
+      this.root.add(nw);
+      this.weapons.bow = nw;
+    }
+    const aid = p.arrowType || null;
+    if (aid !== this._arrowId) {
+      this._arrowId = aid;
+      const na = (aid && makeDesignArrow(aid)) || makeArrow();
+      na.visible = false;
+      this.root.remove(this.arrow);
+      this.root.add(na);
+      this.arrow = na;
+    }
+  }
+
   _updateBow(p, dt) {
+    this._syncBowModel(p);
     const w = this.weapons.bow;
     const draw = p.draw || 0;
     const aim = ease(Math.min(1, draw * 3));

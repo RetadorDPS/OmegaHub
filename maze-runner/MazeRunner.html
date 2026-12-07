@@ -111,47 +111,63 @@ html.force-land #fatal {
   display: flex; flex-direction: column; gap: 7px; width: min(230px, calc(30 * var(--vw)));
 }
 .sector-box {
-  background: linear-gradient(180deg, rgba(12,14,17,.80), rgba(12,14,17,.55));
-  border: 1px solid var(--line); border-left: 3px solid var(--amber);
-  border-radius: 8px; padding: 5px 10px;
+  background: linear-gradient(90deg, rgba(8,10,12,.42), rgba(8,10,12,0));
+  border-left: 2px solid rgba(232,163,60,.85);
+  padding: 2px 10px 3px 8px;
 }
-#sectorName { font-size: 15px; font-weight: 700; color: var(--amber); letter-spacing: .5px; text-shadow: 0 0 12px rgba(232,163,60,.35); }
-.sub { font-size: 10.5px; color: var(--dim); letter-spacing: .4px; margin-top: 1px; }
+#sectorName { font-size: 14px; font-weight: 700; color: #f0b45a; letter-spacing: .6px; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.55); }
+.sub { font-size: 10px; color: rgba(233,227,214,.72); letter-spacing: .4px; margin-top: 0; text-shadow: 0 1px 2px rgba(0,0,0,.9); }
 
-#bars { display: flex; flex-direction: column; gap: 4px; }
-.bar { display: flex; align-items: center; gap: 6px; }
-.bar .lab { font-size: 9px; color: var(--dim); width: 24px; letter-spacing: 1px; }
-.bar .track {
-  flex: 1; height: 7px; background: rgba(255,255,255,.08);
-  border: 1px solid rgba(255,255,255,.10); border-radius: 4px; overflow: hidden;
+/* barras vitales: hierro gastado, muescas cada 10 %, rastro de daño */
+#bars { display: flex; flex-direction: column; gap: 5px; padding-left: 2px; }
+.vbar { display: flex; align-items: center; gap: 6px; height: 12px; }
+.vbar .vic { width: 12px; height: 12px; flex: none; fill: currentColor; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.9)); }
+.vbar.hp { color: #ff6a55; } .vbar.st { color: #7fe3a6; } .vbar.bt { color: #f0b45a; }
+.vbar .track {
+  position: relative; flex: 1; height: 6px; transform: skewX(-20deg);
+  background: rgba(6,8,10,.45); border: 1px solid rgba(255,255,255,.16);
+  box-shadow: 0 1px 3px rgba(0,0,0,.5), inset 0 1px 2px rgba(0,0,0,.6); overflow: hidden;
 }
-.bar i { display: block; height: 100%; width: 100%; border-radius: 3px; transition: width .15s linear; }
-.health  { background: linear-gradient(90deg, #ff5a48, #ff8a63); box-shadow: 0 0 8px rgba(255,90,72,.5); }
-.stamina { background: linear-gradient(90deg, #6ce39a, #b6f5c8); box-shadow: 0 0 8px rgba(108,227,154,.4); }
-.battery { background: linear-gradient(90deg, #e8a33c, #ffd489); box-shadow: 0 0 8px rgba(232,163,60,.45); }
-.bar.mini { font-size: 11px; color: var(--dim); }
-.bar.mini span:last-child { color: var(--amber); font-weight: 700; }
+.vbar .track::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0,0,0,.55) calc(10% - 1px) 10%); }
+.vbar .track i { position: absolute; left: 0; top: 0; bottom: 0; display: block; transition: width .15s linear; }
+.vbar .track i.lag { background: rgba(255,236,210,.55); transition: width .1s linear; }
+.vbar .fill.health  { background: linear-gradient(180deg, #ff8a70 0%, #e0402e 55%, #a8261a 100%); }
+.vbar .fill.stamina { background: linear-gradient(180deg, #b6f5c8 0%, #4fcf86 55%, #2c8d55 100%); }
+.vbar .fill.battery { background: linear-gradient(180deg, #ffe0a0 0%, #e8a33c 55%, #a8701c 100%); }
+.vbar .num { font-size: 10px; font-weight: 700; min-width: 20px; color: #ffd9cf; text-shadow: 0 1px 2px #000; font-variant-numeric: tabular-nums; }
+.vbar.low .vic { animation: vbPulse .7s ease-in-out infinite; }
+.vbar.hp.low .track { border-color: rgba(255,90,72,.75); box-shadow: 0 0 8px rgba(255,60,40,.55), inset 0 1px 2px rgba(0,0,0,.6); }
+.vbar.bt.on .vic { filter: drop-shadow(0 0 4px rgba(255,210,130,.9)); }
+@keyframes vbPulse { 50% { opacity: .35; transform: scale(1.25); } }
+.vflares { font-size: 10.5px; color: rgba(233,227,214,.8); text-shadow: 0 1px 2px #000; display: flex; gap: 4px; align-items: center; padding-left: 1px; }
+.vflares .fl-ic { font-size: 10px; }
+#flareCount { color: #f0b45a; font-weight: 700; }
 
-/* --- superior centro: reloj + códigos --- */
+/* --- superior centro: brújula fina y translúcida + chips --- */
 .hud-tc {
   position: absolute; left: 50%; transform: translateX(-50%);
-  top: calc(6px + var(--safe-t)); text-align: center;
+  top: calc(4px + var(--safe-t)); text-align: center; pointer-events: none;
 }
+.hud-tc .chip-mini.weapon { pointer-events: auto; }
 .compass {
-  display: block; width: min(300px, calc(46 * var(--vw))); height: 28px; margin: 0 auto 2px;
-  filter: drop-shadow(0 2px 6px rgba(0,0,0,.7));
+  display: block; width: min(280px, calc(40 * var(--vw))); height: 22px; margin: 0 auto 1px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  opacity: .92;
 }
 .clock-label { font-size: 9.5px; letter-spacing: 2.5px; color: var(--dim); text-transform: uppercase; }
 #clock { font-size: 22px; font-weight: 700; letter-spacing: 2px; text-shadow: 0 2px 10px rgba(0,0,0,.8); }
 #clock.urgent { color: var(--red); animation: clockPulse .55s infinite; }
 @keyframes clockPulse { 50% { opacity: .35; } }
-.chips-mini { display: flex; gap: 6px; justify-content: center; margin-top: 4px; flex-wrap: wrap; }
+.chips-mini { display: flex; gap: 4px; justify-content: center; margin-top: 3px; flex-wrap: wrap; }
 .chip-mini {
-  font-size: 10px; letter-spacing: .5px; padding: 2px 8px; border-radius: 10px;
-  background: rgba(12,14,17,.72); border: 1px solid var(--line); color: var(--amber);
+  font-size: 9.5px; letter-spacing: .4px; padding: 1px 7px; border-radius: 8px;
+  background: rgba(8,10,12,.28); border: 1px solid rgba(255,255,255,.10); color: #f0b45a;
+  text-shadow: 0 1px 2px rgba(0,0,0,.9);
 }
-.chip-mini.dim { color: var(--dim); border-color: rgba(255,255,255,.12); }
-.chip-mini.note { color: #e8dcb8; border-color: rgba(232,220,184,.4); }
+.chip-mini.dim { color: rgba(233,227,214,.7); border-color: rgba(255,255,255,.08); }
+.chip-mini.note { color: #e8dcb8; border-color: rgba(232,220,184,.25); }
 
 /* --- superior derecha: sistema + minimapa --- */
 .hud-tr {
@@ -172,9 +188,9 @@ html.force-land #fatal {
   display: block; position: relative;
   pointer-events: auto; cursor: pointer;
   width: var(--mm); height: var(--mm);
-  border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
-  background: rgba(8,10,12,.72);
-  box-shadow: 0 6px 18px rgba(0,0,0,.5), inset 0 0 24px rgba(0,0,0,.6);
+  border: 2px solid rgba(90,58,24,.9); border-radius: 10px; overflow: hidden;
+  background: #d7c08c;
+  box-shadow: 0 6px 18px rgba(0,0,0,.5), 0 0 0 1px rgba(232,200,140,.35);
 }
 #minimapWrap:active { box-shadow: 0 0 0 2px var(--amber), 0 6px 18px rgba(0,0,0,.5); }
 #minimapWrap {
@@ -312,20 +328,31 @@ html.force-land #fatal {
   position: absolute;
   right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--safe-b));
   display: grid; grid-template-columns: repeat(3, var(--btn)) calc(var(--btn) * 1.3);
-  grid-template-areas: "back cam orbit ." "flash act run atk" "flare weap dodge atk";
+  grid-template-areas: "back cam orbit crouch" "flash act run atk" "flare weap dodge atk";
   justify-items: center; align-items: center;
   gap: clamp(8px, calc(1.4 * var(--vh)), 14px);
 }
-#btnLookBack { grid-area: back; }
-#btnCam { grid-area: cam; }
+#btnQ0 { grid-area: back; }
+#btnQ1 { grid-area: cam; }
 #btnAction { grid-area: act; }
 #btnFlash { grid-area: flash; }
 #btnFlare { grid-area: flare; }
 #btnRun { grid-area: run; }
 #btnAttack { grid-area: atk; }
-#btnOrbit { grid-area: orbit; }
+#btnQ2 { grid-area: orbit; }
 #btnWeapon { grid-area: weap; }
 #btnDodge { grid-area: dodge; }
+#btnQ3 { grid-area: crouch; }
+.qslot.on { border-color: rgba(150,220,160,.8); background: radial-gradient(circle at 35% 28%, rgba(60,110,70,.95), rgba(12,30,16,.92)); }
+/* ✕ cancelar disparo: aparece sobre AGACHAR mientras tensas el arco; arrastra
+   el pulgar desde ATACAR hasta aquí y suelta para no disparar */
+#btnCancelAim { grid-area: crouch; z-index: 2; width: calc(var(--btn) * 1.05); height: calc(var(--btn) * 1.05);
+  border-radius: 50%; display: none; align-items: center; justify-content: center; pointer-events: none;
+  border: 2px dashed rgba(255,120,100,.75); background: rgba(40,8,6,.72); color: #ffb3a6; font-size: 26px; font-weight: 700;
+  transition: transform .1s, background .1s; }
+#buttons.aiming #btnCancelAim { display: flex; }
+#buttons.aiming #btnQ3 { visibility: hidden; }
+#btnCancelAim.hot { transform: scale(1.18); background: rgba(160,30,20,.9); color: #fff; border-style: solid; }
 .tbtn.dodge { border-color: rgba(140,200,255,.6); background: radial-gradient(circle at 35% 28%, rgba(70,110,150,.95), rgba(14,24,36,.92)); }
 .tbtn.dodge .lb { color: #bfe0ff; }
 .tbtn.dodge.cooldown { opacity: .45; }
@@ -341,8 +368,8 @@ html.force-land #fatal {
   opacity: 0; transition: opacity .12s; }
 .tbtn.atk.drawing .draw-ring { opacity: 1; }
 #bloodFx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 11; }
-.objective { font-size: 11px; letter-spacing: .6px; color: #f2e6c8; text-shadow: 0 2px 8px rgba(0,0,0,.9);
-  max-width: min(420px, 46vw); text-align: center; line-height: 1.25; margin: 2px 0 3px; min-height: 14px; }
+.objective { font-size: 10.5px; letter-spacing: .5px; color: #f2e6c8; text-shadow: 0 1px 2px #000, 0 0 8px rgba(0,0,0,.7);
+  max-width: min(400px, 42vw); text-align: center; line-height: 1.25; margin: 2px 0 3px; min-height: 14px; }
 .objective:empty { display: none; }
 .objective .tag { color: var(--amber, #e8a33c); font-weight: 700; letter-spacing: 1.5px; font-size: 9.5px; margin-right: 6px; }
 .tbtn.atk {
@@ -546,13 +573,14 @@ details > div, details > label { margin-top: 6px; }
 .map-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .map-head h2 { margin: 0; }
 #mapBig {
-  width: 100%; aspect-ratio: 1; max-height: calc(58 * var(--vh)); display: block; margin-top: 8px;
-  border-radius: 10px; border: 1px solid var(--line); background: #05070a;
+  width: min(100%, calc(62 * var(--vh))); height: auto; aspect-ratio: 1; display: block; margin: 8px auto 0;
+  border-radius: 6px; border: 3px solid #5a3a18; background: #d7c08c;
+  box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 0 40px rgba(60,30,8,.4);
 }
 .map-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 10px 0; font-size: 11px; color: var(--dim); }
 .map-legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-.sw-floor { background: #6a8a53; } .sw-wall { background: #2a3324; } .sw-door { background: #d8a53a; }
-.sw-hatch { background: #39c6d6; } .sw-exit { background: #5cff9d; }
+.sw-floor { background: #f0e2bd; } .sw-wall { background: repeating-linear-gradient(45deg, #3a2614 0 1px, #d7c08c 1px 4px); border: 1px solid #3a2614; } .sw-door { background: #8c1d10; }
+.sw-hatch { background: transparent; border: 2px solid #1f4f5a; border-radius: 50%; } .sw-exit { background: #1f6a34; }
 
 /* --- bitácora del corredor --- */
 .lore-list { display: flex; flex-direction: column; gap: 8px; max-height: calc(54 * var(--vh)); overflow: auto; margin: 10px 0; }
@@ -811,6 +839,41 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 #intro.outro .intro-text { font-family: var(--serif2); font-style: italic; font-size: clamp(16px, calc(4.2 * var(--vh)), 26px);
   background: rgba(14,11,8,.55); padding: 8px 18px; border-radius: 3px; color: #fff4de; }
 
+/* v15: con el arco, el chip del arma cambia de flecha */
+#weaponChip { pointer-events: auto; cursor: pointer; }
+
+/* accesos rápidos (los 4 botones pequeños): cantidad que llevas en la esquina */
+.qslot { position: relative; border-color: rgba(233,227,214,.35); }
+.qslot .cnt { position: absolute; right: -3px; bottom: -3px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 8px;
+  font-size: 9.5px; font-weight: 800; line-height: 15px; color: #1a1208; background: #f0b45a; box-shadow: 0 1px 3px rgba(0,0,0,.7); }
+.qslot .cnt:empty { display: none; }
+.qslot.empty { opacity: .45; }
+.qslot.empty .cnt { background: #6b625a; color: #eee; }
+.qslot[data-act="medkit"] { border-color: rgba(255,120,100,.6); }
+.qslot[data-act="medkit"] .ic { color: #ff6a55; font-weight: 900; }
+.qslot[data-act="battery"] { border-color: rgba(240,180,90,.6); }
+.qslot[data-act="food"] { border-color: rgba(200,160,110,.55); }
+.qslot.pressed { box-shadow: 0 0 0 3px rgba(240,180,90,.35); }
+
+/* selector de accesos rápidos */
+.slot-row { display: flex; gap: 10px; justify-content: center; margin: 10px 0 8px; }
+.slot-pick { position: relative; width: 66px; height: 66px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: radial-gradient(circle at 35% 28%, rgba(60,54,46,.95), rgba(14,14,16,.95)); border: 2px solid rgba(233,227,214,.25); color: #e9e3d6; cursor: pointer; }
+.slot-pick .ic { font-size: 22px; line-height: 1; }
+.slot-pick .lb { font-size: 8px; letter-spacing: .8px; color: rgba(233,227,214,.75); }
+.slot-pick .n { position: absolute; top: -4px; left: -2px; font-size: 10px; font-weight: 800; color: #1a1208; background: #e9e3d6; border-radius: 8px; padding: 0 5px; }
+.slot-pick.sel { border-color: #f0b45a; box-shadow: 0 0 0 3px rgba(240,180,90,.3), 0 0 14px rgba(240,180,90,.35); }
+.slot-pick.sel .n { background: #f0b45a; }
+.slot-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; margin-bottom: 10px; max-height: 42vh; overflow: auto; }
+.slot-opt { display: flex; gap: 8px; align-items: center; text-align: left; padding: 6px 8px; border-radius: 8px; cursor: pointer;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.10); color: #e9e3d6; }
+.slot-opt .ic { font-size: 20px; width: 26px; text-align: center; }
+.slot-opt .t { display: flex; flex-direction: column; }
+.slot-opt b { font-size: 12px; } .slot-opt small { font-size: 10px; color: rgba(233,227,214,.6); }
+.slot-opt.used { border-color: rgba(240,180,90,.25); }
+.slot-opt.cur { border-color: #f0b45a; background: rgba(240,180,90,.14); }
+.bag-w small { display: block; font-size: 9.5px; color: rgba(233,227,214,.6); font-weight: 400; }
+
 </style>
 </head>
 <body>
@@ -838,15 +901,15 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
         <div id="doorState" class="sub">Puertas abiertas</div>
       </div>
       <div id="bars">
-        <div class="bar"><span class="lab">VID</span><div class="track"><i id="barHealth" class="health" style="width:100%"></i></div></div>
-        <div class="bar"><span class="lab">RES</span><div class="track"><i id="barStamina" class="stamina" style="width:100%"></i></div></div>
-        <div class="bar"><span class="lab">BAT</span><div class="track"><i id="barBattery" class="battery" style="width:100%"></i></div></div>
-        <div class="bar mini"><span>Bengalas</span><span id="flareCount">x3</span></div>
+        <div class="vbar hp" id="vbHealth"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.2 2.3 8.6A3.4 3.4 0 0 1 8 3.9a3.4 3.4 0 0 1 5.7 4.7Z"/></svg><div class="track"><i id="barHealthLag" class="lag"></i><i id="barHealth" class="fill health" style="width:100%"></i></div><b id="hpNum" class="num">100</b></div>
+        <div class="vbar st" id="vbStamina"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.6 1.5 3.5 9h4l-1.2 5.5L12.5 7h-4z"/></svg><div class="track"><i id="barStamina" class="fill stamina" style="width:100%"></i></div></div>
+        <div class="vbar bt" id="vbBattery"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h10.5v6H2zM13.5 6.8h1.4v2.4h-1.4z" /></svg><div class="track"><i id="barBattery" class="fill battery" style="width:100%"></i></div></div>
+        <div class="vflares"><span class="fl-ic">🔥</span><span id="flareCount">x3</span></div>
       </div>
     </div>
 
     <div class="hud-tc">
-      <canvas id="compass" class="compass" width="320" height="34"></canvas>
+      <canvas id="compass" class="compass" width="640" height="44"></canvas>
       <div id="objective" class="objective"></div>
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
@@ -882,15 +945,17 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
     <div id="stickHint"><span>MOVER</span></div>
     <div id="stick"><div id="stickBase"></div><div id="stickKnob"></div></div>
     <div id="buttons">
-      <button id="btnLookBack" class="tbtn small back" type="button"><span class="ic">↩</span><span class="lb">ATRÁS</span></button>
-      <button id="btnCam" class="tbtn small cam" type="button"><span class="ic">🎥</span><span class="lb">CÁMARA</span></button>
+      <button id="btnQ0" class="tbtn small qslot" data-slot="0" type="button"><span class="ic"></span><span class="lb"></span><span class="cnt"></span></button>
+      <button id="btnQ1" class="tbtn small qslot" data-slot="1" type="button"><span class="ic"></span><span class="lb"></span><span class="cnt"></span></button>
+      <button id="btnQ2" class="tbtn small qslot" data-slot="2" type="button"><span class="ic"></span><span class="lb"></span><span class="cnt"></span></button>
+      <button id="btnQ3" class="tbtn small qslot" data-slot="3" type="button"><span class="ic"></span><span class="lb"></span><span class="cnt"></span></button>
       <button id="btnAction" class="tbtn act" type="button"><span class="ic">⚡</span><span class="lb">USAR</span></button>
       <button id="btnFlash" class="tbtn flash" type="button"><span class="ic">🔦</span><span class="lb">LUZ</span></button>
       <button id="btnFlare" class="tbtn flare" type="button"><span class="ic">🔥</span><span class="lb">FUEGO</span></button>
       <button id="btnRun" class="tbtn run" type="button"><span class="ic">🏃</span><span class="lb">CORRER</span></button>
-      <button id="btnOrbit" class="tbtn small orbit" type="button"><span class="ic">🔄</span><span class="lb">VISTA</span></button>
       <button id="btnWeapon" class="tbtn weap" type="button"><span class="ic" id="btnWeaponIc">✊</span><span class="lb">ARMA</span></button>
       <button id="btnDodge" class="tbtn dodge" type="button"><span class="ic">💨</span><span class="lb">ESQUIVA</span></button>
+      <div id="btnCancelAim" aria-label="Cancelar disparo"><span>✕</span></div>
       <button id="btnAttack" class="tbtn atk" type="button"><span class="ic" id="btnAttackIc">⚔</span><span class="lb" id="btnAttackLb">ATACAR</span><span class="draw-ring" id="drawRing"></span></button>
     </div>
   </div>
@@ -925,7 +990,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v14</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v15</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -958,14 +1023,23 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
             <input id="rngSens" type="range" min="0.3" max="2.5" step="0.1" value="1">
           </div>
           <div class="field slider">
+            <span>Sensibilidad al apuntar con arco <b id="aimSensVal">0.55</b></span>
+            <input id="rngAimSens" type="range" min="0.2" max="1.5" step="0.05" value="0.55">
+          </div>
+          <div class="field slider">
+            <span>Suavizado de cámara <b id="smoothVal">40%</b></span>
+            <input id="rngSmooth" type="range" min="0" max="0.9" step="0.05" value="0.4">
+          </div>
+          <div class="field slider">
             <span>Balanceo de cámara <b id="bobVal">50%</b></span>
             <input id="rngBob" type="range" min="0" max="1" step="0.1" value="0.5">
           </div>
           <div class="row wrap">
             <label class="check"><input id="chkInvert" type="checkbox"> Invertir eje Y</label>
-            <label class="check"><input id="chkAssist" type="checkbox" checked> Asistencia al mover</label>
+            <label class="check"><input id="chkAssist" type="checkbox" checked> Asistencia al mover y apuntar</label>
+            <label class="check"><input id="chkAccel" type="checkbox" checked> Aceleración de mirada</label>
           </div>
-          <p class="tiny-note">La asistencia suaviza las esquinas y te centra en los pasillos estrechos.</p>
+          <p class="tiny-note">La asistencia suaviza las esquinas, te centra en los pasillos y atrae suavemente la flecha hacia el Griever más cercano a tu mira. Con aceleración, los arrastres lentos son precisos y los rápidos giran más.</p>
         </details>
         <details class="cfg">
           <summary>Supabase (ranking online, opcional)</summary>
@@ -1019,8 +1093,18 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
             mirar · ⚔ toca varias veces para encadenar el combo (con el arco: mantén para
             tensar, suelta para disparar) · 💨 esquiva (te vuelves invulnerable un instante:
             úsala cuando el Griever se lance) · 🗡 ARMA cambia de arma · ⚡ usar / hablar ·
-            🔦 linterna · 🔥 bengala · 🏃 correr · 🎒 mochila · 🎥 cámara · 🔄 VISTA gira la
-            cámara alrededor del personaje (detrás, lado, frente)</div>
+            🔦 linterna · 🔥 bengala · 🏃 correr · 🎒 mochila<br>
+            <b>Accesos rápidos</b>: los 4 botones pequeños de arriba (de serie ✚ botiquín, 🎥 cámara,
+            🔋 batería y 🧎 agacharse) se pueden cambiar: <b>mantén pulsado</b> uno y elige qué hace
+            (ración, flecha, mapa, mirar atrás, bengala…). El número es lo que te queda. También
+            desde la mochila o la pausa.<br>
+            <b>Arco</b>: mantén 🏹 para tensar y arrastra el pulgar para apuntar fino; suelta
+            para disparar, o suelta sobre ✕ para no disparar. Toca el nombre del arma (arriba)
+            para cambiar de flecha.</div>
+          <div>Equipo</div>
+          <div>Brann forja hojas, cascos, petos, guantes, pantalones y botas; Mara cose la ropa
+            de cuero y saco; Silas vende arcos y flechas especiales (hueso, aguijón, fuego,
+            silbato). En el subsuelo hay cajas selladas de CRUEL con equipo de nivel 5.</div>
           <div>Combate</div>
           <div>Los Grievers avisan antes de atacar: se alzan y sus luces parpadean (embestida)
             o levantan una garra (zarpazo). Esquiva en ese momento y castígalos mientras se
@@ -1028,9 +1112,9 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <div>Escritorio</div>
           <div>WASD / flechas · ratón para mirar (clic para fijarlo) · clic izquierdo o R
             atacar · T cambiar arma · I / Tab mochila · 1 botiquín · 2 batería · 3 ración ·
-            Shift correr · F linterna · G bengala · E / Espacio interactuar · Q/C mirar
-            atrás · X esquivar · B vista alrededor del personaje · V cámara (brazos / 3ª persona /
-            1ª limpia) · M mapa · Esc pausa · mantén clic/R con el arco para tensar</div>
+            Shift correr · F linterna · G bengala · E / Espacio interactuar · Q mirar
+            atrás · C / Ctrl agacharse · Y tipo de flecha · Z o clic derecho cancelar disparo ·
+            X esquivar · B vista alrededor del personaje · V cámara (brazos / 3ª persona) · M mapa · Esc pausa · mantén clic/R con el arco para tensar</div>
         </div>
       </div>
       <button class="ghost" data-back type="button">Volver</button>
@@ -1050,6 +1134,8 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
       <h2>PAUSA</h2>
       <div id="pauseStats" class="stats"></div>
       <button id="btnResume" class="primary" type="button">▶ Continuar</button>
+      <button id="btnPauseSettings" class="ghost" type="button">⚙ Cámara, sensibilidad y sonido</button>
+      <button id="btnPauseSlots" class="ghost" type="button">✚ Accesos rápidos (botiquín, batería…)</button>
       <div class="row wrap">
         <button id="btnRestart" class="ghost" type="button">Reiniciar (misma semilla)</button>
         <button id="btnQuit" class="ghost" type="button">Salir al menú</button>
@@ -1077,12 +1163,14 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
       </div>
       <canvas id="mapBig" width="900" height="900"></canvas>
       <div class="map-legend">
-        <span><i class="sw sw-floor"></i> explorado</span>
-        <span><i class="sw sw-wall"></i> muro</span>
-        <span><i class="sw sw-door"></i> puerta</span>
-        <span><i class="sw sw-hatch"></i> escotilla</span>
-        <span><i class="sw sw-exit"></i> salida</span>
+        <span><i class="sw sw-floor"></i> lo que has visto</span>
+        <span><i class="sw sw-wall"></i> muro (a plumilla)</span>
+        <span><i class="sw sw-door"></i> puerta cerrada</span>
+        <span><i class="sw sw-hatch"></i> ◯ escotilla</span>
+        <span><i class="sw sw-exit"></i> ✶ salida</span>
+        <span>↟ flecha clavada · ┈ tu rastro</span>
       </div>
+      <p class="tiny-note">El mapa de Teo sólo se llena con lo que ves con tus ojos: de noche, sin linterna, apenas nada.</p>
       <button class="ghost" data-resume type="button">Cerrar</button>
     </section>
 
@@ -1122,7 +1210,15 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
       <div id="bagWeapons" class="bag-weapons"></div>
       <h3 class="bag-h">Objetos</h3>
       <div id="bagGrid" class="bag-grid"></div>
-      <button class="ghost" data-resume type="button">Cerrar</button>
+      <div class="row wrap"><button id="btnBagSlots" class="ghost" type="button">✚ Accesos rápidos</button><button class="ghost" data-resume type="button">Cerrar</button></div>
+    </section>
+
+    <section id="panelSlots" class="panel hidden">
+      <h2>ACCESOS RÁPIDOS</h2>
+      <div class="tiny-note">Toca un hueco y elige qué hace. Usa el botiquín o la batería en plena carrera, sin abrir la mochila. En partida: <b>mantén pulsado</b> un botón pequeño para cambiarlo.</div>
+      <div id="slotRow" class="slot-row"></div>
+      <div id="slotOpts" class="slot-opts"></div>
+      <div class="row wrap"><button id="btnSlotsReset" class="ghost" type="button">Restablecer</button><button id="btnSlotsDone" class="primary" type="button">Listo</button></div>
     </section>
   </div>
 </div>
@@ -1140,7 +1236,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v14';
+  window.MAZE_VERSION = 'v15';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -1278,6 +1374,45 @@ const DEFAULT_BACKEND = {
 };
 
 
+/* ==================== gearstats.js ==================== */
+/* =============================================================
+   Maze Runner — Catálogo de equipo (solo datos, sin 3D).
+   Generado de src/designs/*.js (modelos del diseñador): nombres,
+   nivel, descripción, estadísticas y receta para la forja de Brann.
+   Los modelos 3D están en src/designs.js; esto lo usa la lógica
+   del juego (también en la versión de un solo archivo).
+   ============================================================= */
+
+const BOOT_DATA = [ { "id": "botas_saco", "name": "Botas de saco", "tier": 1, "desc": "Pies envueltos en tela de saco con una suela de cuero viejo y cuerda cruzada hasta el tobillo: silenciosas, pero se empapan.", "lore": "Los novatos las llevan la primera semana; quien vuelve del Laberinto con ellas puestas se gana unas de verdad.", "stats": { "armor": 0.02, "weight": 1 }, "recipe": { "tela": 2, "cuero": 1 } }, { "id": "botas_cuero", "name": "Botas de cuero cosido", "tier": 2, "desc": "Botas de media caña con costuras dobles, cordones, vuelta en la caña y tacón de madera: aguantan un día entero corriendo.", "lore": "Un buen par dura una temporada de carreras; los Corredores les ponen nombre, y nunca el mismo dos veces.", "stats": { "armor": 0.04, "weight": 2 }, "recipe": { "cuero": 4, "madera": 1 } }, { "id": "botas_griever", "name": "Botas de caparazón", "tier": 3, "desc": "Botas de cuero oscuro con puntera y espinillera de caparazón y un espolón de aguijón en el talón.", "lore": "El espolón no es decorativo: los Corredores lo clavan en la hiedra para trepar los muros cuando algo los sigue.", "stats": { "armor": 0.05, "weight": 3 }, "recipe": { "placa": 2, "aguijon": 1, "cuero": 2 } }, { "id": "botas_brann", "name": "Sabatones de Brann", "tier": 4, "desc": "Botas de cuero con escarpes de acero articulados sobre el pie, puntera forjada y una greba grabada con correas de hebilla.", "lore": "Brann dice que se oyen a tres pasillos de distancia; también dice que eso a un Griever le da igual.", "stats": { "armor": 0.07, "weight": 4 }, "recipe": { "chatarra": 4, "cuero": 2, "placa": 1 } }, { "id": "botas_cruel", "name": "Botas Ícaro", "tier": 5, "desc": "Botas blancas de laboratorio con suela gris gruesa, cierres magnéticos y una línea azul en el costado: no dejan huella.", "lore": "Calzado del proyecto Ícaro de CRUEL; la suela no deja rastro ni olor, y Brann jura que por eso los Grievers no las siguen.", "stats": { "armor": 0.08, "weight": 1.5 }, "recipe": { "engranaje": 2, "aceite": 1, "cuero": 2, "placa": 1 } } ];
+
+const GLOVE_DATA = [ { "id": "guantes_trapo", "name": "Vendas de trapo", "tier": 1, "desc": "Tiras de tela de saco enrolladas en la palma y la muñeca, con los dedos al aire: agarran bien y evitan ampollas.", "lore": "Todo Clarero aprende a vendarse las manos el primer día; el segundo ya sabe por qué.", "stats": { "armor": 0.02, "weight": 1 }, "recipe": { "tela": 2, "cuero": 1 } }, { "id": "guantes_cuero", "name": "Guantes de cuero cosido", "tier": 2, "desc": "Guantes de cuero curtido con costuras sobre el dorso y una correa de hebilla en la muñeca: protegen sin quitar tacto.", "lore": "Los cose la misma persona que remienda las redes del huerto; dice que las manos son lo primero que pierde un Corredor.", "stats": { "armor": 0.04, "weight": 1 }, "recipe": { "cuero": 3, "chatarra": 1 } }, { "id": "guantes_caparazon", "name": "Garras de caparazón", "tier": 3, "desc": "Guantes de cuero negro con el dorso y los dedos cubiertos de caparazón y tres púas de aguijón en los nudillos.", "lore": "Un puñetazo con ellas abre la piel de un Griever; dos, dicen, lo hacen dudar.", "stats": { "armor": 0.05, "weight": 1.5 }, "recipe": { "placa": 2, "aguijon": 1, "cuero": 2 } }, { "id": "guantes_brann", "name": "Guanteletes de Brann", "tier": 4, "desc": "Guanteletes de acero con puño acampanado y grabado, placa de nudillos y láminas articuladas sobre los dedos.", "lore": "Brann prueba cada lámina cerrando el puño mil veces; si una chirría, la vuelve a forjar.", "stats": { "armor": 0.07, "weight": 2.5 }, "recipe": { "chatarra": 4, "placa": 1, "cuero": 2 } }, { "id": "guantes_cruel", "name": "Guantes Dédalo", "tier": 5, "desc": "Guantes técnicos grises con panel blanco en el dorso, línea azul y un lector de muñeca con la pantalla rota.", "lore": "El lector de la muñeca abre puertas de CRUEL que ya no existen; a veces, de noche, emite un pitido corto.", "stats": { "armor": 0.08, "weight": 1 }, "recipe": { "engranaje": 2, "aceite": 1, "cuero": 2, "placa": 1 } } ];
+
+const PANTS_DATA = [ { "id": "pantalon_saco", "name": "Calzas de saco", "tier": 1, "desc": "Pantalón de tela de saco cosido a puntadas gruesas, atado con cuerda en la cintura, las rodillas y los tobillos.", "lore": "Pican durante la primera semana; luego uno ya no se acuerda de cómo era llevar otra cosa.", "stats": { "armor": 0.04, "weight": 1 }, "recipe": { "tela": 3, "chatarra": 1 } }, { "id": "pantalon_cuero", "name": "Calzas de cuero", "tier": 2, "desc": "Pantalón de cuero curtido con rodilleras cosidas, cinturón de hebilla y una bolsa al costado.", "lore": "La bolsa siempre lleva lo mismo: una tiza para marcar muros, un trozo de pan y un cordel.", "stats": { "armor": 0.06, "weight": 2 }, "recipe": { "cuero": 4, "tela": 1, "chatarra": 1 } }, { "id": "pantalon_caparazon", "name": "Quijotes de caparazón", "tier": 3, "desc": "Calzas de cuero negro con placas de caparazón en muslos y espinillas y una rodillera con púa.", "lore": "El caparazón de las patas del Griever es más fino y flexible: perfecto para doblar la rodilla sin crujir.", "stats": { "armor": 0.08, "weight": 3 }, "recipe": { "placa": 3, "cuero": 2, "aguijon": 1 } }, { "id": "pantalon_brann", "name": "Escarcelas de Brann", "tier": 4, "desc": "Calzas acolchadas con escarcelas, quijotes y rodilleras de acero forjado, y una greba grabada con lámina de caparazón.", "lore": "Brann las ajusta a cada pierna a martillazos, con el corredor de pie sobre el yunque.", "stats": { "armor": 0.1, "weight": 4.5 }, "recipe": { "chatarra": 5, "placa": 1, "tela": 2, "cuero": 1 } }, { "id": "pantalon_cruel", "name": "Pantalón Asterión", "tier": 5, "desc": "Pantalón técnico gris con paneles blancos en muslos y espinillas y rodilleras con línea azul: no roza, no suena, no pesa.", "lore": "Prenda de campo del proyecto Asterión de CRUEL; la etiqueta interior dice «Sujeto: —» y alguien ha escrito «Libre» encima.", "stats": { "armor": 0.12, "weight": 2 }, "recipe": { "engranaje": 2, "aceite": 1, "tela": 3, "placa": 1 } } ];
+
+const BOW_DATA = [ { "id": "arco_rama", "name": "Arco de rama", "tier": 1, "desc": "Una rama verde doblada a la fuerza y atada con cuerda: tira flojo y desvía un poco, pero se hace en una tarde.", "lore": "Los fresnos del bosque del Área dan las mejores ramas; nadie sabe quién los plantó.", "stats": { "dmg": 35, "drawTime": 0.6, "range": 40 }, "recipe": { "madera": 2, "tela": 1 } }, { "id": "arco_tallado", "name": "Arco tallado del Área", "tier": 2, "desc": "Arco plano de madera tallada con empuñadura de cuero cosido y puntas de hueso: estable y fiable.", "lore": "Lo talla siempre el mismo Constructor, y nunca deja que nadie vea cómo pule las palas.", "stats": { "dmg": 44, "drawTime": 0.75, "range": 52 }, "recipe": { "madera": 3, "cuero": 2 } }, { "id": "arco_tendon", "name": "Arco de tendón", "tier": 3, "desc": "Arco recurvado con placas de caparazón en la espalda y tendones de Griever: devuelve cada tirón con rabia.", "lore": "Los tendones se secan al sol durante una semana; huelen a aceite quemado hasta el último día.", "stats": { "dmg": 53, "drawTime": 0.9, "range": 62 }, "recipe": { "placa": 2, "aguijon": 1, "madera": 2, "cuero": 1 } }, { "id": "arco_brann", "name": "Arco compuesto de Brann", "tier": 4, "desc": "Cuerpo central de acero forjado y palas laminadas de madera y caparazón: tensa duro y apunta solo.", "lore": "Brann lo forjó con el eje de un engranaje del Elevador; aún se ven los dientes limados en la ventana.", "stats": { "dmg": 62, "drawTime": 1.05, "range": 72 }, "recipe": { "chatarra": 3, "placa": 2, "madera": 2, "cuero": 1 } }, { "id": "arco_cruel", "name": "Arco Teseo", "tier": 5, "desc": "Arco de poleas de laboratorio, blanco y gris, con palas partidas y una mira muerta: tensa suave y suelta como un disparo.", "lore": "Prototipo de seguridad de CRUEL. La mira lleva años apagada, pero las poleas siguen girando sin un solo chirrido.", "stats": { "dmg": 70, "drawTime": 0.85, "range": 80 }, "recipe": { "engranaje": 3, "aceite": 2, "chatarra": 2, "placa": 1 } } ];
+
+const ARROW_DATA = [ { "id": "flecha_comun", "name": "Flecha común", "tier": 1, "desc": "Astil recto de avellano, punta de chapa recortada y plumas grises: barata, honrada y fácil de perder.", "lore": "Los Clareros recogen las plumas de las gallinas del Área; nadie se come una sin desplumarla antes con cuidado.", "stats": { "dmg": 0, "effect": "ninguno", "breakChance": 0.35 }, "recipe": { "madera": 1, "chatarra": 1 } }, { "id": "flecha_hueso", "name": "Flecha de punta de hueso", "tier": 2, "desc": "Punta de hueso afilada con muescas que no se sueltan: atraviesa piel blanda y se queda dentro.", "lore": "Los huesos salen de la cocina de Sartén; el tinte rojo de las plumas, de las bayas que nadie se atreve a comer.", "stats": { "dmg": 8, "effect": "perfora", "breakChance": 0.3 }, "recipe": { "madera": 1, "cuero": 1, "tela": 1 } }, { "id": "flecha_aguijon", "name": "Flecha de aguijón", "tier": 3, "desc": "La punta es un aguijón de Griever con su saco de veneno todavía cargado: lo que toca se mueve cada vez más lento.", "lore": "Los Medicuras advierten: si te pinchas al montarla, tienes hasta que se ponga el sol para encontrar el antídoto.", "stats": { "dmg": 6, "effect": "veneno", "breakChance": 0.4 }, "recipe": { "aguijon": 1, "madera": 1, "cuero": 1 } }, { "id": "flecha_incendiaria", "name": "Flecha incendiaria", "tier": 4, "desc": "Punta de hierro que Brann forja sobre una astilla de aguijón, con un trapo empapado en brea detrás: se enciende con una brasa y arde al impactar.", "lore": "La brea sale del aceite negro que gotea de los Grievers muertos; arde azul al principio, luego naranja.", "stats": { "dmg": 4, "effect": "fuego", "breakChance": 0.5 }, "recipe": { "chatarra": 1, "aceite": 1, "tela": 1, "madera": 1, "aguijon": 1 } }, { "id": "flecha_silbadora", "name": "Silbato Eco", "tier": 5, "desc": "Cabeza de cerámica blanca con tres ranuras: al volar emite un chillido agudo que atrae a los Grievers lejos de ti.", "lore": "Venían en cajas de CRUEL marcadas «estímulo auditivo, lote 3»; los Grievers acuden a ese tono como polillas a una lámpara.", "stats": { "dmg": -5, "effect": "ruido", "breakChance": 0.1 }, "recipe": { "engranaje": 1, "aceite": 1, "chatarra": 1, "madera": 1 } } ];
+
+const SWORD_DATA = [ { "id": "espada_chapa", "name": "Hoja de chapa", "tier": 1, "desc": "Una lámina de chapa doblada y remachada a una rama: corta lo justo, pero pesa poco y se maneja rápido.", "lore": "Los primeros Clareros las fabricaban con los restos de las cajas metálicas que suben por el Elevador.", "stats": { "dmg": 28, "speed": 1.25, "reach": 2.2 }, "recipe": { "chatarra": 2, "madera": 1, "tela": 1 } }, { "id": "espada_machete_area", "name": "Machete del Área", "tier": 2, "desc": "Hoja de acero recuperado con filo vivo y cachas de madera tallada: abre camino entre la hiedra y algo más.", "lore": "Cada corredor graba una muesca en la cacha por cada vuelta completa al Laberinto.", "stats": { "dmg": 36, "speed": 1.15, "reach": 2.35 }, "recipe": { "chatarra": 3, "madera": 2, "cuero": 1 } }, { "id": "espada_aguijon", "name": "Aguijón de Griever", "tier": 3, "desc": "El aguijón de un Griever, curvado y negro, atado con tendones a un mango: perfora caparazón como si fuera cuero.", "lore": "Arrancarlo cuesta caro: hay que hacerlo antes de que el Griever deje de moverse del todo.", "stats": { "dmg": 46, "speed": 1, "reach": 2.55 }, "recipe": { "aguijon": 2, "placa": 1, "cuero": 1, "madera": 1 } }, { "id": "espada_brann", "name": "Espada de Brann", "tier": 4, "desc": "Acero forjado a martillo, con acanaladura y una incrustación de caparazón en la cruz: equilibrada como ninguna otra.", "lore": "Brann tardó tres semanas en templarla; dice que la hoja «canta» cuando roza un muro del Laberinto.", "stats": { "dmg": 54, "speed": 0.95, "reach": 2.7 }, "recipe": { "chatarra": 4, "placa": 2, "cuero": 1, "madera": 1 } }, { "id": "espada_cruel", "name": "Hoja Ariadna", "tier": 5, "desc": "Hoja de cerámica blanca con filo gris oscuro y un hilo azul que recorre el lomo: no pesa, no se mella, no hace ruido.", "lore": "Apareció en una caja sellada con la etiqueta «Variable A-7»: alguien en CRUEL quería ver qué haría un chico con un arma así.", "stats": { "dmg": 60, "speed": 1.1, "reach": 2.8 }, "recipe": { "engranaje": 2, "aceite": 2, "chatarra": 2, "placa": 1 } } ];
+
+const HELMET_DATA = [ { "id": "casco_olla", "name": "Olla abollada", "tier": 1, "desc": "Una olla de la cocina, ladeada hacia atrás y atada bajo la barbilla con cuerda: suena a campana con cada golpe.", "lore": "Sartén todavía la reclama cada vez que alguien la lleva puesta a la hora de la cena.", "stats": { "armor": 0.04, "weight": 1.5 }, "recipe": { "chatarra": 2, "tela": 1 } }, { "id": "casco_cuero", "name": "Capucha de cuero cosido", "tier": 2, "desc": "Seis gajos de cuero curtido cosidos a mano, con orejeras y una banda remachada en la frente: cómoda y discreta.", "lore": "El cuero sale de los cerdos del Área; los Corredores la llevan porque no hace ruido al rozar la hiedra.", "stats": { "armor": 0.06, "weight": 1 }, "recipe": { "cuero": 3, "tela": 1, "chatarra": 1 } }, { "id": "casco_griever", "name": "Yelmo de caparazón", "tier": 3, "desc": "Placas de caparazón de Griever superpuestas como escamas, con una cresta de púas y carrilleras atadas con tendón.", "lore": "Brillan con reflejos verdes y morados bajo la luz; de noche, dicen, los Grievers no distinguen al que lo lleva.", "stats": { "armor": 0.08, "weight": 2.5 }, "recipe": { "placa": 3, "aguijon": 1, "cuero": 1 } }, { "id": "casco_brann", "name": "Yelmo de Brann", "tier": 4, "desc": "Acero batido con nasal, carrilleras remachadas y una cresta de caparazón: protege la cara sin tapar la vista.", "lore": "Brann graba en la banda de cada yelmo el nombre de quien lo va a llevar, y no lo entrega si no se lo dicen.", "stats": { "armor": 0.1, "weight": 3.5 }, "recipe": { "chatarra": 4, "placa": 1, "cuero": 1 } }, { "id": "casco_cruel", "name": "Visor Centinela", "tier": 5, "desc": "Casco cerrado de laboratorio, blanco y liso, con visor oscuro y franja azul: aísla del ruido y del miedo.", "lore": "Era de un guardia de los laboratorios de CRUEL; la pantalla interior aún parpadea con un mapa del Laberinto que nadie sabe leer.", "stats": { "armor": 0.12, "weight": 2.5 }, "recipe": { "engranaje": 2, "aceite": 1, "placa": 1, "chatarra": 2 } } ];
+
+const CHEST_DATA = [ { "id": "peto_saco", "name": "Peto de sacos y chapa", "tier": 1, "desc": "Tela de saco cosida en forma de chaleco con tres chapas atadas al pecho: para un arañazo, no para un aguijón.", "lore": "Los sacos llegan con el Elevador cada mes, llenos de grano; nada se tira en el Área.", "stats": { "armor": 0.1, "weight": 2 }, "recipe": { "tela": 2, "chatarra": 1, "cuero": 1 } }, { "id": "peto_cuero", "name": "Coraza de cuero curtido", "tier": 2, "desc": "Peto y espaldar de cuero hervido y cosido, atados con cordones en los costados y hombreras de dos piezas.", "lore": "Los Constructores la curten en la Sangría; tarda un mes en endurecerse y huele a humo para siempre.", "stats": { "armor": 0.16, "weight": 3 }, "recipe": { "cuero": 4, "tela": 1, "chatarra": 1 } }, { "id": "peto_caparazon", "name": "Coraza de caparazón", "tier": 3, "desc": "Filas de placas de caparazón negro cosidas sobre cuero con tendón: aguanta un aguijón de lado, y cruje como un insecto.", "lore": "Hacen falta tres Grievers para una coraza completa; nadie que haya cazado tres quiere hablar de ello.", "stats": { "armor": 0.21, "weight": 4 }, "recipe": { "placa": 4, "cuero": 2, "aguijon": 1 } }, { "id": "peto_brann", "name": "Peto forjado de Brann", "tier": 4, "desc": "Peto de acero con quilla central, borde grabado y faldones con paneles de caparazón: pesa, pero nada lo atraviesa de frente.", "lore": "Brann forjó solo seis; los otros cinco se perdieron en el Laberinto con sus dueños dentro.", "stats": { "armor": 0.26, "weight": 4.5 }, "recipe": { "chatarra": 6, "placa": 2, "cuero": 2 } }, { "id": "peto_cruel", "name": "Chaleco Égida", "tier": 5, "desc": "Chaleco de laboratorio con paneles blancos sobre una malla gris y líneas azules apagadas: ligero, frío y extrañamente cómodo.", "lore": "Chaleco de contención de CRUEL; su último dueño raspó a cuchillo el número de sujeto que llevaba impreso en el pecho.", "stats": { "armor": 0.3, "weight": 2.5 }, "recipe": { "engranaje": 3, "aceite": 2, "placa": 2, "tela": 2 } } ];
+
+const _byId = (l) => Object.fromEntries(l.map((d) => [d.id, d]));
+const BOWS = _byId(BOW_DATA);
+const ARROWS = _byId(ARROW_DATA);
+const SWORDS = _byId(SWORD_DATA);
+const HELMETS = _byId(HELMET_DATA);
+const CHESTS = _byId(CHEST_DATA);
+const BOOTS = _byId(BOOT_DATA);
+const GLOVES = _byId(GLOVE_DATA);
+const PANTS = _byId(PANTS_DATA);
+const ARROW_ORDER = ARROW_DATA.map((d) => d.id);
+const DEFAULT_BLADE = 'espada_machete_area';
+const BLADE_BASE_DMG = 36; // el Machete del Área es la referencia (×1)
+
+
 /* ==================== assets.js ==================== */
 /* =============================================================
    Maze Runner Mobile — assets opcionales (ilustraciones extra)
@@ -1371,7 +1506,7 @@ function setConfig(c) {
 function getSettings() {
   let s = {};
   try { s = JSON.parse(safeGet(LS_SETTINGS) || '{}'); } catch { s = {}; }
-  return { sens: 1.0, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, ...s };
+  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, ...s };
 }
 
 function saveSettings(s) { safeSet(LS_SETTINGS, JSON.stringify(s || {})); }
@@ -1564,6 +1699,12 @@ class Sfx {
   bowShot(k = 1) { this.tone(180 + 120 * k, 0.12, 'triangle', 0.14, 70); this.noise(0.25, 2200, 0.08 + 0.06 * k, 0.6, 700); }
   thunk() { this.tone(160, 0.1, 'square', 0.1, 70); this.noise(0.1, 500, 0.12, 1.5, 200); }
   dodge() { this.noise(0.25, 700, 0.1, 0.8, 1600); }
+  whistle() { this.tone(2600, 0.9, 'sine', 0.06, 3400); this.tone(1900, 0.9, 'triangle', 0.03, 2500, 0.05); }
+  snap() { this.noise(0.08, 2600, 0.14, 2.2, 900); this.tone(420, 0.05, 'square', 0.05, 180, 0.02); }
+  /** v15: aviso al bajar al subsuelo (eco grave + goteo). */
+  underWarn() { this.tone(62, 1.8, 'sine', 0.14, 44); this.noise(1.6, 240, 0.08, 0.7, 90, 0.2); [0.5, 1.1, 1.6].forEach((d) => this.tone(1800, 0.05, 'sine', 0.05, 1200, d)); }
+  /** v15: maquinaria de Griever (pistones). */
+  piston(vol = 1) { this.noise(0.09, 1400, 0.05 * vol, 3, 500); this.tone(110, 0.08, 'square', 0.03 * vol, 70, 0.03); }
   flesh() { this.noise(0.12, 380, 0.2, 1.4, 120); this.tone(90, 0.1, 'sine', 0.12, 50); }
   /** v13: lluvia continua (ruido filtrado en bucle; amt 0..1). */
   rainLevel(amt) {
@@ -2203,6 +2344,30 @@ function drawAlphaPlate(ctx, s) {
   for (const [x, y] of [[40, 44], [88, 44], [44, 96], [84, 96]]) { ctx.beginPath(); ctx.arc(x * S, y * S, 3 * S, 0, Math.PI * 2); ctx.fill(); }
 }
 
+/** v15: caja de suministros de CRUEL (equipo de nivel 5). */
+function drawCruelCrate(ctx, s) {
+  const S = s / 128;
+  ctx.clearRect(0, 0, s, s);
+  ctx.fillStyle = 'rgba(0,0,0,0.38)';
+  ctx.beginPath(); ctx.ellipse(64 * S, 118 * S, 46 * S, 8 * S, 0, 0, Math.PI * 2); ctx.fill();
+  // tapa en perspectiva + frente
+  ctx.fillStyle = '#d9dde0';
+  ctx.beginPath(); ctx.moveTo(18 * S, 54 * S); ctx.lineTo(40 * S, 38 * S); ctx.lineTo(110 * S, 38 * S); ctx.lineTo(110 * S, 50 * S); ctx.lineTo(88 * S, 54 * S); ctx.closePath(); ctx.fill();
+  const g = ctx.createLinearGradient(0, 54 * S, 0, 114 * S);
+  g.addColorStop(0, '#eef0f1'); g.addColorStop(1, '#a9afb4');
+  ctx.fillStyle = g; ctx.fillRect(18 * S, 54 * S, 70 * S, 60 * S);
+  ctx.fillStyle = '#8d9398';
+  ctx.beginPath(); ctx.moveTo(88 * S, 54 * S); ctx.lineTo(110 * S, 50 * S); ctx.lineTo(110 * S, 104 * S); ctx.lineTo(88 * S, 114 * S); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#3a4046'; ctx.lineWidth = 1.6 * S;
+  ctx.strokeRect(18 * S, 54 * S, 70 * S, 60 * S);
+  // franja azul y piloto
+  ctx.fillStyle = '#3f9fd8'; ctx.fillRect(18 * S, 92 * S, 70 * S, 5 * S);
+  ctx.fillStyle = '#7fd4ff'; ctx.beginPath(); ctx.arc(80 * S, 64 * S, 3 * S, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#2b3036'; ctx.font = `bold ${15 * S}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('CRUEL', 53 * S, 76 * S);
+  ctx.font = `${7 * S}px monospace`; ctx.fillText('VAR. A-7', 53 * S, 106 * S);
+}
+
 function drawScrap(ctx, s) {
   const S = s / 128;
   ctx.clearRect(0, 0, s, s);
@@ -2329,6 +2494,7 @@ function buildSprites() {
     compass: spriteTex(drawCompassItem, 256),
     moonflower: spriteTex(drawMoonflower, 256),
     alphaplate: spriteTex(drawAlphaPlate, 256),
+    cruelcrate: spriteTex(drawCruelCrate, 256),
   };
 }
 
@@ -3165,6 +3331,7 @@ const ITEM_DEFS = {
   compass: { sprite: 'compass', h: 0.65, yBase: 0.03, label: 'Brújula de Kell' },
   moonflower: { sprite: 'moonflower', h: 0.85, yBase: 0.0, label: 'Flor de luna' },
   alphaplate: { sprite: 'alphaplate', h: 0.95, yBase: 0.02, label: 'Placa del Acorazado' },
+  cruelcrate: { sprite: 'cruelcrate', h: 1.0, yBase: 0.0, label: 'Caja de CRUEL' },
 };
 
 /** Armas cuerpo a cuerpo: daño, alcance (u), enfriamiento (s) y medio
@@ -3209,12 +3376,24 @@ class Flare {
 const PATROL = 0, CHASE = 1, SEARCH = 2;
 const GRIEVER_STATE = { PATROL, CHASE, SEARCH };
 
-// sentidos y velocidad (unidades de mundo; pasillos de 6u). El corredor
-// corre a 8.6 u/s: un Griever nocturno a 7.4 te alcanza si se te acaba
-// la resistencia, que es justo la tensión de la película.
+/** v15: radio de la sala segura junto a cada escotilla del subsuelo: los
+    Grievers no entran (luces verdes de CRUEL, la maquinaria los repele). */
+const SAFE_R = 8.5;
+function inSafeRoom(world, floor, x, y, pad = 0) {
+  if (floor !== FL.UNDER) return false;
+  for (const h of world.hatches || []) {
+    const dx = x - (h.x + DIL / 2), dy = y - (h.y + DIL / 2);
+    if (dx * dx + dy * dy < (SAFE_R + pad) * (SAFE_R + pad)) return true;
+  }
+  return false;
+}
+
+// sentidos y velocidad (unidades de mundo; pasillos de 6u). v15: el corredor
+// trota a 3.2 y corre a 5.8 u/s; un Griever nocturno a 5.4 te alcanza si se
+// te acaba la resistencia, que es justo la tensión de la película.
 const SENSE = {
-  day: { see: 24, hearRun: 22, hearWalk: 8, chase: 5.4, search: 3.4, patrol: 2.2, alert: 6, dmg: 12 },
-  night: { see: 42, hearRun: 40, hearWalk: 16, chase: 7.6, search: 5, patrol: 3.2, alert: 10, dmg: 16 },
+  day: { see: 24, hearRun: 22, hearWalk: 8, chase: 4.3, search: 2.6, patrol: 1.6, alert: 6, dmg: 12 },
+  night: { see: 42, hearRun: 40, hearWalk: 16, chase: 5.4, search: 3.6, patrol: 2.3, alert: 10, dmg: 16 },
 };
 const G_RADIUS = 0.7;
 
@@ -3357,6 +3536,19 @@ class Griever {
     if (this.dormant) return;
     if (this.hitT > 0) this.hitT -= dt;
     if (this.attackCd > 0) this.attackCd -= dt;
+    // v15: efectos de flechas especiales
+    if (this.slowT > 0) this.slowT -= dt;
+    if (this.burnT > 0 || this.bleedT > 0) {
+      this._dotT = (this._dotT || 0) + dt;
+      if (this.burnT > 0) this.burnT -= dt;
+      if (this.bleedT > 0) this.bleedT -= dt;
+      if (this._dotT >= 0.5) {
+        this._dotT = 0;
+        const dmg = (this.burnT > 0 ? 4 : 0) + (this.bleedT > 0 ? 2 : 0);
+        if (dmg && game.combat) game.combat.damageGriever(this, dmg, 0, 0);
+        if (this.dead) return;
+      }
+    }
     this.growlCd -= dt;
     if (this.stun > 0) { this.stun -= dt; return; }
 
@@ -3364,6 +3556,7 @@ class Griever {
     if (game.time < game.graceTime) return;
 
     const S = game.isNight || this.floor === FL.UNDER ? SENSE.night : SENSE.day;
+    if (this.atk && inSafeRoom(w, this.floor, p.x, p.y)) this.atk = null;
     if (this.atk) { this.updateAttack(dt, game, S); if (this.atk) return; }
     const dx = p.x - this.x, dy = p.y - this.y;
     const d = Math.hypot(dx, dy);
@@ -3372,12 +3565,22 @@ class Griever {
     if (d > 140) { this.state = PATROL; return; }
 
     const underBoost = this.floor === FL.UNDER ? 1.12 : 1;
-    const sees = d < S.see * underBoost && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, S.see * underBoost);
+    // esconderse (v15): agachado y con la luz apagada, un Griever que no te
+    // persigue solo te ve de muy cerca; la linterna encendida en la oscuridad
+    // te delata desde más lejos
+    const dark = game.isNight || this.floor === FL.UNDER;
+    let seeR = S.see * underBoost;
+    if (p.crouch && !p.flashOn && this.state !== CHASE) seeR *= p.moving ? 0.5 : (dark ? 0.18 : 0.35);
+    else if (p.flashOn && dark) seeR *= 1.2;
+    p.hidden = p.crouch && !p.flashOn && !p.moving && seeR < 6;
+    const sees = d < seeR && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, seeR);
     // la lluvia tapa tus pasos (v13)
-    const noiseR = (p.running ? S.hearRun : (p.moving ? S.hearWalk : 0)) * (1 - 0.55 * (game.rain || 0));
+    const noiseR = (p.running ? S.hearRun : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0));
     const hears = noiseR > 0 && d < noiseR * underBoost;
 
-    if (sees || hears) {
+    // en la sala segura no te persiguen: te pierden y se dan la vuelta
+    const pSafe = inSafeRoom(w, this.floor, p.x, p.y);
+    if ((sees || hears) && !pSafe) {
       this.state = CHASE;
       this.alertTimer = S.alert;
       this.lastX = p.x; this.lastY = p.y;
@@ -3431,9 +3634,15 @@ class Griever {
 
     let sp = this.state === CHASE ? S.chase : this.state === SEARCH ? S.search : S.patrol;
     if (this.floor === FL.UNDER) sp *= 1.05;
+    if (this.slowT > 0) sp *= 0.55;
 
-    const nx = this.x + dirX * sp * dt;
-    const ny = this.y + dirY * sp * dt;
+    let nx = this.x + dirX * sp * dt;
+    let ny = this.y + dirY * sp * dt;
+    if (inSafeRoom(w, this.floor, nx, ny, G_RADIUS) && !inSafeRoom(w, this.floor, this.x, this.y, G_RADIUS)) {
+      nx = this.x; ny = this.y;
+      if (this.state === CHASE) { this.state = SEARCH; this.alertTimer = 0; }
+      this.pickWander(w);
+    }
     const before = this.x + this.y;
     if (!w.circleBlocked(this.floor, nx, this.y, G_RADIUS)) this.x = nx;
     if (!w.circleBlocked(this.floor, this.x, ny, G_RADIUS)) this.y = ny;
@@ -3444,7 +3653,7 @@ class Griever {
 
     const nd = Math.hypot(p.x - this.x, p.y - this.y);
     // ataques: zarpazo si estás encima, embestida telegrafiada a media distancia
-    if (this.state === CHASE && this.attackCd <= 0 && p.health > 0) {
+    if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe) {
       if (nd < 2.5) this.startAttack('swipe', game, S);
       else if (nd < (game.isNight ? 6.5 : 5.2) && sees) this.startAttack('lunge', game, S);
     }
@@ -3481,10 +3690,12 @@ class Griever {
    ============================================================= */
 
 
-// v10: pasillos de 6u y un mundo ~2x más grande — los corredores de la
-// película corren de verdad; la resistencia es lo que limita el sprint.
-const WALK = 4.6;
-const RUN = 8.6;
+// v15: velocidades de persona real (1 u ≈ 1 m). Por defecto se TROTA; con el
+// botón de correr se corre de verdad (gasta resistencia); empujando el joystick
+// poco se anda. Antes WALK=4.6 y RUN=8.6: el Laberinto se quedaba pequeño.
+const AMBLE = 1.5;  // andar (joystick suave)
+const WALK = 3.2;   // trote (paso normal)
+const RUN = 5.8;    // carrera (botón)
 
 class Player {
   constructor(world) {
@@ -3520,6 +3731,13 @@ class Player {
     this.comboNext = 0; this.comboWin = 0; this.holdRepeat = 0;
     this.draw = 0;         // tensión del arco 0..1
     this.arrows = 0;
+    this.arrowsWorn = 0;   // v15: flechas ya disparadas una vez (les queda 1 uso)
+    this.bladeId = null;            // v15: hoja del arma de filo (src/designs/espadas.js)
+    this.bowId = null;              // v15: modelo de arco (src/designs/arcos.js)
+    this.arrowType = 'flecha_comun';// flecha seleccionada
+    this.ammo = {};                 // flechas especiales {id: n} (las comunes son .arrows)
+    this.crouch = false;   // v15: agachado (más lento, silencioso, esconderse)
+    this.hidden = false;
     this.shotT = -1;
     this.dodge = null; this.dodgeCd = 0;
     this.hitT = 0;         // reacción al recibir un golpe
@@ -3568,10 +3786,15 @@ class Player {
     if (mag > 1) { fwd /= mag; str /= mag; }
     this.moving = mag > 0.08;
 
-    const wantRun = input.run || mag > 0.85;
-    this.running = wantRun && this.stamina > 2 && this.moving;
+    // sólo se corre con el botón (o Mayús); ya no se corre solo al empujar fuerte
+    const wantRun = !!input.run;
+    // pulsar CORRER estando agachado te levanta
+    if (wantRun && this.crouch && this.moving) this.crouch = false;
+    this.running = wantRun && this.stamina > 2 && this.moving && !this.crouch;
     if (this.draw > 0 || this.atk) this.running = false;
-    let speed = this.running ? RUN : WALK;
+    this.ambling = !this.running && mag < 0.55;
+    let speed = this.running ? RUN : this.ambling ? AMBLE + (WALK - AMBLE) * Math.max(0, (mag - 0.08) / 0.47) * 0.35 : WALK;
+    if (this.crouch) speed = Math.min(speed, 1.6);
     if (this.draw > 0) speed *= 0.55;
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;
@@ -3604,8 +3827,8 @@ class Player {
     this.moveWithAssist(vx * dt, vy * dt, w, dt);
 
     // --- stamina ---
-    if (this.running) this.stamina -= 14 * dt;
-    else this.stamina += 16 * dt;
+    if (this.running) this.stamina -= 10 * dt;
+    else this.stamina += (this.moving && !this.ambling ? 9 : 18) * dt;
     this.stamina = Math.max(0, Math.min(100, this.stamina));
 
     // --- golpe en curso ---
@@ -3629,7 +3852,7 @@ class Player {
 
     // --- balanceo de cámara ---
     if (this.moving) {
-      this.bob += dt * (this.running ? 11 : 7);
+      this.bob += dt * (this.running ? 10.5 : this.ambling ? 4.6 : 7.4);
       game.audio?.step(this.running);
     } else this.bob += dt * 1.5;
 
@@ -3717,6 +3940,22 @@ function normAngle(a) {
    ============================================================= */
 
 
+/** v15: características del arco equipado (diseños del otro Claude).
+    stats.dmg (35..70) → daño a tensión máxima ×1,5; drawTime; range → velocidad. */
+/** v15: multiplicadores de la hoja equipada (el Machete del Área = ×1). */
+function bladeStats(p) {
+  const d = SWORDS[p.bladeId] || SWORDS[DEFAULT_BLADE];
+  if (!d) return { dmg: 1, speed: 1, reach: 1 };
+  return { dmg: d.stats.dmg / BLADE_BASE_DMG, speed: d.stats.speed / 1.15, reach: d.stats.reach / 2.35 };
+}
+
+function bowStats(p) {
+  const d = BOWS[p.bowId];
+  if (!d) return { drawTime: BOW.drawTime, dmgMax: BOW.dmgMax, speedMax: BOW.speedMax };
+  const st = d.stats;
+  return { drawTime: st.drawTime, dmgMax: st.dmg * 1.5, speedMax: BOW.speedMax * Math.sqrt(st.range / 52) };
+}
+
 const MOVES = {
   fists: [
     { anim: 'jab', wind: 0.07, act: 0.08, rec: 0.2, dmg: 9, reach: 2.0, arc: 0.6, lunge: 0.25, stagger: 0.12, cost: 4 },
@@ -3745,11 +3984,18 @@ function atkPhase(p) {
   return { anim: m.anim, ph: 'rec', u: Math.min(1, (a.t - m.wind - m.act) / m.rec), id: a.id };
 }
 
-const BOW = { drawTime: 0.85, minDraw: 0.15, speedMin: 22, speedMax: 52, dmgMin: 20, dmgMax: 70, gravity: 7.5 };
+/* v15: flechas más lentas (se ven volar), con estela; cada flecha aguanta 2
+   disparos y puede romperse al impactar (35% en un Griever, 10% en muro o
+   suelo) dejando astillas. */
+const BOW = {
+  drawTime: 0.85, minDraw: 0.15, speedMin: 15, speedMax: 33, dmgMin: 22, dmgMax: 75, gravity: 6.2,
+  breakGriever: 0.35, breakWall: 0.1, maxShots: 2,
+  assistCone: 0.13, assistRange: 42,
+};
 const DODGE = { dur: 0.32, iframes: 0.26, speed: 13, cost: 20, cd: 0.55 };
 
 const QUEUE_OPEN = 0.5;  // fracción del impacto a partir de la cual se puede encadenar
-const ARROW_LIFE = 30;
+const ARROW_LIFE = 240;   // clavadas: brillan y esperan a que las recojas
 
 class Arrow {
   constructor(x, y, h, vx, vy, vh, floor, power) {
@@ -3758,6 +4004,8 @@ class Arrow {
     this.floor = floor; this.power = power;
     this.stuck = false; this.stuckTo = null; this.ox = 0; this.oy = 0; this.oh = 0;
     this.t = 0; this.dead = false;
+    this.shots = 1;          // veces que esta flecha ha sido disparada
+    this.trail = [];         // últimas posiciones (estela)
     this.yaw = Math.atan2(vy, vx);
     this.pitch = Math.atan2(vh, Math.hypot(vx, vy));
   }
@@ -3782,9 +4030,12 @@ class Combat {
     this.game = game;
     this.arrows = [];
     this.blood = [];
+    this.sparks = [];      // chispas de impacto en piedra/metal
+    this.splinters = [];   // astillas de flechas rotas
+    this.aimTarget = null; // Griever al que atrae la ayuda al apuntar
   }
 
-  reset() { this.arrows = []; this.blood = []; }
+  reset() { this.arrows = []; this.blood = []; this.sparks = []; this.splinters = []; this.aimTarget = null; }
 
   get busy() { return !!this.game.player?.atk; }
 
@@ -3809,12 +4060,16 @@ class Combat {
     // ---- arco: mantener para tensar, soltar para disparar
     if (p.weapon === 'bow') {
       p.atk = null;
-      if (held && p.arrows > 0 && !p.dodge) {
+      // ✕ / clic derecho / Z: destensar sin disparar
+      if (inp.consume('cancelAim') && p.draw > 0) { p.draw = 0; p.drawCancel = true; this.aimTarget = null; g.audio.click?.(); g.toast('✕ Disparo cancelado', 0.9); }
+      if (!held) p.drawCancel = false;
+      if (held && !p.drawCancel && p.arrows > 0 && !p.dodge) {
         if (p.draw === 0) g.audio.bowDraw?.();
-        p.draw = Math.min(1, p.draw + dt / BOW.drawTime);
+        p.draw = Math.min(1, p.draw + dt / bowStats(p).drawTime);
+        this.aimAssist(dt);
       } else if (p.draw > 0) {
         if (p.draw >= BOW.minDraw && p.arrows > 0) this.fireArrow(p.draw);
-        p.draw = 0;
+        p.draw = 0; this.aimTarget = null;
       }
       if (pressed && p.arrows <= 0) g.toast('🏹 No te quedan flechas — búscalas en las chozas o recoge las clavadas', 2.4);
       if (p.shotT >= 0) { p.shotT += dt; if (p.shotT > 0.35) p.shotT = -1; }
@@ -3834,8 +4089,67 @@ class Combat {
       if (p.atk) this.stepMove(dt);
     }
 
+    if (p.weapon !== 'bow') inp.consume('cancelAim');
     this.updateArrows(dt);
     this.updateBlood(dt);
+    this.updateDebris(dt);
+  }
+
+  /** Ayuda suave al apuntar: si un Griever está casi en la mira, la mirada se
+      desliza hacia él (no lo fija: si apartas el dedo, se suelta). */
+  aimAssist(dt) {
+    const g = this.game, p = g.player, w = g.world;
+    this.aimTarget = null;
+    if (p.assist === false) return;
+    let best = null, bestA = BOW.assistCone;
+    for (const gr of g.grievers) {
+      if (!gr.active || gr.dead || gr.floor !== p.floor) continue;
+      const dx = gr.x - p.x, dy = gr.y - p.y, d = Math.hypot(dx, dy);
+      if (d < 2 || d > BOW.assistRange) continue;
+      let da = Math.atan2(dy, dx) - p.dir;
+      da = Math.atan2(Math.sin(da), Math.cos(da));
+      // el cono se ensancha un poco de cerca (el Griever ocupa más)
+      const cone = bestA * (d < 10 ? 1.6 : 1);
+      if (Math.abs(da) > cone) continue;
+      if (!w.hasLineOfSight(p.floor, p.x, p.y, gr.x, gr.y, d + 1)) continue;
+      best = { gr, da, d }; bestA = Math.abs(da);
+    }
+    if (!best) return;
+    this.aimTarget = best.gr;
+    const pull = Math.min(Math.abs(best.da), dt * 0.55 * (1 - Math.abs(best.da) / (BOW.assistCone * 1.6)));
+    p.dir += Math.sign(best.da) * Math.max(0, pull);
+  }
+
+  /** Posición y velocidad de salida de la flecha con la tensión dada. */
+  launch(draw) {
+    const p = this.game.player;
+    const sp = BOW.speedMin + (bowStats(p).speedMax - BOW.speedMin) * draw;
+    const cp = Math.cos(p.pitch), sp2 = Math.sin(p.pitch);
+    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    return { x: p.x + fx * 0.5, y: p.y + fy * 0.5, h: 1.45, vx: fx * cp * sp, vy: fy * cp * sp, vh: sp2 * sp + 0.6 };
+  }
+
+  /** Trayectoria prevista (línea punteada mientras tensas): puntos cada
+      ~0.06 s hasta que choca con muro, suelo o Griever. */
+  trajectory(draw, out = []) {
+    const g = this.game, w = g.world, p = g.player;
+    const L = this.launch(Math.max(BOW.minDraw, draw));
+    let { x, y, h, vx, vy, vh } = L;
+    out.length = 0;
+    let hit = null;
+    const step = 1 / 60;
+    for (let i = 0; i < 160 && !hit; i++) {
+      vh -= BOW.gravity * step;
+      x += vx * step; y += vy * step; h += vh * step;
+      if (h <= 0.03) { hit = { x, y, h: 0.03, kind: 'ground' }; break; }
+      if (w.isBlocked(p.floor, x, y)) { hit = { x, y, h, kind: 'wall' }; break; }
+      for (const gr of g.grievers) {
+        if (!gr.active || gr.dead || gr.floor !== p.floor) continue;
+        if (Math.hypot(gr.x - x, gr.y - y) < 1.25 && h > 0.2 && h < 2.5) { hit = { x, y, h, kind: 'griever' }; break; }
+      }
+      if (i % 4 === 3) out.push({ x, y, h });
+    }
+    return { pts: out, hit };
   }
 
   tryDodge() {
@@ -3876,7 +4190,7 @@ class Combat {
     const g = this.game, p = g.player, w = g.world;
     const a = p.atk, m = a.move;
     if (a.weapon !== p.weapon) { p.atk = null; return; }
-    a.t += dt;
+    a.t += dt * (a.weapon === 'machete' ? bladeStats(p).speed : 1);
     // embestida durante el impacto: el cuerpo acompaña al arma
     if (a.t > m.wind && a.t < m.wind + m.act) {
       const sp = m.lunge / m.act;
@@ -3897,8 +4211,10 @@ class Combat {
     }
   }
 
-  resolveHit(m, idx) {
+  resolveHit(m0, idx) {
     const g = this.game, p = g.player, w = g.world;
+    // las hojas (src/designs/espadas.js) cambian el alcance del machete
+    const m = p.weapon === 'machete' ? { ...m0, reach: m0.reach * bladeStats(p).reach } : m0;
     const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
     const hits = [];
     for (const gr of g.grievers) {
@@ -3918,7 +4234,7 @@ class Combat {
     const targets = wide ? hits.slice(0, 3) : hits.slice(0, 1);
     const finisher = idx === (MOVES[p.weapon] || MOVES.fists).length - 1;
     for (const { gr } of targets) {
-      const up = (p.weapon === 'machete' && p.upgrades?.edge ? 1.3 : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
+      const up = (p.weapon === 'machete' ? bladeStats(p).dmg * (p.upgrades?.edge ? 1.3 : 1) : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
       const dmg = m.dmg * up * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
       this.damageGriever(gr, dmg, m.stagger, finisher ? 1.6 : 1);
     }
@@ -3959,12 +4275,24 @@ class Combat {
 
   fireArrow(draw) {
     const g = this.game, p = g.player;
-    p.arrows--;
-    const sp = BOW.speedMin + (BOW.speedMax - BOW.speedMin) * draw;
-    const cp = Math.cos(p.pitch), sp2 = Math.sin(p.pitch);
-    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
-    const a = new Arrow(p.x + fx * 0.5, p.y + fy * 0.5, 1.5, fx * cp * sp, fy * cp * sp, sp2 * sp + 0.6, p.floor, draw);
+    // flecha especial seleccionada (si quedan); si no, común
+    let type = p.arrowType || 'flecha_comun';
+    if (type !== 'flecha_comun' && !(p.ammo?.[type] > 0)) type = p.arrowType = 'flecha_comun';
+    let worn = false;
+    if (type === 'flecha_comun') {
+      p.arrows--;
+      // primero se gastan las flechas ya usadas (las nuevas, para luego)
+      worn = p.arrowsWorn > 0;
+      if (worn) p.arrowsWorn--;
+      p.arrowsWorn = Math.min(p.arrowsWorn, p.arrows);
+    } else p.ammo[type]--;
+    const L = this.launch(draw);
+    const a = new Arrow(L.x, L.y, L.h, L.vx, L.vy, L.vh, p.floor, draw);
+    a.shots = worn ? 2 : 1;
+    a.type = type;
+    a.dmgMax = bowStats(p).dmgMax + (ARROWS[type]?.stats.dmg || 0);
     this.arrows.push(a);
+    if (type === 'flecha_silbadora') g.audio.whistle?.();
     p.shotT = 0;
     g.audio.bowShot?.(draw);
     g.camKick = { x: 0, y: -0.012 * draw, t: 0.12 };
@@ -3984,7 +4312,14 @@ class Combat {
         if (a.t > ARROW_LIFE) a.dead = true;
         // recoger flechas clavadas en el suelo/muro cercano
         if (a.floor === p.floor && Math.hypot(a.x - p.x, a.y - p.y) < 1.3 && p.weapons.includes('bow')) {
-          a.dead = true; p.arrows++; g.audio.pickup(); g.toast(`🏹 Flecha recuperada (${p.arrows})`, 1.2);
+          a.dead = true; g.audio.pickup();
+          if (a.type && a.type !== 'flecha_comun') {
+            p.ammo[a.type] = (p.ammo[a.type] || 0) + 1;
+            g.toast(`🏹 ${ARROWS[a.type].name} recuperada (${p.ammo[a.type]})`, 1.5);
+          } else {
+            p.arrows++; p.arrowsWorn++;
+            g.toast(`🏹 Flecha recuperada — gastada, aguanta 1 disparo más (${p.arrows})`, 1.5);
+          }
         }
         continue;
       }
@@ -3996,25 +4331,121 @@ class Combat {
         a.x += a.vx * h; a.y += a.vy * h; a.h += a.vh * h;
         a.yaw = Math.atan2(a.vy, a.vx);
         a.pitch = Math.atan2(a.vh, Math.hypot(a.vx, a.vy));
-        if (a.h <= 0.03) { a.h = 0.03; a.stuck = true; a.t = 0; break; }
+        if (a.h <= 0.03) {
+          a.h = 0.03; a.stuck = true; a.t = 0;
+          this.sparkBurst(a.x, a.y, 0.05, a.floor, 5, 0x9a8a6a);
+          this.arrowEffect(a, null);
+          this.maybeBreak(a, (ARROWS[a.type]?.stats.breakChance ?? 0.35) * (BOW.breakWall / BOW.breakGriever));
+          break;
+        }
         if (w.isBlocked(a.floor, a.x, a.y)) {
           a.x -= a.vx * h * 0.6; a.y -= a.vy * h * 0.6;
-          a.stuck = true; a.t = 0; g.audio.thunk?.(); break;
+          a.stuck = true; a.t = 0; g.audio.thunk?.();
+          this.sparkBurst(a.x, a.y, a.h, a.floor, 9, 0xffd08a);
+          this.arrowEffect(a, null);
+          this.maybeBreak(a, (ARROWS[a.type]?.stats.breakChance ?? 0.35) * (BOW.breakWall / BOW.breakGriever));
+          break;
         }
         for (const gr of g.grievers) {
           if (!gr.active || gr.floor !== a.floor) continue;
           if (Math.hypot(gr.x - a.x, gr.y - a.y) < 1.25 && a.h > 0.2 && a.h < 2.5) {
-            const dmg = (BOW.dmgMin + (BOW.dmgMax - BOW.dmgMin) * a.power) * (g.player.upgrades?.bone ? 1.25 : 1);
-            this.damageGriever(gr, dmg, a.power > 0.8 ? 0.6 : 0.25, 0.6);
+            const dmg = Math.max(5, (BOW.dmgMin + ((a.dmgMax ?? BOW.dmgMax) - BOW.dmgMin) * a.power)) * (g.player.upgrades?.bone ? 1.25 : 1);
+            const eff = ARROWS[a.type]?.stats.effect;
+            this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0), 0.6);
+            this.sparkBurst(a.x, a.y, a.h, a.floor, 6, 0xff9a5a);
+            this.arrowEffect(a, gr);
             a.stuckTo = gr; a.ox = a.x - gr.x; a.oy = a.y - gr.y; a.oh = a.h;
             g.hitStop = 0.04;
+            this.maybeBreak(a, ARROWS[a.type]?.stats.breakChance ?? BOW.breakGriever);
             break;
           }
         }
+        if (!a.stuck && !a.stuckTo) {
+          // estela: una muestra por sub-paso
+          a.trail.push(a.x, a.h, a.y);
+          if (a.trail.length > 42) a.trail.splice(0, 3);
+        }
       }
-      if (a.t > 6) a.dead = true;
+      if (a.t > 6 && !a.stuck && !a.stuckTo) a.dead = true;
+    }
+    // flechas clavadas en Grievers muertos: caen al suelo y se recogen
+    for (const a of this.arrows) {
+      if (a.stuckTo && a.stuckTo.dead && !a.dead) {
+        a.x = a.stuckTo.x + a.ox * 0.6; a.y = a.stuckTo.y + a.oy * 0.6; a.h = 0.03;
+        a.pitch = -0.25; a.stuckTo = null; a.stuck = true; a.t = 0;
+      }
     }
     this.arrows = this.arrows.filter((a) => !a.dead);
+    if (this.arrows.length > 60) this.arrows.splice(0, this.arrows.length - 60);
+  }
+
+  /** Al impactar, la flecha puede romperse: siempre en su 2º disparo; si no,
+      con la probabilidad dada. Rota, deja astillas y no se recoge. */
+  maybeBreak(a, chance) {
+    if (a.shots < BOW.maxShots && Math.random() >= chance) return false;
+    a.dead = true;
+    if (a.stuckTo) a.stuckTo = null;
+    const n = 5 + (Math.random() * 3 | 0);
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 2.6;
+      this.splinters.push({ x: a.x, y: a.y, h: Math.max(0.05, a.h), vx: Math.cos(ang) * sp - a.vx * 0.05, vy: Math.sin(ang) * sp - a.vy * 0.05,
+        vh: 1 + Math.random() * 2.5, rot: Math.random() * 6, spin: (Math.random() - 0.5) * 22, len: 0.08 + Math.random() * 0.16,
+        floor: a.floor, t: 0, life: 25 + Math.random() * 10, ground: false, head: i === 0 });
+    }
+    if (this.splinters.length > 160) this.splinters.splice(0, this.splinters.length - 160);
+    this.game.audio.snap?.();
+    return true;
+  }
+
+  /** Efecto especial de cada flecha al impactar (gr = Griever o null). */
+  arrowEffect(a, gr) {
+    const g = this.game;
+    const eff = ARROWS[a.type]?.stats.effect;
+    if (!eff || eff === 'ninguno') return;
+    if (eff === 'veneno' && gr) { gr.slowT = 7; g.toast('☣ Veneno: el Griever se mueve más lento', 1.6); }
+    if (eff === 'perfora' && gr) { gr.bleedT = 4; }
+    if (eff === 'fuego') {
+      if (gr) gr.burnT = 4.5;
+      this.sparkBurst(a.x, a.y, Math.max(0.2, a.h), a.floor, 18, 0xff7a20);
+      // arde en el suelo/muro un rato: los Grievers no cruzan el fuego
+      if (g.flares) { const fl = new Flare(a.x - a.vx * 0.01, a.y - a.vy * 0.01, a.floor, 0, 0); fl.life = 6; fl.fire = true; g.flares.push(fl); }
+    }
+    if (eff === 'ruido') {
+      // el silbido atrae a todos los Grievers cercanos al punto de impacto
+      let n = 0;
+      for (const o of g.grievers) {
+        if (!o.active || o.dead || o.floor !== a.floor) continue;
+        if (Math.hypot(o.x - a.x, o.y - a.y) > 50) continue;
+        o.state = 2; o.lastX = a.x; o.lastY = a.y; o.alertTimer = 0; n++;
+      }
+      g.audio.whistle?.();
+      if (n) g.toast(`📯 El silbato atrae a ${n} Griever${n > 1 ? 's' : ''} hacia allí`, 2.2);
+    }
+  }
+
+  sparkBurst(x, y, h, floor, n, color) {
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 5;
+      this.sparks.push({ x, y, h, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, vh: 1 + Math.random() * 3.5, floor, t: 0, life: 0.25 + Math.random() * 0.3, color });
+    }
+    if (this.sparks.length > 120) this.sparks.splice(0, this.sparks.length - 120);
+  }
+
+  updateDebris(dt) {
+    for (const s of this.sparks) {
+      s.t += dt; s.vh -= 12 * dt;
+      s.x += s.vx * dt; s.y += s.vy * dt; s.h = Math.max(0.02, s.h + s.vh * dt);
+    }
+    this.sparks = this.sparks.filter((s) => s.t < s.life);
+    for (const s of this.splinters) {
+      s.t += dt;
+      if (!s.ground) {
+        s.vh -= 11 * dt; s.rot += s.spin * dt;
+        s.x += s.vx * dt; s.y += s.vy * dt; s.h += s.vh * dt;
+        if (s.h <= 0.015) { s.h = 0.015; s.ground = true; }
+      }
+    }
+    this.splinters = this.splinters.filter((s) => s.t < s.life);
   }
 
   updateBlood(dt) {
@@ -4483,10 +4914,6 @@ const ITEM_H = {
    ============================================================= */
 
 
-const COLORS = {
-  floor: ['#6a8a53', '#55503f', '#474e58', '#a8966b', '#2f343b'],
-  wall: ['#2a3324', '#221f1b', '#1e2228', '#413a2b', '#14171b'],
-};
 
 class Minimap {
   constructor(canvas, world) {
@@ -4495,32 +4922,43 @@ class Minimap {
     this.world = world;
     const N = world.W * world.H;
     this.seen = [new Uint8Array(N), new Uint8Array(N)];
+    this.bounds = [null, null];   // caja de lo cartografiado (para encuadrar el mapa grande)
     this._floorTotal = null;
   }
 
+  /** v15: sólo se cartografía lo que ves de verdad: rayos de visión que se
+      paran en los muros (más largos hacia donde miras; cortos a oscuras sin
+      linterna) y el pasillo que pisas (valor 2 = recorrido). */
   reveal(game) {
     const w = this.world, p = game.player, f = p.floor;
     const seen = this.seen[f];
     const px = p.x, py = p.y, W = w.W, H = w.H;
-    const R = 30;
-    const x0 = Math.max(0, Math.floor(px - R)), x1 = Math.min(W - 1, Math.ceil(px + R));
-    const y0 = Math.max(0, Math.floor(py - R)), y1 = Math.min(H - 1, Math.ceil(py + R));
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
+    const r = 2.6;
+    for (let y = Math.max(0, Math.floor(py - r)); y <= Math.min(H - 1, Math.ceil(py + r)); y++) {
+      for (let x = Math.max(0, Math.floor(px - r)); x <= Math.min(W - 1, Math.ceil(px + r)); x++) {
         const dx = x + 0.5 - px, dy = y + 0.5 - py;
-        if (dx * dx + dy * dy <= R * R) seen[y * W + x] = 1;
+        if (dx * dx + dy * dy <= r * r && !w.isBlocked(f, x, y)) seen[y * W + x] = 2;
       }
     }
-    // abanico de visión a lo largo de los pasillos (pasillos de 6u: mucho alcance)
-    for (let i = 0; i < 64; i++) {
-      const a = p.dir + (i / 64 - 0.5) * 2.0;
-      const rx = Math.cos(a) * 0.9, ry = Math.sin(a) * 0.9;
+    const b = this.bounds[f] || (this.bounds[f] = { x0: px, y0: py, x1: px, y1: py });
+    b.x0 = Math.min(b.x0, px - 17); b.y0 = Math.min(b.y0, py - 17); b.x1 = Math.max(b.x1, px + 17); b.y1 = Math.max(b.y1, py + 17);
+    const dark = game.isNight || f === FL.UNDER;
+    const lit = p.flashOn && (p.battery ?? 1) > 0;
+    const far = dark ? (lit ? 15 : 6) : 17;
+    const near = dark ? 4.5 : 8;
+    const RAYS = 96;
+    for (let i = 0; i < RAYS; i++) {
+      const a = (i / RAYS) * Math.PI * 2;
+      let rel = a - p.dir; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      const range = Math.abs(rel) < 1.1 ? far : Math.abs(rel) < 1.6 ? (far + near) / 2 : near;
+      const rx = Math.cos(a) * 0.5, ry = Math.sin(a) * 0.5;
       let x = px, y = py;
-      for (let s = 0; s < 60; s++) {
+      for (let s = 0, n = range * 2; s < n; s++) {
         x += rx; y += ry;
         const cx = Math.floor(x), cy = Math.floor(y);
         if (cx < 0 || cy < 0 || cx >= W || cy >= H) break;
-        seen[cy * W + cx] = 1;
+        const k = cy * W + cx;
+        if (!seen[k]) seen[k] = 1;
         if (w.isBlocked(f, cx, cy)) break;
       }
     }
@@ -4536,6 +4974,8 @@ class Minimap {
   /** Teo te copia un sector entero en el mapa. */
   reveal_rect(floor, r) {
     const W = this.world.W, seen = this.seen[floor];
+    const b = this.bounds[floor] || (this.bounds[floor] = { x0: r.x0, y0: r.y0, x1: r.x0 + r.w, y1: r.y0 + r.h });
+    b.x0 = Math.min(b.x0, r.x0); b.y0 = Math.min(b.y0, r.y0); b.x1 = Math.max(b.x1, r.x0 + r.w); b.y1 = Math.max(b.y1, r.y0 + r.h);
     for (let y = r.y0; y < r.y0 + r.h; y++) seen.fill(1, y * W + r.x0, y * W + r.x0 + r.w);
   }
 
@@ -4571,6 +5011,55 @@ class Minimap {
     return best;
   }
 
+  /** Pergamino cacheado por tamaño: papel, manchas y bordes quemados. */
+  _parchment(W, H) {
+    if (this._parch && this._parch.width === W && this._parch.height === H) return this._parch;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#e2cf9f'); g.addColorStop(0.5, '#d7c08c'); g.addColorStop(1, '#c9ac74');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    let seed = 1234567;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    // fibras y motas
+    for (let i = 0; i < W * H / 40; i++) {
+      x.fillStyle = `rgba(${rnd() < 0.5 ? '90,60,25' : '255,245,215'},${0.04 + rnd() * 0.08})`;
+      x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1);
+    }
+    // manchas de agua/café
+    for (let i = 0; i < 7; i++) {
+      const sx = rnd() * W, sy = rnd() * H, sr = (0.08 + rnd() * 0.2) * Math.min(W, H);
+      const rg = x.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr);
+      rg.addColorStop(0, 'rgba(120,80,30,0)'); rg.addColorStop(0.85, 'rgba(120,80,30,0.09)'); rg.addColorStop(1, 'rgba(120,80,30,0)');
+      x.fillStyle = rg; x.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+    }
+    // bordes tostados
+    const v = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+    v.addColorStop(0, 'rgba(70,40,10,0)'); v.addColorStop(0.75, 'rgba(70,40,10,0.28)'); v.addColorStop(1, 'rgba(40,20,5,0.75)');
+    x.fillStyle = v; x.fillRect(0, 0, W, H);
+    this._parch = c;
+    return c;
+  }
+
+  _layer(key, W, H) {
+    this._layers = this._layers || {};
+    let c = this._layers[key];
+    if (!c || c.width !== W || c.height !== H) { c = document.createElement('canvas'); c.width = W; c.height = H; this._layers[key] = c; }
+    const x = c.getContext('2d'); x.clearRect(0, 0, W, H);
+    return [c, x];
+  }
+
+  _hatch(ctx) {
+    if (this._hatchPat) return this._hatchPat;
+    const c = document.createElement('canvas'); c.width = c.height = 6;
+    const x = c.getContext('2d');
+    x.strokeStyle = 'rgba(60,36,14,0.9)'; x.lineWidth = 0.9;
+    x.beginPath(); x.moveTo(-1, 7); x.lineTo(7, -1); x.moveTo(-1, 1); x.lineTo(1, -1); x.moveTo(5, 7); x.lineTo(7, 5); x.stroke();
+    this._hatchPat = ctx.createPattern(c, 'repeat');
+    return this._hatchPat;
+  }
+
+  /** Mapa de Teo: pergamino entintado a mano. Sólo lo que has visto. */
   draw(game, opts = {}) {
     const full = !!opts.full;
     const labels = !!opts.labels;
@@ -4578,16 +5067,24 @@ class Minimap {
     const cv = this.cv, ctx = this.ctx;
     const W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#05070a';
-    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(this._parchment(W, H), 0, 0);
+    if (f === FL.UNDER) { ctx.fillStyle = 'rgba(30,20,40,0.28)'; ctx.fillRect(0, 0, W, H); }
 
     let cell, wx0, wy0;
     if (full) {
-      cell = Math.min(W / w.W, H / w.H);
-      wx0 = -(W / cell - w.W) / 2;
-      wy0 = -(H / cell - w.H) / 2;
+      // encuadre: lo cartografiado (+ el Área) con margen; nunca menos de 90 u
+      const b = this.bounds[f];
+      const gl = w.blocks.find((k) => k.isGlade);
+      let x0 = b ? b.x0 : p.x - 45, y0 = b ? b.y0 : p.y - 45, x1 = b ? b.x1 : p.x + 45, y1 = b ? b.y1 : p.y + 45;
+      if (gl && f === FL.SURFACE) { x0 = Math.min(x0, gl.x0); y0 = Math.min(y0, gl.y0); x1 = Math.max(x1, gl.x0 + gl.w); y1 = Math.max(y1, gl.y0 + gl.h); }
+      x0 -= 12; y0 -= 12; x1 += 12; y1 += 12;
+      const size = Math.min(Math.max(w.W, w.H), Math.max(90, x1 - x0, y1 - y0));
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      cell = Math.min(W, H) / size;
+      wx0 = cx - size / 2 - (W / cell - size) / 2;
+      wy0 = cy - size / 2 - (H / cell - size) / 2;
     } else {
-      const R = opts.radius || 30;
+      const R = opts.radius || 26;
       cell = Math.min(W, H) / (R * 2);
       wx0 = p.x - R;
       wy0 = p.y - R;
@@ -4596,160 +5093,234 @@ class Minimap {
     const toY = (wyy) => (wyy - wy0) * cell;
 
     const seen = this.seen[f];
-    const grid = w.grid[f], bio = w.biome[f];
+    const grid = w.grid[f];
+    const WW = w.W;
     const cx0 = Math.max(0, Math.floor(wx0)), cx1 = Math.min(w.W - 1, Math.ceil(wx0 + W / cell));
     const cy0 = Math.max(0, Math.floor(wy0)), cy1 = Math.min(w.H - 1, Math.ceil(wy0 + H / cell));
+    const blocked = (t) => t === T.WALL || t === T.PROP;
+    const isFloor = (x, y) => x >= 0 && y >= 0 && x < WW && y < w.H && !blocked(grid[y * WW + x]);
+
+    // capa 1: aguada clara de lo visto (en una capa opaca y luego con alfa:
+    // sin costuras de cuadrícula) y capa 2: muros vistos con rayado a plumilla
+    const [fl, fx] = this._layer('floor', W, H);
+    const [wl, wxc] = this._layer('wall', W, H);
+    fx.fillStyle = '#fff4d6';
+    wxc.fillStyle = '#000';
+    const c1 = cell + 0.6;
     for (let y = cy0; y <= cy1; y++) {
       for (let x = cx0; x <= cx1; x++) {
-        const i = y * w.W + x;
+        const i = y * WW + x;
         if (!seen[i]) continue;
         const t = grid[i];
-        let c;
-        if (t === T.WALL) c = COLORS.wall[bio[i]];
-        else if (t === T.PROP) c = '#3b2f22';
-        else if (t === T.DOOR) {
-          const d = w.doors[w.doorIdx[f][i]];
-          c = d && d.open > 0.5 ? '#d8a53a' : '#c0392b';
-        } else if (t === T.HATCH_DOWN || t === T.HATCH_UP) c = '#39c6d6';
-        else if (t === T.EXIT) c = game.player.codes >= 3 ? '#5cff9d' : '#7a8f86';
-        else c = COLORS.floor[bio[i]];
-        ctx.fillStyle = c;
-        ctx.fillRect(toX(x), toY(y), cell + 0.8, cell + 0.8);
+        if (blocked(t)) {
+          // sólo la piel del muro que linda con suelo visto
+          if ((isFloor(x + 1, y) && seen[i + 1]) || (isFloor(x - 1, y) && seen[i - 1]) || (isFloor(x, y + 1) && seen[i + WW]) || (isFloor(x, y - 1) && seen[i - WW])) {
+            wxc.fillRect(toX(x), toY(y), c1, c1);
+          }
+        } else fx.fillRect(toX(x), toY(y), c1, c1);
       }
     }
+    ctx.save();
+    ctx.globalAlpha = 0.42; ctx.drawImage(fl, 0, 0);
+    ctx.globalAlpha = 1;
+    wxc.globalCompositeOperation = 'source-in';
+    wxc.fillStyle = this._hatch(wxc); wxc.fillRect(0, 0, W, H);
+    wxc.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.55; ctx.drawImage(wl, 0, 0);
+    ctx.restore();
 
-    // esqueleto de sectores: contorno + número SIEMPRE visibles, estén o no
-    // explorados — el jugador conoce la forma general de El Área desde el
-    // principio (8 sectores alrededor de un centro), igual que en la peli.
-    ctx.lineWidth = Math.max(1, cell * 0.06);
+    // capa 3: trazo de tinta de los muros, con temblor de pulso (estable en el
+    // mundo: cada esquina tiembla siempre igual)
+    const jit = (x, y, k) => {
+      let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0;
+      h = (h ^ (h >>> 13)) * 1274126177 | 0;
+      return (((h ^ (h >>> 16)) & 1023) / 1023 - 0.5) * 0.38;
+    };
+    const P = (x, y) => [toX(x + jit(x, y, 1)), toY(y + jit(x, y, 2))];
+    ctx.beginPath();
+    for (let y = cy0; y <= cy1; y++) {
+      for (let x = cx0; x <= cx1; x++) {
+        const i = y * WW + x;
+        if (!seen[i] || blocked(grid[i])) continue;
+        // arista entre este suelo visto y un muro vecino
+        if (x + 1 < WW && blocked(grid[i + 1])) { const a = P(x + 1, y), b = P(x + 1, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        if (x > 0 && blocked(grid[i - 1])) { const a = P(x, y), b = P(x, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        if (y + 1 < w.H && blocked(grid[i + WW])) { const a = P(x, y + 1), b = P(x + 1, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        if (y > 0 && blocked(grid[i - WW])) { const a = P(x, y), b = P(x + 1, y); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+      }
+    }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(48,28,10,0.88)';
+    ctx.lineWidth = Math.max(1.1, cell * 0.32);
+    ctx.stroke();
+
+    // puertas, escotillas y salida a tinta
+    for (let y = cy0; y <= cy1; y++) {
+      for (let x = cx0; x <= cx1; x++) {
+        const i = y * WW + x;
+        if (!seen[i]) continue;
+        const t = grid[i];
+        if (t === T.DOOR) {
+          const d = w.doors[w.doorIdx[f][i]];
+          ctx.fillStyle = d && d.open > 0.5 ? 'rgba(160,110,30,0.55)' : 'rgba(140,25,15,0.8)';
+          ctx.fillRect(toX(x), toY(y), cell + 0.5, cell + 0.5);
+        }
+      }
+    }
+    for (const h of w.hatches || []) {
+      const i = Math.floor(h.y) * WW + Math.floor(h.x);
+      if (!seen[i] && !(full && labels && game.player.floor === FL.UNDER)) continue;
+      ctx.strokeStyle = 'rgba(25,70,80,0.95)'; ctx.lineWidth = Math.max(1.4, cell * 0.25);
+      ctx.beginPath(); ctx.arc(toX(h.x + DIL / 2), toY(h.y + DIL / 2), Math.max(4, cell * 1.6), 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toX(h.x + DIL / 2) - cell, toY(h.y + DIL / 2)); ctx.lineTo(toX(h.x + DIL / 2) + cell, toY(h.y + DIL / 2)); ctx.stroke();
+    }
+
+    // contorno de sectores con trazo discontinuo de Teo (siempre: es lo que él
+    // ya sabía) y su número a mano
+    ctx.lineWidth = Math.max(1, cell * 0.12);
+    ctx.setLineDash([Math.max(3, cell * 1.4), Math.max(3, cell * 1.1)]);
     for (const b of w.blocks) {
       const bx0 = toX(b.x0), by0 = toY(b.y0), bw = b.w * cell, bh = b.h * cell;
       if (bx0 + bw < 0 || by0 + bh < 0 || bx0 > W || by0 > H) continue;
-      let anySeen = false;
-      for (let y = b.y0; y < b.y0 + b.h && !anySeen; y += Math.max(1, b.h >> 2)) {
-        for (let x = b.x0; x < b.x0 + b.w; x += Math.max(1, b.w >> 2)) if (seen[y * w.W + x]) { anySeen = true; break; }
-      }
-      ctx.strokeStyle = anySeen ? 'rgba(255,255,255,0.18)' : 'rgba(232,163,60,0.32)';
+      ctx.strokeStyle = 'rgba(110,60,20,0.38)';
       ctx.strokeRect(bx0, by0, bw, bh);
       if (!labels && !full) continue;
-      ctx.fillStyle = anySeen ? 'rgba(232,163,60,0.95)' : 'rgba(232,163,60,0.6)';
-      ctx.font = `${Math.max(10, cell * 2.6)}px monospace`;
+      ctx.fillStyle = 'rgba(90,40,12,0.75)';
+      ctx.font = `italic 700 ${Math.max(18, cell * 3)}px 'Cinzel', Georgia, serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const lbl = b.isGlade ? '⌂' : String(b.sector);
-      ctx.fillText(lbl, bx0 + bw / 2, by0 + bh / 2);
+      ctx.fillText(b.isGlade ? 'El Área' : `Sector ${b.sector}`, bx0 + bw / 2, by0 + bh / 2);
     }
+    ctx.setLineDash([]);
+    ctx.textBaseline = 'alphabetic';
 
-    // objetos conocidos
-    for (const it of game.items) {
-      if (it.taken || it.floor !== f) continue;
-      const i = Math.floor(it.y) * w.W + Math.floor(it.x);
-      if (!seen[i] && Math.hypot(it.x - p.x, it.y - p.y) > 30) continue;
-      ctx.fillStyle = { code: '#5ff0ff', note: '#e8dcb8', medkit: '#ff6b6b', battery: '#7dff9c', food: '#f2c14e', backpack: '#c8a070', machete: '#dfe5ea', spear: '#dfe5ea', bow: '#dfe5ea', arrows: '#c9a36a' }[it.type] || '#ffb04a';
-      ctx.beginPath();
-      ctx.arc(toX(it.x), toY(it.y), Math.max(2.5, cell * 0.7), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // grievers en radar (rango corto)
-    for (const g of game.grievers) {
-      if (g.floor !== f || !g.active) continue;
-      const d = Math.hypot(g.x - p.x, g.y - p.y);
-      if (d > 45) continue;
-      ctx.fillStyle = `rgba(255,70,40,${Math.max(0.3, 1 - d / 45)})`;
-      ctx.beginPath();
-      ctx.arc(toX(g.x), toY(g.y), Math.max(3, cell * 0.8), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // rastro recorrido (sólo en el mapa grande)
-    const tr = full ? game.progress?.trail : null;
+    // rastro recorrido: línea de puntos a lápiz
+    const tr = game.progress?.trail;
     if (tr && tr.length > 1) {
-      ctx.strokeStyle = 'rgba(255,214,140,0.55)'; ctx.lineWidth = Math.max(1, cell * 0.25);
-      ctx.setLineDash([Math.max(2, cell * 0.6), Math.max(2, cell * 0.6)]);
+      ctx.strokeStyle = 'rgba(70,45,20,0.5)'; ctx.lineWidth = Math.max(1, cell * 0.2);
+      ctx.setLineDash([Math.max(1.5, cell * 0.4), Math.max(2.5, cell * 0.8)]);
       ctx.beginPath();
       let started = false;
       for (const q of tr) {
         if (q.f !== f) { started = false; continue; }
         if (!started) { ctx.moveTo(toX(q.x), toY(q.y)); started = true; } else ctx.lineTo(toX(q.x), toY(q.y));
       }
+      ctx.lineTo(toX(p.x), toY(p.y));
       ctx.stroke(); ctx.setLineDash([]);
     }
-    // rumores de Teo: círculo dorado que late
+
+    // objetos conocidos: glifos a tinta de color
+    const GLYPH = { code: ['◆', '#0f6a73'], note: ['✎', '#4a3418'], medkit: ['✚', '#9a1c14'], battery: ['▮', '#2b6b33'], food: ['●', '#8a6414'],
+      backpack: ['▣', '#6b4a22'], machete: ['†', '#2a2a2a'], spear: ['↑', '#2a2a2a'], bow: [')', '#2a2a2a'], arrows: ['↟', '#7a5a20'] };
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const it of game.items) {
+      if (it.taken || it.floor !== f) continue;
+      const i = Math.floor(it.y) * WW + Math.floor(it.x);
+      if (!seen[i]) continue;
+      const [gl, col] = GLYPH[it.type] || ['✦', '#8a4a10'];
+      ctx.font = `700 ${Math.max(9, cell * 2.2)}px Georgia, serif`;
+      ctx.fillStyle = 'rgba(255,245,220,0.7)'; ctx.fillText(gl, toX(it.x) + 0.6, toY(it.y) + 0.6);
+      ctx.fillStyle = col; ctx.fillText(gl, toX(it.x), toY(it.y));
+    }
+    // flechas clavadas (brillan en el mundo; aquí, una marca ámbar)
+    for (const a of game.combat?.arrows || []) {
+      if (!a.stuck || a.floor !== f) continue;
+      ctx.fillStyle = '#b06a10'; ctx.font = `700 ${Math.max(8, cell * 1.8)}px Georgia, serif`;
+      ctx.fillText('↟', toX(a.x), toY(a.y));
+    }
+
+    // Grievers cercanos: borrones de tinta roja
+    for (const g of game.grievers) {
+      if (g.floor !== f || !g.active || g.dead) continue;
+      const d = Math.hypot(g.x - p.x, g.y - p.y);
+      if (d > 40) continue;
+      const al = Math.max(0.3, 1 - d / 40), rr = Math.max(3, cell * 0.9);
+      ctx.fillStyle = `rgba(150,20,10,${al})`;
+      const gx = toX(g.x), gy = toY(g.y);
+      ctx.beginPath(); ctx.arc(gx, gy, rr, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx + rr * 0.7, gy - rr * 0.4, rr * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx - rr * 0.5, gy + rr * 0.6, rr * 0.35, 0, Math.PI * 2); ctx.fill();
+    }
+
     if (f === 0) {
       const pulse = 0.55 + 0.45 * Math.sin((game.time || 0) * 3);
+      // rumores de Teo: círculo rojo a pluma
       for (const h of game.hints || []) {
-        ctx.strokeStyle = `rgba(242,193,78,${0.5 + 0.5 * pulse})`; ctx.lineWidth = Math.max(1.5, cell * 0.12);
-        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = `rgba(140,30,15,${0.5 + 0.5 * pulse})`; ctx.lineWidth = Math.max(1.5, cell * 0.22);
+        ctx.setLineDash([5, 3]);
         ctx.beginPath(); ctx.arc(toX(h.x), toY(h.y), Math.max(6, h.r * cell), 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(242,193,78,0.12)'; ctx.fill();
         if (full || labels) {
-          ctx.fillStyle = '#f2c14e'; ctx.font = `bold ${Math.max(9, cell * 1.4)}px sans-serif`; ctx.textAlign = 'center';
+          ctx.fillStyle = '#7a1a0e'; ctx.font = `italic 700 ${Math.max(10, cell * 1.6)}px Georgia, serif`; ctx.textAlign = 'center';
           ctx.fillText('? ' + h.label, toX(h.x), toY(h.y) - Math.max(8, h.r * cell) - 3);
         }
       }
-      // el Acorazado (misión de Brann): calavera roja
       for (const g of game.grievers || []) {
         if (!g.elite || g.dead || g.floor !== 0 || g.dormant) continue;
         const pulse2 = 0.6 + 0.4 * Math.sin((game.time || 0) * 5);
-        ctx.fillStyle = `rgba(255,60,40,${pulse2})`; ctx.font = `bold ${Math.max(11, cell * 2.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = `rgba(140,15,5,${pulse2})`; ctx.font = `bold ${Math.max(11, cell * 2.4)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('☠', toX(g.x), toY(g.y));
         ctx.textBaseline = 'alphabetic';
-        if (full) { ctx.font = `bold ${Math.max(9, cell * 1.2)}px sans-serif`; ctx.fillText('El Acorazado', toX(g.x), toY(g.y) - Math.max(10, cell * 2)); }
+        if (full) { ctx.font = `italic bold ${Math.max(9, cell * 1.3)}px Georgia, serif`; ctx.fillText('El Acorazado', toX(g.x), toY(g.y) - Math.max(10, cell * 2)); }
       }
-      // los Primeros (puntos de su color; en el mapa grande, con nombre)
       for (const v of game.camp?.vendors || []) {
         ctx.fillStyle = v.def.color;
         ctx.beginPath(); ctx.arc(toX(v.x), toY(v.y), Math.max(2.5, cell * 0.7), 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 1; ctx.stroke();
-        if (full) { ctx.fillStyle = v.def.color; ctx.font = `bold ${Math.max(9, cell * 1.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(v.def.name, toX(v.x), toY(v.y) - Math.max(5, cell)); }
+        ctx.strokeStyle = '#2a1808'; ctx.lineWidth = 1; ctx.stroke();
+        if (full) { ctx.fillStyle = '#3a2210'; ctx.font = `italic bold ${Math.max(9, cell * 1.2)}px Georgia, serif`; ctx.textAlign = 'center'; ctx.fillText(v.def.name, toX(v.x), toY(v.y) - Math.max(5, cell)); }
       }
     }
 
-    // salida (si se conoce o ya hay 3 códigos)
-    if (w.exit && f === 0 && (game.player.codes >= 3 || game.exitRevealed || seen[Math.floor(w.exit.y) * w.W + Math.floor(w.exit.x)])) {
-      ctx.strokeStyle = '#5cff9d'; ctx.lineWidth = Math.max(1.5, cell * 0.08);
-      ctx.beginPath();
-      ctx.arc(toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2), Math.max(4, cell * 1.4), 0, Math.PI * 2);
-      ctx.stroke();
+    // salida (si se conoce o ya hay 3 códigos): estrella verde a tinta
+    if (w.exit && f === 0 && (game.player.codes >= 3 || game.exitRevealed || seen[Math.floor(w.exit.y) * WW + Math.floor(w.exit.x)])) {
+      ctx.fillStyle = '#1f6a34'; ctx.font = `bold ${Math.max(12, cell * 3)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('✶', toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2));
+      ctx.textBaseline = 'alphabetic';
+      if (full) { ctx.font = `italic bold ${Math.max(10, cell * 1.5)}px Georgia, serif`; ctx.fillText('Salida', toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2) - Math.max(12, cell * 2.6)); }
     }
 
-    // modo pánico: flecha (línea recta, no ruta) hacia el refugio conocido
-    // más cercano — para ese momento de "¿por dónde vuelvo?" en plena huida.
     if (opts.panic) {
       const ref = this._refugePoint(game);
-      const rdx = ref.x - p.x, rdy = ref.y - p.y;
-      const rd = Math.hypot(rdx, rdy) || 1;
-      const ang = Math.atan2(rdy, rdx);
+      const ang = Math.atan2(ref.y - p.y, ref.x - p.x);
       const pulse = 0.6 + 0.4 * Math.sin((game.time || 0) * 7);
       const ringR = Math.min(W, H) * 0.42;
       const ax = W / 2 + Math.cos(ang) * ringR, ay = H / 2 + Math.sin(ang) * ringR;
       ctx.save();
       ctx.translate(ax, ay); ctx.rotate(ang);
-      ctx.fillStyle = `rgba(255,70,60,${pulse})`;
-      ctx.beginPath();
-      ctx.moveTo(10, 0); ctx.lineTo(-7, 7); ctx.lineTo(-7, -7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = `rgba(150,20,10,${pulse})`;
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-7, 7); ctx.lineTo(-7, -7); ctx.closePath(); ctx.fill();
       ctx.restore();
-      ctx.fillStyle = `rgba(255,120,100,${pulse})`;
-      ctx.font = `bold ${Math.max(9, cell * 1.3)}px sans-serif`;
+      ctx.fillStyle = `rgba(130,20,10,${pulse})`;
+      ctx.font = `bold ${Math.max(9, cell * 1.6)}px Georgia, serif`;
       ctx.textAlign = 'center';
       ctx.fillText('REFUGIO', W / 2, Math.max(12, H * 0.08));
     }
 
-    // jugador: marcador grande y SIEMPRE visible (tamaño mínimo fijo en
-    // píxeles, no proporcional a la celda) — el fallo que reportaron era
-    // justo este: en un mundo de 141 unidades el triángulo se quedaba en ~2px.
+    // rosa de los vientos (mapa grande)
+    if (full) {
+      const rx = W - 46, ry = 46, rr = 30;
+      ctx.save(); ctx.translate(rx, ry);
+      ctx.strokeStyle = 'rgba(60,35,12,0.7)'; ctx.fillStyle = 'rgba(60,35,12,0.75)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, rr * 0.7, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 4; k++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath(); ctx.moveTo(0, -rr); ctx.lineTo(4, 0); ctx.lineTo(-4, 0); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      ctx.fillStyle = '#5a2a0e'; ctx.font = `bold 11px Georgia, serif`; ctx.textAlign = 'center';
+      ctx.fillText('N', rx, ry - rr - 4);
+    }
+
+    // jugador: flecha de tinta roja con halo de papel (tamaño mínimo fijo)
     const pxx = toX(p.x), pyy = toY(p.y);
     const R = Math.max(cell * 1.7, Math.min(W, H) * 0.045, 7);
     ctx.save();
-    ctx.shadowColor = 'rgba(255,233,168,0.85)';
-    ctx.shadowBlur = R * 0.8;
     ctx.translate(pxx, pyy);
     ctx.rotate(p.dir + Math.PI / 2);
-    ctx.fillStyle = '#ffe9a8';
     ctx.beginPath();
     ctx.moveTo(0, -R); ctx.lineTo(R * 0.62, R * 0.62); ctx.lineTo(0, R * 0.24); ctx.lineTo(-R * 0.62, R * 0.62);
-    ctx.closePath(); ctx.fill();
+    ctx.closePath();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,246,222,0.9)'; ctx.stroke();
+    ctx.fillStyle = '#8b1a0c'; ctx.fill();
     ctx.restore();
   }
 
@@ -4757,32 +5328,45 @@ class Minimap {
   drawCompass(cv, game) {
     if (!cv) return;
     const ctx = cv.getContext('2d');
-    const w = cv.width, h = cv.height;
+    const W = cv.width, H = cv.height;
     const p = game.player, world = this.world;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, W, H);
     ctx.save();
+    // se dibuja en 320×22 lógicos y se escala (nítida en pantallas densas)
+    const S = W / 320; ctx.scale(S, S);
+    const w = 320, h = H / S;
     ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
-    ctx.fillStyle = 'rgba(8,10,12,0.5)'; ctx.fillRect(0, 0, w, h);
+    // línea base finísima en vez de fondo: no tapa la vista
+    const base = h * 0.62;
+    const gl = ctx.createLinearGradient(0, 0, w, 0);
+    gl.addColorStop(0, 'rgba(0,0,0,0)'); gl.addColorStop(0.5, 'rgba(0,0,0,0.32)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gl; ctx.fillRect(0, base - 6, w, 12);
+    ctx.strokeStyle = 'rgba(240,226,200,0.35)'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(w, base); ctx.stroke();
 
     const heading = (((-p.dir) * 180 / Math.PI) + 90 + 360) % 360; // 0=N 90=E 180=S 270=O
     const range = 75;
     const pxPerDeg = (w / 2) / range;
     const NAMES = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
-
-    for (let d = -range; d <= range; d += 15) {
+    ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 2.5; ctx.shadowOffsetY = 0.5;
+    const off = heading - Math.floor(heading / 5) * 5;
+    for (let d = -range - off; d <= range; d += 5) {
       let deg = Math.round(heading + d);
       deg = ((deg % 360) + 360) % 360;
       const x = w / 2 + d * pxPerDeg;
-      const cardinal = deg % 45 === 0;
-      ctx.strokeStyle = cardinal ? 'rgba(232,163,60,0.7)' : 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = cardinal ? 1.6 : 1;
-      ctx.beginPath(); ctx.moveTo(x, h * 0.58); ctx.lineTo(x, cardinal ? h * 0.95 : h * 0.78); ctx.stroke();
+      const cardinal = deg % 45 === 0, major = deg % 15 === 0;
       if (cardinal) {
-        ctx.fillStyle = deg === 0 ? '#ffd27a' : 'rgba(232,220,200,0.85)';
-        ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = deg === 0 ? '#ffcf70' : 'rgba(240,230,210,0.95)';
+        ctx.font = `${deg % 90 === 0 ? 700 : 600} ${deg % 90 === 0 ? 11 : 9.5}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(NAMES[deg] || '', x, h * 0.3);
+        ctx.strokeStyle = deg === 0 ? 'rgba(255,207,112,0.9)' : 'rgba(240,230,210,0.8)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(x, base - 3); ctx.lineTo(x, base + 4); ctx.stroke();
+      } else {
+        ctx.strokeStyle = major ? 'rgba(240,230,210,0.55)' : 'rgba(240,230,210,0.25)'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(x, base - (major ? 2.5 : 1.5)); ctx.lineTo(x, base + (major ? 2.5 : 1.5)); ctx.stroke();
       }
     }
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
     const bearingOf = (tx, ty) => {
       const ang = Math.atan2(ty - p.y, tx - p.x);
@@ -4791,9 +5375,10 @@ class Minimap {
     const delta = (a, b) => (((a - b + 540) % 360) - 180);
     const mark = (x, color, glyph) => {
       ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(x, h * 0.2, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#111'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(glyph, x, h * 0.2 + 1);
+      ctx.beginPath(); ctx.arc(x, base, 4.6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#111'; ctx.font = '700 6.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(glyph, x, base + 0.5);
     };
 
     if (world.exit) {
@@ -4814,8 +5399,9 @@ class Minimap {
       if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#ff5a48', '!');
     }
 
-    ctx.fillStyle = '#ffe9a8';
-    ctx.beginPath(); ctx.moveTo(w / 2, 1); ctx.lineTo(w / 2 - 5, 9); ctx.lineTo(w / 2 + 5, 9); ctx.closePath(); ctx.fill();
+    // aguja central
+    ctx.fillStyle = '#ffe9a8'; ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 2;
+    ctx.beginPath(); ctx.moveTo(w / 2, h - 1); ctx.lineTo(w / 2 - 3.5, h - 6); ctx.lineTo(w / 2 + 3.5, h - 6); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 }
@@ -4828,6 +5414,29 @@ class Minimap {
    invertir Y configurables (ajustes de cámara).
    ============================================================= */
 
+/* Accesos rápidos: los 4 botones pequeños se pueden cambiar (mantén pulsado
+   uno, o desde la mochila/pausa). key = pulsación que consume el juego. */
+const QUICK_ACTIONS = {
+  medkit: { ic: '✚', lb: 'BOTIQUÍN', key: 'useMed', item: 'medkit', name: 'Botiquín', hint: '+40 de vida' },
+  battery: { ic: '🔋', lb: 'BATERÍA', key: 'useBat', item: 'battery', name: 'Batería', hint: 'recarga la linterna' },
+  food: { ic: '🍖', lb: 'RACIÓN', key: 'useFood', item: 'food', name: 'Ración', hint: 'resistencia al máximo' },
+  crouch: { ic: '🧎', lb: 'AGACHAR', key: 'crouch', name: 'Agacharse', hint: 'sigilo y esconderse' },
+  lookBack: { ic: '↩', lb: 'ATRÁS', key: 'lookBack', name: 'Mirar atrás', hint: 'ver quién te sigue' },
+  cam: { ic: '🎥', lb: 'CÁMARA', key: 'camToggle', name: 'Cámara', hint: 'tercera persona / brazos' },
+  orbit: { ic: '🔄', lb: 'VISTA', key: 'camOrbit', name: 'Girar vista', hint: 'ver al corredor de lado' },
+  arrow: { ic: '➶', lb: 'FLECHA', key: 'arrowNext', name: 'Tipo de flecha', hint: 'común, hueso, veneno…' },
+  weapon: { ic: '⚔', lb: 'ARMA', key: 'weaponNext', name: 'Cambiar arma', hint: 'siguiente arma' },
+  flare: { ic: '🔥', lb: 'BENGALA', key: 'flare', name: 'Bengala', hint: 'lanzar fuego' },
+  map: { ic: '🗺', lb: 'MAPA', key: 'map', name: 'Mapa de Teo', hint: 'abrir el pergamino' },
+  bag: { ic: '🎒', lb: 'MOCHILA', key: 'bag', name: 'Mochila', hint: 'abrir la mochila' },
+};
+const DEFAULT_SLOTS = ['medkit', 'cam', 'battery', 'crouch'];
+function sanitizeSlots(a) {
+  const out = DEFAULT_SLOTS.slice();
+  if (Array.isArray(a)) for (let i = 0; i < 4; i++) if (QUICK_ACTIONS[a[i]]) out[i] = a[i];
+  return out;
+}
+
 class Input {
   constructor(canvas, els = {}) {
     this.canvas = canvas;
@@ -4838,6 +5447,7 @@ class Input {
     this.press = {
       flash: false, flare: false, use: false, lookBack: false, camToggle: false,
       attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
+      crouch: false, cancelAim: false, arrowNext: false,
     };
     this.attackHeld = false;   // ATACAR mantenido (arco: tensar; armas: golpes seguidos)
     this._holdSrc = new Set();
@@ -4850,18 +5460,43 @@ class Input {
     this.invertY = false;
     this.deadZone = 0.14;
     this.response = 0.7;      // 0..1: 1 = instantáneo, menos = más suave
+    this.aimSens = 0.55;      // multiplicador mientras se tensa el arco (apuntar fino)
+    this.accel = true;        // aceleración: arrastres lentos = precisos, rápidos = giran más
+    this.aiming = false;      // lo pone el juego mientras el arco está tensado
+    this.aimPad = false;      // ATACAR funciona como joystick de apuntar (arco equipado)
 
     this.runToggle = false;
     this.enabled = false;
     this.onPause = null;
     this.onToggleMap = null;
+    this.onSlotEdit = null;   // mantener pulsado un acceso rápido → elegir qué hace
+    this.slots = DEFAULT_SLOTS.slice();
     this._bind();
   }
 
   applySettings(s = {}) {
     if (typeof s.sens === 'number') this.sens = Math.max(0.3, Math.min(2.5, s.sens));
     if (typeof s.invertY === 'boolean') this.invertY = s.invertY;
+    if (typeof s.aimSens === 'number') this.aimSens = Math.max(0.2, Math.min(1.5, s.aimSens));
+    if (typeof s.smooth === 'number') this.response = 1 - 0.75 * Math.max(0, Math.min(0.9, s.smooth));
+    if (typeof s.accel === 'boolean') this.accel = s.accel;
+    if (s.slots) this.slots = sanitizeSlots(s.slots);
   }
+
+  /** Ejecuta la acción asignada al acceso rápido i. */
+  triggerSlot(i) {
+    const a = QUICK_ACTIONS[this.slots[i]];
+    if (!a || !this.enabled) return;
+    if (a.key === 'map') { this.onToggleMap?.(); return; }
+    this.press[a.key] = true;
+  }
+
+  /** Curva de respuesta del arrastre: lento = fino, rápido = amplio. */
+  _curve(d) {
+    if (!this.accel) return 1;
+    return 0.7 + 0.6 * Math.min(1, Math.abs(d) / 22);
+  }
+
 
   /* coordenadas del toque en el marco del juego. Con el horizontal forzado
      (#app girado 90°) la pantalla sigue en vertical: hay que deshacer el giro. */
@@ -4915,8 +5550,10 @@ class Input {
       } else if (e.pointerId === this.lookId && this.lookPrev) {
         const TOUCH_SENS = 0.0022;
         const q = this._local(e);
-        this.lookX += (q.x - this.lookPrev.x) * TOUCH_SENS * this.sens * 1.6;
-        const dy = (q.y - this.lookPrev.y) * TOUCH_SENS * this.sens * 1.1;
+        const ddx = q.x - this.lookPrev.x, ddy = q.y - this.lookPrev.y;
+        const k = this.sens * (this.aiming ? this.aimSens : 1);
+        this.lookX += ddx * TOUCH_SENS * k * 1.6 * this._curve(ddx);
+        const dy = ddy * TOUCH_SENS * k * 1.1 * this._curve(ddy);
         this.lookY += this.invertY ? dy : -dy;
         this.lookPrev = q;
       }
@@ -4943,7 +5580,10 @@ class Input {
       if (e.code === 'KeyF') this.press.flash = true;
       if (e.code === 'KeyG') this.press.flare = true;
       if (e.code === 'KeyE' || e.code === 'Space') this.press.use = true;
-      if (e.code === 'KeyQ' || e.code === 'KeyC') this.press.lookBack = true;
+      if (e.code === 'KeyQ') this.press.lookBack = true;
+      if (e.code === 'KeyC' || e.code === 'ControlLeft') this.press.crouch = true;
+      if (e.code === 'KeyZ') this.press.cancelAim = true;
+      if (e.code === 'KeyY') this.press.arrowNext = true;
       if (e.code === 'KeyV') this.press.camToggle = true;
       if (e.code === 'KeyR') { this.press.attack = true; this._hold('kR', true); }
       if (e.code === 'KeyX' || e.code === 'AltLeft') { this.press.dodge = true; e.preventDefault(); }
@@ -4963,9 +5603,11 @@ class Input {
     // ratón + pointer lock: el primer clic fija el ratón; con el ratón ya
     // fijado, el botón izquierdo ataca
     cv.addEventListener('mousedown', (e) => {
+      if (this.enabled && e.button === 2) { this.press.cancelAim = true; return; }
       if (!this.enabled || e.button !== 0) return;
       if (document.pointerLockElement === cv) { this.press.attack = true; this._hold('mouse', true); }
     });
+    cv.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('mouseup', (e) => { if (e.button === 0) this._hold('mouse', false); });
     cv.addEventListener('click', () => {
       if (!this.enabled) return;
@@ -4977,8 +5619,9 @@ class Input {
       if (!this.enabled) return;
       if (document.pointerLockElement === cv) {
         const MOUSE_SENS = 0.0014;
-        this.lookX += e.movementX * MOUSE_SENS * this.sens;
-        const dy = e.movementY * MOUSE_SENS * this.sens * 0.7;
+        const k = this.sens * (this.aiming ? this.aimSens : 1);
+        this.lookX += e.movementX * MOUSE_SENS * k;
+        const dy = e.movementY * MOUSE_SENS * k * 0.7;
         this.lookY += this.invertY ? dy : -dy;
       }
     });
@@ -4998,10 +5641,27 @@ class Input {
     bind(this.els.btnFlash, 'flash', false);
     bind(this.els.btnFlare, 'flare', false);
     bind(this.els.btnAction, 'use', false);
-    bind(this.els.btnLookBack, 'lookBack', false);
-    bind(this.els.btnCam, 'camToggle', false);
     bind(this.els.btnDodge, 'dodge', false);
-    bind(this.els.btnOrbit, 'camOrbit', false);
+    // accesos rápidos: toque = acción; mantener ~0,5 s = cambiar qué hacen
+    (this.els.slots || []).forEach((el, i) => {
+      if (!el) return;
+      let timer = 0, long = false, pid = null;
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        pid = e.pointerId; long = false; el.classList.add('pressed');
+        clearTimeout(timer);
+        timer = setTimeout(() => { long = true; el.classList.remove('pressed'); this.onSlotEdit?.(i); }, 520);
+      }, { passive: false });
+      const end = (e, fire) => {
+        if (pid === null || (e && e.pointerId !== pid)) return;
+        pid = null; clearTimeout(timer); el.classList.remove('pressed');
+        if (fire && !long) this.triggerSlot(i);
+      };
+      el.addEventListener('pointerup', (e) => end(e, true));
+      el.addEventListener('pointercancel', (e) => end(e, false));
+      el.addEventListener('pointerleave', (e) => end(e, false));
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    });
     // ATACAR: toque = golpe; mantener = tensar el arco / encadenar golpes
     const at = this.els.btnAttack;
     if (at) {
@@ -5009,8 +5669,34 @@ class Input {
         e.preventDefault(); e.stopPropagation();
         at.setPointerCapture?.(e.pointerId);
         this.press.attack = true; this._hold('btn', true); at.classList.add('held');
+        this._padPrev = { x: e.clientX, y: e.clientY }; this._padOverCancel = false;
       }, { passive: false });
-      const up = () => { this._hold('btn', false); at.classList.remove('held'); };
+      // con el arco, ATACAR es un joystick de apuntar: mantener = tensar,
+      // arrastrar = apuntar fino, soltar = disparar; soltar sobre ✕ = cancelar
+      at.addEventListener('pointermove', (e) => {
+        if (!this._padPrev || !this.aimPad || !this._holdSrc.has('btn')) return;
+        e.preventDefault(); e.stopPropagation();
+        let dx = e.clientX - this._padPrev.x, dy = e.clientY - this._padPrev.y;
+        // con #app girado (horizontal forzado) los ejes de pantalla se cruzan
+        if (document.documentElement.classList.contains('force-land')) { const t = dx; dx = dy; dy = -t; }
+        this._padPrev = { x: e.clientX, y: e.clientY };
+        const k = 0.0022 * this.sens * this.aimSens * 1.25;
+        this.lookX += dx * k * this._curve(dx);
+        const ly = dy * k * 0.85 * this._curve(dy);
+        this.lookY += this.invertY ? ly : -ly;
+        const cx = this.els.btnCancelAim;
+        if (cx) {
+          const r = cx.getBoundingClientRect();
+          const over = e.clientX > r.left - 10 && e.clientX < r.right + 10 && e.clientY > r.top - 10 && e.clientY < r.bottom + 10;
+          if (over !== this._padOverCancel) { this._padOverCancel = over; cx.classList.toggle('hot', over); }
+        }
+      }, { passive: false });
+      const up = () => {
+        if (this._padOverCancel) this.press.cancelAim = true;
+        this._padOverCancel = false; this._padPrev = null;
+        this.els.btnCancelAim?.classList.remove('hot');
+        this._hold('btn', false); at.classList.remove('held');
+      };
       at.addEventListener('pointerup', up);
       at.addEventListener('pointercancel', up);
       at.addEventListener('lostpointercapture', up);
@@ -5273,18 +5959,39 @@ const COIN = '⚙';
 /** Armaduras: ranura, reducción de daño y aspecto (ver gear3d.js). */
 const ARMOR = {
   bracers: { slot: 'arms', name: 'Brazales de cuero', icon: '🧤', red: 0.08 },
-  helmet: { slot: 'head', name: 'Casco de chatarra', icon: '⛑', red: 0.1 },
-  vest: { slot: 'torso', name: 'Chaleco de cuero', icon: '🦺', red: 0.15 },
-  plate: { slot: 'torso', name: 'Peto de caparazón', icon: '🛡', red: 0.3 },
-  alpha: { slot: 'torso', name: 'Peto del Acorazado', icon: '⚜', red: 0.4 },
+  // cabeza (modelos de src/designs/cascos.js)
+  helmet: { slot: 'head', name: HELMETS.casco_olla.name, icon: '⛑', red: 0.08, design: 'casco_olla' },
+  casco_cuero: { slot: 'head', name: HELMETS.casco_cuero.name, icon: '🪖', red: 0.1, design: 'casco_cuero' },
+  casco_griever: { slot: 'head', name: HELMETS.casco_griever.name, icon: '🦂', red: 0.13, design: 'casco_griever' },
+  casco_brann: { slot: 'head', name: HELMETS.casco_brann.name, icon: '⚒', red: 0.16, design: 'casco_brann' },
+  casco_cruel: { slot: 'head', name: HELMETS.casco_cruel.name, icon: '🥽', red: 0.18, design: 'casco_cruel' },
+  // torso (modelos de src/designs/petos.js)
+  peto_saco: { slot: 'torso', name: CHESTS.peto_saco.name, icon: '🧥', red: 0.1, design: 'peto_saco' },
+  vest: { slot: 'torso', name: CHESTS.peto_cuero.name, icon: '🦺', red: 0.15, design: 'peto_cuero' },
+  plate: { slot: 'torso', name: CHESTS.peto_caparazon.name, icon: '🛡', red: 0.3, design: 'peto_caparazon' },
+  peto_cruel: { slot: 'torso', name: CHESTS.peto_cruel.name, icon: '🦾', red: 0.34, design: 'peto_cruel' },
+  alpha: { slot: 'torso', name: 'Peto del Acorazado', icon: '⚜', red: 0.4, design: 'peto_brann' },
 };
-const ARMOR_SLOTS = { head: 'Cabeza', torso: 'Torso', arms: 'Brazos' };
+// manos, piernas y pies (modelos de src/designs/guantes|pantalones|botas.js)
+const GEAR_SLOTS = [['hands', GLOVE_DATA, '🧤', [0.03, 0.05, 0.06, 0.08, 0.09]], ['legs', PANTS_DATA, '👖', [0.05, 0.07, 0.09, 0.11, 0.13]], ['feet', BOOT_DATA, '🥾', [0.03, 0.05, 0.06, 0.08, 0.09]]];
+for (const [slot, list, icon, reds] of GEAR_SLOTS) for (const d of list) ARMOR[d.id] = { slot, name: d.name, icon, red: reds[d.tier - 1], design: d.id, tier: d.tier, desc: d.desc };
+const ARMOR_SLOTS = { head: 'Cabeza', torso: 'Torso', arms: 'Brazos', hands: 'Manos', legs: 'Piernas', feet: 'Pies' };
+/** Artículos de la tienda para ropa de un nivel: Mara cose (1-2), Brann forja (3-4). */
+function gearShop(tiers) {
+  const PRICE = [10, 20, 40, 70, 110], NEED = [0, 0, 1, 3, 5];
+  const out = [];
+  for (const [, list] of GEAR_SLOTS) for (const d of list) if (tiers.includes(d.tier)) {
+    const a = ARMOR[d.id];
+    out.push({ id: d.id, name: d.name, icon: a.icon, price: PRICE[d.tier - 1], need: NEED[d.tier - 1], desc: `${d.desc} −${Math.round(a.red * 100)} % de daño.`, stock: 1 });
+  }
+  return out;
+}
 
-/** Reducción total de daño de lo que lleva puesto (tope 60 %). */
+/** Reducción total de daño de lo que lleva puesto (tope 70 %). */
 function armorReduction(p) {
   let r = 0;
   for (const id of Object.values(p.armor || {})) if (id && ARMOR[id]) r += ARMOR[id].red;
-  return Math.min(0.6, r);
+  return Math.min(0.7, r);
 }
 
 /* ---------------------------------------------------------- los personajes */
@@ -5387,7 +6094,12 @@ const VENDORS = [
 // kind: what (qué hace al comprar). stock: unidades por día (-1 = sin límite)
 const SHOPS = {
   silas: [
-    { id: 'bow', name: 'Arco de fresno', icon: '🏹', price: 25, desc: 'Arco tallado por Silas, con 10 flechas. Mantén ⚔ para tensar.', stock: 1 },
+    { id: 'bow', name: BOWS.arco_tallado.name, icon: '🏹', price: 25, desc: `${BOWS.arco_tallado.desc} Con 10 flechas. Mantén 🏹 para tensar.`, stock: 1 },
+    { id: 'espada_chapa', name: SWORDS.espada_chapa.name, icon: '🔪', price: 12, desc: `${SWORDS.espada_chapa.desc} Rápida: daño ${SWORDS.espada_chapa.stats.dmg}.`, stock: 1 },
+    { id: 'ammo_hueso', name: `${ARROWS.flecha_hueso.name} ×5`, icon: '🦴', price: 12, desc: ARROWS.flecha_hueso.desc, stock: 2 },
+    { id: 'ammo_incendiaria', name: `${ARROWS.flecha_incendiaria.name} ×3`, icon: '🔥', price: 15, desc: ARROWS.flecha_incendiaria.desc, stock: 2 },
+    { id: 'ammo_silbadora', name: `${ARROWS.flecha_silbadora.name} ×3`, icon: '🎐', price: 8, desc: ARROWS.flecha_silbadora.desc, stock: 2 },
+    { id: 'ammo_aguijon', name: `${ARROWS.flecha_aguijon.name} ×3`, icon: '🦂', price: 14, need: 1, desc: ARROWS.flecha_aguijon.desc, stock: 2 },
     { id: 'arrows', name: 'Haz de 10 flechas', icon: '➶', price: 6, desc: 'Flechas rectas, plumas de cuervo de la Caja.', stock: -1 },
     { id: 'flares', name: 'Bengalas ×2', icon: '🔥', price: 8, desc: 'La luz roja confunde a los Grievers.', stock: 3 },
     { id: 'edge', name: 'Afilado del machete', icon: '🔪', price: 22, desc: '+30 % de daño con el machete. Para siempre.', stock: 1 },
@@ -5400,12 +6112,22 @@ const SHOPS = {
     { id: 'food', name: 'Ración', icon: '🍖', price: 5, desc: 'Resistencia al máximo y +15 de vida.', stock: 4 },
     { id: 'serum', name: 'Suero contra el aguijón', icon: '💉', price: 20, desc: 'Los 3 próximos golpes de Griever te hacen la mitad de daño.', stock: 2 },
     { id: 'tonic', name: 'Tónico de raíz', icon: '🧪', price: 35, desc: 'Vida máxima +20. Sabe a tierra mojada.', stock: 1 },
+    ...gearShop([1, 2]),
   ],
   brann: [
     { id: 'bracers', name: 'Brazales de cuero', icon: '🧤', price: 18, desc: 'Cuero doble con correas. −8 % de daño. Se ven en tus brazos.', stock: 1 },
-    { id: 'helmet', name: 'Casco de chatarra', icon: '⛑', price: 22, desc: 'Remachado a mano con restos de la Caja. −10 % de daño.', stock: 1 },
-    { id: 'vest', name: 'Chaleco de cuero', icon: '🦺', price: 26, desc: 'Cuero curtido con cordones. −15 % de daño.', stock: 1 },
-    { id: 'plate', name: 'Peto de caparazón', icon: '🛡', price: 60, desc: 'Placas de Griever sobre cuero. −30 % de daño. Brann sólo lo forja si has abatido a uno.', stock: 1 },
+    { id: 'helmet', name: HELMETS.casco_olla.name, icon: '⛑', price: 16, desc: `${HELMETS.casco_olla.desc} −8 % de daño.`, stock: 1 },
+    { id: 'casco_cuero', name: HELMETS.casco_cuero.name, icon: '🪖', price: 28, desc: `${HELMETS.casco_cuero.desc} −10 % de daño.`, stock: 1 },
+    { id: 'peto_saco', name: CHESTS.peto_saco.name, icon: '🧥', price: 14, desc: `${CHESTS.peto_saco.desc} −10 % de daño.`, stock: 1 },
+    { id: 'vest', name: CHESTS.peto_cuero.name, icon: '🦺', price: 26, desc: `${CHESTS.peto_cuero.desc} −15 % de daño.`, stock: 1 },
+    { id: 'plate', name: CHESTS.peto_caparazon.name, icon: '🛡', price: 60, desc: `${CHESTS.peto_caparazon.desc} −30 % de daño. Brann sólo la forja si has abatido a un Griever.`, stock: 1 },
+    { id: 'casco_griever', name: HELMETS.casco_griever.name, icon: '🦂', price: 48, desc: `${HELMETS.casco_griever.desc} −13 % de daño. Necesita placas: abate un Griever.`, stock: 1 },
+    { id: 'casco_brann', name: HELMETS.casco_brann.name, icon: '⚒', price: 80, desc: `${HELMETS.casco_brann.desc} −16 % de daño. Lo forja para quien ya ha abatido a tres.`, stock: 1 },
+    { id: 'espada_aguijon', name: SWORDS.espada_aguijon.name, icon: '🗡', price: 65, desc: `${SWORDS.espada_aguijon.desc} Daño ${SWORDS.espada_aguijon.stats.dmg}.`, stock: 1 },
+    ...gearShop([3, 4]),
+    { id: 'arco_tendon', name: BOWS.arco_tendon.name, icon: '🏹', price: 55, need: 1, desc: `${BOWS.arco_tendon.desc} Daño ${BOWS.arco_tendon.stats.dmg}, alcance ${BOWS.arco_tendon.stats.range}.`, stock: 1 },
+    { id: 'arco_brann', name: BOWS.arco_brann.name, icon: '🏹', price: 95, need: 3, desc: `${BOWS.arco_brann.desc} Daño ${BOWS.arco_brann.stats.dmg}, alcance ${BOWS.arco_brann.stats.range}.`, stock: 1 },
+    { id: 'espada_brann', name: SWORDS.espada_brann.name, icon: '⚔', price: 110, desc: `${SWORDS.espada_brann.desc} Daño ${SWORDS.espada_brann.stats.dmg}.`, stock: 1 },
   ],
   teo: [
     { id: 'battery', name: 'Batería', icon: '🔋', price: 6, desc: '+55 de linterna cuando la uses (tecla 2).', stock: 3 },
@@ -5731,6 +6453,20 @@ class Camp {
 
   _blocked(game, it) {
     const p = game.player;
+    if (it.need && game.kills < it.need) return it.need === 1 ? 'Abate un Griever primero' : `Abate a ${it.need} Grievers (llevas ${game.kills})`;
+    if (BOWS[it.id]) return p.bowId === it.id ? 'Ya lo llevas' : ((BOWS[p.bowId]?.tier || 0) > BOWS[it.id].tier ? 'Ya llevas un arco mejor' : '');
+    if (it.id.startsWith('ammo_')) return p.weapons.includes('bow') ? '' : 'Necesitas un arco';
+    if (SWORDS[it.id] || ARMOR[it.id]) {
+      if (SWORDS[it.id]) return p.bladeId === it.id ? 'Ya la llevas' : (it.id === 'espada_aguijon' && !game.kills ? 'Abate un Griever primero (hace falta su aguijón)' : '');
+      const a = ARMOR[it.id];
+      if (!a) return '';
+      if (p.armor[a.slot] === it.id) return 'Ya lo llevas puesto';
+      const cur = ARMOR[p.armor[a.slot]];
+      if (cur && cur.red >= a.red) return `Ya llevas algo mejor (${cur.name})`;
+      if ((it.id === 'plate' || it.id === 'casco_griever') && !game.kills) return 'Abate un Griever primero';
+      if (it.id === 'casco_brann' && game.kills < 3) return `Abate a tres Grievers (llevas ${game.kills})`;
+      return '';
+    }
     switch (it.id) {
       case 'bow': return p.weapons.includes('bow') ? 'Ya tienes arco' : '';
       case 'edge': return p.upgrades.edge ? 'Ya está afilado' : (!p.weapons.includes('machete') ? 'Necesitas un machete' : '');
@@ -5738,14 +6474,6 @@ class Camp {
       case 'bone': return p.upgrades.bone ? 'Ya las tienes' : '';
       case 'stitch': return p.health >= p.maxHealth ? 'No estás herido' : '';
       case 'tonic': return p.maxHealth > 100 ? 'Ya lo tomaste' : '';
-      case 'bracers': case 'helmet': case 'vest': case 'plate': {
-        const a = ARMOR[it.id];
-        if (p.armor[a.slot] === it.id) return 'Ya lo llevas puesto';
-        if (p.armor.torso === 'alpha' && a.slot === 'torso') return 'Ya llevas el Peto del Acorazado';
-        if (it.id === 'vest' && p.armor.torso === 'plate') return 'Ya llevas el peto';
-        if (it.id === 'plate' && !game.kills) return 'Abate un Griever primero';
-        return '';
-      }
       case 'exitmap': return game.exitRevealed ? 'Ya la conoces' : (p.codes < 1 ? 'Consigue 1 código primero' : '');
       case 'chart': return game.minimap ? '' : '…';
       default: return '';
@@ -5761,8 +6489,26 @@ class Camp {
     if (why || v.stock[it.id] === 0) return why || 'Agotado';
     if (p.coins < it.price) return `Te faltan ${it.price - p.coins} ${COIN}.`;
     let reply = '';
-    switch (it.id) {
-      case 'bow': p.weapons.push('bow'); p.weapon = 'bow'; p.arrows = Math.max(p.arrows, 10); reply = 'Cuídalo. Lo tallé el invierno que murió Kell.'; break;
+    let gear = false;
+    if (BOWS[it.id]) {
+      if (!p.weapons.includes('bow')) p.weapons.push('bow');
+      p.bowId = it.id; p.weapon = 'bow'; p.arrows = Math.max(p.arrows, 10); gear = true;
+      reply = it.id === 'arco_brann' ? 'Madera laminada y cuerno. Tensa despacio la primera vez.' : 'Tendón de Griever en la cuerda. No hace ruido al soltar.';
+    } else if (it.id.startsWith('ammo_')) {
+      const kind = 'flecha_' + it.id.slice(5), n = kind === 'flecha_hueso' ? 5 : 3;
+      p.ammo[kind] = (p.ammo[kind] || 0) + n; p.arrowType = kind; gear = true;
+      reply = 'Cuéntalas. Y recógelas: no crecen en los árboles. Bueno… éstas sí.';
+    } else if (SWORDS[it.id]) {
+      if (!p.weapons.includes('machete')) p.weapons.push('machete');
+      p.bladeId = it.id; p.weapon = 'machete'; gear = true;
+      reply = it.id === 'espada_brann' ? '*la sostiene a contraluz* Tres semanas. Escúchala cuando roce un muro.' : it.id === 'espada_aguijon' ? 'Todavía tiene veneno en la punta. No te cortes tú.' : 'Chapa de la Caja. Corta lo justo, pero no pesa.';
+    } else if (ARMOR[it.id]) {
+      p.armor[ARMOR[it.id].slot] = it.id; gear = true;
+      reply = it.id === 'plate' ? '*golpea el peto con el puño* Esto aguanta lo que tú no.' : it.id === 'casco_brann' ? 'El nasal te protege la cara. No te lo quites ni para dormir.' : it.id === 'helmet' ? 'Sartén la quiere de vuelta. Que venga a buscarla.' : 'Te queda bien. Muévete, que vea si roza.';
+      game.progress?.discover('armor1', '🛡 Tu primera armadura. Ahora el Laberinto tendrá que esforzarse más.', 15);
+    }
+    if (!gear) switch (it.id) {
+      case 'bow': p.weapons.push('bow'); p.weapon = 'bow'; p.bowId = 'arco_tallado'; p.arrows = Math.max(p.arrows, 10); reply = 'Cuídalo. Lo tallé el invierno que murió Kell.'; break;
       case 'arrows': p.arrows = Math.min(60, p.arrows + 10); reply = 'Diez. Cuéntalas antes de irte.'; break;
       case 'flares': p.flares = Math.min(8, p.flares + 2); reply = 'Que ardan bien.'; break;
       case 'edge': p.upgrades.edge = true; reply = '*zzzing* Ahora corta el aire.'; break;
@@ -5775,13 +6521,6 @@ class Camp {
         break;
       case 'serum': p.serum = 3; reply = 'Pincha un poco. Lo de ellos pincha más.'; break;
       case 'tonic': p.maxHealth = 120; p.health = Math.min(p.maxHealth, p.health + 20); reply = 'Bébelo de un trago. No lo huelas.'; break;
-      case 'bracers': case 'helmet': case 'vest': case 'plate': {
-        const a = ARMOR[it.id];
-        p.armor[a.slot] = it.id;
-        reply = it.id === 'plate' ? '*golpea el peto con el puño* Esto aguanta lo que tú no.' : 'Te queda bien. Muévete, que vea si roza.';
-        game.progress?.discover('armor1', '🛡 Tu primera armadura. Ahora el Laberinto tendrá que esforzarse más.', 15);
-        break;
-      }
       case 'chart': {
         const s = game.revealWorstSector?.();
         reply = s ? `Te he copiado el Sector ${s}. No te fíes si se mueve.` : 'Ya conoces todo lo que yo conozco.';
@@ -6098,7 +6837,7 @@ class UI {
   constructor(game) {
     this.game = game;
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots'];
     this.seedMode = 'daily';
     this.lastOpts = null;
     this.toastTimer = null;
@@ -6128,6 +6867,59 @@ class UI {
     game.on.summary = (h, b, r) => this.showSummary(h, b, r);
     game.input.onPause = () => { if (!this.game.intro) this.togglePause(); };
     game.input.onToggleMap = () => { if (!this.game.intro) this.openMap(); };
+    game.input.onSlotEdit = (i) => { if (!this.game.intro && this.game.state === 'play') this.openSlots(i); };
+    this.bindSlots();
+  }
+
+  /* ---------------------------------------------------------- accesos rápidos */
+
+  bindSlots() {
+    this._slotSel = 0;
+    this.el('btnPauseSlots')?.addEventListener('click', () => { this._slotsBack = 'panelPause'; this.renderSlots(); this.showPanel('panelSlots'); });
+    this.el('btnBagSlots')?.addEventListener('click', () => { this._slotsBack = 'panelBag'; this.renderSlots(); this.showPanel('panelSlots'); });
+    this.el('btnSlotsReset')?.addEventListener('click', () => { this.saveSlots(DEFAULT_SLOTS.slice()); this.renderSlots(); });
+    this.el('btnSlotsDone')?.addEventListener('click', () => {
+      if (performance.now() < (this._slotGuard || 0)) return;
+      const back = this._slotsBack; this._slotsBack = null;
+      if (back) { if (back === 'panelBag') this.renderBag(); this.showPanel(back); } else this.resumeFromOverlay();
+    });
+  }
+
+  /** Abre el selector con el hueco i ya elegido (mantener pulsado en partida). */
+  openSlots(i = 0) {
+    this._slotSel = i; this._slotsBack = null;
+    this._slotGuard = performance.now() + 450;   // el dedo que se levanta no debe elegir nada
+    this.renderSlots();
+    this.pauseInto('panelSlots');
+  }
+
+  saveSlots(slots) {
+    const st = { ...Store.getSettings(), slots: sanitizeSlots(slots) };
+    Store.saveSettings(st);
+    this.game.input.applySettings({ slots: st.slots });
+    this.game.updateSlots?.();
+  }
+
+  renderSlots() {
+    const slots = sanitizeSlots(Store.getSettings().slots);
+    const p = this.game.player;
+    const count = (a) => (a.item && p ? p.inv.reduce((t, s) => t + (s.type === a.item ? s.n : 0), 0) : null);
+    const row = this.el('slotRow'), opts = this.el('slotOpts');
+    row.innerHTML = slots.map((id, i) => { const a = QUICK_ACTIONS[id];
+      return `<button type="button" class="slot-pick${i === this._slotSel ? ' sel' : ''}" data-i="${i}"><span class="n">${i + 1}</span><span class="ic">${a.ic}</span><span class="lb">${a.lb}</span></button>`; }).join('');
+    opts.innerHTML = Object.entries(QUICK_ACTIONS).map(([id, a]) => { const n = count(a);
+      return `<button type="button" class="slot-opt${slots[this._slotSel] === id ? ' cur' : ''}${slots.includes(id) ? ' used' : ''}" data-id="${id}"><span class="ic">${a.ic}</span><span class="t"><b>${a.name}</b><small>${a.hint}${n !== null ? ` · llevas ${n}` : ''}</small></span></button>`; }).join('');
+    const guard = () => performance.now() < (this._slotGuard || 0);
+    row.querySelectorAll('.slot-pick').forEach((b) => b.addEventListener('click', () => { if (guard()) return; this._slotSel = +b.dataset.i; this.renderSlots(); }));
+    opts.querySelectorAll('.slot-opt').forEach((b) => b.addEventListener('click', () => {
+      if (guard()) return;
+      const next = slots.slice(), id = b.dataset.id, j = next.indexOf(id);
+      if (j >= 0 && j !== this._slotSel) next[j] = next[this._slotSel];   // si ya estaba en otro hueco, se intercambian
+      next[this._slotSel] = id;
+      this.saveSlots(next);
+      this.game.audio?.click?.();
+      this.renderSlots();
+    }));
   }
 
   /* ---------------------------------------------------------- intro (la Caja) */
@@ -6167,7 +6959,11 @@ class UI {
     this.el('bagWeapons').innerHTML = p.weapons.map((w) => {
       const d = W[w] || { icon: '?', name: w };
       const on = p.weapon === w;
-      return `<button type="button" class="bag-w${on ? ' on' : ''}" data-equip="${w}"><span class="ic">${d.icon}</span><span>${d.name}</span>${on ? '<em>en la mano</em>' : ''}</button>`;
+      // v15: nombre del modelo (hoja/arco del diseñador) y su daño
+      const sw = w === 'machete' ? SWORDS[p.bladeId || DEFAULT_BLADE] : null, bw = w === 'bow' ? BOWS[p.bowId] : null;
+      const nm = sw?.name || bw?.name || d.name;
+      const sub = sw ? `<small>daño ${sw.stats.dmg} · nivel ${sw.tier}</small>` : bw ? `<small>daño ${bw.stats.dmg} · alcance ${bw.stats.range}</small>` : '';
+      return `<button type="button" class="bag-w${on ? ' on' : ''}" data-equip="${w}"><span class="ic">${d.icon}</span><span>${nm}${sub}</span>${on ? '<em>en la mano</em>' : ''}</button>`;
     }).join('');
     const slots = [];
     for (let i = 0; i < cap; i++) {
@@ -6329,7 +7125,7 @@ class UI {
   showPanel(name) {
     if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
-    this.el('menus').classList.toggle('title-mode', name === 'panelTitle' || name === 'panelSettings' || name === 'panelHelp' || name === 'panelScores');
+    this.el('menus').classList.toggle('title-mode', name === 'panelTitle' || (name === 'panelSettings' && !this._settingsFromPause) || name === 'panelHelp' || name === 'panelScores');
     this.el('menus').classList.toggle('hidden', !name);
     this.el('hud').classList.toggle('hidden', !!name);
     if (name) this.el('rotate').classList.remove('armed');
@@ -6359,10 +7155,17 @@ class UI {
     });
     this.el('inpName')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.el('btnStart').click(); });
     this.el('btnScores').addEventListener('click', () => { this.renderScores('scoreList'); this.showPanel('panelScores'); });
-    for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => this.showPanel('panelTitle'));
+    for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => {
+      // los ajustes abiertos desde la pausa vuelven a la pausa
+      if (this._settingsFromPause && b.closest('#panelSettings')) { this._settingsFromPause = false; this.showPanel('panelPause'); return; }
+      this.showPanel('panelTitle');
+    });
+    this.el('btnPauseSettings')?.addEventListener('click', () => { this._settingsFromPause = true; this.showPanel('panelSettings'); });
     for (const b of document.querySelectorAll('[data-resume]')) b.addEventListener('click', () => this.resumeFromOverlay());
 
     this.el('minimapWrap')?.addEventListener('click', () => this.openMap());
+    // v15: tocar el nombre del arma con el arco cambia de flecha
+    this.el('weaponChip')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (this.game.player?.weapon === 'bow') this.game.cycleArrow(); });
     this.el('btnLore')?.addEventListener('click', () => this.openLore());
     for (const b of document.querySelectorAll('[data-lore]')) {
       b.addEventListener('click', () => {
@@ -6441,6 +7244,11 @@ class UI {
     this.el('rngSens').value = s.sens;
     this.el('sensVal').textContent = Number(s.sens).toFixed(1);
     this.el('chkInvert').checked = !!s.invertY;
+    this.el('rngAimSens').value = s.aimSens;
+    this.el('aimSensVal').textContent = Number(s.aimSens).toFixed(2);
+    this.el('rngSmooth').value = s.smooth;
+    this.el('smoothVal').textContent = `${Math.round(s.smooth * 100)}%`;
+    this.el('chkAccel').checked = s.accel !== false;
     this.el('chkAssist').checked = s.assist !== false;
     this.el('rngBob').value = s.bob;
     this.el('bobVal').textContent = `${Math.round(s.bob * 100)}%`;
@@ -6450,16 +7258,21 @@ class UI {
       const st = {
         sens: parseFloat(this.el('rngSens').value),
         invertY: this.el('chkInvert').checked,
+        aimSens: parseFloat(this.el('rngAimSens').value),
+        smooth: parseFloat(this.el('rngSmooth').value),
+        accel: this.el('chkAccel').checked,
         assist: this.el('chkAssist').checked,
         bob: parseFloat(this.el('rngBob').value),
         sound: this.el('chkSound').checked,
       };
-      Store.saveSettings(st);
+      Store.saveSettings({ ...Store.getSettings(), ...st });
       this.el('sensVal').textContent = st.sens.toFixed(1);
+      this.el('aimSensVal').textContent = st.aimSens.toFixed(2);
+      this.el('smoothVal').textContent = `${Math.round(st.smooth * 100)}%`;
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound'].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound'].forEach((id) => this.el(id)?.addEventListener('input', apply));
   }
 
   cfgStatus(t) {
@@ -6657,7 +7470,6 @@ const INTRO_LINES = [
 const CAM_NAMES = {
   arms: '🎥 Primera persona (brazos)',
   third: '🎥 Tercera persona',
-  first: '🎥 Primera persona (sin cuerpo)',
 };
 
 class Game {
@@ -6671,12 +7483,11 @@ class Game {
       btnFlash: document.getElementById('btnFlash'),
       btnFlare: document.getElementById('btnFlare'),
       btnAction: document.getElementById('btnAction'),
-      btnLookBack: document.getElementById('btnLookBack'),
-      btnCam: document.getElementById('btnCam'),
+      slots: [0, 1, 2, 3].map((i) => document.getElementById(`btnQ${i}`)),
       btnAttack: document.getElementById('btnAttack'),
       btnBag: document.getElementById('btnBag'),
       btnDodge: document.getElementById('btnDodge'),
-      btnOrbit: document.getElementById('btnOrbit'),
+      btnCancelAim: document.getElementById('btnCancelAim'),
     });
     this.combat = new Combat(this);
     this.hitStop = 0;     // micro-pausa al impactar (s reales)
@@ -6689,6 +7500,11 @@ class Game {
       sectorName: document.getElementById('sectorName'),
       doorState: document.getElementById('doorState'),
       barHealth: document.getElementById('barHealth'),
+      barHealthLag: document.getElementById('barHealthLag'),
+      hpNum: document.getElementById('hpNum'),
+      vbHealth: document.getElementById('vbHealth'),
+      vbStamina: document.getElementById('vbStamina'),
+      vbBattery: document.getElementById('vbBattery'),
       barStamina: document.getElementById('barStamina'),
       barBattery: document.getElementById('barBattery'),
       flareCount: document.getElementById('flareCount'),
@@ -6971,6 +7787,8 @@ class Game {
     for (let k = 0; k < 5; k++) this._addItem(w.rng.int(9), FL.UNDER, 'battery');
     for (let k = 0; k < 3; k++) this._addItem(w.rng.int(9), FL.UNDER, 'flare');
     for (let k = 0; k < 2; k++) this._addItem(w.rng.int(9), FL.UNDER, 'medkit');
+    // v15: cajas de suministros de CRUEL (equipo de nivel 5) escondidas en el subsuelo
+    for (let k = 0; k < 4; k++) this._addItem(1 + w.rng.int(8), FL.UNDER, 'cruelcrate');
 
     const order = [1, 2, 3, 4, 5, 6, 7, 8];
     w.rng.shuffle(order);
@@ -7025,7 +7843,26 @@ class Game {
   _addItem(region, floor, type) {
     const c = this.world.randCell(region, floor);
     if (!c) return;
-    this.items.push(new Item(c.x, c.y, floor, type));
+    const it = new Item(c.x, c.y, floor, type);
+    // v15: algunos carcajes traen flechas especiales (más en el subsuelo)
+    if (type === 'arrows') {
+      const r = this.world.rng.next ? this.world.rng.next() : Math.random();
+      const deep = floor === FL.UNDER ? 0.12 : 0;
+      it.kind = r < 0.62 - deep ? 'flecha_comun' : r < 0.76 - deep ? 'flecha_hueso' : r < 0.87 - deep / 2 ? 'flecha_aguijon' : r < 0.95 ? 'flecha_incendiaria' : 'flecha_silbadora';
+    }
+    this.items.push(it);
+  }
+
+  /** Cambia el tipo de flecha (sólo entre las que tienes). */
+  cycleArrow() {
+    const p = this.player;
+    const have = ARROW_ORDER.filter((id) => id === 'flecha_comun' ? p.arrows > 0 : (p.ammo[id] || 0) > 0);
+    if (!have.length) { this.toast('🏹 No tienes flechas', 1.4); return; }
+    const i = have.indexOf(p.arrowType);
+    p.arrowType = have[(i + 1) % have.length];
+    const d = ARROWS[p.arrowType];
+    this.audio.click();
+    this.toast(`🏹 ${d.name} — ${d.desc}`, 3.2);
   }
 
   /** Celda libre de un sector lejos del jugador (para que los Grievers
@@ -7079,7 +7916,11 @@ class Game {
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const t = w.typeAt(p.floor, cx, cy);
     if (t === T.HATCH_DOWN && p.floor === FL.SURFACE) {
-      p.floor = FL.UNDER; this.audio.descend(); this.toast('⬇ Bajas a los túneles CRUEL', 2.4);
+      p.floor = FL.UNDER; this.audio.descend(); this.audio.underWarn?.();
+      if (!this._underTold) {
+        this._underTold = true;
+        this.toast('⬇ Los túneles de CRUEL. Aquí abajo siempre es de noche: sigue las lámparas rojas. El círculo verde junto a la escotilla es una SALA SEGURA', 6);
+      } else this.toast('⬇ Bajas a los túneles CRUEL — vuelve al círculo verde si te persiguen', 3);
     } else if (t === T.HATCH_UP && p.floor === FL.UNDER) {
       p.floor = FL.SURFACE; this.audio.descend(); this.toast('⬆ Subes a la superficie', 2.4);
     } else if (t === T.EXIT) {
@@ -7144,6 +7985,18 @@ class Game {
     this.toast(this.player.hasBackpack ? '🎒 Mochila llena' : '🎒 Bolsillos llenos — busca la mochila en la casa grande del Área', 3);
   }
 
+  /** Agacharse: más lento y casi silencioso; a oscuras y quieto, un Griever
+      que no te esté persiguiendo no te ve (esconderse). */
+  toggleCrouch() {
+    const p = this.player;
+    p.crouch = !p.crouch;
+    if (p.crouch) p.runToggleWas = this.input.runToggle;
+    this.input.runToggle = false;
+    this.input.els.btnRun?.classList.remove('on');
+    this.audio.click();
+    if (p.crouch && !this._crouchTip) { this._crouchTip = true; this.toast('🧎 Agachado: casi no haces ruido. Quieto y con la luz apagada, te escondes', 3.2); }
+  }
+
   useItem(type) {
     const p = this.player;
     const i = p.inv.findIndex((s) => s.type === type);
@@ -7178,6 +8031,25 @@ class Game {
     this.equip(p.weapons[(i + 1) % p.weapons.length]);
   }
 
+  /** v15: abre una caja de CRUEL: una pieza de nivel 5 que aún no llevas. */
+  openCruelCrate() {
+    const p = this.player;
+    const pool = ['espada_cruel', 'arco_cruel', 'casco_cruel', 'peto_cruel', 'guantes_cruel', 'pantalon_cruel', 'botas_cruel'].filter((id) => {
+      if (id === 'espada_cruel') return p.bladeId !== id;
+      if (id === 'arco_cruel') return p.bowId !== id;
+      const a = ARMOR[id]; return a && p.armor[a.slot] !== id && !(ARMOR[p.armor[a.slot]]?.red > a.red);
+    });
+    this.audio.code();
+    if (!pool.length) { p.coins += 25; this.toast(`📦 Caja de CRUEL: piezas de repuesto (+25 ${COIN})`, 2.6); return; }
+    const id = pool[Math.floor(Math.random() * pool.length)];
+    let name = '';
+    if (id === 'espada_cruel') { if (!p.weapons.includes('machete')) p.weapons.push('machete'); p.bladeId = id; p.weapon = 'machete'; name = SWORDS[id].name; }
+    else if (id === 'arco_cruel') { if (!p.weapons.includes('bow')) p.weapons.push('bow'); p.bowId = id; p.arrows = Math.max(p.arrows, 8); name = BOWS[id].name; }
+    else { p.armor[ARMOR[id].slot] = id; name = ARMOR[id].name; }
+    this.toast(`📦 CAJA DE CRUEL · «Variable A-7» — ${name}. Alguien quiere ver qué haces con esto.`, 4.2);
+    this.progress?.discover?.('cruelcrate', '📦 Una caja sellada de CRUEL en el subsuelo. Te están observando.', 25);
+  }
+
   /** Devuelve true si el objeto se recogió (si no cabe, se queda en el suelo). */
   pickup(item) {
     const p = this.player;
@@ -7202,9 +8074,18 @@ class Game {
         this.toast('🎒 ¡Mochila! Ahora cargas hasta 8 tipos de objeto — ábrela con 🎒 o I', 4);
         break;
       case 'arrows': {
-        const n = 5 + ((Math.random() * 4) | 0);
-        p.arrows = Math.min(40, p.arrows + n); this.audio.pickup();
-        this.toast(`🏹 +${n} flechas (${p.arrows})${p.weapons.includes('bow') ? '' : ' — te falta un arco'}`, 2.2);
+        const kind = item.kind || 'flecha_comun';
+        this.audio.pickup();
+        if (kind === 'flecha_comun') {
+          const n = 5 + ((Math.random() * 4) | 0);
+          p.arrows = Math.min(40, p.arrows + n);
+          this.toast(`🏹 +${n} flechas (${p.arrows})${p.weapons.includes('bow') ? '' : ' — te falta un arco'}`, 2.2);
+        } else {
+          const n = 2 + ((Math.random() * 3) | 0);
+          p.ammo[kind] = Math.min(20, (p.ammo[kind] || 0) + n);
+          const d = ARROWS[kind];
+          this.toast(`🏹 +${n} ${d.name} — toca el nombre del arma (o Y) para elegirla. ${d.desc}`, 5);
+        }
         break;
       }
       case 'bow':
@@ -7213,10 +8094,12 @@ class Game {
         if (!p.weapons.includes(item.type)) p.weapons.push(item.type);
         p.weapon = item.type; this.audio.pickup();
         const wp = WEAPONS[item.type];
-        if (item.type === 'bow') { p.arrows = Math.max(p.arrows, 6); this.toast('🏹 Arco equipado — MANTÉN ⚔ para tensar, suelta para disparar. Más tensión = más daño', 4.5); }
+        if (item.type === 'machete' && !p.bladeId) p.bladeId = DEFAULT_BLADE;
+        if (item.type === 'bow') { p.arrows = Math.max(p.arrows, 6); if (!p.bowId) p.bowId = 'arco_rama'; this.toast('🏹 Arco: MANTÉN 🏹 para tensar y ARRASTRA el pulgar para apuntar fino. Suelta = disparar · suelta sobre ✕ = cancelar', 4.5); }
         else this.toast(`${wp.icon} ${wp.name} equipado — toca ⚔ varias veces para encadenar el combo`, 3.5);
         break;
       }
+      case 'cruelcrate': this.openCruelCrate(); break;
       case 'compass': case 'moonflower': case 'alphaplate':
         this.audio.code();
         this.camp?.questItemFound(this, item.owner || (item.type === 'compass' ? 'silas' : item.type === 'moonflower' ? 'mara' : 'brann'));
@@ -7235,6 +8118,10 @@ class Game {
         break;
       default:
         if (!this.addToBag(item.type)) { this._fullToast(); return false; }
+        if (!this._slotTip && ['medkit', 'battery', 'food'].includes(item.type) && this.input.slots.includes(item.type === 'medkit' ? 'medkit' : item.type)) {
+          this._slotTip = true;
+          setTimeout(() => this.toast('✚ Úsalo al momento con su botón rápido (sin abrir la mochila). Mantén pulsado un botón pequeño para cambiar lo que hace', 4.2), 1900);
+        }
         this.audio.pickup();
         this.toast(`+1 ${ITEM_DEFS[item.type]?.label || item.type} → ${p.hasBackpack ? 'mochila' : 'bolsillo'}`, 1.6);
     }
@@ -7343,7 +8230,7 @@ class Game {
     p.pitch = Math.max(-0.6, Math.min(0.6, p.pitch + inp.consumeLookY()));
     inp.pollKeyboard();
     const skip = inp.consume('skip') || inp.consume('use');
-    for (const k of ['flash', 'flare', 'camToggle', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext']) inp.consume(k);
+    for (const k of ['flash', 'flare', 'camToggle', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext', 'crouch', 'cancelAim', 'arrowNext']) inp.consume(k);
     if (skip) this.skipIntro(false);
 
     it.t += dt;
@@ -7373,6 +8260,8 @@ class Game {
     if (inp.consume('useFood')) this.useItem('food');
     inp.consume('skip');
     if (inp.consume('bag')) { this.on.bag?.(); return; }
+    if (inp.consume('crouch')) this.toggleCrouch();
+    if (inp.consume('arrowNext')) this.cycleArrow();
     if (inp.consume('camToggle')) {
       const mode = this.renderer.toggleCameraMode?.();
       if (mode) this.toast(CAM_NAMES[mode] || '🎥 Cámara', 1.6);
@@ -7382,7 +8271,17 @@ class Game {
       if (v) this.toast(v, 1.4);
     }
 
+    // arco: ATACAR es joystick de apuntar y la mirada se vuelve fina al tensar
+    inp.aimPad = p.weapon === 'bow';
+    inp.aiming = p.weapon === 'bow' && p.draw > 0;
     p.update(dt, inp, this);
+    // sala segura del subsuelo: respiras, te curas despacio y nada entra
+    const safe = inSafeRoom(w, p.floor, p.x, p.y);
+    if (safe) {
+      p.health = Math.min(p.maxHealth, p.health + 2.2 * dt);
+      if (!this._wasSafe) this.toast('🟢 Sala segura — aquí no entran. Recupera el aliento', 2.4);
+    }
+    this._wasSafe = safe;
     this.combat.update(dt);
     this.updateCycle(dt);
     this._eliteT = (this._eliteT || 0) - dt;
@@ -7600,6 +8499,31 @@ class Game {
     return '🌇 Atardecer';
   }
 
+  /** Accesos rápidos: icono, nombre, cantidad que llevas y estado. */
+  updateSlots() {
+    const p = this.player, els = this.input.els.slots || [];
+    els.forEach((el, i) => {
+      if (!el) return;
+      const id = this.input.slots[i], a = QUICK_ACTIONS[id];
+      if (!a) return;
+      if (el.dataset.act !== id) {
+        el.dataset.act = id;
+        el.querySelector('.ic').textContent = a.ic;
+        el.querySelector('.lb').textContent = a.lb;
+        el.title = `${a.name} — mantén pulsado para cambiarlo`;
+      }
+      let n = null;
+      if (a.item) n = p.inv.reduce((t, s) => t + (s.type === a.item ? s.n : 0), 0);
+      else if (id === 'flare') n = p.flares;
+      else if (id === 'arrow') n = p.weapon === 'bow' ? (p.arrowType === 'flecha_comun' ? p.arrows : (p.ammo[p.arrowType] || 0)) : null;
+      const cnt = el.querySelector('.cnt');
+      const txt = n === null ? '' : String(n);
+      if (cnt.textContent !== txt) cnt.textContent = txt;
+      el.classList.toggle('empty', n === 0);
+      el.classList.toggle('on', id === 'crouch' && p.crouch);
+    });
+  }
+
   updateHud(dt) {
     this.hudT -= dt;
     this.damageFlash = Math.max(0, this.damageFlash - dt * 4);
@@ -7612,6 +8536,7 @@ class Game {
     if (atkB) {
       const bow = pl.weapon === 'bow';
       atkB.classList.toggle('drawing', bow && pl.draw > 0);
+      atkB.parentElement?.classList.toggle('aiming', bow && pl.draw > 0);
       if (bow) atkB.style.setProperty('--draw', pl.draw.toFixed(3));
       if (this._atkMode !== pl.weapon) {
         this._atkMode = pl.weapon;
@@ -7632,22 +8557,37 @@ class Game {
       const anyMoving = this.world.doors.some((d) => d.open !== d.target);
       e.doorState.textContent = anyMoving ? (this.isNight ? 'Puertas cerrándose…' : 'Puertas abriéndose…') : (this.isNight ? 'Puertas cerradas' : 'Puertas abiertas');
     }
-    if (e.barHealth) e.barHealth.style.width = `${Math.max(0, p.health)}%`;
+    // barras vitales: la vida deja un rastro claro que baja despacio al recibir daño
+    const hpPct = Math.max(0, p.health) / Math.max(100, p.maxHealth) * 100;
+    this._hpLag = Math.max(hpPct, (this._hpLag ?? hpPct) - 0.1 * 38);
+    if (e.barHealth) e.barHealth.style.width = `${hpPct}%`;
+    if (e.barHealthLag) e.barHealthLag.style.width = `${this._hpLag}%`;
+    if (e.hpNum) e.hpNum.textContent = Math.ceil(Math.max(0, p.health));
+    e.vbHealth?.classList.toggle('low', hpPct < 30);
     if (e.barStamina) e.barStamina.style.width = `${Math.max(0, p.stamina)}%`;
+    e.vbStamina?.classList.toggle('low', p.stamina < 20);
     if (e.barBattery) e.barBattery.style.width = `${Math.max(0, p.battery)}%`;
+    e.vbBattery?.classList.toggle('low', p.battery < 15);
+    e.vbBattery?.classList.toggle('on', !!p.flashOn && p.battery > 0);
+    this.updateSlots();
     if (e.flareCount) e.flareCount.textContent = `x${p.flares}`;
 
     if (e.cycleChip) e.cycleChip.textContent = this.phaseLabel();
     if (e.codesChip) e.codesChip.textContent = `Códigos ${p.codes}/3`;
     if (e.coinChip) e.coinChip.textContent = `${COIN} ${p.coins}`;
-    if (e.barHealth && p.maxHealth > 100) e.barHealth.style.width = `${Math.max(0, p.health) / p.maxHealth * 100}%`;
     if (e.notesChip) {
       e.notesChip.classList.toggle('hidden', !p.notes);
       if (p.notes) e.notesChip.textContent = `📖 ${p.notes}/8`;
     }
     if (e.weaponChip) {
       const wp = WEAPONS[p.weapon] || WEAPONS.fists;
-      e.weaponChip.textContent = p.weapon === 'bow' ? `${wp.icon} ${wp.name} · ${p.arrows} flechas` : `${wp.icon} ${wp.name}`;
+      if (p.weapon === 'bow') {
+        const bn = BOWS[p.bowId]?.name || wp.name;
+        const at = p.arrowType || 'flecha_comun';
+        const left = at === 'flecha_comun' ? `${p.arrows} flechas${p.arrowsWorn ? ` (${p.arrowsWorn} gastadas)` : ''}` : `${p.ammo[at] || 0} ${ARROWS[at].name.toLowerCase()} · ${p.arrows} comunes`;
+        e.weaponChip.textContent = `${wp.icon} ${bn} · ${left}`;
+      } else if (p.weapon === 'machete') e.weaponChip.textContent = `${wp.icon} ${SWORDS[p.bladeId || DEFAULT_BLADE]?.name || wp.name}`;
+      else e.weaponChip.textContent = `${wp.icon} ${wp.name}`;
     }
     this.minimap?.drawCompass(e.compass, this);
 

@@ -22,10 +22,6 @@
 
 import { T, DIL, FL } from './world.js';
 
-const COLORS = {
-  floor: ['#6a8a53', '#55503f', '#474e58', '#a8966b', '#2f343b'],
-  wall: ['#2a3324', '#221f1b', '#1e2228', '#413a2b', '#14171b'],
-};
 
 export class Minimap {
   constructor(canvas, world) {
@@ -34,32 +30,43 @@ export class Minimap {
     this.world = world;
     const N = world.W * world.H;
     this.seen = [new Uint8Array(N), new Uint8Array(N)];
+    this.bounds = [null, null];   // caja de lo cartografiado (para encuadrar el mapa grande)
     this._floorTotal = null;
   }
 
+  /** v15: sólo se cartografía lo que ves de verdad: rayos de visión que se
+      paran en los muros (más largos hacia donde miras; cortos a oscuras sin
+      linterna) y el pasillo que pisas (valor 2 = recorrido). */
   reveal(game) {
     const w = this.world, p = game.player, f = p.floor;
     const seen = this.seen[f];
     const px = p.x, py = p.y, W = w.W, H = w.H;
-    const R = 30;
-    const x0 = Math.max(0, Math.floor(px - R)), x1 = Math.min(W - 1, Math.ceil(px + R));
-    const y0 = Math.max(0, Math.floor(py - R)), y1 = Math.min(H - 1, Math.ceil(py + R));
-    for (let y = y0; y <= y1; y++) {
-      for (let x = x0; x <= x1; x++) {
+    const r = 2.6;
+    for (let y = Math.max(0, Math.floor(py - r)); y <= Math.min(H - 1, Math.ceil(py + r)); y++) {
+      for (let x = Math.max(0, Math.floor(px - r)); x <= Math.min(W - 1, Math.ceil(px + r)); x++) {
         const dx = x + 0.5 - px, dy = y + 0.5 - py;
-        if (dx * dx + dy * dy <= R * R) seen[y * W + x] = 1;
+        if (dx * dx + dy * dy <= r * r && !w.isBlocked(f, x, y)) seen[y * W + x] = 2;
       }
     }
-    // abanico de visión a lo largo de los pasillos (pasillos de 6u: mucho alcance)
-    for (let i = 0; i < 64; i++) {
-      const a = p.dir + (i / 64 - 0.5) * 2.0;
-      const rx = Math.cos(a) * 0.9, ry = Math.sin(a) * 0.9;
+    const b = this.bounds[f] || (this.bounds[f] = { x0: px, y0: py, x1: px, y1: py });
+    b.x0 = Math.min(b.x0, px - 17); b.y0 = Math.min(b.y0, py - 17); b.x1 = Math.max(b.x1, px + 17); b.y1 = Math.max(b.y1, py + 17);
+    const dark = game.isNight || f === FL.UNDER;
+    const lit = p.flashOn && (p.battery ?? 1) > 0;
+    const far = dark ? (lit ? 15 : 6) : 17;
+    const near = dark ? 4.5 : 8;
+    const RAYS = 96;
+    for (let i = 0; i < RAYS; i++) {
+      const a = (i / RAYS) * Math.PI * 2;
+      let rel = a - p.dir; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+      const range = Math.abs(rel) < 1.1 ? far : Math.abs(rel) < 1.6 ? (far + near) / 2 : near;
+      const rx = Math.cos(a) * 0.5, ry = Math.sin(a) * 0.5;
       let x = px, y = py;
-      for (let s = 0; s < 60; s++) {
+      for (let s = 0, n = range * 2; s < n; s++) {
         x += rx; y += ry;
         const cx = Math.floor(x), cy = Math.floor(y);
         if (cx < 0 || cy < 0 || cx >= W || cy >= H) break;
-        seen[cy * W + cx] = 1;
+        const k = cy * W + cx;
+        if (!seen[k]) seen[k] = 1;
         if (w.isBlocked(f, cx, cy)) break;
       }
     }
@@ -75,6 +82,8 @@ export class Minimap {
   /** Teo te copia un sector entero en el mapa. */
   reveal_rect(floor, r) {
     const W = this.world.W, seen = this.seen[floor];
+    const b = this.bounds[floor] || (this.bounds[floor] = { x0: r.x0, y0: r.y0, x1: r.x0 + r.w, y1: r.y0 + r.h });
+    b.x0 = Math.min(b.x0, r.x0); b.y0 = Math.min(b.y0, r.y0); b.x1 = Math.max(b.x1, r.x0 + r.w); b.y1 = Math.max(b.y1, r.y0 + r.h);
     for (let y = r.y0; y < r.y0 + r.h; y++) seen.fill(1, y * W + r.x0, y * W + r.x0 + r.w);
   }
 
@@ -110,6 +119,55 @@ export class Minimap {
     return best;
   }
 
+  /** Pergamino cacheado por tamaño: papel, manchas y bordes quemados. */
+  _parchment(W, H) {
+    if (this._parch && this._parch.width === W && this._parch.height === H) return this._parch;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#e2cf9f'); g.addColorStop(0.5, '#d7c08c'); g.addColorStop(1, '#c9ac74');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    let seed = 1234567;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    // fibras y motas
+    for (let i = 0; i < W * H / 40; i++) {
+      x.fillStyle = `rgba(${rnd() < 0.5 ? '90,60,25' : '255,245,215'},${0.04 + rnd() * 0.08})`;
+      x.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1);
+    }
+    // manchas de agua/café
+    for (let i = 0; i < 7; i++) {
+      const sx = rnd() * W, sy = rnd() * H, sr = (0.08 + rnd() * 0.2) * Math.min(W, H);
+      const rg = x.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr);
+      rg.addColorStop(0, 'rgba(120,80,30,0)'); rg.addColorStop(0.85, 'rgba(120,80,30,0.09)'); rg.addColorStop(1, 'rgba(120,80,30,0)');
+      x.fillStyle = rg; x.fillRect(sx - sr, sy - sr, sr * 2, sr * 2);
+    }
+    // bordes tostados
+    const v = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
+    v.addColorStop(0, 'rgba(70,40,10,0)'); v.addColorStop(0.75, 'rgba(70,40,10,0.28)'); v.addColorStop(1, 'rgba(40,20,5,0.75)');
+    x.fillStyle = v; x.fillRect(0, 0, W, H);
+    this._parch = c;
+    return c;
+  }
+
+  _layer(key, W, H) {
+    this._layers = this._layers || {};
+    let c = this._layers[key];
+    if (!c || c.width !== W || c.height !== H) { c = document.createElement('canvas'); c.width = W; c.height = H; this._layers[key] = c; }
+    const x = c.getContext('2d'); x.clearRect(0, 0, W, H);
+    return [c, x];
+  }
+
+  _hatch(ctx) {
+    if (this._hatchPat) return this._hatchPat;
+    const c = document.createElement('canvas'); c.width = c.height = 6;
+    const x = c.getContext('2d');
+    x.strokeStyle = 'rgba(60,36,14,0.9)'; x.lineWidth = 0.9;
+    x.beginPath(); x.moveTo(-1, 7); x.lineTo(7, -1); x.moveTo(-1, 1); x.lineTo(1, -1); x.moveTo(5, 7); x.lineTo(7, 5); x.stroke();
+    this._hatchPat = ctx.createPattern(c, 'repeat');
+    return this._hatchPat;
+  }
+
+  /** Mapa de Teo: pergamino entintado a mano. Sólo lo que has visto. */
   draw(game, opts = {}) {
     const full = !!opts.full;
     const labels = !!opts.labels;
@@ -117,16 +175,24 @@ export class Minimap {
     const cv = this.cv, ctx = this.ctx;
     const W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = '#05070a';
-    ctx.fillRect(0, 0, W, H);
+    ctx.drawImage(this._parchment(W, H), 0, 0);
+    if (f === FL.UNDER) { ctx.fillStyle = 'rgba(30,20,40,0.28)'; ctx.fillRect(0, 0, W, H); }
 
     let cell, wx0, wy0;
     if (full) {
-      cell = Math.min(W / w.W, H / w.H);
-      wx0 = -(W / cell - w.W) / 2;
-      wy0 = -(H / cell - w.H) / 2;
+      // encuadre: lo cartografiado (+ el Área) con margen; nunca menos de 90 u
+      const b = this.bounds[f];
+      const gl = w.blocks.find((k) => k.isGlade);
+      let x0 = b ? b.x0 : p.x - 45, y0 = b ? b.y0 : p.y - 45, x1 = b ? b.x1 : p.x + 45, y1 = b ? b.y1 : p.y + 45;
+      if (gl && f === FL.SURFACE) { x0 = Math.min(x0, gl.x0); y0 = Math.min(y0, gl.y0); x1 = Math.max(x1, gl.x0 + gl.w); y1 = Math.max(y1, gl.y0 + gl.h); }
+      x0 -= 12; y0 -= 12; x1 += 12; y1 += 12;
+      const size = Math.min(Math.max(w.W, w.H), Math.max(90, x1 - x0, y1 - y0));
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      cell = Math.min(W, H) / size;
+      wx0 = cx - size / 2 - (W / cell - size) / 2;
+      wy0 = cy - size / 2 - (H / cell - size) / 2;
     } else {
-      const R = opts.radius || 30;
+      const R = opts.radius || 26;
       cell = Math.min(W, H) / (R * 2);
       wx0 = p.x - R;
       wy0 = p.y - R;
@@ -135,160 +201,234 @@ export class Minimap {
     const toY = (wyy) => (wyy - wy0) * cell;
 
     const seen = this.seen[f];
-    const grid = w.grid[f], bio = w.biome[f];
+    const grid = w.grid[f];
+    const WW = w.W;
     const cx0 = Math.max(0, Math.floor(wx0)), cx1 = Math.min(w.W - 1, Math.ceil(wx0 + W / cell));
     const cy0 = Math.max(0, Math.floor(wy0)), cy1 = Math.min(w.H - 1, Math.ceil(wy0 + H / cell));
+    const blocked = (t) => t === T.WALL || t === T.PROP;
+    const isFloor = (x, y) => x >= 0 && y >= 0 && x < WW && y < w.H && !blocked(grid[y * WW + x]);
+
+    // capa 1: aguada clara de lo visto (en una capa opaca y luego con alfa:
+    // sin costuras de cuadrícula) y capa 2: muros vistos con rayado a plumilla
+    const [fl, fx] = this._layer('floor', W, H);
+    const [wl, wxc] = this._layer('wall', W, H);
+    fx.fillStyle = '#fff4d6';
+    wxc.fillStyle = '#000';
+    const c1 = cell + 0.6;
     for (let y = cy0; y <= cy1; y++) {
       for (let x = cx0; x <= cx1; x++) {
-        const i = y * w.W + x;
+        const i = y * WW + x;
         if (!seen[i]) continue;
         const t = grid[i];
-        let c;
-        if (t === T.WALL) c = COLORS.wall[bio[i]];
-        else if (t === T.PROP) c = '#3b2f22';
-        else if (t === T.DOOR) {
-          const d = w.doors[w.doorIdx[f][i]];
-          c = d && d.open > 0.5 ? '#d8a53a' : '#c0392b';
-        } else if (t === T.HATCH_DOWN || t === T.HATCH_UP) c = '#39c6d6';
-        else if (t === T.EXIT) c = game.player.codes >= 3 ? '#5cff9d' : '#7a8f86';
-        else c = COLORS.floor[bio[i]];
-        ctx.fillStyle = c;
-        ctx.fillRect(toX(x), toY(y), cell + 0.8, cell + 0.8);
+        if (blocked(t)) {
+          // sólo la piel del muro que linda con suelo visto
+          if ((isFloor(x + 1, y) && seen[i + 1]) || (isFloor(x - 1, y) && seen[i - 1]) || (isFloor(x, y + 1) && seen[i + WW]) || (isFloor(x, y - 1) && seen[i - WW])) {
+            wxc.fillRect(toX(x), toY(y), c1, c1);
+          }
+        } else fx.fillRect(toX(x), toY(y), c1, c1);
       }
     }
+    ctx.save();
+    ctx.globalAlpha = 0.42; ctx.drawImage(fl, 0, 0);
+    ctx.globalAlpha = 1;
+    wxc.globalCompositeOperation = 'source-in';
+    wxc.fillStyle = this._hatch(wxc); wxc.fillRect(0, 0, W, H);
+    wxc.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 0.55; ctx.drawImage(wl, 0, 0);
+    ctx.restore();
 
-    // esqueleto de sectores: contorno + número SIEMPRE visibles, estén o no
-    // explorados — el jugador conoce la forma general de El Área desde el
-    // principio (8 sectores alrededor de un centro), igual que en la peli.
-    ctx.lineWidth = Math.max(1, cell * 0.06);
+    // capa 3: trazo de tinta de los muros, con temblor de pulso (estable en el
+    // mundo: cada esquina tiembla siempre igual)
+    const jit = (x, y, k) => {
+      let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0;
+      h = (h ^ (h >>> 13)) * 1274126177 | 0;
+      return (((h ^ (h >>> 16)) & 1023) / 1023 - 0.5) * 0.38;
+    };
+    const P = (x, y) => [toX(x + jit(x, y, 1)), toY(y + jit(x, y, 2))];
+    ctx.beginPath();
+    for (let y = cy0; y <= cy1; y++) {
+      for (let x = cx0; x <= cx1; x++) {
+        const i = y * WW + x;
+        if (!seen[i] || blocked(grid[i])) continue;
+        // arista entre este suelo visto y un muro vecino
+        if (x + 1 < WW && blocked(grid[i + 1])) { const a = P(x + 1, y), b = P(x + 1, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        if (x > 0 && blocked(grid[i - 1])) { const a = P(x, y), b = P(x, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        if (y + 1 < w.H && blocked(grid[i + WW])) { const a = P(x, y + 1), b = P(x + 1, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        if (y > 0 && blocked(grid[i - WW])) { const a = P(x, y), b = P(x + 1, y); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+      }
+    }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(48,28,10,0.88)';
+    ctx.lineWidth = Math.max(1.1, cell * 0.32);
+    ctx.stroke();
+
+    // puertas, escotillas y salida a tinta
+    for (let y = cy0; y <= cy1; y++) {
+      for (let x = cx0; x <= cx1; x++) {
+        const i = y * WW + x;
+        if (!seen[i]) continue;
+        const t = grid[i];
+        if (t === T.DOOR) {
+          const d = w.doors[w.doorIdx[f][i]];
+          ctx.fillStyle = d && d.open > 0.5 ? 'rgba(160,110,30,0.55)' : 'rgba(140,25,15,0.8)';
+          ctx.fillRect(toX(x), toY(y), cell + 0.5, cell + 0.5);
+        }
+      }
+    }
+    for (const h of w.hatches || []) {
+      const i = Math.floor(h.y) * WW + Math.floor(h.x);
+      if (!seen[i] && !(full && labels && game.player.floor === FL.UNDER)) continue;
+      ctx.strokeStyle = 'rgba(25,70,80,0.95)'; ctx.lineWidth = Math.max(1.4, cell * 0.25);
+      ctx.beginPath(); ctx.arc(toX(h.x + DIL / 2), toY(h.y + DIL / 2), Math.max(4, cell * 1.6), 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(toX(h.x + DIL / 2) - cell, toY(h.y + DIL / 2)); ctx.lineTo(toX(h.x + DIL / 2) + cell, toY(h.y + DIL / 2)); ctx.stroke();
+    }
+
+    // contorno de sectores con trazo discontinuo de Teo (siempre: es lo que él
+    // ya sabía) y su número a mano
+    ctx.lineWidth = Math.max(1, cell * 0.12);
+    ctx.setLineDash([Math.max(3, cell * 1.4), Math.max(3, cell * 1.1)]);
     for (const b of w.blocks) {
       const bx0 = toX(b.x0), by0 = toY(b.y0), bw = b.w * cell, bh = b.h * cell;
       if (bx0 + bw < 0 || by0 + bh < 0 || bx0 > W || by0 > H) continue;
-      let anySeen = false;
-      for (let y = b.y0; y < b.y0 + b.h && !anySeen; y += Math.max(1, b.h >> 2)) {
-        for (let x = b.x0; x < b.x0 + b.w; x += Math.max(1, b.w >> 2)) if (seen[y * w.W + x]) { anySeen = true; break; }
-      }
-      ctx.strokeStyle = anySeen ? 'rgba(255,255,255,0.18)' : 'rgba(232,163,60,0.32)';
+      ctx.strokeStyle = 'rgba(110,60,20,0.38)';
       ctx.strokeRect(bx0, by0, bw, bh);
       if (!labels && !full) continue;
-      ctx.fillStyle = anySeen ? 'rgba(232,163,60,0.95)' : 'rgba(232,163,60,0.6)';
-      ctx.font = `${Math.max(10, cell * 2.6)}px monospace`;
+      ctx.fillStyle = 'rgba(90,40,12,0.75)';
+      ctx.font = `italic 700 ${Math.max(18, cell * 3)}px 'Cinzel', Georgia, serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      const lbl = b.isGlade ? '⌂' : String(b.sector);
-      ctx.fillText(lbl, bx0 + bw / 2, by0 + bh / 2);
+      ctx.fillText(b.isGlade ? 'El Área' : `Sector ${b.sector}`, bx0 + bw / 2, by0 + bh / 2);
     }
+    ctx.setLineDash([]);
+    ctx.textBaseline = 'alphabetic';
 
-    // objetos conocidos
-    for (const it of game.items) {
-      if (it.taken || it.floor !== f) continue;
-      const i = Math.floor(it.y) * w.W + Math.floor(it.x);
-      if (!seen[i] && Math.hypot(it.x - p.x, it.y - p.y) > 30) continue;
-      ctx.fillStyle = { code: '#5ff0ff', note: '#e8dcb8', medkit: '#ff6b6b', battery: '#7dff9c', food: '#f2c14e', backpack: '#c8a070', machete: '#dfe5ea', spear: '#dfe5ea', bow: '#dfe5ea', arrows: '#c9a36a' }[it.type] || '#ffb04a';
-      ctx.beginPath();
-      ctx.arc(toX(it.x), toY(it.y), Math.max(2.5, cell * 0.7), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // grievers en radar (rango corto)
-    for (const g of game.grievers) {
-      if (g.floor !== f || !g.active) continue;
-      const d = Math.hypot(g.x - p.x, g.y - p.y);
-      if (d > 45) continue;
-      ctx.fillStyle = `rgba(255,70,40,${Math.max(0.3, 1 - d / 45)})`;
-      ctx.beginPath();
-      ctx.arc(toX(g.x), toY(g.y), Math.max(3, cell * 0.8), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // rastro recorrido (sólo en el mapa grande)
-    const tr = full ? game.progress?.trail : null;
+    // rastro recorrido: línea de puntos a lápiz
+    const tr = game.progress?.trail;
     if (tr && tr.length > 1) {
-      ctx.strokeStyle = 'rgba(255,214,140,0.55)'; ctx.lineWidth = Math.max(1, cell * 0.25);
-      ctx.setLineDash([Math.max(2, cell * 0.6), Math.max(2, cell * 0.6)]);
+      ctx.strokeStyle = 'rgba(70,45,20,0.5)'; ctx.lineWidth = Math.max(1, cell * 0.2);
+      ctx.setLineDash([Math.max(1.5, cell * 0.4), Math.max(2.5, cell * 0.8)]);
       ctx.beginPath();
       let started = false;
       for (const q of tr) {
         if (q.f !== f) { started = false; continue; }
         if (!started) { ctx.moveTo(toX(q.x), toY(q.y)); started = true; } else ctx.lineTo(toX(q.x), toY(q.y));
       }
+      ctx.lineTo(toX(p.x), toY(p.y));
       ctx.stroke(); ctx.setLineDash([]);
     }
-    // rumores de Teo: círculo dorado que late
+
+    // objetos conocidos: glifos a tinta de color
+    const GLYPH = { code: ['◆', '#0f6a73'], note: ['✎', '#4a3418'], medkit: ['✚', '#9a1c14'], battery: ['▮', '#2b6b33'], food: ['●', '#8a6414'],
+      backpack: ['▣', '#6b4a22'], machete: ['†', '#2a2a2a'], spear: ['↑', '#2a2a2a'], bow: [')', '#2a2a2a'], arrows: ['↟', '#7a5a20'] };
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const it of game.items) {
+      if (it.taken || it.floor !== f) continue;
+      const i = Math.floor(it.y) * WW + Math.floor(it.x);
+      if (!seen[i]) continue;
+      const [gl, col] = GLYPH[it.type] || ['✦', '#8a4a10'];
+      ctx.font = `700 ${Math.max(9, cell * 2.2)}px Georgia, serif`;
+      ctx.fillStyle = 'rgba(255,245,220,0.7)'; ctx.fillText(gl, toX(it.x) + 0.6, toY(it.y) + 0.6);
+      ctx.fillStyle = col; ctx.fillText(gl, toX(it.x), toY(it.y));
+    }
+    // flechas clavadas (brillan en el mundo; aquí, una marca ámbar)
+    for (const a of game.combat?.arrows || []) {
+      if (!a.stuck || a.floor !== f) continue;
+      ctx.fillStyle = '#b06a10'; ctx.font = `700 ${Math.max(8, cell * 1.8)}px Georgia, serif`;
+      ctx.fillText('↟', toX(a.x), toY(a.y));
+    }
+
+    // Grievers cercanos: borrones de tinta roja
+    for (const g of game.grievers) {
+      if (g.floor !== f || !g.active || g.dead) continue;
+      const d = Math.hypot(g.x - p.x, g.y - p.y);
+      if (d > 40) continue;
+      const al = Math.max(0.3, 1 - d / 40), rr = Math.max(3, cell * 0.9);
+      ctx.fillStyle = `rgba(150,20,10,${al})`;
+      const gx = toX(g.x), gy = toY(g.y);
+      ctx.beginPath(); ctx.arc(gx, gy, rr, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx + rr * 0.7, gy - rr * 0.4, rr * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(gx - rr * 0.5, gy + rr * 0.6, rr * 0.35, 0, Math.PI * 2); ctx.fill();
+    }
+
     if (f === 0) {
       const pulse = 0.55 + 0.45 * Math.sin((game.time || 0) * 3);
+      // rumores de Teo: círculo rojo a pluma
       for (const h of game.hints || []) {
-        ctx.strokeStyle = `rgba(242,193,78,${0.5 + 0.5 * pulse})`; ctx.lineWidth = Math.max(1.5, cell * 0.12);
-        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = `rgba(140,30,15,${0.5 + 0.5 * pulse})`; ctx.lineWidth = Math.max(1.5, cell * 0.22);
+        ctx.setLineDash([5, 3]);
         ctx.beginPath(); ctx.arc(toX(h.x), toY(h.y), Math.max(6, h.r * cell), 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(242,193,78,0.12)'; ctx.fill();
         if (full || labels) {
-          ctx.fillStyle = '#f2c14e'; ctx.font = `bold ${Math.max(9, cell * 1.4)}px sans-serif`; ctx.textAlign = 'center';
+          ctx.fillStyle = '#7a1a0e'; ctx.font = `italic 700 ${Math.max(10, cell * 1.6)}px Georgia, serif`; ctx.textAlign = 'center';
           ctx.fillText('? ' + h.label, toX(h.x), toY(h.y) - Math.max(8, h.r * cell) - 3);
         }
       }
-      // el Acorazado (misión de Brann): calavera roja
       for (const g of game.grievers || []) {
         if (!g.elite || g.dead || g.floor !== 0 || g.dormant) continue;
         const pulse2 = 0.6 + 0.4 * Math.sin((game.time || 0) * 5);
-        ctx.fillStyle = `rgba(255,60,40,${pulse2})`; ctx.font = `bold ${Math.max(11, cell * 2.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = `rgba(140,15,5,${pulse2})`; ctx.font = `bold ${Math.max(11, cell * 2.4)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('☠', toX(g.x), toY(g.y));
         ctx.textBaseline = 'alphabetic';
-        if (full) { ctx.font = `bold ${Math.max(9, cell * 1.2)}px sans-serif`; ctx.fillText('El Acorazado', toX(g.x), toY(g.y) - Math.max(10, cell * 2)); }
+        if (full) { ctx.font = `italic bold ${Math.max(9, cell * 1.3)}px Georgia, serif`; ctx.fillText('El Acorazado', toX(g.x), toY(g.y) - Math.max(10, cell * 2)); }
       }
-      // los Primeros (puntos de su color; en el mapa grande, con nombre)
       for (const v of game.camp?.vendors || []) {
         ctx.fillStyle = v.def.color;
         ctx.beginPath(); ctx.arc(toX(v.x), toY(v.y), Math.max(2.5, cell * 0.7), 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#1a1208'; ctx.lineWidth = 1; ctx.stroke();
-        if (full) { ctx.fillStyle = v.def.color; ctx.font = `bold ${Math.max(9, cell * 1.2)}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(v.def.name, toX(v.x), toY(v.y) - Math.max(5, cell)); }
+        ctx.strokeStyle = '#2a1808'; ctx.lineWidth = 1; ctx.stroke();
+        if (full) { ctx.fillStyle = '#3a2210'; ctx.font = `italic bold ${Math.max(9, cell * 1.2)}px Georgia, serif`; ctx.textAlign = 'center'; ctx.fillText(v.def.name, toX(v.x), toY(v.y) - Math.max(5, cell)); }
       }
     }
 
-    // salida (si se conoce o ya hay 3 códigos)
-    if (w.exit && f === 0 && (game.player.codes >= 3 || game.exitRevealed || seen[Math.floor(w.exit.y) * w.W + Math.floor(w.exit.x)])) {
-      ctx.strokeStyle = '#5cff9d'; ctx.lineWidth = Math.max(1.5, cell * 0.08);
-      ctx.beginPath();
-      ctx.arc(toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2), Math.max(4, cell * 1.4), 0, Math.PI * 2);
-      ctx.stroke();
+    // salida (si se conoce o ya hay 3 códigos): estrella verde a tinta
+    if (w.exit && f === 0 && (game.player.codes >= 3 || game.exitRevealed || seen[Math.floor(w.exit.y) * WW + Math.floor(w.exit.x)])) {
+      ctx.fillStyle = '#1f6a34'; ctx.font = `bold ${Math.max(12, cell * 3)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('✶', toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2));
+      ctx.textBaseline = 'alphabetic';
+      if (full) { ctx.font = `italic bold ${Math.max(10, cell * 1.5)}px Georgia, serif`; ctx.fillText('Salida', toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2) - Math.max(12, cell * 2.6)); }
     }
 
-    // modo pánico: flecha (línea recta, no ruta) hacia el refugio conocido
-    // más cercano — para ese momento de "¿por dónde vuelvo?" en plena huida.
     if (opts.panic) {
       const ref = this._refugePoint(game);
-      const rdx = ref.x - p.x, rdy = ref.y - p.y;
-      const rd = Math.hypot(rdx, rdy) || 1;
-      const ang = Math.atan2(rdy, rdx);
+      const ang = Math.atan2(ref.y - p.y, ref.x - p.x);
       const pulse = 0.6 + 0.4 * Math.sin((game.time || 0) * 7);
       const ringR = Math.min(W, H) * 0.42;
       const ax = W / 2 + Math.cos(ang) * ringR, ay = H / 2 + Math.sin(ang) * ringR;
       ctx.save();
       ctx.translate(ax, ay); ctx.rotate(ang);
-      ctx.fillStyle = `rgba(255,70,60,${pulse})`;
-      ctx.beginPath();
-      ctx.moveTo(10, 0); ctx.lineTo(-7, 7); ctx.lineTo(-7, -7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = `rgba(150,20,10,${pulse})`;
+      ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-7, 7); ctx.lineTo(-7, -7); ctx.closePath(); ctx.fill();
       ctx.restore();
-      ctx.fillStyle = `rgba(255,120,100,${pulse})`;
-      ctx.font = `bold ${Math.max(9, cell * 1.3)}px sans-serif`;
+      ctx.fillStyle = `rgba(130,20,10,${pulse})`;
+      ctx.font = `bold ${Math.max(9, cell * 1.6)}px Georgia, serif`;
       ctx.textAlign = 'center';
       ctx.fillText('REFUGIO', W / 2, Math.max(12, H * 0.08));
     }
 
-    // jugador: marcador grande y SIEMPRE visible (tamaño mínimo fijo en
-    // píxeles, no proporcional a la celda) — el fallo que reportaron era
-    // justo este: en un mundo de 141 unidades el triángulo se quedaba en ~2px.
+    // rosa de los vientos (mapa grande)
+    if (full) {
+      const rx = W - 46, ry = 46, rr = 30;
+      ctx.save(); ctx.translate(rx, ry);
+      ctx.strokeStyle = 'rgba(60,35,12,0.7)'; ctx.fillStyle = 'rgba(60,35,12,0.75)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(0, 0, rr * 0.7, 0, Math.PI * 2); ctx.stroke();
+      for (let k = 0; k < 4; k++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath(); ctx.moveTo(0, -rr); ctx.lineTo(4, 0); ctx.lineTo(-4, 0); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      ctx.fillStyle = '#5a2a0e'; ctx.font = `bold 11px Georgia, serif`; ctx.textAlign = 'center';
+      ctx.fillText('N', rx, ry - rr - 4);
+    }
+
+    // jugador: flecha de tinta roja con halo de papel (tamaño mínimo fijo)
     const pxx = toX(p.x), pyy = toY(p.y);
     const R = Math.max(cell * 1.7, Math.min(W, H) * 0.045, 7);
     ctx.save();
-    ctx.shadowColor = 'rgba(255,233,168,0.85)';
-    ctx.shadowBlur = R * 0.8;
     ctx.translate(pxx, pyy);
     ctx.rotate(p.dir + Math.PI / 2);
-    ctx.fillStyle = '#ffe9a8';
     ctx.beginPath();
     ctx.moveTo(0, -R); ctx.lineTo(R * 0.62, R * 0.62); ctx.lineTo(0, R * 0.24); ctx.lineTo(-R * 0.62, R * 0.62);
-    ctx.closePath(); ctx.fill();
+    ctx.closePath();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,246,222,0.9)'; ctx.stroke();
+    ctx.fillStyle = '#8b1a0c'; ctx.fill();
     ctx.restore();
   }
 
@@ -296,32 +436,45 @@ export class Minimap {
   drawCompass(cv, game) {
     if (!cv) return;
     const ctx = cv.getContext('2d');
-    const w = cv.width, h = cv.height;
+    const W = cv.width, H = cv.height;
     const p = game.player, world = this.world;
-    ctx.clearRect(0, 0, w, h);
+    ctx.clearRect(0, 0, W, H);
     ctx.save();
+    // se dibuja en 320×22 lógicos y se escala (nítida en pantallas densas)
+    const S = W / 320; ctx.scale(S, S);
+    const w = 320, h = H / S;
     ctx.beginPath(); ctx.rect(0, 0, w, h); ctx.clip();
-    ctx.fillStyle = 'rgba(8,10,12,0.5)'; ctx.fillRect(0, 0, w, h);
+    // línea base finísima en vez de fondo: no tapa la vista
+    const base = h * 0.62;
+    const gl = ctx.createLinearGradient(0, 0, w, 0);
+    gl.addColorStop(0, 'rgba(0,0,0,0)'); gl.addColorStop(0.5, 'rgba(0,0,0,0.32)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gl; ctx.fillRect(0, base - 6, w, 12);
+    ctx.strokeStyle = 'rgba(240,226,200,0.35)'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(w, base); ctx.stroke();
 
     const heading = (((-p.dir) * 180 / Math.PI) + 90 + 360) % 360; // 0=N 90=E 180=S 270=O
     const range = 75;
     const pxPerDeg = (w / 2) / range;
     const NAMES = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SO', 270: 'O', 315: 'NO' };
-
-    for (let d = -range; d <= range; d += 15) {
+    ctx.shadowColor = 'rgba(0,0,0,0.95)'; ctx.shadowBlur = 2.5; ctx.shadowOffsetY = 0.5;
+    const off = heading - Math.floor(heading / 5) * 5;
+    for (let d = -range - off; d <= range; d += 5) {
       let deg = Math.round(heading + d);
       deg = ((deg % 360) + 360) % 360;
       const x = w / 2 + d * pxPerDeg;
-      const cardinal = deg % 45 === 0;
-      ctx.strokeStyle = cardinal ? 'rgba(232,163,60,0.7)' : 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = cardinal ? 1.6 : 1;
-      ctx.beginPath(); ctx.moveTo(x, h * 0.58); ctx.lineTo(x, cardinal ? h * 0.95 : h * 0.78); ctx.stroke();
+      const cardinal = deg % 45 === 0, major = deg % 15 === 0;
       if (cardinal) {
-        ctx.fillStyle = deg === 0 ? '#ffd27a' : 'rgba(232,220,200,0.85)';
-        ctx.font = '600 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = deg === 0 ? '#ffcf70' : 'rgba(240,230,210,0.95)';
+        ctx.font = `${deg % 90 === 0 ? 700 : 600} ${deg % 90 === 0 ? 11 : 9.5}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(NAMES[deg] || '', x, h * 0.3);
+        ctx.strokeStyle = deg === 0 ? 'rgba(255,207,112,0.9)' : 'rgba(240,230,210,0.8)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(x, base - 3); ctx.lineTo(x, base + 4); ctx.stroke();
+      } else {
+        ctx.strokeStyle = major ? 'rgba(240,230,210,0.55)' : 'rgba(240,230,210,0.25)'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(x, base - (major ? 2.5 : 1.5)); ctx.lineTo(x, base + (major ? 2.5 : 1.5)); ctx.stroke();
       }
     }
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
 
     const bearingOf = (tx, ty) => {
       const ang = Math.atan2(ty - p.y, tx - p.x);
@@ -330,9 +483,10 @@ export class Minimap {
     const delta = (a, b) => (((a - b + 540) % 360) - 180);
     const mark = (x, color, glyph) => {
       ctx.fillStyle = color;
-      ctx.beginPath(); ctx.arc(x, h * 0.2, 6.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#111'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(glyph, x, h * 0.2 + 1);
+      ctx.beginPath(); ctx.arc(x, base, 4.6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#111'; ctx.font = '700 6.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(glyph, x, base + 0.5);
     };
 
     if (world.exit) {
@@ -353,8 +507,9 @@ export class Minimap {
       if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#ff5a48', '!');
     }
 
-    ctx.fillStyle = '#ffe9a8';
-    ctx.beginPath(); ctx.moveTo(w / 2, 1); ctx.lineTo(w / 2 - 5, 9); ctx.lineTo(w / 2 + 5, 9); ctx.closePath(); ctx.fill();
+    // aguja central
+    ctx.fillStyle = '#ffe9a8'; ctx.shadowColor = 'rgba(0,0,0,0.9)'; ctx.shadowBlur = 2;
+    ctx.beginPath(); ctx.moveTo(w / 2, h - 1); ctx.lineTo(w / 2 - 3.5, h - 6); ctx.lineTo(w / 2 + 3.5, h - 6); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 }

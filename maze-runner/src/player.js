@@ -10,10 +10,12 @@
 
 import { FL } from './world.js';
 
-// v10: pasillos de 6u y un mundo ~2x más grande — los corredores de la
-// película corren de verdad; la resistencia es lo que limita el sprint.
-export const WALK = 4.6;
-export const RUN = 8.6;
+// v15: velocidades de persona real (1 u ≈ 1 m). Por defecto se TROTA; con el
+// botón de correr se corre de verdad (gasta resistencia); empujando el joystick
+// poco se anda. Antes WALK=4.6 y RUN=8.6: el Laberinto se quedaba pequeño.
+export const AMBLE = 1.5;  // andar (joystick suave)
+export const WALK = 3.2;   // trote (paso normal)
+export const RUN = 5.8;    // carrera (botón)
 
 export class Player {
   constructor(world) {
@@ -49,6 +51,13 @@ export class Player {
     this.comboNext = 0; this.comboWin = 0; this.holdRepeat = 0;
     this.draw = 0;         // tensión del arco 0..1
     this.arrows = 0;
+    this.arrowsWorn = 0;   // v15: flechas ya disparadas una vez (les queda 1 uso)
+    this.bladeId = null;            // v15: hoja del arma de filo (src/designs/espadas.js)
+    this.bowId = null;              // v15: modelo de arco (src/designs/arcos.js)
+    this.arrowType = 'flecha_comun';// flecha seleccionada
+    this.ammo = {};                 // flechas especiales {id: n} (las comunes son .arrows)
+    this.crouch = false;   // v15: agachado (más lento, silencioso, esconderse)
+    this.hidden = false;
     this.shotT = -1;
     this.dodge = null; this.dodgeCd = 0;
     this.hitT = 0;         // reacción al recibir un golpe
@@ -97,10 +106,15 @@ export class Player {
     if (mag > 1) { fwd /= mag; str /= mag; }
     this.moving = mag > 0.08;
 
-    const wantRun = input.run || mag > 0.85;
-    this.running = wantRun && this.stamina > 2 && this.moving;
+    // sólo se corre con el botón (o Mayús); ya no se corre solo al empujar fuerte
+    const wantRun = !!input.run;
+    // pulsar CORRER estando agachado te levanta
+    if (wantRun && this.crouch && this.moving) this.crouch = false;
+    this.running = wantRun && this.stamina > 2 && this.moving && !this.crouch;
     if (this.draw > 0 || this.atk) this.running = false;
-    let speed = this.running ? RUN : WALK;
+    this.ambling = !this.running && mag < 0.55;
+    let speed = this.running ? RUN : this.ambling ? AMBLE + (WALK - AMBLE) * Math.max(0, (mag - 0.08) / 0.47) * 0.35 : WALK;
+    if (this.crouch) speed = Math.min(speed, 1.6);
     if (this.draw > 0) speed *= 0.55;
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;
@@ -133,8 +147,8 @@ export class Player {
     this.moveWithAssist(vx * dt, vy * dt, w, dt);
 
     // --- stamina ---
-    if (this.running) this.stamina -= 14 * dt;
-    else this.stamina += 16 * dt;
+    if (this.running) this.stamina -= 10 * dt;
+    else this.stamina += (this.moving && !this.ambling ? 9 : 18) * dt;
     this.stamina = Math.max(0, Math.min(100, this.stamina));
 
     // --- golpe en curso ---
@@ -158,7 +172,7 @@ export class Player {
 
     // --- balanceo de cámara ---
     if (this.moving) {
-      this.bob += dt * (this.running ? 11 : 7);
+      this.bob += dt * (this.running ? 10.5 : this.ambling ? 4.6 : 7.4);
       game.audio?.step(this.running);
     } else this.bob += dt * 1.5;
 

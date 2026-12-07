@@ -1,23 +1,50 @@
 /* =============================================================
-   Maze Runner Mobile — Diseños externos (opcional)
+   Maze Runner Mobile — Diseños externos
 
-   Aquí se pueden "enchufar" diseños hechos aparte (por otra persona o
-   por otro Claude, ver ENCARGO_DISENOS.md) sin tocar el resto del juego.
-   Cada entrada sustituye al diseño por defecto de gear3d.js.
+   Aquí se "enchufan" los diseños hechos aparte por otro Claude (ver
+   ENCARGO_DISENOS.md) sin tocar el resto del juego. Cada archivo de
+   src/designs/ exporta por defecto un array de piezas:
+     { id, name, tier, desc, lore, stats, recipe, icon (svg), build(THREE, kit) }
 
-   Formato:
-     export const DESIGNS = {
-       armor: {
-         helmet:  (THREE, kit) => THREE.Group,   // se cuelga de la cabeza
-         vest:    (THREE, kit) => THREE.Group,   // se cuelga del torso
-         plate:   (THREE, kit) => THREE.Group,   // torso (las hombreras van aparte)
-         bracers: (THREE, kit, side) => THREE.Group, // antebrazo (side = +1 izquierdo, -1 derecho)
-       },
-       weapons: { machete: …, spear: …, bow: … },   // reservado: aún no se conecta
-       outfits: { silas: (THREE, kit) => THREE.Group, … },  // piezas extra de cada vendedor
-     };
-   kit = { canvasTex, M } (ayudas para texturas pintadas y materiales base).
-   Si una entrada falta o falla, se usa el diseño por defecto.
+   v15: llegan los 5 arcos y los 5 tipos de flecha.
+     · Arcos: eje en el plano YZ, +Z hacia el blanco, empuñadura en el origen;
+       userData.stringTop / stringBottom = extremos de la cuerda (la cuerda la
+       dibuja el juego para poder tensarla).
+     · Flechas: culatín en el origen, punta hacia +Z (z ≈ 0,75).
+     · Espadas: hoja hacia +Y, filo hacia +Z, empuñadura en el origen.
+     · Cascos (anclaje cabeza), petos (torso + buildPauldron(side) en el
+       hombro), guantes (muñeca), pantalones (buildBelt cadera, buildThigh,
+       buildShin), botas (tobillo). side = +1 izquierda, −1 derecha.
+   Los datos (nombres, stats, recetas) están copiados en gearstats.js para
+   la lógica del juego. Si un diseño falla al construirse se usa el de serie.
    ============================================================= */
+
+import BOW_LIST from './designs/arcos.js';
+import ARROW_LIST from './designs/flechas.js';
+import SWORD_LIST from './designs/espadas.js';
+import HELMET_LIST from './designs/cascos.js';
+import CHEST_LIST from './designs/petos.js';
+import BOOT_LIST from './designs/botas.js';
+import GLOVE_LIST from './designs/guantes.js';
+import PANTS_LIST from './designs/pantalones.js';
+
+export const BOWS = Object.fromEntries(BOW_LIST.map((d) => [d.id, d]));
+export const ARROWS = Object.fromEntries(ARROW_LIST.map((d) => [d.id, d]));
+export const SWORD_MODELS = Object.fromEntries(SWORD_LIST.map((d) => [d.id, d]));
+export const HELMET_MODELS = Object.fromEntries(HELMET_LIST.map((d) => [d.id, d]));
+export const CHEST_MODELS = Object.fromEntries(CHEST_LIST.map((d) => [d.id, d]));
+export const BOOT_MODELS = Object.fromEntries(BOOT_LIST.map((d) => [d.id, d]));
+export const GLOVE_MODELS = Object.fromEntries(GLOVE_LIST.map((d) => [d.id, d]));
+export const PANTS_MODELS = Object.fromEntries(PANTS_LIST.map((d) => [d.id, d]));
+export const BOW_ORDER = BOW_LIST.map((d) => d.id);
+export const ARROW_ORDER = ARROW_LIST.map((d) => d.id);
+export const DEFAULT_BOW = 'arco_rama';
+export const DEFAULT_ARROW = 'flecha_comun';
+
+/** Construye un diseño con seguridad: si falla, null (y se usa el de serie). */
+export function buildDesign(THREE, d, kit = null) {
+  if (!d) return null;
+  try { return d.build(THREE, kit); } catch (e) { console.warn('diseño', d.id, e); return null; }
+}
 
 export const DESIGNS = { armor: {}, weapons: {}, outfits: {} };
