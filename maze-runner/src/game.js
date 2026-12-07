@@ -17,7 +17,7 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
-export const GAME_VERSION = 'v19.0';
+export const GAME_VERSION = 'v19.1';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
@@ -27,6 +27,9 @@ import { Input, QUICK_ACTIONS } from './input.js';
 import { Sfx } from './audio.js';
 import { EventBus } from './events.js';
 import { SoundCues } from './soundcues.js';
+import { Haptics } from './haptics.js';
+import { Navigation } from './ai/nav.js';
+import { NoiseField } from './ai/perception.js';
 import { Combat } from './combat.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
 import { Progress } from './progress.js';
@@ -102,6 +105,8 @@ export class Game {
     this.audio = new Sfx();
     this.audio.attach(this);
     this.cues = new SoundCues(this);
+    this.noise = new NoiseField(this);
+    this.haptics = new Haptics(this);
     this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
     this.hudEl = {
@@ -251,6 +256,7 @@ export class Game {
     this.revivesLeft = this.diffK.revives;
     this.reshuffleLog = [];
     this.world = new World(this.seed);
+    this.nav = new Navigation(this.world);
     this.player = new Player(this.world);
     applyLevel(this.player, 1);
     const settings = Store.getSettings();
@@ -356,6 +362,9 @@ export class Game {
     const n = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
     this.audio.setVolumes?.({ master: n(s.volMaster, 0.8), music: n(s.volMusic, 0.6), sfx: n(s.volSfx, 0.9), amb: n(s.volAmb, 0.8), ui: n(s.volUi, 0.7) });
     this.soundCues = !!s.soundCues;
+    // v19.1: distancia de cámara (3ª persona) y vibración
+    if (this.renderer) this.renderer.camDistMul = typeof s.camDist === 'number' && isFinite(s.camDist) ? Math.max(0.75, Math.min(1.3, s.camDist)) : 1;
+    if (this.haptics) this.haptics.enabled = s.haptics !== false;
   }
 
   /* ---------------------------------------------------------- misiones de los Primeros (v14) */
@@ -1175,7 +1184,21 @@ export class Game {
       if (need) w.computeFlow(p.floor, p.x, p.y, 130);
     }
 
-    for (const g of this.grievers) g.update(dt, this);
+    // IA (Misión 2): rutas A* con presupuesto por fotograma y ruidos recientes.
+    // LOD: las criaturas lejanas (60-140 u) piensan uno de cada tres
+    // fotogramas (escalonadas) con el tiempo acumulado; las cercanas, siempre.
+    this.nav?.frame();
+    this.noise?.prune();
+    this._aiFrame = (this._aiFrame || 0) + 1;
+    for (const g of this.grievers) {
+      g._lodDt = (g._lodDt || 0) + dt;
+      const far = g.active && g.floor === p.floor && g.state !== 1 && Math.abs(g.x - p.x) + Math.abs(g.y - p.y) > 60;
+      if (far && (this._aiFrame + g.id) % 3 !== 0 && g._lodDt < 0.12) { g.animT += dt; g._animAhead = (g._animAhead || 0) + dt; continue; }
+      const gdt = Math.min(g._lodDt, 0.12);
+      g._lodDt = 0;
+      if (g._animAhead) { g.animT -= g._animAhead; g._animAhead = 0; }
+      g.update(gdt, this);
+    }
     this.updateSpits(dt);
     this.explore?.update(dt);
 

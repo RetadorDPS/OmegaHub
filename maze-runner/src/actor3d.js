@@ -342,11 +342,19 @@ const ATK = {
 // zancada (m por ciclo completo) de cada marcha: compartida con la lógica
 // del jugador y el audio de pisadas (src/gait.js)
 
+/** v19.1: velocidad para animar. El jugador da su velocidad REAL medida
+    (player.speedNow): empujando un muro no corre en el sitio. Los NPC del
+    campamento sólo dicen si andan. */
+function actorSpeed(p, u) {
+  if (!u.look && typeof p.speedNow === 'number' && p.vx !== undefined) return p.speedNow;
+  return p.moving ? (p.speedNow || (u.look ? 1.3 : p.running ? 5.8 : 1.4)) : 0;
+}
+
 /** Pesos objetivo de la capa base según lo que hace el personaje. */
 function baseTargets(u, p, out) {
   out.clear();
   if (p.health !== undefined && p.health <= 0) { out.set('Death01', 1); return 'death'; }
-  const v = p.moving ? (p.speedNow || (p.running ? 5.8 : 1.4)) : 0;
+  const v = actorSpeed(p, u);
   if (u.look) {
     const look = u.look, talking = p.sayT > 0;
     if (p.moving) { out.set('Walk_Loop', 1); return 'loco'; }
@@ -358,7 +366,7 @@ function baseTargets(u, p, out) {
     out.set(talking ? 'Idle_Talking_Loop' : look.prop === 'hammer' ? 'Idle_FoldArms_Loop' : 'Idle_Loop', 1);
     return 'auto';
   }
-  if (p.crouch) { out.set(p.moving ? 'Crouch_Fwd_Loop' : 'Crouch_Idle_Loop', 1); return p.moving ? 'loco' : 'auto'; }
+  if (p.crouch) { out.set(v > 0.05 ? 'Crouch_Fwd_Loop' : 'Crouch_Idle_Loop', 1); return v > 0.05 ? 'loco' : 'auto'; }
   if (v > 0.05) {
     const wJ = sstep(1.9, 2.9, v), wS = sstep(4.7, 6.3, v);
     out.set('Walk_Loop', 1 - wJ); out.set('Jog_Fwd_Loop', wJ * (1 - wS)); out.set('Sprint_Loop', wJ * wS);
@@ -426,7 +434,7 @@ export function animateActor(g, p, t) {
   const dt = Math.min(0.1, Math.max(0, t - (u._t ?? t)));
   u._t = t;
   const mode = baseTargets(u, p, _targets);
-  const v = p.moving ? (p.speedNow || (u.look ? 1.3 : 1.4)) : 0;
+  const v = actorSpeed(p, u);
 
   // ---- golpe en curso
   const aph = !u.look && p.atk ? atkPhase(p) : null;

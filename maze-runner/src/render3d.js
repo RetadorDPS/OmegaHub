@@ -1663,7 +1663,8 @@ export class Renderer {
     this._orbitA += normAng(orbitTarget - this._orbitA) * Math.min(1, dt * 5);
     const oa = this._orbitA;
     const front = Math.cos(oa) < 0.3; // de frente/lado: cámara más baja y cerca
-    const camDist = this.orbit ? 3.4 : 4.2, camHeight = Math.min(this.orbit ? 1.7 : 2.4, ceilMargin);
+    // v19.1: distancia ajustable en Opciones (cerca / normal / lejos)
+    const camDist = (this.orbit ? 3.4 : 4.2) * (this.camDistMul || 1), camHeight = Math.min(this.orbit ? 1.7 : 2.4, ceilMargin);
     // dirección de la cámara desde el jugador: detrás (= -dir) girada oa
     const ca = Math.cos(oa), sa = Math.sin(oa);
     const bx = -dirX, bz = -dirZ;
@@ -1675,12 +1676,16 @@ export class Renderer {
     this._camFwd.set(wantX - p.x, wantY - originY, wantZ - p.y);
     const dist = this._camFwd.length();
     this._camFwd.normalize();
-    this._camOrigin.set(p.x, originY, p.y);
-    this._raycaster.set(this._camOrigin, this._camFwd);
-    this._raycaster.far = dist;
-    const hits = this._raycaster.intersectObjects(this.camColliders[p.floor] || [], false);
-    let finalDist = dist;
-    if (hits.length) finalDist = Math.max(0.6, hits[0].distance - 0.3);
+    // v19.1 (Misión 2): tres rayos (centro y ±0,25 a los lados) en vez de
+    // uno: en pasillos estrechos y esquinas la cámara ya no asoma por la
+    // rendija de un muro. Se acerca deprisa al chocar y se aleja despacio
+    // al despejarse (sin saltos cuando un rayo roza una arista).
+    const hit = this._camHits(p.floor, p.x, originY, p.y, dist, 0.25);
+    const wantD = hit < dist ? Math.max(0.6, hit - 0.3) : dist;
+    if (this._camD === undefined) this._camD = wantD;
+    this._camD += (wantD - this._camD) * Math.min(1, dt * (wantD < this._camD ? 22 : 3.2));
+    const finalDist = this._camD;
+    const hits = hit < dist ? [1] : [];
     const camY = Math.min(originY + this._camFwd.y * finalDist, ceilMargin);
     const tx = p.x + this._camFwd.x * finalDist, tz = p.y + this._camFwd.z * finalDist;
     // la cámara persigue su objetivo con suavidad (más rápido si se acerca a un muro)
@@ -1734,6 +1739,23 @@ export class Renderer {
       // se ve el personaje de espaldas, un poco transparente si tapa la mira
       if (dd < 0.9) this.charGroup.visible = false;
     }
+  }
+
+  /** Distancia libre más corta de 3 rayos paralelos (centro, izquierda y
+      derecha a `side` u) desde (ox,oy,oz) en la dirección this._camFwd. */
+  _camHits(floor, ox, oy, oz, far, side) {
+    const f = this._camFwd, col = this.camColliders[floor] || [];
+    const hl = Math.hypot(f.x, f.z) || 1, sx = -f.z / hl, sz = f.x / hl;
+    let best = far;
+    for (const k of [0, -1, 1]) {
+      this._camOrigin.set(ox + sx * side * k, oy, oz + sz * side * k);
+      this._raycaster.set(this._camOrigin, f);
+      this._raycaster.far = best;
+      const h = this._raycaster.intersectObjects(col, false);
+      if (h.length && h[0].distance < best) best = h[0].distance;
+    }
+    this._camOrigin.set(ox, oy, oz);
+    return best;
   }
 
   /* ---------------------------------------------------------- luz, cielo, niebla */

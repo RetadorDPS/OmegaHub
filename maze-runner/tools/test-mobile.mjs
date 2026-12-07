@@ -102,7 +102,11 @@ await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile
 await wait(300);
 await page.evaluate(() => { window.__maze.game.quit(); window.__maze.ui.showPanel('panelTitle'); });
 await wait(150);
-await page.click('#btnStart');
+// con partida guardada, empezar de cero pide confirmar (pulsar otra vez;
+// v15.2). Con la pantalla girada por CSS se pulsa el botón directamente.
+await page.evaluate(() => document.getElementById('btnStart').click());
+await wait(150);
+if (await page.evaluate(() => window.__maze.game.state !== 'play')) await page.evaluate(() => document.getElementById('btnStart').click());
 await wait(800);
 const land = await page.evaluate(() => {
   const cv = document.getElementById('view');

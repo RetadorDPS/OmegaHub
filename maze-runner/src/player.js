@@ -26,6 +26,10 @@ export const SPRINT_DRAIN = 7.8;
 export const TROT_PUSH = 0.62;
 export const SPRINT_PUSH = 1.22;
 export const TROT_DRAIN = SPRINT_DRAIN * 0.3;
+// v19.1: ritmo (1/s) al que la velocidad alcanza la deseada: 95 % en ~0,2 s
+// al arrancar y ~0,17 s al frenar.
+export const ACCEL_RATE = 14;
+export const DECEL_RATE = 18;
 
 export class Player {
   constructor(world) {
@@ -83,7 +87,8 @@ export class Player {
     this.running = false;
     this.sprinting = false; this.gait = 0; this.exhausted = false;
     this.moving = false;
-    this.speedNow = 0;
+    this.speedNow = 0;     // v19.1: velocidad REAL (desplazamiento medido), no la pedida
+    this.vx = 0; this.vy = 0; // velocidad actual (u/s), con aceleración y frenada
     this.gaitPhi = 0;      // fase de la marcha 0..1 (dos pisadas por ciclo)
     this.bob = 0;
     this.bobScale = 0.5;   // 0..1, ajustable en opciones
@@ -153,7 +158,6 @@ export class Player {
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;
     if (this.stuckT > 0) { this.stuckT -= dt; speed *= 0.08; }
-    this.speedNow = this.moving ? speed : 0;
 
     const dirX = Math.cos(this.dir), dirY = Math.sin(this.dir);
     const rightX = -dirY, rightY = dirX;
@@ -178,7 +182,24 @@ export class Player {
       }
     }
 
-    this.moveWithAssist(vx * dt, vy * dt, w, dt);
+    // v19.1 (Misión 2): aceleración y frenada. Antes la velocidad saltaba
+    // al instante; ahora se acerca a la deseada en ~0,2 s (arrancar) y
+    // ~0,15 s (frenar): da peso al cuerpo sin restar control. Cambiar de
+    // sentido frena primero (no hay patinazos de 180° instantáneos).
+    const want = Math.hypot(vx, vy), have = Math.hypot(this.vx, this.vy);
+    const rate = want > have + 0.05 ? ACCEL_RATE : DECEL_RATE;
+    const k = 1 - Math.exp(-rate * dt);
+    this.vx += (vx - this.vx) * k; this.vy += (vy - this.vy) * k;
+    if (!this.moving && Math.hypot(this.vx, this.vy) < 0.05) { this.vx = 0; this.vy = 0; }
+    const x0 = this.x, y0 = this.y;
+    this.moveWithAssist(this.vx * dt, this.vy * dt, w, dt);
+    // velocidad real (lo que de verdad se ha desplazado): la usan la zancada,
+    // las pisadas y el esqueleto, así los pies no patinan contra un muro
+    const real = dt > 0 ? Math.hypot(this.x - x0, this.y - y0) / dt : 0;
+    this.speedNow += (real - this.speedNow) * (1 - Math.exp(-14 * dt));
+    if (this.speedNow < 0.03) this.speedNow = 0;
+    // contra un muro, la inercia se pierde (no "carga" velocidad empujando)
+    if (have > 0.5 && real < have * 0.35) { this.vx *= 0.6; this.vy *= 0.6; }
 
     // --- stamina ---
     const sEff = this.lvlStam || 1, sReg = game.diffK?.stamRegen || 1;
@@ -207,11 +228,12 @@ export class Player {
     if (this.regenT > (ung ? 5 : 8) && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + (ung ? 3.4 : 1.6) * (this.lvlRegen || 1) * dt);
 
     // --- balanceo de cámara ---
-    if (this.moving) {
+    if (this.moving || this.speedNow > 0.3) {
       this.bob += dt * (this.sprinting ? 12 : this.running ? 10.5 : this.ambling ? 4.6 : 7.4);
-      // fase de la zancada (src/gait.js): la siguen el esqueleto y las pisadas
-      const v = this.speedNow || 1.4;
-      this.gaitPhi = (this.gaitPhi + dt * Math.max(0.6, v) / strideAt(v, this.crouch)) % 1;
+      // fase de la zancada (src/gait.js): avanza con la velocidad REAL, así
+      // que empujando un muro el personaje no "anda en el sitio" deprisa
+      const v = this.speedNow;
+      if (v > 0.05) this.gaitPhi = (this.gaitPhi + dt * v / strideAt(Math.max(0.6, v), this.crouch)) % 1;
     } else this.bob += dt * 1.5;
 
     // --- si una hoja de puerta se cierra encima, expulsa al corredor al

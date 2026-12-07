@@ -667,19 +667,67 @@ export class Camp {
 
   /* ------------------------------------------------ vida del campamento */
 
+  /** v19.1: ruta corta por la rejilla física (celdas de 1 u) alrededor de
+      origen y destino: rodea la fogata, los troncos y los puestos. BFS en
+      8 direcciones, ventana acotada (≈ 1.000 celdas). */
+  _route(sx, sy, tx, ty, game) {
+    const w = game.world, pad = 7;
+    const x0 = Math.floor(Math.min(sx, tx)) - pad, y0 = Math.floor(Math.min(sy, ty)) - pad;
+    const W = Math.min(60, Math.floor(Math.max(sx, tx)) + pad - x0 + 1), H = Math.min(60, Math.floor(Math.max(sy, ty)) + pad - y0 + 1);
+    const free = (cx, cy) => !w.circleBlocked(FL.SURFACE, x0 + cx + 0.5, y0 + cy + 0.5, 0.3);
+    const cs = Math.floor(sx) - x0, cs2 = Math.floor(sy) - y0, ct = Math.floor(tx) - x0, ct2 = Math.floor(ty) - y0;
+    if (ct < 0 || ct2 < 0 || ct >= W || ct2 >= H) return null;
+    const prev = new Int32Array(W * H).fill(-2);
+    const q = [cs2 * W + cs]; prev[q[0]] = -1;
+    const goal = ct2 * W + ct;
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h];
+      if (i === goal) break;
+      const cx = i % W, cy = (i / W) | 0;
+      for (const [ddx, ddy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const nx = cx + ddx, ny = cy + ddy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const ni = ny * W + nx;
+        if (prev[ni] !== -2) continue;
+        if (ni !== goal && !free(nx, ny)) continue;
+        if (ddx && ddy && (!free(cx + ddx, cy) || !free(cx, cy + ddy))) continue; // sin cortar esquinas
+        prev[ni] = i; q.push(ni);
+      }
+    }
+    if (prev[goal] === -2) return null;
+    const pts = [];
+    for (let i = prev[goal]; i >= 0 && i !== q[0]; i = prev[i]) pts.push({ x: x0 + (i % W) + 0.5, y: y0 + ((i / W) | 0) + 0.5 });
+    pts.reverse();
+    pts.push({ x: tx, y: ty });
+    return pts;
+  }
+
   _walkTo(v, tx, ty, dt, game, sp = 1.5) {
-    const dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy);
-    if (d < 0.2) return true;
+    const d0 = Math.hypot(tx - v.x, ty - v.y);
+    if (d0 < 0.2) { v.route = null; return true; }
+    const w = game.world;
+    // ruta: se calcula al cambiar de destino (o si se atasca)
+    if (!v.route || Math.hypot(v.routeTo.x - tx, v.routeTo.y - ty) > 0.5 || v.routeStuck > 1) {
+      v.route = this._route(v.x, v.y, tx, ty, game) || [{ x: tx, y: ty }];
+      v.routeTo = { x: tx, y: ty }; v.routeStuck = 0;
+    }
+    while (v.route.length > 1 && Math.hypot(v.route[0].x - v.x, v.route[0].y - v.y) < 0.45) v.route.shift();
+    const wp = v.route[0];
+    const dx = wp.x - v.x, dy = wp.y - v.y, d = Math.hypot(dx, dy) || 1e-6;
     const step = Math.min(d, sp * dt);
     let nx = v.x + (dx / d) * step, ny = v.y + (dy / d) * step;
-    const w = game.world;
     if (w.circleBlocked(FL.SURFACE, nx, ny, 0.28)) {
-      const sx = -dy / d, sy = dx / d;
-      const ax = v.x + sx * step, ay = v.y + sy * step;
-      if (!w.circleBlocked(FL.SURFACE, ax, ay, 0.28)) { nx = ax; ny = ay; }
-      else { const bx = v.x - sx * step, by = v.y - sy * step; if (!w.circleBlocked(FL.SURFACE, bx, by, 0.28)) { nx = bx; ny = by; } }
+      // pequeño rodeo local (otro vendedor, un borde): prueba ángulos
+      const ux = dx / d, uy = dy / d;
+      let moved = false;
+      for (const a of [0.6, -0.6, 1.2, -1.2]) {
+        const c = Math.cos(a), sn = Math.sin(a);
+        const ax = v.x + (ux * c - uy * sn) * step, ay = v.y + (ux * sn + uy * c) * step;
+        if (!w.circleBlocked(FL.SURFACE, ax, ay, 0.28)) { nx = ax; ny = ay; moved = true; break; }
+      }
+      if (!moved) { nx = v.x; ny = v.y; v.routeStuck = (v.routeStuck || 0) + dt; }
     }
-    v.dir = Math.atan2(ny - v.y, nx - v.x);
+    if (nx !== v.x || ny !== v.y) v.dir = Math.atan2(ny - v.y, nx - v.x);
     v.x = nx; v.y = ny; v.moving = true; v.bob += dt * 6.5;
     return false;
   }
@@ -688,6 +736,55 @@ export class Camp {
     const want = Math.atan2(ty - v.y, tx - v.x);
     let dd = want - v.dir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
     v.dir += dd * Math.min(1, dt * 3);
+  }
+
+  /**
+   * v19.1 (Misión 2): rutina de día de cada vendedor (máquina de estados,
+   * sin IA generativa). trabajo → (a ratos) descanso: visitar el puesto de
+   * otro, calentarse junto al fuego o mirar la Caja → vuelta al puesto.
+   * Regla de oro: si te acercas a su puesto, vuelve (deprisa) a atenderte;
+   * y si le hablas donde esté, se para y te atiende allí.
+   * Devuelve {st, at:{x,y}, look:{x,y}, hurry}.
+   */
+  _routine(v, dt, game) {
+    const p = game.player;
+    const r = v.rt || (v.rt = { st: 'work', t: 35 + Math.random() * 50 });
+    const wantsShop = p.floor === FL.SURFACE && Math.hypot(p.x - v.work.x, p.y - v.work.y) < 11;
+    const busy = this.vendors.filter((o) => o.rt && o.rt.st !== 'work').length;
+    r.t -= dt;
+    if (r.st === 'work') {
+      if (r.t <= 0) {
+        if (wantsShop || busy >= 2) r.t = 10 + Math.random() * 10;
+        else {
+          const k = Math.random();
+          const others = this.vendors.filter((o) => o !== v);
+          if (k < 0.5 && others.length) {
+            const o = others[(Math.random() * others.length) | 0];
+            const a = Math.atan2(v.work.y - o.work.y, v.work.x - o.work.x);
+            r.dest = { x: o.work.x + Math.cos(a) * 1.4, y: o.work.y + Math.sin(a) * 1.4 }; r.look = o; r.kind = 'visit';
+          } else if (k < 0.8) {
+            // del lado de su puesto (no cruza la fogata al ir y volver)
+            const a = Math.atan2(v.work.y - this.fire.y, v.work.x - this.fire.x) + (Math.random() - 0.5) * 1.6;
+            r.dest = { x: this.fire.x + Math.cos(a) * 3.2, y: this.fire.y + Math.sin(a) * 3.2 }; r.look = this.fire; r.kind = 'fire';
+          } else {
+            r.dest = { x: this.box.x + 3, y: this.box.y + 1.5 }; r.look = this.box; r.kind = 'box';
+          }
+          if (game.world.circleBlocked(FL.SURFACE, r.dest.x, r.dest.y, 0.3)) r.t = 8;
+          else { r.st = 'break'; r.t = 14 + Math.random() * 12; }
+        }
+      }
+    } else if (r.st === 'break') {
+      // habla con el compañero al que visita (sólo si el jugador lo oye)
+      if (r.kind === 'visit' && !v.say && Math.hypot(v.x - r.dest.x, v.y - r.dest.y) < 0.4 && Math.random() < dt * 0.08 && Math.hypot(p.x - v.x, p.y - v.y) < 14) v.speak(v.def.idle[(Math.random() * v.def.idle.length) | 0], 3);
+      if (r.t <= 0 || wantsShop) { r.st = 'return'; }
+    } else if (r.st === 'return') {
+      if (Math.hypot(v.x - v.work.x, v.y - v.work.y) < 0.25) { r.st = 'work'; r.t = 40 + Math.random() * 60; }
+    }
+    // si le hablas (o estás a su lado), se queda contigo
+    // (salvo que le esperes en su puesto: entonces va allí primero)
+    const talking = !wantsShop && Math.hypot(p.x - v.x, p.y - v.y) < 2.6 && r.st !== 'work';
+    const at = r.st === 'break' ? r.dest : v.work;
+    return { st: r.st, at: talking ? { x: v.x, y: v.y } : at, look: r.look || v.work, hurry: r.st === 'return' && wantsShop };
   }
 
   update(dt, game) {
@@ -713,9 +810,15 @@ export class Camp {
       v.sayT = Math.max(0, v.sayT - dt);
       if (v.sayT <= 0) v.say = '';
       const seat = this.seats[v.def.seat];
-      const tgt = gather ? seat : v.work;
-      const arrived = this._walkTo(v, tgt.x, tgt.y, dt, game);
-      if (arrived) {
+      const rt = gather ? null : this._routine(v, dt, game);
+      const tgt = gather ? seat : rt.at;
+      const arrived = this._walkTo(v, tgt.x, tgt.y, dt, game, rt?.hurry ? 2.3 : 1.5);
+      if (arrived && rt && rt.st !== 'work') {
+        // descanso: de pie, mirando a quien visita (o al jugador si se acerca)
+        v.pose = 'stand';
+        const dp = Math.hypot(p.x - v.x, p.y - v.y);
+        if (dp < 5) this._face(v, p.x, p.y, dt); else this._face(v, rt.look.x, rt.look.y, dt);
+      } else if (arrived) {
         const dp = Math.hypot(p.x - v.x, p.y - v.y);
         if (gather) {
           v.pose = 'sit';

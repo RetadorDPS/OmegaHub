@@ -21,7 +21,7 @@ import { CreatureAudio } from './audio/creatures.js';
 import { CONTACTS } from './gait.js';
 import { FL, BIOME, T } from './world.js';
 
-const AU_PATROL = 0, AU_CHASE = 1, AU_SEARCH = 2;
+const AU_PATROL = 0, AU_CHASE = 1, AU_SEARCH = 2, AU_ALERT = 3, AU_INVEST = 4;
 
 /** Superficie bajo los pies (coincide con el suelo que se ve). */
 export function surfaceAt(game, x, y, floor) {
@@ -191,7 +191,7 @@ export class Sfx {
         const d = Math.hypot(g.x - p.x, g.y - p.y);
         if (d < near && !g.dormant) near = d;
         if (g.state === AU_CHASE && d < 45) { chase++; chaseNear = Math.min(chaseNear, d); }
-        else if (g.state === AU_SEARCH && d < 40) search++;
+        else if ((g.state === AU_SEARCH || g.state === AU_ALERT || g.state === AU_INVEST) && d < 40) search++;
       }
       const recentHit = now - this.lastHitT < 5 || now - this.lastHurt < 5;
       const region = w?.regionAt(p.floor, p.x, p.y) ?? 0;

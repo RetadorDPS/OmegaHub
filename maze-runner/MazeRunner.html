@@ -1101,7 +1101,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v19.0</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v19.1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -1171,10 +1171,15 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
             <span>Balanceo de cámara <b id="bobVal">50%</b></span>
             <input id="rngBob" type="range" min="0" max="1" step="0.1" value="0.5">
           </div>
+          <div class="field slider">
+            <span>Distancia de la cámara (3ª persona) <b id="camDistVal">normal</b></span>
+            <input id="rngCamDist" type="range" min="0.75" max="1.3" step="0.05" value="1">
+          </div>
           <div class="row wrap">
             <label class="check"><input id="chkInvert" type="checkbox"> Invertir eje Y</label>
             <label class="check"><input id="chkAssist" type="checkbox" checked> Asistencia al mover y apuntar</label>
             <label class="check"><input id="chkAccel" type="checkbox" checked> Aceleración de mirada</label>
+            <label class="check"><input id="chkHaptics" type="checkbox" checked> Vibración (si el móvil la admite)</label>
           </div>
           <p class="tiny-note">La asistencia suaviza las esquinas, te centra en los pasillos y atrae suavemente la flecha hacia el Griever más cercano a tu mira. Con aceleración, los arrastres lentos son precisos y los rápidos giran más.</p>
         </details>
@@ -1380,7 +1385,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v19.0';
+  window.MAZE_VERSION = 'v19.1';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -1650,7 +1655,7 @@ function setConfig(c) {
 function getSettings() {
   let s = {};
   try { s = JSON.parse(safeGet(LS_SETTINGS) || '{}'); } catch { s = {}; }
-  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, ...s };
+  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, camDist: 1, haptics: true, ...s };
 }
 
 function saveSettings(s) { safeSet(LS_SETTINGS, JSON.stringify(s || {})); }
@@ -2926,7 +2931,7 @@ class Ambience {
 
 
 const crRnd = (a, b) => a + Math.random() * (b - a);
-const CR_PATROL = 0, CR_CHASE = 1, CR_SEARCH = 2;
+const CR_PATROL = 0, CR_CHASE = 1, CR_SEARCH = 2, CR_ALERT = 3, CR_INVEST = 4;
 const CR_NEAR = 90;          // más lejos ni se observa (sólo eventos fuertes)
 
 class CreatureAudio {
@@ -2984,6 +2989,10 @@ class CreatureAudio {
             this.e.duckMusic(0.55, 1.2);
             m.chaseT = crRnd(...(P.chaseEvery || [2, 3]));
           } else if (g.state === CR_SEARCH) this.voice(g, 'growl', { vol: 0.7 });
+          // v19.1: alerta = gruñido bajo (algo le ha llamado la atención);
+          // investigar = olfateo (idle) mientras se acerca a mirar
+          else if (g.state === CR_ALERT) this.voice(g, 'growl', { vol: 0.45 });
+          else if (g.state === CR_INVEST) this.voice(g, 'idle', { vol: 0.75 });
           else if (g.state === CR_PATROL && m.state === CR_SEARCH) this.voice(g, 'idle', { vol: 0.8 });
         }
         if (g.hp < m.hp - 0.5) this.voice(g, 'hurt');
@@ -3044,7 +3053,7 @@ class CreatureAudio {
    ============================================================= */
 
 
-const AU_PATROL = 0, AU_CHASE = 1, AU_SEARCH = 2;
+const AU_PATROL = 0, AU_CHASE = 1, AU_SEARCH = 2, AU_ALERT = 3, AU_INVEST = 4;
 
 /** Superficie bajo los pies (coincide con el suelo que se ve). */
 function surfaceAt(game, x, y, floor) {
@@ -3214,7 +3223,7 @@ class Sfx {
         const d = Math.hypot(g.x - p.x, g.y - p.y);
         if (d < near && !g.dormant) near = d;
         if (g.state === AU_CHASE && d < 45) { chase++; chaseNear = Math.min(chaseNear, d); }
-        else if (g.state === AU_SEARCH && d < 40) search++;
+        else if ((g.state === AU_SEARCH || g.state === AU_ALERT || g.state === AU_INVEST) && d < 40) search++;
       }
       const recentHit = now - this.lastHitT < 5 || now - this.lastHurt < 5;
       const region = w?.regionAt(p.floor, p.x, p.y) ?? 0;
@@ -3478,14 +3487,14 @@ class SoundCues {
     if (!this.cues.length) return;
     const now = performance.now() / 1000;
     const r = this._el();
-    const W = Math.min(innerWidth, innerHeight) * 0.24;
+    const M = Math.min(innerWidth, innerHeight), RX = M * 0.42, RY = M * 0.3; // elipse: no tapa al personaje
     for (let i = this.cues.length - 1; i >= 0; i--) {
       const c = this.cues[i];
       const age = now - c.t;
       if (!g.soundCues || age > c.life || !p) { c.el?.remove(); this.cues.splice(i, 1); continue; }
       if (!c.el) { c.el = document.createElement('div'); c.el.className = 'sc-cue'; c.el.innerHTML = '<i></i><span></span>'; r.appendChild(c.el); }
       const rel = Math.atan2(c.y - p.y, c.x - p.x) - (p.dir || 0);
-      const sx = Math.sin(rel) * W, sy = -Math.cos(rel) * W;
+      const sx = Math.sin(rel) * RX, sy = -Math.cos(rel) * RY;
       const near = Math.max(0.35, 1 - c.d / 60);
       c.el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) rotate(${rel.toFixed(3)}rad)`;
       c.el.style.opacity = (Math.min(1, (c.life - age) * 2) * near).toFixed(2);
@@ -3494,6 +3503,54 @@ class SoundCues {
       if (s.textContent !== c.label) s.textContent = c.label;
       s.style.transform = `rotate(${(-rel).toFixed(3)}rad)`;
     }
+  }
+}
+
+
+/* ==================== haptics.js ==================== */
+/* =============================================================
+   Vibración (Misión 2) — opcional y siempre redundante
+
+   Refuerza con el tacto lo que ya se ve y se oye: recibir un golpe, dar
+   uno fuerte, el choque de un bloqueo, las puertas del Área cerrándose y
+   una caída dura. Nada depende de ella: el juego se entiende igual sin
+   vibración y sin sonido (todo tiene su aviso visual).
+
+   Usa navigator.vibrate (Android/Chrome; en la APK con el permiso
+   VIBRATE). En iOS/Safari no existe y simplemente no hace nada.
+   Se desactiva en Opciones → Cámara y movimiento → Vibración.
+   ============================================================= */
+
+const HAPTIC = {
+  'player.hurt': 55, 'combat.hit': 18, 'combat.hitHeavy': 32, 'combat.block': 26,
+  'combat.kill': [20, 40, 30], 'player.landHeavy': 30, 'world.doors': [60, 80, 60, 80, 120],
+};
+
+class Haptics {
+  constructor(game) {
+    this.game = game;
+    this.enabled = true;
+    this.last = 0;
+    this.can = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+    this.count = 0; // para las pruebas
+    const ev = game.events;
+    if (!ev) return;
+    ev.on('player.hurt', () => this.buzz('player.hurt'));
+    ev.on('combat.hit', (d) => this.buzz(d?.heavy ? 'combat.hitHeavy' : 'combat.hit'));
+    ev.on('combat.block', () => this.buzz('combat.block'));
+    ev.on('combat.kill', () => this.buzz('combat.kill'));
+    ev.on('player.land', (d) => { if ((d?.h || 0) > 1.5) this.buzz('player.landHeavy'); });
+    ev.on('world.doors', (d) => { if (d?.closing) this.buzz('world.doors'); });
+  }
+
+  buzz(kind) {
+    if (!this.enabled || this.game.state !== 'play') return;
+    const now = performance.now();
+    // como mucho una vibración cada 90 ms (no zumba sin parar en un combo)
+    if (now - this.last < 90) return;
+    this.last = now; this.count++;
+    this.lastKind = kind;
+    if (this.can) { try { navigator.vibrate(HAPTIC[kind] || 20); } catch { /* sin permiso: nada */ } }
   }
 }
 
@@ -5076,6 +5133,300 @@ class World {
 }
 
 
+/* ==================== ai/nav.js ==================== */
+/* =============================================================
+   NavigationSystem (Misión 2)
+
+   Rutas para las criaturas sobre la rejilla LÓGICA del laberinto (cada
+   celda lógica = un bloque de DIL×DIL unidades: un tramo de pasillo o un
+   cruce). Son ~4.000 celdas por piso, así que un A* completo cuesta
+   décimas de milisegundo; aun así se reparte: como mucho NAV_BUDGET
+   búsquedas por fotograma, y cada ruta se reutiliza hasta que cambia el
+   mundo (puertas, muros que se mueven de noche) o la criatura se atasca.
+
+   Las puertas cerradas bloquean (se lee su apertura real), los muros que
+   se reorganizan invalidan todas las rutas (version++), y el campo de
+   flujo de world.js se sigue usando sólo para la persecución directa del
+   jugador, que es lo que ya hacía bien.
+
+   Sin dependencias: se evaluaron yuka (MIT), recast-navigation (MIT) y
+   rapier (Apache-2.0); ver docs/gameplay/AUDITORIA.md.
+   ============================================================= */
+
+
+const NAV_BUDGET = 6;          // búsquedas A* por fotograma (todas las criaturas)
+
+class Navigation {
+  constructor(world) {
+    this.w = world;
+    this.version = 0;
+    this.budget = NAV_BUDGET;
+    this.stats = { searches: 0, expanded: 0, failed: 0, deferred: 0 };
+    const N = world.lw * world.lh;
+    this.g = new Float32Array(N);
+    this.came = new Int32Array(N);
+    this.seen = new Int32Array(N);
+    this.closed = new Int32Array(N);
+    this.stamp = 0;
+    this.heap = [];
+  }
+
+  /** Llamar una vez por fotograma: repone el presupuesto y detecta cambios
+      del mundo (muros reorganizados, puertas que se abren o cierran). */
+  frame() {
+    this.budget = NAV_BUDGET;
+    const w = this.w;
+    let sig = (w.version || 0) * 8192;
+    for (let i = 0; i < w.doors.length; i++) if (w.doors[i].open < DOOR_PASS) sig += 1 << (i % 13);
+    if (sig !== this.sig) { this.sig = sig; this.version++; }
+  }
+
+  /** El mundo cambió (puertas, sector reorganizado): todas las rutas caducan. */
+  invalidate() { this.version++; }
+
+  lcell(x, y) { return [Math.floor(x / DIL), Math.floor(y / DIL)]; }
+
+  /** ¿Se puede pasar por esta celda lógica? */
+  passable(floor, lx, ly) {
+    const w = this.w;
+    if (lx < 0 || ly < 0 || lx >= w.lw || ly >= w.lh) return false;
+    const i = ly * w.lw + lx, t = w.lgrid[floor][i];
+    if (t === T.WALL) return false;
+    if (t === T.DOOR) {
+      const di = w.ldoorIdx[floor][i];
+      return !(di >= 0 && w.doors[di].open < DOOR_PASS);
+    }
+    return true;
+  }
+
+  /**
+   * Ruta de (x0,y0) a (x1,y1). Devuelve una lista de puntos (centros de
+   * celdas lógicas, el último es el destino exacto), [] si ya está en la
+   * misma celda, o null si no hay camino / no queda presupuesto este
+   * fotograma (o.deferred = true en ese caso).
+   */
+  find(floor, x0, y0, x1, y1, o = {}) {
+    const w = this.w, LW = w.lw;
+    const [sx, sy] = this.lcell(x0, y0), [tx, ty] = this.lcell(x1, y1);
+    if (sx === tx && sy === ty) return [{ x: x1, y: y1 }];
+    if (!this.passable(floor, tx, ty)) return null;
+    if (this.budget <= 0 && !o.force) { this.stats.deferred++; o.deferred = true; return null; }
+    this.budget--;
+    this.stats.searches++;
+    const s = ++this.stamp, maxN = o.maxNodes || 2500;
+    const g = this.g, came = this.came, seen = this.seen, closed = this.closed;
+    const start = sy * LW + sx, goal = ty * LW + tx;
+    const h = (i) => Math.abs((i % LW) - tx) + Math.abs(((i / LW) | 0) - ty);
+    const heap = this.heap; heap.length = 0;
+    const push = (i, f) => { heap.push([f, i]); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (heap[p][0] <= heap[k][0]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; k = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let k = 0; for (;;) { const l = 2 * k + 1, r = l + 1; let m = k; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; k = m; } } return top[1]; };
+    g[start] = 0; seen[start] = s; came[start] = -1; push(start, h(start));
+    let n = 0, found = false;
+    while (heap.length) {
+      const cur = pop();
+      if (closed[cur] === s) continue;
+      closed[cur] = s;
+      if (cur === goal) { found = true; break; }
+      if (++n > maxN) break;
+      const cx = cur % LW, cy = (cur / LW) | 0;
+      for (let k = 0; k < 4; k++) {
+        const nx = cx + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = cy + (k === 2 ? 1 : k === 3 ? -1 : 0);
+        if (!this.passable(floor, nx, ny)) continue;
+        const ni = ny * LW + nx;
+        if (closed[ni] === s) continue;
+        const ng = g[cur] + 1;
+        if (seen[ni] !== s || ng < g[ni]) { seen[ni] = s; g[ni] = ng; came[ni] = cur; push(ni, ng + h(ni)); }
+      }
+    }
+    this.stats.expanded += n;
+    if (!found) { this.stats.failed++; return null; }
+    const cells = [];
+    for (let i = goal; i !== -1 && i !== start; i = came[i]) cells.push(i);
+    cells.reverse();
+    // quita los puntos intermedios de los tramos rectos (ruta más natural)
+    const pts = [];
+    for (let k = 0; k < cells.length - 1; k++) {
+      const a = k ? cells[k - 1] : start, b = cells[k], c = cells[k + 1];
+      if (b - a === c - b) continue;
+      pts.push({ x: (b % LW) * DIL + DIL / 2, y: ((b / LW) | 0) * DIL + DIL / 2 });
+    }
+    pts.push({ x: x1, y: y1 });
+    return pts;
+  }
+
+  /** Distancia de camino (en celdas lógicas) o Infinity; para el oído. */
+  pathLen(floor, x0, y0, x1, y1, maxNodes = 400) {
+    const p = this.find(floor, x0, y0, x1, y1, { maxNodes, force: true });
+    if (!p) return Infinity;
+    let L = 0, px = x0, py = y0;
+    for (const q of p) { L += Math.hypot(q.x - px, q.y - py); px = q.x; py = q.y; }
+    return L;
+  }
+}
+
+/**
+ * Seguidor de ruta de una criatura: guarda la ruta, la pide de nuevo si
+ * cambia el destino, el mundo o se atasca, y devuelve la dirección a seguir.
+ */
+class PathFollower {
+  constructor() { this.path = null; this.i = 0; this.tx = NaN; this.ty = NaN; this.ver = -1; this.floor = -1; this.retryT = 0; }
+
+  clear() { this.path = null; this.i = 0; this.tx = NaN; }
+
+  /** Dirección unitaria {x,y} hacia (tx,ty) por el laberinto, o null. */
+  steer(nav, ent, tx, ty, dt) {
+    const moved = Math.hypot(tx - this.tx, ty - this.ty) > DIL * 0.8;
+    this.retryT -= dt;
+    if (!this.path || moved || this.ver !== nav.version || this.floor !== ent.floor) {
+      if (this.retryT > 0 && this.path === null && !moved) return null;
+      const o = {};
+      const p = nav.find(ent.floor, ent.x, ent.y, tx, ty, o);
+      if (!p) { this.path = null; this.retryT = o.deferred ? 0 : 1.5; if (!o.deferred) { this.tx = tx; this.ty = ty; } return null; }
+      this.path = p; this.i = 0; this.tx = tx; this.ty = ty; this.ver = nav.version; this.floor = ent.floor;
+    }
+    while (this.i < this.path.length - 1) {
+      const q = this.path[this.i];
+      if (Math.hypot(q.x - ent.x, q.y - ent.y) < DIL * 0.42) this.i++;
+      else break;
+    }
+    const q = this.path[this.i];
+    const dx = q.x - ent.x, dy = q.y - ent.y, d = Math.hypot(dx, dy);
+    if (d < 0.05) return null;
+    return { x: dx / d, y: dy / d, d, last: this.i === this.path.length - 1 };
+  }
+}
+
+
+/* ==================== ai/perception.js ==================== */
+/* =============================================================
+   PerceptionSystem (Misión 2)
+
+   Lo que una criatura sabe del jugador sale SÓLO de lo que percibe:
+   - Vista: distancia (las mismas de SENSE/PAL_SENSE de entities.js),
+     campo de visión propio de cada especie, línea de visión sin muros, y
+     una zona cercana «periférica» en la que nota a cualquiera aunque no
+     mire. Detectar lleva un instante (la «conciencia» sube de 0 a 1), salvo
+     de muy cerca.
+   - Oído: el ruido continuo del jugador (andar, trotar, correr, agacharse,
+     lluvia: misma fórmula que antes) y los ruidos puntuales del bus de
+     eventos (golpes, choques de armas, flechas que se clavan, saltos). Los
+     muros atenúan: sin línea directa el alcance baja al 60 % y la criatura
+     sólo sabe la zona aproximada, no la posición exacta.
+   - Memoria: última posición conocida y cuándo; la persecución sigue esa
+     pista (y la prolonga un poco en la dirección en que huías), no al
+     jugador real.
+
+   Nada de esto cambia daño, velocidad ni distancias de los Grievers.
+   ============================================================= */
+
+/** Estados de la IA (0-2 son los de siempre; el resto, nuevos). */
+const AI = { PATROL: 0, CHASE: 1, SEARCH: 2, ALERT: 3, INVESTIGATE: 4, RETURN: 5 };
+const AI_NAME = ['patrulla', 'persecución', 'búsqueda', 'alerta', 'investigación', 'regreso'];
+
+/**
+ * Personalidad de cada especie (identidad de comportamiento).
+ * fov: campo de visión en grados · periph: fracción del alcance de vista
+ * en la que nota algo aunque no mire · hear: oído relativo · curious:
+ * probabilidad de ir a investigar un ruido · patience: duración relativa
+ * de la búsqueda · react: rapidez al reconocer lo que ve.
+ */
+const PERSONA = {
+  comun: { fov: 150, periph: 0.3, hear: 1, curious: 0.85, patience: 1, react: 1 },
+  acechador: { fov: 120, periph: 0.25, hear: 1.15, curious: 0.95, patience: 1.3, react: 1.3 },
+  bruto: { fov: 110, periph: 0.32, hear: 0.85, curious: 0.55, patience: 0.7, react: 0.8 },
+  escupidor: { fov: 170, periph: 0.3, hear: 1, curious: 0.75, patience: 1, react: 1.1 },
+  palido: { fov: 230, periph: 0.45, hear: 1.25, curious: 1, patience: 1.4, react: 1.2 },
+};
+
+/** Alcance (unidades) de los ruidos puntuales del bus de eventos. */
+const NOISE = {
+  'combat.swing': 9, 'combat.hit': 16, 'combat.block': 18, 'combat.kill': 14,
+  'bow.release': 5, 'player.land': 9, 'player.dodge': 6, 'player.hurt': 12,
+};
+const ARROW_NOISE = { stone: 18, wood: 12, flesh: 6 };
+
+/** Ruidos puntuales recientes (se escuchan durante NOISE_LIFE segundos). */
+const NOISE_LIFE = 0.5;
+class NoiseField {
+  constructor(game) {
+    this.game = game;
+    this.list = [];
+    const ev = game.events;
+    if (!ev) return;
+    for (const [type, r] of Object.entries(NOISE)) ev.on(type, (d) => this.add(d?.x, d?.y, r, type));
+    ev.on('arrow.impact', (d) => this.add(d.x, d.y, ARROW_NOISE[d.surface] || 12, 'arrow', true));
+  }
+
+  add(x, y, r, type, world = false) {
+    const p = this.game.player;
+    if (!p) return;
+    if (x === undefined || x === null) { x = p.x; y = p.y; }
+    this.list.push({ x, y, r, type, world, floor: p.floor, t: performance.now() / 1000 });
+    if (this.list.length > 24) this.list.shift();
+  }
+
+  prune() {
+    const now = performance.now() / 1000;
+    while (this.list.length && now - this.list[0].t > NOISE_LIFE) this.list.shift();
+  }
+}
+
+/**
+ * Percepción de una criatura en este fotograma.
+ * o: {seeR, noiseR, dark, chasing}
+ * Devuelve {see: 0..1 (0 = no le ve), close, heard: {x,y,exact,r} | null}.
+ */
+function perceive(g, game, o) {
+  const p = game.player, w = game.world;
+  const P = PERSONA[g.variant] || PERSONA.comun;
+  const dx = p.x - g.x, dy = p.y - g.y, d = Math.hypot(dx, dy);
+  const out = { see: 0, close: false, heard: null, d };
+  // --- vista
+  if (d < o.seeR) {
+    const fl = Math.hypot(g.fx || 0, g.fy || 0);
+    let inCone = true;
+    if (!o.chasing && fl > 0.01 && d > o.seeR * P.periph) {
+      const cos = (dx * g.fx + dy * g.fy) / (d * fl || 1);
+      inCone = cos >= Math.cos((P.fov / 2) * Math.PI / 180);
+    }
+    if (inCone && w.hasLineOfSight(g.floor, g.x, g.y, p.x, p.y, o.seeR)) {
+      out.see = Math.max(0.05, 1 - d / o.seeR);
+      out.close = d < o.seeR * P.periph;
+    }
+  }
+  // --- oído: ruido continuo del jugador
+  const hearMul = P.hear;
+  if (o.noiseR > 0 && d < o.noiseR * hearMul) {
+    // la línea directa sólo se comprueba si el ruido llega (ahorra rayos)
+    const los = out.see > 0 || w.hasLineOfSight(g.floor, g.x, g.y, p.x, p.y, d + 1);
+    const r = o.noiseR * hearMul * (los ? 1 : 0.6);
+    if (d < r) {
+      const exact = los && d < o.noiseR * hearMul * 0.6;
+      const err = exact ? 0 : Math.min(9, d * 0.18);
+      out.heard = { x: p.x + (Math.random() - 0.5) * err, y: p.y + (Math.random() - 0.5) * err, exact, r };
+    }
+  }
+  // --- oído: ruidos puntuales (golpes, flechas…)
+  const nf = game.noise;
+  if (nf && !out.heard) {
+    for (const n of nf.list) {
+      if (n.floor !== g.floor) continue;
+      const nd = Math.hypot(n.x - g.x, n.y - g.y);
+      if (nd > n.r * hearMul) continue;
+      const nlos = w.hasLineOfSight(g.floor, g.x, g.y, n.x, n.y, n.r);
+      if (nd < n.r * hearMul * (nlos ? 1 : 0.6)) {
+        const err = nlos ? 0.5 : Math.min(6, nd * 0.15);
+        // un ruido del mundo (una flecha que se clava lejos) atrae hacia ESE
+        // sitio: sirve para despistar, como lanzar una piedra
+        out.heard = { x: n.x + (Math.random() - 0.5) * err, y: n.y + (Math.random() - 0.5) * err, exact: !n.world && nlos && nd < n.r * 0.5, r: n.r, world: n.world };
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+
 /* ==================== rpg.js ==================== */
 /* =============================================================
    Maze Runner — Dificultad, niveles del corredor y fuerza de los
@@ -5258,8 +5609,11 @@ class Flare {
   }
 }
 
-const PATROL = 0, CHASE = 1, SEARCH = 2;
-const GRIEVER_STATE = { PATROL, CHASE, SEARCH };
+// v19.1 (Misión 2): estados nuevos — alerta (se para y mira), investigación
+// (va a donde oyó o entrevió algo) y regreso (vuelve a su zona). Los
+// valores 0-2 no cambian: otros módulos los comparan directamente.
+const PATROL = AI.PATROL, CHASE = AI.CHASE, SEARCH = AI.SEARCH, ALERT = AI.ALERT, INVESTIGATE = AI.INVESTIGATE, RETURN = AI.RETURN;
+const GRIEVER_STATE = { PATROL, CHASE, SEARCH, ALERT, INVESTIGATE, RETURN };
 
 /** v15: radio de la sala segura junto a cada escotilla del subsuelo: los
     Grievers no entran (luces verdes de CRUEL, la maquinaria los repele). */
@@ -5407,7 +5761,8 @@ class Griever {
       this.stun = Math.max(this.stun, stagger);
       if (this.atk) { this.atk = null; this.attackCd = Math.max(this.attackCd, 0.7); }
     }
-    this.state = CHASE; this.alertTimer = 8;
+    this.state = CHASE; this.alertTimer = 8; this.aware = 1;
+    this.lastX = fromX; this.lastY = fromY;
     const dx = this.x - fromX, dy = this.y - fromY;
     const d = Math.hypot(dx, dy) || 1;
     const steps = Math.round(4 + 6 * knock * Math.min(1, stagger + 0.3));
@@ -5568,10 +5923,8 @@ class Griever {
     if (p.crouch && !p.flashOn && this.state !== CHASE) seeR *= p.moving ? 0.5 : (dark ? 0.18 : 0.35);
     else if (p.flashOn && dark) seeR *= 1.2;
     p.hidden = p.crouch && !p.flashOn && !p.moving && seeR < 6;
-    const sees = d < seeR && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, seeR);
     // la lluvia tapa tus pasos (v13)
     const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1);
-    const hears = noiseR > 0 && d < noiseR * underBoost * sMul;
 
     // en la sala segura no te persiguen: te pierden y se dan la vuelta
     const pSafe = inSafeRoom(w, this.floor, p.x, p.y);
@@ -5616,6 +5969,23 @@ class Griever {
       }
       return;
     }
+
+    // ---------------- percepción (src/ai/perception.js) ----------------
+    // Ya no sabe dónde estás: te ve (si estás en su campo de visión y sin
+    // muros en medio), te oye (los muros amortiguan) o recuerda dónde te vio.
+    const P = PERSONA[this.variant] || PERSONA.comun;
+    const chasing = this.state === CHASE;
+    const per = pSafe ? { see: 0, close: false, heard: null } : perceive(this, game, { seeR, noiseR: noiseR * underBoost * sMul, dark, chasing });
+    if (per.see > 0) {
+      // la «conciencia» sube rápido si estás cerca y en el centro de su vista
+      const rate = (0.8 + 3 * per.see) * P.react * (this.state === SEARCH || this.state === INVESTIGATE ? 1.6 : 1) * (dark ? 1.25 : 1);
+      this.aware = per.close || chasing ? 1 : Math.min(1, (this.aware || 0) + rate * dt);
+    } else this.aware = Math.max(0, (this.aware || 0) - 0.12 * dt);
+    const sees = per.see > 0 && this.aware >= 1;
+    const glimpse = per.see > 0 && !sees;
+    const hears = !!(per.heard && per.heard.exact);
+    if (sees || hears) { this.lastSeenT = game.time; this.memX = p.x; this.memY = p.y; this.memVX = p.vx || 0; this.memVY = p.vy || 0; }
+
     if ((sees || hears) && !pSafe) {
       if (this.state !== CHASE && game.isNight && sees && !(this.callCd > 0)) {
         // v15.2: chillido de caza — avisa a los que estén cerca
@@ -5638,29 +6008,86 @@ class Griever {
         }
       }
       this.state = CHASE;
+      this.aware = 1;
       this.alertTimer = S.alert;
       this.lastX = p.x; this.lastY = p.y;
-    } else if (this.alertTimer > 0) {
-      this.alertTimer -= dt;
-      if (this.alertTimer <= 0) this.state = SEARCH;
-    } else if (game.isNight && this.floor === FL.SURFACE && !pSafe && d < 90 && this.state === PATROL) {
-      // v15.1: de noche cazan — te huelen y van acercándose a donde estás
-      this.huntT = (this.huntT ?? 4 + Math.random() * 6) - dt;
-      if (this.huntT <= 0) {
-        this.huntT = 7 + Math.random() * 7;
-        // v17: si un escarabajo te vio de día, saben dónde buscarte
-        const err = Math.min(14, d * 0.18) * (game.explore?.watchedT > 0 ? 0.3 : 1);
-        if (game.explore?.watchedT > 0) this.huntT *= 0.6;
-        this.lastX = p.x + (Math.random() - 0.5) * err; this.lastY = p.y + (Math.random() - 0.5) * err;
-        this.state = SEARCH;
+    } else {
+      // pistas incompletas: un vistazo o un ruido lejano (o tras un muro)
+      const cue = glimpse ? { x: p.x, y: p.y } : per.heard;
+      if (cue && !pSafe) {
+        if (this.state === CHASE) { this.lastX = cue.x; this.lastY = cue.y; this.alertTimer = Math.max(this.alertTimer, S.alert * 0.5); }
+        else if (this.state === SEARCH) { if (!glimpse) { this.lastX = cue.x; this.lastY = cue.y; } else this.aware = Math.min(1, this.aware + dt); }
+        else if (this.state === ALERT || this.state === INVESTIGATE) { this.invX = cue.x; this.invY = cue.y; if (glimpse && this.state === INVESTIGATE) this.state = ALERT; }
+        else { this.state = ALERT; this.invX = cue.x; this.invY = cue.y; }
+      }
+      if (this.state === CHASE) {
+        this.alertTimer -= dt;
+        if (this.alertTimer <= 0 || pSafe) { this.state = SEARCH; this.alertTimer = 0; }
+      } else if (game.isNight && this.floor === FL.SURFACE && !pSafe && d < 90 && (this.state === PATROL || this.state === RETURN)) {
+        // v15.1: de noche cazan — te huelen y van acercándose a donde estás
+        this.huntT = (this.huntT ?? 4 + Math.random() * 6) - dt;
+        if (this.huntT <= 0) {
+          this.huntT = 7 + Math.random() * 7;
+          // v17: si un escarabajo te vio de día, saben dónde buscarte
+          const err = Math.min(14, d * 0.18) * (game.explore?.watchedT > 0 ? 0.3 : 1);
+          if (game.explore?.watchedT > 0) this.huntT *= 0.6;
+          this.lastX = p.x + (Math.random() - 0.5) * err; this.lastY = p.y + (Math.random() - 0.5) * err;
+          this.state = SEARCH;
+        }
       }
     }
 
-    let tx, ty;
-    if (this.state === CHASE) { tx = p.x; ty = p.y; }
-    else if (this.state === SEARCH) {
-      tx = this.lastX; ty = this.lastY;
-      if (Math.hypot(tx - this.x, ty - this.y) < 2.5) this.state = PATROL;
+    // ---------------- decisión: a dónde ir ----------------
+    if (this.state !== this._st) { this._st = this.state; this.stT = 0; this.sub = 0; this.pf?.clear(); }
+    this.stT = (this.stT || 0) + dt;
+    const nav = game.nav;
+    const pf = nav ? (this.pf || (this.pf = new PathFollower())) : null;
+    let tx = this.x, ty = this.y, flow = false, stop = false, look = null;
+    const at = (x, y, r) => Math.hypot(x - this.x, y - this.y) < r;
+    if (this.state === CHASE) {
+      if (sees || hears) { tx = p.x; ty = p.y; flow = true; }
+      else {
+        // perdió el contacto: va a donde te vio por última vez y sigue un
+        // poco en la dirección en que huías (no a donde estás de verdad)
+        const k = Math.min(1.2, Math.max(0, game.time - (this.lastSeenT || 0)));
+        tx = this.lastX + (this.memVX || 0) * k; ty = this.lastY + (this.memVY || 0) * k;
+        if (w.circleBlocked(this.floor, tx, ty, 0.4)) { tx = this.lastX; ty = this.lastY; }
+        if (at(tx, ty, 2.2)) { this.state = SEARCH; this.alertTimer = 0; }
+      }
+    } else if (this.state === ALERT) {
+      // se para en seco y mira hacia el estímulo antes de decidir
+      stop = true; look = { x: this.invX ?? p.x, y: this.invY ?? p.y };
+      if (this.stT > 0.5 + 0.6 / P.curious && !glimpse) this.state = INVESTIGATE;
+    } else if (this.state === INVESTIGATE) {
+      tx = this.invX ?? this.x; ty = this.invY ?? this.y;
+      if (this.sub === 0 && (at(tx, ty, 2.2) || this.stT > 25)) { this.sub = 1; this.lookT = 1.2 + 1.8 * P.curious; }
+      if (this.sub === 1) {
+        stop = true; this.lookT -= dt;
+        look = { x: this.x + Math.cos(this.animT * 1.3) * 3, y: this.y + Math.sin(this.animT * 1.3) * 3 };
+        if (this.lookT <= 0) { this.state = SEARCH; this.lastX = tx; this.lastY = ty; this.searchShort = true; }
+      }
+    } else if (this.state === SEARCH) {
+      if (this.sub === 0 || Math.hypot(this.lastX - this._sx, this.lastY - this._sy) > 4) {
+        if (this.sub !== 0) this.searchShort = false;
+        this.sub = 0; this._sx = this.lastX; this._sy = this.lastY;
+        tx = this.lastX; ty = this.lastY;
+        if (at(tx, ty, 2.5) || this.stT > 30) {
+          this.sub = 1;
+          this.searchT = (this.searchShort ? 4 : 10) * P.patience * (dark ? 1.4 : 1);
+          this.searchShort = false; this.sweep = null;
+        }
+      }
+      if (this.sub === 1) {
+        // barre los alrededores del último rastro
+        this.searchT -= dt;
+        if (!this.sweep || at(this.sweep.x, this.sweep.y, 2) || (this.sweepT -= dt) <= 0) { this.sweep = this.pickNear(w, this._sx, this._sy, 5, 14); this.sweepT = 6; }
+        tx = this.sweep.x; ty = this.sweep.y;
+        if (this.searchT <= 0) this.state = RETURN;
+      }
+    } else if (this.state === RETURN) {
+      const h = pal && this.home ? this.home : { x: this.spawnX, y: this.spawnY };
+      tx = h.x; ty = h.y;
+      if (at(tx, ty, 3) || this.stT > 60) this.state = PATROL;
     } else if (pal && !dark && this.home) {
       // de día vuelve a su escondite y espera agazapado
       tx = this.home.x; ty = this.home.y;
@@ -5670,22 +6097,27 @@ class Griever {
       tx = m.x - (m.fx || 0) * 2.5; ty = m.y - (m.fy || 0) * 2.5;
     } else {
       this.retarget -= dt;
-      if (!this.target || this.retarget <= 0 || Math.hypot(this.target.x - this.x, this.target.y - this.y) < 2) {
+      if (!this.target || this.retarget <= 0 || at(this.target.x, this.target.y, 2)) {
         this.pickWander(w);
-        this.retarget = 6 + Math.random() * 6;
+        this.retarget = 8 + Math.random() * 8;
       }
       tx = this.target ? this.target.x : this.spawnX;
       ty = this.target ? this.target.y : this.spawnY;
     }
 
     let dirX = 0, dirY = 0;
-    const useFlow = this.state === CHASE || this.state === SEARCH;
-    if (useFlow) {
-      const step = w.nextFlowStep(this.floor, this.x, this.y);
-      if (step) { dirX = step.x - this.x; dirY = step.y - this.y; }
-      else { dirX = tx - this.x; dirY = ty - this.y; }
-    } else {
-      dirX = tx - this.x; dirY = ty - this.y;
+    if (!stop) {
+      if (flow) {
+        // persecución con contacto: campo de flujo hacia el jugador (world.js)
+        const step = w.nextFlowStep(this.floor, this.x, this.y);
+        if (step) { dirX = step.x - this.x; dirY = step.y - this.y; }
+        else { dirX = tx - this.x; dirY = ty - this.y; }
+      } else {
+        // el resto: ruta A* por el laberinto (src/ai/nav.js)
+        const s = pf && !at(tx, ty, 1.2) ? pf.steer(nav, this, tx, ty, dt) : null;
+        if (s) { dirX = s.x; dirY = s.y; }
+        else { dirX = tx - this.x; dirY = ty - this.y; }
+      }
     }
     const len = Math.hypot(dirX, dirY) || 1;
     dirX /= len; dirY /= len;
@@ -5726,9 +6158,16 @@ class Griever {
     if (this.callCd > 0) this.callCd -= dt;
     const dl = Math.hypot(dirX, dirY) || 1;
     dirX /= dl; dirY /= dl;
-    this.fx = dirX; this.fy = dirY;
+    if (stop) {
+      // quieto: gira la cabeza (y el cuerpo) hacia lo que le llamó la atención
+      const lx = (look?.x ?? this.x + (this.fx || 1)) - this.x, ly = (look?.y ?? this.y + (this.fy || 0)) - this.y;
+      const want = Math.atan2(ly, lx), cur = Math.atan2(this.fy || 0, this.fx || 1);
+      let da = want - cur; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const a = cur + Math.sign(da) * Math.min(Math.abs(da), 4.5 * dt);
+      this.fx = Math.cos(a); this.fy = Math.sin(a);
+    } else { this.fx = dirX; this.fy = dirY; }
 
-    let sp = (this.state === CHASE ? S.chase : this.state === SEARCH ? S.search : S.patrol) * (this.spdMul || 1) * (this.enraged ? 1.08 : 1);
+    let sp = (stop ? 0 : this.state === CHASE ? S.chase : this.state === SEARCH || this.state === INVESTIGATE ? S.search : S.patrol) * (this.spdMul || 1) * (this.enraged ? 1.08 : 1);
     this.lurking = false;
     if (pal && this.state === PATROL && Math.hypot(tx - this.x, ty - this.y) < 1.4) {
       // agazapado en su sitio (o pegado a su pareja): quieto
@@ -5748,9 +6187,9 @@ class Griever {
     const before = this.x + this.y;
     if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
     if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
-    if (Math.abs(this.x + this.y - before) < 0.0005) {
+    if (sp > 0 && Math.abs(this.x + this.y - before) < 0.0005) {
       this.stuck += dt;
-      if (this.stuck > 0.8) { this.pickWander(w); this.stuck = 0; }
+      if (this.stuck > 0.8) { this.pickWander(w); this.pf?.clear(); this.stuck = 0; }
     } else this.stuck = 0;
 
     const nd = Math.hypot(p.x - this.x, p.y - this.y);
@@ -5782,14 +6221,24 @@ class Griever {
     }
   }
 
+  /** Patrulla: un punto libre a 10-40 u (cerca de su zona: si se ha
+      alejado mucho de donde nació, elige alrededor de allí). La ruta la
+      calcula el A* (src/ai/nav.js), así que ya no se queda contra un muro. */
   pickWander(w) {
+    const far = Math.hypot(this.x - this.spawnX, this.y - this.spawnY) > 60;
+    const t = this.pickNear(w, far ? this.spawnX : this.x, far ? this.spawnY : this.y, 10, 40);
+    this.target = t;
+  }
+
+  /** Punto transitable al azar entre r0 y r1 de (cx,cy). */
+  pickNear(w, cx, cy, r0, r1) {
     for (let k = 0; k < 12; k++) {
       const a = Math.random() * Math.PI * 2;
-      const r = 10 + Math.random() * 30;
-      const x = this.x + Math.cos(a) * r, y = this.y + Math.sin(a) * r;
-      if (!w.circleBlocked(this.floor, x, y, this.rad + 0.2)) { this.target = { x, y }; return; }
+      const r = r0 + Math.random() * (r1 - r0);
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      if (!w.circleBlocked(this.floor, x, y, this.rad + 0.2) && !inSafeRoom(w, this.floor, x, y, 1)) return { x, y };
     }
-    this.target = { x: this.spawnX, y: this.spawnY };
+    return { x: this.spawnX, y: this.spawnY };
   }
 }
 
@@ -6639,6 +7088,10 @@ const SPRINT_DRAIN = 7.8;
 const TROT_PUSH = 0.62;
 const SPRINT_PUSH = 1.22;
 const TROT_DRAIN = SPRINT_DRAIN * 0.3;
+// v19.1: ritmo (1/s) al que la velocidad alcanza la deseada: 95 % en ~0,2 s
+// al arrancar y ~0,17 s al frenar.
+const ACCEL_RATE = 14;
+const DECEL_RATE = 18;
 
 class Player {
   constructor(world) {
@@ -6696,7 +7149,8 @@ class Player {
     this.running = false;
     this.sprinting = false; this.gait = 0; this.exhausted = false;
     this.moving = false;
-    this.speedNow = 0;
+    this.speedNow = 0;     // v19.1: velocidad REAL (desplazamiento medido), no la pedida
+    this.vx = 0; this.vy = 0; // velocidad actual (u/s), con aceleración y frenada
     this.gaitPhi = 0;      // fase de la marcha 0..1 (dos pisadas por ciclo)
     this.bob = 0;
     this.bobScale = 0.5;   // 0..1, ajustable en opciones
@@ -6766,7 +7220,6 @@ class Player {
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;
     if (this.stuckT > 0) { this.stuckT -= dt; speed *= 0.08; }
-    this.speedNow = this.moving ? speed : 0;
 
     const dirX = Math.cos(this.dir), dirY = Math.sin(this.dir);
     const rightX = -dirY, rightY = dirX;
@@ -6791,7 +7244,24 @@ class Player {
       }
     }
 
-    this.moveWithAssist(vx * dt, vy * dt, w, dt);
+    // v19.1 (Misión 2): aceleración y frenada. Antes la velocidad saltaba
+    // al instante; ahora se acerca a la deseada en ~0,2 s (arrancar) y
+    // ~0,15 s (frenar): da peso al cuerpo sin restar control. Cambiar de
+    // sentido frena primero (no hay patinazos de 180° instantáneos).
+    const want = Math.hypot(vx, vy), have = Math.hypot(this.vx, this.vy);
+    const rate = want > have + 0.05 ? ACCEL_RATE : DECEL_RATE;
+    const k = 1 - Math.exp(-rate * dt);
+    this.vx += (vx - this.vx) * k; this.vy += (vy - this.vy) * k;
+    if (!this.moving && Math.hypot(this.vx, this.vy) < 0.05) { this.vx = 0; this.vy = 0; }
+    const x0 = this.x, y0 = this.y;
+    this.moveWithAssist(this.vx * dt, this.vy * dt, w, dt);
+    // velocidad real (lo que de verdad se ha desplazado): la usan la zancada,
+    // las pisadas y el esqueleto, así los pies no patinan contra un muro
+    const real = dt > 0 ? Math.hypot(this.x - x0, this.y - y0) / dt : 0;
+    this.speedNow += (real - this.speedNow) * (1 - Math.exp(-14 * dt));
+    if (this.speedNow < 0.03) this.speedNow = 0;
+    // contra un muro, la inercia se pierde (no "carga" velocidad empujando)
+    if (have > 0.5 && real < have * 0.35) { this.vx *= 0.6; this.vy *= 0.6; }
 
     // --- stamina ---
     const sEff = this.lvlStam || 1, sReg = game.diffK?.stamRegen || 1;
@@ -6820,11 +7290,12 @@ class Player {
     if (this.regenT > (ung ? 5 : 8) && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + (ung ? 3.4 : 1.6) * (this.lvlRegen || 1) * dt);
 
     // --- balanceo de cámara ---
-    if (this.moving) {
+    if (this.moving || this.speedNow > 0.3) {
       this.bob += dt * (this.sprinting ? 12 : this.running ? 10.5 : this.ambling ? 4.6 : 7.4);
-      // fase de la zancada (src/gait.js): la siguen el esqueleto y las pisadas
-      const v = this.speedNow || 1.4;
-      this.gaitPhi = (this.gaitPhi + dt * Math.max(0.6, v) / strideAt(v, this.crouch)) % 1;
+      // fase de la zancada (src/gait.js): avanza con la velocidad REAL, así
+      // que empujando un muro el personaje no "anda en el sitio" deprisa
+      const v = this.speedNow;
+      if (v > 0.05) this.gaitPhi = (this.gaitPhi + dt * v / strideAt(Math.max(0.6, v), this.crouch)) % 1;
     } else this.bob += dt * 1.5;
 
     // --- si una hoja de puerta se cierra encima, expulsa al corredor al
@@ -9697,19 +10168,67 @@ class Camp {
 
   /* ------------------------------------------------ vida del campamento */
 
+  /** v19.1: ruta corta por la rejilla física (celdas de 1 u) alrededor de
+      origen y destino: rodea la fogata, los troncos y los puestos. BFS en
+      8 direcciones, ventana acotada (≈ 1.000 celdas). */
+  _route(sx, sy, tx, ty, game) {
+    const w = game.world, pad = 7;
+    const x0 = Math.floor(Math.min(sx, tx)) - pad, y0 = Math.floor(Math.min(sy, ty)) - pad;
+    const W = Math.min(60, Math.floor(Math.max(sx, tx)) + pad - x0 + 1), H = Math.min(60, Math.floor(Math.max(sy, ty)) + pad - y0 + 1);
+    const free = (cx, cy) => !w.circleBlocked(FL.SURFACE, x0 + cx + 0.5, y0 + cy + 0.5, 0.3);
+    const cs = Math.floor(sx) - x0, cs2 = Math.floor(sy) - y0, ct = Math.floor(tx) - x0, ct2 = Math.floor(ty) - y0;
+    if (ct < 0 || ct2 < 0 || ct >= W || ct2 >= H) return null;
+    const prev = new Int32Array(W * H).fill(-2);
+    const q = [cs2 * W + cs]; prev[q[0]] = -1;
+    const goal = ct2 * W + ct;
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h];
+      if (i === goal) break;
+      const cx = i % W, cy = (i / W) | 0;
+      for (const [ddx, ddy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+        const nx = cx + ddx, ny = cy + ddy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const ni = ny * W + nx;
+        if (prev[ni] !== -2) continue;
+        if (ni !== goal && !free(nx, ny)) continue;
+        if (ddx && ddy && (!free(cx + ddx, cy) || !free(cx, cy + ddy))) continue; // sin cortar esquinas
+        prev[ni] = i; q.push(ni);
+      }
+    }
+    if (prev[goal] === -2) return null;
+    const pts = [];
+    for (let i = prev[goal]; i >= 0 && i !== q[0]; i = prev[i]) pts.push({ x: x0 + (i % W) + 0.5, y: y0 + ((i / W) | 0) + 0.5 });
+    pts.reverse();
+    pts.push({ x: tx, y: ty });
+    return pts;
+  }
+
   _walkTo(v, tx, ty, dt, game, sp = 1.5) {
-    const dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy);
-    if (d < 0.2) return true;
+    const d0 = Math.hypot(tx - v.x, ty - v.y);
+    if (d0 < 0.2) { v.route = null; return true; }
+    const w = game.world;
+    // ruta: se calcula al cambiar de destino (o si se atasca)
+    if (!v.route || Math.hypot(v.routeTo.x - tx, v.routeTo.y - ty) > 0.5 || v.routeStuck > 1) {
+      v.route = this._route(v.x, v.y, tx, ty, game) || [{ x: tx, y: ty }];
+      v.routeTo = { x: tx, y: ty }; v.routeStuck = 0;
+    }
+    while (v.route.length > 1 && Math.hypot(v.route[0].x - v.x, v.route[0].y - v.y) < 0.45) v.route.shift();
+    const wp = v.route[0];
+    const dx = wp.x - v.x, dy = wp.y - v.y, d = Math.hypot(dx, dy) || 1e-6;
     const step = Math.min(d, sp * dt);
     let nx = v.x + (dx / d) * step, ny = v.y + (dy / d) * step;
-    const w = game.world;
     if (w.circleBlocked(FL.SURFACE, nx, ny, 0.28)) {
-      const sx = -dy / d, sy = dx / d;
-      const ax = v.x + sx * step, ay = v.y + sy * step;
-      if (!w.circleBlocked(FL.SURFACE, ax, ay, 0.28)) { nx = ax; ny = ay; }
-      else { const bx = v.x - sx * step, by = v.y - sy * step; if (!w.circleBlocked(FL.SURFACE, bx, by, 0.28)) { nx = bx; ny = by; } }
+      // pequeño rodeo local (otro vendedor, un borde): prueba ángulos
+      const ux = dx / d, uy = dy / d;
+      let moved = false;
+      for (const a of [0.6, -0.6, 1.2, -1.2]) {
+        const c = Math.cos(a), sn = Math.sin(a);
+        const ax = v.x + (ux * c - uy * sn) * step, ay = v.y + (ux * sn + uy * c) * step;
+        if (!w.circleBlocked(FL.SURFACE, ax, ay, 0.28)) { nx = ax; ny = ay; moved = true; break; }
+      }
+      if (!moved) { nx = v.x; ny = v.y; v.routeStuck = (v.routeStuck || 0) + dt; }
     }
-    v.dir = Math.atan2(ny - v.y, nx - v.x);
+    if (nx !== v.x || ny !== v.y) v.dir = Math.atan2(ny - v.y, nx - v.x);
     v.x = nx; v.y = ny; v.moving = true; v.bob += dt * 6.5;
     return false;
   }
@@ -9718,6 +10237,55 @@ class Camp {
     const want = Math.atan2(ty - v.y, tx - v.x);
     let dd = want - v.dir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
     v.dir += dd * Math.min(1, dt * 3);
+  }
+
+  /**
+   * v19.1 (Misión 2): rutina de día de cada vendedor (máquina de estados,
+   * sin IA generativa). trabajo → (a ratos) descanso: visitar el puesto de
+   * otro, calentarse junto al fuego o mirar la Caja → vuelta al puesto.
+   * Regla de oro: si te acercas a su puesto, vuelve (deprisa) a atenderte;
+   * y si le hablas donde esté, se para y te atiende allí.
+   * Devuelve {st, at:{x,y}, look:{x,y}, hurry}.
+   */
+  _routine(v, dt, game) {
+    const p = game.player;
+    const r = v.rt || (v.rt = { st: 'work', t: 35 + Math.random() * 50 });
+    const wantsShop = p.floor === FL.SURFACE && Math.hypot(p.x - v.work.x, p.y - v.work.y) < 11;
+    const busy = this.vendors.filter((o) => o.rt && o.rt.st !== 'work').length;
+    r.t -= dt;
+    if (r.st === 'work') {
+      if (r.t <= 0) {
+        if (wantsShop || busy >= 2) r.t = 10 + Math.random() * 10;
+        else {
+          const k = Math.random();
+          const others = this.vendors.filter((o) => o !== v);
+          if (k < 0.5 && others.length) {
+            const o = others[(Math.random() * others.length) | 0];
+            const a = Math.atan2(v.work.y - o.work.y, v.work.x - o.work.x);
+            r.dest = { x: o.work.x + Math.cos(a) * 1.4, y: o.work.y + Math.sin(a) * 1.4 }; r.look = o; r.kind = 'visit';
+          } else if (k < 0.8) {
+            // del lado de su puesto (no cruza la fogata al ir y volver)
+            const a = Math.atan2(v.work.y - this.fire.y, v.work.x - this.fire.x) + (Math.random() - 0.5) * 1.6;
+            r.dest = { x: this.fire.x + Math.cos(a) * 3.2, y: this.fire.y + Math.sin(a) * 3.2 }; r.look = this.fire; r.kind = 'fire';
+          } else {
+            r.dest = { x: this.box.x + 3, y: this.box.y + 1.5 }; r.look = this.box; r.kind = 'box';
+          }
+          if (game.world.circleBlocked(FL.SURFACE, r.dest.x, r.dest.y, 0.3)) r.t = 8;
+          else { r.st = 'break'; r.t = 14 + Math.random() * 12; }
+        }
+      }
+    } else if (r.st === 'break') {
+      // habla con el compañero al que visita (sólo si el jugador lo oye)
+      if (r.kind === 'visit' && !v.say && Math.hypot(v.x - r.dest.x, v.y - r.dest.y) < 0.4 && Math.random() < dt * 0.08 && Math.hypot(p.x - v.x, p.y - v.y) < 14) v.speak(v.def.idle[(Math.random() * v.def.idle.length) | 0], 3);
+      if (r.t <= 0 || wantsShop) { r.st = 'return'; }
+    } else if (r.st === 'return') {
+      if (Math.hypot(v.x - v.work.x, v.y - v.work.y) < 0.25) { r.st = 'work'; r.t = 40 + Math.random() * 60; }
+    }
+    // si le hablas (o estás a su lado), se queda contigo
+    // (salvo que le esperes en su puesto: entonces va allí primero)
+    const talking = !wantsShop && Math.hypot(p.x - v.x, p.y - v.y) < 2.6 && r.st !== 'work';
+    const at = r.st === 'break' ? r.dest : v.work;
+    return { st: r.st, at: talking ? { x: v.x, y: v.y } : at, look: r.look || v.work, hurry: r.st === 'return' && wantsShop };
   }
 
   update(dt, game) {
@@ -9743,9 +10311,15 @@ class Camp {
       v.sayT = Math.max(0, v.sayT - dt);
       if (v.sayT <= 0) v.say = '';
       const seat = this.seats[v.def.seat];
-      const tgt = gather ? seat : v.work;
-      const arrived = this._walkTo(v, tgt.x, tgt.y, dt, game);
-      if (arrived) {
+      const rt = gather ? null : this._routine(v, dt, game);
+      const tgt = gather ? seat : rt.at;
+      const arrived = this._walkTo(v, tgt.x, tgt.y, dt, game, rt?.hurry ? 2.3 : 1.5);
+      if (arrived && rt && rt.st !== 'work') {
+        // descanso: de pie, mirando a quien visita (o al jugador si se acerca)
+        v.pose = 'stand';
+        const dp = Math.hypot(p.x - v.x, p.y - v.y);
+        if (dp < 5) this._face(v, p.x, p.y, dt); else this._face(v, rt.look.x, rt.look.y, dt);
+      } else if (arrived) {
         const dp = Math.hypot(p.x - v.x, p.y - v.y);
         if (gather) {
           v.pose = 'sit';
@@ -10065,7 +10639,7 @@ function snapshot(game, version) {
   for (const k of GAME_FIELDS) if (game[k] !== undefined) { const c = plainVal(game[k]); if (c !== undefined) g[k] = c; }
   g.visited = plainVal(game.visited);
   const items = game.items.filter((it) => !it.taken).map((it) => plain(it, ['bob']));
-  const grievers = game.grievers.map((gr) => plain(gr, ['atk', 'target']));
+  const grievers = game.grievers.map((gr) => plain(gr, ['atk', 'target', 'pf', 'sweep']));
   const camp = game.camp ? {
     ...plain(game.camp, ['world', 'fire', 'box', 'rng', 'seats', 'stalls', 'vendors', 'chat']),
     vendors: game.camp.vendors.map((v) => ({ id: v.id, chapter: v.chapter, lastTalkDay: v.lastTalkDay, visits: v.visits, stock: plainVal(v.stock), armor: plainVal(v.armor) })),
@@ -10717,6 +11291,9 @@ class UI {
     const VOLS = [['rngVolMaster', 'volMaster'], ['rngVolMusic', 'volMusic'], ['rngVolSfx', 'volSfx'], ['rngVolAmb', 'volAmb'], ['rngVolUi', 'volUi']];
     for (const [id, k] of VOLS) if (this.el(id)) { this.el(id).value = s[k]; this.el(id + 'Val').textContent = `${Math.round(s[k] * 100)}%`; }
     if (this.el('chkSoundCues')) this.el('chkSoundCues').checked = !!s.soundCues;
+    const camLbl = (v) => (v < 0.9 ? 'cerca' : v > 1.1 ? 'lejos' : 'normal') + ` (${Math.round(v * 100)}%)`;
+    if (this.el('rngCamDist')) { this.el('rngCamDist').value = s.camDist ?? 1; this.el('camDistVal').textContent = camLbl(Number(s.camDist ?? 1)); }
+    if (this.el('chkHaptics')) this.el('chkHaptics').checked = s.haptics !== false;
 
     const apply = () => {
       const st = {
@@ -10729,7 +11306,10 @@ class UI {
         bob: parseFloat(this.el('rngBob').value),
         sound: this.el('chkSound').checked,
         soundCues: !!this.el('chkSoundCues')?.checked,
+        camDist: parseFloat(this.el('rngCamDist')?.value || '1'),
+        haptics: this.el('chkHaptics') ? this.el('chkHaptics').checked : true,
       };
+      if (this.el('camDistVal')) this.el('camDistVal').textContent = camLbl(st.camDist);
       for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
       Store.saveSettings({ ...Store.getSettings(), ...st });
       this.el('sensVal').textContent = st.sens.toFixed(1);
@@ -10738,7 +11318,7 @@ class UI {
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'chkHaptics', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
   }
 
   cfgStatus(t) {
@@ -10934,7 +11514,7 @@ class UI {
      usarlos cuando haga falta.
    ============================================================= */
 
-const GAME_VERSION = 'v19.0';
+const GAME_VERSION = 'v19.1';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 const DAY_LEN = 600;
@@ -11004,6 +11584,8 @@ class Game {
     this.audio = new Sfx();
     this.audio.attach(this);
     this.cues = new SoundCues(this);
+    this.noise = new NoiseField(this);
+    this.haptics = new Haptics(this);
     this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
     this.hudEl = {
@@ -11153,6 +11735,7 @@ class Game {
     this.revivesLeft = this.diffK.revives;
     this.reshuffleLog = [];
     this.world = new World(this.seed);
+    this.nav = new Navigation(this.world);
     this.player = new Player(this.world);
     applyLevel(this.player, 1);
     const settings = Store.getSettings();
@@ -11258,6 +11841,9 @@ class Game {
     const n = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
     this.audio.setVolumes?.({ master: n(s.volMaster, 0.8), music: n(s.volMusic, 0.6), sfx: n(s.volSfx, 0.9), amb: n(s.volAmb, 0.8), ui: n(s.volUi, 0.7) });
     this.soundCues = !!s.soundCues;
+    // v19.1: distancia de cámara (3ª persona) y vibración
+    if (this.renderer) this.renderer.camDistMul = typeof s.camDist === 'number' && isFinite(s.camDist) ? Math.max(0.75, Math.min(1.3, s.camDist)) : 1;
+    if (this.haptics) this.haptics.enabled = s.haptics !== false;
   }
 
   /* ---------------------------------------------------------- misiones de los Primeros (v14) */
@@ -12077,7 +12663,21 @@ class Game {
       if (need) w.computeFlow(p.floor, p.x, p.y, 130);
     }
 
-    for (const g of this.grievers) g.update(dt, this);
+    // IA (Misión 2): rutas A* con presupuesto por fotograma y ruidos recientes.
+    // LOD: las criaturas lejanas (60-140 u) piensan uno de cada tres
+    // fotogramas (escalonadas) con el tiempo acumulado; las cercanas, siempre.
+    this.nav?.frame();
+    this.noise?.prune();
+    this._aiFrame = (this._aiFrame || 0) + 1;
+    for (const g of this.grievers) {
+      g._lodDt = (g._lodDt || 0) + dt;
+      const far = g.active && g.floor === p.floor && g.state !== 1 && Math.abs(g.x - p.x) + Math.abs(g.y - p.y) > 60;
+      if (far && (this._aiFrame + g.id) % 3 !== 0 && g._lodDt < 0.12) { g.animT += dt; g._animAhead = (g._animAhead || 0) + dt; continue; }
+      const gdt = Math.min(g._lodDt, 0.12);
+      g._lodDt = 0;
+      if (g._animAhead) { g.animT -= g._animAhead; g._animAhead = 0; }
+      g.update(gdt, this);
+    }
     this.updateSpits(dt);
     this.explore?.update(dt);
 

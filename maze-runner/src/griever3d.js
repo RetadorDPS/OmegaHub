@@ -480,7 +480,8 @@ export class GrieverModel {
       const pg = 0.55 + 0.45 * Math.sin(t * (hunting0(gv) ? 7 : 2.5));
       this.sacMat.emissive.setRGB(0.06 * pg + 0.08 * spitW, 0.26 * pg + 0.6 * spitW, 0.03 * pg);
     }
-    this.head.rotation.y = Math.sin(t * 1.3) * 0.15;
+    // v19.1: en alerta deja de balancear la cabeza: se queda clavado mirando
+    this.head.rotation.y = gv.state === 3 ? 0 : Math.sin(t * 1.3) * (gv.state === 4 ? 0.4 : 0.15);
 
     // destello rojo al recibir un golpe; luces que laten (más rápido si caza)
     const hunting = gv.state === 1; // CHASE
@@ -493,7 +494,7 @@ export class GrieverModel {
       else this.flesh.emissive.setRGB(0.22 * warn * f, 0.02 * warn, 0);
     }
     else this.flesh.emissive.setRGB(0, 0, 0);
-    const pulse = warn > 0 ? 0.5 + 0.5 * Math.sin(t * 34) : 0.6 + 0.4 * Math.sin(t * (hunting ? 12 : 4));
+    const pulse = warn > 0 ? 0.5 + 0.5 * Math.sin(t * 34) : 0.6 + 0.4 * Math.sin(t * (hunting ? 12 : gv.state === 3 ? 8 : 4));
     this.glow.visible = !dead && pulse > 0.3;
 
     // patas (en espacio local del root)

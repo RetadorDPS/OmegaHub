@@ -17,7 +17,7 @@
 import { CREATURE_PROFILE } from './catalog.js';
 
 const crRnd = (a, b) => a + Math.random() * (b - a);
-const CR_PATROL = 0, CR_CHASE = 1, CR_SEARCH = 2;
+const CR_PATROL = 0, CR_CHASE = 1, CR_SEARCH = 2, CR_ALERT = 3, CR_INVEST = 4;
 const CR_NEAR = 90;          // más lejos ni se observa (sólo eventos fuertes)
 
 export class CreatureAudio {
@@ -75,6 +75,10 @@ export class CreatureAudio {
             this.e.duckMusic(0.55, 1.2);
             m.chaseT = crRnd(...(P.chaseEvery || [2, 3]));
           } else if (g.state === CR_SEARCH) this.voice(g, 'growl', { vol: 0.7 });
+          // v19.1: alerta = gruñido bajo (algo le ha llamado la atención);
+          // investigar = olfateo (idle) mientras se acerca a mirar
+          else if (g.state === CR_ALERT) this.voice(g, 'growl', { vol: 0.45 });
+          else if (g.state === CR_INVEST) this.voice(g, 'idle', { vol: 0.75 });
           else if (g.state === CR_PATROL && m.state === CR_SEARCH) this.voice(g, 'idle', { vol: 0.8 });
         }
         if (g.hp < m.hp - 0.5) this.voice(g, 'hurt');

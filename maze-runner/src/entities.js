@@ -9,6 +9,8 @@
    ============================================================= */
 
 import { FL, DIL } from './world.js';
+import { AI, PERSONA, perceive } from './ai/perception.js';
+import { PathFollower } from './ai/nav.js';
 
 export const ITEM_DEFS = {
   battery: { sprite: 'battery', h: 0.8, yBase: 0.03, label: 'Batería' },
@@ -68,8 +70,11 @@ export class Flare {
   }
 }
 
-const PATROL = 0, CHASE = 1, SEARCH = 2;
-export const GRIEVER_STATE = { PATROL, CHASE, SEARCH };
+// v19.1 (Misión 2): estados nuevos — alerta (se para y mira), investigación
+// (va a donde oyó o entrevió algo) y regreso (vuelve a su zona). Los
+// valores 0-2 no cambian: otros módulos los comparan directamente.
+const PATROL = AI.PATROL, CHASE = AI.CHASE, SEARCH = AI.SEARCH, ALERT = AI.ALERT, INVESTIGATE = AI.INVESTIGATE, RETURN = AI.RETURN;
+export const GRIEVER_STATE = { PATROL, CHASE, SEARCH, ALERT, INVESTIGATE, RETURN };
 
 /** v15: radio de la sala segura junto a cada escotilla del subsuelo: los
     Grievers no entran (luces verdes de CRUEL, la maquinaria los repele). */
@@ -217,7 +222,8 @@ export class Griever {
       this.stun = Math.max(this.stun, stagger);
       if (this.atk) { this.atk = null; this.attackCd = Math.max(this.attackCd, 0.7); }
     }
-    this.state = CHASE; this.alertTimer = 8;
+    this.state = CHASE; this.alertTimer = 8; this.aware = 1;
+    this.lastX = fromX; this.lastY = fromY;
     const dx = this.x - fromX, dy = this.y - fromY;
     const d = Math.hypot(dx, dy) || 1;
     const steps = Math.round(4 + 6 * knock * Math.min(1, stagger + 0.3));
@@ -378,10 +384,8 @@ export class Griever {
     if (p.crouch && !p.flashOn && this.state !== CHASE) seeR *= p.moving ? 0.5 : (dark ? 0.18 : 0.35);
     else if (p.flashOn && dark) seeR *= 1.2;
     p.hidden = p.crouch && !p.flashOn && !p.moving && seeR < 6;
-    const sees = d < seeR && w.hasLineOfSight(this.floor, this.x, this.y, p.x, p.y, seeR);
     // la lluvia tapa tus pasos (v13)
     const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1);
-    const hears = noiseR > 0 && d < noiseR * underBoost * sMul;
 
     // en la sala segura no te persiguen: te pierden y se dan la vuelta
     const pSafe = inSafeRoom(w, this.floor, p.x, p.y);
@@ -426,6 +430,23 @@ export class Griever {
       }
       return;
     }
+
+    // ---------------- percepción (src/ai/perception.js) ----------------
+    // Ya no sabe dónde estás: te ve (si estás en su campo de visión y sin
+    // muros en medio), te oye (los muros amortiguan) o recuerda dónde te vio.
+    const P = PERSONA[this.variant] || PERSONA.comun;
+    const chasing = this.state === CHASE;
+    const per = pSafe ? { see: 0, close: false, heard: null } : perceive(this, game, { seeR, noiseR: noiseR * underBoost * sMul, dark, chasing });
+    if (per.see > 0) {
+      // la «conciencia» sube rápido si estás cerca y en el centro de su vista
+      const rate = (0.8 + 3 * per.see) * P.react * (this.state === SEARCH || this.state === INVESTIGATE ? 1.6 : 1) * (dark ? 1.25 : 1);
+      this.aware = per.close || chasing ? 1 : Math.min(1, (this.aware || 0) + rate * dt);
+    } else this.aware = Math.max(0, (this.aware || 0) - 0.12 * dt);
+    const sees = per.see > 0 && this.aware >= 1;
+    const glimpse = per.see > 0 && !sees;
+    const hears = !!(per.heard && per.heard.exact);
+    if (sees || hears) { this.lastSeenT = game.time; this.memX = p.x; this.memY = p.y; this.memVX = p.vx || 0; this.memVY = p.vy || 0; }
+
     if ((sees || hears) && !pSafe) {
       if (this.state !== CHASE && game.isNight && sees && !(this.callCd > 0)) {
         // v15.2: chillido de caza — avisa a los que estén cerca
@@ -448,29 +469,86 @@ export class Griever {
         }
       }
       this.state = CHASE;
+      this.aware = 1;
       this.alertTimer = S.alert;
       this.lastX = p.x; this.lastY = p.y;
-    } else if (this.alertTimer > 0) {
-      this.alertTimer -= dt;
-      if (this.alertTimer <= 0) this.state = SEARCH;
-    } else if (game.isNight && this.floor === FL.SURFACE && !pSafe && d < 90 && this.state === PATROL) {
-      // v15.1: de noche cazan — te huelen y van acercándose a donde estás
-      this.huntT = (this.huntT ?? 4 + Math.random() * 6) - dt;
-      if (this.huntT <= 0) {
-        this.huntT = 7 + Math.random() * 7;
-        // v17: si un escarabajo te vio de día, saben dónde buscarte
-        const err = Math.min(14, d * 0.18) * (game.explore?.watchedT > 0 ? 0.3 : 1);
-        if (game.explore?.watchedT > 0) this.huntT *= 0.6;
-        this.lastX = p.x + (Math.random() - 0.5) * err; this.lastY = p.y + (Math.random() - 0.5) * err;
-        this.state = SEARCH;
+    } else {
+      // pistas incompletas: un vistazo o un ruido lejano (o tras un muro)
+      const cue = glimpse ? { x: p.x, y: p.y } : per.heard;
+      if (cue && !pSafe) {
+        if (this.state === CHASE) { this.lastX = cue.x; this.lastY = cue.y; this.alertTimer = Math.max(this.alertTimer, S.alert * 0.5); }
+        else if (this.state === SEARCH) { if (!glimpse) { this.lastX = cue.x; this.lastY = cue.y; } else this.aware = Math.min(1, this.aware + dt); }
+        else if (this.state === ALERT || this.state === INVESTIGATE) { this.invX = cue.x; this.invY = cue.y; if (glimpse && this.state === INVESTIGATE) this.state = ALERT; }
+        else { this.state = ALERT; this.invX = cue.x; this.invY = cue.y; }
+      }
+      if (this.state === CHASE) {
+        this.alertTimer -= dt;
+        if (this.alertTimer <= 0 || pSafe) { this.state = SEARCH; this.alertTimer = 0; }
+      } else if (game.isNight && this.floor === FL.SURFACE && !pSafe && d < 90 && (this.state === PATROL || this.state === RETURN)) {
+        // v15.1: de noche cazan — te huelen y van acercándose a donde estás
+        this.huntT = (this.huntT ?? 4 + Math.random() * 6) - dt;
+        if (this.huntT <= 0) {
+          this.huntT = 7 + Math.random() * 7;
+          // v17: si un escarabajo te vio de día, saben dónde buscarte
+          const err = Math.min(14, d * 0.18) * (game.explore?.watchedT > 0 ? 0.3 : 1);
+          if (game.explore?.watchedT > 0) this.huntT *= 0.6;
+          this.lastX = p.x + (Math.random() - 0.5) * err; this.lastY = p.y + (Math.random() - 0.5) * err;
+          this.state = SEARCH;
+        }
       }
     }
 
-    let tx, ty;
-    if (this.state === CHASE) { tx = p.x; ty = p.y; }
-    else if (this.state === SEARCH) {
-      tx = this.lastX; ty = this.lastY;
-      if (Math.hypot(tx - this.x, ty - this.y) < 2.5) this.state = PATROL;
+    // ---------------- decisión: a dónde ir ----------------
+    if (this.state !== this._st) { this._st = this.state; this.stT = 0; this.sub = 0; this.pf?.clear(); }
+    this.stT = (this.stT || 0) + dt;
+    const nav = game.nav;
+    const pf = nav ? (this.pf || (this.pf = new PathFollower())) : null;
+    let tx = this.x, ty = this.y, flow = false, stop = false, look = null;
+    const at = (x, y, r) => Math.hypot(x - this.x, y - this.y) < r;
+    if (this.state === CHASE) {
+      if (sees || hears) { tx = p.x; ty = p.y; flow = true; }
+      else {
+        // perdió el contacto: va a donde te vio por última vez y sigue un
+        // poco en la dirección en que huías (no a donde estás de verdad)
+        const k = Math.min(1.2, Math.max(0, game.time - (this.lastSeenT || 0)));
+        tx = this.lastX + (this.memVX || 0) * k; ty = this.lastY + (this.memVY || 0) * k;
+        if (w.circleBlocked(this.floor, tx, ty, 0.4)) { tx = this.lastX; ty = this.lastY; }
+        if (at(tx, ty, 2.2)) { this.state = SEARCH; this.alertTimer = 0; }
+      }
+    } else if (this.state === ALERT) {
+      // se para en seco y mira hacia el estímulo antes de decidir
+      stop = true; look = { x: this.invX ?? p.x, y: this.invY ?? p.y };
+      if (this.stT > 0.5 + 0.6 / P.curious && !glimpse) this.state = INVESTIGATE;
+    } else if (this.state === INVESTIGATE) {
+      tx = this.invX ?? this.x; ty = this.invY ?? this.y;
+      if (this.sub === 0 && (at(tx, ty, 2.2) || this.stT > 25)) { this.sub = 1; this.lookT = 1.2 + 1.8 * P.curious; }
+      if (this.sub === 1) {
+        stop = true; this.lookT -= dt;
+        look = { x: this.x + Math.cos(this.animT * 1.3) * 3, y: this.y + Math.sin(this.animT * 1.3) * 3 };
+        if (this.lookT <= 0) { this.state = SEARCH; this.lastX = tx; this.lastY = ty; this.searchShort = true; }
+      }
+    } else if (this.state === SEARCH) {
+      if (this.sub === 0 || Math.hypot(this.lastX - this._sx, this.lastY - this._sy) > 4) {
+        if (this.sub !== 0) this.searchShort = false;
+        this.sub = 0; this._sx = this.lastX; this._sy = this.lastY;
+        tx = this.lastX; ty = this.lastY;
+        if (at(tx, ty, 2.5) || this.stT > 30) {
+          this.sub = 1;
+          this.searchT = (this.searchShort ? 4 : 10) * P.patience * (dark ? 1.4 : 1);
+          this.searchShort = false; this.sweep = null;
+        }
+      }
+      if (this.sub === 1) {
+        // barre los alrededores del último rastro
+        this.searchT -= dt;
+        if (!this.sweep || at(this.sweep.x, this.sweep.y, 2) || (this.sweepT -= dt) <= 0) { this.sweep = this.pickNear(w, this._sx, this._sy, 5, 14); this.sweepT = 6; }
+        tx = this.sweep.x; ty = this.sweep.y;
+        if (this.searchT <= 0) this.state = RETURN;
+      }
+    } else if (this.state === RETURN) {
+      const h = pal && this.home ? this.home : { x: this.spawnX, y: this.spawnY };
+      tx = h.x; ty = h.y;
+      if (at(tx, ty, 3) || this.stT > 60) this.state = PATROL;
     } else if (pal && !dark && this.home) {
       // de día vuelve a su escondite y espera agazapado
       tx = this.home.x; ty = this.home.y;
@@ -480,22 +558,27 @@ export class Griever {
       tx = m.x - (m.fx || 0) * 2.5; ty = m.y - (m.fy || 0) * 2.5;
     } else {
       this.retarget -= dt;
-      if (!this.target || this.retarget <= 0 || Math.hypot(this.target.x - this.x, this.target.y - this.y) < 2) {
+      if (!this.target || this.retarget <= 0 || at(this.target.x, this.target.y, 2)) {
         this.pickWander(w);
-        this.retarget = 6 + Math.random() * 6;
+        this.retarget = 8 + Math.random() * 8;
       }
       tx = this.target ? this.target.x : this.spawnX;
       ty = this.target ? this.target.y : this.spawnY;
     }
 
     let dirX = 0, dirY = 0;
-    const useFlow = this.state === CHASE || this.state === SEARCH;
-    if (useFlow) {
-      const step = w.nextFlowStep(this.floor, this.x, this.y);
-      if (step) { dirX = step.x - this.x; dirY = step.y - this.y; }
-      else { dirX = tx - this.x; dirY = ty - this.y; }
-    } else {
-      dirX = tx - this.x; dirY = ty - this.y;
+    if (!stop) {
+      if (flow) {
+        // persecución con contacto: campo de flujo hacia el jugador (world.js)
+        const step = w.nextFlowStep(this.floor, this.x, this.y);
+        if (step) { dirX = step.x - this.x; dirY = step.y - this.y; }
+        else { dirX = tx - this.x; dirY = ty - this.y; }
+      } else {
+        // el resto: ruta A* por el laberinto (src/ai/nav.js)
+        const s = pf && !at(tx, ty, 1.2) ? pf.steer(nav, this, tx, ty, dt) : null;
+        if (s) { dirX = s.x; dirY = s.y; }
+        else { dirX = tx - this.x; dirY = ty - this.y; }
+      }
     }
     const len = Math.hypot(dirX, dirY) || 1;
     dirX /= len; dirY /= len;
@@ -536,9 +619,16 @@ export class Griever {
     if (this.callCd > 0) this.callCd -= dt;
     const dl = Math.hypot(dirX, dirY) || 1;
     dirX /= dl; dirY /= dl;
-    this.fx = dirX; this.fy = dirY;
+    if (stop) {
+      // quieto: gira la cabeza (y el cuerpo) hacia lo que le llamó la atención
+      const lx = (look?.x ?? this.x + (this.fx || 1)) - this.x, ly = (look?.y ?? this.y + (this.fy || 0)) - this.y;
+      const want = Math.atan2(ly, lx), cur = Math.atan2(this.fy || 0, this.fx || 1);
+      let da = want - cur; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+      const a = cur + Math.sign(da) * Math.min(Math.abs(da), 4.5 * dt);
+      this.fx = Math.cos(a); this.fy = Math.sin(a);
+    } else { this.fx = dirX; this.fy = dirY; }
 
-    let sp = (this.state === CHASE ? S.chase : this.state === SEARCH ? S.search : S.patrol) * (this.spdMul || 1) * (this.enraged ? 1.08 : 1);
+    let sp = (stop ? 0 : this.state === CHASE ? S.chase : this.state === SEARCH || this.state === INVESTIGATE ? S.search : S.patrol) * (this.spdMul || 1) * (this.enraged ? 1.08 : 1);
     this.lurking = false;
     if (pal && this.state === PATROL && Math.hypot(tx - this.x, ty - this.y) < 1.4) {
       // agazapado en su sitio (o pegado a su pareja): quieto
@@ -558,9 +648,9 @@ export class Griever {
     const before = this.x + this.y;
     if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
     if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
-    if (Math.abs(this.x + this.y - before) < 0.0005) {
+    if (sp > 0 && Math.abs(this.x + this.y - before) < 0.0005) {
       this.stuck += dt;
-      if (this.stuck > 0.8) { this.pickWander(w); this.stuck = 0; }
+      if (this.stuck > 0.8) { this.pickWander(w); this.pf?.clear(); this.stuck = 0; }
     } else this.stuck = 0;
 
     const nd = Math.hypot(p.x - this.x, p.y - this.y);
@@ -592,13 +682,23 @@ export class Griever {
     }
   }
 
+  /** Patrulla: un punto libre a 10-40 u (cerca de su zona: si se ha
+      alejado mucho de donde nació, elige alrededor de allí). La ruta la
+      calcula el A* (src/ai/nav.js), así que ya no se queda contra un muro. */
   pickWander(w) {
+    const far = Math.hypot(this.x - this.spawnX, this.y - this.spawnY) > 60;
+    const t = this.pickNear(w, far ? this.spawnX : this.x, far ? this.spawnY : this.y, 10, 40);
+    this.target = t;
+  }
+
+  /** Punto transitable al azar entre r0 y r1 de (cx,cy). */
+  pickNear(w, cx, cy, r0, r1) {
     for (let k = 0; k < 12; k++) {
       const a = Math.random() * Math.PI * 2;
-      const r = 10 + Math.random() * 30;
-      const x = this.x + Math.cos(a) * r, y = this.y + Math.sin(a) * r;
-      if (!w.circleBlocked(this.floor, x, y, this.rad + 0.2)) { this.target = { x, y }; return; }
+      const r = r0 + Math.random() * (r1 - r0);
+      const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+      if (!w.circleBlocked(this.floor, x, y, this.rad + 0.2) && !inSafeRoom(w, this.floor, x, y, 1)) return { x, y };
     }
-    this.target = { x: this.spawnX, y: this.spawnY };
+    return { x: this.spawnX, y: this.spawnY };
   }
 }

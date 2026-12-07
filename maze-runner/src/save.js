@@ -108,7 +108,7 @@ export function snapshot(game, version) {
   for (const k of GAME_FIELDS) if (game[k] !== undefined) { const c = plainVal(game[k]); if (c !== undefined) g[k] = c; }
   g.visited = plainVal(game.visited);
   const items = game.items.filter((it) => !it.taken).map((it) => plain(it, ['bob']));
-  const grievers = game.grievers.map((gr) => plain(gr, ['atk', 'target']));
+  const grievers = game.grievers.map((gr) => plain(gr, ['atk', 'target', 'pf', 'sweep']));
   const camp = game.camp ? {
     ...plain(game.camp, ['world', 'fire', 'box', 'rng', 'seats', 'stalls', 'vendors', 'chat']),
     vendors: game.camp.vendors.map((v) => ({ id: v.id, chapter: v.chapter, lastTalkDay: v.lastTalkDay, visits: v.visits, stock: plainVal(v.stock), armor: plainVal(v.armor) })),

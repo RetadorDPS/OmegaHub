@@ -535,6 +535,9 @@ export class UI {
     const VOLS = [['rngVolMaster', 'volMaster'], ['rngVolMusic', 'volMusic'], ['rngVolSfx', 'volSfx'], ['rngVolAmb', 'volAmb'], ['rngVolUi', 'volUi']];
     for (const [id, k] of VOLS) if (this.el(id)) { this.el(id).value = s[k]; this.el(id + 'Val').textContent = `${Math.round(s[k] * 100)}%`; }
     if (this.el('chkSoundCues')) this.el('chkSoundCues').checked = !!s.soundCues;
+    const camLbl = (v) => (v < 0.9 ? 'cerca' : v > 1.1 ? 'lejos' : 'normal') + ` (${Math.round(v * 100)}%)`;
+    if (this.el('rngCamDist')) { this.el('rngCamDist').value = s.camDist ?? 1; this.el('camDistVal').textContent = camLbl(Number(s.camDist ?? 1)); }
+    if (this.el('chkHaptics')) this.el('chkHaptics').checked = s.haptics !== false;
 
     const apply = () => {
       const st = {
@@ -547,7 +550,10 @@ export class UI {
         bob: parseFloat(this.el('rngBob').value),
         sound: this.el('chkSound').checked,
         soundCues: !!this.el('chkSoundCues')?.checked,
+        camDist: parseFloat(this.el('rngCamDist')?.value || '1'),
+        haptics: this.el('chkHaptics') ? this.el('chkHaptics').checked : true,
       };
+      if (this.el('camDistVal')) this.el('camDistVal').textContent = camLbl(st.camDist);
       for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
       Store.saveSettings({ ...Store.getSettings(), ...st });
       this.el('sensVal').textContent = st.sens.toFixed(1);
@@ -556,7 +562,7 @@ export class UI {
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'chkHaptics', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
   }
 
   cfgStatus(t) {
