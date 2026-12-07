@@ -418,7 +418,19 @@ export class UI {
     this.el('btnPauseSettings')?.addEventListener('click', () => { this._settingsFromPause = true; this.showPanel('panelSettings'); });
     for (const b of document.querySelectorAll('[data-resume]')) b.addEventListener('click', () => this.resumeFromOverlay());
 
-    this.el('minimapWrap')?.addEventListener('click', () => this.openMap());
+    // v15.2: tocar el minimapa abre/cierra el mapa vivo semitransparente sin
+    // pausar (funciona aunque otro dedo esté en el joystick: pointerdown)
+    this.el('minimapWrap')?.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const g = this.game;
+      if (g.state !== 'play' || g.intro) return;
+      g.setMapLive(!g.mapLive);
+    });
+    this.el('minimapWrap')?.addEventListener('click', (e) => e.preventDefault());
+    this.el('mapLiveFull')?.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      this.game.setMapLive(false); this.openMap();
+    });
     // v15: tocar el nombre del arma con el arco cambia de flecha
     this.el('weaponChip')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (this.game.player?.weapon === 'bow') this.game.cycleArrow(); });
     this.el('btnLore')?.addEventListener('click', () => this.openLore());

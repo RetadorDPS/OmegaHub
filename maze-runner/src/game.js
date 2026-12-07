@@ -17,7 +17,7 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
-export const GAME_VERSION = 'v15.2';
+export const GAME_VERSION = 'v15.3';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
@@ -125,6 +125,8 @@ export class Game {
       threatArrow: document.querySelector('#threat .arrow'),
       threatLbl: document.querySelector('#threat .lbl'),
       minimapWrap: document.getElementById('minimapWrap'),
+      mapLive: document.getElementById('mapLive'),
+      mapLiveCv: document.getElementById('mapLiveCv'),
       compass: document.getElementById('compass'),
       objective: document.getElementById('objective'),
       coinChip: document.getElementById('coinChip'),
@@ -209,6 +211,7 @@ export class Game {
   /* ---------------------------------------------------------- partida */
 
   async startRun(opts = {}) {
+    this.setMapLive?.(false);
     this.audio.init();
     this.audio.setEnabled(opts.sound !== false);
     const resume = opts.resume || null;   // v15.2: continuar partida guardada
@@ -290,6 +293,14 @@ export class Game {
   }
 
   /** v15.2: guarda la partida (silencioso). */
+  /** v15.2: abre/cierra el mapa vivo semitransparente (no pausa). */
+  setMapLive(on) {
+    this.mapLive = !!on;
+    this.hudEl.mapLive?.classList.toggle('on', this.mapLive);
+    this.hudEl.minimapWrap?.classList.toggle('live', this.mapLive);
+    if (this.mapLive) { this.mmT = 0; }
+  }
+
   saveNow() { return saveRun(this, GAME_VERSION); }
 
   /** Salta la subida en la Caja: completa (tests) o hasta el momento en
@@ -309,6 +320,7 @@ export class Game {
   }
 
   quit() {
+    this.setMapLive(false);
     if ((this.state === 'play' || this.state === 'paused') && this.player?.health > 0) this.saveNow();
     this.state = 'menu';
     this.intro = null;
@@ -827,6 +839,7 @@ export class Game {
   }
 
   die() {
+    this.setMapLive(false);
     if (this.state !== 'play') return;
     this.state = 'dead';
     this.input.enabled = false;
@@ -992,7 +1005,11 @@ export class Game {
     this.hudEl.minimapWrap?.classList.toggle('panic', this.panic);
 
     this.mmT -= dt;
-    if (this.mmT <= 0) { this.mmT = 0.12; this.minimap.reveal(this); this.minimap.draw(this, { panic: this.panic }); }
+    if (this.mmT <= 0) {
+      this.mmT = 0.12; this.minimap.reveal(this); this.minimap.draw(this, { panic: this.panic });
+      // v15.2: mapa vivo, más amplio, mientras caminas
+      if (this.mapLive && this.hudEl.mapLiveCv) this.minimap.drawTo(this.hudEl.mapLiveCv, this, { radius: 34, labels: true, panic: this.panic });
+    }
 
     const region = w.regionAt(p.floor, p.x, p.y);
     if (p.floor === FL.SURFACE && region >= 1) this.maxSector = Math.max(this.maxSector, region);

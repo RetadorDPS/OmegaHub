@@ -516,12 +516,13 @@ export function animateCharacter(g, p, t) {
     const pt = (p.pitch || 0) * aim;
     // el hombro de tensar se recoge (escápula atrás y arriba) al abrir
     u.armR.sh.position.y += 0.03 * aim;
+    u.armR.sh.position.x += 0.12 * aim;                  // escápulas juntas: el hombro va hacia la columna
     // de perfil al blanco (como un arquero real): cadera ~45°, hombros ~85°,
     // la cabeza gira para mirar por encima del hombro del arco
     u.hips.rotation.y = u.hips.rotation.y * (1 - aim) - 0.8 * aim;
-    u.spine.rotation.y = u.spine.rotation.y * (1 - aim) - 0.4 * aim;
+    u.spine.rotation.y = u.spine.rotation.y * (1 - aim) - 0.62 * aim;
     u.spine.rotation.z += 0.03 * aim;                      // ligero apoyo atrás
-    u.head.rotation.y = u.head.rotation.y * (1 - aim) + 1.12 * aim;
+    u.head.rotation.y = u.head.rotation.y * (1 - aim) + 1.34 * aim;
     u.head.rotation.x -= pt * 0.55;
     u.legL.hip.rotation.x -= 0.18 * aim; u.legR.hip.rotation.x += 0.12 * aim;
     u.legL.hip.rotation.z += 0.08 * aim; u.legR.hip.rotation.z -= 0.08 * aim;
@@ -533,7 +534,7 @@ export function animateCharacter(g, p, t) {
       u.spine.getWorldQuaternion(B.qs);
       B.F.applyQuaternion(B.qs.invert());                   // → tronco
       // ancla: comisura derecha de la boca / mandíbula (local de cabeza)
-      B.A.set(-0.05, -0.055, 0.08).applyQuaternion(u.head.quaternion).add(u.head.position);
+      B.A.set(-0.05, -0.06, 0.045).applyQuaternion(u.head.quaternion).add(u.head.position);
       // mano del arco: sobre la línea de tiro, a un brazo casi recto del hombro
       const SL = u.armL.sh.position;
       B.t.subVectors(B.A, SL);
@@ -544,14 +545,19 @@ export function animateCharacter(g, p, t) {
       const span = B.H.distanceTo(B.A);
       // los dedos llegan al ancla; la muñeca queda 7 cm por detrás
       const pull = 0.2 + (span - 0.2) * Math.min(1, d);
-      B.R.copy(B.H).addScaledVector(B.F, -pull - 0.07);
+      B.R.copy(B.H).addScaledVector(B.F, -pull - 0.15);
       // polos: brazo del arco con el codo girado hacia fuera (sin bloquear);
       // brazo de tensar con el codo alto, atrás y fuera, en línea con la flecha
       B.poleL.set(-0.6, 0.45, 0).addScaledVector(B.F, -0.15);   // pliegue del codo hacia dentro: palma hacia el arco
       // codo de tensar: como en un arquero real, sale por detrás de la
       // espalda a la altura de la flecha (vista cenital: codo, mano y arco
       // en línea), nunca levantado por encima de la cabeza
-      B.poleR.set(-0.15, 0.02, -1);
+      // codo de tensar: detrás del hombro en la línea de la flecha, a su
+      // altura y apenas hacia la espalda (vista cenital: arco, hombros y
+      // codo alineados, como en la referencia)
+      B.t.set(0, 1, 0).cross(B.F).normalize();             // lateral
+      B.poleR.copy(B.F).multiplyScalar(-0.2).addScaledVector(B.t, 0.08 + 0.45 * (1 - Math.min(1, d)));
+      B.poleR.y += 0.04 - 0.15 * (1 - Math.min(1, d));  // a media tensión el codo va por detrás, algo más bajo
       armIK(u.armL, B.H, B.poleL, aim);
       armIK(u.armR, B.R, B.poleR, aim);
       u.armL.hand.rotation.set(0, 0, 0); u.armR.hand.rotation.set(0, 0, 0);

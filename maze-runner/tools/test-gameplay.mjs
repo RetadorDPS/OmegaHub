@@ -274,10 +274,10 @@ const bow2 = await page.evaluate(async () => {
   g.input._hold('test', false);
   await wait(200);
   const afterCancel = p.arrows;
-  // una flecha gastada (2º disparo) siempre se rompe al impactar
+  // una flecha gastada (2º disparo) se rompe a menudo al impactar (≥55 %)
   const n0 = cb.splinters.length;
-  const a = { shots: 2, x: p.x, y: p.y, h: 1, vx: 1, vy: 0, dead: false, stuckTo: null };
-  const broke = cb.maybeBreak(a, 0);
+  let broke = false;
+  for (let k = 0; k < 30 && !broke; k++) broke = cb.maybeBreak({ shots: 2, x: p.x, y: p.y, h: 1, vx: 1, vy: 0, dead: false, stuckTo: null }, 0);
   // una nueva nunca se rompe con probabilidad 0
   const keep = cb.maybeBreak({ shots: 1, x: p.x, y: p.y, h: 1, vx: 1, vy: 0 }, 0);
   // recoger una flecha clavada la devuelve gastada

@@ -121,7 +121,9 @@ export class Minimap {
 
   /** Pergamino cacheado por tamaño: papel, manchas y bordes quemados. */
   _parchment(W, H) {
-    if (this._parch && this._parch.width === W && this._parch.height === H) return this._parch;
+    this._parchs = this._parchs || {};
+    const pk = W + 'x' + H;
+    if (this._parchs[pk]) return this._parchs[pk];
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d');
     const g = x.createLinearGradient(0, 0, W, H);
@@ -145,14 +147,15 @@ export class Minimap {
     const v = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
     v.addColorStop(0, 'rgba(70,40,10,0)'); v.addColorStop(0.75, 'rgba(70,40,10,0.28)'); v.addColorStop(1, 'rgba(40,20,5,0.75)');
     x.fillStyle = v; x.fillRect(0, 0, W, H);
-    this._parch = c;
+    this._parchs[pk] = c;
     return c;
   }
 
   _layer(key, W, H) {
     this._layers = this._layers || {};
-    let c = this._layers[key];
-    if (!c || c.width !== W || c.height !== H) { c = document.createElement('canvas'); c.width = W; c.height = H; this._layers[key] = c; }
+    const lk = key + W + 'x' + H;
+    let c = this._layers[lk];
+    if (!c) { c = document.createElement('canvas'); c.width = W; c.height = H; this._layers[lk] = c; }
     const x = c.getContext('2d'); x.clearRect(0, 0, W, H);
     return [c, x];
   }
@@ -168,6 +171,13 @@ export class Minimap {
   }
 
   /** Mapa de Teo: pergamino entintado a mano. Sólo lo que has visto. */
+  /** v15.2: dibuja en otro lienzo (mapa vivo semitransparente). */
+  drawTo(cv, game, opts) {
+    const oc = this.cv, ox = this.ctx;
+    this.cv = cv; this.ctx = cv.getContext('2d');
+    try { this.draw(game, opts); } finally { this.cv = oc; this.ctx = ox; }
+  }
+
   draw(game, opts = {}) {
     const full = !!opts.full;
     const labels = !!opts.labels;

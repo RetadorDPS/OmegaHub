@@ -910,6 +910,35 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 .slot-opt.cur { border-color: #f0b45a; background: rgba(240,180,90,.14); }
 .bag-w small { display: block; font-size: 9.5px; color: rgba(233,227,214,.6); font-weight: 400; }
 
+/* --- v15.2: mapa vivo semitransparente (no bloquea: los toques pasan) --- */
+#mapLive {
+  position: absolute; z-index: 4;
+  right: calc(var(--mm) + 24px + var(--safe-r));
+  top: calc(8px + var(--safe-t) + 14 * var(--vh));
+  width: min(calc(42 * var(--vh)), 300px); aspect-ratio: 1;
+  pointer-events: none; opacity: 0; visibility: hidden;
+  border-radius: 14px; overflow: hidden;
+  border: 2px solid rgba(90,58,24,.55);
+  box-shadow: 0 8px 26px rgba(0,0,0,.35);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 62%, rgba(0,0,0,.55) 100%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 62%, rgba(0,0,0,.55) 100%);
+  transition: opacity .2s ease, visibility .2s;
+}
+#mapLive.on { opacity: 0.74; visibility: visible; }
+#mapLiveCv { width: 100%; height: 100%; display: block; }
+#mapLive .ml-tag {
+  position: absolute; left: 0; right: 0; bottom: 6px; text-align: center;
+  font-size: 9px; letter-spacing: 1px; color: rgba(60,30,8,.85); font-weight: 700;
+}
+#mapLiveFull {
+  all: unset; pointer-events: none; cursor: pointer;
+  position: absolute; top: 6px; left: 6px; width: 28px; height: 28px; border-radius: 8px;
+  display: grid; place-items: center; font-size: 15px;
+  background: rgba(60,30,8,.55); color: #ffe9c0;
+}
+#minimapWrap.live { box-shadow: 0 0 0 2px var(--amber), 0 6px 18px rgba(0,0,0,.5); }
+#mapLive.on #mapLiveFull { pointer-events: auto; }
+
 </style>
 </head>
 <body>
@@ -964,10 +993,17 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
         <button id="btnFull" class="sysbtn" type="button" title="Pantalla completa">⛶</button>
         <button id="btnPause" class="sysbtn" type="button" title="Pausa">⏸</button>
       </div>
-      <button id="minimapWrap" type="button" title="Toca para ver el mapa completo">
+      <button id="minimapWrap" type="button" title="Toca para abrir el mapa vivo">
         <canvas id="minimap" width="200" height="200"></canvas>
         <span class="mm-hint">MAPA ⤢</span>
       </button>
+    </div>
+
+    <!-- v15.2: mapa vivo (toca el minimapa): semitransparente, no bloquea -->
+    <div id="mapLive" aria-hidden="true">
+      <canvas id="mapLiveCv" width="440" height="440"></canvas>
+      <span class="ml-tag">toca el minimapa para cerrar</span>
+      <button id="mapLiveFull" type="button" title="Mapa completo">⤢</button>
     </div>
 
     <div id="crosshair"></div>
@@ -1038,7 +1074,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v15.2</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v15.3</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -1288,7 +1324,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v15.2';
+  window.MAZE_VERSION = 'v15.3';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -5346,7 +5382,9 @@ class Minimap {
 
   /** Pergamino cacheado por tamaño: papel, manchas y bordes quemados. */
   _parchment(W, H) {
-    if (this._parch && this._parch.width === W && this._parch.height === H) return this._parch;
+    this._parchs = this._parchs || {};
+    const pk = W + 'x' + H;
+    if (this._parchs[pk]) return this._parchs[pk];
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d');
     const g = x.createLinearGradient(0, 0, W, H);
@@ -5370,14 +5408,15 @@ class Minimap {
     const v = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75);
     v.addColorStop(0, 'rgba(70,40,10,0)'); v.addColorStop(0.75, 'rgba(70,40,10,0.28)'); v.addColorStop(1, 'rgba(40,20,5,0.75)');
     x.fillStyle = v; x.fillRect(0, 0, W, H);
-    this._parch = c;
+    this._parchs[pk] = c;
     return c;
   }
 
   _layer(key, W, H) {
     this._layers = this._layers || {};
-    let c = this._layers[key];
-    if (!c || c.width !== W || c.height !== H) { c = document.createElement('canvas'); c.width = W; c.height = H; this._layers[key] = c; }
+    const lk = key + W + 'x' + H;
+    let c = this._layers[lk];
+    if (!c) { c = document.createElement('canvas'); c.width = W; c.height = H; this._layers[lk] = c; }
     const x = c.getContext('2d'); x.clearRect(0, 0, W, H);
     return [c, x];
   }
@@ -5393,6 +5432,13 @@ class Minimap {
   }
 
   /** Mapa de Teo: pergamino entintado a mano. Sólo lo que has visto. */
+  /** v15.2: dibuja en otro lienzo (mapa vivo semitransparente). */
+  drawTo(cv, game, opts) {
+    const oc = this.cv, ox = this.ctx;
+    this.cv = cv; this.ctx = cv.getContext('2d');
+    try { this.draw(game, opts); } finally { this.cv = oc; this.ctx = ox; }
+  }
+
   draw(game, opts = {}) {
     const full = !!opts.full;
     const labels = !!opts.labels;
@@ -7773,7 +7819,19 @@ class UI {
     this.el('btnPauseSettings')?.addEventListener('click', () => { this._settingsFromPause = true; this.showPanel('panelSettings'); });
     for (const b of document.querySelectorAll('[data-resume]')) b.addEventListener('click', () => this.resumeFromOverlay());
 
-    this.el('minimapWrap')?.addEventListener('click', () => this.openMap());
+    // v15.2: tocar el minimapa abre/cierra el mapa vivo semitransparente sin
+    // pausar (funciona aunque otro dedo esté en el joystick: pointerdown)
+    this.el('minimapWrap')?.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const g = this.game;
+      if (g.state !== 'play' || g.intro) return;
+      g.setMapLive(!g.mapLive);
+    });
+    this.el('minimapWrap')?.addEventListener('click', (e) => e.preventDefault());
+    this.el('mapLiveFull')?.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      this.game.setMapLive(false); this.openMap();
+    });
     // v15: tocar el nombre del arma con el arco cambia de flecha
     this.el('weaponChip')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (this.game.player?.weapon === 'bow') this.game.cycleArrow(); });
     this.el('btnLore')?.addEventListener('click', () => this.openLore());
@@ -8078,7 +8136,7 @@ class UI {
      usarlos cuando haga falta.
    ============================================================= */
 
-const GAME_VERSION = 'v15.2';
+const GAME_VERSION = 'v15.3';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 const DAY_LEN = 600;
@@ -8174,6 +8232,8 @@ class Game {
       threatArrow: document.querySelector('#threat .arrow'),
       threatLbl: document.querySelector('#threat .lbl'),
       minimapWrap: document.getElementById('minimapWrap'),
+      mapLive: document.getElementById('mapLive'),
+      mapLiveCv: document.getElementById('mapLiveCv'),
       compass: document.getElementById('compass'),
       objective: document.getElementById('objective'),
       coinChip: document.getElementById('coinChip'),
@@ -8258,6 +8318,7 @@ class Game {
   /* ---------------------------------------------------------- partida */
 
   async startRun(opts = {}) {
+    this.setMapLive?.(false);
     this.audio.init();
     this.audio.setEnabled(opts.sound !== false);
     const resume = opts.resume || null;   // v15.2: continuar partida guardada
@@ -8339,6 +8400,14 @@ class Game {
   }
 
   /** v15.2: guarda la partida (silencioso). */
+  /** v15.2: abre/cierra el mapa vivo semitransparente (no pausa). */
+  setMapLive(on) {
+    this.mapLive = !!on;
+    this.hudEl.mapLive?.classList.toggle('on', this.mapLive);
+    this.hudEl.minimapWrap?.classList.toggle('live', this.mapLive);
+    if (this.mapLive) { this.mmT = 0; }
+  }
+
   saveNow() { return saveRun(this, GAME_VERSION); }
 
   /** Salta la subida en la Caja: completa (tests) o hasta el momento en
@@ -8358,6 +8427,7 @@ class Game {
   }
 
   quit() {
+    this.setMapLive(false);
     if ((this.state === 'play' || this.state === 'paused') && this.player?.health > 0) this.saveNow();
     this.state = 'menu';
     this.intro = null;
@@ -8876,6 +8946,7 @@ class Game {
   }
 
   die() {
+    this.setMapLive(false);
     if (this.state !== 'play') return;
     this.state = 'dead';
     this.input.enabled = false;
@@ -9041,7 +9112,11 @@ class Game {
     this.hudEl.minimapWrap?.classList.toggle('panic', this.panic);
 
     this.mmT -= dt;
-    if (this.mmT <= 0) { this.mmT = 0.12; this.minimap.reveal(this); this.minimap.draw(this, { panic: this.panic }); }
+    if (this.mmT <= 0) {
+      this.mmT = 0.12; this.minimap.reveal(this); this.minimap.draw(this, { panic: this.panic });
+      // v15.2: mapa vivo, más amplio, mientras caminas
+      if (this.mapLive && this.hudEl.mapLiveCv) this.minimap.drawTo(this.hudEl.mapLiveCv, this, { radius: 34, labels: true, panic: this.panic });
+    }
 
     const region = w.regionAt(p.floor, p.x, p.y);
     if (p.floor === FL.SURFACE && region >= 1) this.maxSector = Math.max(this.maxSector, region);

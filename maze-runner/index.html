@@ -69,10 +69,17 @@
         <button id="btnFull" class="sysbtn" type="button" title="Pantalla completa">⛶</button>
         <button id="btnPause" class="sysbtn" type="button" title="Pausa">⏸</button>
       </div>
-      <button id="minimapWrap" type="button" title="Toca para ver el mapa completo">
+      <button id="minimapWrap" type="button" title="Toca para abrir el mapa vivo">
         <canvas id="minimap" width="200" height="200"></canvas>
         <span class="mm-hint">MAPA ⤢</span>
       </button>
+    </div>
+
+    <!-- v15.2: mapa vivo (toca el minimapa): semitransparente, no bloquea -->
+    <div id="mapLive" aria-hidden="true">
+      <canvas id="mapLiveCv" width="440" height="440"></canvas>
+      <span class="ml-tag">toca el minimapa para cerrar</span>
+      <button id="mapLiveFull" type="button" title="Mapa completo">⤢</button>
     </div>
 
     <div id="crosshair"></div>
@@ -143,7 +150,7 @@
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v15.2</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v15.3</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -393,7 +400,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v15.2';
+  window.MAZE_VERSION = 'v15.3';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {

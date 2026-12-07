@@ -892,3 +892,32 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 .slot-opt.used { border-color: rgba(240,180,90,.25); }
 .slot-opt.cur { border-color: #f0b45a; background: rgba(240,180,90,.14); }
 .bag-w small { display: block; font-size: 9.5px; color: rgba(233,227,214,.6); font-weight: 400; }
+
+/* --- v15.2: mapa vivo semitransparente (no bloquea: los toques pasan) --- */
+#mapLive {
+  position: absolute; z-index: 4;
+  right: calc(var(--mm) + 24px + var(--safe-r));
+  top: calc(8px + var(--safe-t) + 14 * var(--vh));
+  width: min(calc(42 * var(--vh)), 300px); aspect-ratio: 1;
+  pointer-events: none; opacity: 0; visibility: hidden;
+  border-radius: 14px; overflow: hidden;
+  border: 2px solid rgba(90,58,24,.55);
+  box-shadow: 0 8px 26px rgba(0,0,0,.35);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 62%, rgba(0,0,0,.55) 100%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 62%, rgba(0,0,0,.55) 100%);
+  transition: opacity .2s ease, visibility .2s;
+}
+#mapLive.on { opacity: 0.74; visibility: visible; }
+#mapLiveCv { width: 100%; height: 100%; display: block; }
+#mapLive .ml-tag {
+  position: absolute; left: 0; right: 0; bottom: 6px; text-align: center;
+  font-size: 9px; letter-spacing: 1px; color: rgba(60,30,8,.85); font-weight: 700;
+}
+#mapLiveFull {
+  all: unset; pointer-events: none; cursor: pointer;
+  position: absolute; top: 6px; left: 6px; width: 28px; height: 28px; border-radius: 8px;
+  display: grid; place-items: center; font-size: 15px;
+  background: rgba(60,30,8,.55); color: #ffe9c0;
+}
+#minimapWrap.live { box-shadow: 0 0 0 2px var(--amber), 0 6px 18px rgba(0,0,0,.5); }
+#mapLive.on #mapLiveFull { pointer-events: auto; }
