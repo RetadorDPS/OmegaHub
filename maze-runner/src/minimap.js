@@ -90,15 +90,17 @@ export class Minimap {
   /** Fracción (0..1) del laberinto ya cartografiado, en ambos pisos. */
   percentExplored() {
     const w = this.world;
+    // M3: «el Laberinto» es la Región 1 (las Ruinas Exteriores llevan su propia cuenta)
+    const R = w.r1 || { x1: w.W, y1: w.H };
     if (this._floorTotal == null) {
       let total = 0;
-      for (let f = 0; f < 2; f++) { const g = w.grid[f]; for (let i = 0; i < g.length; i++) if (g[i] === T.FLOOR) total++; }
+      for (let f = 0; f < 2; f++) { const g = w.grid[f]; for (let y = 0; y < R.y1; y++) for (let i = y * w.W, e = i + R.x1; i < e; i++) if (g[i] === T.FLOOR) total++; }
       this._floorTotal = total || 1;
     }
     let seenCount = 0;
     for (let f = 0; f < 2; f++) {
       const g = w.grid[f], s = this.seen[f];
-      for (let i = 0; i < g.length; i++) if (g[i] === T.FLOOR && s[i]) seenCount++;
+      for (let y = 0; y < R.y1; y++) for (let i = y * w.W, e = i + R.x1; i < e; i++) if (g[i] === T.FLOOR && s[i]) seenCount++;
     }
     return Math.min(1, seenCount / this._floorTotal);
   }
@@ -216,9 +218,12 @@ export class Minimap {
     const cx0 = Math.max(0, Math.floor(wx0)), cx1 = Math.min(w.W - 1, Math.ceil(wx0 + W / cell));
     const cy0 = Math.max(0, Math.floor(wy0)), cy1 = Math.min(w.H - 1, Math.ceil(wy0 + H / cell));
     // V19: el vacío del Acantilado no es suelo; su borde se entinta como un muro
-    const blocked = (t) => t === T.WALL || t === T.PROP || t === T.VOID;
+    // M3: un pasaje secreto sin descubrir se dibuja como muro (el mapa no lo delata)
+    const xp = game.wx;
+    const blk = (t) => t === T.WALL || t === T.PROP || t === T.VOID;
+    const blockedAt = (i) => blk(grid[i]) || (grid[i] === T.DOOR && !!xp?.hiddenDoorAt(f, i));
     const voids = [];
-    const isFloor = (x, y) => x >= 0 && y >= 0 && x < WW && y < w.H && !blocked(grid[y * WW + x]);
+    const isFloor = (x, y) => x >= 0 && y >= 0 && x < WW && y < w.H && !blockedAt(y * WW + x);
 
     // capa 1: aguada clara de lo visto (en una capa opaca y luego con alfa:
     // sin costuras de cuadrícula) y capa 2: muros vistos con rayado a plumilla
@@ -233,7 +238,7 @@ export class Minimap {
         if (!seen[i]) continue;
         const t = grid[i];
         if (t === T.VOID) { voids.push(x, y); continue; }
-        if (blocked(t)) {
+        if (blockedAt(i)) {
           // sólo la piel del muro que linda con suelo visto
           if ((isFloor(x + 1, y) && seen[i + 1]) || (isFloor(x - 1, y) && seen[i - 1]) || (isFloor(x, y + 1) && seen[i + WW]) || (isFloor(x, y - 1) && seen[i - WW])) {
             wxc.fillRect(toX(x), toY(y), c1, c1);
@@ -267,12 +272,12 @@ export class Minimap {
     for (let y = cy0; y <= cy1; y++) {
       for (let x = cx0; x <= cx1; x++) {
         const i = y * WW + x;
-        if (!seen[i] || blocked(grid[i])) continue;
+        if (!seen[i] || blockedAt(i)) continue;
         // arista entre este suelo visto y un muro vecino
-        if (x + 1 < WW && blocked(grid[i + 1])) { const a = P(x + 1, y), b = P(x + 1, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-        if (x > 0 && blocked(grid[i - 1])) { const a = P(x, y), b = P(x, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-        if (y + 1 < w.H && blocked(grid[i + WW])) { const a = P(x, y + 1), b = P(x + 1, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
-        if (y > 0 && blocked(grid[i - WW])) { const a = P(x, y), b = P(x + 1, y); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        if (x + 1 < WW && blockedAt(i + 1)) { const a = P(x + 1, y), b = P(x + 1, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        if (x > 0 && blockedAt(i - 1)) { const a = P(x, y), b = P(x, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        if (y + 1 < w.H && blockedAt(i + WW)) { const a = P(x, y + 1), b = P(x + 1, y + 1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
+        if (y > 0 && blockedAt(i - WW)) { const a = P(x, y), b = P(x + 1, y); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); }
       }
     }
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -287,7 +292,8 @@ export class Minimap {
         if (!seen[i]) continue;
         const t = grid[i];
         if (t === T.DOOR) {
-          const d = w.doors[w.doorIdx[f][i]];
+          if (xp?.hiddenDoorAt(f, i)) continue;
+          const d = w.doorAt ? w.doorAt(w.doorIdx[f][i]) : w.doors[w.doorIdx[f][i]];
           ctx.fillStyle = d && d.open > 0.5 ? 'rgba(160,110,30,0.55)' : 'rgba(140,25,15,0.8)';
           ctx.fillRect(toX(x), toY(y), cell + 0.5, cell + 0.5);
         }
@@ -356,6 +362,8 @@ export class Minimap {
 
     // v17: tiza, restos de los Caídos, trampas vistas, Muro de los Nombres, escarabajos (receptor)
     try { game.explore?.drawMap(ctx, game, toX, toY, cell, seen, f, full, WW); } catch { /* nada */ }
+    // M3: Ruinas Exteriores (lo descubierto; nunca lo que no has visto)
+    try { xp?.drawMap(ctx, game, toX, toY, cell, seen, f, full, WW); } catch (e) { console.warn('wx.drawMap', e); }
 
     // Grievers cercanos: borrones de tinta roja
     for (const g of game.grievers) {

@@ -15,6 +15,7 @@
    ============================================================= */
 
 import { World, T, FL, BIOME } from './world.js';
+import { Expansion } from './expansion.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, commitDeath, writeTombstone, getActiveSlot } from './save.js';
 // E2: dificultad, muerte, variantes e integridad (docs/fase2/INFORME_E2.md)
@@ -293,6 +294,9 @@ export class Game {
     this.grievers = []; this.items = []; this.flares = []; this.spits = []; this.acidPools = []; this.acidFx = 0;
     this.dayCount = 0; this.isNight = false;
     this.spawnEntities();
+    // M3: criaturas y estado de las Ruinas Exteriores (al final de la lista de Grievers)
+    this.wx = new Expansion(this);
+    this.wx.spawnCreatures();
 
     this.time = 0; this.cycleT = 0; this.isNight = false; this.dayFactor = 1; this.sunT = 0; this.warnStage = 0; this.dayCount = 0;
     this.darkAdapt = 0; this.adaptMsg = false; this.maxSector = 1; this.threat = null; this.lastRegionLabel = null;
@@ -517,7 +521,7 @@ export class Game {
     const p = this.player;
     let best = null, bd = -1;
     for (const g of this.grievers) {
-      if (g.floor !== FL.SURFACE || g.dead || g.dormant || !g.active || g.variant === 'palido') continue;
+      if (g.sid || g.floor !== FL.SURFACE || g.dead || g.dormant || !g.active || g.variant === 'palido') continue;   // M3: las de la expansión, no
       const d = Math.hypot(g.x - p.x, g.y - p.y) + (g.variant && g.variant !== 'comun' ? -1000 : 0);
       if (d > bd) { bd = d; best = g; }
     }
@@ -827,6 +831,7 @@ export class Game {
 
   wakeGrieversForNight() {
     for (const g of this.grievers) {
+      if (g.sid) continue;   // M3: las de la expansión las gestiona Expansion (y no gastan el azar de la Región 1)
       if (g.floor === FL.UNDER && !g.dead) continue;
       if (g.variant === 'palido') { if (g.home) this._wakePalido(g); continue; }
       const c = this._farCell(g.floor, 45);
@@ -836,7 +841,7 @@ export class Game {
 
   retireGrievers() {
     for (const g of this.grievers) {
-      if (g.floor !== FL.SURFACE || g.dead) continue;
+      if (g.sid || g.floor !== FL.SURFACE || g.dead) continue;
       // al amanecer el Pálido de día vuelve a su escondite; el nocturno se esfuma
       if (g.variant === 'palido' && g.dayLurker) { if (g.state === 0) g.target = null; continue; }
       g.sleep();
@@ -846,7 +851,7 @@ export class Game {
   /** Como en la película: "un Griever de día… eso nunca había pasado". */
   maybeDayRogue() {
     if (this.dayCount < 1 || Math.random() > 0.35) return;
-    const g = this.grievers.find((x) => x.floor === FL.SURFACE && x.dormant && x.variant !== 'palido');
+    const g = this.grievers.find((x) => !x.sid && x.floor === FL.SURFACE && x.dormant && x.variant !== 'palido');
     if (!g) return;
     const c = this._farCell(FL.SURFACE, 60);
     if (!c) return;
@@ -868,6 +873,7 @@ export class Game {
       return;
     }
     if (this.explore?.interact()) return;
+    if (this.wx?.interact()) return;   // M3: cofres, palancas, grietas… de las Ruinas Exteriores
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const t = w.typeAt(p.floor, cx, cy);
     if (t === T.HATCH_DOWN && p.floor === FL.SURFACE) {
@@ -898,6 +904,7 @@ export class Game {
 
   /** Un Griever falló su ataque porque esquivaste a tiempo. */
   onKill(gr) {
+    this.wx?.onKill(gr);   // M3: las criaturas de la expansión vuelven otro día (el guardián, nunca)
     // v13: deja piezas de caparazón que puedes arrancar (moneda de los Primeros)
     if (gr) {
       const pal = gr.variant === 'palido';
@@ -1424,6 +1431,7 @@ export class Game {
     }
     this.updateSpits(dt);
     this.explore?.update(dt);
+    this.wx?.update(dt);
 
     // los Primeros: puestos de día, fogata al atardecer; la Caja sube cada mañana
     this.camp?.update(dt, this);
@@ -1454,7 +1462,7 @@ export class Game {
     }
 
     const region = w.regionAt(p.floor, p.x, p.y);
-    if (p.floor === FL.SURFACE && region >= 1) this.maxSector = Math.max(this.maxSector, region);
+    if (p.floor === FL.SURFACE && region >= 1 && region <= 8) this.maxSector = Math.max(this.maxSector, region);   // M3: el «sector máximo» sigue siendo el de la Región 1
     if (p.graceT > 0) p.graceT -= dt;
     if (label0Changed(this, region, p.floor)) checkZoneWarning(this);   // E2: zonas con nivel recomendado
     let label = w.regionLabel(p.floor, p.x, p.y);
@@ -1814,7 +1822,7 @@ export class Game {
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT || this.nearSeqPanel()) hint = `Pulsa ⚡ para usar el panel del Agujero (secuencia ${this.seq.knownCount()}/6)`;
-    else hint = this.companion?.hint(p) || this.explore?.hint(p) || '';
+    else hint = this.companion?.hint(p) || this.explore?.hint(p) || this.wx?.hint() || '';
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }
 
     if (e.threat) {

@@ -262,6 +262,9 @@ export function snapshot(game, version) {
     doors: game.world?.doors ? game.world.doors.map((d) => [+(d.open || 0).toFixed(3), d.target]) : null,
     slot: getActiveSlot(),
     seen: mm ? [packSeen(mm.seen[0]), packSeen(mm.seen[1])] : null,
+    // M3: ancho del mapa con el que se empaquetó lo visto (el mundo creció) y
+    // estado de las Ruinas Exteriores, aparte de todo lo de la Región 1
+    seenW: game.world?.W, wx: game.wx ? game.wx.save() : null,
     bounds: mm ? plainVal(mm.bounds) : null,
   };
 }
@@ -335,6 +338,10 @@ export function restoreRun(game, d) {
   }
   // v19: partidas guardadas antes de que existieran los Pálidos
   if (game.world && !game.grievers.some((g) => g.variant === 'palido')) game._spawnPalidos?.();
+  // M3: Ruinas Exteriores. Una partida de antes no las tiene: empieza con
+  // todo sin descubrir y sus criaturas se añaden al final (los índices de
+  // siempre no cambian). Una de después recupera portones, cofres, vetas…
+  if (game.wx) { game.wx.load(d.wx); game.wx.spawnCreatures(); }
   // 5) el Área, los Primeros y el progreso
   if (d.camp && game.camp) {
     const { vendors, ...rest } = d.camp;
@@ -365,8 +372,18 @@ export function restoreRun(game, d) {
   }
   // 6) mapa cartografiado
   if (d.seen && game.minimap) {
-    unpackSeen(d.seen[0], game.minimap.seen[0]);
-    unpackSeen(d.seen[1], game.minimap.seen[1]);
+    // M3: lo visto se empaquetó con el ancho de entonces (las partidas de
+    // antes, con el de la Región 1): se recoloca fila a fila
+    const oldW = d.seenW || w.r1?.W || w.W;
+    for (let f = 0; f < 2; f++) {
+      const dst = game.minimap.seen[f];
+      if (oldW === w.W) { unpackSeen(d.seen[f], dst); continue; }
+      const oldH = Math.min(w.H, oldW === w.r1?.W ? w.r1.H : Math.floor(dst.length / oldW));
+      const tmp = new Uint8Array(oldW * oldH);
+      unpackSeen(d.seen[f], tmp);
+      const cw = Math.min(oldW, w.W);
+      for (let y = 0; y < oldH; y++) dst.set(tmp.subarray(y * oldW, y * oldW + cw), y * w.W);
+    }
     if (d.bounds) game.minimap.bounds = d.bounds;
   }
   // 7) nivel (recalculado de la experiencia: si cambian las tablas, cuadra)

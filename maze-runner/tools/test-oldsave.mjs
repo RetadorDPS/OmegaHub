@@ -1,0 +1,82 @@
+/* Misión 3 — compatibilidad REAL con partidas de antes de la expansión.
+   Juega y guarda con el código anterior (una copia del commit previo) y
+   continúa esa misma partida con el código nuevo, en el mismo origen (mismo
+   localStorage, como en el móvil del jugador tras actualizar).
+   Preparación (ver docs/fase3/INFORME_M3.md):
+     git worktree add --detach <dir>/oldwt <commit anterior>
+     mkdir <dir>/srv; ln -s <dir>/oldwt/maze-runner <dir>/srv/old; ln -s <repo>/maze-runner <dir>/srv/new
+     (cd <dir>/srv && python3 -m http.server 8020 --bind 127.0.0.1)
+   Uso: node tools/test-oldsave.mjs [http://localhost:8020] */
+import puppeteer from 'puppeteer-core';
+const BASE = process.argv[2] || 'http://localhost:8020';
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 600000,
+  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+await page.setBypassServiceWorker(true);
+await page.setRequestInterception(true);
+page.on('request', (r) => (/fonts\.(googleapis|gstatic)\.com|supabase\.co/.test(r.url()) ? r.abort() : r.continue()));
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.setViewport({ width: 640, height: 360 });
+
+// 1) código ANTERIOR: partida nueva, se juega un poco y se guarda
+await page.goto(`${BASE}/old/index.html?x=${Date.now()}`, { waitUntil: 'load' });
+await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
+await page.evaluate(() => { try { localStorage.clear(); } catch { /* */ } });
+await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Veterana'); await page.click('#btnStart');
+await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 15000 });
+const before = await page.evaluate(() => {
+  const g = window.__maze.game, w = g.world, p = g.player;
+  g.skipIntro(true);
+  // recorre un sector (cartografía), coge objetos, gana algo
+  const cells = w.cellsByRegion[0][3] || [];
+  for (let k = 0; k < cells.length; k += Math.max(1, (cells.length / 40) | 0)) { const i = cells[k]; p.x = (i % w.W) + 0.5; p.y = Math.floor(i / w.W) + 0.5; g.minimap.reveal(g); }
+  const c = cells[(cells.length / 2) | 0];
+  p.x = (c % w.W) + 0.5; p.y = Math.floor(c / w.W) + 0.5;
+  p.coins = 77; p.mats.hierro = 5; g.dayCount = 2; g.kills = 4;
+  g.progress.gainXp(400, 'prueba');
+  for (let i = 0; i < 30; i++) g.update(1 / 30);
+  g.saveNow();
+  let seen = 0; for (const v of g.minimap.seen[0]) if (v) seen++;
+  return { W: w.W, H: w.H, x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2) };
+});
+console.log('antes  ', JSON.stringify(before));
+
+// 2) código NUEVO, mismo origen: «Continuar»
+await page.goto(`${BASE}/new/index.html?x=${Date.now()}`, { waitUntil: 'load' });
+await page.waitForFunction(() => window.__maze && window.__maze.game && window.__maze.ui, { timeout: 30000 });
+await page.evaluate(() => window.__maze.ui.continueRun());
+await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 30000 });
+const after = await page.evaluate(() => {
+  const g = window.__maze.game, w = g.world, p = g.player;
+  g.skipIntro?.(true);
+  for (let i = 0; i < 30; i++) g.update(1 / 30);
+  let seen = 0; for (const v of g.minimap.seen[0]) if (v) seen++;
+  // lo visto cae en el mismo sitio: cada celda vista de antes sigue vista en su (x, y)
+  const xs = g.grievers.filter((x) => x.sid).length;
+  return { W: w.W, H: w.H, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, expansion: xs, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length };
+});
+console.log('después', JSON.stringify(after));
+// 3) y se vuelve a guardar con el formato nuevo y a cargar
+const again = await page.evaluate(async () => {
+  const g = window.__maze.game;
+  const ok = g.saveNow();
+  const { loadRunData } = await import('/new/src/save.js');
+  const d = loadRunData();
+  return { ok, seenW: d?.seenW, wx: !!d?.wx, grievers: d?.grievers?.length };
+});
+console.log('re-guardado', JSON.stringify(again));
+
+let fail = 0;
+const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); if (!c) fail++; };
+ok(after.r1[0] === before.W && after.r1[1] === before.H, `la Región 1 conserva sus medidas (${before.W}×${before.H}); el mundo crece a ${after.W}×${after.H}`);
+ok(after.x === before.x && after.y === before.y && after.label === before.label, `el corredor reaparece en el mismo sitio (${after.label})`);
+ok(after.coins === before.coins && after.hierro === before.hierro && after.level === before.level && after.day === before.day && after.kills === before.kills, 'piezas, materiales, nivel, día y abatidos intactos');
+ok(after.items === before.items, `objetos del suelo intactos (${after.items})`);
+ok(after.grievers === before.grievers + after.expansion && after.expansion > 0, `Grievers de antes intactos (${before.grievers}) + ${after.expansion} nuevos al final`);
+ok(after.seen === before.seen && Math.abs(after.pct - before.pct) < 0.01, `el mapa cartografiado se recoloca con el ancho nuevo (${before.seen} celdas vistas, ${after.pct}% del Laberinto)`);
+ok(after.wx && after.disc === 0, 'las Ruinas Exteriores empiezan sin descubrir');
+ok(again.ok && again.seenW === after.W && again.wx && again.grievers === after.grievers, 'se vuelve a guardar en el formato nuevo');
+ok(errors.length === 0, `sin errores de página (${errors.length})${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+await browser.close();
+process.exit(fail ? 1 : 0);
