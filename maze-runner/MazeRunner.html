@@ -1060,6 +1060,7 @@ body[data-ui="edit"] #stick { display: none !important; }
   background: linear-gradient(180deg, rgba(20,17,12,.72), rgba(10,9,7,.72)); border: 1px solid rgba(232,207,156,.28); transition: border-color .2s, color .2s; }
 .t-item b { font-weight: 400; margin-right: 4px; }
 .t-item:hover, .t-item:focus-visible { border-color: rgba(232,207,156,.7); color: #fff3dc; }
+.t-item .soon { font-size: .72em; opacity: .7; margin-left: 6px; letter-spacing: .04em; text-transform: uppercase; }
 .t-menu .t-links { margin-top: 0; }
 .t-menu > * , .t-menu .t-continue { opacity: 1; }
 .t-main > .t-menu { animation-delay: 1.6s; }
@@ -1295,7 +1296,7 @@ html.force-land.short .t-quote { display: none; }
           <button id="btnNewGame" class="t-play" type="button"><b>▶</b> NUEVA PARTIDA</button>
           <div class="t-grid">
             <button id="btnLoadGame" class="t-item" type="button"><b>💾</b> Cargar partida</button>
-            <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo</button>
+            <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo <small class="soon">próximamente</small></button>
             <button id="btnSettings" class="t-item" type="button"><b>⚙</b> Ajustes</button>
             <button id="btnControls" class="t-item" type="button"><b>🎮</b> Personalizar controles</button>
           </div>
@@ -1341,7 +1342,10 @@ html.force-land.short .t-quote { display: none; }
     </section>
 
     <section id="panelCoop" class="panel hidden" data-title="MULTIJUGADOR COOPERATIVO">
-      <div id="coopBody"><p class="tiny-note">Cargando…</p></div>
+      <div id="coopBody">
+        <p><b>Todavía no está disponible.</b> El modo cooperativo (2–3 jugadores con un enlace privado) está en desarrollo y aún no funciona.</p>
+        <p class="tiny-note">Cuando esté listo, aquí podrás crear una sala, copiar el enlace de invitación y enviárselo a tus amigos para jugar juntos. Tus partidas individuales no se ven afectadas.</p>
+      </div>
       <button class="ghost" data-back type="button">Volver</button>
     </section>
 
