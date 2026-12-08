@@ -1,5 +1,9 @@
 # 🏃 Maze Runner Mobile — El Laberinto
 
+> **Documentación vigente:** lee primero [`docs/CONTINUIDAD.md`](docs/CONTINUIDAD.md) y la auditoría
+> [`docs/fase1/AUDITORIA.md`](docs/fase1/AUDITORIA.md). Parte de este README describe versiones
+> antiguas: el juego actual usa three.js r169 (WebGL 2), no un raycaster en Canvas 2D.
+
 Juego de supervivencia en primera persona para móvil, en **horizontal**, con
 motor propio (raycaster en Canvas 2D, sin librerías ni dependencias de
 ejecución). Vive en esta carpeta, aislado del resto del repositorio
