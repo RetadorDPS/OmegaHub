@@ -10,3 +10,10 @@ const ui = new UI(game);
 
 // utilidades de depuración
 window.__maze = { game, ui };
+
+// herramientas de desarrollo: solo con ?dev=1 (no se descargan en una partida normal)
+try {
+  if (new URLSearchParams(location.search).get('dev') === '1') {
+    import('./devtools.js').then((m) => { window.__maze.dev = m.installDevTools(game); }).catch((e) => console.warn('devtools', e));
+  }
+} catch { /* sin location */ }
