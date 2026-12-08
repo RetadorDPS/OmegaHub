@@ -236,6 +236,9 @@ export class Renderer {
             // plataforma de la escotilla: tinte uniforme (ocupa DIL×DIL celdas)
             r = r * 0.5 + 55; g = g * 0.5 + 125; bch = bch * 0.5 + 140;
             lum = Math.max(lum, 0.6);
+          } else if (ct === T.VOID) {
+            // V19: el vacío del Acantilado (en 2D, un pozo negro azulado)
+            r = 6; g = 9; bch = 16; lum = Math.min(lum, 0.35);
           } else if (ct === T.EXIT && w.exit) {
             const ecx = w.exit.x + DIL / 2, ecy = w.exit.y + DIL / 2;
             const ex = fx - ecx, ey = fy - ecy;

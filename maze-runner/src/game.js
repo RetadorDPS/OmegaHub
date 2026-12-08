@@ -17,7 +17,7 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
-export const GAME_VERSION = 'v20.0';
+export const GAME_VERSION = 'v21.0';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
@@ -28,6 +28,10 @@ import { Sfx } from './audio.js';
 import { EventBus } from './events.js';
 import { SoundCues } from './soundcues.js';
 import { Haptics } from './haptics.js';
+import { DoorRun } from './doorrun.js';
+import { Sequence } from './sequence.js';
+import { Companion } from './companion.js';
+import { Siege } from './siege.js';
 import { Navigation } from './ai/nav.js';
 import { NoiseField } from './ai/perception.js';
 import { Combat } from './combat.js';
@@ -110,6 +114,8 @@ export class Game {
     this.cues = new SoundCues(this);
     this.noise = new NoiseField(this);
     this.director = new Director(this); // v20: director de experiencia (sólo presentación)
+    this.doorRun = new DoorRun(this); // V19: cuenta atrás de las puertas (sólo aviso)
+    this.seq = new Sequence(this);    // V19: la secuencia de sectores (clave del Agujero)
     this.haptics = new Haptics(this);
     this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
@@ -287,6 +293,10 @@ export class Game {
     try { this.explore.generate(); } catch (e) { console.warn('explore.generate', e); }
     this.rain = 0; this.weather = { next: 140 + Math.random() * 200, until: 0, on: false, thunderT: 8 };
     this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false; this.outro = null;
+    this.doorRun?.reset();
+    this.seq.reset();
+    this.companion = new Companion(this); // V19: Ilan, el corredor que puede caer
+    this.siege = new Siege(this);          // V19: la noche del asedio del Área
     this.attract = null; // libera el mundo del título
     if (this._fadeEl) this._fadeEl.style.opacity = '0';
     this.combat.reset();
@@ -303,6 +313,7 @@ export class Game {
     if (resume) {
       try {
         restoreRun(this, resume);
+        this.seq.afterLoad(!!resume.game?.seqKnown);
         this.hints = [];
         this.intro = null;
         this.on.intro?.(false);
@@ -769,6 +780,7 @@ export class Game {
 
   interact() {
     const w = this.world, p = this.player;
+    if (this.companion?.interact(p)) return;
     const v = this.camp?.nearest(p);
     if (v) {
       this.audio.click();
@@ -786,9 +798,8 @@ export class Game {
       } else this.toast('⬇ Bajas a los túneles CRUEL — vuelve al círculo verde si te persiguen', 3);
     } else if (t === T.HATCH_UP && p.floor === FL.UNDER) {
       p.floor = FL.SURFACE; this.audio.descend(); this.toast('⬆ Subes a la superficie', 2.4);
-    } else if (t === T.EXIT) {
-      if (p.codes >= 3) this.win();
-      else this.toast(`La salida está sellada. Códigos CRUEL: ${p.codes}/3`, 2.6);
+    } else if (t === T.EXIT || this.nearSeqPanel()) {
+      this.seq.openPanel();
     }
   }
 
@@ -932,7 +943,13 @@ export class Game {
     const p = this.player;
     switch (item.type) {
       case 'code':
-        p.codes++; this.audio.code(); this.toast(`🔷 Código CRUEL ${p.codes}/3${p.codes >= 3 ? ' — ¡la salida se ha abierto! Búscala en el mapa' : ''}`, 3.5);
+        p.codes++; this.audio.code();
+        {
+          // V19: cada código revela dos posiciones de la secuencia de sectores
+          const got = this.seq.revealNext(2);
+          const txt = got.length ? got.map((k) => `${k + 1}.º = Sector ${this.seq.order[k]}`).join(' · ') : 'ya conocías toda la secuencia';
+          this.toast(`🔷 Código CRUEL ${p.codes}/3 — secuencia: ${txt}${this.seq.complete() ? '. ¡Ya la tienes entera! Llévala al panel del Acantilado' : ''}`, 4.5);
+        }
         this.progress?.gainXp(35, 'código CRUEL');
         this.progress?.addDiary(`🔷 Encontraste el código CRUEL ${p.codes}/3.`);
         break;
@@ -1093,6 +1110,7 @@ export class Game {
     p.floor = 0; p.x = f.x; p.y = f.y;
     p.health = Math.round(p.maxHealth * 0.55); p.stamina = p.maxStamina;
     p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0; p.hurtT = 0; p.acidT = 0;
+    p.fall = null; p.fallY = 0; p.vx = 0; p.vy = 0;
     const lost = Math.floor((p.coins || 0) * 0.5);
     p.coins = (p.coins || 0) - lost;
     for (const g of this.grievers) { if (g.state === 1) { g.state = 2; g.alertTimer = 0; } g.atk = null; }
@@ -1207,6 +1225,9 @@ export class Game {
     this._wasSafe = safe;
     this.combat.update(dt);
     this.updateCycle(dt);
+    this.doorRun?.update(dt);
+    this.companion?.update(dt);
+    this.siege?.update(dt);
     this._eliteT = (this._eliteT || 0) - dt;
     if (this._eliteT <= 0) { this._eliteT = 2; this.updateElite(); }
 
@@ -1268,7 +1289,8 @@ export class Game {
 
     const region = w.regionAt(p.floor, p.x, p.y);
     if (p.floor === FL.SURFACE && region >= 1) this.maxSector = Math.max(this.maxSector, region);
-    const label = w.regionLabel(p.floor, p.x, p.y);
+    let label = w.regionLabel(p.floor, p.x, p.y);
+    if (this.siege?.active && label === 'El Área · Zona segura') label = 'El Área · Asedio';
     if (label !== this.lastRegionLabel) { this.lastRegionLabel = label; this.on.region?.(label); }
 
     if (p.health < 35 && p.health > 0) {
@@ -1291,12 +1313,17 @@ export class Game {
       this.events.emit(night ? 'time.night' : 'time.dawn', { day: this.dayCount });
       if (night) {
         this.wakeGrieversForNight();
-        this.toast('☾ ANOCHECE — las puertas grandes se cierran. Los Grievers salen al laberinto: sólo El Área es segura.', 4);
+        if (!this.siege?.onNight()) this.toast('☾ ANOCHECE — las puertas grandes se cierran. Los Grievers salen al laberinto: sólo El Área es segura.', 4);
       } else {
+        this.siege?.onDawn();
         this.dayCount++;
         this.retireGrievers();
         this.progress?.onDawn();
-        this.toast(this.reshuffled ? `☀ Amanece. Teo grita desde el muro: «¡Esta noche se ha movido el Sector ${this.reshuffled.sector}! Vuestros mapas de allí ya no sirven»` : '☀ Amanece: las puertas se abren y los Grievers vuelven a sus guaridas', this.reshuffled ? 5.5 : 3.5);
+        // V19: Teo apunta en su cuaderno la posición de la secuencia de anoche
+        const pos = this.seq.onDawn(this.dayCount - 1);
+        const seqTxt = pos != null ? ` Lo apunto: es el ${pos + 1}.º de la secuencia (${this.seq.knownCount()}/6).` : '';
+        const moved = this.reshuffled && this.reshuffled.day === this.dayCount - 1;
+        this.toast(moved ? `☀ Amanece. Teo grita desde el muro: «¡Esta noche se ha movido el Sector ${this.reshuffled.sector}!${this.reshuffled.unseen ? ' Estabas dentro: no lo has visto cambiar.' : ' Vuestros mapas de allí ya no sirven.'}${seqTxt}»` : '☀ Amanece: las puertas se abren y los Grievers vuelven a sus guaridas', moved ? 6 : 3.5);
         this.maybeDayRogue();
         this.saveNow();
       }
@@ -1339,6 +1366,12 @@ export class Game {
     }
   }
 
+  /** V19: ¿junto al panel de la secuencia (plataforma del Agujero)? */
+  nearSeqPanel() {
+    const c = this.world?.cliff, p = this.player;
+    return !!c && p.floor === FL.SURFACE && Math.hypot(p.x - c.panel.x, p.y - c.panel.y) < 2.4;
+  }
+
   /** El Laberinto se mueve: un sector entero cambia de forma esta noche.
       Nunca el sector donde estás. Lo que quedó dentro de un muro nuevo se
       recoloca, los rumores de allí dejan de valer y tu mapa de ese sector
@@ -1347,14 +1380,33 @@ export class Game {
     const w = this.world, p = this.player;
     const here = p.floor === FL.SURFACE ? w.regionAt(FL.SURFACE, p.x, p.y) : -1;
     const cands = [];
+    const exitS = w.exitBlock?.sector;
     for (let s = 1; s <= 8; s++) {
-      if (s === here) continue;
+      if (s === here || s === exitS) continue;   // V19: el Acantilado nunca se mueve
       const b = w.blocks.find((x) => x.sector === s);
       const dx = Math.max(b.x0 - p.x, 0, p.x - (b.x0 + b.w)), dy = Math.max(b.y0 - p.y, 0, p.y - (b.y0 + b.h));
       if (p.floor === FL.SURFACE && Math.hypot(dx, dy) < 14) continue;
       cands.push(s);
     }
-    const sector = forced || (cands.length ? cands[(Math.random() * cands.length) | 0] : 0);
+    // V19: el sector de esta noche lo marca la secuencia. Si estás dentro (o
+    // pegado a él) se mueve igual para la secuencia, pero sin rehacer su
+    // geometría bajo tus pies
+    let sector = forced;
+    if (!sector) {
+      const s = this.seq.scheduled(this.dayCount);
+      this.seq.onMove(this.dayCount, s);
+      if (!cands.includes(s)) {
+        this.reshuffled = { sector: s, day: this.dayCount, unseen: true };
+        this.reshuffleNews = `«Anoche se movió el Sector ${s}… y tú estabas dentro. Mira bien por dónde pisas.»`;
+        this.audio.grind?.();
+        this.camKick = { x: 0.01, y: 0.02, t: 0.6, roll: 0.03 };
+        this.on.shake?.();
+        this.toast(`🪨 Las paredes del Sector ${s} rugen a tu alrededor… el Laberinto se mueve`, 4.5);
+        this.progress?.addDiary(`🪨 La noche del día ${this.dayCount + 1} el Sector ${s} se movió contigo dentro.`);
+        return s;
+      }
+      sector = s;
+    }
     if (!sector) return null;
     const rseed = (this.seed ^ ((this.dayCount + 1) * 2654435761)) >>> 0;
     const rect = w.reshuffleSector(sector, rseed);
@@ -1506,7 +1558,7 @@ export class Game {
     if (e.sectorName) e.sectorName.textContent = w.regionLabel(p.floor, p.x, p.y);
     if (e.doorState) {
       const anyMoving = this.world.doors.some((d) => d.open !== d.target);
-      e.doorState.textContent = anyMoving ? (this.isNight ? 'Puertas cerrándose…' : 'Puertas abriéndose…') : (this.isNight ? 'Puertas cerradas' : 'Puertas abiertas');
+      e.doorState.textContent = this.siege?.active ? '⚠ Puertas del Área bloqueadas abiertas' : anyMoving ? (this.isNight ? 'Puertas cerrándose…' : 'Puertas abriéndose…') : (this.isNight ? 'Puertas cerradas' : 'Puertas abiertas');
     }
     // barras vitales: la vida deja un rastro claro que baja despacio al recibir daño
     const hpPct = Math.max(0, p.health) / Math.max(100, p.maxHealth) * 100;
@@ -1545,8 +1597,9 @@ export class Game {
     this.updateSlots();
     if (e.flareCount) e.flareCount.textContent = `x${p.flares}`;
 
+    this.doorRun?.hud();
     if (e.cycleChip) e.cycleChip.textContent = this.phaseLabel();
-    if (e.codesChip) e.codesChip.textContent = `Códigos ${p.codes}/3`;
+    if (e.codesChip) e.codesChip.textContent = `Códigos ${p.codes}/3 · Sec. ${this.seq.knownCount()}/6`;
     if (e.coinChip) e.coinChip.textContent = `${COIN} ${p.coins}`;
     if (e.notesChip) {
       e.notesChip.classList.toggle('hidden', !p.notes);
@@ -1568,11 +1621,13 @@ export class Game {
     const ct = w.typeAt(p.floor, cx, cy);
     let hint = '';
     const vn = this.camp?.nearest(p);
-    if (vn) hint = `Pulsa ⚡ para hablar con ${vn.def.name} · ${vn.def.title}`;
+    const ch = this.companion?.state === 'down' ? this.companion.hint(p) : '';
+    if (ch) hint = ch;
+    else if (vn) hint = `Pulsa ⚡ para hablar con ${vn.def.name} · ${vn.def.title}`;
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
-    else if (ct === T.EXIT) hint = p.codes >= 3 ? 'Pulsa ⚡ para escapar' : `Salida sellada (códigos ${p.codes}/3)`;
-    else hint = this.explore?.hint(p) || '';
+    else if (ct === T.EXIT || this.nearSeqPanel()) hint = `Pulsa ⚡ para usar el panel del Agujero (secuencia ${this.seq.knownCount()}/6)`;
+    else hint = this.companion?.hint(p) || this.explore?.hint(p) || '';
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }
 
     if (e.threat) {

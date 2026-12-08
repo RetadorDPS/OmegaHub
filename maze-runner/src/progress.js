@@ -107,10 +107,12 @@ export class Progress {
     const g = this.game, p = g.player, w = g.world;
     const inGlade = p.floor === FL.SURFACE && w.regionAt(FL.SURFACE, p.x, p.y) === 0;
     const late = !g.isNight && g.cycleT > (g.dayLen || 600) - 95;
+    if (g.siege?.active) return ['ASEDIO', inGlade ? 'Las puertas no se cierran: defiende la fogata con los Primeros hasta el amanecer' : 'El Área está bajo asedio: vuelve con los tuyos'];
     if (g.isNight && !inGlade) return ['SOBREVIVE', 'Es de noche: escóndete, esquiva y aguanta hasta el amanecer'];
     if (late && !inGlade) return ['VUELVE', 'Las puertas se cerrarán pronto: regresa al Área'];
     if (g.isNight) return ['NOCHE', 'El Área es segura. Siéntate con los Primeros junto al fuego y escucha'];
-    if (p.codes >= 3) return ['ESCAPA', 'Tienes los 3 códigos: busca la salida marcada en verde'];
+    // V19: la clave es la secuencia de sectores (códigos + noches)
+    if (g.seq?.complete()) return ['ESCAPA', `Conoces la secuencia (${g.seq.pretty()}): llévala al panel del Agujero, al final del Acantilado`];
     if (!p.weapons.some((x) => x !== 'fists')) return ['EQUÍPATE', 'Registra las chozas del Área: hay armas y una mochila'];
     const camp = g.camp, teo = camp?.teo;
     if (teo && teo.lastTalkDay !== g.dayCount) return ['TEO', 'Teo, el cartógrafo, te espera en su puesto junto a la fogata'];
@@ -118,7 +120,7 @@ export class Progress {
     if (p.coins >= 18 && !p.armor.torso && !p.armor.arms && !p.armor.head) return ['ARMADURA', `Tienes ${p.coins} ⚙: Brann, el herrero de la fogata, forja armaduras`];
     if (camp?.task && !camp.task.done) return ['ENCARGO', camp.task.text];
     if (g.hints.length) return ['RUMOR', `Investiga el círculo dorado del mapa (${g.hints[g.hints.length - 1].label})`];
-    return ['EXPLORA', `Encuentra los códigos CRUEL (${p.codes}/3) y cartografía el Laberinto`];
+    return ['EXPLORA', `Descubre la secuencia de sectores (${g.seq?.knownCount() ?? 0}/6): códigos CRUEL y lo que se mueve cada noche`];
   }
 
   update(dt) {

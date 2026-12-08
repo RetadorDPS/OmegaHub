@@ -98,10 +98,10 @@ function unpackSeen(str, arr) {
 /* ---------------------------------------------------- guardar */
 
 const PLAYER_SKIP = ['world', 'atk', 'dodge', 'draw', 'moving', 'running', 'sprinting', 'gait', 'hitT', 'hurtT',
-  'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted'];
+  'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted', 'fall', 'fallY'];
 const GAME_FIELDS = ['time', 'cycleT', 'isNight', 'dayFactor', 'sunT', 'warnStage', 'dayCount', 'darkAdapt', 'adaptMsg',
   'maxSector', 'kills', 'dayLen', 'rain', 'weather', 'reshuffled', 'reshuffleNews', 'reshuffleNight', 'exitRevealed',
-  'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName'];
+  'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName', 'seqKnown', 'seqMoves', 'seqTries'];
 
 export function snapshot(game, version) {
   const g = {};
@@ -123,6 +123,8 @@ export function snapshot(game, version) {
     items, grievers, camp,
     progress: game.progress ? plain(game.progress, ['game']) : null,
     explore: game.explore ? plainVal(game.explore.save()) : null,
+    companion: game.companion ? game.companion.save() : null,
+    siege: game.siege ? game.siege.save() : null,
     seen: mm ? [packSeen(mm.seen[0]), packSeen(mm.seen[1])] : null,
     bounds: mm ? plainVal(mm.bounds) : null,
   };
@@ -200,6 +202,8 @@ export function restoreRun(game, d) {
     if (d.explore) game.explore.load(d.explore);
     else if (d.game?.reshuffleLog?.length) game.explore.generate();
   }
+  if (d.companion && game.companion) game.companion.load(d.companion);
+  if (d.siege && game.siege) game.siege.load(d.siege);
   if (!p.mats || typeof p.mats !== 'object') p.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 };
   p.stuckT = 0;
   if (game.progress && !(game.progress.flags instanceof Set)) game.progress.flags = new Set(game.progress.flags || []);

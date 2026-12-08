@@ -399,6 +399,15 @@ html.force-land #fatal {
 .objective { font-size: 10.5px; letter-spacing: .5px; color: #f2e6c8; text-shadow: 0 1px 2px #000, 0 0 8px rgba(0,0,0,.7);
   max-width: min(400px, 42vw); text-align: center; line-height: 1.25; margin: 2px 0 3px; min-height: 14px; }
 .objective:empty { display: none; }
+/* V19: carrera contra las puertas */
+.door-run { display: flex; align-items: center; gap: 7px; margin: 1px 0 3px; padding: 3px 10px 3px 6px; border-radius: 12px;
+  background: rgba(20,12,6,.62); border: 1px solid rgba(232,163,60,.55); color: #ffe2b0; font-size: 11.5px; font-weight: 600;
+  letter-spacing: .3px; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.door-run.hidden { display: none; }
+.door-run .dr-arrow { display: inline-block; width: 16px; text-align: center; color: #ffb347; font-size: 13px; transition: transform .12s linear; }
+.door-run .dr-arrow.hidden { visibility: hidden; }
+.door-run.urgent { border-color: #ff5a3c; color: #fff; background: rgba(70,10,6,.75); animation: drPulse .8s ease-in-out infinite; }
+@keyframes drPulse { 50% { box-shadow: 0 0 14px rgba(255,80,50,.75); } }
 .objective .tag { color: var(--amber, #e8a33c); font-weight: 700; letter-spacing: 1.5px; font-size: 9.5px; margin-right: 6px; }
 .tbtn.atk {
   width: calc(var(--btn) * 1.3); height: calc(var(--btn) * 1.3);
@@ -950,3 +959,25 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 #soundCues .sc-cue span { font: 600 11px/1 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 3px #000; white-space: nowrap; margin-top: 30px; }
 #soundCues .sc-banner { position: absolute; left: 0; top: -38vh; transform: translateX(-50%); padding: 4px 12px; border-radius: 12px; background: rgba(0,0,0,.45); color: #ffe9c4; font: 600 13px/1.3 system-ui, sans-serif; white-space: nowrap; animation: scfade 2.6s forwards; }
 @keyframes scfade { 0%, 75% { opacity: 1 } 100% { opacity: 0 } }
+
+/* V19 — secuencia de sectores: cuaderno de Teo y panel del Agujero */
+.lore-seq { display: flex; flex-direction: column; gap: 6px; max-height: calc(54 * var(--vh)); overflow: auto; margin: 10px 0; }
+.seq-row { display: grid; grid-template-columns: 38px 92px 1fr; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06); }
+.seq-row b { color: #9aa3ad; font-variant-numeric: tabular-nums; }
+.seq-row .seq-sec { font-weight: 700; color: #6c737c; letter-spacing: 0.04em; }
+.seq-row.on .seq-sec { color: #7fe9a8; }
+.seq-row small { color: #9aa3ad; font-size: 0.78em; }
+.seq-panel { max-width: 420px; text-align: center; }
+.seq-display { display: flex; justify-content: center; gap: 8px; margin: 14px 0 12px; font: 700 28px/1 ui-monospace, monospace; color: #2bd47a; }
+.seq-display span { width: 38px; padding: 8px 0; border-radius: 6px; background: #04140c; border: 1px solid #1d6b43; }
+.seq-display span.set { box-shadow: 0 0 10px rgba(43,212,122,0.35) inset; }
+.seq-display.ok span { background: #0b3a22; color: #c9ffe0; }
+.seq-display.bad { animation: seqShake 0.45s; }
+.seq-display.bad span { color: #ff6b5e; border-color: #7a2a22; background: #1a0705; }
+@keyframes seqShake { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+.seq-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 260px; margin: 0 auto; }
+.seq-key { padding: 12px 0; font: 700 20px/1 ui-monospace, monospace; border-radius: 8px; background: #2a2f35; color: #e8eef3; border: 1px solid #4a525c; cursor: pointer; }
+.seq-key:active { transform: translateY(1px); background: #353b42; }
+.seq-key:disabled { opacity: 0.25; cursor: default; }
+.seq-key.del { background: #3a2a22; }
+.seq-info { min-height: 2.4em; margin: 12px 0 6px; color: #c9d1d9; font-size: 0.9em; }

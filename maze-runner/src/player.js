@@ -8,7 +8,7 @@
    la jugabilidad de la película.
    ============================================================= */
 
-import { FL } from './world.js';
+import { FL, T } from './world.js';
 import { strideAt } from './gait.js';
 
 // v15: velocidades de persona real (1 u ≈ 1 m). Por defecto se TROTA; con el
@@ -106,6 +106,21 @@ export class Player {
 
   update(dt, input, game) {
     const w = this.world;
+
+    // V19 — caída al vacío del Acantilado: sin control, el cuerpo sigue su
+    // inercia y se precipita; al cabo de ~1,3 s, muerte (cuentan las
+    // resurrecciones como cualquier otra muerte)
+    if (this.fall) {
+      const f = this.fall;
+      f.t += dt;
+      this.x += this.vx * dt * 0.7; this.y += this.vy * dt * 0.7;
+      this.vx *= 0.97; this.vy *= 0.97;
+      this.fallY = -11 * f.t * f.t;
+      this.moving = false; this.speedNow = 0; this.atk = null; this.draw = 0; this.dodge = null;
+      input.consumeLookX(); input.consumeLookY();
+      if (f.t > 1.3 && this.health > 0) { this.health = 0; game.deathCause = 'abismo'; }
+      return;
+    }
 
     // --- giro rápido (mirar atrás): toma el control de la mirada mientras dura ---
     if (this.turnTarget != null) {
@@ -236,14 +251,24 @@ export class Player {
       if (v > 0.05) this.gaitPhi = (this.gaitPhi + dt * v / strideAt(Math.max(0.6, v), this.crouch)) % 1;
     } else this.bob += dt * 1.5;
 
+    // V19: con el centro del cuerpo sobre el vacío, se cae
+    if (this.floor === FL.SURFACE && w.cliff && w.grid[FL.SURFACE][Math.floor(this.y) * w.W + Math.floor(this.x)] === T.VOID) {
+      this.fall = { t: 0 };
+      this.fallY = 0;
+      game.audio?.abyss?.();
+      game.events?.emit('player.fall', {});
+      game.camKick = { x: 0, y: -0.12, t: 0.3 };
+      return;
+    }
+
     // --- si una hoja de puerta se cierra encima, expulsa al corredor al
     //     hueco libre más cercano (anillos crecientes en 8 direcciones) ---
-    if (w.circleBlocked(this.floor, this.x, this.y, this.radius)) {
+    if (w.circleBlocked(this.floor, this.x, this.y, this.radius, true)) {
       outer: for (let rr = 0.4; rr <= 4; rr += 0.4) {
         for (let k = 0; k < 8; k++) {
           const a = (k / 8) * Math.PI * 2;
           const nx = this.x + Math.cos(a) * rr, ny = this.y + Math.sin(a) * rr;
-          if (!w.circleBlocked(this.floor, nx, ny, this.radius)) { this.x = nx; this.y = ny; break outer; }
+          if (!w.circleBlocked(this.floor, nx, ny, this.radius, true)) { this.x = nx; this.y = ny; break outer; }
         }
       }
     }
@@ -258,7 +283,12 @@ export class Player {
    */
   moveWithAssist(dx, dy, w, dt) {
     const r = this.radius;
-    const free = (x, y) => !w.circleBlocked(this.floor, x, y, r);
+    // V19: andando, el borde del Acantilado frena (se pisa con cuidado); al
+    // trotar o correr, la inercia puede llevarte más allá del canto. Si ya
+    // se está asomado (parte del cuerpo sobre el vacío) se puede seguir
+    // moviendo para volver a la losa.
+    const vf = this.gait >= 1 || (w.cliff && w.circleBlocked(this.floor, this.x, this.y, r) && !w.circleBlocked(this.floor, this.x, this.y, r, true));
+    const free = (x, y) => !w.circleBlocked(this.floor, x, y, r, vf);
     if (dx === 0 && dy === 0) return;
 
     if (free(this.x + dx, this.y + dy)) { this.x += dx; this.y += dy; return; }

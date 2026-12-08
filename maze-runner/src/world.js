@@ -16,7 +16,13 @@
 
 import { makeRng } from './rng.js';
 
-export const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT: 5, PROP: 6 };
+export const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT: 5, PROP: 6, VOID: 7 };
+
+/** V19: el Acantilado. Filas lógicas que el sector de salida cede al vacío
+    (cornisa + 3 de abismo) y profundidad visual del precipicio. Par: así los
+    pasillos del laberinto recortado siguen alineados con sus puertas. */
+export const CLIFF_ROWS = 4;
+export const CLIFF_DEPTH = 70;
 export const FL = { SURFACE: 0, UNDER: 1 };
 export const BIOME = { GLADE: 0, A: 1, B: 2, C: 3, CRUEL: 4 };
 export const BIOME_NAME = ['El Área', 'Clásico', 'Industrial', 'Ruinas', 'CRUEL'];
@@ -56,6 +62,7 @@ export class World {
   build() {
     this.buildLogical();
     this.dilate();
+    this.buildCliffPhysical();
     this.decorateGlade();
     this.buildCellLists();
   }
@@ -109,10 +116,18 @@ export class World {
       }
     }
 
+    // V19: el sector de salida (una esquina) se decide antes de tallar: su
+    // borde exterior es el Acantilado y su laberinto ocupa el resto
+    const corners = this.blocks.filter((b) => !b.isGlade && (b.r === 0 || b.r === 2) && (b.c === 0 || b.c === 2));
+    const eb = rng.pick(corners);
+    eb.cliff = { side: eb.r === 0 ? 'top' : 'bottom', S: CLIFF_ROWS };
+    this.exitBlock = eb;
+
     for (const b of this.blocks) {
       if (b.isGlade) this.carveGlade(b);
-      else this.carveMaze(FL.SURFACE, b, b.biome === BIOME.B ? 0.12 : 0.07);
+      else this.carveMaze(FL.SURFACE, this.mazeRect(b), b.biome === BIOME.B ? 0.12 : 0.07);
     }
+    this.carveCliff(eb);
     this.carveUnderground();
 
     // zonas sin techo (ruinas a cielo abierto) en el bioma C
@@ -135,6 +150,49 @@ export class World {
     this.placeDoors();
     this.placeHatches();
     this.placeExit();
+  }
+
+  /** Rectángulo lógico donde se talla el laberinto de un bloque (el del
+      Acantilado cede sus filas exteriores al vacío). */
+  mazeRect(b) {
+    if (!b.cliff) return b;
+    const S = b.cliff.S;
+    return b.cliff.side === 'top' ? { x0: b.x0, y0: b.y0 + S, w: b.w, h: b.h - S } : { x0: b.x0, y0: b.y0, w: b.w, h: b.h - S };
+  }
+
+  /** ¿La celda lógica está en la franja del Acantilado? */
+  inCliffL(lx, ly) {
+    const b = this.exitBlock;
+    if (!b || !b.cliff || lx < b.x0 || lx >= b.x0 + b.w) return false;
+    const S = b.cliff.S;
+    return b.cliff.side === 'top' ? ly >= b.y0 && ly < b.y0 + S : ly >= b.y0 + b.h - S && ly < b.y0 + b.h;
+  }
+
+  /** Franja exterior del sector de salida: una cornisa de piedra y, más allá,
+      el vacío (el borde del mundo queda abierto al cielo). Dos aberturas
+      unen el laberinto con la cornisa. Las losas sobre el vacío y la
+      plataforma del Agujero se tallan a escala física (buildCliffPhysical). */
+  carveCliff(b) {
+    const g = this.lgrid[FL.SURFACE], W = this.lw, S = b.cliff.S, top = b.cliff.side === 'top';
+    const ledge = top ? b.y0 + S - 1 : b.y0 + b.h - S;
+    const wall = top ? b.y0 + S : b.y0 + b.h - S - 1;          // borde del laberinto recortado
+    const inner = top ? b.y0 + S + 1 : b.y0 + b.h - S - 2;     // primera fila de pasillos
+    const xa = b.c === 0 ? b.x0 : b.x0 + 1, xb = b.c === 2 ? b.x0 + b.w - 1 : b.x0 + b.w - 2;
+    for (let k = 0; k < S; k++) {
+      const y = top ? b.y0 + k : b.y0 + b.h - 1 - k;
+      for (let x = b.x0; x < b.x0 + b.w; x++) {
+        const i = y * W + x;
+        this.lsky[FL.SURFACE][i] = 1;
+        if (y === ledge) g[i] = x > b.x0 && x < b.x0 + b.w - 1 ? T.FLOOR : T.WALL;
+        else g[i] = x >= xa && x <= xb ? T.VOID : T.WALL;
+      }
+    }
+    // dos aberturas del laberinto a la cornisa (donde hay pasillo detrás)
+    const opts = [];
+    for (let x = b.x0 + 1; x < b.x0 + b.w - 1; x += 2) if (g[inner * W + x] === T.FLOOR) opts.push(x);
+    this.rng.shuffle(opts);
+    for (const x of opts.slice(0, 2)) g[wall * W + x] = T.FLOOR;
+    if (!opts.length) g[wall * W + b.x0 + 1] = T.FLOOR;
   }
 
   carveMaze(floor, block, braid = 0.08) {
@@ -241,7 +299,12 @@ export class World {
     } else {
       axis = 'h';
       const left = A.c < B.c ? A : B;
-      const yr0 = Math.max(A.y0, B.y0) + 1, yr1 = Math.min(A.y0 + A.h, B.y0 + B.h) - 2;
+      let yr0 = Math.max(A.y0, B.y0) + 1, yr1 = Math.min(A.y0 + A.h, B.y0 + B.h) - 2;
+      for (const K of [A, B]) {
+        if (!K.cliff) continue;
+        if (K.cliff.side === 'top') yr0 = Math.max(yr0, K.y0 + K.cliff.S + 1);
+        else yr1 = Math.min(yr1, K.y0 + K.h - K.cliff.S - 2);
+      }
       y = yr0 + 2 * rng.int(Math.max(1, Math.floor((yr1 - yr0) / 2)));
       x = left.x0 + left.w - 1;
     }
@@ -255,7 +318,7 @@ export class World {
   }
 
   placeDoors() {
-    for (const o of [1, 5, 7, 3]) this.makeDoor(GLADE, o);
+    for (const o of [1, 5, 7, 3]) { this.makeDoor(GLADE, o); this.doors[this.doors.length - 1].glade = true; }
     const ring = [[0, 1], [1, 2], [2, 5], [5, 8], [8, 7], [7, 6], [6, 3], [3, 0]];
     for (const [a, b] of ring) this.makeDoor(a, b);
   }
@@ -267,6 +330,7 @@ export class World {
       const x = block.x0 + 2 + rng.int(Math.max(1, block.w - 4));
       const y = block.y0 + 2 + rng.int(Math.max(1, block.h - 4));
       if (avoidCenter && Math.abs(x - cx) <= avoidCenter && Math.abs(y - cy) <= avoidCenter) continue;
+      if (floor === FL.SURFACE && this.inCliffL(x, y)) continue;
       if (g[y * W + x] === T.FLOOR) return { x, y };
     }
     for (let y = block.y0 + 1; y < block.y0 + block.h - 1; y++) {
@@ -298,22 +362,10 @@ export class World {
   }
 
   placeExit() {
-    const corners = this.blocks.filter((b) => !b.isGlade && (b.r === 0 || b.r === 2) && (b.c === 0 || b.c === 2));
-    const block = this.rng.pick(corners);
-    const gb = this.blocks[GLADE];
-    const gx = gb.x0 + (gb.w >> 1), gy = gb.y0 + (gb.h >> 1);
-    const g = this.lgrid[FL.SURFACE], W = this.lw;
-    let best = null, bestD = -1;
-    for (let y = block.y0 + 1; y < block.y0 + block.h - 1; y++) {
-      for (let x = block.x0 + 1; x < block.x0 + block.w - 1; x++) {
-        if (g[y * W + x] !== T.FLOOR) continue;
-        const d = (x - gx) * (x - gx) + (y - gy) * (y - gy);
-        if (d > bestD) { bestD = d; best = { x, y }; }
-      }
-    }
-    if (!best) best = this.randomFloorInBlock(FL.SURFACE, block);
-    g[best.y * W + best.x] = T.EXIT;
-    this.exit = { x: best.x, y: best.y, region: block.sector };
+    // V19: la salida es el Agujero de los Griever, sobre el vacío del
+    // Acantilado; su posición física se fija en buildCliffPhysical()
+    const b = this.exitBlock;
+    this.exit = { x: b.x0 + (b.w >> 1), y: b.y0, region: b.sector };
   }
 
   /* ============================================================
@@ -370,6 +422,67 @@ export class World {
     this.flowQueue = new Int32Array(N);
     this.flowStampId = 0;
     this.flowValidFloor = -1;
+  }
+
+  /* ============================================================
+     V19 — El Acantilado a escala física: losas sobre el vacío (un
+     sendero de 2 u en zigzag) hasta la plataforma del Agujero de los
+     Griever, donde está el panel de la secuencia (T.EXIT).
+     ============================================================ */
+  buildCliffPhysical() {
+    const b = this.exitBlock;
+    if (!b || !b.cliff) return;
+    const W = this.W, g = this.grid[FL.SURFACE], top = b.cliff.side === 'top';
+    const S = b.cliff.S * DIL, V = (b.cliff.S - 1) * DIL;      // franja completa y vacío
+    const edge = top ? b.y0 + V : b.y0 + b.h - V - 1;          // fila de la cornisa pegada al vacío
+    const yOf = (u) => (top ? edge - u : edge + u);            // u = metros hacia el vacío (0 = cornisa)
+    this.cliffRect = top ? { x0: b.x0, y0: b.y0, x1: b.x0 + b.w, y1: b.y0 + S } : { x0: b.x0, y0: b.y0 + b.h - S, x1: b.x0 + b.w, y1: b.y0 + b.h };
+    const rng = makeRng((this.seed ^ 0xC11FF) >>> 0);
+    const lx0 = b.x0 + DIL + 2, lx1 = b.x0 + b.w - DIL - 3;    // la cornisa (entre los muros de los lados)
+    const left = rng.next() < 0.5;
+    const pcx = Math.round(left ? lx0 + (lx1 - lx0) * 0.22 : lx0 + (lx1 - lx0) * 0.78);
+    const xs = Math.round(left ? lx0 + (lx1 - lx0) * 0.78 : lx0 + (lx1 - lx0) * 0.22);
+    const set = (x, u, t = T.FLOOR) => {
+      const y = yOf(u);
+      if (x < 0 || y < 0 || x >= W || y >= this.H) return;
+      const i = y * W + x;
+      if (g[i] === T.VOID || g[i] === T.FLOOR) g[i] = t;
+    };
+    // sendero: tramos rectos de 2 u de ancho, en zigzag hacia afuera y de lado
+    const x1 = Math.round(xs + (pcx - xs) * 0.36), x2 = Math.round(xs + (pcx - xs) * 0.7);
+    const pts = [[xs, 0], [xs, 3], [x1, 3], [x1, 9], [x2, 9], [x2, 4], [pcx, 4], [pcx, 7]];
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [ax, au] = pts[k], [bx, bu] = pts[k + 1];
+      for (let x = Math.min(ax, bx); x <= Math.max(ax, bx) + 1; x++) {
+        for (let u = Math.min(au, bu); u <= Math.max(au, bu) + 1; u++) set(x, u);
+      }
+    }
+    // plataforma del Agujero (10 × 8) y el Agujero con el panel (4 × 4)
+    for (let x = pcx - 4; x <= pcx + 5; x++) for (let u = 7; u <= 14; u++) set(x, u);
+    for (let x = pcx - 1; x <= pcx + 2; x++) for (let u = 9; u <= 12; u++) set(x, u, T.EXIT);
+    const hx = pcx + 1, hy = (yOf(9) + yOf(12)) / 2 + 0.5;
+    this.exit = { x: hx - DIL / 2, y: hy - DIL / 2, region: b.sector };
+    this.cliff = {
+      side: b.cliff.side, rect: this.cliffRect, hole: { x: hx, y: hy },
+      // el panel, junto a la boca del Agujero; la pantalla mira a la cornisa
+      // (se maneja de pie entre la cornisa y el panel, en la fila u = 8)
+      panel: { x: hx + 3.5, y: yOf(9) + 0.5, face: top ? 1 : -1 },
+      path: pts.map(([x, u]) => ({ x: x + 1, y: yOf(u) + 0.5 })),
+      ledgeY: edge + 0.5, edge, top,
+    };
+  }
+
+  /** ¿Celda física de losa o plataforma (suelo colgado sobre el vacío)? */
+  isSlab(x, y) {
+    const c = this.cliff;
+    if (!c || !this.inCliff(x, y)) return false;
+    return c.top ? y < c.edge : y > c.edge;
+  }
+
+  /** ¿Punto físico en la franja del Acantilado (cornisa, losas o vacío)? */
+  inCliff(x, y) {
+    const r = this.cliffRect;
+    return !!r && x >= r.x0 && x < r.x1 && y >= r.y0 && y < r.y1;
   }
 
   /* ============================================================
@@ -557,7 +670,7 @@ export class World {
 
   reshuffleSector(sector, seed) {
     const b = this.blocks.find((x) => x.sector === sector);
-    if (!b) return null;
+    if (!b || b === this.exitBlock) return null;   // V19: el Acantilado no se mueve
     const lb = { x0: b.x0 / DIL, y0: b.y0 / DIL, w: b.w / DIL, h: b.h / DIL };
     const g = this.lgrid[FL.SURFACE], LW = this.lw;
     // celdas especiales del interior (escotilla, salida) que hay que conservar
@@ -629,6 +742,7 @@ export class World {
       const grid = this.grid[f], region = this.region[f];
       for (let i = 0; i < grid.length; i++) {
         if (grid[i] !== T.FLOOR) continue;
+        if (f === FL.SURFACE && this.cliffRect && this.inCliff(i % this.W, (i / this.W) | 0)) continue; // nada aparece en la cornisa ni en las losas
         const r = region[i];
         (this.cellsByRegion[f][r] = this.cellsByRegion[f][r] || []).push(i);
       }
@@ -645,9 +759,10 @@ export class World {
     return this.grid[floor][y * this.W + x];
   }
 
-  isBlocked(floor, x, y) {
+  isBlocked(floor, x, y, voidFree = false) {
     const t = this.typeAt(floor, x, y);
     if (t === T.WALL || t === T.PROP) return true;
+    if (t === T.VOID) return !voidFree;
     if (t === T.DOOR) {
       const di = this.doorIdx[floor][this.idx(x, y)];
       return di >= 0 && this.doors[di].open < DOOR_PASS;
@@ -671,7 +786,8 @@ export class World {
     return Math.abs(u) > d.open * DIL / 2 - r;
   }
 
-  circleBlocked(floor, x, y, r) {
+  /** voidFree: el vacío no frena (sólo el jugador: puede caerse). */
+  circleBlocked(floor, x, y, r, voidFree = false) {
     const x0 = Math.floor(x - r), x1 = Math.floor(x + r);
     const y0 = Math.floor(y - r), y1 = Math.floor(y + r);
     for (let cy = y0; cy <= y1; cy++) {
@@ -680,7 +796,7 @@ export class World {
           if (this.doorBlocksCircle(floor, cx, cy, x, y, r)) return true;
           continue;
         }
-        if (!this.isBlocked(floor, cx, cy)) continue;
+        if (!this.isBlocked(floor, cx, cy, voidFree)) continue;
         const nx = Math.max(cx, Math.min(x, cx + 1));
         const ny = Math.max(cy, Math.min(y, cy + 1));
         const ddx = x - nx, ddy = y - ny;
@@ -720,6 +836,7 @@ export class World {
     const r = this.regionAt(floor, x, y);
     if (floor === FL.UNDER) return r === 0 ? 'Subsuelo · bajo El Área' : `Subsuelo · bajo el Sector ${r}`;
     if (r === 0) return 'El Área · Zona segura';
+    if (floor === 0 && this.inCliff(x, y)) return `Sector ${r} · El Acantilado`;
     return `Sector ${r} · ${BIOME_NAME[this.biomeAt(floor, x, y)]}`;
   }
 

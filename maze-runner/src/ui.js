@@ -67,8 +67,9 @@ function epilogue(kind, data, name) {
 export class UI {
   constructor(game) {
     this.game = game;
+    game.ui = this; // V19: el panel de la secuencia se abre desde el juego
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq'];
     this.seedMode = 'daily';
     this.difficulty = (() => { try { return localStorage.getItem('mazerunner.diff') || 'normal'; } catch { return 'normal'; } })();
     this.lastOpts = null;
@@ -346,6 +347,7 @@ export class UI {
 
   renderLore() {
     this.renderFirst();
+    this.game.seq?.renderNotebook(this.el('loreSeq'));
     const log = this.game.player?.loreLog || [];
     const el = this.el('loreList');
     if (!el) return;
@@ -451,6 +453,7 @@ export class UI {
         document.querySelectorAll('[data-lore]').forEach((x) => x.classList.toggle('on', x === b));
         this.el('loreFirst').classList.toggle('hidden', b.dataset.lore !== 'first');
         this.el('loreList').classList.toggle('hidden', b.dataset.lore !== 'log');
+        this.el('loreSeq')?.classList.toggle('hidden', b.dataset.lore !== 'seq');
       });
     }
     this.el('btnSkip')?.addEventListener('click', () => g.skipIntro(false));
@@ -705,13 +708,14 @@ export class UI {
         <div class="stat"><div class="k">TIEMPO</div><div class="v">${fmt(data.time)}</div></div>
         <div class="stat"><div class="k">SECTOR</div><div class="v">${data.sector}/8</div></div>
         <div class="stat"><div class="k">CÓDIGOS</div><div class="v">${g.player.codes}/3</div></div>
+        <div class="stat"><div class="k">SECUENCIA</div><div class="v">${g.seq?.knownCount() ?? 0}/6</div></div>
         <div class="stat"><div class="k">BITÁCORA</div><div class="v">${data.notes || 0}/8</div></div>
         <div class="stat"><div class="k">CARTOGRAFIADO</div><div class="v">${Math.round((data.mapped || 0) * 100)}%</div></div>
         <div class="stat"><div class="k">GRIEVERS ABATIDOS</div><div class="v">${data.kills || 0}</div></div>
         <div class="stat"><div class="k">DÍAS SOBREVIVIDOS</div><div class="v">${data.days || 0}</div></div>
         <div class="stat"><div class="k">RANGO</div><div class="v">${escapeHtml(data.rank || 'Novato')}</div></div>
       </div>
-      ${win ? '' : `<div class="end-hook">${escapeHtml(g.player.codes >= 3 ? 'Tenías los tres códigos. La salida estaba ahí. Una vez más.' : g.player.codes > 0 ? `Te faltaban ${3 - g.player.codes} código${3 - g.player.codes > 1 ? 's' : ''}. Ahora conoces el camino.` : 'El Laberinto te ha enseñado sus reglas. La próxima vez, corre más lejos.')}</div>`}
+      ${win ? '' : `<div class="end-hook">${escapeHtml(g.seq?.complete() ? 'Conocías la secuencia entera. El Agujero estaba ahí. Una vez más.' : (g.seq?.knownCount() || 0) > 0 ? `Te faltaban ${6 - g.seq.knownCount()} posiciones de la secuencia. Ahora conoces el camino.` : 'El Laberinto te ha enseñado sus reglas. La próxima vez, corre más lejos.')}</div>`}
       <div class="tiny-note">Semilla: ${seedLabel(g.seed)}${win ? '' : ' — reinténtala con «Repetir semilla»'}</div>`;
     this.renderScores('endScores');
     // v15.2: revivir (si la dificultad lo permite y te quedan)

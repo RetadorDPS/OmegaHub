@@ -19,7 +19,7 @@
    ============================================================= */
 
 import * as THREE from '../vendor/three.module.js';
-import { T, FL, DIL, DOOR_THICK } from './world.js';
+import { T, FL, DIL, DOOR_THICK, CLIFF_DEPTH } from './world.js';
 import { buildTextures, buildSprites } from './textures.js';
 import { ITEM_DEFS, SAFE_R } from './entities.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
@@ -28,6 +28,7 @@ import { loadWeaponModels, onWeaponsLoaded, decorateStall } from './weapons3d.js
 import { GrieverModel } from './griever3d.js';
 import { PalidoModel, loadPalido } from './palido3d.js';
 import { ExploreView } from './explore3d.js';
+import { buildCliff } from './cliff3d.js';
 import { atkPhase } from './combat.js';
 import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade } from './character3d.js';
 import { loadActors, onActorsLoaded, buildActor, animateActor } from './actor3d.js';
@@ -39,6 +40,7 @@ import { enhanceWall, enhanceFloor, buildWallMask, floorUniforms, setSurfaceDeta
 import { loadWallFlora, WallFlora, windUniform } from './wallflora3d.js';
 import { loadAnimals, Herd } from './animals3d.js';
 import { VENDORS } from './camp.js';
+import { COMPANION } from './companion.js';
 import { buildStall, buildSeats } from './gear3d.js';
 
 const EYE_H = 1.65;
@@ -179,14 +181,14 @@ function buildFloorGeoms(world, floor, ceiling) {
     while (x < W) {
       const i = y * W + x;
       const t = grid[i];
-      if (t === T.WALL || inBox(x, y)) { x++; continue; }
+      if (t === T.WALL || t === T.VOID || inBox(x, y)) { x++; continue; }
       const bio = biome[i];
       const isHatch = t === T.HATCH_DOWN || t === T.HATCH_UP;
       let x1 = x + 1;
       while (x1 < W) {
         const j = y * W + x1;
         const tj = grid[j];
-        if (tj === T.WALL || inBox(x1, y) || biome[j] !== bio || !sameChunk(x, x1)) break;
+        if (tj === T.WALL || tj === T.VOID || inBox(x1, y) || biome[j] !== bio || !sameChunk(x, x1)) break;
         if (ceiling && ceilH[j] !== ceilH[i]) break;
         const hatchJ = tj === T.HATCH_DOWN || tj === T.HATCH_UP;
         if (hatchJ !== isHatch) break;
@@ -224,10 +226,13 @@ function buildWallGeoms(world, floor) {
   };
   const sameChunk = (a, b) => ((a / CHUNK) | 0) === ((b / CHUNK) | 0);
   const isWall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.WALL;
+  // 0 = tapada; 1 = da a un pasillo; 2 = da al vacío del Acantilado (V19:
+  // la cara baja hasta el fondo del abismo)
   const exposed = (x, y, dx, dy) => {
     const nx = x + dx, ny = y + dy;
-    if (nx < 0 || ny < 0 || nx >= W || ny >= H) return false;
-    return grid[ny * W + nx] !== T.WALL;
+    if (nx < 0 || ny < 0 || nx >= W || ny >= H) return 0;
+    const t = grid[ny * W + nx];
+    return t === T.WALL ? 0 : t === T.VOID ? 2 : 1;
   };
   const hOf = (i) => (wallH[i] || 54) / 16;
 
@@ -237,16 +242,17 @@ function buildWallGeoms(world, floor) {
       let x = 0;
       while (x < W) {
         const i = y * W + x;
-        if (!isWall(x, y) || !exposed(x, y, d.dx, d.dy)) { x++; continue; }
-        const bio = biome[i], h = hOf(i);
+        const ex = isWall(x, y) ? exposed(x, y, d.dx, d.dy) : 0;
+        if (!ex) { x++; continue; }
+        const bio = biome[i], h = hOf(i), b0 = ex === 2 ? -CLIFF_DEPTH : BASE;
         let x1 = x + 1;
         while (x1 < W) {
           const j = y * W + x1;
-          if (!isWall(x1, y) || !exposed(x1, y, d.dx, d.dy) || biome[j] !== bio || hOf(j) !== h || !sameChunk(x, x1)) break;
+          if (!isWall(x1, y) || exposed(x1, y, d.dx, d.dy) !== ex || biome[j] !== bio || hOf(j) !== h || !sameChunk(x, x1)) break;
           x1++;
         }
         const z = d.dy < 0 ? y : y + 1;
-        get(bio, x, y).addWallQuad(x, BASE, z, x1, BASE, z, h - BASE, d.nx, 0, d.nz, x);
+        get(bio, x, y).addWallQuad(x, b0, z, x1, b0, z, h - b0, d.nx, 0, d.nz, x);
         x = x1;
       }
     }
@@ -257,16 +263,17 @@ function buildWallGeoms(world, floor) {
       let y = 0;
       while (y < H) {
         const i = y * W + x;
-        if (!isWall(x, y) || !exposed(x, y, d.dx, d.dy)) { y++; continue; }
-        const bio = biome[i], h = hOf(i);
+        const ex = isWall(x, y) ? exposed(x, y, d.dx, d.dy) : 0;
+        if (!ex) { y++; continue; }
+        const bio = biome[i], h = hOf(i), b0 = ex === 2 ? -CLIFF_DEPTH : BASE;
         let y1 = y + 1;
         while (y1 < H) {
           const j = y1 * W + x;
-          if (!isWall(x, y1) || !exposed(x, y1, d.dx, d.dy) || biome[j] !== bio || hOf(j) !== h || !sameChunk(y, y1)) break;
+          if (!isWall(x, y1) || exposed(x, y1, d.dx, d.dy) !== ex || biome[j] !== bio || hOf(j) !== h || !sameChunk(y, y1)) break;
           y1++;
         }
         const px = d.dx < 0 ? x : x + 1;
-        get(bio, x, y).addWallQuad(px, BASE, y, px, BASE, y1, h - BASE, d.nx, 0, d.nz, y);
+        get(bio, x, y).addWallQuad(px, b0, y, px, b0, y1, h - b0, d.nx, 0, d.nz, y);
         y = y1;
       }
     }
@@ -288,6 +295,31 @@ function buildWallGeoms(world, floor) {
         } else {
           const px = d.dx < 0 ? x : x + 1;
           qb.addWallQuad(px, hn, y, px, hn, y + 1, h - hn, d.nx, 0, d.nz, y);
+        }
+      }
+    }
+  }
+  // V19 — El Acantilado: el borde de la cornisa es una pared de roca hasta el
+  // fondo del abismo; las losas y la plataforma del Agujero cuelgan con un
+  // canto de SLAB u (piedra del bioma, como los muros)
+  if (floor === FL.SURFACE && world.cliff) {
+    const r = world.cliff.rect, SLAB = 1.6;
+    const isVoid = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.VOID;
+    for (let y = r.y0; y < r.y1; y++) {
+      for (let x = r.x0; x < r.x1; x++) {
+        const t = grid[y * W + x];
+        if (t === T.WALL || t === T.VOID) continue;
+        const depth = world.isSlab(x, y) ? SLAB : CLIFF_DEPTH;
+        const qb = get(biome[y * W + x], x, y);
+        for (const d of DIRS) {
+          if (!isVoid(x + d.dx, y + d.dy)) continue;
+          if (d.dy !== 0) {
+            const z = d.dy < 0 ? y : y + 1;
+            qb.addWallQuad(x, -depth, z, x + 1, -depth, z, depth, d.nx, 0, d.nz, x);
+          } else {
+            const px = d.dx < 0 ? x : x + 1;
+            qb.addWallQuad(px, -depth, y, px, -depth, y + 1, depth, d.nx, 0, d.nz, y);
+          }
         }
       }
     }
@@ -402,6 +434,16 @@ export class Renderer {
       bubble.renderOrder = 6; bubble.visible = false;
       this.scene.add(bubble);
       this.vendorModels.set(def.id, { g, bubble, text: null, def });
+    }
+    // V19: Ilan, el compañero
+    {
+      const g = buildCharacter(makeWeapon, { ...COMPANION.look, npc: true, id: COMPANION.id });
+      g.visible = false;
+      this.scene.add(g);
+      const bubble = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false, fog: false }));
+      bubble.renderOrder = 6; bubble.visible = false;
+      this.scene.add(bubble);
+      this.compModel = { g, bubble, text: null };
     }
     // v18: personajes con esqueleto y animaciones reales (si no cargan,
     // se quedan los procedurales)
@@ -586,6 +628,7 @@ export class Renderer {
       if (!g) return;
       const npcs = [];
       for (const [id, vm] of this.vendorModels) { const a = buildActor(id, { look: vm.def.look }); if (a) npcs.push([vm, a]); }
+      if (this.compModel) { const a = buildActor(COMPANION.id, { runner: true }); if (a) npcs.push([this.compModel, a]); }
       const tmp = new THREE.Group();
       tmp.add(g, ...npcs.map((n) => n[1]));
       if (this.renderer.compileAsync) await this.renderer.compileAsync(tmp, this.camera, this.scene).catch(() => {});
@@ -909,6 +952,35 @@ export class Renderer {
     }
     this.npcMark.visible = !!markV && !game.intro && !game.cinematic;
     if (markV) this.npcMark.position.set(markV.x, (markV.pose === 'sit' ? 1.8 : 2.4) + Math.sin(t * 3) * 0.08, markV.y);
+  }
+
+  /** V19: Ilan, el compañero (corre contigo, cae, se le levanta). */
+  _syncCompanion(game) {
+    const c = game.companion, cm = this.compModel, p = game.player;
+    if (!cm) return;
+    const dist = c ? Math.hypot(c.x - p.x, c.y - p.y) : 1e9;
+    const show = !!c && p.floor === FL.SURFACE && dist < 110 && !(c.dead && dist > 40);
+    cm.g.visible = show && (this._npcSeen(c.x, c.y) || dist < 6);
+    if (!show) { cm.bubble.visible = false; return; }
+    cm.g.position.set(c.x, 0, c.y);
+    cm.g.rotation.y = -c.dir + Math.PI / 2;
+    if (cm.g.visible) this._animBody(cm.g, c, performance.now() * 0.001 + 3.1);
+    const down = c.state === 'down';
+    const text = down ? `¡Levántame! ${Math.ceil(c.downT)} s` : c.say && dist < 30 ? c.say : (dist < 7 && !c.dead ? '' : null);
+    const key = text === null ? null : (text || '#name');
+    if (key !== cm.text) {
+      cm.text = key;
+      cm.bubble.material.map?.dispose();
+      cm.bubble.material.map = key ? this._bubbleTex(text, `${COMPANION.name} · ${COMPANION.title}`, down ? '#ff6b5e' : COMPANION.color) : null;
+      cm.bubble.material.needsUpdate = true;
+    }
+    cm.bubble.visible = !!key && !game.cinematic;
+    if (cm.bubble.visible) {
+      const ar = cm.bubble.material.map.userData.ar;
+      const h = text ? 0.62 + Math.min(1, dist / 24) * 0.5 : 0.24;
+      cm.bubble.scale.set(h * ar, h, 1);
+      cm.bubble.position.set(c.x, (down ? 0.9 : 2.1) + h * 0.5, c.y);
+    }
   }
 
   /** ¿Cae (x, y) dentro de lo que ve la cámara? (para no animar a quien no se ve) */
@@ -1411,6 +1483,9 @@ export class Renderer {
           }
           grp.add(holder);
         }
+        // V19: El Acantilado (abismo, boca del Agujero y panel de la secuencia)
+        const cl = buildCliff(world, this.wallMat);
+        if (cl) { grp.add(cl.root); this.camColliders[f].push(...cl.colliders); }
         this.props = buildGladeProps(world);
         grp.add(this.props.root);
         // v17.2: árboles, arbustos, flores y hierba de verdad (se cargan aparte)
@@ -1728,7 +1803,7 @@ export class Renderer {
     const localCeil = p.floor === FL.UNDER ? (w.ceilH[p.floor][cy * w.W + cx] || 54) / 16 : 999;
     const targetEye = Math.min(EYE_H, localCeil - 0.18);
     this._eyeY = this._eyeY == null ? targetEye : this._eyeY + (targetEye - this._eyeY) * 0.12;
-    const eyeH = this._eyeY;
+    const eyeH = this._eyeY + (p.fallY || 0);   // V19: caída al abismo
 
     // fluidez: leve alabeo al girar (doblar esquinas), FOV que se abre al
     // correr, retroceso al golpear/recibir y sacudida al esquivar
@@ -1768,7 +1843,7 @@ export class Renderer {
     }
 
     this.charGroup.visible = true;
-    this.charGroup.position.set(p.x, 0, p.y);
+    this.charGroup.position.set(p.x, p.fallY || 0, p.y);
     this.charGroup.rotation.y = -p.dir + Math.PI / 2;
     this._animateCharacter(p);
 
@@ -2173,6 +2248,7 @@ export class Renderer {
     this._updateIntroProps(game);
     this._syncEntities(game);
     this._syncNpc(game);
+    this._syncCompanion(game);
     this._updateUnderLamps(game);
     this._updateRain(game);
 

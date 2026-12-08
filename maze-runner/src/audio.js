@@ -339,6 +339,8 @@ export class Sfx {
   coin() { this.play('ui.coin', {}, () => { this.tone(1320, 0.07, 'triangle', 0.1); this.tone(1760, 0.1, 'triangle', 0.08, null, 0.05); }); }
   clang() { this.play('world.wallBoom', {}, () => { this.tone(190, 0.7, 'square', 0.08, 95); this.noise(0.55, 2400, 0.15, 2, 600); }); }
   // nuevos
+  // V19: caída al abismo (viento que sube y un grito ahogado sintetizado)
+  abyss() { this.noise(1.4, 700, 0.16, 0.5, 2400); this.tone(340, 1.2, 'sine', 0.05, 120, 0.05); this.tone(46, 1.3, 'sine', 0.1, 30); }
   jump() { this.play('player.jump', this._pos()); this.game?.events?.emit('player.jump', {}); }
   land(h = 1) { this.play(h > 1.5 ? 'player.landHeavy' : 'player.land', this._pos({ vol: Math.min(1, 0.5 + h * 0.3) })); this.game?.events?.emit('player.land', { h }); }
   equip(kind) { this.play(kind === 'armor' ? 'player.equipArmor' : kind === 'blade' ? 'player.unsheathe' : 'player.equip', this._pos()); this.game?.events?.emit('player.equip', { kind }); }

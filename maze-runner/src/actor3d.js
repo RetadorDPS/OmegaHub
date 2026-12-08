@@ -72,6 +72,8 @@ const LOOKS = {
   brann: { body: 'm', parts: PEASANT, hair: ['Hair_Beard'], cloth: 0x9a8270 },
   teo: { body: 'm', parts: [...RANGER, 'Ranger_Feet_Boots'], hair: ['Hair_Buzzed'], cloth: 0xe6dccb },
   mara: { body: 'f', parts: PEASANT, hair: ['Hair_Buns'], cloth: 0xf2ece4 },
+  // V19: Ilan, el compañero corredor (se anima como el jugador: trote y carrera)
+  ilan: { body: 'm', parts: [...RANGER, 'Ranger_Feet_Boots'], hair: ['Hair_Long'], hairColor: 0x1c1410, cloth: 0x6f7d58 },
 };
 const SKIN_REF = new THREE.Color(0xb07a56);
 
@@ -261,7 +263,7 @@ export function buildActor(kind, opts = {}) {
       prop: look.prop, coat: look.coat === 'apron' ? 'apron' : undefined, female: look.female };
     const ex = dressCharacter(u, extra);
     u.props = ex.props;
-    u.look = look;
+    u.look = opts.runner ? null : look;
     if (look.build) g.scale.set(look.build[0], look.build[1], look.build[0]);
   } else {
     u.armor = attachArmor(u);

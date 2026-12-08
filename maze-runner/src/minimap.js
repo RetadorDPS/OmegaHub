@@ -67,7 +67,7 @@ export class Minimap {
         if (cx < 0 || cy < 0 || cx >= W || cy >= H) break;
         const k = cy * W + cx;
         if (!seen[k]) seen[k] = 1;
-        if (w.isBlocked(f, cx, cy)) break;
+        if (w.isBlocked(f, cx, cy, true)) break;   // sobre el vacío se ve lejos
       }
     }
   }
@@ -215,7 +215,9 @@ export class Minimap {
     const WW = w.W;
     const cx0 = Math.max(0, Math.floor(wx0)), cx1 = Math.min(w.W - 1, Math.ceil(wx0 + W / cell));
     const cy0 = Math.max(0, Math.floor(wy0)), cy1 = Math.min(w.H - 1, Math.ceil(wy0 + H / cell));
-    const blocked = (t) => t === T.WALL || t === T.PROP;
+    // V19: el vacío del Acantilado no es suelo; su borde se entinta como un muro
+    const blocked = (t) => t === T.WALL || t === T.PROP || t === T.VOID;
+    const voids = [];
     const isFloor = (x, y) => x >= 0 && y >= 0 && x < WW && y < w.H && !blocked(grid[y * WW + x]);
 
     // capa 1: aguada clara de lo visto (en una capa opaca y luego con alfa:
@@ -230,6 +232,7 @@ export class Minimap {
         const i = y * WW + x;
         if (!seen[i]) continue;
         const t = grid[i];
+        if (t === T.VOID) { voids.push(x, y); continue; }
         if (blocked(t)) {
           // sólo la piel del muro que linda con suelo visto
           if ((isFloor(x + 1, y) && seen[i + 1]) || (isFloor(x - 1, y) && seen[i - 1]) || (isFloor(x, y + 1) && seen[i + WW]) || (isFloor(x, y - 1) && seen[i - WW])) {
@@ -245,6 +248,11 @@ export class Minimap {
     wxc.fillStyle = this._hatch(wxc); wxc.fillRect(0, 0, W, H);
     wxc.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 0.55; ctx.drawImage(wl, 0, 0);
+    // el abismo: aguada azul oscura
+    if (voids.length) {
+      ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(28,38,62,0.5)';
+      for (let k = 0; k < voids.length; k += 2) ctx.fillRect(toX(voids[k]), toY(voids[k + 1]), c1, c1);
+    }
     ctx.restore();
 
     // capa 3: trazo de tinta de los muros, con temblor de pulso (estable en el
@@ -392,7 +400,7 @@ export class Minimap {
     }
 
     // salida (si se conoce o ya hay 3 códigos): estrella verde a tinta
-    if (w.exit && f === 0 && (game.player.codes >= 3 || game.exitRevealed || seen[Math.floor(w.exit.y) * WW + Math.floor(w.exit.x)])) {
+    if (w.exit && f === 0 && (game.player.codes >= 3 || game.seq?.complete() || game.exitRevealed || seen[Math.floor(w.exit.y) * WW + Math.floor(w.exit.x)])) {
       ctx.fillStyle = '#1f6a34'; ctx.font = `bold ${Math.max(12, cell * 3)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText('✶', toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2));
       ctx.textBaseline = 'alphabetic';
@@ -504,7 +512,7 @@ export class Minimap {
 
     if (world.exit) {
       const ex = world.exit.x + DIL / 2, ey = world.exit.y + DIL / 2;
-      const known = p.codes >= 3 || this.seen[p.floor][Math.floor(ey) * world.W + Math.floor(ex)];
+      const known = p.codes >= 3 || game.seq?.complete() || game.exitRevealed || this.seen[p.floor][Math.floor(ey) * world.W + Math.floor(ex)];
       if (known) {
         const b = delta(bearingOf(ex, ey), heading);
         if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#5cff9d', '✦');

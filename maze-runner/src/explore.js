@@ -764,6 +764,7 @@ export class Explore {
   wallNames() {
     const g = this.game, out = [];
     for (const n of FIRST_FOUR) out.push({ name: n, state: 'alive' });
+    if (g.companion) out.push({ name: 'Ilan', state: g.companion.dead ? 'dead' : 'alive' }); // V19
     out.push({ name: 'Edda', state: this.edda?.found ? 'dead' : 'missing' });
     for (const r of this.remains) if (!r.edda) out.push({ name: r.name, state: r.looted ? 'dead' : 'missing' });
     for (const n of WALL_EXTRA) out.push({ name: n, state: 'dead' });

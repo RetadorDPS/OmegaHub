@@ -56,7 +56,7 @@ export class Navigation {
     const w = this.w;
     if (lx < 0 || ly < 0 || lx >= w.lw || ly >= w.lh) return false;
     const i = ly * w.lw + lx, t = w.lgrid[floor][i];
-    if (t === T.WALL) return false;
+    if (t === T.WALL || t === T.VOID) return false;   // V19: las criaturas no pisan el vacío
     if (t === T.DOOR) {
       const di = w.ldoorIdx[floor][i];
       return !(di >= 0 && w.doors[di].open < DOOR_PASS);

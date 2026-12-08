@@ -54,6 +54,7 @@
     <div class="hud-tc">
       <canvas id="compass" class="compass" width="640" height="44"></canvas>
       <div id="objective" class="objective"></div>
+      <div id="doorRun" class="door-run hidden"><span class="dr-arrow">▲</span><span class="dr-txt"></span></div>
       <div id="foeBar" class="foe-bar hidden"><span id="foeName">Griever · nv 1</span><div class="foe-track"><i id="foeFill"></i></div></div>
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
@@ -152,7 +153,7 @@
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v20.0</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v21.0</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -395,10 +396,21 @@
       <div class="lore-tabs">
         <button type="button" class="chip on" data-lore="first">Los Primeros</button>
         <button type="button" class="chip" data-lore="log">Diario</button>
+        <button type="button" class="chip" data-lore="seq">Secuencia</button>
       </div>
       <div id="loreFirst" class="lore-first"></div>
       <div id="loreList" class="lore-list hidden"></div>
+      <div id="loreSeq" class="lore-seq hidden"></div>
       <button class="ghost" data-resume type="button">Cerrar</button>
+    </section>
+
+    <section id="panelSeq" class="panel hidden seq-panel">
+      <h2>EL AGUJERO DE LOS GRIEVER</h2>
+      <p class="tiny-note">Un panel de CRUEL. Ocho teclas, una por sector. Introduce el orden en que se mueve el Laberinto.</p>
+      <div id="seqDisplay" class="seq-display"></div>
+      <div id="seqKeys" class="seq-keys"></div>
+      <p id="seqInfo" class="seq-info"></p>
+      <button class="ghost" data-resume type="button">Apartarse</button>
     </section>
 
     <section id="panelTalk" class="panel hidden talk shop">
@@ -454,7 +466,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v20.0';
+  window.MAZE_VERSION = 'v21.0';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
