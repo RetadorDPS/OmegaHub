@@ -80,3 +80,21 @@ La Misión 3 ya consume estos contratos: el director de experiencia
 que decide la música (audio.js dejó de llevar sus propios temporizadores).
 Arquitectura, salidas del director, oclusión, perfiles gráficos y contratos
 para añadir criaturas, sectores y sonidos: `docs/experiencia/README.md`.
+
+## v21: Acantilado, secuencia, compañero y asedio
+
+- **Mapa**: `T.VOID = 7` (vacío del Acantilado). `world.circleBlocked(floor, x, y, r, voidFree)`
+  trata el vacío como muro salvo con `voidFree = true` (correr/trotar). `world.cliff =
+  {x0, x1, y0, y1, edge, top, hole, panel: {x, y, face}}`; `world.isSlab(x, y)`.
+- **Secuencia**: `game.seq` (`src/sequence.js`). Estado guardado en `game.seqKnown`
+  (array de 6, `null` = desconocido), `game.seqMoves`, `game.seqTries`.
+  `seq.scheduled(day)` dice qué sector se mueve esa noche; `seq.revealNext(n)` revela
+  posiciones. El sector de la salida nunca se reorganiza.
+- **Eventos nuevos**: `player.fall`, `seq.open`, `seq.fail {tries}`, y los de Ilan y el
+  asedio que escriben en el diario. `game.deathCause = 'abismo'` al caer.
+- **Compañero**: `game.companion` (`src/companion.js`), estados `camp | follow | wait |
+  home | down | dead`; `companion.hurt(n)`; `save()`/`load()`. Constantes con prefijo
+  `C_` (el archivo único concatena módulos: evitar nombres repetidos).
+- **Asedio**: `game.siege` (`src/siege.js`), `siege.active` mantiene abiertas las puertas
+  del Área (`doorsStayOpen`); oleadas en `SIEGE_WAVES`. Los vendedores pueden quedar
+  heridos, nunca mueren.

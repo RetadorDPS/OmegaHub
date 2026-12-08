@@ -631,7 +631,16 @@ export class Renderer {
       if (this.compModel) { const a = buildActor(COMPANION.id, { runner: true }); if (a) npcs.push([this.compModel, a]); }
       const tmp = new THREE.Group();
       tmp.add(g, ...npcs.map((n) => n[1]));
-      if (this.renderer.compileAsync) await this.renderer.compileAsync(tmp, this.camera, this.scene).catch(() => {});
+      // compila y espera a los sombreadores sin compileAsync de three: si un
+      // material se libera mientras tanto (reinicio rápido de partida) su
+      // programa desaparece y compileAsync lanzaba un error sin capturar
+      try {
+        const pend = this.renderer.compile(tmp, this.camera, this.scene), props = this.renderer.properties;
+        for (let k = 0; k < 300 && pend.size; k++) {
+          for (const m of pend) { const prog = props.get(m).currentProgram; if (!prog || !prog.isReady || prog.isReady()) pend.delete(m); }
+          if (pend.size) await new Promise((r) => setTimeout(r, 10));
+        }
+      } catch (e) { /* sin precompilar: se compila al dibujar */ }
       const texs = new Set();
       tmp.traverse((o) => { if (!o.isMesh) return; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k]) texs.add(m[k]); });
       for (const t of texs) { this.renderer.initTexture(t); await new Promise((r) => requestAnimationFrame(r)); }

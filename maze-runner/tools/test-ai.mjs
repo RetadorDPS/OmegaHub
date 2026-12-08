@@ -48,7 +48,7 @@ await page.evaluate(async () => {
     let found = 0;
     for (let ly = 2; ly < w.lh - 2; ly++) for (let lx = 2; lx < w.lw - n - 2; lx++) {
       let ok = true;
-      for (let k = 0; k < n && ok; k++) ok = open(lx + k, ly) && !glade(C(lx + k), C(ly));
+      for (let k = 0; k < n && ok; k++) ok = open(lx + k, ly) && !glade(C(lx + k), C(ly)) && !(w.cliff && w.inCliff(C(lx + k), C(ly)));
       if (!ok) continue;
       const a = { x: C(lx), y: C(ly) }, b = { x: C(lx + n - 1), y: C(ly) };
       if (!w.hasLineOfSight(0, a.x, a.y, b.x, b.y, 200)) continue;
@@ -268,18 +268,21 @@ const patrol = await page.evaluate(() => {
   for (const [i, gv] of gs.entries()) {
     const c = window.__corridor(5, 10 + i * 15);
     const far = window.__hidden(c.a.x, c.a.y, 60, 110); p.x = far.x; p.y = far.y;
-    gv.variant = 'comun'; gv.wake(c.a.x, c.a.y, 110); gv.target = null; gv.retarget = 0; gv.fx = 1; gv.fy = 0;
-    let L = 0, px = gv.x, py = gv.y, stuck = 0, frozen = 0, maxFrozen = 0;
+    gv.variant = 'comun'; gv.wake(c.a.x, c.a.y, 110); g.noise.list.length = 0; gv.aware = 0; gv.lastSeenT = -1e9; gv.invX = gv.invY = undefined; gv.target = null; gv.retarget = 0; gv.fx = 1; gv.fy = 0;
+    let L = 0, px = gv.x, py = gv.y, stuck = 0, frozen = 0, maxFrozen = 0; const sts = {}; let latent = false;
     window.__step(gv, 60, () => {
+      sts[gv.state] = (sts[gv.state] || 0) + 1;
+      // a más de 140 u del jugador la IA queda latente a propósito (streaming)
+      if (Math.hypot(gv.x - p.x, gv.y - p.y) > 140) latent = true;
       const m = Math.hypot(gv.x - px, gv.y - py); L += m; px = gv.x; py = gv.y;
       if (gv.stuck > 0.7) stuck++;
       if (m < 1e-3 && gv.state === 0 && Math.hypot(gv.x - p.x, gv.y - p.y) < 135) { frozen++; maxFrozen = Math.max(maxFrozen, frozen); } else frozen = 0;
     });
-    res.push({ L: Math.round(L), stuck, maxFrozenS: +(maxFrozen / 30).toFixed(1), blocked: w.circleBlocked(0, gv.x, gv.y, gv.rad * 0.9) });
+    res.push({ L: Math.round(L), latent, sts, stuck, maxFrozenS: +(maxFrozen / 30).toFixed(1), blocked: w.circleBlocked(0, gv.x, gv.y, gv.rad * 0.9) });
   }
   return res;
 });
-t('Patrulla: recorren el laberinto siguiendo rutas sin quedarse contra un muro', patrol.every((r) => r.L > 50 && r.maxFrozenS < 3 && !r.blocked), JSON.stringify(patrol));
+t('Patrulla: recorren el laberinto siguiendo rutas sin quedarse contra un muro', patrol.every((r) => (r.L > 50 || (r.latent && r.L > 25)) && r.maxFrozenS < 3 && !r.blocked), JSON.stringify(patrol));
 
 // ---------------------------------------------------------------- 6. personalidad por especie
 const persona = await page.evaluate(async () => {
@@ -327,7 +330,9 @@ const cam = await page.evaluate(async () => {
   r.camDistMul = 0.75; await frames(60); const open075 = dist();
   r.camDistMul = 1;
   // de espaldas a un muro en un pasillo: la cámara se acerca y no lo atraviesa
-  const c = window.__corridor(5, 5);
+  // un pasillo con muro justo detrás de su primera celda (el mapa cambia con la generación)
+  let c = null;
+  for (let sk = 5; sk < 400 && !c; sk++) { const cc = window.__corridor(5, sk); if (!cc) break; if (w.lgrid[0][cc.ly * w.lw + cc.lx - 1] === window.__T.WALL) c = cc; }
   p.x = c.a.x - 1.2; p.y = c.a.y; p.dir = 0;
   let k = 0; while (!w.circleBlocked(0, p.x - 1.0, p.y, 0.3) && k++ < 100) p.x -= 0.2;
   await frames(60);

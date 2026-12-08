@@ -1555,7 +1555,7 @@ export class Game {
 
     const p = this.player, w = this.world, e = this.hudEl;
     const total = DAY_LEN + NIGHT_LEN;
-    if (e.sectorName) e.sectorName.textContent = w.regionLabel(p.floor, p.x, p.y);
+    if (e.sectorName) { let lb = w.regionLabel(p.floor, p.x, p.y); if (this.siege?.active && lb === 'El Área · Zona segura') lb = 'El Área · Asedio'; e.sectorName.textContent = lb; }
     if (e.doorState) {
       const anyMoving = this.world.doors.some((d) => d.open !== d.target);
       e.doorState.textContent = this.siege?.active ? '⚠ Puertas del Área bloqueadas abiertas' : anyMoving ? (this.isNight ? 'Puertas cerrándose…' : 'Puertas abriéndose…') : (this.isNight ? 'Puertas cerradas' : 'Puertas abiertas');

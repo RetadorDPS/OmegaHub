@@ -649,13 +649,17 @@ const win = await page.evaluate(async () => {
   const g = window.__maze.game, w = g.world;
   g.player.floor = 0;
   g.player.codes = 3;
-  g.player.x = w.exit.x + 0.5; g.player.y = w.exit.y + 0.5;
-  g.interact();
-  await new Promise((r) => setTimeout(r, 300));
+  // v21: de pie junto al panel del Agujero (en el Acantilado)
+  const pan = w.cliff.panel; g.player.x = pan.x - 1.6; g.player.y = pan.y + (pan.face > 0 ? 1.2 : -1.2);
+  g.interact(); // v21: en la salida se abre el panel del Agujero
+  const panelOpen = !document.getElementById('panelSeq')?.classList.contains('hidden');
+  g.seq.order.forEach((s) => g.seq.press(s));
+  await new Promise((r) => setTimeout(r, 1800));
+  if (!panelOpen) return { state: 'panel-no-abierto' };
   const local = JSON.parse(localStorage.getItem('mazerunner.scores.v1') || '[]');
   return { state: g.state, scores: local.length };
 });
-t('Victoria: llegar a la salida con 3 códigos', win.state === 'win' && win.scores >= 1, JSON.stringify(win));
+t('Victoria: panel del Agujero con la secuencia correcta', win.state === 'win' && win.scores >= 1, JSON.stringify(win));
 const outroOk = await page.waitForFunction(() => !document.getElementById('panelEnd').classList.contains('hidden'), { timeout: 25000 }).then(() => true).catch(() => false);
 const outroTxt = await page.evaluate(() => document.getElementById('endEpilogue').textContent.slice(0, 60));
 t('La escena de salida termina en el epílogo', outroOk && outroTxt.length > 10, outroTxt);
