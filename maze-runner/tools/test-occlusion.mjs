@@ -17,7 +17,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 await page.setViewport({ width: 640, height: 360 });
 await page.goto(`http://localhost:8010/index.html?x=${Date.now()}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
-await page.type('#inpName', 'Occl'); await page.click('#btnStart');
+await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Occl'); await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 15000 });
 await page.evaluate(() => { const g = window.__maze.game; g.skipIntro(true); g.player.health = 1e6; });
 await new Promise((r) => setTimeout(r, 1500));

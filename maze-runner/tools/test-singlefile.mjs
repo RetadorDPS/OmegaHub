@@ -29,7 +29,7 @@ const t = (n, ok, x = '') => { console.log(`${ok ? '✅' : '❌'} ${n} ${x}`); i
 
 t('Arranca sin servidor (file://)', await page.evaluate(() => !!window.__maze && !!window.__maze.game));
 
-await page.evaluate(() => { document.getElementById('inpName').value = 'ArchivoUnico'; });
+await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.evaluate(() => { document.getElementById('inpName').value = 'ArchivoUnico'; });
 await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 6000 }).catch(() => {});
 await wait(500);

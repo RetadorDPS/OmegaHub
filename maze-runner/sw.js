@@ -11,7 +11,7 @@
    Nunca toca peticiones a otro origen (Supabase).
    ============================================================= */
 
-const VERSION = 'm4.1';
+const VERSION = 'm4.2';
 const CACHE = 'maze-runner-' + VERSION;
 // lo mínimo para que la app instalada abra aunque la red falle al arrancar
 const CORE = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];

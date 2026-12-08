@@ -45,10 +45,12 @@
       </div>
       <div id="bars">
         <div class="vbar hp" id="vbHealth"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.2 2.3 8.6A3.4 3.4 0 0 1 8 3.9a3.4 3.4 0 0 1 5.7 4.7Z"/></svg><div class="track"><i id="barHealthLag" class="lag"></i><i id="barHealth" class="fill health" style="width:100%"></i></div><b id="hpNum" class="num">100</b></div>
-        <div class="vbar st" id="vbStamina"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.6 1.5 3.5 9h4l-1.2 5.5L12.5 7h-4z"/></svg><div class="track"><i id="barStamina" class="fill stamina" style="width:100%"></i></div></div>
+        <div class="vbar st" id="vbStamina"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.6 1.5 3.5 9h4l-1.2 5.5L12.5 7h-4z"/></svg><div class="track"><i id="barStamina" class="fill stamina" style="width:100%"></i><u class="rearm" title="Con esta resistencia vuelves a trotar"></u></div><b id="stNum" class="num">100</b></div>
         <div class="vbar bt" id="vbBattery"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h10.5v6H2zM13.5 6.8h1.4v2.4h-1.4z" /></svg><div class="track"><i id="barBattery" class="fill battery" style="width:100%"></i></div></div>
         <div class="vflares"><span class="fl-ic">🔥</span><span id="flareCount">x3</span><span id="lvlChip" class="lvl-chip" title="Nivel del corredor"><b id="lvlNum">Nv 1</b><i><u id="lvlFill"></u></i></span></div>
       </div>
+      <!-- M4.2: hueco reservado para los compañeros del cooperativo (M4.3) -->
+      <div id="coopBar" class="coop-bar hidden" aria-label="Compañeros"></div>
     </div>
 
     <div class="hud-tc">
@@ -134,28 +136,62 @@
         <h1 class="t-title"><span>MAZE</span> <span>RUNNER</span></h1>
         <div class="t-sub"><i></i>EL LABERINTO<i></i></div>
         <p class="t-quote">«Los primeros llegaron hace muchos inviernos. Encontraron la salida… y no se abrió para ellos. Ahora te esperan junto al fuego.»</p>
-        <div id="contBox" class="t-continue hidden">
-          <button id="btnContinue" class="t-play cont" type="button"><b>⟲</b> CONTINUAR PARTIDA</button>
-          <span id="contInfo" class="t-continfo"></span>
-        </div>
-        <div class="t-diff" id="diffChips" role="radiogroup" aria-label="Dificultad">
-          <button type="button" class="dchip" data-diff="facil">🌿 Fácil</button>
-          <button type="button" class="dchip on" data-diff="normal">⚔ Normal</button>
-          <button type="button" class="dchip" data-diff="dificil">☠ Difícil</button>
-          <button type="button" class="dchip" data-diff="pesadilla">🩸 Pesadilla</button>
-          <span id="diffDesc" class="t-diffdesc">Como en la película: la noche mata. 1 resurrección.</span>
-        </div>
-        <div class="t-actions">
-          <label class="t-name"><span>Corredor</span><input id="inpName" type="text" maxlength="16" placeholder="Tu nombre"></label>
-          <button id="btnStart" class="t-play" type="button"><b>▶</b> ENTRAR EN EL LABERINTO</button>
-        </div>
-        <nav class="t-links">
-          <button class="link" id="btnSettings" type="button">⚙ Ajustes</button>
-          <button class="link" id="btnHelp" type="button">Cómo jugar</button>
-          <button class="link" id="btnScores" type="button">Clasificación</button>
+        <nav class="t-menu" aria-label="Menú principal">
+          <div id="contBox" class="t-continue hidden">
+            <button id="btnContinue" class="t-play cont" type="button"><b>⟲</b> CONTINUAR</button>
+            <span id="contInfo" class="t-continfo"></span>
+          </div>
+          <button id="btnNewGame" class="t-play" type="button"><b>▶</b> NUEVA PARTIDA</button>
+          <div class="t-grid">
+            <button id="btnLoadGame" class="t-item" type="button"><b>💾</b> Cargar partida</button>
+            <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo</button>
+            <button id="btnSettings" class="t-item" type="button"><b>⚙</b> Ajustes</button>
+            <button id="btnControls" class="t-item" type="button"><b>🎮</b> Personalizar controles</button>
+          </div>
+          <div class="t-links">
+            <button class="link" id="btnHelp" type="button">Cómo jugar</button>
+            <button class="link" id="btnScores" type="button">Clasificación</button>
+          </div>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v23.0 · M4.1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v24.0 · M4.2</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+    </section>
+
+    <section id="panelNew" class="panel hidden" data-title="NUEVA PARTIDA">
+      <div class="new-grid">
+        <div class="new-col">
+          <label class="field"><span>Nombre del corredor</span><input id="inpName" type="text" maxlength="16" placeholder="Tu nombre"></label>
+          <div class="field"><span>Dificultad</span>
+            <div class="t-diff" id="diffChips" role="radiogroup" aria-label="Dificultad">
+              <button type="button" class="dchip" data-diff="facil">🌿 Fácil</button>
+              <button type="button" class="dchip on" data-diff="normal">⚔ Normal</button>
+              <button type="button" class="dchip" data-diff="dificil">☠ Difícil</button>
+              <button type="button" class="dchip" data-diff="pesadilla">🩸 Pesadilla</button>
+            </div>
+            <span id="diffDesc" class="t-diffdesc">Como en la película: la noche mata. 1 resurrección.</span>
+          </div>
+        </div>
+        <div class="new-col">
+          <div class="field"><span>Ranura de guardado</span></div>
+          <div id="newSlots" class="slot-list compact"></div>
+        </div>
+      </div>
+      <div class="row wrap win-foot">
+        <button id="btnStart" class="t-play" type="button"><b>▶</b> ENTRAR EN EL LABERINTO</button>
+        <button class="ghost" data-back type="button">Volver</button>
+      </div>
+    </section>
+
+    <section id="panelSaves" class="panel hidden" data-title="CARGAR PARTIDA">
+      <p class="tiny-note">Tres ranuras independientes. Cada una se guarda sola (cada 20 s, al pausar, al amanecer y al salir de la app) y conserva una copia anterior por si una escritura se corta.</p>
+      <div id="saveSlots" class="slot-list"></div>
+      <p id="migrateNote" class="tiny-note"></p>
+      <button class="ghost" data-back type="button">Volver</button>
+    </section>
+
+    <section id="panelCoop" class="panel hidden" data-title="MULTIJUGADOR COOPERATIVO">
+      <div id="coopBody"><p class="tiny-note">Cargando…</p></div>
+      <button class="ghost" data-back type="button">Volver</button>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -214,6 +250,14 @@
           <p class="tiny-note" id="gfxInfo"></p>
           <div class="row wrap">
             <label class="check"><input id="chkGfxAdapt" type="checkbox" checked> Adaptación dinámica (baja la resolución si el juego va lento)</label>
+          </div>
+          <div class="field">
+            <span>Cinemática del menú</span>
+            <select id="selCine">
+              <option value="full" selected>Completa (vuelo, fogata, puertas, pasillos)</option>
+              <option value="reduced">Reducida (menos planos, menos coste)</option>
+              <option value="off">Desactivada (imagen fija)</option>
+            </select>
           </div>
           <div class="field slider">
             <span>Efectos ambientales (lluvia, viñeta, destellos) <b id="fxAmbVal">100%</b></span>
@@ -363,6 +407,7 @@
       <button id="btnResume" class="primary" type="button">▶ Continuar</button>
       <button id="btnPauseSettings" class="ghost" type="button">⚙ Cámara, sensibilidad y sonido</button>
       <button id="btnPauseSlots" class="ghost" type="button">✚ Accesos rápidos (botiquín, batería…)</button>
+      <button id="btnPauseControls" class="ghost" type="button">🎮 Personalizar controles</button>
       <div class="row wrap">
         <button id="btnRestart" class="ghost" type="button">Reiniciar (misma semilla)</button>
         <button id="btnQuit" class="ghost" type="button">Salir al menú</button>
@@ -387,7 +432,7 @@
       </div>
     </section>
 
-    <section id="panelMap" class="panel map-panel hidden">
+    <section id="panelMap" class="panel map-panel hidden" data-title="MAPA">
       <div class="map-head">
         <h2>MAPA DEL CORREDOR</h2>
         <span id="mapPct" class="chip-mini">0% cartografiado</span>
@@ -428,7 +473,7 @@
       <button class="ghost" data-resume type="button">Apartarse</button>
     </section>
 
-    <section id="panelTalk" class="panel hidden talk shop">
+    <section id="panelTalk" class="panel hidden talk shop" data-title="LOS PRIMEROS">
       <div class="shop-left">
         <div class="talk-head">
           <div class="talk-portrait"><img id="talkImg" alt=""><span id="talkFace" class="talk-face">🧔</span></div>
@@ -466,6 +511,50 @@
       <div class="row wrap"><button id="btnSlotsReset" class="ghost" type="button">Restablecer</button><button id="btnSlotsDone" class="primary" type="button">Listo</button></div>
     </section>
   </div>
+
+  <!-- ===================== M4.2: CONFIRMACIÓN ===================== -->
+  <div id="confirm" class="hidden" role="dialog" aria-modal="true">
+    <div class="cf-box">
+      <div id="cfTitle" class="cf-t"></div>
+      <div id="cfMsg" class="cf-m"></div>
+      <div class="cf-b">
+        <button id="cfNo" class="ghost" type="button">Cancelar</button>
+        <button id="cfYes" class="primary danger" type="button">Sí</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== M4.2: EDITOR DE CONTROLES ===================== -->
+  <div id="ctlEditor" class="hidden">
+    <div class="ce-bar">
+      <div class="ce-row">
+        <b class="ce-title">CONTROLES</b>
+        <div class="chips" id="ceProfiles">
+          <button type="button" class="chip" data-prof="standard">Estándar</button>
+          <button type="button" class="chip" data-prof="compact">Compacto</button>
+          <button type="button" class="chip" data-prof="custom">Personalizado</button>
+        </div>
+        <div class="chips" id="ceHand">
+          <button type="button" class="chip" data-hand="right">Diestro</button>
+          <button type="button" class="chip" data-hand="left">Zurdo</button>
+        </div>
+        <button id="ceClose" class="win-x" type="button" aria-label="Cerrar sin guardar">✕</button>
+      </div>
+      <div class="ce-row">
+        <label class="ce-sl"><span>Joystick <b id="ceStickSzV">100%</b></span><input id="ceStickSz" type="range" min="0.8" max="1.4" step="0.05" value="1"></label>
+        <label class="ce-sl"><span>Sensib. joystick <b id="ceStickSensV">100%</b></span><input id="ceStickSens" type="range" min="0.7" max="1.5" step="0.05" value="1"></label>
+        <label class="ce-sl"><span id="ceSelName">Toca un botón</span><span>Tamaño <b id="ceSizeV">—</b></span><input id="ceSize" type="range" min="0.75" max="1.5" step="0.05" value="1" disabled></label>
+        <label class="ce-sl"><span>Opacidad <b id="ceOpV">—</b></span><input id="ceOp" type="range" min="0.3" max="1" step="0.05" value="1" disabled></label>
+      </div>
+      <div class="ce-row">
+        <span class="tiny-note ce-hint">Arrastra cualquier botón o la zona del joystick. Mientras editas no se ejecuta ninguna acción.</span>
+        <button id="cePreview" class="ghost" type="button">👁 Vista previa</button>
+        <button id="ceReset" class="ghost" type="button">Restablecer</button>
+        <button id="ceSave" class="primary" type="button">Guardar</button>
+      </div>
+    </div>
+    <button id="ceBack" class="ghost ce-back hidden" type="button">✎ Volver a editar</button>
+  </div>
 </div>
 
 <!-- ===================== ERROR AL ARRANCAR (en vez de pantalla negra) ===================== -->
@@ -481,7 +570,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v23.0';
+  window.MAZE_VERSION = 'v24.0';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {

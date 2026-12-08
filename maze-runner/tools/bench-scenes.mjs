@@ -22,7 +22,7 @@ const tLoad = Date.now() - t0;
 if (profile) await page.evaluate((p) => { const s = document.getElementById('selQuality'); if (s && [...s.options].some((o) => o.value === p)) { s.value = p; s.dispatchEvent(new Event('change')); } }, profile);
 // NOADAPT=1: sin adaptación dinámica (mide el coste real de cada perfil, sombras incluidas)
 if (process.env.NOADAPT) await page.evaluate(() => { const c = document.getElementById('chkGfxAdapt'); if (c) { c.checked = false; c.dispatchEvent(new Event('input')); } });
-await page.type('#inpName', 'Bench'); await page.click('#btnStart');
+await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Bench'); await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 15000 });
 const tPlay = Date.now() - t0;
 await page.evaluate(() => { const g = window.__maze.game; g.skipIntro(true); g.renderer.setCameraMode('third'); });

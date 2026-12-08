@@ -812,7 +812,8 @@ html.force-land .t-foot { position: absolute; }
 .panel.settings .p-form > details.cfg { grid-column: 1 / -1; }
 
 /* ============================ v13: tienda de Los Primeros ============================ */
-.panel.talk.shop { --vc: #d8b26a; max-width: 980px; width: min(980px, 96%); display: grid; grid-template-columns: 1fr 1.15fr; gap: 0 22px;
+.panel.talk.shop > .win-body { display: grid; grid-template-columns: 1fr 1.15fr; gap: 0 22px; }
+.panel.talk.shop { --vc: #d8b26a; max-width: 980px; width: min(980px, 96%);
   border-color: color-mix(in srgb, var(--vc) 45%, transparent); border-radius: 6px;
   background: linear-gradient(135deg, rgba(20,16,11,.95), rgba(9,8,7,.95)); }
 .shop-left { display: flex; flex-direction: column; min-height: 0; }
@@ -880,13 +881,13 @@ html.force-land .t-foot { position: absolute; }
 .epilogue p:nth-child(4) { animation-delay: 2.4s; } .epilogue p:nth-child(5) { animation-delay: 3.2s; }
 
 @media (max-height: 430px), (max-width: 700px) {
-  .panel.talk.shop { grid-template-columns: 1fr 1.25fr; gap: 0 12px; }
+  .panel.talk.shop > .win-body { grid-template-columns: 1fr 1.25fr; gap: 0 12px; }
   .shop .talk-lines { max-height: calc(50 * var(--vh)); }
   .bag-armor { grid-template-columns: repeat(2, 1fr); }
 }
-html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
-@media (orientation: portrait) and (pointer: coarse) { .panel.talk.shop { grid-template-columns: 1fr; } }
-html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
+html.force-land .panel.talk.shop > .win-body { grid-template-columns: 1fr 1.25fr; }
+@media (orientation: portrait) and (pointer: coarse) { .panel.talk.shop > .win-body { grid-template-columns: 1fr; } }
+html.force-land .panel.talk.shop > .win-body { grid-template-columns: 1fr 1.25fr; }
 
 /* ============================ v14: diario ilustrado y salida ============================ */
 .lore-tabs { display: flex; gap: 6px; margin-bottom: 10px; max-width: 320px; }
@@ -1024,6 +1025,147 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 .fps-meter.mid { color: #f2c46b; }
 .fps-meter.bad { color: #ff7a6b; }
 
+/* ===================================================================
+   M4.2 — estados de interfaz, portada, ventanas, ranuras, editor
+   =================================================================== */
+
+/* fuera de la partida el HUD y los controles táctiles no se ven ni se tocan */
+body:not([data-ui="play"]):not([data-ui="edit"]) #touch,
+body:not([data-ui="play"]) #hud { visibility: hidden !important; pointer-events: none !important; }
+body:not([data-ui="play"]):not([data-ui="edit"]) #touch * { visibility: hidden !important; pointer-events: none !important; }
+body[data-ui="edit"] #touch { display: block !important; visibility: visible !important; }
+body[data-ui="edit"] #stickHint { display: flex !important; }
+body[data-ui="edit"] #stick { display: none !important; }
+
+/* ---------- portada: título compacto + menú que siempre cabe ---------- */
+#menus.title-mode::before {
+  z-index: 1;
+  background: linear-gradient(180deg, #000 0, #000 calc(5 * var(--vh)), transparent calc(5 * var(--vh)), transparent calc(95 * var(--vh)), #000 calc(95 * var(--vh)));
+}
+.panel.title-screen {
+  width: min(640px, 62%); min-height: 0; height: 100%;
+  padding: calc(5 * var(--vh) + 8px) 0 calc(5 * var(--vh) + 8px); justify-content: center; overflow: visible;
+}
+.t-main { display: flex; flex-direction: column; min-height: 0; }
+.t-title { font-size: clamp(28px, min(calc(11 * var(--vh)), calc(5.2 * var(--vw))), 84px); white-space: nowrap; width: max-content; max-width: none; margin-top: calc(.6 * var(--vh)); }
+.t-sub { margin-top: calc(1 * var(--vh)); }
+.t-quote { margin-top: calc(2 * var(--vh)); font-size: clamp(12px, calc(2.4 * var(--vh)), 17px); }
+.t-menu { display: flex; flex-direction: column; gap: calc(1 * var(--vh) + 2px); margin-top: calc(3 * var(--vh)); width: min(440px, 100%); }
+.t-menu .t-continue { margin: 0; gap: 3px; flex-direction: column; align-items: stretch; }
+.t-menu .t-continfo { text-shadow: 0 1px 4px rgba(0,0,0,.95); font-size: clamp(10.5px, calc(2 * var(--vh)), 12px); }
+.t-menu .t-play { padding: calc(1.1 * var(--vh) + 5px) 18px; text-align: left; }
+.t-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.t-item { cursor: pointer; text-align: left; min-height: 38px; padding: calc(.8 * var(--vh) + 5px) 10px; border-radius: 2px;
+  font-family: var(--serif2); font-size: clamp(13px, calc(2.4 * var(--vh)), 16px); letter-spacing: .04em; color: #eadcbc;
+  background: linear-gradient(180deg, rgba(20,17,12,.72), rgba(10,9,7,.72)); border: 1px solid rgba(232,207,156,.28); transition: border-color .2s, color .2s; }
+.t-item b { font-weight: 400; margin-right: 4px; }
+.t-item:hover, .t-item:focus-visible { border-color: rgba(232,207,156,.7); color: #fff3dc; }
+.t-menu .t-links { margin-top: 0; }
+.t-menu > * , .t-menu .t-continue { opacity: 1; }
+.t-main > .t-menu { animation-delay: 1.6s; }
+.t-foot { position: absolute; right: calc(14px + var(--safe-r)); bottom: 0; height: calc(5 * var(--vh)); display: flex; align-items: center;
+  font-size: clamp(9px, calc(1.8 * var(--vh)), 11px); white-space: nowrap; z-index: 5; }
+@media (max-height: 520px) { .t-kicker { display: none; } }
+@media (max-height: 600px) { .t-quote { display: none; } }
+@media (max-width: 700px) and (orientation: portrait) { .panel.title-screen { width: 92%; } }
+html.force-land.short .t-quote { display: none; }
+
+/* ---------- ventanas unificadas: cabecera fija, ✕ siempre visible ---------- */
+.panel.win { display: flex; flex-direction: column; overflow: hidden; padding: 0; max-height: 100%; }
+.win-head { flex: none; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 6px 4px 16px;
+  border-bottom: 1px solid rgba(200,154,76,.22); background: rgba(0,0,0,.28); }
+.win-head h2 { margin: 0; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: clamp(14px, calc(2.8 * var(--vh)), 20px); }
+.win-x { flex: none; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; display: grid; place-items: center;
+  border: 1px solid rgba(232,207,156,.45); background: rgba(20,16,10,.85); color: #f1e6cf; font-size: 18px; line-height: 1; }
+.win-x:hover { border-color: #e8cf9c; color: #fff; }
+.win-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: clamp(10px, calc(2 * var(--vh)), 18px) clamp(12px, calc(2.4 * var(--vw)), 22px); }
+.panel.talk.shop.win { padding: 0; }
+.lore-list { max-height: none; }
+
+/* ---------- ranuras ---------- */
+.slot-list { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.slot-card { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 6px; width: 100%;
+  border: 1px solid rgba(232,207,156,.22); background: rgba(255,255,255,.03); text-align: left; color: inherit; font: inherit; }
+.slot-card.pick { cursor: pointer; }
+.slot-card.sel { border-color: #e8cf9c; background: rgba(232,207,156,.09); box-shadow: inset 0 0 0 1px rgba(232,207,156,.35); }
+.sl-n { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-family: var(--serif); border: 1px solid rgba(232,207,156,.5); color: #e8cf9c; }
+.sl-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sl-t b { font-size: 13.5px; color: #f3e7cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl-t small { font-size: 11px; color: var(--dim); }
+.sl-t .sl-date { color: #bba98a; }
+.slot-card.empty b { color: var(--dim); font-weight: 500; }
+.sl-b { flex: none; display: flex; gap: 6px; }
+.sl-b .primary { width: auto; margin: 0; padding: 8px 14px; }
+.sl-warn { flex: none; font-size: 10.5px; color: #ffb38a; font-style: normal; }
+.slot-list.compact .slot-card { padding: 7px 10px; }
+.danger { border-color: rgba(255,110,90,.6) !important; color: #ffc2b5 !important; }
+.primary.danger { background: linear-gradient(180deg, #b5412f, #7a2116) !important; color: #fff !important; }
+.new-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 6px 20px; }
+.new-grid .t-diff { margin: 4px 0 2px; }
+.new-grid .t-diffdesc { font-size: 11px; color: var(--dim); }
+.win-foot { margin-top: 10px; align-items: center; gap: 10px; }
+.win-foot .t-play { flex: 1 1 260px; }
+@media (max-width: 620px) { .new-grid { grid-template-columns: 1fr; } }
+
+/* ---------- confirmación ---------- */
+#confirm { position: absolute; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(0,0,0,.62); }
+.cf-box { width: min(430px, 100%); padding: 16px 18px; border-radius: 6px; border: 1px solid rgba(232,207,156,.4);
+  background: linear-gradient(180deg, rgba(24,19,12,.98), rgba(10,9,7,.98)); box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+.cf-t { font-family: var(--serif); color: #f1d9a6; font-size: 16px; letter-spacing: .06em; margin-bottom: 8px; }
+.cf-m { font-size: 13.5px; color: #e9e3d6; line-height: 1.45; }
+.cf-b { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.cf-b button { width: auto; margin: 0; min-width: 110px; min-height: 42px; }
+
+/* ---------- controles: perfiles, zurdo, personalizado, opacidad ---------- */
+#touch .tbtn, #touch #stickHint { opacity: var(--op, 1); }
+.tbtn.dodge.cooldown { opacity: calc(var(--op, 1) * .45); }
+.qslot.empty { opacity: calc(var(--op, 1) * .45); }
+#stick { width: calc(112px * var(--stk, 1)); height: calc(112px * var(--stk, 1)); margin: calc(-56px * var(--stk, 1)) 0 0 calc(-56px * var(--stk, 1)); }
+#stickKnob { width: calc(46px * var(--stk, 1)); height: calc(46px * var(--stk, 1)); margin: calc(-23px * var(--stk, 1)) 0 0 calc(-23px * var(--stk, 1)); }
+#touch.prof-compact { --btn: clamp(42px, calc(10.5 * var(--vh)), 60px); }
+#touch.prof-compact #buttons { gap: clamp(5px, calc(1 * var(--vh)), 10px); }
+#touch.lefty:not(.custom) #buttons { right: auto; left: calc(12px + var(--safe-l));
+  grid-template-columns: calc(var(--btn) * 1.3) repeat(3, var(--btn));
+  grid-template-areas: "crouch orbit cam back" "atk run act flash" "atk dodge weap flare"; }
+#touch.lefty:not(.custom) #stickHint { left: auto; right: calc(4% + var(--safe-r)); }
+#touch.custom #buttons { position: absolute; inset: 0; display: block; pointer-events: none; }
+#touch.custom #buttons > .tbtn, #touch.custom #btnCancelAim { position: absolute; }
+#touch.custom #stickHint { right: auto; bottom: auto; }
+
+/* ---------- editor de controles ---------- */
+#ctlEditor { position: absolute; inset: 0; z-index: 40; pointer-events: none; }
+.ce-bar { pointer-events: auto; position: absolute; left: 50%; top: calc(6px + var(--safe-t)); transform: translateX(-50%);
+  width: min(900px, calc(100% - 16px)); padding: 6px 10px; display: flex; flex-direction: column; gap: 5px;
+  background: rgba(10,9,7,.9); border: 1px solid rgba(232,207,156,.35); border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.ce-row { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.ce-title { font-family: var(--serif); letter-spacing: .18em; color: #e8cf9c; font-size: 13px; }
+.ce-row .chips { display: flex; gap: 4px; }
+.ce-row .chip { padding: 6px 10px; font-size: 12px; min-height: 34px; }
+#ceClose { margin-left: auto; width: 36px; height: 36px; }
+.ce-sl { display: flex; flex-direction: column; gap: 1px; flex: 1 1 140px; min-width: 120px; font-size: 10.5px; color: var(--dim); letter-spacing: .04em; }
+.ce-sl b { color: var(--amber); }
+.ce-sl input { width: 100%; }
+#ceSelName { color: #f1e6cf; font-weight: 700; }
+.ce-hint { flex: 1 1 220px; margin: 0; }
+.ce-row .ghost, .ce-row .primary { width: auto; margin: 0; padding: 7px 14px; min-height: 36px; }
+#ctlEditor.preview .ce-bar { display: none; }
+.ce-back { pointer-events: auto; position: absolute; top: calc(8px + var(--safe-t)); left: 50%; transform: translateX(-50%); width: auto; }
+#touch.editing { pointer-events: auto; background: rgba(0,0,0,.18); }
+#touch.editing .tbtn, #touch.editing #stickHint { pointer-events: auto; cursor: grab; outline: 1.5px dashed rgba(255,214,150,.6); outline-offset: 3px; }
+#touch.editing .ce-sel { outline: 2.5px solid #ffd489 !important; outline-offset: 4px; }
+#ctlEditor.preview ~ #touch, #touch.editing.preview { background: none; }
+@media (max-height: 430px) { .ce-hint { display: none; } .ce-bar { gap: 3px; padding: 4px 8px; } }
+
+/* ---------- HUD: resistencia y compañeros ---------- */
+.vbar.st .track { flex: 0 1 calc(var(--stw, 1) * 100%); }
+.vbar.st .num { color: #c9f5d8; }
+.vbar.st .rearm { position: absolute; top: -1px; bottom: -1px; left: 40%; width: 2px; background: rgba(255,255,255,.7); display: none; text-decoration: none; }
+.vbar.st.tired .rearm { display: block; }
+.vbar.st.tired .fill.stamina { background: linear-gradient(180deg, #c9ced3 0%, #8a949c 55%, #5c656c 100%); }
+.vbar.st.tired { color: #a9b4bd; }
+.coop-bar { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+
 </style>
 </head>
 <body>
@@ -1054,10 +1196,12 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
       </div>
       <div id="bars">
         <div class="vbar hp" id="vbHealth"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.2 2.3 8.6A3.4 3.4 0 0 1 8 3.9a3.4 3.4 0 0 1 5.7 4.7Z"/></svg><div class="track"><i id="barHealthLag" class="lag"></i><i id="barHealth" class="fill health" style="width:100%"></i></div><b id="hpNum" class="num">100</b></div>
-        <div class="vbar st" id="vbStamina"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.6 1.5 3.5 9h4l-1.2 5.5L12.5 7h-4z"/></svg><div class="track"><i id="barStamina" class="fill stamina" style="width:100%"></i></div></div>
+        <div class="vbar st" id="vbStamina"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.6 1.5 3.5 9h4l-1.2 5.5L12.5 7h-4z"/></svg><div class="track"><i id="barStamina" class="fill stamina" style="width:100%"></i><u class="rearm" title="Con esta resistencia vuelves a trotar"></u></div><b id="stNum" class="num">100</b></div>
         <div class="vbar bt" id="vbBattery"><svg class="vic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5h10.5v6H2zM13.5 6.8h1.4v2.4h-1.4z" /></svg><div class="track"><i id="barBattery" class="fill battery" style="width:100%"></i></div></div>
         <div class="vflares"><span class="fl-ic">🔥</span><span id="flareCount">x3</span><span id="lvlChip" class="lvl-chip" title="Nivel del corredor"><b id="lvlNum">Nv 1</b><i><u id="lvlFill"></u></i></span></div>
       </div>
+      <!-- M4.2: hueco reservado para los compañeros del cooperativo (M4.3) -->
+      <div id="coopBar" class="coop-bar hidden" aria-label="Compañeros"></div>
     </div>
 
     <div class="hud-tc">
@@ -1143,28 +1287,62 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
         <h1 class="t-title"><span>MAZE</span> <span>RUNNER</span></h1>
         <div class="t-sub"><i></i>EL LABERINTO<i></i></div>
         <p class="t-quote">«Los primeros llegaron hace muchos inviernos. Encontraron la salida… y no se abrió para ellos. Ahora te esperan junto al fuego.»</p>
-        <div id="contBox" class="t-continue hidden">
-          <button id="btnContinue" class="t-play cont" type="button"><b>⟲</b> CONTINUAR PARTIDA</button>
-          <span id="contInfo" class="t-continfo"></span>
-        </div>
-        <div class="t-diff" id="diffChips" role="radiogroup" aria-label="Dificultad">
-          <button type="button" class="dchip" data-diff="facil">🌿 Fácil</button>
-          <button type="button" class="dchip on" data-diff="normal">⚔ Normal</button>
-          <button type="button" class="dchip" data-diff="dificil">☠ Difícil</button>
-          <button type="button" class="dchip" data-diff="pesadilla">🩸 Pesadilla</button>
-          <span id="diffDesc" class="t-diffdesc">Como en la película: la noche mata. 1 resurrección.</span>
-        </div>
-        <div class="t-actions">
-          <label class="t-name"><span>Corredor</span><input id="inpName" type="text" maxlength="16" placeholder="Tu nombre"></label>
-          <button id="btnStart" class="t-play" type="button"><b>▶</b> ENTRAR EN EL LABERINTO</button>
-        </div>
-        <nav class="t-links">
-          <button class="link" id="btnSettings" type="button">⚙ Ajustes</button>
-          <button class="link" id="btnHelp" type="button">Cómo jugar</button>
-          <button class="link" id="btnScores" type="button">Clasificación</button>
+        <nav class="t-menu" aria-label="Menú principal">
+          <div id="contBox" class="t-continue hidden">
+            <button id="btnContinue" class="t-play cont" type="button"><b>⟲</b> CONTINUAR</button>
+            <span id="contInfo" class="t-continfo"></span>
+          </div>
+          <button id="btnNewGame" class="t-play" type="button"><b>▶</b> NUEVA PARTIDA</button>
+          <div class="t-grid">
+            <button id="btnLoadGame" class="t-item" type="button"><b>💾</b> Cargar partida</button>
+            <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo</button>
+            <button id="btnSettings" class="t-item" type="button"><b>⚙</b> Ajustes</button>
+            <button id="btnControls" class="t-item" type="button"><b>🎮</b> Personalizar controles</button>
+          </div>
+          <div class="t-links">
+            <button class="link" id="btnHelp" type="button">Cómo jugar</button>
+            <button class="link" id="btnScores" type="button">Clasificación</button>
+          </div>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v23.0 · M4.1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v24.0 · M4.2</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+    </section>
+
+    <section id="panelNew" class="panel hidden" data-title="NUEVA PARTIDA">
+      <div class="new-grid">
+        <div class="new-col">
+          <label class="field"><span>Nombre del corredor</span><input id="inpName" type="text" maxlength="16" placeholder="Tu nombre"></label>
+          <div class="field"><span>Dificultad</span>
+            <div class="t-diff" id="diffChips" role="radiogroup" aria-label="Dificultad">
+              <button type="button" class="dchip" data-diff="facil">🌿 Fácil</button>
+              <button type="button" class="dchip on" data-diff="normal">⚔ Normal</button>
+              <button type="button" class="dchip" data-diff="dificil">☠ Difícil</button>
+              <button type="button" class="dchip" data-diff="pesadilla">🩸 Pesadilla</button>
+            </div>
+            <span id="diffDesc" class="t-diffdesc">Como en la película: la noche mata. 1 resurrección.</span>
+          </div>
+        </div>
+        <div class="new-col">
+          <div class="field"><span>Ranura de guardado</span></div>
+          <div id="newSlots" class="slot-list compact"></div>
+        </div>
+      </div>
+      <div class="row wrap win-foot">
+        <button id="btnStart" class="t-play" type="button"><b>▶</b> ENTRAR EN EL LABERINTO</button>
+        <button class="ghost" data-back type="button">Volver</button>
+      </div>
+    </section>
+
+    <section id="panelSaves" class="panel hidden" data-title="CARGAR PARTIDA">
+      <p class="tiny-note">Tres ranuras independientes. Cada una se guarda sola (cada 20 s, al pausar, al amanecer y al salir de la app) y conserva una copia anterior por si una escritura se corta.</p>
+      <div id="saveSlots" class="slot-list"></div>
+      <p id="migrateNote" class="tiny-note"></p>
+      <button class="ghost" data-back type="button">Volver</button>
+    </section>
+
+    <section id="panelCoop" class="panel hidden" data-title="MULTIJUGADOR COOPERATIVO">
+      <div id="coopBody"><p class="tiny-note">Cargando…</p></div>
+      <button class="ghost" data-back type="button">Volver</button>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -1223,6 +1401,14 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <p class="tiny-note" id="gfxInfo"></p>
           <div class="row wrap">
             <label class="check"><input id="chkGfxAdapt" type="checkbox" checked> Adaptación dinámica (baja la resolución si el juego va lento)</label>
+          </div>
+          <div class="field">
+            <span>Cinemática del menú</span>
+            <select id="selCine">
+              <option value="full" selected>Completa (vuelo, fogata, puertas, pasillos)</option>
+              <option value="reduced">Reducida (menos planos, menos coste)</option>
+              <option value="off">Desactivada (imagen fija)</option>
+            </select>
           </div>
           <div class="field slider">
             <span>Efectos ambientales (lluvia, viñeta, destellos) <b id="fxAmbVal">100%</b></span>
@@ -1372,6 +1558,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
       <button id="btnResume" class="primary" type="button">▶ Continuar</button>
       <button id="btnPauseSettings" class="ghost" type="button">⚙ Cámara, sensibilidad y sonido</button>
       <button id="btnPauseSlots" class="ghost" type="button">✚ Accesos rápidos (botiquín, batería…)</button>
+      <button id="btnPauseControls" class="ghost" type="button">🎮 Personalizar controles</button>
       <div class="row wrap">
         <button id="btnRestart" class="ghost" type="button">Reiniciar (misma semilla)</button>
         <button id="btnQuit" class="ghost" type="button">Salir al menú</button>
@@ -1396,7 +1583,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
       </div>
     </section>
 
-    <section id="panelMap" class="panel map-panel hidden">
+    <section id="panelMap" class="panel map-panel hidden" data-title="MAPA">
       <div class="map-head">
         <h2>MAPA DEL CORREDOR</h2>
         <span id="mapPct" class="chip-mini">0% cartografiado</span>
@@ -1437,7 +1624,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
       <button class="ghost" data-resume type="button">Apartarse</button>
     </section>
 
-    <section id="panelTalk" class="panel hidden talk shop">
+    <section id="panelTalk" class="panel hidden talk shop" data-title="LOS PRIMEROS">
       <div class="shop-left">
         <div class="talk-head">
           <div class="talk-portrait"><img id="talkImg" alt=""><span id="talkFace" class="talk-face">🧔</span></div>
@@ -1475,6 +1662,50 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
       <div class="row wrap"><button id="btnSlotsReset" class="ghost" type="button">Restablecer</button><button id="btnSlotsDone" class="primary" type="button">Listo</button></div>
     </section>
   </div>
+
+  <!-- ===================== M4.2: CONFIRMACIÓN ===================== -->
+  <div id="confirm" class="hidden" role="dialog" aria-modal="true">
+    <div class="cf-box">
+      <div id="cfTitle" class="cf-t"></div>
+      <div id="cfMsg" class="cf-m"></div>
+      <div class="cf-b">
+        <button id="cfNo" class="ghost" type="button">Cancelar</button>
+        <button id="cfYes" class="primary danger" type="button">Sí</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== M4.2: EDITOR DE CONTROLES ===================== -->
+  <div id="ctlEditor" class="hidden">
+    <div class="ce-bar">
+      <div class="ce-row">
+        <b class="ce-title">CONTROLES</b>
+        <div class="chips" id="ceProfiles">
+          <button type="button" class="chip" data-prof="standard">Estándar</button>
+          <button type="button" class="chip" data-prof="compact">Compacto</button>
+          <button type="button" class="chip" data-prof="custom">Personalizado</button>
+        </div>
+        <div class="chips" id="ceHand">
+          <button type="button" class="chip" data-hand="right">Diestro</button>
+          <button type="button" class="chip" data-hand="left">Zurdo</button>
+        </div>
+        <button id="ceClose" class="win-x" type="button" aria-label="Cerrar sin guardar">✕</button>
+      </div>
+      <div class="ce-row">
+        <label class="ce-sl"><span>Joystick <b id="ceStickSzV">100%</b></span><input id="ceStickSz" type="range" min="0.8" max="1.4" step="0.05" value="1"></label>
+        <label class="ce-sl"><span>Sensib. joystick <b id="ceStickSensV">100%</b></span><input id="ceStickSens" type="range" min="0.7" max="1.5" step="0.05" value="1"></label>
+        <label class="ce-sl"><span id="ceSelName">Toca un botón</span><span>Tamaño <b id="ceSizeV">—</b></span><input id="ceSize" type="range" min="0.75" max="1.5" step="0.05" value="1" disabled></label>
+        <label class="ce-sl"><span>Opacidad <b id="ceOpV">—</b></span><input id="ceOp" type="range" min="0.3" max="1" step="0.05" value="1" disabled></label>
+      </div>
+      <div class="ce-row">
+        <span class="tiny-note ce-hint">Arrastra cualquier botón o la zona del joystick. Mientras editas no se ejecuta ninguna acción.</span>
+        <button id="cePreview" class="ghost" type="button">👁 Vista previa</button>
+        <button id="ceReset" class="ghost" type="button">Restablecer</button>
+        <button id="ceSave" class="primary" type="button">Guardar</button>
+      </div>
+    </div>
+    <button id="ceBack" class="ghost ce-back hidden" type="button">✎ Volver a editar</button>
+  </div>
 </div>
 
 <!-- ===================== ERROR AL ARRANCAR (en vez de pantalla negra) ===================== -->
@@ -1490,7 +1721,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v23.0';
+  window.MAZE_VERSION = 'v24.0';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -1760,7 +1991,7 @@ function setConfig(c) {
 function getSettings() {
   let s = {};
   try { s = JSON.parse(safeGet(LS_SETTINGS) || '{}'); } catch { s = {}; }
-  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, camDist: 1, camHeight: 1, camAssist: 'soft', showFps: true, haptics: true, gfx: 'auto', gfxAdapt: true, fxAmb: 1, camShake: 1, ...s };
+  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, camDist: 1, camHeight: 1, camAssist: 'soft', showFps: true, haptics: true, gfx: 'auto', gfxAdapt: true, fxAmb: 1, camShake: 1, cine: 'full', ctl: null, ...s };
 }
 
 function saveSettings(s) { safeSet(LS_SETTINGS, JSON.stringify(s || {})); }
@@ -9540,6 +9771,12 @@ class Input {
     this.onToggleMap = null;
     this.onSlotEdit = null;   // mantener pulsado un acceso rápido → elegir qué hace
     this.slots = DEFAULT_SLOTS.slice();
+    // M4.2: editor de controles — tamaño y sensibilidad del joystick y lado
+    // de la pantalla donde aparece (zurdos: a la derecha)
+    this.stickScale = 1;
+    this.stickSens = 1;
+    this.stickSide = 'left';
+    this.editing = false;     // con el editor abierto no se ejecuta ninguna acción
     this._bind();
   }
 
@@ -9550,6 +9787,17 @@ class Input {
     if (typeof s.smooth === 'number') this.response = 1 - 0.75 * Math.max(0, Math.min(0.9, s.smooth));
     if (typeof s.accel === 'boolean') this.accel = s.accel;
     if (s.slots) this.slots = sanitizeSlots(s.slots);
+    if (s.ctl && typeof s.ctl === 'object') {
+      const st = s.ctl.stick || {};
+      this.stickScale = Math.max(0.8, Math.min(1.4, +st.size || 1));
+      this.stickSens = Math.max(0.7, Math.min(1.5, +st.sens || 1));
+    }
+  }
+
+  /** ¿Este punto (marco del juego) cae en la zona del joystick? */
+  _inStickZone(px) {
+    const w = this.canvas.clientWidth;
+    return this.stickSide === 'right' ? px > w * 0.55 : px < w * 0.45;
   }
 
   /** Ejecuta la acción asignada al acceso rápido i. */
@@ -9581,10 +9829,10 @@ class Input {
     const cv = this.canvas;
 
     cv.addEventListener('pointerdown', (e) => {
-      if (!this.enabled) return;
+      if (!this.enabled || this.editing) return;
       cv.setPointerCapture?.(e.pointerId);
       const { x: px, y: py } = this._local(e);
-      if (px < cv.clientWidth * 0.45 && this.stickId === null) {
+      if (this._inStickZone(px) && this.stickId === null) {
         this.stickId = e.pointerId;
         this.stickOrigin = { x: px, y: py };
         this.moveX = 0; this.moveY = 0;
@@ -9606,10 +9854,10 @@ class Input {
       if (e.pointerId === this.stickId && this.stickOrigin) {
         const { x: px, y: py } = this._local(e);
         let dx = px - this.stickOrigin.x, dy = py - this.stickOrigin.y;
-        const R = STICK_R;
+        const R = STICK_R * this.stickScale;
         const d = Math.hypot(dx, dy);
         // cuánto se estira el dedo (1 = borde del aro; más allá cuenta como correr)
-        this.stickPush = d / R;
+        this.stickPush = d / R * this.stickSens;
         this.stickZone = gaitFromPush(this.stickPush, this.stickZone || 0);
         this._stickClass(this.stickZone);
         if (d > R) { dx *= R / d; dy *= R / d; }
@@ -11067,11 +11315,114 @@ class Progress {
    ============================================================= */
 
 
-const LS_RUN = 'mazerunner.run.v1';
-const SAVE_FORMAT = 1;
+/* M4.2: tres ranuras independientes. Cada ranura es una clave propia y
+   guarda una copia «.prev» antes de cada escritura: si una escritura se
+   interrumpe (memoria llena, app cerrada a medias), al cargar se usa la
+   copia anterior. La partida única de versiones anteriores
+   (mazerunner.run.v1) se copia una sola vez a la ranura 1 con una copia de
+   seguridad aparte; la clave antigua no se borra ni se vuelve a escribir.
+   Los datos del cooperativo (M4.3) van con otro prefijo y nunca tocan estas
+   claves. */
+const LS_RUN = 'mazerunner.run.v1';            // formato anterior (sólo lectura)
+const LS_RUN_BAK = 'mazerunner.run.v1.backup'; // copia intacta de la partida antigua
+const LS_SLOT = (n) => `mazerunner.slot.${n}`;
+const LS_META = 'mazerunner.slots.meta';       // { active, migrated: {...} }
+const SLOT_COUNT = 3;
+const SAVE_FORMAT = 2;
 
-function saveGet() { try { return localStorage.getItem(LS_RUN); } catch { return null; } }
-function saveSet(v) { try { localStorage.setItem(LS_RUN, v); return true; } catch { return false; } }
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch { /* ignorar */ } }
+
+function validSlot(n) { n = +n; return Number.isInteger(n) && n >= 1 && n <= SLOT_COUNT ? n : 0; }
+function parseRun(raw) {
+  try { const d = JSON.parse(raw || 'null'); return d && d.seed != null && d.player ? d : null; } catch { return null; }
+}
+function getMeta() { try { return JSON.parse(lsGet(LS_META) || '{}') || {}; } catch { return {}; } }
+function setMeta(m) { return lsSet(LS_META, JSON.stringify(m)); }
+
+/** Huella corta (FNV-1a) para comprobar que una copia es idéntica. */
+function checksum(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+
+/** Migra la partida única antigua a la ranura 1 (o a la primera libre).
+    Idempotente: queda anotada en la meta y nunca sobrescribe una ranura
+    ocupada. Devuelve el informe de la migración (o null si no hay nada). */
+function migrateLegacy() {
+  const meta = getMeta();
+  if (meta.migrated) return meta.migrated;
+  const raw = lsGet(LS_RUN);
+  const d = parseRun(raw);
+  if (!d) { meta.migrated = { at: Date.now(), from: null, to: null, note: 'sin partida antigua' }; setMeta(meta); return meta.migrated; }
+  // 1) copia de seguridad intacta (sólo si no existe ya)
+  if (lsGet(LS_RUN_BAK) == null) lsSet(LS_RUN_BAK, raw);
+  // 2) primera ranura libre, empezando por la 1
+  let to = 0;
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!parseRun(lsGet(LS_SLOT(n)))) { to = n; break; }
+  if (!to) { meta.migrated = { at: Date.now(), from: LS_RUN, to: null, note: 'ranuras llenas: la antigua sigue en la copia de seguridad', sum: checksum(raw) }; setMeta(meta); return meta.migrated; }
+  const ok = lsSet(LS_SLOT(to), raw);
+  const back = lsGet(LS_SLOT(to));
+  if (!ok || back !== raw) return { at: Date.now(), from: LS_RUN, to, error: 'no se pudo escribir (se reintentará)' };
+  meta.migrated = { at: Date.now(), from: LS_RUN, to, sum: checksum(raw), bytes: raw.length };
+  if (!validSlot(meta.active)) meta.active = to;
+  setMeta(meta);
+  return meta.migrated;
+}
+
+function getActiveSlot() { return validSlot(getMeta().active) || 1; }
+function setActiveSlot(n) {
+  n = validSlot(n); if (!n) return false;
+  const m = getMeta(); m.active = n; return setMeta(m);
+}
+
+/** Lee una ranura; si la principal está dañada usa la copia anterior. */
+function loadSlot(n) {
+  n = validSlot(n); if (!n) return null;
+  migrateLegacy();
+  return parseRun(lsGet(LS_SLOT(n))) || parseRun(lsGet(LS_SLOT(n) + '.prev'));
+}
+
+/** Escribe una ranura de forma recuperable: primero la copia anterior. */
+function writeSlot(n, json) {
+  n = validSlot(n); if (!n) return false;
+  const cur = lsGet(LS_SLOT(n));
+  if (cur && parseRun(cur)) lsSet(LS_SLOT(n) + '.prev', cur);
+  if (lsSet(LS_SLOT(n), json)) return true;
+  // sin espacio: se libera la copia anterior y se reintenta una vez
+  lsDel(LS_SLOT(n) + '.prev');
+  if (lsSet(LS_SLOT(n), json)) return true;
+  if (cur) lsSet(LS_SLOT(n) + '.prev', cur);
+  return false;
+}
+
+function deleteSlot(n) {
+  n = validSlot(n); if (!n) return false;
+  lsDel(LS_SLOT(n)); lsDel(LS_SLOT(n) + '.prev');
+  return true;
+}
+
+/** Resumen de las tres ranuras para la interfaz. */
+function listSlots() {
+  migrateLegacy();
+  const out = [];
+  for (let n = 1; n <= SLOT_COUNT; n++) {
+    const d = loadSlot(n);
+    out.push({ slot: n, empty: !d, data: d, summary: d ? { ...(d.summary || {}), runName: d.runName, difficulty: d.difficulty, savedAt: d.savedAt, seed: d.seed, time: d.game?.time || 0 } : null });
+  }
+  return out;
+}
+
+/** La ranura guardada más recientemente (para «Continuar»). */
+function mostRecentSlot() {
+  let best = 0, t = -1;
+  for (const s of listSlots()) if (!s.empty && (s.summary.savedAt || 0) > t) { t = s.summary.savedAt || 0; best = s.slot; }
+  return best;
+}
+
+function saveSet(v) { return writeSlot(getActiveSlot(), v); }
 
 /* ---------------------------------------------------- copia de campos planos */
 
@@ -11174,7 +11525,7 @@ function snapshot(game, version) {
   return {
     format: SAVE_FORMAT, version: version || '', savedAt: Date.now(),
     seed: game.seed, difficulty: game.difficulty, runName: game.runName,
-    summary: { day: (game.dayCount || 0) + 1, level: game.player.level || 1, sector: game.maxSector, kills: game.kills, night: !!game.isNight },
+    summary: { day: (game.dayCount || 0) + 1, level: game.player.level || 1, sector: game.maxSector, kills: game.kills, night: !!game.isNight, xp: game.progress?.xp || 0, floor: game.player.floor || 0, codes: game.player.codes || 0 },
     game: g,
     player: plain(game.player, PLAYER_SKIP),
     items, grievers, camp,
@@ -11183,6 +11534,8 @@ function snapshot(game, version) {
     companion: game.companion ? game.companion.save() : null,
     siege: game.siege ? game.siege.save() : null,
     escape: game.escape ? game.escape.save() : null,
+    doors: game.world?.doors ? game.world.doors.map((d) => [+(d.open || 0).toFixed(3), d.target]) : null,
+    slot: getActiveSlot(),
     seen: mm ? [packSeen(mm.seen[0]), packSeen(mm.seen[1])] : null,
     bounds: mm ? plainVal(mm.bounds) : null,
   };
@@ -11195,12 +11548,8 @@ function saveRun(game, version) {
   try { return saveSet(JSON.stringify(snapshot(game, version))); } catch { return false; }
 }
 
-function loadRunData() {
-  try {
-    const d = JSON.parse(saveGet() || 'null');
-    return d && d.seed != null && d.player ? d : null;
-  } catch { return null; }
-}
+/** Partida de la ranura activa. */
+function loadRunData() { return loadSlot(getActiveSlot()); }
 
 /** Al morir con resurrecciones: si cierras el juego en la pantalla de
     muerte, al continuar despiertas en el Área con una resurrección menos. */
@@ -11213,7 +11562,8 @@ function markDeathInSave() {
   try { saveSet(JSON.stringify(d)); } catch { /* ignorar */ }
 }
 
-function clearRun() { try { localStorage.removeItem(LS_RUN); } catch { /* ignorar */ } }
+/** Borra la ranura activa (fin de partida). Nunca toca la clave antigua ni otras ranuras. */
+function clearRun() { deleteSlot(getActiveSlot()); }
 
 /* ---------------------------------------------------- cargar */
 
@@ -11266,6 +11616,10 @@ function restoreRun(game, d) {
   if (!p.mats || typeof p.mats !== 'object') p.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 };
   p.stuckT = 0;
   if (game.progress && !(game.progress.flags instanceof Set)) game.progress.flags = new Set(game.progress.flags || []);
+  // M4.2: puertas tal como estaban (abriéndose, cerradas…)
+  if (Array.isArray(d.doors) && w.doors && d.doors.length === w.doors.length) {
+    w.doors.forEach((dr, i) => { const v = d.doors[i]; if (Array.isArray(v)) { dr.open = Math.max(0, Math.min(1, +v[0] || 0)); dr.target = v[1] ? 1 : 0; } });
+  }
   // 6) mapa cartografiado
   if (d.seen && game.minimap) {
     unpackSeen(d.seen[0], game.minimap.seen[0]);
@@ -12629,6 +12983,320 @@ class Escape {
 }
 
 
+/* ==================== controls.js ==================== */
+/* =============================================================
+   Maze Runner — M4.2: editor de controles táctiles
+
+   Perfiles: estándar (la rejilla de siempre), compacto (botones más
+   pequeños) y personalizado (cada botón donde lo dejes, con su tamaño y
+   opacidad). Diestro / zurdo refleja la rejilla y pasa el joystick a la
+   derecha. Las posiciones se guardan relativas a la pantalla (0..1), así
+   que valen para cualquier resolución u orientación, y al aplicarlas se
+   recortan a un margen seguro: ningún botón puede quedar fuera.
+
+   Mientras el editor está abierto, un escuchador en fase de captura se
+   queda con todos los toques de #touch: los botones no reciben nada, así
+   que no se ejecuta ninguna acción.
+   ============================================================= */
+
+
+const CTL_IDS = ['btnQ0', 'btnQ1', 'btnQ2', 'btnQ3', 'btnAction', 'btnFlash', 'btnFlare', 'btnRun', 'btnWeapon', 'btnDodge', 'btnAttack', 'stickHint'];
+const NAMES = { btnQ0: 'Acceso rápido 1', btnQ1: 'Acceso rápido 2', btnQ2: 'Acceso rápido 3', btnQ3: 'Acceso rápido 4', btnAction: 'Usar', btnFlash: 'Linterna', btnFlare: 'Bengala', btnRun: 'Correr', btnWeapon: 'Arma', btnDodge: 'Esquivar', btnAttack: 'Atacar', stickHint: 'Zona del joystick' };
+const MARGIN = 8;        // px libres hasta el borde (además del área segura del móvil)
+const MIN_TOUCH = 40;    // ningún botón por debajo de 40 px de diámetro
+const CTL_DEFAULT = { v: 1, profile: 'standard', hand: 'right', stick: { size: 1, sens: 1 }, btn: {} };
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/** Normaliza lo guardado (tolerante a datos viejos o manipulados). */
+function sanitizeCtl(c) {
+  const o = { ...CTL_DEFAULT, stick: { ...CTL_DEFAULT.stick }, btn: {} };
+  if (!c || typeof c !== 'object') return o;
+  if (['standard', 'compact', 'custom'].includes(c.profile)) o.profile = c.profile;
+  if (c.hand === 'left') o.hand = 'left';
+  if (c.stick) { o.stick.size = clamp(+c.stick.size || 1, 0.8, 1.4); o.stick.sens = clamp(+c.stick.sens || 1, 0.7, 1.5); }
+  for (const id of CTL_IDS) {
+    const b = c.btn?.[id];
+    if (!b) continue;
+    const x = +b.x, y = +b.y;
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    o.btn[id] = { x: clamp(x, 0, 1), y: clamp(y, 0, 1), s: clamp(+b.s || 1, 0.75, 1.5), o: clamp(+b.o || 1, 0.3, 1) };
+  }
+  return o;
+}
+
+/** Márgenes del área segura (muesca, barra de gestos) en px. */
+function safeInsets() {
+  const p = document.createElement('div');
+  p.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.appendChild(p);
+  const cs = getComputedStyle(p);
+  const r = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
+  p.remove();
+  return r;
+}
+
+class ControlsEditor {
+  constructor(ui) {
+    this.ui = ui;
+    this.game = ui.game;
+    this.touch = document.getElementById('touch');
+    this.box = document.getElementById('ctlEditor');
+    this.cfg = sanitizeCtl(Store.getSettings().ctl);
+    this.sel = null;
+    this.from = null;
+    this.apply(this.cfg);
+    const re = () => { if (this.cfg.profile === 'custom') this.apply(this.cfg); };
+    window.addEventListener('resize', () => { re(); setTimeout(re, 350); });
+    this._bindUi();
+  }
+
+  el(id) { return document.getElementById(id); }
+
+  /* --------------------------------------------------------- aplicar */
+
+  /** Coloca los controles según la configuración (también en partida). */
+  apply(cfg) {
+    const t = this.touch;
+    if (!t) return;
+    cfg = sanitizeCtl(cfg);
+    t.classList.toggle('prof-compact', cfg.profile === 'compact');
+    t.classList.toggle('lefty', cfg.hand === 'left');
+    t.classList.toggle('custom', cfg.profile === 'custom');
+    t.style.setProperty('--stk', String(cfg.stick.size));
+    const inp = this.game.input;
+    if (inp) {
+      inp.applySettings({ ctl: cfg });
+      inp.stickSide = cfg.hand === 'left' ? 'right' : 'left';
+    }
+    for (const id of CTL_IDS) {
+      const e = this.el(id);
+      if (!e) continue;
+      e.style.left = e.style.top = e.style.right = e.style.bottom = '';
+      e.style.removeProperty('--btn'); e.style.removeProperty('--op');
+      e.style.removeProperty('width'); e.style.removeProperty('height');
+    }
+    const ca = this.el('btnCancelAim');
+    if (ca) { ca.style.left = ca.style.top = ''; }
+    if (cfg.profile !== 'custom') return;
+    // personalizado: posiciones relativas → píxeles, recortadas al margen seguro
+    const W = t.clientWidth, H = t.clientHeight;
+    if (!W || !H) return;
+    const ins = safeInsets();
+    const base = this.btnBase();
+    for (const id of CTL_IDS) {
+      const e = this.el(id), b = cfg.btn[id];
+      if (!e || !b) continue;
+      if (id === 'stickHint') {
+        const sz = 104 * cfg.stick.size;
+        e.style.width = e.style.height = sz + 'px';
+      } else {
+        let k = b.s;
+        // tamaño mínimo para el dedo
+        const natural = e.classList.contains('small') ? 0.68 : e.classList.contains('weap') ? 0.86 : e.classList.contains('atk') ? 1.3 : 1;
+        if (base * natural * k < MIN_TOUCH) k = MIN_TOUCH / (base * natural);
+        e.style.setProperty('--btn', (base * k) + 'px');
+      }
+      e.style.setProperty('--op', String(b.o));
+      const w = e.offsetWidth || base, h = e.offsetHeight || base;
+      const cx = clamp(b.x * W, ins.l + MARGIN + w / 2, W - ins.r - MARGIN - w / 2);
+      const cy = clamp(b.y * H, ins.t + MARGIN + h / 2, H - ins.b - MARGIN - h / 2);
+      e.style.left = (cx - w / 2) + 'px';
+      e.style.top = (cy - h / 2) + 'px';
+      if (id === 'btnQ3' && ca) { ca.style.left = (cx - ca.offsetWidth / 2 || cx - w / 2) + 'px'; ca.style.top = (cy - h / 2) + 'px'; }
+    }
+    if (inp) {
+      const sh = cfg.btn.stickHint;
+      inp.stickSide = sh ? (sh.x > 0.5 ? 'right' : 'left') : (cfg.hand === 'left' ? 'right' : 'left');
+    }
+  }
+
+  /** Diámetro base de un botón en px (la variable --btn resuelta). */
+  btnBase() {
+    const p = document.createElement('div');
+    p.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;width:var(--btn);height:1px';
+    this.touch.appendChild(p);
+    const w = p.offsetWidth || p.getBoundingClientRect().width;
+    p.remove();
+    return w > 10 ? w : 60;
+  }
+
+  /** Posiciones actuales (relativas) de cada control, para empezar a personalizar. */
+  measure() {
+    const t = this.touch, R = t.getBoundingClientRect();
+    const rot = document.documentElement.classList.contains('force-land');
+    const W = t.clientWidth, H = t.clientHeight;
+    const out = {};
+    const k = this.cfg.profile === 'compact' ? 0.82 : 1;
+    for (const id of CTL_IDS) {
+      const e = this.el(id);
+      if (!e) continue;
+      const r = e.getBoundingClientRect();
+      let cx = (r.left + r.right) / 2 - R.left, cy = (r.top + r.bottom) / 2 - R.top;
+      if (rot) { const x = (r.top + r.bottom) / 2, y = window.innerWidth - (r.left + r.right) / 2; cx = x; cy = y; }
+      const prev = this.cfg.btn[id];
+      out[id] = { x: clamp(cx / W, 0, 1), y: clamp(cy / H, 0, 1), s: prev?.s ?? k, o: prev?.o ?? 1 };
+    }
+    return out;
+  }
+
+  /* --------------------------------------------------------- editor */
+
+  open(from) {
+    this.from = from;
+    this.ui._settingsFromPause = false;
+    this.cfg = sanitizeCtl(Store.getSettings().ctl);
+    this._orig = JSON.stringify(this.cfg);
+    this.ui.showPanel(null);
+    this.ui.setUiState('edit');
+    this.game.input.editing = true;
+    this.game.input.reset?.();
+    this.touch.classList.remove('hidden');
+    this.touch.classList.add('editing');
+    this.box.classList.remove('hidden');
+    this.box.classList.remove('preview');
+    this.el('ceBack').classList.add('hidden');
+    this.select(null);
+    this.apply(this.cfg);
+    this._sync();
+  }
+
+  close(save) {
+    if (save) {
+      const st = { ...Store.getSettings(), ctl: this.cfg };
+      Store.saveSettings(st);
+      this.ui.toast?.('🎮 Controles guardados', 1.4);
+    } else {
+      this.cfg = sanitizeCtl(JSON.parse(this._orig || 'null'));
+    }
+    this.apply(this.cfg);
+    this.select(null);
+    this.touch.classList.remove('editing');
+    if (!window.matchMedia('(pointer: coarse)').matches) this.touch.classList.add('hidden');
+    this.box.classList.add('hidden');
+    this.game.input.editing = false;
+    this.ui.showPanel(this.from || 'panelTitle');
+  }
+
+  select(id) {
+    this.sel = id;
+    for (const i of CTL_IDS) this.el(i)?.classList.toggle('ce-sel', i === id);
+    const b = id && this.cfg.btn[id];
+    const on = !!id;
+    this.el('ceSize').disabled = !on || id === 'stickHint';
+    this.el('ceOp').disabled = !on;
+    this.el('ceSelName').textContent = on ? NAMES[id] : 'Toca un botón';
+    this.el('ceSize').value = b ? b.s : 1;
+    this.el('ceOp').value = b ? b.o : 1;
+    this.el('ceSizeV').textContent = on && id !== 'stickHint' ? `${Math.round((b?.s ?? 1) * 100)}%` : '—';
+    this.el('ceOpV').textContent = on ? `${Math.round((b?.o ?? 1) * 100)}%` : '—';
+  }
+
+  /** Pasa a «personalizado» conservando dónde estaba todo. */
+  _toCustom() {
+    if (this.cfg.profile === 'custom' && Object.keys(this.cfg.btn).length >= CTL_IDS.length) return;
+    this.cfg.btn = { ...this.measure(), ...(this.cfg.profile === 'custom' ? this.cfg.btn : {}) };
+    this.cfg.profile = 'custom';
+    this.apply(this.cfg);
+    this._sync();
+  }
+
+  _sync() {
+    const c = this.cfg;
+    for (const b of document.querySelectorAll('#ceProfiles .chip')) b.classList.toggle('on', b.dataset.prof === c.profile);
+    for (const b of document.querySelectorAll('#ceHand .chip')) b.classList.toggle('on', b.dataset.hand === c.hand);
+    this.el('ceStickSz').value = c.stick.size; this.el('ceStickSzV').textContent = `${Math.round(c.stick.size * 100)}%`;
+    this.el('ceStickSens').value = c.stick.sens; this.el('ceStickSensV').textContent = `${Math.round(c.stick.sens * 100)}%`;
+  }
+
+  _local(e) {
+    if (document.documentElement.classList.contains('force-land')) return { x: e.clientY, y: window.innerWidth - e.clientX };
+    const R = this.touch.getBoundingClientRect();
+    return { x: e.clientX - R.left, y: e.clientY - R.top };
+  }
+
+  _bindUi() {
+    const t = this.touch;
+    // captura: con el editor abierto, ningún toque llega a los botones
+    const grab = (e) => {
+      if (!t.classList.contains('editing')) return;
+      e.stopPropagation(); e.preventDefault();
+      if (this.box.classList.contains('preview')) return;
+      if (e.type !== 'pointerdown') return;
+      const target = e.target.closest?.(CTL_IDS.map((i) => '#' + i).join(','));
+      if (!target) { this.select(null); return; }
+      this._toCustom();
+      this.select(target.id);
+      const b = this.cfg.btn[target.id];
+      const p0 = this._local(e), W = t.clientWidth, H = t.clientHeight;
+      const start = { x: b.x, y: b.y };
+      const pid = e.pointerId;
+      try { t.setPointerCapture(pid); } catch { /* sin captura */ }
+      const mv = (ev) => {
+        if (ev.pointerId !== pid) return;
+        ev.preventDefault(); ev.stopPropagation();
+        const p = this._local(ev);
+        b.x = clamp(start.x + (p.x - p0.x) / W, 0, 1);
+        b.y = clamp(start.y + (p.y - p0.y) / H, 0, 1);
+        this.apply(this.cfg);
+      };
+      const up = (ev) => {
+        if (ev.pointerId !== pid) return;
+        t.removeEventListener('pointermove', mv, true);
+        t.removeEventListener('pointerup', up, true);
+        t.removeEventListener('pointercancel', up, true);
+        // se guarda ya recortado al margen seguro (lo que se ve es lo que queda)
+        const e2 = this.el(target.id);
+        const r = e2.getBoundingClientRect(), R = t.getBoundingClientRect();
+        if (!document.documentElement.classList.contains('force-land')) {
+          b.x = clamp(((r.left + r.right) / 2 - R.left) / W, 0, 1);
+          b.y = clamp(((r.top + r.bottom) / 2 - R.top) / H, 0, 1);
+        }
+      };
+      t.addEventListener('pointermove', mv, true);
+      t.addEventListener('pointerup', up, true);
+      t.addEventListener('pointercancel', up, true);
+    };
+    for (const ev of ['pointerdown', 'touchstart', 'click', 'contextmenu']) t.addEventListener(ev, grab, { capture: true, passive: false });
+    // la barra del editor no deja pasar toques al juego
+    for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart']) this.box.addEventListener(ev, (e) => e.stopPropagation());
+
+    for (const b of document.querySelectorAll('#ceProfiles .chip')) b.addEventListener('click', () => {
+      const p = b.dataset.prof;
+      if (p === 'custom') this._toCustom();
+      else { this.cfg.profile = p; this.cfg.btn = {}; this.apply(this.cfg); }
+      this.select(null); this._sync();
+    });
+    for (const b of document.querySelectorAll('#ceHand .chip')) b.addEventListener('click', () => {
+      const hand = b.dataset.hand;
+      if (hand === this.cfg.hand) return;
+      this.cfg.hand = hand;
+      // en personalizado, cambiar de mano refleja las posiciones
+      if (this.cfg.profile === 'custom') for (const id of Object.keys(this.cfg.btn)) this.cfg.btn[id].x = 1 - this.cfg.btn[id].x;
+      this.apply(this.cfg); this._sync();
+    });
+    this.el('ceStickSz').addEventListener('input', (e) => { this.cfg.stick.size = +e.target.value; this.apply(this.cfg); this._sync(); });
+    this.el('ceStickSens').addEventListener('input', (e) => { this.cfg.stick.sens = +e.target.value; this.apply(this.cfg); this._sync(); });
+    this.el('ceSize').addEventListener('input', (e) => {
+      if (!this.sel) return;
+      this.cfg.btn[this.sel].s = +e.target.value; this.apply(this.cfg); this.select(this.sel);
+    });
+    this.el('ceOp').addEventListener('input', (e) => {
+      if (!this.sel) return;
+      this.cfg.btn[this.sel].o = +e.target.value; this.apply(this.cfg); this.select(this.sel);
+    });
+    this.el('cePreview').addEventListener('click', () => { this.select(null); this.box.classList.add('preview'); this.el('ceBack').classList.remove('hidden'); });
+    this.el('ceBack').addEventListener('click', () => { this.box.classList.remove('preview'); this.el('ceBack').classList.add('hidden'); });
+    this.el('ceReset').addEventListener('click', async () => {
+      if (!(await this.ui.ask('¿Restablecer los controles?', 'Vuelven a la disposición estándar para diestros, con el joystick normal.', 'Restablecer', false))) return;
+      this.cfg = sanitizeCtl(null); this.apply(this.cfg); this.select(null); this._sync();
+    });
+    this.el('ceSave').addEventListener('click', () => this.close(true));
+    this.el('ceClose').addEventListener('click', () => this.close(false));
+  }
+}
+
+
 /* ==================== ui.js ==================== */
 /* =============================================================
    Maze Runner Mobile — Interfaz (menús, HUD, ranking, ajustes)
@@ -12698,7 +13366,8 @@ class UI {
     this.game = game;
     game.ui = this; // V19: el panel de la secuencia se abre desde el juego
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq', 'panelNew', 'panelSaves', 'panelCoop'];
+    this.menuPanels = ['panelTitle', 'panelHelp', 'panelScores', 'panelNew', 'panelSaves', 'panelCoop'];
     this.seedMode = 'daily';
     this.difficulty = (() => { try { return localStorage.getItem('mazerunner.diff') || 'normal'; } catch { return 'normal'; } })();
     this.lastOpts = null;
@@ -12709,6 +13378,9 @@ class UI {
 
     if (window.matchMedia('(pointer: coarse)').matches) this.el('touch').classList.remove('hidden');
 
+    migrateLegacy(); // M4.2: la partida única antigua pasa a la ranura 1 (una sola vez, con copia)
+    this.decorateWindows();
+    this.ctl = new ControlsEditor(this);
     this.bind();
     this.loadCfg();
     this.bindSettings();
@@ -12719,7 +13391,7 @@ class UI {
     game.on.sting = () => this.sting();
     game.on.bag = () => this.openBag();
     game.on.intro = (on) => this.setIntro(on);
-    game.on.outro = (on) => { this.el('app').classList.toggle('outro-on', !!on); this.el('intro').classList.toggle('hidden', !on); if (on) this.el('intro').classList.add('outro'); else { this.el('intro').classList.remove('outro'); this.setIntroText(''); } };
+    game.on.outro = (on) => { this.setUiState(on ? 'cinematic' : document.body.dataset.ui); this.el('app').classList.toggle('outro-on', !!on); this.el('intro').classList.toggle('hidden', !on); if (on) this.el('intro').classList.add('outro'); else { this.el('intro').classList.remove('outro'); this.setIntroText(''); } };
     game.on.introText = (t) => this.setIntroText(t);
     this.blood = new BloodFx(this.el('bloodFx'));
     game.bloodFx = this.blood;
@@ -12788,6 +13460,7 @@ class UI {
 
   setIntro(on) {
     this.el('app').classList.toggle('intro-on', !!on);
+    this.setUiState(on ? 'cinematic' : (this.game.state === 'play' ? 'play' : document.body.dataset.ui));
     this.el('intro').classList.toggle('hidden', !on);
     if (!on) this.setIntroText('');
   }
@@ -13000,10 +13673,136 @@ class UI {
     if (name === 'panelTitle') this.refreshContinue?.();
     if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
-    this.el('menus').classList.toggle('title-mode', name === 'panelTitle' || (name === 'panelSettings' && !this._settingsFromPause) || name === 'panelHelp' || name === 'panelScores');
+    const inMenu = this.menuPanels.includes(name) || (name === 'panelSettings' && !this._settingsFromPause);
+    this.el('menus').classList.toggle('title-mode', inMenu);
     this.el('menus').classList.toggle('hidden', !name);
     this.el('hud').classList.toggle('hidden', !!name);
     if (name) this.el('rotate').classList.remove('armed');
+    // M4.2: un único estado de interfaz; fuera de «play» el HUD y los
+    // controles táctiles no se ven ni reciben toques (ver styles.css)
+    const g = this.game;
+    this.setUiState(!name ? (g.intro || g.outro ? 'cinematic' : 'play')
+      : name === 'panelSettings' ? 'settings'
+        : inMenu ? 'menu' : 'pause');
+    // la ventana abierta empieza arriba
+    const b = name && this.el(name)?.querySelector(':scope > .win-body');
+    if (b) b.scrollTop = 0;
+  }
+
+  /** M4.2: estado de la interfaz (menu, play, pause, cinematic, settings, loading, edit). */
+  setUiState(st) {
+    if (!st) return;
+    document.body.dataset.ui = st;
+    const g = this.game;
+    // las acciones de juego sólo se aceptan jugando
+    if (g.input) {
+      const want = st === 'play' && g.state === 'play';
+      if (!want && g.input.enabled && st !== 'cinematic') g.input.reset?.();
+      if (st === 'play' && g.state === 'play') g.input.enabled = true;
+      else if (st !== 'cinematic') g.input.enabled = false;
+    }
+    // la disposición personalizada se recalcula al volver a verse (giro, tamaño)
+    if ((st === 'play' || st === 'edit') && this.ctl?.cfg?.profile === 'custom') requestAnimationFrame(() => this.ctl.apply(this.ctl.cfg));
+  }
+
+  /** M4.2: todas las ventanas con la misma cabecera fija (título + ✕ arriba a
+      la derecha) y el contenido desplazable por dentro. */
+  decorateWindows() {
+    for (const id of this.panels) {
+      if (id === 'panelTitle') continue;
+      const p = this.el(id);
+      if (!p || p.querySelector(':scope > .win-head')) continue;
+      const h = p.querySelector(':scope > h2') || Object.assign(document.createElement('h2'), { textContent: p.dataset.title || '' });
+      const head = document.createElement('header'); head.className = 'win-head';
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'win-x'; x.setAttribute('aria-label', 'Cerrar'); x.textContent = '✕';
+      x.addEventListener('click', (e) => { e.stopPropagation(); this.closePanel(id); });
+      const body = document.createElement('div'); body.className = 'win-body';
+      while (p.firstChild) body.appendChild(p.firstChild);
+      head.append(h, x);
+      p.append(head, body);
+      p.classList.add('win');
+    }
+    // ningún toque atraviesa una ventana ni el fondo del menú hacia el juego
+    const menus = this.el('menus');
+    for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel']) {
+      menus.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+    }
+  }
+
+  /** La ✕ hace lo mismo que el botón de salida de cada ventana. */
+  closePanel(id) {
+    const p = this.el(id);
+    const btn = id === 'panelPause' ? this.el('btnResume')
+      : id === 'panelSlots' ? this.el('btnSlotsDone')
+        : id === 'panelEnd' ? this.el('btnMenu')
+          : p?.querySelector('[data-back], [data-resume]');
+    if (btn) btn.click(); else this.showPanel(this.game.state === 'play' ? null : 'panelTitle');
+  }
+
+  /** M4.2: confirmación modal (borrar / sobrescribir). Devuelve una promesa. */
+  ask(title, msg, yes = 'Sí', danger = true) {
+    const box = this.el('confirm');
+    this.el('cfTitle').textContent = title;
+    this.el('cfMsg').textContent = msg;
+    const y = this.el('cfYes'), n = this.el('cfNo');
+    y.textContent = yes; y.classList.toggle('danger', danger);
+    box.classList.remove('hidden');
+    return new Promise((res) => {
+      const done = (v) => { box.classList.add('hidden'); y.onclick = n.onclick = box.onclick = null; res(v); };
+      y.onclick = (e) => { e.stopPropagation(); done(true); };
+      n.onclick = (e) => { e.stopPropagation(); done(false); };
+      box.onclick = (e) => { if (e.target === box) done(false); };
+    });
+  }
+
+  /* ---------------------------------------------------------- ranuras de guardado */
+
+  slotLabel(s) {
+    if (s.empty) return `<span class="sl-n">${s.slot}</span><span class="sl-t"><b>Ranura ${s.slot} · vacía</b><small>Sin partida</small></span>`;
+    const m = s.summary, D = DIFFICULTY[m.difficulty] || DIFFICULTY.normal;
+    const when = m.savedAt ? new Date(m.savedAt).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+    return `<span class="sl-n">${s.slot}</span><span class="sl-t"><b>${escapeHtml(m.runName || 'Corredor')} · día ${m.day || 1}${m.night ? ' (noche)' : ''} · nivel ${m.level || 1}</b>`
+      + `<small>${D.icon} ${D.name} · sector ${m.sector || 1} · ${m.floor ? 'subsuelo' : 'superficie'} · ${fmt(m.time || 0)} jugado</small>`
+      + `<small class="sl-date">Guardada: ${when}</small></span>`;
+  }
+
+  renderSaves() {
+    const L = listSlots();
+    this.el('saveSlots').innerHTML = L.map((s) => `<div class="slot-card${s.empty ? ' empty' : ''}" data-slot="${s.slot}">${this.slotLabel(s)}<span class="sl-b">`
+      + (s.empty ? `<button type="button" class="mini-btn" data-act="new">Nueva aquí</button>`
+        : `<button type="button" class="primary" data-act="load">Cargar</button><button type="button" class="mini-btn danger" data-act="del">Borrar</button>`)
+      + '</span></div>').join('');
+    const mg = (() => { try { return JSON.parse(localStorage.getItem('mazerunner.slots.meta') || '{}').migrated; } catch { return null; } })();
+    this.el('migrateNote').textContent = mg && mg.to ? `Tu partida anterior se copió a la ranura ${mg.to} (hay además una copia de seguridad intacta).` : '';
+  }
+
+  renderNewSlots() {
+    const L = listSlots();
+    if (!this._newSlot) this._newSlot = (L.find((s) => s.empty) || L[getActiveSlot() - 1]).slot;
+    this.el('newSlots').innerHTML = L.map((s) => `<button type="button" class="slot-card pick${s.empty ? ' empty' : ''}${s.slot === this._newSlot ? ' sel' : ''}" data-slot="${s.slot}">${this.slotLabel(s)}`
+      + (!s.empty ? '<em class="sl-warn">se sobrescribirá</em>' : '') + '</button>').join('');
+  }
+
+  openNew(slot) { this._newSlot = slot || null; this.renderNewSlots(); this.showPanel('panelNew'); }
+
+  async onSaveAction(act, n) {
+    if (act === 'load') { setActiveSlot(n); this.continueRun(); return; }
+    if (act === 'new') { this.openNew(n); return; }
+    if (act === 'del') {
+      const s = listSlots()[n - 1];
+      if (s.empty) return;
+      const ok = await this.ask(`¿Borrar la ranura ${n}?`, `Se borrará la partida de ${s.summary.runName || 'Corredor'} (día ${s.summary.day || 1}, nivel ${s.summary.level || 1}). No se puede deshacer.`, 'Borrar');
+      if (ok) { deleteSlot(n); this.renderSaves(); this.refreshContinue(); }
+    }
+  }
+
+  /** Antes de sustituir una partida guardada se pide permiso explícito. */
+  async confirmOverwrite(n) {
+    const d = loadSlot(n);
+    if (!d) return true;
+    const m = d.summary || {};
+    return this.ask(`¿Sobrescribir la ranura ${n}?`, `Ya hay una partida de ${d.runName || 'Corredor'} (día ${m.day || 1}, nivel ${m.level || 1}). Si empiezas aquí se perderá.`, 'Sobrescribir');
   }
 
   /* ---------------------------------------------------------- eventos */
@@ -13021,20 +13820,25 @@ class UI {
       });
     }
 
-    this.el('btnStart').addEventListener('click', () => {
-      // empezar de cero borra la partida guardada (se pide confirmación)
-      if (loadRunData() && !this._newArmed) {
-        this._newArmed = true;
-        const b = this.el('btnStart'); const old = b.innerHTML;
-        b.innerHTML = '<b>⚠</b> PULSA OTRA VEZ: SE BORRA LA PARTIDA GUARDADA';
-        setTimeout(() => { this._newArmed = false; b.innerHTML = old; }, 3500);
-        return;
-      }
-      this._newArmed = false;
-      clearRun();
+    this.el('btnStart').addEventListener('click', async () => {
+      // M4.2: empezar en una ranura ocupada sólo con permiso explícito
+      const n = this._newSlot || getActiveSlot();
+      if (!(await this.confirmOverwrite(n))) return;
+      deleteSlot(n);
+      setActiveSlot(n);
       this.start('random');
     });
-    this.el('btnContinue')?.addEventListener('click', () => this.continueRun());
+    this.el('btnNewGame')?.addEventListener('click', () => this.openNew());
+    this.el('btnLoadGame')?.addEventListener('click', () => { this.renderSaves(); this.showPanel('panelSaves'); });
+    this.el('btnCoop')?.addEventListener('click', () => { this.coop?.open?.() ?? this.showPanel('panelCoop'); });
+    this.el('btnControls')?.addEventListener('click', () => this.ctl.open('panelTitle'));
+    this.el('btnPauseControls')?.addEventListener('click', () => this.ctl.open('panelPause'));
+    this.el('newSlots')?.addEventListener('click', (e) => { const b = e.target.closest('[data-slot]'); if (b) { this._newSlot = +b.dataset.slot; this.renderNewSlots(); } });
+    this.el('saveSlots')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]'); const c = e.target.closest('[data-slot]');
+      if (b && c) this.onSaveAction(b.dataset.act, +c.dataset.slot);
+    });
+    this.el('btnContinue')?.addEventListener('click', () => { if (this._contSlot) setActiveSlot(this._contSlot); this.continueRun(); });
     // guarda al salir de la app / cambiar de pestaña
     const saveOut = () => { if (g.state === 'play' || g.state === 'paused') g.saveNow?.(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveOut(); });
@@ -13116,11 +13920,18 @@ class UI {
     this.el('btnFull')?.addEventListener('click', () => this.toggleFullscreen());
     this.el('btnPause').addEventListener('click', () => this.togglePause());
     this.el('btnResume').addEventListener('click', () => { g.resume(); this.showPanel(null); });
-    this.el('btnRestart').addEventListener('click', () => { this.showPanel(null); this.start('same'); });
+    this.el('btnRestart').addEventListener('click', async () => {
+      if (!(await this.ask('¿Reiniciar la partida?', `Empiezas de nuevo con la misma semilla en la ranura ${getActiveSlot()}: se pierde lo que llevas.`, 'Reiniciar'))) return;
+      this.showPanel(null); this.start('same');
+    });
     this.el('btnQuit').addEventListener('click', () => { g.quit(); this.showPanel('panelTitle'); });
 
-    this.el('btnAgain').addEventListener('click', () => { this.showPanel(null); this.start('same'); });
-    this.el('btnNewSeed').addEventListener('click', () => { this.showPanel(null); this.start('random'); });
+    const endRestart = async (mode) => {
+      if (!(await this.confirmOverwrite(getActiveSlot()))) return;
+      this.showPanel(null); this.start(mode);
+    };
+    this.el('btnAgain').addEventListener('click', () => endRestart('same'));
+    this.el('btnNewSeed').addEventListener('click', () => endRestart('random'));
     this.el('btnMenu').addEventListener('click', () => { g.quit(); this.showPanel('panelTitle'); });
 
     this.el('btnRotSkip')?.addEventListener('click', () => this.el('rotate').classList.remove('armed'));
@@ -13174,6 +13985,7 @@ class UI {
     if (this.el('selCamAssist')) this.el('selCamAssist').value = ['off', 'soft', 'full'].includes(s.camAssist) ? s.camAssist : 'soft';
     if (this.el('chkHaptics')) this.el('chkHaptics').checked = s.haptics !== false;
     if (this.el('chkFps')) this.el('chkFps').checked = s.showFps !== false;
+    if (this.el('selCine')) this.el('selCine').value = ['full', 'reduced', 'off'].includes(s.cine) ? s.cine : 'full';
     // v20: imagen y accesibilidad
     const pct = (v) => `${Math.round(v * 100)}%`;
     if (this.el('selQuality')) this.el('selQuality').value = ['auto', 'bajo', 'medio', 'alto', 'ultra'].includes(s.gfx) ? s.gfx : 'auto';
@@ -13207,6 +14019,7 @@ class UI {
         gfxAdapt: this.el('chkGfxAdapt') ? this.el('chkGfxAdapt').checked : true,
         fxAmb: parseFloat(this.el('rngFxAmb')?.value ?? '1'),
         camShake: parseFloat(this.el('rngCamShake')?.value ?? '1'),
+        cine: this.el('selCine')?.value || 'full',
       };
       if (this.el('fxAmbVal')) this.el('fxAmbVal').textContent = pct(st.fxAmb);
       if (this.el('camShakeVal')) this.el('camShakeVal').textContent = pct(st.camShake);
@@ -13223,6 +14036,7 @@ class UI {
     ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'rngCamHeight', 'chkHaptics', 'chkFps', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
     this.el('selQuality')?.addEventListener('change', apply);
     this.el('selCamAssist')?.addEventListener('change', apply);
+    this.el('selCine')?.addEventListener('change', apply);
   }
 
   cfgStatus(t) {
@@ -13266,8 +14080,8 @@ class UI {
       seedMode = this.seedMode;
       seed = parseInt(this.el('inpSeed').value, 10) || 0;
     }
-    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty };
-    clearRun(); // partida nueva: la guardada se sustituye
+    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty, slot: getActiveSlot() };
+    clearRun(); // partida nueva en la ranura activa (ya confirmada si estaba ocupada)
     this.lastOpts = opts;
     this.showPanel(null);
     this.toggleFullscreenOnStart();
@@ -13311,13 +14125,15 @@ class UI {
 
   /** Muestra «Continuar partida» si hay una guardada. */
   refreshContinue() {
-    const d = loadRunData();
+    const n = mostRecentSlot();
+    this._contSlot = n;
+    const d = n ? loadSlot(n) : null;
     this.el('contBox')?.classList.toggle('hidden', !d);
     if (d) {
       const s = d.summary || {};
       const D = DIFFICULTY[d.difficulty] || DIFFICULTY.normal;
       const ago = Math.max(0, Math.round((Date.now() - (d.savedAt || Date.now())) / 60000));
-      this.el('contInfo').textContent = `${d.runName || 'Corredor'} · día ${s.day || 1}${s.night ? ' (noche)' : ''} · nivel ${s.level || 1} · ${D.icon} ${D.name} · hace ${ago < 60 ? ago + ' min' : Math.round(ago / 60) + ' h'}`;
+      this.el('contInfo').textContent = `Ranura ${n} · ${d.runName || 'Corredor'} · día ${s.day || 1}${s.night ? ' (noche)' : ''} · nivel ${s.level || 1} · ${D.icon} ${D.name} · hace ${ago < 60 ? ago + ' min' : Math.round(ago / 60) + ' h'}`;
     }
   }
 
@@ -13420,7 +14236,7 @@ class UI {
      usarlos cuando haga falta.
    ============================================================= */
 
-const GAME_VERSION = 'v23.0';
+const GAME_VERSION = 'v24.0';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 const DAY_LEN = 600;
@@ -13743,6 +14559,8 @@ class Game {
     this.on.intro?.(false);
     this.input.enabled = false;
     this.input.reset();
+    // M4.2: al volver al menú vuelve la cinemática del título (no la partida congelada)
+    setTimeout(() => this.initAttract(), 60);
   }
 
   pause() { if (this.state === 'play') { this.saveNow(); this.state = 'paused'; } }
@@ -13786,6 +14604,8 @@ class Game {
     const n = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
     this.camShake = n(s.camShake, 1);
     this.fxAmb = n(s.fxAmb, 1);
+    // M4.2: cinemática del menú (completa, reducida o desactivada)
+    if (this.renderer) this.renderer.cineMode = ['full', 'reduced', 'off'].includes(s.cine) ? s.cine : 'full';
     const R = this.renderer;
     if (!R) return;
     R.camShake = this.camShake; R.fxAmb = this.fxAmb;
@@ -14991,6 +15811,13 @@ class Game {
     if (e.hpNum) e.hpNum.textContent = Math.ceil(Math.max(0, p.health));
     e.vbHealth?.classList.toggle('low', hpPct < 30);
     if (e.barStamina) e.barStamina.style.width = `${Math.max(0, p.stamina) / (p.maxStamina || 100) * 100}%`;
+    // M4.2: la barra crece con el máximo (nivel) y muestra el número
+    if (e.vbStamina) {
+      const mx = p.maxStamina || 100, w = Math.round((0.6 + 0.4 * Math.min(1, Math.max(0, (mx - 100) / 80))) * 100) / 100;
+      if (e._stw !== w) { e._stw = w; e.vbStamina.style.setProperty('--stw', w); }
+      const n = Math.ceil(Math.max(0, p.stamina));
+      if (e._stn !== n) { e._stn = n; (e.stNum || (e.stNum = document.getElementById('stNum'))).textContent = n; }
+    }
     // v15.2: nivel + XP, y la vida del último Griever con el que peleaste
     if (e.lvlNum) {
       const L = p.level || 1;

@@ -29,7 +29,7 @@ const tLoad = Date.now() - t0;
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
 const tTitle = Date.now() - t0;
 await page.evaluate(() => localStorage.clear());
-await page.type('#inpName', 'Perf'); await page.click('#btnStart');
+await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Perf'); await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 20000 });
 const tPlay = Date.now() - t0;
 await page.evaluate(() => window.__maze.game.skipIntro(true));
@@ -49,7 +49,7 @@ const pr = await page.evaluate(async () => {
 t('Pausa congela el tiempo y la reanudación lo devuelve', pr.s1 === 'paused' && pr.frozen && pr.s2 === 'play' && pr.advanced, JSON.stringify(pr));
 
 // ---------------------------------------------------------------- cambio de pestaña
-const before = await page.evaluate(() => { const g = window.__maze.game; return { time: g.time, hp: g.player.health, saved: localStorage.getItem('mazerunner.run.v1')?.length || 0 }; });
+const before = await page.evaluate(() => { const g = window.__maze.game; return { time: g.time, hp: g.player.health, saved: localStorage.getItem('mazerunner.slot.' + (JSON.parse(localStorage.getItem('mazerunner.slots.meta') || '{}').active || 1))?.length || 0 }; });
 const other = await browser.newPage();
 await other.goto('about:blank');
 await other.bringToFront();
@@ -58,7 +58,7 @@ const hidden = await page.evaluate(() => document.visibilityState);
 // el juego guarda al ocultarse (también se fuerza el evento por si el modo sin cabeza no lo emite)
 await page.evaluate(() => { if (document.visibilityState !== 'hidden') { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; } });
 await wait(3000);
-const savedAfterHide = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('mazerunner.run.v1') || 'null'); } catch { return null; } });
+const savedAfterHide = await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('mazerunner.slot.' + (JSON.parse(localStorage.getItem('mazerunner.slots.meta') || '{}').active || 1)) || 'null'); } catch { return null; } });
 await page.bringToFront();
 await other.close();
 await wait(1500);

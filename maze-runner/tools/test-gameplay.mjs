@@ -35,7 +35,7 @@ await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout:
 await wait(300);
 t('La página carga sin errores', errors.length === 0, errors[0] || '');
 
-await page.type('#inpName', 'Prueba');
+await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Prueba');
 await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze && window.__maze.game.state === 'play', { timeout: 6000 });
 t('La partida arranca (state=play)', true);
@@ -583,7 +583,7 @@ t('V17: llevar la chapa de Edda a Brann cierra su historia', edda.tag && edda.st
 const sv = await page.evaluate(() => {
   const g = window.__maze.game, e = g.explore;
   g.saveNow();
-  const d = JSON.parse(localStorage.getItem('mazerunner.run.v1'));
+  const d = JSON.parse(localStorage.getItem('mazerunner.slot.' + (JSON.parse(localStorage.getItem('mazerunner.slots.meta') || '{}').active || 1)));
   const n = d.explore?.marks?.length, looted = d.explore?.remains?.filter((r) => r.looted).length;
   // recargar sobre el mismo estado
   const before = e.remains.filter((r) => r.looted).length;
@@ -639,10 +639,10 @@ t('El daño letal termina la partida', death.health <= 0 && death.state === 'dea
 // reiniciar y forzar victoria
 await page.evaluate(() => { window.__maze.game.quit(); window.__maze.ui.showPanel('panelTitle'); });
 await wait(150);
-await page.click('#btnStart');
+await page.evaluate(() => { document.getElementById('btnNewGame').click(); document.getElementById('btnStart').click(); });
 await wait(250);
 // con partida guardada, «Nueva partida» pide un segundo toque
-if (await page.evaluate(() => window.__maze.game.state !== 'play')) await page.click('#btnStart');
+if (await page.evaluate(() => window.__maze.game.state !== 'play')) await page.evaluate(() => document.getElementById('cfYes').click());
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 6000 });
 await page.evaluate(() => window.__maze.game.skipIntro(true));
 const win = await page.evaluate(async () => {

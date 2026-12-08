@@ -69,6 +69,12 @@ export class Input {
     this.onToggleMap = null;
     this.onSlotEdit = null;   // mantener pulsado un acceso rápido → elegir qué hace
     this.slots = DEFAULT_SLOTS.slice();
+    // M4.2: editor de controles — tamaño y sensibilidad del joystick y lado
+    // de la pantalla donde aparece (zurdos: a la derecha)
+    this.stickScale = 1;
+    this.stickSens = 1;
+    this.stickSide = 'left';
+    this.editing = false;     // con el editor abierto no se ejecuta ninguna acción
     this._bind();
   }
 
@@ -79,6 +85,17 @@ export class Input {
     if (typeof s.smooth === 'number') this.response = 1 - 0.75 * Math.max(0, Math.min(0.9, s.smooth));
     if (typeof s.accel === 'boolean') this.accel = s.accel;
     if (s.slots) this.slots = sanitizeSlots(s.slots);
+    if (s.ctl && typeof s.ctl === 'object') {
+      const st = s.ctl.stick || {};
+      this.stickScale = Math.max(0.8, Math.min(1.4, +st.size || 1));
+      this.stickSens = Math.max(0.7, Math.min(1.5, +st.sens || 1));
+    }
+  }
+
+  /** ¿Este punto (marco del juego) cae en la zona del joystick? */
+  _inStickZone(px) {
+    const w = this.canvas.clientWidth;
+    return this.stickSide === 'right' ? px > w * 0.55 : px < w * 0.45;
   }
 
   /** Ejecuta la acción asignada al acceso rápido i. */
@@ -110,10 +127,10 @@ export class Input {
     const cv = this.canvas;
 
     cv.addEventListener('pointerdown', (e) => {
-      if (!this.enabled) return;
+      if (!this.enabled || this.editing) return;
       cv.setPointerCapture?.(e.pointerId);
       const { x: px, y: py } = this._local(e);
-      if (px < cv.clientWidth * 0.45 && this.stickId === null) {
+      if (this._inStickZone(px) && this.stickId === null) {
         this.stickId = e.pointerId;
         this.stickOrigin = { x: px, y: py };
         this.moveX = 0; this.moveY = 0;
@@ -135,10 +152,10 @@ export class Input {
       if (e.pointerId === this.stickId && this.stickOrigin) {
         const { x: px, y: py } = this._local(e);
         let dx = px - this.stickOrigin.x, dy = py - this.stickOrigin.y;
-        const R = STICK_R;
+        const R = STICK_R * this.stickScale;
         const d = Math.hypot(dx, dy);
         // cuánto se estira el dedo (1 = borde del aro; más allá cuenta como correr)
-        this.stickPush = d / R;
+        this.stickPush = d / R * this.stickSens;
         this.stickZone = gaitFromPush(this.stickPush, this.stickZone || 0);
         this._stickClass(this.stickZone);
         if (d > R) { dx *= R / d; dy *= R / d; }

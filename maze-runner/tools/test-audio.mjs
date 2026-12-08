@@ -29,7 +29,7 @@ page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resourc
 await page.goto(URL, { waitUntil: 'load' });
 await page.waitForNavigation({ waitUntil: 'load', timeout: 4000 }).catch(() => {});
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 20000 });
-await page.type('#inpName', 'Audio');
+await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Audio');
 await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 8000 });
 await page.evaluate(() => window.__maze.game.skipIntro(true));

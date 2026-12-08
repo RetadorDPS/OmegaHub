@@ -26,7 +26,7 @@ page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resourc
 await page.setViewport({ width: 800, height: 400 });
 await page.goto(`http://localhost:8010/index.html?x=${Date.now()}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
-await page.type('#inpName', 'V19');
+await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'V19');
 await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 15000 });
 

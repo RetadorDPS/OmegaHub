@@ -17,7 +17,7 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
-export const GAME_VERSION = 'v23.0';
+export const GAME_VERSION = 'v24.0';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
@@ -365,6 +365,8 @@ export class Game {
     this.on.intro?.(false);
     this.input.enabled = false;
     this.input.reset();
+    // M4.2: al volver al menú vuelve la cinemática del título (no la partida congelada)
+    setTimeout(() => this.initAttract(), 60);
   }
 
   pause() { if (this.state === 'play') { this.saveNow(); this.state = 'paused'; } }
@@ -408,6 +410,8 @@ export class Game {
     const n = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
     this.camShake = n(s.camShake, 1);
     this.fxAmb = n(s.fxAmb, 1);
+    // M4.2: cinemática del menú (completa, reducida o desactivada)
+    if (this.renderer) this.renderer.cineMode = ['full', 'reduced', 'off'].includes(s.cine) ? s.cine : 'full';
     const R = this.renderer;
     if (!R) return;
     R.camShake = this.camShake; R.fxAmb = this.fxAmb;
@@ -1613,6 +1617,13 @@ export class Game {
     if (e.hpNum) e.hpNum.textContent = Math.ceil(Math.max(0, p.health));
     e.vbHealth?.classList.toggle('low', hpPct < 30);
     if (e.barStamina) e.barStamina.style.width = `${Math.max(0, p.stamina) / (p.maxStamina || 100) * 100}%`;
+    // M4.2: la barra crece con el máximo (nivel) y muestra el número
+    if (e.vbStamina) {
+      const mx = p.maxStamina || 100, w = Math.round((0.6 + 0.4 * Math.min(1, Math.max(0, (mx - 100) / 80))) * 100) / 100;
+      if (e._stw !== w) { e._stw = w; e.vbStamina.style.setProperty('--stw', w); }
+      const n = Math.ceil(Math.max(0, p.stamina));
+      if (e._stn !== n) { e._stn = n; (e.stNum || (e.stNum = document.getElementById('stNum'))).textContent = n; }
+    }
     // v15.2: nivel + XP, y la vida del último Griever con el que peleaste
     if (e.lvlNum) {
       const L = p.level || 1;

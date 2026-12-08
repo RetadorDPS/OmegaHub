@@ -3,7 +3,8 @@
    ============================================================= */
 
 import { DIFFICULTY } from './rpg.js';
-import { loadRunData, clearRun } from './save.js';
+import { loadRunData, clearRun, listSlots, loadSlot, deleteSlot, setActiveSlot, getActiveSlot, mostRecentSlot, migrateLegacy } from './save.js';
+import { ControlsEditor } from './controls.js';
 import * as Store from './storage.js';
 import { seedLabel } from './rng.js';
 import { WEAPONS } from './entities.js';
@@ -76,7 +77,8 @@ export class UI {
     this.game = game;
     game.ui = this; // V19: el panel de la secuencia se abre desde el juego
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq', 'panelNew', 'panelSaves', 'panelCoop'];
+    this.menuPanels = ['panelTitle', 'panelHelp', 'panelScores', 'panelNew', 'panelSaves', 'panelCoop'];
     this.seedMode = 'daily';
     this.difficulty = (() => { try { return localStorage.getItem('mazerunner.diff') || 'normal'; } catch { return 'normal'; } })();
     this.lastOpts = null;
@@ -87,6 +89,9 @@ export class UI {
 
     if (window.matchMedia('(pointer: coarse)').matches) this.el('touch').classList.remove('hidden');
 
+    migrateLegacy(); // M4.2: la partida única antigua pasa a la ranura 1 (una sola vez, con copia)
+    this.decorateWindows();
+    this.ctl = new ControlsEditor(this);
     this.bind();
     this.loadCfg();
     this.bindSettings();
@@ -97,7 +102,7 @@ export class UI {
     game.on.sting = () => this.sting();
     game.on.bag = () => this.openBag();
     game.on.intro = (on) => this.setIntro(on);
-    game.on.outro = (on) => { this.el('app').classList.toggle('outro-on', !!on); this.el('intro').classList.toggle('hidden', !on); if (on) this.el('intro').classList.add('outro'); else { this.el('intro').classList.remove('outro'); this.setIntroText(''); } };
+    game.on.outro = (on) => { this.setUiState(on ? 'cinematic' : document.body.dataset.ui); this.el('app').classList.toggle('outro-on', !!on); this.el('intro').classList.toggle('hidden', !on); if (on) this.el('intro').classList.add('outro'); else { this.el('intro').classList.remove('outro'); this.setIntroText(''); } };
     game.on.introText = (t) => this.setIntroText(t);
     this.blood = new BloodFx(this.el('bloodFx'));
     game.bloodFx = this.blood;
@@ -166,6 +171,7 @@ export class UI {
 
   setIntro(on) {
     this.el('app').classList.toggle('intro-on', !!on);
+    this.setUiState(on ? 'cinematic' : (this.game.state === 'play' ? 'play' : document.body.dataset.ui));
     this.el('intro').classList.toggle('hidden', !on);
     if (!on) this.setIntroText('');
   }
@@ -378,10 +384,136 @@ export class UI {
     if (name === 'panelTitle') this.refreshContinue?.();
     if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
-    this.el('menus').classList.toggle('title-mode', name === 'panelTitle' || (name === 'panelSettings' && !this._settingsFromPause) || name === 'panelHelp' || name === 'panelScores');
+    const inMenu = this.menuPanels.includes(name) || (name === 'panelSettings' && !this._settingsFromPause);
+    this.el('menus').classList.toggle('title-mode', inMenu);
     this.el('menus').classList.toggle('hidden', !name);
     this.el('hud').classList.toggle('hidden', !!name);
     if (name) this.el('rotate').classList.remove('armed');
+    // M4.2: un único estado de interfaz; fuera de «play» el HUD y los
+    // controles táctiles no se ven ni reciben toques (ver styles.css)
+    const g = this.game;
+    this.setUiState(!name ? (g.intro || g.outro ? 'cinematic' : 'play')
+      : name === 'panelSettings' ? 'settings'
+        : inMenu ? 'menu' : 'pause');
+    // la ventana abierta empieza arriba
+    const b = name && this.el(name)?.querySelector(':scope > .win-body');
+    if (b) b.scrollTop = 0;
+  }
+
+  /** M4.2: estado de la interfaz (menu, play, pause, cinematic, settings, loading, edit). */
+  setUiState(st) {
+    if (!st) return;
+    document.body.dataset.ui = st;
+    const g = this.game;
+    // las acciones de juego sólo se aceptan jugando
+    if (g.input) {
+      const want = st === 'play' && g.state === 'play';
+      if (!want && g.input.enabled && st !== 'cinematic') g.input.reset?.();
+      if (st === 'play' && g.state === 'play') g.input.enabled = true;
+      else if (st !== 'cinematic') g.input.enabled = false;
+    }
+    // la disposición personalizada se recalcula al volver a verse (giro, tamaño)
+    if ((st === 'play' || st === 'edit') && this.ctl?.cfg?.profile === 'custom') requestAnimationFrame(() => this.ctl.apply(this.ctl.cfg));
+  }
+
+  /** M4.2: todas las ventanas con la misma cabecera fija (título + ✕ arriba a
+      la derecha) y el contenido desplazable por dentro. */
+  decorateWindows() {
+    for (const id of this.panels) {
+      if (id === 'panelTitle') continue;
+      const p = this.el(id);
+      if (!p || p.querySelector(':scope > .win-head')) continue;
+      const h = p.querySelector(':scope > h2') || Object.assign(document.createElement('h2'), { textContent: p.dataset.title || '' });
+      const head = document.createElement('header'); head.className = 'win-head';
+      const x = document.createElement('button');
+      x.type = 'button'; x.className = 'win-x'; x.setAttribute('aria-label', 'Cerrar'); x.textContent = '✕';
+      x.addEventListener('click', (e) => { e.stopPropagation(); this.closePanel(id); });
+      const body = document.createElement('div'); body.className = 'win-body';
+      while (p.firstChild) body.appendChild(p.firstChild);
+      head.append(h, x);
+      p.append(head, body);
+      p.classList.add('win');
+    }
+    // ningún toque atraviesa una ventana ni el fondo del menú hacia el juego
+    const menus = this.el('menus');
+    for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel']) {
+      menus.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+    }
+  }
+
+  /** La ✕ hace lo mismo que el botón de salida de cada ventana. */
+  closePanel(id) {
+    const p = this.el(id);
+    const btn = id === 'panelPause' ? this.el('btnResume')
+      : id === 'panelSlots' ? this.el('btnSlotsDone')
+        : id === 'panelEnd' ? this.el('btnMenu')
+          : p?.querySelector('[data-back], [data-resume]');
+    if (btn) btn.click(); else this.showPanel(this.game.state === 'play' ? null : 'panelTitle');
+  }
+
+  /** M4.2: confirmación modal (borrar / sobrescribir). Devuelve una promesa. */
+  ask(title, msg, yes = 'Sí', danger = true) {
+    const box = this.el('confirm');
+    this.el('cfTitle').textContent = title;
+    this.el('cfMsg').textContent = msg;
+    const y = this.el('cfYes'), n = this.el('cfNo');
+    y.textContent = yes; y.classList.toggle('danger', danger);
+    box.classList.remove('hidden');
+    return new Promise((res) => {
+      const done = (v) => { box.classList.add('hidden'); y.onclick = n.onclick = box.onclick = null; res(v); };
+      y.onclick = (e) => { e.stopPropagation(); done(true); };
+      n.onclick = (e) => { e.stopPropagation(); done(false); };
+      box.onclick = (e) => { if (e.target === box) done(false); };
+    });
+  }
+
+  /* ---------------------------------------------------------- ranuras de guardado */
+
+  slotLabel(s) {
+    if (s.empty) return `<span class="sl-n">${s.slot}</span><span class="sl-t"><b>Ranura ${s.slot} · vacía</b><small>Sin partida</small></span>`;
+    const m = s.summary, D = DIFFICULTY[m.difficulty] || DIFFICULTY.normal;
+    const when = m.savedAt ? new Date(m.savedAt).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+    return `<span class="sl-n">${s.slot}</span><span class="sl-t"><b>${escapeHtml(m.runName || 'Corredor')} · día ${m.day || 1}${m.night ? ' (noche)' : ''} · nivel ${m.level || 1}</b>`
+      + `<small>${D.icon} ${D.name} · sector ${m.sector || 1} · ${m.floor ? 'subsuelo' : 'superficie'} · ${fmt(m.time || 0)} jugado</small>`
+      + `<small class="sl-date">Guardada: ${when}</small></span>`;
+  }
+
+  renderSaves() {
+    const L = listSlots();
+    this.el('saveSlots').innerHTML = L.map((s) => `<div class="slot-card${s.empty ? ' empty' : ''}" data-slot="${s.slot}">${this.slotLabel(s)}<span class="sl-b">`
+      + (s.empty ? `<button type="button" class="mini-btn" data-act="new">Nueva aquí</button>`
+        : `<button type="button" class="primary" data-act="load">Cargar</button><button type="button" class="mini-btn danger" data-act="del">Borrar</button>`)
+      + '</span></div>').join('');
+    const mg = (() => { try { return JSON.parse(localStorage.getItem('mazerunner.slots.meta') || '{}').migrated; } catch { return null; } })();
+    this.el('migrateNote').textContent = mg && mg.to ? `Tu partida anterior se copió a la ranura ${mg.to} (hay además una copia de seguridad intacta).` : '';
+  }
+
+  renderNewSlots() {
+    const L = listSlots();
+    if (!this._newSlot) this._newSlot = (L.find((s) => s.empty) || L[getActiveSlot() - 1]).slot;
+    this.el('newSlots').innerHTML = L.map((s) => `<button type="button" class="slot-card pick${s.empty ? ' empty' : ''}${s.slot === this._newSlot ? ' sel' : ''}" data-slot="${s.slot}">${this.slotLabel(s)}`
+      + (!s.empty ? '<em class="sl-warn">se sobrescribirá</em>' : '') + '</button>').join('');
+  }
+
+  openNew(slot) { this._newSlot = slot || null; this.renderNewSlots(); this.showPanel('panelNew'); }
+
+  async onSaveAction(act, n) {
+    if (act === 'load') { setActiveSlot(n); this.continueRun(); return; }
+    if (act === 'new') { this.openNew(n); return; }
+    if (act === 'del') {
+      const s = listSlots()[n - 1];
+      if (s.empty) return;
+      const ok = await this.ask(`¿Borrar la ranura ${n}?`, `Se borrará la partida de ${s.summary.runName || 'Corredor'} (día ${s.summary.day || 1}, nivel ${s.summary.level || 1}). No se puede deshacer.`, 'Borrar');
+      if (ok) { deleteSlot(n); this.renderSaves(); this.refreshContinue(); }
+    }
+  }
+
+  /** Antes de sustituir una partida guardada se pide permiso explícito. */
+  async confirmOverwrite(n) {
+    const d = loadSlot(n);
+    if (!d) return true;
+    const m = d.summary || {};
+    return this.ask(`¿Sobrescribir la ranura ${n}?`, `Ya hay una partida de ${d.runName || 'Corredor'} (día ${m.day || 1}, nivel ${m.level || 1}). Si empiezas aquí se perderá.`, 'Sobrescribir');
   }
 
   /* ---------------------------------------------------------- eventos */
@@ -399,20 +531,25 @@ export class UI {
       });
     }
 
-    this.el('btnStart').addEventListener('click', () => {
-      // empezar de cero borra la partida guardada (se pide confirmación)
-      if (loadRunData() && !this._newArmed) {
-        this._newArmed = true;
-        const b = this.el('btnStart'); const old = b.innerHTML;
-        b.innerHTML = '<b>⚠</b> PULSA OTRA VEZ: SE BORRA LA PARTIDA GUARDADA';
-        setTimeout(() => { this._newArmed = false; b.innerHTML = old; }, 3500);
-        return;
-      }
-      this._newArmed = false;
-      clearRun();
+    this.el('btnStart').addEventListener('click', async () => {
+      // M4.2: empezar en una ranura ocupada sólo con permiso explícito
+      const n = this._newSlot || getActiveSlot();
+      if (!(await this.confirmOverwrite(n))) return;
+      deleteSlot(n);
+      setActiveSlot(n);
       this.start('random');
     });
-    this.el('btnContinue')?.addEventListener('click', () => this.continueRun());
+    this.el('btnNewGame')?.addEventListener('click', () => this.openNew());
+    this.el('btnLoadGame')?.addEventListener('click', () => { this.renderSaves(); this.showPanel('panelSaves'); });
+    this.el('btnCoop')?.addEventListener('click', () => { this.coop?.open?.() ?? this.showPanel('panelCoop'); });
+    this.el('btnControls')?.addEventListener('click', () => this.ctl.open('panelTitle'));
+    this.el('btnPauseControls')?.addEventListener('click', () => this.ctl.open('panelPause'));
+    this.el('newSlots')?.addEventListener('click', (e) => { const b = e.target.closest('[data-slot]'); if (b) { this._newSlot = +b.dataset.slot; this.renderNewSlots(); } });
+    this.el('saveSlots')?.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-act]'); const c = e.target.closest('[data-slot]');
+      if (b && c) this.onSaveAction(b.dataset.act, +c.dataset.slot);
+    });
+    this.el('btnContinue')?.addEventListener('click', () => { if (this._contSlot) setActiveSlot(this._contSlot); this.continueRun(); });
     // guarda al salir de la app / cambiar de pestaña
     const saveOut = () => { if (g.state === 'play' || g.state === 'paused') g.saveNow?.(); };
     document.addEventListener('visibilitychange', () => { if (document.hidden) saveOut(); });
@@ -494,11 +631,18 @@ export class UI {
     this.el('btnFull')?.addEventListener('click', () => this.toggleFullscreen());
     this.el('btnPause').addEventListener('click', () => this.togglePause());
     this.el('btnResume').addEventListener('click', () => { g.resume(); this.showPanel(null); });
-    this.el('btnRestart').addEventListener('click', () => { this.showPanel(null); this.start('same'); });
+    this.el('btnRestart').addEventListener('click', async () => {
+      if (!(await this.ask('¿Reiniciar la partida?', `Empiezas de nuevo con la misma semilla en la ranura ${getActiveSlot()}: se pierde lo que llevas.`, 'Reiniciar'))) return;
+      this.showPanel(null); this.start('same');
+    });
     this.el('btnQuit').addEventListener('click', () => { g.quit(); this.showPanel('panelTitle'); });
 
-    this.el('btnAgain').addEventListener('click', () => { this.showPanel(null); this.start('same'); });
-    this.el('btnNewSeed').addEventListener('click', () => { this.showPanel(null); this.start('random'); });
+    const endRestart = async (mode) => {
+      if (!(await this.confirmOverwrite(getActiveSlot()))) return;
+      this.showPanel(null); this.start(mode);
+    };
+    this.el('btnAgain').addEventListener('click', () => endRestart('same'));
+    this.el('btnNewSeed').addEventListener('click', () => endRestart('random'));
     this.el('btnMenu').addEventListener('click', () => { g.quit(); this.showPanel('panelTitle'); });
 
     this.el('btnRotSkip')?.addEventListener('click', () => this.el('rotate').classList.remove('armed'));
@@ -552,6 +696,7 @@ export class UI {
     if (this.el('selCamAssist')) this.el('selCamAssist').value = ['off', 'soft', 'full'].includes(s.camAssist) ? s.camAssist : 'soft';
     if (this.el('chkHaptics')) this.el('chkHaptics').checked = s.haptics !== false;
     if (this.el('chkFps')) this.el('chkFps').checked = s.showFps !== false;
+    if (this.el('selCine')) this.el('selCine').value = ['full', 'reduced', 'off'].includes(s.cine) ? s.cine : 'full';
     // v20: imagen y accesibilidad
     const pct = (v) => `${Math.round(v * 100)}%`;
     if (this.el('selQuality')) this.el('selQuality').value = ['auto', 'bajo', 'medio', 'alto', 'ultra'].includes(s.gfx) ? s.gfx : 'auto';
@@ -585,6 +730,7 @@ export class UI {
         gfxAdapt: this.el('chkGfxAdapt') ? this.el('chkGfxAdapt').checked : true,
         fxAmb: parseFloat(this.el('rngFxAmb')?.value ?? '1'),
         camShake: parseFloat(this.el('rngCamShake')?.value ?? '1'),
+        cine: this.el('selCine')?.value || 'full',
       };
       if (this.el('fxAmbVal')) this.el('fxAmbVal').textContent = pct(st.fxAmb);
       if (this.el('camShakeVal')) this.el('camShakeVal').textContent = pct(st.camShake);
@@ -601,6 +747,7 @@ export class UI {
     ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'rngCamHeight', 'chkHaptics', 'chkFps', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
     this.el('selQuality')?.addEventListener('change', apply);
     this.el('selCamAssist')?.addEventListener('change', apply);
+    this.el('selCine')?.addEventListener('change', apply);
   }
 
   cfgStatus(t) {
@@ -644,8 +791,8 @@ export class UI {
       seedMode = this.seedMode;
       seed = parseInt(this.el('inpSeed').value, 10) || 0;
     }
-    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty };
-    clearRun(); // partida nueva: la guardada se sustituye
+    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty, slot: getActiveSlot() };
+    clearRun(); // partida nueva en la ranura activa (ya confirmada si estaba ocupada)
     this.lastOpts = opts;
     this.showPanel(null);
     this.toggleFullscreenOnStart();
@@ -689,13 +836,15 @@ export class UI {
 
   /** Muestra «Continuar partida» si hay una guardada. */
   refreshContinue() {
-    const d = loadRunData();
+    const n = mostRecentSlot();
+    this._contSlot = n;
+    const d = n ? loadSlot(n) : null;
     this.el('contBox')?.classList.toggle('hidden', !d);
     if (d) {
       const s = d.summary || {};
       const D = DIFFICULTY[d.difficulty] || DIFFICULTY.normal;
       const ago = Math.max(0, Math.round((Date.now() - (d.savedAt || Date.now())) / 60000));
-      this.el('contInfo').textContent = `${d.runName || 'Corredor'} · día ${s.day || 1}${s.night ? ' (noche)' : ''} · nivel ${s.level || 1} · ${D.icon} ${D.name} · hace ${ago < 60 ? ago + ' min' : Math.round(ago / 60) + ' h'}`;
+      this.el('contInfo').textContent = `Ranura ${n} · ${d.runName || 'Corredor'} · día ${s.day || 1}${s.night ? ' (noche)' : ''} · nivel ${s.level || 1} · ${D.icon} ${D.name} · hace ${ago < 60 ? ago + ' min' : Math.round(ago / 60) + ' h'}`;
     }
   }
 

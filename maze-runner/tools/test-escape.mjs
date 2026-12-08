@@ -29,7 +29,7 @@ page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resourc
 await page.setViewport({ width: 800, height: 400 });
 await page.goto(`http://localhost:8010/index.html?x=${Date.now()}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
-await page.type('#inpName', 'V22');
+await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'V22');
 await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 15000 });
 
@@ -158,9 +158,9 @@ t('Final: la estadística HUIDA se guarda', typeof run.payload.escape === 'numbe
 
 // ---------------------------------------------------------------- 8 (morir: el Agujero sigue abierto)
 await page.evaluate(() => { const g = window.__maze.game; g.quit?.(); window.__maze.ui.showPanel('panelTitle'); });
-await page.click('#btnStart');
+await page.evaluate(() => { document.getElementById('btnNewGame').click(); document.getElementById('btnStart').click(); });
 await new Promise((r) => setTimeout(r, 300));
-if (await page.evaluate(() => window.__maze.game.state !== 'play')) await page.click('#btnStart');
+if (await page.evaluate(() => window.__maze.game.state !== 'play')) await page.evaluate(() => document.getElementById('cfYes').click());
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 15000 });
 const r8 = await page.evaluate(async () => {
   const g = window.__maze.game, p = g.player, esc = g.escape;
