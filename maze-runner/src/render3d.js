@@ -43,6 +43,7 @@ import { loadAnimals, Herd } from './animals3d.js';
 import { VENDORS } from './camp.js';
 import { COMPANION } from './companion.js';
 import { buildStall, buildSeats } from './gear3d.js';
+import { buildShots, shotAt } from './cinematic.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -2150,50 +2151,41 @@ export class Renderer {
 
   /* ---------------------------------------------------------- título */
 
-  /** Pantalla de título: rodaje en vivo del Área al atardecer. Tres planos
-      con corte a negro: los Primeros bebiendo junto al fuego → grúa que
-      se eleva hacia las puertas colosales → travelling por un pasillo del
-      Laberinto. Devuelve la opacidad del fundido a negro (0..1). */
+  /** Pantalla de título (M4.2): rodaje en vivo del mundo real con planos
+      validados contra la geometría (ver cinematic.js). `this.cineMode`:
+      'full' | 'reduced' | 'off' (plano fijo junto a la fogata, menos
+      fotogramas). Devuelve la opacidad del fundido a negro (0..1). */
   renderAttract(a) {
     const w = a.world;
-    if (w !== this._builtWorld) { this._buildLevel(w); this._builtWorld = w; }
+    if (w !== this._builtWorld) { this._buildLevel(w); this._builtWorld = w; a.cine = null; }
     this._adaptResolution();
     if (this.floorGroups[0]) this.floorGroups[0].visible = true;
     if (this.floorGroups[1]) this.floorGroups[1].visible = false;
     const dt = Math.min(0.05, this._dt || 0.016);
-    a.t += dt;
-    if (!a.curve) this._attractPath(a);
-    const T1 = 14, T2 = 26, T3 = 52;
-    const t = a.t % T3;
-    const fire = w.decor.campfire;
-    const cam = this.camera, look = this._camFwd;
-    let fade = 0;
-    const edge = (x, a0, b0) => Math.max(0, 1 - Math.min(Math.abs(x - a0), Math.abs(x - b0)) / 0.9);
-    if (t < T1) { // 1) fuego: órbita lenta y baja alrededor de los Primeros
-      const k = t / T1;
-      const ang = a.ang0 + k * 1.15;
-      const R = 6.4 - k * 1.6;
-      cam.position.set(fire.x + Math.cos(ang) * R, 1.75 - k * 0.25 + Math.sin(t * 0.6) * 0.04, fire.y + Math.sin(ang) * R);
-      look.set(fire.x, 0.95, fire.y);
-      fade = edge(t, 0, T1);
-    } else if (t < T2) { // 2) grúa: se eleva y mira a las puertas colosales
-      const k = smooth(0, 1, (t - T1) / (T2 - T1));
-      const d = a.door;
-      const sx = fire.x + (d.x - fire.x) * 0.15, sz = fire.y + (d.y - fire.y) * 0.15;
-      const ex = fire.x + (d.x - fire.x) * 0.62, ez = fire.y + (d.y - fire.y) * 0.62;
-      cam.position.set(sx + (ex - sx) * k, 2.2 + 13 * k, sz + (ez - sz) * k);
-      look.set(d.x, 5 + 6 * k, d.y);
-      fade = edge(t, T1, T2);
-    } else { // 3) travelling por el pasillo, a altura de corredor
-      const k = (t - T2) / (T3 - T2);
-      const u = Math.min(0.999, k * 0.97);
-      const pt = a.curve.getPointAt(u), ah = a.curve.getPointAt(Math.min(1, u + 0.03));
-      cam.position.set(pt.x, 2.35 + Math.sin(t * 2.2) * 0.03, pt.z);
-      look.set(ah.x, 2.1, ah.z);
-      fade = edge(t, T2, T3);
+    const mode = this.cineMode || 'full';
+    if (!a.cine || a.cineMode !== mode) {
+      a.cineMode = mode;
+      a.cine = buildShots(w, (ax, ay, az, bx, by, bz) => this._segBlocked(0, ax, ay, az, bx, by, bz), mode === 'off' ? 'reduced' : mode);
+      a.t = 0;
     }
+    if (mode === 'off') {
+      // sin cinemática: plano fijo (el de la fogata) y un fotograma de cada 3
+      a._skip = ((a._skip || 0) + 1) % 3;
+      if (a._skip && a._drawn) return 0;
+      a._drawn = true;
+    }
+    a.t += mode === 'off' ? 0 : dt;
+    const fog = a.cine.shots.find((s) => s.name === 'fogata');
+    const sh = mode === 'off' && fog ? { p: fog.at(0.3, 3.6).p, l: fog.at(0.3, 3.6).l, fade: 0, atm: fog.atm, shot: fog } : shotAt(a.cine, a.t);
+    if (!sh) return 1;
+    const cam = this.camera;
+    cam.position.set(sh.p[0], sh.p[1], sh.p[2]);
+    a.cineShot = sh.shot.name;
+    // atmósfera del plano (hora del día, llovizna, niebla más abierta en lo alto)
+    a.dayFactor = sh.atm.dayFactor; a.sunT = sh.atm.sunT; a.rain = sh.atm.rain || 0;
+    a.director = { fx: { fogMul: sh.p[1] > 30 ? 0.45 : sh.p[1] > 12 ? 0.7 : 1 } };
     cam.rotation.order = 'YXZ';
-    const lx = look.x - cam.position.x, ly = look.y - cam.position.y, lz = look.z - cam.position.z;
+    const lx = sh.l[0] - sh.p[0], ly = sh.l[1] - sh.p[1], lz = sh.l[2] - sh.p[2];
     cam.rotation.y = Math.atan2(lx, lz) + Math.PI;
     cam.rotation.x = Math.atan2(ly, Math.hypot(lx, lz));
     cam.rotation.z = 0;
@@ -2209,41 +2201,20 @@ export class Renderer {
     this._updateRain(a);
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
-    return fade;
+    return sh.fade;
   }
 
-  _attractPath(a) {
-    const w = a.world;
-    const fire = w.decor.campfire;
-    a.ang0 = Math.random() * Math.PI * 2;
-    // puerta del Área más cercana a la fogata y un pasillo hacia el sector de detrás
-    const gd = w.doors.slice(0, 4).map((d) => ({ x: d.x + DIL / 2, y: d.y + DIL / 2, d }));
-    gd.sort((p, q) => Math.hypot(p.x - fire.x, p.y - fire.y) - Math.hypot(q.x - fire.x, q.y - fire.y));
-    const door = gd[0];
-    a.door = door;
-    const gx = w.spawn.x, gy = w.spawn.y;
-    const ox = Math.sign(Math.round((door.x - gx) / 10)), oy = Math.sign(Math.round((door.y - gy) / 10));
-    const sector = w.regionAt(FL.SURFACE, door.x + ox * 10, door.y + oy * 10) || 1;
-    let target = null, best = -1;
-    for (let k = 0; k < 40; k++) {
-      const c = w.randCell(sector, FL.SURFACE);
-      if (!c) continue;
-      const dd = Math.hypot(c.x - door.x, c.y - door.y);
-      if (dd > best && dd < 90) { best = dd; target = c; }
-    }
-    const pts = [new THREE.Vector3(door.x - ox * 8, 0, door.y - oy * 8), new THREE.Vector3(door.x, 0, door.y)];
-    if (target) {
-      w.computeFlow(FL.SURFACE, target.x, target.y, 260);
-      let x = door.x + ox * 3.5, y = door.y + oy * 3.5;
-      for (let i = 0; i < 700; i++) {
-        const n = w.nextFlowStep(FL.SURFACE, x, y);
-        if (!n) break;
-        x = n.x; y = n.y;
-        if (i % 4 === 3) pts.push(new THREE.Vector3(x, 0, y));
-      }
-    }
-    if (pts.length < 4) pts.push(new THREE.Vector3(door.x + ox * 20, 0, door.y + oy * 20), new THREE.Vector3(door.x + ox * 40, 0, door.y + oy * 40));
-    a.curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
+  /** ¿El tramo A→B atraviesa geometría de colisión de la cámara? */
+  _segBlocked(floor, ax, ay, az, bx, by, bz) {
+    const col = this.camColliders[floor] || [];
+    const dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz);
+    if (L < 1e-4 || !col.length) return false;
+    this._camOrigin.set(ax, ay, az);
+    this._camSeg = this._camSeg || new THREE.Vector3();
+    this._camSeg.set(dx / L, dy / L, dz / L);
+    this._raycaster.set(this._camOrigin, this._camSeg);
+    this._raycaster.far = L + 0.5;
+    return this._raycaster.intersectObjects(col, false).length > 0;
   }
 
   /* ---------------------------------------------------------- oclusión */
