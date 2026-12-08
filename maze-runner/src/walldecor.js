@@ -16,6 +16,7 @@
 import * as THREE from '../vendor/three.module.js';
 import { T } from './world.js';
 import { makeRng } from './rng.js';
+import { VIS_CHUNK } from './visibility.js';
 
 const DIRS = [[1, 0, 1, 0], [-1, 0, -1, 0], [0, 1, 0, 1], [0, -1, 0, -1]];
 // por bioma: GLADE, Clásico, Industrial, Ruinas, CRUEL
@@ -188,7 +189,15 @@ export function buildWallDecor(world, floor) {
   const W = world.W, H = world.H;
   const grid = world.grid[floor], biome = world.biome[floor], wallH = world.wallH[floor];
   const rng = makeRng((world.seed ^ 0x5eed1e5 ^ (floor * 7919)) >>> 0);
-  const vines = new DecalBuilder(), stains = new DecalBuilder(), moss = new DecalBuilder();
+  // v20: por bloques (como los muros) para que la oclusión y el frustum los descarten
+  const CH = VIS_CHUNK, chunks = new Map();
+  let vines, stains, moss;
+  const useChunk = (x, y) => {
+    const k = ((x / CH) | 0) + ':' + ((y / CH) | 0);
+    let c = chunks.get(k);
+    if (!c) { c = { k, cx: (x / CH) | 0, cy: (y / CH) | 0, vines: new DecalBuilder(), stains: new DecalBuilder(), moss: new DecalBuilder() }; chunks.set(k, c); }
+    vines = c.vines; stains = c.stains; moss = c.moss;
+  };
   const isWall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.WALL;
   // cuántas celdas seguidas de cara de muro libre hay a lo largo de la tangente
   const span = (x, y, dx, dy, tx, ty, max) => {
@@ -204,6 +213,7 @@ export function buildWallDecor(world, floor) {
     for (let x = 0; x < W; x++) {
       const i = y * W + x;
       if (grid[i] !== T.WALL) continue;
+      useChunk(x, y);
       const bio = biome[i];
       const h = (wallH[i] || 54) / 16;
       for (const [dx, dy, nx, nz] of DIRS) {
@@ -263,8 +273,11 @@ export function buildWallDecor(world, floor) {
   }
   const M = wallDecorMaterials();
   const out = [];
-  const sg = stains.toGeometry(); if (sg) { const m = new THREE.Mesh(sg, M.stain); m.renderOrder = 1; out.push(m); }
-  const mg = moss.toGeometry(); if (mg) { const m = new THREE.Mesh(mg, M.moss); m.receiveShadow = true; out.push(m); }
-  const vg = vines.toGeometry(); if (vg) { const m = new THREE.Mesh(vg, M.vine); m.receiveShadow = true; out.push(m); }
+  for (const c of chunks.values()) {
+    const tag = (m) => { m.userData.cx = c.cx; m.userData.cy = c.cy; out.push(m); };
+    const sg = c.stains.toGeometry(); if (sg) { const m = new THREE.Mesh(sg, M.stain); m.renderOrder = 1; tag(m); }
+    const mg = c.moss.toGeometry(); if (mg) { const m = new THREE.Mesh(mg, M.moss); m.receiveShadow = true; tag(m); }
+    const vg = c.vines.toGeometry(); if (vg) { const m = new THREE.Mesh(vg, M.vine); m.receiveShadow = true; tag(m); }
+  }
   return out;
 }

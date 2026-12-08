@@ -21,7 +21,6 @@ import { CreatureAudio } from './audio/creatures.js';
 import { CONTACTS } from './gait.js';
 import { FL, BIOME, T } from './world.js';
 
-const AU_PATROL = 0, AU_CHASE = 1, AU_SEARCH = 2, AU_ALERT = 3, AU_INVEST = 4;
 
 /** Superficie bajo los pies (coincide con el suelo que se ve). */
 export function surfaceAt(game, x, y, floor) {
@@ -62,11 +61,7 @@ export class Sfx {
     this._gait = 0;
     this._wasAir = false;
     this.breath = null;
-    this.lastHurt = -99;
-    this.lastHitT = -99;
     this.musicState = null;
-    this.discoveryUntil = 0;
-    this.returnUntil = 0;
     this.e.onSuspend = () => this.music.pause();
     this.e.onResume = () => this.music.resume();
   }
@@ -92,10 +87,8 @@ export class Sfx {
     const ev = game.events;
     if (!ev || this._attached) return;
     this._attached = true;
-    ev.on('world.discovery', () => { this.music.sting('discovery'); this.discoveryUntil = performance.now() / 1000 + 25; });
+    ev.on('world.discovery', () => { this.music.sting('discovery'); });
     ev.on('time.night', () => this.music.sting('night'));
-    ev.on('player.hurt', () => { this.lastHurt = performance.now() / 1000; });
-    ev.on('combat.hit', () => { this.lastHitT = performance.now() / 1000; });
   }
 
   /** Reproduce un ID del catálogo; si no está, ejecuta `fb` (procedural). */
@@ -176,45 +169,14 @@ export class Sfx {
 
   /** Elige el estado musical a partir de lo que pasa (sin tocar reglas). */
   _music(dt, game) {
+    // v20: el estado musical lo decide el director de experiencia
+    // (director.js); aquí sólo se reproduce y se añaden los golpes musicales
     const M = this.music;
-    const st = game.state;
-    let want = 'silence', danger = 0;
-    if (st === 'menu' || st === 'cinematic') want = 'menu';
-    else if (st === 'dead' || st === 'win') want = 'silence';
-    else if (game.player) {
-      const p = game.player, w = game.world;
-      const now = performance.now() / 1000;
-      let chase = 0, search = 0, near = 99, chaseNear = 99;
-      for (const g of game.grievers || []) {
-        if (!g.active || g.dead || g.floor !== p.floor) continue;
-        // una criatura dormida o al acecho no delata su presencia con la música
-        const d = Math.hypot(g.x - p.x, g.y - p.y);
-        if (d < near && !g.dormant) near = d;
-        if (g.state === AU_CHASE && d < 45) { chase++; chaseNear = Math.min(chaseNear, d); }
-        else if ((g.state === AU_SEARCH || g.state === AU_ALERT || g.state === AU_INVEST) && d < 40) search++;
-      }
-      const recentHit = now - this.lastHitT < 5 || now - this.lastHurt < 5;
-      const region = w?.regionAt(p.floor, p.x, p.y) ?? 0;
-      danger = Math.max(chase ? 0.6 + 0.4 * (1 - chaseNear / 45) : 0, search ? 0.45 : 0, near < 30 ? (1 - near / 30) * 0.45 : 0);
-      if (chase && (chaseNear < 7 || recentHit)) want = 'combat';
-      else if (chase) want = p.health < 40 && p.sprinting ? 'flee' : 'chase';
-      else if (search) want = 'tension';
-      else if (near < 16 && region !== 0) want = 'danger';
-      else if (p.floor === FL.UNDER) want = 'tunnels';
-      else if (region === 0) want = game.isNight ? 'night' : now < this.returnUntil ? 'return' : 'camp';
-      else if (game.isNight) want = 'night';
-      else if ((game.warnStage || 0) >= 2) want = 'tension';
-      else if (now < this.discoveryUntil) want = 'discovery';
-      else {
-        const b = w.biomeAt(p.floor, p.x, p.y);
-        want = b === BIOME.B || b === BIOME.CRUEL || near < 30 ? 'explore_myst' : 'explore_day';
-      }
-      // primer aviso de peligro tras un rato tranquilo: golpe musical
-      if (want === 'danger' && this.musicState !== 'danger' && now - (this._dangerSting || -99) > 45) { this._dangerSting = now; M.sting('danger'); }
-      // vuelta al Área tras una expedición: el campamento entra suave
-      if (region === 0 && this._lastRegion && this._lastRegion !== 0 && !game.isNight) { this.returnUntil = now + 45; game.events?.emit('player.return', {}); }
-      this._lastRegion = region;
-    }
+    const mood = game.director ? game.director.mood : { music: game.state === 'menu' ? 'menu' : 'silence', danger: 0 };
+    const want = mood.music, danger = mood.danger;
+    const now = performance.now() / 1000;
+    // primer aviso de peligro tras un rato tranquilo: golpe musical
+    if (want === 'danger' && this.musicState !== 'danger' && now - (this._dangerSting || -99) > 45) { this._dangerSting = now; M.sting('danger'); }
     M.request(want);
     M.update(dt, { danger });
     if (want !== this.musicState) { this.musicState = want; game.events?.emit('music.state', { state: want }); }

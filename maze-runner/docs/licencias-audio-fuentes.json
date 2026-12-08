@@ -1,0 +1,1025 @@
+{
+ "amb/beast_far": [
+  "bg_moan"
+ ],
+ "amb/birds_day": [
+  "birds_morning_src"
+ ],
+ "amb/crickets": [
+  "crickets_loop"
+ ],
+ "amb/drips_cave": [
+  "drips_src"
+ ],
+ "amb/dungeon_drone": [
+  "dungeon_amb_src"
+ ],
+ "amb/fire_camp": [
+  "fireplace_src"
+ ],
+ "amb/heart_fast": [
+  "heartbeat_fast"
+ ],
+ "amb/heart_slow": [
+  "heartbeat_slow"
+ ],
+ "amb/rain": [
+  "rain_loop"
+ ],
+ "amb/rumble_far": [
+  "rumble_src"
+ ],
+ "amb/water_flow": [
+  "water_loop"
+ ],
+ "amb/wind_gusts": [
+  "wind_whoosh_loop"
+ ],
+ "amb/wind_maze": [
+  "wind_amb_src"
+ ],
+ "music/camp": [
+  "musica/camp_guitar.mp3"
+ ],
+ "music/chase": [
+  "musica/chase_run.ogg"
+ ],
+ "music/combat": [
+  "musica/combat_heavy.mp3"
+ ],
+ "music/explore_day": [
+  "musica/explore_day.ogg"
+ ],
+ "music/explore_myst": [
+  "musica/explore_myst.ogg"
+ ],
+ "music/menu": [
+  "musica/menu_eerie.mp3"
+ ],
+ "music/night": [
+  "musica/night.ogg"
+ ],
+ "music/sting_danger": [
+  "musica/sting_abyss.ogg"
+ ],
+ "music/sting_defeat": [
+  "musica/sting_defeat.ogg"
+ ],
+ "music/sting_discovery": [
+  "musica/sting_piano.mp3"
+ ],
+ "music/sting_night": [
+  "musica/sting_dark.mp3"
+ ],
+ "music/sting_victory": [
+  "musica/sting_victory.ogg"
+ ],
+ "music/tension": [
+  "musica/tension.ogg"
+ ],
+ "music/tunnels": [
+  "musica/tunnels.ogg"
+ ],
+ "sfx/anvil": [
+  "anvil"
+ ],
+ "sfx/arrow_flesh_1": [
+  "hit_flesh_4",
+  "knife_slice_1"
+ ],
+ "sfx/arrow_flesh_2": [
+  "hit_flesh_3",
+  "knife_slice_2"
+ ],
+ "sfx/arrow_fly_1": [
+  "arrow_swish_1"
+ ],
+ "sfx/arrow_fly_2": [
+  "arrow_swish_2"
+ ],
+ "sfx/arrow_fly_3": [
+  "arrow_swish_3"
+ ],
+ "sfx/arrow_snap": [
+  "break_1",
+  "wood_hit_2"
+ ],
+ "sfx/arrow_stone_1": [
+  "metal_light_1",
+  "stone_hit_1"
+ ],
+ "sfx/arrow_stone_2": [
+  "metal_light_1",
+  "stone_hit_2"
+ ],
+ "sfx/arrow_stone_3": [
+  "metal_light_1",
+  "stone_hit_3"
+ ],
+ "sfx/arrow_whistle": [
+  "arrow_swish_2"
+ ],
+ "sfx/arrow_wood_1": [
+  "wood_hit_1"
+ ],
+ "sfx/arrow_wood_2": [
+  "wood_hit_2"
+ ],
+ "sfx/bird_1": [
+  "bird_1"
+ ],
+ "sfx/bird_2": [
+  "bird_2"
+ ],
+ "sfx/bird_3": [
+  "bird_3"
+ ],
+ "sfx/bird_4": [
+  "bird_4"
+ ],
+ "sfx/bird_night": [
+  "bird_night"
+ ],
+ "sfx/block_1": [
+  "block_1",
+  "wood_hit_1"
+ ],
+ "sfx/block_2": [
+  "block_2",
+  "wood_hit_2"
+ ],
+ "sfx/book_close": [
+  "book_close"
+ ],
+ "sfx/book_open": [
+  "book_open"
+ ],
+ "sfx/bow_draw_1": [
+  "creak_1",
+  "leather_1"
+ ],
+ "sfx/bow_draw_2": [
+  "creak_2",
+  "leather_2"
+ ],
+ "sfx/bow_release_1": [
+  "belt_1",
+  "bow_release"
+ ],
+ "sfx/bow_release_2": [
+  "belt_1"
+ ],
+ "sfx/bow_release_3": [
+  "belt_1"
+ ],
+ "sfx/breath_1": [
+  "breath_tired"
+ ],
+ "sfx/breath_2": [
+  "breath_tired"
+ ],
+ "sfx/breath_3": [
+  "breath_tired"
+ ],
+ "sfx/breath_tired_loop": [
+  "breath_tired"
+ ],
+ "sfx/cave_in": [
+  "cave_in"
+ ],
+ "sfx/chains": [
+  "winch_src"
+ ],
+ "sfx/chop": [
+  "chop"
+ ],
+ "sfx/clash_1": [
+  "clash_1"
+ ],
+ "sfx/clash_2": [
+  "clash_2"
+ ],
+ "sfx/clash_3": [
+  "clash_3"
+ ],
+ "sfx/cloth_1": [
+  "cloth_1"
+ ],
+ "sfx/cloth_2": [
+  "cloth_2"
+ ],
+ "sfx/cloth_3": [
+  "cloth_3"
+ ],
+ "sfx/cloth_4": [
+  "cloth_4"
+ ],
+ "sfx/cloth_5": [
+  "cloth_heavy"
+ ],
+ "sfx/coins_1": [
+  "coins_1"
+ ],
+ "sfx/coins_2": [
+  "coins_2"
+ ],
+ "sfx/cr_acechador_alert_1": [
+  "evil_screech"
+ ],
+ "sfx/cr_acechador_attack_1": [
+  "cr_bug_4",
+  "vicious"
+ ],
+ "sfx/cr_acechador_attack_2": [
+  "cr_bug_4",
+  "vicious"
+ ],
+ "sfx/cr_acechador_chase_1": [
+  "insect_2"
+ ],
+ "sfx/cr_acechador_death_1": [
+  "cr_scream_2",
+  "insect_1"
+ ],
+ "sfx/cr_acechador_growl_1": [
+  "cr_bug_2",
+  "vicious"
+ ],
+ "sfx/cr_acechador_growl_2": [
+  "cr_bug_2",
+  "vicious"
+ ],
+ "sfx/cr_acechador_growl_3": [
+  "cr_bug_2",
+  "vicious"
+ ],
+ "sfx/cr_acechador_hurt_1": [
+  "cr_hurt_3"
+ ],
+ "sfx/cr_acechador_hurt_2": [
+  "cr_weird_2"
+ ],
+ "sfx/cr_acechador_idle_1": [
+  "insect_1"
+ ],
+ "sfx/cr_acechador_idle_2": [
+  "insect_2"
+ ],
+ "sfx/cr_acechador_idle_3": [
+  "insect_3"
+ ],
+ "sfx/cr_acechador_retreat_1": [
+  "cr_weird_3"
+ ],
+ "sfx/cr_acechador_roar_1": [
+  "evil_screech"
+ ],
+ "sfx/cr_acechador_step_1": [
+  "cr_bug_1"
+ ],
+ "sfx/cr_acechador_step_2": [
+  "cr_bug_3"
+ ],
+ "sfx/cr_acechador_windup_1": [
+  "cr_bug_4"
+ ],
+ "sfx/cr_bruto_alert_1": [
+  "bear_2"
+ ],
+ "sfx/cr_bruto_attack_1": [
+  "punch_heavy_1",
+  "troll_roars"
+ ],
+ "sfx/cr_bruto_attack_2": [
+  "cr_troll_2",
+  "soft_heavy_2"
+ ],
+ "sfx/cr_bruto_chase_1": [
+  "troll_idle"
+ ],
+ "sfx/cr_bruto_death_1": [
+  "soft_heavy_1",
+  "troll_roars"
+ ],
+ "sfx/cr_bruto_growl_1": [
+  "bear_1",
+  "troll_roars"
+ ],
+ "sfx/cr_bruto_growl_2": [
+  "bear_1",
+  "troll_roars"
+ ],
+ "sfx/cr_bruto_growl_3": [
+  "bear_1",
+  "troll_roars"
+ ],
+ "sfx/cr_bruto_hurt_1": [
+  "cr_troll_1"
+ ],
+ "sfx/cr_bruto_hurt_2": [
+  "cr_troll_3"
+ ],
+ "sfx/cr_bruto_idle_1": [
+  "troll_idle"
+ ],
+ "sfx/cr_bruto_idle_2": [
+  "troll_idle"
+ ],
+ "sfx/cr_bruto_retreat_1": [
+  "bear_1"
+ ],
+ "sfx/cr_bruto_roar_1": [
+  "deep_roar",
+  "troll_roars"
+ ],
+ "sfx/cr_bruto_slam_1": [
+  "cave_in",
+  "soft_heavy_1",
+  "stone_hit_3"
+ ],
+ "sfx/cr_bruto_step_1": [
+  "soft_heavy_1",
+  "stone_hit_1"
+ ],
+ "sfx/cr_bruto_step_2": [
+  "soft_heavy_2",
+  "stone_hit_2"
+ ],
+ "sfx/cr_bruto_windup_1": [
+  "cr_grunt_3"
+ ],
+ "sfx/cr_comun_alert_1": [
+  "mech_1",
+  "mon_7"
+ ],
+ "sfx/cr_comun_alert_2": [
+  "mech_2",
+  "mon_9"
+ ],
+ "sfx/cr_comun_attack_1": [
+  "metal_spring",
+  "snarl_atk"
+ ],
+ "sfx/cr_comun_attack_2": [
+  "mech_clank",
+  "snarl_atk"
+ ],
+ "sfx/cr_comun_chase_1": [
+  "mech_rattle"
+ ],
+ "sfx/cr_comun_death_1": [
+  "cr_scream_1",
+  "deep_roar",
+  "mech_1"
+ ],
+ "sfx/cr_comun_growl_1": [
+  "mech_rattle",
+  "mon_1"
+ ],
+ "sfx/cr_comun_growl_2": [
+  "mech_rattle",
+  "mon_3"
+ ],
+ "sfx/cr_comun_growl_3": [
+  "mech_rattle",
+  "mon_5"
+ ],
+ "sfx/cr_comun_hurt_1": [
+  "cr_hurt_1",
+  "metal_light_1"
+ ],
+ "sfx/cr_comun_hurt_2": [
+  "cr_hurt_2",
+  "metal_heavy_2"
+ ],
+ "sfx/cr_comun_idle_1": [
+  "cr_breath",
+  "mech_squeak"
+ ],
+ "sfx/cr_comun_idle_2": [
+  "cr_snore",
+  "mech_squeak"
+ ],
+ "sfx/cr_comun_retreat_1": [
+  "cr_mon_2"
+ ],
+ "sfx/cr_comun_roar_1": [
+  "cr_roar_2",
+  "deep_roar",
+  "mech_rattle"
+ ],
+ "sfx/cr_comun_step_1": [
+  "mech_clunk_2",
+  "stone_hit_1"
+ ],
+ "sfx/cr_comun_step_2": [
+  "mech_clunk_1",
+  "stone_hit_2"
+ ],
+ "sfx/cr_comun_step_3": [
+  "mech_clunk_2",
+  "stone_hit_3"
+ ],
+ "sfx/cr_comun_windup_1": [
+  "cr_grunt_1",
+  "mech_squeak"
+ ],
+ "sfx/cr_escarabajo_death_1": [
+  "cr_bug_4"
+ ],
+ "sfx/cr_escarabajo_hurt_1": [
+  "break_1",
+  "cr_bug_2"
+ ],
+ "sfx/cr_escarabajo_idle_1": [
+  "cr_bug_1"
+ ],
+ "sfx/cr_escarabajo_idle_2": [
+  "cr_bug_2"
+ ],
+ "sfx/cr_escarabajo_idle_3": [
+  "cr_bug_3"
+ ],
+ "sfx/cr_escupidor_alert_1": [
+  "cr_weird_1",
+  "slime_1"
+ ],
+ "sfx/cr_escupidor_attack_1": [
+  "cr_mon_6"
+ ],
+ "sfx/cr_escupidor_chase_1": [
+  "cr_burble_1"
+ ],
+ "sfx/cr_escupidor_death_1": [
+  "cr_burble_1",
+  "cr_scream_2"
+ ],
+ "sfx/cr_escupidor_growl_1": [
+  "cr_burble_1",
+  "cr_mon_1"
+ ],
+ "sfx/cr_escupidor_growl_2": [
+  "cr_burble_1",
+  "cr_mon_4"
+ ],
+ "sfx/cr_escupidor_hurt_1": [
+  "cr_hurt_2"
+ ],
+ "sfx/cr_escupidor_hurt_2": [
+  "cr_hurt_3"
+ ],
+ "sfx/cr_escupidor_idle_1": [
+  "cr_burble_1"
+ ],
+ "sfx/cr_escupidor_idle_2": [
+  "cr_burble_2"
+ ],
+ "sfx/cr_escupidor_retreat_1": [
+  "cr_burble_2"
+ ],
+ "sfx/cr_escupidor_roar_1": [
+  "cr_burble_2",
+  "cr_roar_3"
+ ],
+ "sfx/cr_escupidor_spit_1": [
+  "cr_spit_1",
+  "slime_1"
+ ],
+ "sfx/cr_escupidor_spit_2": [
+  "cr_spit_2",
+  "slime_2"
+ ],
+ "sfx/cr_escupidor_splat_1": [
+  "slime_2",
+  "water_splash_3"
+ ],
+ "sfx/cr_escupidor_step_1": [
+  "slime_1"
+ ],
+ "sfx/cr_escupidor_step_2": [
+  "slime_2"
+ ],
+ "sfx/cr_escupidor_windup_1": [
+  "cr_burble_2",
+  "cr_spit_3"
+ ],
+ "sfx/cr_palido_alert_1": [
+  "cr_nose"
+ ],
+ "sfx/cr_palido_attack_1": [
+  "snarl_atk"
+ ],
+ "sfx/cr_palido_attack_2": [
+  "snarl_atk"
+ ],
+ "sfx/cr_palido_breath_1": [
+  "horror_breath"
+ ],
+ "sfx/cr_palido_breath_2": [
+  "horror_breath"
+ ],
+ "sfx/cr_palido_chase_1": [
+  "cr_weird_1"
+ ],
+ "sfx/cr_palido_death_1": [
+  "death_grunts_src",
+  "ghost_moan_3"
+ ],
+ "sfx/cr_palido_growl_1": [
+  "snarl_1"
+ ],
+ "sfx/cr_palido_growl_2": [
+  "snarl_1"
+ ],
+ "sfx/cr_palido_hurt_1": [
+  "cr_hurt_1"
+ ],
+ "sfx/cr_palido_hurt_2": [
+  "pain_3"
+ ],
+ "sfx/cr_palido_idle_1": [
+  "ghost_moan_5"
+ ],
+ "sfx/cr_palido_idle_2": [
+  "ghost_moan_1"
+ ],
+ "sfx/cr_palido_recoil_1": [
+  "cr_scream_1",
+  "evil_screech"
+ ],
+ "sfx/cr_palido_retreat_1": [
+  "cr_weird_1"
+ ],
+ "sfx/cr_palido_roar_1": [
+  "cr_scream_1",
+  "evil_screech"
+ ],
+ "sfx/cr_palido_roar_2": [
+  "cr_scream_2",
+  "ghost_moan_3"
+ ],
+ "sfx/cr_palido_step_1": [
+  "foot_dirt_3"
+ ],
+ "sfx/cr_palido_step_2": [
+  "foot_dirt_4"
+ ],
+ "sfx/cr_palido_windup_1": [
+  "cr_grunt_2"
+ ],
+ "sfx/cr_vaca_idle_1": [
+  "camel"
+ ],
+ "sfx/cr_vaca_idle_2": [
+  "camel"
+ ],
+ "sfx/crow": [
+  "crow_1"
+ ],
+ "sfx/defeat_1": [
+  "death_grunts_src"
+ ],
+ "sfx/defeat_2": [
+  "death_grunts_src"
+ ],
+ "sfx/distant_growl_1": [
+  "bg_growl"
+ ],
+ "sfx/distant_growl_2": [
+  "bg_growl"
+ ],
+ "sfx/distant_metal": [
+  "metal_pot_1"
+ ],
+ "sfx/distant_unknown": [
+  "ghost_moan_3"
+ ],
+ "sfx/dodge_1": [
+  "cloth_1",
+  "whoosh_src"
+ ],
+ "sfx/dodge_2": [
+  "cloth_2"
+ ],
+ "sfx/dodge_3": [
+  "cloth_3"
+ ],
+ "sfx/door_close": [
+  "door_close_1"
+ ],
+ "sfx/door_open": [
+  "door_open_1"
+ ],
+ "sfx/drink": [
+  "bottle"
+ ],
+ "sfx/drip_1": [
+  "drips_src"
+ ],
+ "sfx/drip_2": [
+  "drips_src"
+ ],
+ "sfx/effort_1": [
+  "death_grunts_src"
+ ],
+ "sfx/effort_2": [
+  "death_grunts_src"
+ ],
+ "sfx/effort_3": [
+  "death_grunts_src"
+ ],
+ "sfx/equip_1": [
+  "draw_knife_1"
+ ],
+ "sfx/equip_2": [
+  "draw_knife_2"
+ ],
+ "sfx/equip_3": [
+  "draw_knife_3"
+ ],
+ "sfx/equip_armor": [
+  "armor_light",
+  "chainmail_1"
+ ],
+ "sfx/flare_ignite": [
+  "fire_loop",
+  "metal_click"
+ ],
+ "sfx/frog": [
+  "frog"
+ ],
+ "sfx/gear_1": [
+  "belt_1"
+ ],
+ "sfx/gear_2": [
+  "belt_2"
+ ],
+ "sfx/gear_3": [
+  "chainmail_1"
+ ],
+ "sfx/grunt_1": [
+  "grunts_src"
+ ],
+ "sfx/grunt_2": [
+  "grunts_src"
+ ],
+ "sfx/grunt_3": [
+  "grunts_src"
+ ],
+ "sfx/hammer_1": [
+  "hammer_1"
+ ],
+ "sfx/hammer_2": [
+  "hammer_2"
+ ],
+ "sfx/heal": [
+  "bottle",
+  "breath_tired"
+ ],
+ "sfx/hit_armor_1": [
+  "hit_flesh_1",
+  "metal_heavy_1"
+ ],
+ "sfx/hit_armor_2": [
+  "hit_flesh_2",
+  "plate_heavy_1"
+ ],
+ "sfx/hit_flesh_1": [
+  "hit_flesh_1",
+  "knife_slice_2"
+ ],
+ "sfx/hit_flesh_2": [
+  "hit_flesh_2",
+  "knife_slice_1"
+ ],
+ "sfx/hit_flesh_3": [
+  "hit_flesh_3",
+  "knife_slice_2"
+ ],
+ "sfx/hit_flesh_4": [
+  "hit_flesh_4",
+  "knife_slice_1"
+ ],
+ "sfx/hit_heavy_1": [
+  "punch_heavy_1",
+  "stone_hit_1"
+ ],
+ "sfx/hit_heavy_2": [
+  "punch_heavy_2",
+  "stone_hit_2"
+ ],
+ "sfx/hit_heavy_3": [
+  "punch_heavy_3",
+  "stone_hit_3"
+ ],
+ "sfx/hurt_1": [
+  "pain_1"
+ ],
+ "sfx/hurt_2": [
+  "pain_2"
+ ],
+ "sfx/hurt_3": [
+  "pain_3"
+ ],
+ "sfx/hurt_4": [
+  "pain_4"
+ ],
+ "sfx/insect_1": [
+  "insect_1"
+ ],
+ "sfx/insect_2": [
+  "insect_2"
+ ],
+ "sfx/insect_3": [
+  "insect_3"
+ ],
+ "sfx/interact_1": [
+  "metal_click"
+ ],
+ "sfx/interact_2": [
+  "metal_latch"
+ ],
+ "sfx/interact_3": [
+  "keys_1"
+ ],
+ "sfx/iron_door": [
+  "iron_door"
+ ],
+ "sfx/jump_1": [
+  "cloth_1",
+  "jumpgrunt_1"
+ ],
+ "sfx/jump_2": [
+  "cloth_2",
+  "jumpgrunt_2"
+ ],
+ "sfx/kill_crunch": [
+  "break_1",
+  "death_grunts_src",
+  "hit_flesh_3"
+ ],
+ "sfx/land_1": [
+  "foot_dirt_1",
+  "jump_1"
+ ],
+ "sfx/land_2": [
+  "foot_dirt_2",
+  "jump_2"
+ ],
+ "sfx/land_3": [
+  "foot_dirt_3",
+  "jump_3"
+ ],
+ "sfx/land_heavy": [
+  "cloth_heavy",
+  "land_1",
+  "soft_heavy_1"
+ ],
+ "sfx/lock": [
+  "lock_open"
+ ],
+ "sfx/mechanism_1": [
+  "mech_1",
+  "mech_clank"
+ ],
+ "sfx/mechanism_2": [
+  "mech_2",
+  "metal_slam"
+ ],
+ "sfx/page_1": [
+  "book_flip_1"
+ ],
+ "sfx/page_2": [
+  "book_flip_2"
+ ],
+ "sfx/pickup_1": [
+  "leather_1"
+ ],
+ "sfx/pickup_2": [
+  "leather_2"
+ ],
+ "sfx/pickup_3": [
+  "leather_drop"
+ ],
+ "sfx/pot": [
+  "metal_pot_1"
+ ],
+ "sfx/quake": [
+  "quake_src"
+ ],
+ "sfx/smith_hammer": [
+  "smith_hammer"
+ ],
+ "sfx/step_dirt_1": [
+  "foot_dirt_1"
+ ],
+ "sfx/step_dirt_2": [
+  "foot_dirt_2"
+ ],
+ "sfx/step_dirt_3": [
+  "foot_dirt_3"
+ ],
+ "sfx/step_dirt_4": [
+  "foot_dirt_4"
+ ],
+ "sfx/step_dirt_5": [
+  "foot_dirt_5"
+ ],
+ "sfx/step_dirt_6": [
+  "foot_dirt_6"
+ ],
+ "sfx/step_grass_1": [
+  "foot_grass_1"
+ ],
+ "sfx/step_grass_2": [
+  "foot_grass_2"
+ ],
+ "sfx/step_grass_3": [
+  "foot_grass_3"
+ ],
+ "sfx/step_grass_4": [
+  "foot_grass_4"
+ ],
+ "sfx/step_grass_5": [
+  "foot_grass_5"
+ ],
+ "sfx/step_grass_6": [
+  "foot_leaves_1"
+ ],
+ "sfx/step_grass_7": [
+  "foot_leaves_2"
+ ],
+ "sfx/step_gravel_1": [
+  "foot_gravel_src"
+ ],
+ "sfx/step_gravel_2": [
+  "foot_snow_1"
+ ],
+ "sfx/step_gravel_3": [
+  "foot_snow_2"
+ ],
+ "sfx/step_gravel_4": [
+  "foot_snow_3"
+ ],
+ "sfx/step_gravel_5": [
+  "foot_snow_4"
+ ],
+ "sfx/step_metal_1": [
+  "foot_metal_1"
+ ],
+ "sfx/step_metal_2": [
+  "foot_metal_2"
+ ],
+ "sfx/step_metal_3": [
+  "foot_metal_3"
+ ],
+ "sfx/step_metal_4": [
+  "foot_metal_4"
+ ],
+ "sfx/step_stone_1": [
+  "foot_stone_2"
+ ],
+ "sfx/step_stone_2": [
+  "foot_stone_3"
+ ],
+ "sfx/step_stone_3": [
+  "foot_stone_4"
+ ],
+ "sfx/step_stone_4": [
+  "foot_stone_5"
+ ],
+ "sfx/step_stone_5": [
+  "foot_stone_6"
+ ],
+ "sfx/step_stone_6": [
+  "foot_concrete_1"
+ ],
+ "sfx/step_stone_7": [
+  "foot_concrete_2"
+ ],
+ "sfx/step_stone_8": [
+  "foot_concrete_3"
+ ],
+ "sfx/step_stone_9": [
+  "foot_concrete_4"
+ ],
+ "sfx/step_water_1": [
+  "foot_dirt_1",
+  "water_splash_1"
+ ],
+ "sfx/step_water_2": [
+  "foot_dirt_2",
+  "water_splash_2"
+ ],
+ "sfx/step_water_3": [
+  "foot_dirt_3",
+  "water_splash_3"
+ ],
+ "sfx/step_water_4": [
+  "foot_dirt_4",
+  "water_splash_4"
+ ],
+ "sfx/step_wood_1": [
+  "foot_wood_1"
+ ],
+ "sfx/step_wood_2": [
+  "foot_wood_2"
+ ],
+ "sfx/step_wood_3": [
+  "foot_wood_3"
+ ],
+ "sfx/step_wood_4": [
+  "foot_wood_4"
+ ],
+ "sfx/stone_door": [
+  "rumble_src",
+  "stone_door"
+ ],
+ "sfx/stones_fall_1": [
+  "fall_1"
+ ],
+ "sfx/stones_fall_2": [
+  "fall_2"
+ ],
+ "sfx/swing_1": [
+  "swing_1"
+ ],
+ "sfx/swing_2": [
+  "swing_2"
+ ],
+ "sfx/swing_3": [
+  "swing_3"
+ ],
+ "sfx/swing_heavy_1": [
+  "swing_1",
+  "whoosh_src"
+ ],
+ "sfx/swing_heavy_2": [
+  "swing_2",
+  "whoosh_src"
+ ],
+ "sfx/swing_heavy_3": [
+  "swing_3",
+  "whoosh_src"
+ ],
+ "sfx/thunder_1": [
+  "rain_thunder_src"
+ ],
+ "sfx/thunder_2": [
+  "rain_thunder_src"
+ ],
+ "sfx/thunder_3": [
+  "rain_thunder_src"
+ ],
+ "sfx/tree_creak": [
+  "tree_creak"
+ ],
+ "sfx/ui_buy": [
+  "coins_1",
+  "leather_drop"
+ ],
+ "sfx/ui_chalk": [
+  "scrape_1"
+ ],
+ "sfx/ui_click": [
+  "metal_click"
+ ],
+ "sfx/ui_close": [
+  "book_close"
+ ],
+ "sfx/ui_coin": [
+  "coins_2"
+ ],
+ "sfx/ui_equip": [
+  "belt_2"
+ ],
+ "sfx/ui_open": [
+  "book_open"
+ ],
+ "sfx/ui_page": [
+  "book_flip_2"
+ ],
+ "sfx/unsheathe_1": [
+  "unsheathe_1"
+ ],
+ "sfx/unsheathe_2": [
+  "unsheathe_2"
+ ],
+ "sfx/vine_rustle": [
+  "foot_leaves_1",
+  "foot_leaves_2"
+ ],
+ "sfx/wall_boom": [
+  "cave_in",
+  "soft_heavy_1",
+  "stone_hit_1"
+ ],
+ "sfx/wall_grind": [
+  "rumble_src",
+  "scrape_2",
+  "stone_move"
+ ],
+ "sfx/woodcut": [
+  "woodcut"
+ ]
+}

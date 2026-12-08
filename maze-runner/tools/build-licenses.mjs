@@ -1,0 +1,145 @@
+/* v20 — Registro consolidado de licencias: un renglón por CADA archivo que
+   se publica (web y APK) con autor, origen, enlace, licencia, cambios,
+   atribución, restricciones y ubicación. Comprueba además que no quede
+   ningún archivo publicado sin registrar.
+
+   Fuentes:
+   - assets-originales/terceros/audio-cc0/ORIGEN.tsv (originales de sonido)
+   - _tmp/audio-sources.json o docs/licencias-audio-fuentes.json: archivo
+     publicado → originales (lo genera make-audio.py con AUDIO_SOURCES=…)
+   - la tabla PACKS de abajo (modelos, texturas, bibliotecas, fuentes),
+     copiada de assets-originales/terceros/CREDITOS.md y comprobada.
+
+   Uso: node tools/build-licenses.mjs   → docs/LICENCIAS.md + docs/licencias.csv */
+import fs from 'fs';
+import path from 'path';
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ORIG = path.join(ROOT, '..', 'assets-originales');
+
+// ---------------------------------------------------------------- packs (no sonido)
+const PENDIENTE = 'PENDIENTE: aportado por el dueño del proyecto; el repositorio no documenta autor ni licencia. Confirmar antes de cualquier uso comercial.';
+const Q = (pack, url) => ({ author: 'Quaternius', source: `${pack} (versión gratuita «Standard»)`, link: url, license: 'CC0 1.0', attribution: 'No obligatoria (se acredita igualmente)', restrictions: 'Ninguna' });
+const PACKS = [
+  { match: /^models\/actor_[mf]\.glb$/, ...Q('Universal Base Characters + Modular Character Outfits – Fantasy', 'https://quaternius.com/packs/universalbasecharacters.html'),
+    changes: 'tools/make-actors.py: unión en un esqueleto, simplificación, texturas a 1024 px, meshopt', orig: 'assets-originales/terceros/quaternius-universal-base-characters/, …-modular-character-outfits-fantasy/' },
+  { match: /^models\/anims\.glb$/, ...Q('Universal Animation Library 1 y 2', 'https://quaternius.com/packs/universalanimationlibrary.html'),
+    changes: 'tools/make-anims.mjs: 41 animaciones, renombradas, cuantizadas', orig: 'assets-originales/terceros/quaternius-universal-animation-library(-2)/' },
+  { match: /^models\/foliage\.glb$/, ...Q('Stylized Nature MegaKit', 'https://quaternius.com/packs/stylizednaturemegakit.html'),
+    changes: 'tools/make-foliage.mjs: 12 piezas, simplificadas, atlas WebP', orig: 'assets-originales/terceros/quaternius-stylized-nature-megakit/' },
+  { match: /^models\/animals\.glb$/, ...Q('Ultimate Animated Animals', 'https://quaternius.com/packs/ultimatedanimatedanimals.html'),
+    changes: 'tools/make-animals.mjs: vaca y burro, 7 animaciones, comprimidos', orig: 'assets-originales/terceros/quaternius-ultimate-animated-animals/' },
+  { match: /^models\/palido\.glb$/, author: 'Čestmír Dammer (CDmir); texturas derivadas de Rick Hoppmann', source: '«Forest Monster» (OpenGameArt, CC0 – 3D Creatures)', link: 'https://opengameart.org/ (copia verificada: github.com/oosawak/cc0-monsters @2e7d717)',
+    license: 'CC0', attribution: 'No obligatoria (se acredita igualmente)', restrictions: 'Ninguna',
+    changes: 'tools/make-palido.py: sin copa de árbol, joroba alisada, garras, piel nueva, 5 acciones, meshopt', orig: 'assets-originales/terceros/cdmir-forest-monster/' },
+  { match: /^textures\/metal_rust_/, author: 'Rob Tuytel', source: 'Poly Haven · Rusty Metal 02', link: 'https://polyhaven.com/a/rusty_metal_02', license: 'CC0 1.0',
+    attribution: 'No obligatoria', restrictions: 'Ninguna', changes: '1k → 512 px (sharp)', orig: 'assets-originales/terceros/polyhaven-rusty-metal-02/' },
+  { match: /^textures\/wall_stone_/, author: 'Charlotte Baglioni', source: 'Poly Haven · Old Stone Wall (4K aportado por el dueño; nombre y mapas coinciden con el recurso de Poly Haven, comprobado en api.polyhaven.com)', link: 'https://polyhaven.com/a/old_stone_wall',
+    license: 'CC0 1.0', attribution: 'No obligatoria', restrictions: 'Ninguna', changes: 'tools/make-textures.py: 4K → 1024 px sin costuras, musgo pintado', orig: 'assets-originales/texturas-pbr/old_stone_wall/' },
+  { match: /^textures\/(rock_|floor_stone_)/, author: 'Amal Kumar', source: 'Poly Haven · Rock Surface / Monastery Stone Floor (4K aportado por el dueño; coinciden con Poly Haven, comprobado en api.polyhaven.com)', link: 'https://polyhaven.com/a/rock_surface · https://polyhaven.com/a/monastery_stone_floor',
+    license: 'CC0 1.0', attribution: 'No obligatoria', restrictions: 'Ninguna', changes: 'tools/make-textures.py: 4K → 1024 px sin costuras', orig: 'assets-originales/texturas-pbr/rock_surface/, monastery_stone_floor/' },
+  { match: /^(models\/nature\.glb|textures\/nat_)/, author: 'Desconocido', source: 'Pack «AllModels.blend» de naturaleza estilizada aportado por el dueño del proyecto', link: '—',
+    license: 'Sin documentar', attribution: 'Desconocida', restrictions: PENDIENTE, changes: 'tools/make-models.py: árboles/arbustos seleccionados, texturas reducidas', orig: 'assets-originales/naturaleza/AllModels.blend.zip', pending: true },
+  { match: /^models\/weapons\.glb$/, author: 'Desconocido', source: '20 armas y escudos low-poly aportados por el dueño del proyecto', link: '—',
+    license: 'Sin documentar', attribution: 'Desconocida', restrictions: PENDIENTE, changes: 'tools/make-models.py: selección, colores planos, compresión', orig: 'assets-originales/modelos-armas/', pending: true },
+  { match: /^vendor\/(three\.module|GLTFLoader|BufferGeometryUtils|SkeletonUtils)\.js$/, author: 'three.js authors', source: 'three.js r169 (núcleo y addons)', link: 'https://github.com/mrdoob/three.js',
+    license: 'MIT', attribution: 'Obligatorio conservar el aviso de copyright y la licencia (va en la cabecera del archivo)', restrictions: 'Mantener el aviso MIT', changes: 'Ninguno (copia del paquete)', orig: '—' },
+  { match: /^vendor\/meshopt_decoder\.module\.js$/, author: 'Arseny Kapoulkine', source: 'meshoptimizer (decodificador)', link: 'https://github.com/zeux/meshoptimizer',
+    license: 'MIT', attribution: 'Obligatorio conservar el aviso (cabecera del archivo)', restrictions: 'Mantener el aviso MIT', changes: 'Ninguno', orig: '—' },
+  { match: /^icons\//, author: 'Proyecto (propio)', source: 'Icono de la aplicación', link: '—', license: 'Propio', attribution: '—', restrictions: 'Ninguna', changes: '—', orig: '—' },
+  { match: /^audio\/manifest\.json$/, author: 'Proyecto (propio)', source: 'Índice generado por tools/make-audio.py', link: '—', license: 'Propio', attribution: '—', restrictions: 'Ninguna', changes: '—', orig: '—' },
+];
+const REMOTE = [
+  { file: '(remoto) Google Fonts: Cinzel, Cormorant Garamond', author: 'Natanael Gama (Cinzel); Christian Thalmann (Cormorant)', source: 'Google Fonts (se cargan en línea, no se redistribuyen)', link: 'https://fonts.google.com', license: 'SIL Open Font License 1.1', attribution: 'No obligatoria al no redistribuirse', restrictions: 'No vender la fuente suelta', changes: 'Ninguno', orig: '—' },
+];
+
+// ---------------------------------------------------------------- sonido
+const tsv = fs.readFileSync(path.join(ORIG, 'terceros/audio-cc0/ORIGEN.tsv'), 'utf8').trim().split('\n');
+const head = tsv.shift().split('\t');
+const origById = new Map();
+for (const line of tsv) {
+  const r = Object.fromEntries(line.split('\t').map((v, i) => [head[i], v]));
+  origById.set(r['uso_en_tools/make-audio.py'], r);
+  origById.set('musica/' + path.basename(r.archivo), r);
+}
+let srcMap = null;
+for (const p of [path.join(ROOT, '_tmp/audio-sources.json'), path.join(ROOT, 'docs/licencias-audio-fuentes.json')]) if (fs.existsSync(p)) { srcMap = JSON.parse(fs.readFileSync(p, 'utf8')); break; }
+if (!srcMap) throw new Error('Falta el mapa archivo→originales: AUDIO_OUT=_tmp/x AUDIO_SOURCES=_tmp/audio-sources.json python3 -I tools/make-audio.py');
+// se guarda junto al registro para que sea reproducible sin regenerar el sonido
+fs.writeFileSync(path.join(ROOT, 'docs/licencias-audio-fuentes.json'), JSON.stringify(srcMap, null, 1));
+
+// ---------------------------------------------------------------- archivos publicados
+const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+const files = ['models', 'textures', 'audio', 'vendor', 'icons'].flatMap(walk).sort();
+const rows = [], missing = [];
+const uniq = (a) => [...new Set(a.filter(Boolean))];
+for (const f of files) {
+  const p = PACKS.find((x) => x.match.test(f));
+  if (p) { rows.push({ file: f, ...p }); continue; }
+  const m = f.match(/^audio\/(.+)\.mp3$/);
+  if (m) {
+    const ids = srcMap[m[1]];
+    if (!ids) { missing.push(f); continue; }
+    if (!ids.length) {
+      rows.push({ file: f, author: 'Proyecto (propio)', source: 'Sintetizado en tools/make-audio.py', link: '—', license: 'Propio', attribution: '—', restrictions: 'Ninguna', changes: 'Síntesis procedural', orig: '—' });
+      continue;
+    }
+    const src = ids.map((id) => origById.get(id)).filter(Boolean);
+    if (src.length !== ids.length) { missing.push(f + ' (original sin registrar: ' + ids.filter((id) => !origById.get(id)).join(', ') + ')'); continue; }
+    const lic = uniq(src.map((s) => s.licencia));
+    rows.push({ file: f, author: uniq(src.map((s) => s.autor)).join('; '), source: uniq(src.map((s) => `${s.titulo} (espejo ${s.repositorio_espejo})`)).join('; '),
+      link: uniq(src.map((s) => s.pagina_original)).join(' · '), license: lic.join(' + '),
+      attribution: lic.every((l) => /CC0/.test(l)) ? 'No obligatoria (se acredita igualmente)' : 'REVISAR',
+      restrictions: lic.every((l) => /CC0/.test(l)) ? 'Ninguna' : 'REVISAR',
+      changes: m[1].startsWith('music/') ? 'loudnorm, recorte/fundido, MP3 80–96 kbps' : 'make-audio.py: recorte, capas, tono, filtros, normalización, MP3 64 kbps',
+      orig: ids.map((id) => 'assets-originales/terceros/audio-cc0/' + (origById.get(id)?.archivo || id)).join(', ') });
+    continue;
+  }
+  missing.push(f);
+}
+const all = [...rows, ...REMOTE];
+
+// ---------------------------------------------------------------- salida
+const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const csvEsc = (s) => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+const COLS = [['file', 'Archivo (ubicación en el proyecto)'], ['author', 'Autor'], ['source', 'Origen'], ['link', 'Enlace'], ['license', 'Licencia'], ['changes', 'Modificaciones'], ['attribution', 'Atribución'], ['restrictions', 'Restricciones'], ['orig', 'Original guardado en']];
+fs.writeFileSync(path.join(ROOT, 'docs/licencias.csv'), [COLS.map((c) => csvEsc(c[1])).join(','), ...all.map((r) => COLS.map((c) => csvEsc(r[c[0]])).join(','))].join('\n') + '\n');
+const byLic = {};
+for (const r of all) byLic[r.license] = (byLic[r.license] || 0) + 1;
+const pend = all.filter((r) => r.pending);
+let md = `# Registro consolidado de licencias (v20)
+
+Generado por \`tools/build-licenses.mjs\` a partir de los originales guardados en
+\`assets-originales/\` (no se publican). Un renglón por **cada archivo que se
+publica** en la web y en el APK. Versión CSV: \`docs/licencias.csv\`.
+
+- Archivos publicados registrados: **${rows.length}** (+ ${REMOTE.length} recurso remoto)
+- Sin registrar: **${missing.length}**${missing.length ? ' → ' + missing.join(', ') : ''}
+- Por licencia: ${Object.entries(byLic).map(([k, v]) => `${k}: ${v}`).join(' · ')}
+- **Pendientes de confirmar: ${pend.length}** (${uniq(pend.map((r) => r.source)).join('; ') || '—'})
+
+## Uso comercial
+
+- **CC0 1.0** (dominio público): uso comercial, modificación y venta permitidos sin
+  atribución. Se acredita igualmente en \`assets-originales/terceros/CREDITOS.md\`.
+- **MIT** (three.js, meshoptimizer): uso comercial permitido; hay que conservar el
+  aviso de copyright, que va en la cabecera de cada archivo de \`vendor/\`.
+- **SIL OFL 1.1** (fuentes de Google, remotas): uso en el juego permitido; no se
+  redistribuyen los archivos de fuente.
+- **Sin documentar** (${pend.length} archivos): las **armas** y el **pack de naturaleza**
+  que aportó el dueño del proyecto. El repositorio no guarda su autor ni su
+  licencia. No se ha podido verificar el uso comercial: **hay que confirmarlo** (o
+  sustituirlos por equivalentes CC0) antes de vender el juego.
+- Nada de Sonniss, Freesound, Pixabay, Archive.org ni bandas sonoras o voces de
+  criaturas de películas/juegos comerciales (ver \`CREDITOS.md\`).
+
+## Registro por archivo
+
+| ${COLS.map((c) => c[1]).join(' | ')} |
+|${COLS.map(() => '---').join('|')}|
+${all.map((r) => '| ' + COLS.map((c) => esc(c[0] === 'file' ? '`' + r.file + '`' : r[c[0]])).join(' | ') + ' |').join('\n')}
+`;
+fs.writeFileSync(path.join(ROOT, 'docs/LICENCIAS.md'), md);
+console.log(`registrados ${rows.length} archivos + ${REMOTE.length} remoto · sin registrar ${missing.length} · pendientes ${pend.length}`);
+console.log('por licencia:', JSON.stringify(byLic));
+if (missing.length) { console.log('SIN REGISTRAR:', missing.join('\n  ')); process.exit(1); }

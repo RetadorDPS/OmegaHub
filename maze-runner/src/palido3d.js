@@ -129,6 +129,6 @@ export class PalidoModel {
 
   dispose() {
     this.mixer?.stopAllAction();
-    for (const m of this.meshes) m.material.dispose();
+    for (const m of this.meshes) { m.material.dispose(); m.skeleton?.dispose(); } // v20: textura de huesos
   }
 }

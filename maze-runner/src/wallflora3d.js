@@ -121,13 +121,15 @@ export function loadWallFlora() {
  * actualiza con update(cámara) cada fotograma.
  */
 export class WallFlora {
-  constructor(world, floor, parent, quality = 1) {
+  constructor(world, floor, parent, density = 1, range = RANGE) {
     this.world = world; this.floor = floor; this.parent = parent;
-    this.density = quality >= 0.95 ? 1 : quality >= 0.8 ? 0.7 : 0.4;
+    this.density = density;            // v20: del perfil gráfico (profiles.js)
+    this.range = range;
     this.group = new THREE.Group();
     this.group.name = 'wallFlora';
     parent.add(this.group);
     this.chunks = new Map();     // clave → Group
+    this.chunkSize = CH;
     this.nx = Math.ceil(world.W / CH); this.ny = Math.ceil(world.H / CH);
     this.seed = (world.seed ^ 0x51f1a) >>> 0;
   }
@@ -138,6 +140,7 @@ export class WallFlora {
     const cx = cam.x, cz = cam.z;
     let best = null, bestD = Infinity;
     const want = new Set();
+    const RANGE = this.range;
     const r = Math.ceil(RANGE / CH) + 1;
     const ix0 = Math.floor(cx / CH), iy0 = Math.floor(cz / CH);
     for (let iy = iy0 - r; iy <= iy0 + r; iy++) {
@@ -165,6 +168,14 @@ export class WallFlora {
       this.chunks.delete(key);
     }
     if (best) this.chunks.set(best[2], this._build(best[0], best[1]));
+  }
+
+  /** v20: cambia densidad/alcance (perfil gráfico): rehace los bloques. */
+  setDetail(density, range) {
+    if (density === this.density && range === this.range) return;
+    this.density = density; this.range = range;
+    for (const [, g] of this.chunks) { this.group.remove(g); for (const m of g.children) m.dispose?.(); }
+    this.chunks.clear();
   }
 
   _build(ix, iy) {

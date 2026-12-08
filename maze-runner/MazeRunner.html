@@ -410,6 +410,9 @@ html.force-land #fatal {
   opacity: 0; transition: opacity .12s; }
 .tbtn.atk.drawing .draw-ring { opacity: 1; }
 #bloodFx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 11; }
+/* v20: viñeta del director de experiencia (tensión, persecución, salud baja) */
+#moodVig { position: absolute; inset: 0; pointer-events: none; z-index: 10; opacity: 0; transition: opacity .6s linear;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 52%, rgba(var(--vig, 0,0,0), .85) 100%); }
 .objective { font-size: 10.5px; letter-spacing: .5px; color: #f2e6c8; text-shadow: 0 1px 2px #000, 0 0 8px rgba(0,0,0,.7);
   max-width: min(400px, 42vw); text-align: center; line-height: 1.25; margin: 2px 0 3px; min-height: 14px; }
 .objective:empty { display: none; }
@@ -973,6 +976,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
   <div id="vignette"></div>
   <div id="damage"></div>
   <div id="acidFx"></div>
+  <div id="moodVig" aria-hidden="true"></div>
   <canvas id="bloodFx"></canvas>
   <div id="sting"></div>
   <div id="titleFade"></div>
@@ -1120,9 +1124,11 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <div class="field half">
             <span>Calidad gráfica</span>
             <select id="selQuality">
-              <option value="0.6">Baja</option>
-              <option value="0.85">Media (sombras)</option>
-              <option value="1" selected>Alta (sombras HD)</option>
+              <option value="auto" selected>Automática</option>
+              <option value="bajo">Baja (sin sombras)</option>
+              <option value="medio">Media (sombras)</option>
+              <option value="alto">Alta (sombras HD)</option>
+              <option value="ultra">Ultra (sombras 4K, más vegetación)</option>
             </select>
           </div>
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
@@ -1152,6 +1158,22 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <div class="row wrap">
             <label class="check"><input id="chkSoundCues" type="checkbox"> Indicadores visuales de sonidos importantes</label>
           </div>
+        </details>
+        <details class="adv">
+          <summary>Imagen y accesibilidad</summary>
+          <p class="tiny-note" id="gfxInfo"></p>
+          <div class="row wrap">
+            <label class="check"><input id="chkGfxAdapt" type="checkbox" checked> Adaptación dinámica (baja la resolución si el juego va lento)</label>
+          </div>
+          <div class="field slider">
+            <span>Efectos ambientales (lluvia, viñeta, destellos) <b id="fxAmbVal">100%</b></span>
+            <input id="rngFxAmb" type="range" min="0" max="1" step="0.1" value="1">
+          </div>
+          <div class="field slider">
+            <span>Sacudidas de cámara (golpes, esquivas, giros) <b id="camShakeVal">100%</b></span>
+            <input id="rngCamShake" type="range" min="0" max="1" step="0.1" value="1">
+          </div>
+          <p class="tiny-note">Los perfiles sólo cambian el coste visual (resolución, sombras, vegetación decorativa): muros, criaturas, objetos, puertas y avisos son los mismos en todos. El juego se entiende sin sonido activando «Indicadores visuales de sonidos importantes».</p>
         </details>
         <details class="adv" open>
           <summary>Cámara y movimiento</summary>
@@ -1655,7 +1677,7 @@ function setConfig(c) {
 function getSettings() {
   let s = {};
   try { s = JSON.parse(safeGet(LS_SETTINGS) || '{}'); } catch { s = {}; }
-  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, camDist: 1, haptics: true, ...s };
+  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, camDist: 1, haptics: true, gfx: 'auto', gfxAdapt: true, fxAmb: 1, camShake: 1, ...s };
 }
 
 function saveSettings(s) { safeSet(LS_SETTINGS, JSON.stringify(s || {})); }
@@ -2764,6 +2786,8 @@ const AMB_SPOTS = {
   safe: [['world.drip', 3, [1, 1], [4, 12]]],
 };
 
+const THREAT_SPOTS = new Set(['world.distantGrowl', 'world.distantUnknown']);
+
 class Ambience {
   constructor(engine) {
     this.e = engine;
@@ -2835,8 +2859,10 @@ class Ambience {
     if (this.zoneT <= 0) {
       this.zoneT = 0.5;
       const m = this._mix(zone, game);
+      // v20: el director aparta las camas en los picos (se oye lo importante)
+      const duck = 1 - (game.director?.amb.duck || 0);
       for (const [k, g] of Object.entries(m)) {
-        if (g > 0.005 || this.beds[k]) this._bed(k)?.setGain(g, 3);
+        if (g > 0.005 || this.beds[k]) this._bed(k)?.setGain(g * (k === 'rain' ? 1 : duck), 3);
       }
     }
     // fuego del campamento: posicional, sólo cerca
@@ -2856,7 +2882,10 @@ class Ambience {
       this.spotT = zone === 'glade' ? ambRnd(3, 8) : zone === 'tunnel' ? ambRnd(2.5, 6) : ambRnd(3.5, 9) * (night ? 0.75 : 1);
       const list = AMB_SPOTS[zone] || [];
       let tot = 0;
-      const w = list.map(([id, wt, dn]) => { const v = wt * (night ? dn[1] : dn[0]); tot += v; return v; });
+      // v20: los sonidos lejanos inquietantes (rugidos, lo desconocido) los
+      // dosifica el director: callados en persecución/alivio/Área de día
+      const thr = game.director?.amb.threatSpots ?? 1;
+      const w = list.map(([id, wt, dn]) => { const v = wt * (night ? dn[1] : dn[0]) * (THREAT_SPOTS.has(id) ? thr : 1); tot += v; return v; });
       let r = Math.random() * tot;
       for (let i = 0; i < list.length; i++) {
         r -= w[i];
@@ -3053,7 +3082,6 @@ class CreatureAudio {
    ============================================================= */
 
 
-const AU_PATROL = 0, AU_CHASE = 1, AU_SEARCH = 2, AU_ALERT = 3, AU_INVEST = 4;
 
 /** Superficie bajo los pies (coincide con el suelo que se ve). */
 function surfaceAt(game, x, y, floor) {
@@ -3094,11 +3122,7 @@ class Sfx {
     this._gait = 0;
     this._wasAir = false;
     this.breath = null;
-    this.lastHurt = -99;
-    this.lastHitT = -99;
     this.musicState = null;
-    this.discoveryUntil = 0;
-    this.returnUntil = 0;
     this.e.onSuspend = () => this.music.pause();
     this.e.onResume = () => this.music.resume();
   }
@@ -3124,10 +3148,8 @@ class Sfx {
     const ev = game.events;
     if (!ev || this._attached) return;
     this._attached = true;
-    ev.on('world.discovery', () => { this.music.sting('discovery'); this.discoveryUntil = performance.now() / 1000 + 25; });
+    ev.on('world.discovery', () => { this.music.sting('discovery'); });
     ev.on('time.night', () => this.music.sting('night'));
-    ev.on('player.hurt', () => { this.lastHurt = performance.now() / 1000; });
-    ev.on('combat.hit', () => { this.lastHitT = performance.now() / 1000; });
   }
 
   /** Reproduce un ID del catálogo; si no está, ejecuta `fb` (procedural). */
@@ -3208,45 +3230,14 @@ class Sfx {
 
   /** Elige el estado musical a partir de lo que pasa (sin tocar reglas). */
   _music(dt, game) {
+    // v20: el estado musical lo decide el director de experiencia
+    // (director.js); aquí sólo se reproduce y se añaden los golpes musicales
     const M = this.music;
-    const st = game.state;
-    let want = 'silence', danger = 0;
-    if (st === 'menu' || st === 'cinematic') want = 'menu';
-    else if (st === 'dead' || st === 'win') want = 'silence';
-    else if (game.player) {
-      const p = game.player, w = game.world;
-      const now = performance.now() / 1000;
-      let chase = 0, search = 0, near = 99, chaseNear = 99;
-      for (const g of game.grievers || []) {
-        if (!g.active || g.dead || g.floor !== p.floor) continue;
-        // una criatura dormida o al acecho no delata su presencia con la música
-        const d = Math.hypot(g.x - p.x, g.y - p.y);
-        if (d < near && !g.dormant) near = d;
-        if (g.state === AU_CHASE && d < 45) { chase++; chaseNear = Math.min(chaseNear, d); }
-        else if ((g.state === AU_SEARCH || g.state === AU_ALERT || g.state === AU_INVEST) && d < 40) search++;
-      }
-      const recentHit = now - this.lastHitT < 5 || now - this.lastHurt < 5;
-      const region = w?.regionAt(p.floor, p.x, p.y) ?? 0;
-      danger = Math.max(chase ? 0.6 + 0.4 * (1 - chaseNear / 45) : 0, search ? 0.45 : 0, near < 30 ? (1 - near / 30) * 0.45 : 0);
-      if (chase && (chaseNear < 7 || recentHit)) want = 'combat';
-      else if (chase) want = p.health < 40 && p.sprinting ? 'flee' : 'chase';
-      else if (search) want = 'tension';
-      else if (near < 16 && region !== 0) want = 'danger';
-      else if (p.floor === FL.UNDER) want = 'tunnels';
-      else if (region === 0) want = game.isNight ? 'night' : now < this.returnUntil ? 'return' : 'camp';
-      else if (game.isNight) want = 'night';
-      else if ((game.warnStage || 0) >= 2) want = 'tension';
-      else if (now < this.discoveryUntil) want = 'discovery';
-      else {
-        const b = w.biomeAt(p.floor, p.x, p.y);
-        want = b === BIOME.B || b === BIOME.CRUEL || near < 30 ? 'explore_myst' : 'explore_day';
-      }
-      // primer aviso de peligro tras un rato tranquilo: golpe musical
-      if (want === 'danger' && this.musicState !== 'danger' && now - (this._dangerSting || -99) > 45) { this._dangerSting = now; M.sting('danger'); }
-      // vuelta al Área tras una expedición: el campamento entra suave
-      if (region === 0 && this._lastRegion && this._lastRegion !== 0 && !game.isNight) { this.returnUntil = now + 45; game.events?.emit('player.return', {}); }
-      this._lastRegion = region;
-    }
+    const mood = game.director ? game.director.mood : { music: game.state === 'menu' ? 'menu' : 'silence', danger: 0 };
+    const want = mood.music, danger = mood.danger;
+    const now = performance.now() / 1000;
+    // primer aviso de peligro tras un rato tranquilo: golpe musical
+    if (want === 'danger' && this.musicState !== 'danger' && now - (this._dangerSting || -99) > 45) { this._dangerSting = now; M.sting('danger'); }
     M.request(want);
     M.update(dt, { danger });
     if (want !== this.musicState) { this.musicState = want; game.events?.emit('music.state', { state: want }); }
@@ -10763,6 +10754,276 @@ function restoreRun(game, d) {
 }
 
 
+/* ==================== profiles.js ==================== */
+/* =========================================================
+   Maze Runner — v20: perfiles gráficos.
+
+   Cuatro perfiles fijos (BAJO, MEDIO, ALTO, ULTRA) y AUTOMÁTICO, que
+   elige uno según el aparato y luego se adapta a los fps reales.
+
+   Regla: un perfil sólo cambia coste visual (densidad de píxeles,
+   sombras, vegetación decorativa, partículas). Nunca quita nada que
+   importe para jugar: muros, puertas, criaturas, objetos, linterna,
+   indicadores, niebla y luz son los mismos en todos.
+   ========================================================= */
+
+const PROFILE_ORDER = ['bajo', 'medio', 'alto', 'ultra'];
+
+const PROFILES = {
+  bajo: {
+    label: 'Bajo',
+    quality: 0.6,        // escala de píxeles y detalle de superficies (wallshade)
+    dprMax: 1.5,         // tope de densidad de píxeles de la pantalla
+    shadows: 0,          // tamaño del mapa de sombras (0 = sin sombras)
+    flora: 0.4,          // densidad de plantas en los muros
+    floraRange: 45,      // distancia (u) a la que existen
+    nature: false,       // árboles/hierba de verdad en el Área (si no, procedurales)
+    leafShadows: false,
+    rain: 0.55,          // densidad visual de la lluvia (no cambia la lluvia del juego)
+    farMul: 0.92,        // plano lejano (la niebla ya ha borrado lo que se recorta)
+  },
+  medio: {
+    label: 'Medio', quality: 0.85, dprMax: 2, shadows: 1024, flora: 0.7, floraRange: 55,
+    nature: 'auto', leafShadows: false, rain: 0.8, farMul: 1,
+  },
+  alto: {
+    label: 'Alto', quality: 1, dprMax: 2, shadows: 2048, flora: 1, floraRange: 60,
+    nature: 'auto', leafShadows: true, rain: 1, farMul: 1,
+  },
+  ultra: {
+    label: 'Ultra', quality: 1, dprMax: 3, shadows: 4096, flora: 1, floraRange: 80,
+    nature: true, leafShadows: true, rain: 1, farMul: 1.1,
+  },
+};
+
+/** Valores antiguos del selector (0.6/0.85/1) → perfil. */
+function profileFromQuality(q) {
+  q = Number(q);
+  if (!(q > 0)) return 'alto';
+  return q < 0.7 ? 'bajo' : q < 0.95 ? 'medio' : 'alto';
+}
+
+/**
+ * Perfil inicial de AUTOMÁTICO. Estimación prudente por las capacidades que
+ * declara el navegador: es sólo el punto de partida; la adaptación dinámica
+ * baja la resolución (y, si no basta, el perfil) con los fps medidos.
+ */
+function guessProfile(env = globalThis) {
+  const nav = env.navigator || {};
+  const cores = nav.hardwareConcurrency || 4;
+  const mem = nav.deviceMemory || 4;                       // GB (Chrome); otros: undefined
+  const mobile = /Android|iPhone|iPad|Mobile/i.test(nav.userAgent || '') || (env.matchMedia?.('(pointer: coarse)').matches ?? false);
+  if (mobile) {
+    if (mem <= 2 || cores <= 4) return 'bajo';
+    if (mem >= 8 && cores >= 8) return 'alto';
+    return 'medio';
+  }
+  if (mem <= 2 || cores <= 2) return 'medio';
+  return 'alto';
+}
+
+/** Perfil efectivo de un ajuste ('auto' | nombre). */
+function resolveProfile(name, env) {
+  return PROFILES[name] ? name : guessProfile(env);
+}
+
+
+/* ==================== director.js ==================== */
+/* =========================================================
+   Maze Runner — v20: director de experiencia.
+
+   Un único sitio decide el "estado emocional" de la partida a partir de
+   lo que de verdad está pasando (lugar, sector, hora, salud, criaturas y
+   su estado, combate, descubrimientos, avisos del día, tiempo desde el
+   último susto) y lo traduce a PRESENTACIÓN:
+     - qué música suena (audio.js ya no decide por su cuenta),
+     - cuánto se apartan las camas de ambiente para que se oiga lo
+       importante, y cuántos sonidos lejanos inquietantes suenan,
+     - una viñeta de pantalla (también aviso visual sin sonido) y un
+       ligerísimo ajuste de niebla (nunca durante una persecución),
+     - eventos de transición (director.transition) para quien los quiera.
+
+   Reglas (contrato):
+     - NO toca reglas del mundo: no crea criaturas, no cambia la IA, el
+       daño, la economía ni los tiempos del día. Sólo lee.
+     - Garantiza calma: tras un pico (combate, persecución) hay un tramo
+       de ALIVIO de al menos RELIEF_S segundos en el que el director no
+       añade tensión de ambiente (sólo los peligros reales suenan).
+     - Sin manipulación: la tensión de ambiente nunca imita a una criatura
+       real cerca, y durante una persecución los sonidos lejanos falsos se
+       callan para no confundir.
+   ========================================================= */
+
+const PHASE = {
+  MENU: 'menu', FIN: 'fin', REFUGIO: 'refugio', EXPLORACION: 'exploracion', INQUIETUD: 'inquietud',
+  TENSION: 'tension', PERSECUCION: 'persecucion', COMBATE: 'combate', HUIDA: 'huida', ALIVIO: 'alivio',
+};
+const RELIEF_S = 25;     // calma garantizada tras un pico
+const PEAK = new Set([PHASE.PERSECUCION, PHASE.COMBATE, PHASE.HUIDA]);
+
+class Director {
+  constructor(game) {
+    this.game = game;
+    this.phase = PHASE.MENU;
+    this.phaseT = 0;               // s en la fase actual
+    this.intensity = 0;            // 0..1 suavizada (sube rápido, baja despacio)
+    this.threat = 0;               // 0..1 instantánea
+    this.reliefUntil = 0;
+    this.lastPeakEnd = -999;
+    this.lastHitT = -99; this.lastHurtT = -99;
+    this.discoveryUntil = 0; this.returnUntil = 0;
+    this.lastRegion = null; this.lastFloor = null; this.lastNight = null;
+    this.lastEventT = 0;           // último suceso notable (para la inquietud por silencio largo)
+    this.mood = { music: 'menu', danger: 0 };
+    this.amb = { duck: 0, threatSpots: 1 };
+    this.fx = { vignette: 0, vignetteColor: '0,0,0', fogMul: 1 };
+    this.log = [];                 // últimas transiciones (pruebas / depuración)
+    this.stats = { peaks: 0, reliefs: 0, transitions: 0 };
+    const ev = game.events;
+    if (ev) {
+      const t = () => this.now();
+      ev.on('combat.hit', () => { this.lastHitT = t(); this.lastEventT = t(); });
+      ev.on('player.hurt', () => { this.lastHurtT = t(); this.lastEventT = t(); });
+      ev.on('world.discovery', () => { this.discoveryUntil = t() + 25; this.lastEventT = t(); this._transition('descubrimiento'); });
+      ev.on('time.dusk', () => this._transition('atardecer'));
+      ev.on('world.doors', (e) => this._transition(e?.closing ? 'puertas_cierran' : 'puertas_abren'));
+      ev.on('world.reshuffle', () => { this.lastEventT = t(); this._transition('mecanismo'); });
+      ev.on('world.quake', () => { this.lastEventT = t(); });
+      ev.on('game.end', (e) => this._transition(e?.win ? 'victoria' : 'derrota'));
+      ev.on('game.start', () => this.reset());
+    }
+  }
+
+  now() { return performance.now() / 1000; }
+
+  reset() {
+    this.phase = PHASE.MENU; this.phaseT = 0; this.intensity = 0; this.threat = 0;
+    this.reliefUntil = 0; this.lastPeakEnd = -999; this.discoveryUntil = 0; this.returnUntil = 0;
+    this.lastRegion = null; this.lastFloor = null; this.lastNight = null; this.lastEventT = this.now();
+    this._afterPeak = false;
+  }
+
+  _transition(kind, extra = {}) {
+    const t = this.now();
+    this.stats.transitions++;
+    this.log.push({ t: +t.toFixed(2), kind, phase: this.phase });
+    if (this.log.length > 60) this.log.shift();
+    this.game.events?.emit('director.transition', { kind, phase: this.phase, ...extra });
+  }
+
+  /** Lee el estado de la partida (sólo lectura). */
+  _sense() {
+    const g = this.game, p = g.player, w = g.world;
+    let chase = 0, search = 0, alert = 0, near = 99, chaseNear = 99;
+    for (const c of g.grievers || []) {
+      if (!c.active || c.dead || c.floor !== p.floor) continue;
+      const d = Math.hypot(c.x - p.x, c.y - p.y);
+      // una criatura dormida o al acecho no delata su presencia
+      if (d < near && !c.dormant) near = d;
+      if (c.state === AI.CHASE && d < 45) { chase++; chaseNear = Math.min(chaseNear, d); }
+      else if ((c.state === AI.SEARCH || c.state === AI.INVESTIGATE) && d < 40) search++;
+      else if (c.state === AI.ALERT && d < 40) alert++;
+    }
+    const region = w?.regionAt(p.floor, p.x, p.y) ?? 0;
+    const biome = w?.biomeAt?.(p.floor, p.x, p.y);
+    const hp = p.health / (p.maxHealth || 100);
+    return { chase, search, alert, near, chaseNear, region, biome, hp, under: p.floor === FL.UNDER };
+  }
+
+  update(dt) {
+    const g = this.game, st = g.state;
+    const t = this.now();
+    dt = Math.min(0.25, Math.max(0, dt || 0));
+    let phase, music, danger = 0;
+
+    if (st === 'menu' || st === 'cinematic') { phase = PHASE.MENU; music = 'menu'; }
+    else if (st === 'dead' || st === 'win' || !g.player) { phase = PHASE.FIN; music = 'silence'; }
+    else {
+      const s = this._sense(), p = g.player;
+      // amenaza instantánea (0..1)
+      this.threat = Math.max(
+        s.chase ? 0.6 + 0.4 * (1 - s.chaseNear / 45) : 0,
+        s.search || s.alert ? 0.45 : 0,
+        s.near < 30 ? (1 - s.near / 30) * 0.45 : 0,
+      );
+      const k = this.threat > this.intensity ? 1.6 : 0.12;   // sube rápido, baja despacio
+      this.intensity += (this.threat - this.intensity) * Math.min(1, dt * k);
+      danger = this.threat;
+      const recentHit = t - this.lastHitT < 5 || t - this.lastHurtT < 5;
+
+      // transiciones de lugar
+      if (this.lastFloor !== null && p.floor !== this.lastFloor) this._transition(p.floor === FL.UNDER ? 'baja_subsuelo' : 'sube_superficie');
+      if (this.lastRegion !== null && s.region !== this.lastRegion) {
+        if (this.lastRegion === 0) this._transition('sale_area');
+        else if (s.region === 0) {
+          this._transition('vuelve_area');
+          if (!g.isNight) { this.returnUntil = t + 45; g.events?.emit('player.return', {}); }
+        }
+      }
+      if (this.lastNight !== null && g.isNight !== this.lastNight) this._transition(g.isNight ? 'noche' : 'amanecer');
+      this.lastFloor = p.floor; this.lastRegion = s.region; this.lastNight = g.isNight;
+
+      // fase
+      if (s.chase && (s.chaseNear < 7 || recentHit)) phase = PHASE.COMBATE;
+      else if (s.chase) phase = s.hp < 0.4 && p.sprinting ? PHASE.HUIDA : PHASE.PERSECUCION;
+      else if (s.search || s.alert) phase = PHASE.TENSION;
+      else if (t < this.reliefUntil) phase = PHASE.ALIVIO;
+      else if (s.near < 16 && s.region !== 0) phase = PHASE.INQUIETUD;
+      else if (s.region === 0 && !s.under) phase = PHASE.REFUGIO;
+      else if ((g.warnStage || 0) >= 2 || (g.isNight && s.region !== 0)) phase = PHASE.INQUIETUD;
+      else phase = PHASE.EXPLORACION;
+
+      // fin de un pico (aunque pase antes por la búsqueda): alivio garantizado
+      if (PEAK.has(phase)) this._afterPeak = true;
+      else if (this._afterPeak && phase !== PHASE.TENSION) {
+        this._afterPeak = false;
+        this.reliefUntil = t + RELIEF_S; this.lastPeakEnd = t; this.stats.reliefs++;
+        phase = PHASE.ALIVIO;
+        this._transition('escapa');
+      }
+      if (!PEAK.has(this.phase) && PEAK.has(phase)) { this.stats.peaks++; this.lastEventT = t; this._transition(phase === PHASE.COMBATE ? 'combate' : 'persecucion'); }
+      if (this.phase !== PHASE.TENSION && phase === PHASE.TENSION && !PEAK.has(this.phase)) this._transition('presencia');
+
+      // música (los mismos estados que ya tenía el juego)
+      if (phase === PHASE.COMBATE) music = 'combat';
+      else if (phase === PHASE.HUIDA) music = 'flee';
+      else if (phase === PHASE.PERSECUCION) music = 'chase';
+      else if (phase === PHASE.TENSION) music = 'tension';
+      else if (phase === PHASE.INQUIETUD && s.near < 16 && s.region !== 0) music = 'danger';
+      else if (s.under) music = 'tunnels';
+      else if (s.region === 0) music = g.isNight ? 'night' : t < this.returnUntil ? 'return' : 'camp';
+      else if (g.isNight) music = 'night';
+      else if ((g.warnStage || 0) >= 2) music = 'tension';
+      else if (t < this.discoveryUntil) music = 'discovery';
+      else if (phase === PHASE.ALIVIO) music = 'explore_myst';
+      else music = s.biome === BIOME.B || s.biome === BIOME.CRUEL || s.near < 30 ? 'explore_myst' : 'explore_day';
+      // en alivio las capas de peligro bajan aunque quede alguien lejos
+      if (phase === PHASE.ALIVIO) danger = Math.min(danger, 0.2);
+
+      // ambiente: se aparta en los picos; los sonidos lejanos inquietantes
+      // se callan en persecución/alivio y suben un poco en la inquietud
+      const peak = PEAK.has(phase);
+      this.amb.duck = peak ? 0.45 : phase === PHASE.TENSION ? 0.2 : 0;
+      this.amb.threatSpots = peak || phase === PHASE.ALIVIO || phase === PHASE.REFUGIO ? 0 : phase === PHASE.INQUIETUD ? 1.3 : 1;
+
+      // imagen: viñeta según intensidad (roja con la salud baja) — también
+      // sirve como aviso sin sonido; niebla: un pelo más cerrada en la
+      // inquietud, más abierta en el Área; nunca más niebla en un pico
+      const fxK = g.fxAmb ?? 1;
+      const vig = peak ? 0.28 + 0.22 * this.intensity : phase === PHASE.TENSION ? 0.18 : phase === PHASE.INQUIETUD ? 0.1 : 0;
+      this.fx.vignette = vig * fxK;
+      this.fx.vignetteColor = s.hp < 0.3 ? '90,0,0' : peak ? '30,0,0' : '0,0,0';
+      this.fx.fogMul = phase === PHASE.REFUGIO ? 1 - 0.08 * fxK : phase === PHASE.INQUIETUD ? 1 + 0.06 * fxK : 1;
+    }
+
+    if (phase !== this.phase) { this.phase = phase; this.phaseT = 0; } else this.phaseT += dt;
+    if (phase === PHASE.MENU || phase === PHASE.FIN) { this.amb.duck = 0; this.amb.threatSpots = 1; this.fx.vignette = 0; this.fx.fogMul = 1; }
+    this.mood.music = music; this.mood.danger = danger;
+    return this.mood;
+  }
+}
+
+
 /* ==================== ui.js ==================== */
 /* =============================================================
    Maze Runner Mobile — Interfaz (menús, HUD, ranking, ajustes)
@@ -11294,6 +11555,18 @@ class UI {
     const camLbl = (v) => (v < 0.9 ? 'cerca' : v > 1.1 ? 'lejos' : 'normal') + ` (${Math.round(v * 100)}%)`;
     if (this.el('rngCamDist')) { this.el('rngCamDist').value = s.camDist ?? 1; this.el('camDistVal').textContent = camLbl(Number(s.camDist ?? 1)); }
     if (this.el('chkHaptics')) this.el('chkHaptics').checked = s.haptics !== false;
+    // v20: imagen y accesibilidad
+    const pct = (v) => `${Math.round(v * 100)}%`;
+    if (this.el('selQuality')) this.el('selQuality').value = ['auto', 'bajo', 'medio', 'alto', 'ultra'].includes(s.gfx) ? s.gfx : 'auto';
+    if (this.el('chkGfxAdapt')) this.el('chkGfxAdapt').checked = s.gfxAdapt !== false;
+    if (this.el('rngFxAmb')) { this.el('rngFxAmb').value = s.fxAmb ?? 1; this.el('fxAmbVal').textContent = pct(Number(s.fxAmb ?? 1)); }
+    if (this.el('rngCamShake')) { this.el('rngCamShake').value = s.camShake ?? 1; this.el('camShakeVal').textContent = pct(Number(s.camShake ?? 1)); }
+    const NAMES = { bajo: 'Baja', medio: 'Media', alto: 'Alta', ultra: 'Ultra' };
+    this.game.on.profile = (name, auto, lowered) => {
+      if (this.el('gfxInfo')) this.el('gfxInfo').textContent = auto ? `Calidad automática: ahora ${NAMES[name] || name}${lowered ? ' (bajada porque el juego iba lento)' : ''}.` : `Calidad fija: ${NAMES[name] || name}.`;
+      if (lowered && this.game.state === 'play') this.toast(`Calidad gráfica: ${NAMES[name] || name}`, 1.6);
+    };
+    if (this.game.renderer?.profileName) this.game.on.profile(this.game.renderer.profileName, this.game._gfxSel === 'auto');
 
     const apply = () => {
       const st = {
@@ -11308,7 +11581,13 @@ class UI {
         soundCues: !!this.el('chkSoundCues')?.checked,
         camDist: parseFloat(this.el('rngCamDist')?.value || '1'),
         haptics: this.el('chkHaptics') ? this.el('chkHaptics').checked : true,
+        gfx: this.el('selQuality')?.value || 'auto',
+        gfxAdapt: this.el('chkGfxAdapt') ? this.el('chkGfxAdapt').checked : true,
+        fxAmb: parseFloat(this.el('rngFxAmb')?.value ?? '1'),
+        camShake: parseFloat(this.el('rngCamShake')?.value ?? '1'),
       };
+      if (this.el('fxAmbVal')) this.el('fxAmbVal').textContent = pct(st.fxAmb);
+      if (this.el('camShakeVal')) this.el('camShakeVal').textContent = pct(st.camShake);
       if (this.el('camDistVal')) this.el('camDistVal').textContent = camLbl(st.camDist);
       for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
       Store.saveSettings({ ...Store.getSettings(), ...st });
@@ -11318,7 +11597,8 @@ class UI {
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'chkHaptics', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'chkHaptics', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    this.el('selQuality')?.addEventListener('change', apply);
   }
 
   cfgStatus(t) {
@@ -11352,7 +11632,7 @@ class UI {
   start(mode) {
     const name = (this.el('inpName').value || 'Corredor').slice(0, 16);
     Store.setName(name);
-    const quality = parseFloat(this.el('selQuality').value);
+    const quality = this.game.renderer?.quality || 1; // v20: lo fija el perfil gráfico
     const sound = this.el('chkSound').checked;
 
     let seedMode, seed;
@@ -11420,7 +11700,7 @@ class UI {
   continueRun() {
     const d = loadRunData();
     if (!d) { this.refreshContinue(); return; }
-    const quality = parseFloat(this.el('selQuality').value);
+    const quality = this.game.renderer?.quality || 1;
     const sound = this.el('chkSound').checked;
     this.lastOpts = { name: d.runName, seedMode: 'manual', seed: d.seed, quality, sound, cfg: Store.getConfig(), difficulty: d.difficulty };
     this.showPanel(null);
@@ -11563,6 +11843,7 @@ class Game {
   constructor() {
     this.canvas = document.getElementById('view');
     this.renderer = new Renderer(this.canvas);
+    if (this.renderer.setProfile) this.renderer.onProfileChange = (name) => this.on.profile?.(name, true, true);
     this.input = new Input(this.canvas, {
       stick: document.getElementById('stick'),
       knob: document.getElementById('stickKnob'),
@@ -11585,6 +11866,7 @@ class Game {
     this.audio.attach(this);
     this.cues = new SoundCues(this);
     this.noise = new NoiseField(this);
+    this.director = new Director(this); // v20: director de experiencia (sólo presentación)
     this.haptics = new Haptics(this);
     this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
@@ -11660,6 +11942,7 @@ class Game {
     this.damageFlash = 0;
     this.hitMarker = 0;
     this.quality = 1;
+    this._graphics(Store.getSettings()); // v20: perfil gráfico ya en la pantalla de título
 
     this._lastTs = 0;
     window.addEventListener('resize', () => this._resizeRenderer());
@@ -11707,7 +11990,7 @@ class Game {
     this.audio.setEnabled(opts.sound !== false);
     const resume = opts.resume || null;   // v15.2: continuar partida guardada
     this.runName = ((resume && resume.runName) || opts.name || 'Corredor').slice(0, 16);
-    this.quality = opts.quality || 1;
+    this.quality = this.renderer.quality || opts.quality || 1;
     this._resizeRenderer();
 
     const cfg = opts.cfg || Store.getConfig();
@@ -11844,6 +12127,38 @@ class Game {
     // v19.1: distancia de cámara (3ª persona) y vibración
     if (this.renderer) this.renderer.camDistMul = typeof s.camDist === 'number' && isFinite(s.camDist) ? Math.max(0.75, Math.min(1.3, s.camDist)) : 1;
     if (this.haptics) this.haptics.enabled = s.haptics !== false;
+    this._graphics(s);
+  }
+
+  /** v20: viñeta del director (sólo presentación). */
+  _applyMood() {
+    const el = this._vigEl || (this._vigEl = document.getElementById('moodVig'));
+    if (!el) return;
+    const on = this.state === 'play' && !this.intro;
+    const v = on ? Math.round(this.director.fx.vignette * 100) / 100 : 0;
+    if (v !== this._vigV) { this._vigV = v; el.style.opacity = String(v); }
+    const c = this.director.fx.vignetteColor;
+    if (c !== this._vigC) { this._vigC = c; el.style.setProperty('--vig', c); }
+  }
+
+  /** v20: perfil gráfico, adaptación dinámica, efectos ambientales y sacudidas
+      de cámara. El renderer 2D de la versión de un archivo no tiene perfiles. */
+  _graphics(s) {
+    const n = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
+    this.camShake = n(s.camShake, 1);
+    this.fxAmb = n(s.fxAmb, 1);
+    const R = this.renderer;
+    if (!R) return;
+    R.camShake = this.camShake; R.fxAmb = this.fxAmb;
+    if (!R.setProfile) return;
+    const sel = PROFILES[s.gfx] ? s.gfx : 'auto';
+    const adaptive = s.gfxAdapt !== false;
+    if (sel !== this._gfxSel || adaptive !== this._gfxAdapt) {
+      this._gfxSel = sel; this._gfxAdapt = adaptive;
+      R.setProfile(resolveProfile(sel), { auto: sel === 'auto', adaptive });
+      this.quality = R.quality;
+      this.on.profile?.(R.profileName, sel === 'auto');
+    }
   }
 
   /* ---------------------------------------------------------- misiones de los Primeros (v14) */
@@ -12572,6 +12887,9 @@ class Game {
       if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
     } else if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
+    // v20: el director decide el ánimo (música, ambiente, viñeta) antes que el audio
+    if (this.state !== 'paused') this.director.update(rdt);
+    this._applyMood();
     this.audio.update(dt, this);
     this.cues?.update();
     if (this.state === 'play' && !this.intro && this.player?.health > 0) {

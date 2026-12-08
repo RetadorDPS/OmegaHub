@@ -28,6 +28,8 @@ RAW = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ORIG, 'sfx')
 MUS = sys.argv[2] if len(sys.argv) > 2 else os.path.join(ORIG, 'musica')
 OUT = os.environ.get('AUDIO_OUT') or os.path.join(ROOT, 'audio')
 USED = set()
+CUR = set()          # originales usados desde la última escritura (registro de licencias)
+SOURCES = {}         # archivo publicado → originales de los que sale
 SR = 44100
 LOOP_PAD = 0.12      # relleno a cada lado de los bucles (ver audio/engine.js)
 
@@ -46,6 +48,7 @@ def src_path(name):
 def load(name, filt=''):
     """Decodifica a float32 mono 44.1 kHz, aplicando un filtro ffmpeg opcional."""
     key = (name, filt)
+    CUR.add(name)
     if key in _cache:
         return _cache[key]
     af = 'aformat=channel_layouts=mono,aresample=%d' % SR
@@ -194,6 +197,10 @@ def write(cat, name, a, loop=False, br='64k', meta=None, stereo_src=None):
                         '-c:a', 'libmp3lame', '-b:a', br, '-ar', str(SR), path], input=stereo_src.astype(np.float32).tobytes(), check=True)
         dur = len(stereo_src) / 2 / SR
     MANIFEST[cat + '/' + name] = dict(dur=round(dur, 3), loop=loop, bytes=os.path.getsize(path), **(meta or {}))
+    # si se reutiliza una mezcla ya cargada, hereda los originales de la anterior
+    SOURCES[cat + '/' + name] = sorted(CUR) if CUR else SOURCES.get('_last', [])
+    SOURCES['_last'] = SOURCES[cat + '/' + name]
+    CUR.clear()
     return path
 
 
@@ -567,6 +574,7 @@ def music():
                         '-ac', '2', '-c:a', 'libmp3lame', '-b:a', '96k' if sting else '80k', '-ar', '44100', path], check=True)
         dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path], capture_output=True, text=True).stdout)
         MANIFEST['music/' + k] = dict(dur=round(dur, 3), loop=not sting, bytes=os.path.getsize(path), src=f)
+        SOURCES['music/' + k] = ['musica/' + f]
 
 
 if __name__ == '__main__':
@@ -581,5 +589,8 @@ if __name__ == '__main__':
     json.dump(dict(sorted(old.items())), open(mp, 'w'), indent=0, ensure_ascii=False)
     tot = sum(v['bytes'] for v in old.values())
     print('OK', len(old), 'archivos', round(tot / 1e6, 2), 'MB')
+    if os.environ.get('AUDIO_SOURCES'):
+        # v20: archivo publicado → originales (lo usa tools/build-licenses.mjs)
+        json.dump(dict(sorted((k, v) for k, v in SOURCES.items() if k != '_last')), open(os.environ['AUDIO_SOURCES'], 'w'), indent=1, ensure_ascii=False)
     if os.environ.get('AUDIO_USED'):
         open(os.environ['AUDIO_USED'], 'w').write('\n'.join(sorted(USED)) + '\n')

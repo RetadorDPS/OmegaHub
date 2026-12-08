@@ -170,5 +170,12 @@ export class Herd {
     }
   }
 
-  dispose() { this.group.parent?.remove(this.group); for (const an of this.animals) an.mixer.stopAllAction(); }
+  dispose() {
+    this.group.parent?.remove(this.group);
+    for (const an of this.animals) an.mixer.stopAllAction();
+    // v20: cada animal clonado tiene su esqueleto (y su textura de huesos en la GPU)
+    const sk = new Set();
+    this.group.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) sk.add(o.skeleton); });
+    for (const s of sk) s.dispose();
+  }
 }

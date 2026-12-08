@@ -32,7 +32,9 @@ import { atkPhase } from './combat.js';
 import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade } from './character3d.js';
 import { loadActors, onActorsLoaded, buildActor, animateActor } from './actor3d.js';
 import { Viewmodel, makeWeapon, makeArrow, makeDesignArrow, bowDraw } from './viewmodel.js';
-import { buildWallDecor } from './walldecor.js';
+import { buildWallDecor, wallDecorMaterials } from './walldecor.js';
+import { Visibility, VIS_CHUNK } from './visibility.js';
+import { PROFILES, PROFILE_ORDER, profileFromQuality } from './profiles.js';
 import { enhanceWall, enhanceFloor, buildWallMask, floorUniforms, setSurfaceDetail } from './wallshade.js';
 import { loadWallFlora, WallFlora, windUniform } from './wallflora3d.js';
 import { loadAnimals, Herd } from './animals3d.js';
@@ -152,7 +154,7 @@ class QuadBuilder {
 }
 
 const HATCH_TINT = [0.55, 0.92, 1.0];
-const CHUNK = 48;
+const CHUNK = VIS_CHUNK; // v20: compartido con la oclusión (visibility.js)
 
 /** Suelo (y=0) o, sólo en el subsuelo, techo a su altura real. La
     superficie es a cielo abierto, como el laberinto de la película. */
@@ -167,7 +169,7 @@ function buildFloorGeoms(world, floor, ceiling) {
   const get = (bio, x, y) => {
     const k = bio + ':' + ((x / CHUNK) | 0) + ':' + ((y / CHUNK) | 0);
     let qb = builders.get(k);
-    if (!qb) { qb = new QuadBuilder(); qb.bio = bio; builders.set(k, qb); }
+    if (!qb) { qb = new QuadBuilder(); qb.bio = bio; qb.cx = (x / CHUNK) | 0; qb.cy = (y / CHUNK) | 0; builders.set(k, qb); }
     return qb;
   };
   const sameChunk = (a, b) => ((a / CHUNK) | 0) === ((b / CHUNK) | 0);
@@ -217,7 +219,7 @@ function buildWallGeoms(world, floor) {
   const get = (bio, x, y) => {
     const k = bio + ':' + ((x / CHUNK) | 0) + ':' + ((y / CHUNK) | 0);
     let qb = builders.get(k);
-    if (!qb) { qb = new QuadBuilder(); qb.bio = bio; builders.set(k, qb); }
+    if (!qb) { qb = new QuadBuilder(); qb.bio = bio; qb.cx = (x / CHUNK) | 0; qb.cy = (y / CHUNK) | 0; builders.set(k, qb); }
     return qb;
   };
   const sameChunk = (a, b) => ((a / CHUNK) | 0) === ((b / CHUNK) | 0);
@@ -450,6 +452,11 @@ export class Renderer {
     this._roll = 0; this._fovKick = 0; this._lastDir = null;
 
     this._raycaster = new THREE.Raycaster();
+    // v20: la oclusión manda los bloques tapados a la capa 1; la colisión de la
+    // cámara y las sombras los siguen viendo
+    this._raycaster.layers.enableAll();
+    this.occlusion = true;
+    this.farMul = 1;
     this._camFwd = new THREE.Vector3();
     this._camOrigin = new THREE.Vector3();
     this._tmpCol = new THREE.Color();
@@ -457,6 +464,11 @@ export class Renderer {
     this.quality = 1;
     this.dynScale = 1;
     this.shadowsAuto = true;
+    // v20: perfil gráfico (profiles.js). auto = Automático: puede bajar de perfil
+    this.profileName = 'alto'; this.profile = PROFILES.alto;
+    this.profileAuto = false;     // el jugador eligió Automático
+    this.adaptive = true;         // adaptación dinámica de resolución
+    this.fxAmb = 1;               // ajuste "Efectos ambientales" (lluvia, viñeta, relámpagos)
     this._fpsAcc = 0; this._fpsN = 0; this._lastT = 0; this._dt = 0.016;
     this._cssW = 0; this._cssH = 0;
 
@@ -532,6 +544,7 @@ export class Renderer {
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.06;
     this.sun.shadow.mapSize.set(2048, 2048);
+    sc.layers.enable(1); // v20: los muros tapados siguen proyectando sombra
     this.scene.add(this.sun);
 
     // v15: la linterna ya no va pegada a la cámara (en 3ª persona la cámara mira
@@ -694,10 +707,33 @@ export class Renderer {
 
   /* ---------------------------------------------------------- API pública */
 
-  resize(cssW, cssH, quality = 1) {
+  /** v20: aplica un perfil gráfico (bajo/medio/alto/ultra). */
+  setProfile(name, { auto = this.profileAuto, adaptive = this.adaptive } = {}) {
+    if (!PROFILES[name]) name = 'alto';
+    const prev = this.profileName;
+    this._profileSet = true;
+    this.profileName = name; this.profile = PROFILES[name];
+    this.profileAuto = !!auto; this.adaptive = adaptive !== false;
+    this.quality = this.profile.quality;
+    this.farMul = this.profile.farMul;
+    setSurfaceDetail(this.quality);
+    if (!this.adaptive) this.dynScale = 1;
+    if (prev !== name) {
+      this.shadowsAuto = true;
+      // la vegetación de los muros y del Área se rehace con la densidad nueva
+      if (this.wallFlora) this.wallFlora.setDetail(this.profile.flora, this.profile.floraRange);
+      if (this.profile.nature === true) { this._natureOn = true; this._setNature(true); }
+      else if (this.profile.nature === false) { this._natureOn = false; this._setNature(false); }
+      else if (this._natureOn === false) this._natureOn = null; // vuelve a probar
+    }
+    if (this._cssW) { this._applyPixelRatio(); this._applyShadows(); }
+  }
+
+  resize(cssW, cssH, quality = null) {
     this._cssW = Math.max(1, cssW || 360);
     this._cssH = Math.max(1, cssH || 200);
-    this.quality = Math.max(0.4, Math.min(1, quality || 1));
+    // compatibilidad: un número de calidad sin perfil elegido → perfil equivalente
+    if (quality != null && !this._profileSet) this.setProfile(profileFromQuality(quality));
     setSurfaceDetail(this.quality);
     this._applyPixelRatio();
     const aspect = this._cssW / this._cssH;
@@ -712,15 +748,16 @@ export class Renderer {
   }
 
   _applyPixelRatio() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.profile.dprMax);
     this.renderer.setPixelRatio(Math.max(0.5, dpr * this.quality * this.dynScale));
     this.renderer.setSize(this._cssW, this._cssH, false);
   }
 
   _applyShadows() {
-    const on = this.quality >= 0.8 && this.shadowsAuto;
+    const ms0 = this.profile.shadows;
+    const on = ms0 > 0 && this.shadowsAuto;
     if (this.sun.castShadow !== on) this.sun.castShadow = on;
-    const ms = this.quality >= 0.95 ? 2048 : 1024;
+    const ms = ms0 || 1024;
     if (this.sun.shadow.mapSize.x !== ms) {
       this.sun.shadow.mapSize.set(ms, ms);
       this.sun.shadow.map?.dispose(); this.sun.shadow.map = null;
@@ -748,12 +785,21 @@ export class Renderer {
     if (this._fpsAcc < 2500) return;
     const fps = (1000 * this._fpsN) / this._fpsAcc;
     this._fpsAcc = 0; this._fpsN = 0;
+    this.lastFps = fps;
+    if (!this.adaptive) return; // v20: el jugador fijó la calidad: no se toca nada
     let s = this.dynScale;
     if (fps < 38 && s > 0.55) s = Math.max(0.55, s - 0.12);
     else if (fps > 56 && s < 1) s = Math.min(1, s + 0.08);
     if (s !== this.dynScale) { this.dynScale = s; this._applyPixelRatio(); }
     if (fps < 26 && this.dynScale <= 0.55 && this.shadowsAuto) { this.shadowsAuto = false; this._applyShadows(); }
+    // v20: en Automático, si ni así llega, baja un perfil (como mucho cada 12 s;
+    // nunca sube solo, para no oscilar)
+    if (this.profileAuto && fps < 24 && this.dynScale <= 0.55 && !this.shadowsAuto && now - (this._profDownT || 0) > 12000) {
+      const i = PROFILE_ORDER.indexOf(this.profileName);
+      if (i > 0) { this._profDownT = now; this.setProfile(PROFILE_ORDER[i - 1]); this.onProfileChange?.(this.profileName); }
+    }
     // v17.2: árboles/hierba reales sólo si sobra potencia; si luego no da, se quitan
+    if (this.profile.nature !== 'auto') return;
     if (this._natureOn == null && this.props?.nature) {
       if (fps >= 30) { this._natureOn = true; this._setNature(true); }
       else if (this.dynScale <= 0.55 && !this.shadowsAuto) this._natureOn = false;
@@ -944,7 +990,7 @@ export class Renderer {
     const u = this.rain.material.uniforms;
     u.time.value = performance.now() * 0.001;
     u.cam.value.copy(this.camera.position);
-    u.amt.value = amt;
+    u.amt.value = amt * this.profile.rain * (0.35 + 0.65 * this.fxAmb);
     const d = game.dayFactor ?? 1;
     u.col.value.setRGB(0.45 + 0.35 * d, 0.5 + 0.35 * d, 0.58 + 0.32 * d);
   }
@@ -976,36 +1022,54 @@ export class Renderer {
       }
     }
     const safe = (world.hatches || []).map((h) => ({ x: h.x + DIL / 2, y: h.y + DIL / 2 }));
-    // carcasas metálicas con rejilla + bombilla emisiva
-    const housing = new THREE.InstancedMesh(new THREE.BoxGeometry(0.3, 0.22, 0.14), new THREE.MeshStandardMaterial({ color: 0x2a2a2c, metalness: 0.7, roughness: 0.5 }), lamps.length + safe.length * 4);
-    const bulb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.075, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), lamps.length + safe.length * 4);
+    // carcasas metálicas con rejilla + bombilla emisiva.
+    // v20: una pareja de InstancedMesh por bloque (antes, una para todo el
+    // subsuelo: ~130 000 triángulos de bombillas en cada fotograma); así el
+    // frustum y la oclusión descartan las lámparas de los túneles que no se ven
+    const housingGeo = new THREE.BoxGeometry(0.3, 0.22, 0.14), bulbGeo = new THREE.SphereGeometry(0.075, 10, 8);
+    const housingMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2c, metalness: 0.7, roughness: 0.5 }), bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), col = new THREE.Color();
     const glowPos = [];
     const glowCol = [];
     const all = [];
-    const put = (L, i, color) => {
-      q.setFromAxisAngle(_UP, Math.atan2(L.nx, L.ny));
-      v.set(L.x, 2.5, L.y); m4.compose(v, q, sc); housing.setMatrixAt(i, m4);
-      v.set(L.x + L.nx * 0.09, 2.5, L.y + L.ny * 0.09); m4.compose(v, q, sc); bulb.setMatrixAt(i, m4);
-      col.setHex(color); bulb.setColorAt(i, col);
+    const entries = [];
+    const put = (L, color) => {
+      entries.push({ L, color });
+      col.setHex(color);
       glowPos.push(L.x + L.nx * 0.12, 2.5, L.y + L.ny * 0.12);
       glowCol.push(col.r, col.g, col.b);
       all.push(L);
     };
-    lamps.forEach((L, i) => { L.color = 0xff2a14; put(L, i, L.broken ? 0x661008 : 0xff2a14); });
-    let k = lamps.length;
+    lamps.forEach((L) => { L.color = 0xff2a14; put(L, L.broken ? 0x661008 : 0xff2a14); });
     for (const s of safe) {
       // sala segura: 4 lámparas verdes alrededor de la escotilla
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         let x = s.x, y = s.y;
         for (let r = 0; r < 9 && !blocked(Math.floor(x + dx), Math.floor(y + dy)); r++) { x += dx; y += dy; }
         const L = { x: x + dx * 0.45, y: y + dy * 0.45, nx: -dx, ny: -dy, broken: false, ph: 0, safe: true, color: 0x46ff8a };
-        put(L, k++, L.color);
+        put(L, L.color);
       }
     }
-    housing.count = bulb.count = k;
-    if (bulb.instanceColor) bulb.instanceColor.needsUpdate = true;
-    grp.add(housing, bulb);
+    const byChunk = new Map();
+    for (const e of entries) {
+      const cx = (e.L.x / CHUNK) | 0, cy = (e.L.y / CHUNK) | 0, ck = cx + ':' + cy;
+      let b = byChunk.get(ck); if (!b) { b = { cx, cy, list: [] }; byChunk.set(ck, b); }
+      b.list.push(e);
+    }
+    for (const b of byChunk.values()) {
+      const housing = new THREE.InstancedMesh(housingGeo, housingMat, b.list.length);
+      const bulb = new THREE.InstancedMesh(bulbGeo, bulbMat, b.list.length);
+      b.list.forEach(({ L, color }, i) => {
+        q.setFromAxisAngle(_UP, Math.atan2(L.nx, L.ny));
+        v.set(L.x, 2.5, L.y); m4.compose(v, q, sc); housing.setMatrixAt(i, m4);
+        v.set(L.x + L.nx * 0.09, 2.5, L.y + L.ny * 0.09); m4.compose(v, q, sc); bulb.setMatrixAt(i, m4);
+        col.setHex(color); bulb.setColorAt(i, col);
+      });
+      if (bulb.instanceColor) bulb.instanceColor.needsUpdate = true;
+      housing.computeBoundingSphere(); bulb.computeBoundingSphere();
+      housing.userData.cx = bulb.userData.cx = b.cx; housing.userData.cy = bulb.userData.cy = b.cy;
+      grp.add(housing, bulb);
+    }
     // halos (un único Points aditivo)
     const pg = new THREE.BufferGeometry();
     pg.setAttribute('position', new THREE.Float32BufferAttribute(glowPos, 3));
@@ -1239,7 +1303,27 @@ export class Renderer {
 
   _disposeGroup(grp) {
     if (!grp) return;
-    grp.traverse((o) => { if (o.geometry && !o.userData.shared) o.geometry.dispose(); });
+    // v20: además de las geometrías, libera materiales y texturas propios del
+    // nivel (puestos, accesorios del Área, lámparas…): antes cada partida nueva
+    // dejaba ~20 texturas de lienzo en la GPU. Los materiales del renderer
+    // (suelos, muros, techos, calcomanías) y lo compartido entre partidas
+    // (vegetación, ganado, modelos cargados) se conservan.
+    const keepM = new Set([...Object.values(this.floorMat || {}), ...Object.values(this.wallMat || {}), ...Object.values(this.ceilMat || {}), ...Object.values(wallDecorMaterials())]);
+    const keepT = new Set();
+    for (const m of keepM) for (const k in m) if (m[k]?.isTexture) keepT.add(m[k]);
+    const mats = new Set();
+    const walk = (o) => {
+      if (o.userData.shared || o.name === 'wallFlora' || o.name === 'herd') return;
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) for (const m of [].concat(o.material)) if (m && !keepM.has(m)) mats.add(m);
+      for (const c of o.children) walk(c);
+    };
+    walk(grp);
+    for (const m of mats) {
+      for (const k in m) { const v = m[k]; if (v?.isTexture && !keepT.has(v)) v.dispose(); }
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u?.value?.isTexture && !keepT.has(u.value)) u.value.dispose();
+      m.dispose();
+    }
     this.scene.remove(grp);
   }
 
@@ -1267,18 +1351,22 @@ export class Renderer {
         geo.computeBoundingSphere();
         const m = new THREE.Mesh(geo, this.floorMat[qb.bio]);
         m.receiveShadow = true;
+        m.userData.cx = qb.cx; m.userData.cy = qb.cy;
         grp.add(m);
       }
       if (f === FL.UNDER) {
         for (const [, qb] of buildFloorGeoms(world, f, true)) {
           const geo = qb.toGeometry(); if (!geo) continue;
-          grp.add(new THREE.Mesh(geo, this.ceilMat[qb.bio]));
+          const m = new THREE.Mesh(geo, this.ceilMat[qb.bio]);
+          m.userData.cx = qb.cx; m.userData.cy = qb.cy;
+          grp.add(m);
         }
       }
       for (const [, qb] of buildWallGeoms(world, f)) {
         const geo = qb.toGeometry(); if (!geo) continue;
         const m = new THREE.Mesh(geo, this.wallMat[qb.bio]);
         m.castShadow = true; m.receiveShadow = true;
+        m.userData.cx = qb.cx; m.userData.cy = qb.cy;
         grp.add(m);
         this.camColliders[f].push(m);
       }
@@ -1290,7 +1378,7 @@ export class Renderer {
       this.wallMasks[f] = buildWallMask(world, f);
       if (f === FL.SURFACE) {
         this.wallFlora?.dispose();
-        this.wallFlora = new WallFlora(world, f, grp, this.quality);
+        this.wallFlora = new WallFlora(world, f, grp, this.profile.flora, this.profile.floraRange);
         this.herd?.dispose();
         this.herd = new Herd(world, grp);
       }
@@ -1319,11 +1407,13 @@ export class Renderer {
         const props = this.props;
         loadNature(this.renderer).then((lib) => {
           if (this.props !== props) return; // el Área se reconstruyó mientras cargaba
-          const nat = buildNature(lib, world, world.decor?.trees || [], { leafShadows: this.quality >= 0.95 });
+          const nat = buildNature(lib, world, world.decor?.trees || [], { leafShadows: this.profile.leafShadows });
           nat.traverse((o) => { o.userData.shared = true; });
           props.root.add(nat);
           props.nature = nat;
           // mejora progresiva: se enseña sólo si el aparato va sobrado (ver _adaptResolution)
+          if (this.profile.nature === true) this._natureOn = true;
+          else if (this.profile.nature === false) this._natureOn = false;
           this._setNature(this._natureOn === true);
         }).catch((e) => console.warn('vegetación real no disponible:', e?.message || e));
         this.camColliders[f].push(...this.props.colliders);
@@ -1385,7 +1475,11 @@ export class Renderer {
     const gSeen = new Set();
     for (const gv of game.grievers || []) {
       const far = Math.hypot(gv.x - p.x, gv.y - p.y) > 95;
-      const hidden = gv.floor !== f || gv.dormant || (gv.dead && gv.deadT > 2.4) || far;
+      // v20: tapada por los muros (celda no visible desde la cámara, con margen):
+      // ni se dibuja ni se anima; al asomar se retoma
+      const occluded = this._visOn && f === this._visFloor && !this._vis.pointVisible(gv.x, gv.y);
+      if (occluded) this.occludedCreatures = (this.occludedCreatures || 0) + 1;
+      const hidden = gv.floor !== f || gv.dormant || (gv.dead && gv.deadT > 2.4) || far || occluded;
       let m = this.gModels.get(gv);
       if (hidden) { if (m) m.root.visible = false; if (m) gSeen.add(gv); continue; }
       if (m && m.variant !== (gv.variant || 'comun')) { this.scene.remove(m.root); m.dispose(); m = null; }
@@ -1439,6 +1533,11 @@ export class Renderer {
       this.beaconSprite.scale.set(6 * ar, 6, 1);
       this.beaconSprite.position.set(w.exit.x + DIL / 2, 3, w.exit.y + DIL / 2);
       this.beaconSprite.visible = f === FL.SURFACE;
+      // v20: con el plano lejano dinámico, la baliza lejana se acerca a la cámara
+      // conservando su tamaño aparente (sigue tapada por los muros que haya delante)
+      const bp = this.beaconSprite.position, cp = this.camera.position;
+      const bd = bp.distanceTo(cp), lim = this.camera.far * 0.9;
+      if (bd > lim) { bp.sub(cp).multiplyScalar(lim / bd).add(cp); this.beaconSprite.scale.multiplyScalar(lim / bd); }
     }
 
     for (const [key, s] of this.entitySprites) {
@@ -1623,16 +1722,19 @@ export class Renderer {
     const dt = this._dt || 0.016;
     const turn = this._lastDir == null ? 0 : normAng(p.dir - this._lastDir) / Math.max(0.008, dt);
     this._lastDir = p.dir;
-    const wantRoll = Math.max(-0.05, Math.min(0.05, -turn * 0.012)) * (p.moving ? 1 : 0.4);
+    // v20: ajuste "Sacudidas de cámara" (0 = cámara estable: sin alabeo, sin
+    // retroceso, sin sacudida al esquivar y sin cambios de FOV al correr)
+    const sh = this.camShake ?? 1;
+    const wantRoll = Math.max(-0.05, Math.min(0.05, -turn * 0.012)) * (p.moving ? 1 : 0.4) * sh;
     this._roll += (wantRoll - this._roll) * Math.min(1, dt * 6);
-    const wantFov = p.sprinting ? 9 : p.running ? 4 : 0;
+    const wantFov = (p.sprinting ? 9 : p.running ? 4 : 0) * sh;
     this._fovKick += (wantFov - this._fovKick) * Math.min(1, dt * 3);
     const kick = game.camKick;
-    const kx = kick ? kick.x * Math.max(0, kick.t / 0.3) : 0;
-    const ky = kick ? kick.y * Math.max(0, kick.t / 0.3) : 0;
-    const kr = kick && kick.roll ? kick.roll * Math.max(0, kick.t / 0.3) : 0;
+    const kx = kick ? kick.x * Math.max(0, kick.t / 0.3) * sh : 0;
+    const ky = kick ? kick.y * Math.max(0, kick.t / 0.3) * sh : 0;
+    const kr = kick && kick.roll ? kick.roll * Math.max(0, kick.t / 0.3) * sh : 0;
     let dodgeY = 0, dodgeR = 0;
-    if (p.dodge) { const k = Math.sin(Math.min(1, p.dodge.t / 0.32) * Math.PI); dodgeY = -0.22 * k; dodgeR = (p.dodge.side || 0) * 0.07 * k; }
+    if (p.dodge) { const k = Math.sin(Math.min(1, p.dodge.t / 0.32) * Math.PI) * sh; dodgeY = -0.22 * k; dodgeR = (p.dodge.side || 0) * 0.07 * k; }
     const baseFov = this._baseFov || this.camera.fov;
     this._baseFov = baseFov;
     const bowZoom = p.weapon === 'bow' && this.mode !== 'third' ? 12 * (p.draw || 0) : 0;
@@ -1790,10 +1892,17 @@ export class Renderer {
     // lluvia: cielo plomizo, más niebla y menos sol
     const rain = under ? 0 : (game.rain || 0);
     if (rain > 0) { horizon = mix3(horizon, [0.36, 0.39, 0.42].map((c) => c * (0.25 + 0.75 * dayK)), rain * 0.7); top = mix3(top, [0.3, 0.33, 0.37].map((c) => c * (0.2 + 0.8 * dayK)), rain * 0.75); }
-    const targetDen = a.fog * (under ? 1 : 1 + 0.7 * (1 - dayK)) * (1 + 1.4 * rain);
+    // v20: el director cierra un pelo la niebla en la inquietud y la abre en el
+    // Área (fogMul 0,92..1,06); nunca la cierra en una persecución
+    const targetDen = a.fog * (under ? 1 : 1 + 0.7 * (1 - dayK)) * (1 + 1.4 * rain) * (game.director?.fx.fogMul ?? 1);
     this._fogDen += (targetDen - this._fogDen) * lerpK;
     this._setSRGB(this.fogObj.color, this._fogCol);
     this.fogObj.density = this._fogDen;
+    // v20: el plano lejano sigue a la niebla (exp2: a densidad·d = 2,6 queda un
+    // 0,1 % de la escena): no se manda a la GPU lo que la niebla ya borró
+    const far = Math.max(90, Math.min(420, (2.6 / Math.max(1e-4, this._fogDen) + 20) * this.farMul));
+    if (Math.abs(far - this.camera.far) > 3) { this.camera.far = far; this.camera.updateProjectionMatrix(); }
+    this.sky.scale.setScalar(Math.min(1, (this.camera.far * 0.9) / 380));
 
     this.sky.visible = !under;
     if (under) {
@@ -1829,7 +1938,7 @@ export class Renderer {
 
     this._setSRGB(this.hemi.color, mix3([0.34, 0.42, 0.62], top.map((c) => Math.min(1, c * 1.4 + 0.25)), dayK));
     this.hemi.groundColor.setHex(a.hemiGround);
-    this.hemi.intensity = (under ? 0.9 : 0.75 + 1.65 * dayK) * adaptMul * introK + (under ? 0 : (game.flashSky || 0) * 4);
+    this.hemi.intensity = (under ? 0.9 : 0.75 + 1.65 * dayK) * adaptMul * introK + (under ? 0 : (game.flashSky || 0) * 4 * (0.25 + 0.75 * this.fxAmb)); // v20: destellos según «Efectos ambientales»
 
     const flashOn = p.flashOn && p.battery > 0 && !game.intro;
     this._aimFlash(p);
@@ -1987,6 +2096,48 @@ export class Renderer {
     a.curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.5);
   }
 
+  /* ---------------------------------------------------------- oclusión */
+
+  /** v20: dibuja sólo los bloques de suelo/muro/calcomanías que pueden verse
+      desde la cámara (ver visibility.js). Los tapados pasan a la capa 1: no
+      se dibujan pero siguen proyectando sombra y chocando con la cámara. */
+  _applyOcclusion(game) {
+    const w = game.world, f = game.player.floor;
+    const grp = this.floorGroups[f];
+    if (!grp) return;
+    if (!this._vis || this._vis.world !== w) { this._vis = new Visibility(w); this._visKey = ''; }
+    if (grp !== this._visGrp) {
+      this._visGrp = grp; this._visMeshes = []; this._visKey = ''; this._visOn = false;
+      grp.traverse((o) => { if (o.isMesh && o.userData.cx != null) this._visMeshes.push(o); });
+    }
+    const on = this.occlusion && !game.intro;
+    if (!on) {
+      if (this._visOn) { for (const m of this._visMeshes) m.layers.set(0); this._visOn = false; this._setFloraVis(null); }
+      return;
+    }
+    const c = this.camera.position, now = performance.now();
+    const key = f + ':' + Math.floor(c.x / 2) + ':' + Math.floor(c.z / 2) + ':' + Math.round(c.y) + ':' + (w.version || 0) + ':' + Math.round(this.camera.far / 10);
+    if (key !== this._visKey || !this._visOn || now - (this._visT || 0) > 600) {
+      this._visKey = key; this._visT = now; this._visOn = true;
+      const v = this._vis.compute(f, c.x, c.y, c.z, this.camera.far);
+      this._visFloor = f;
+      for (const m of this._visMeshes) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1);
+    }
+    if (f === FL.SURFACE) this._setFloraVis(this._vis);
+  }
+
+  /** Vegetación de los muros: oculta los bloques de flora tapados. */
+  _setFloraVis(vis) {
+    const fl = this.wallFlora;
+    if (!fl) return;
+    const CHF = fl.chunkSize;
+    for (const [key, g] of fl.chunks) {
+      if (!vis) { g.visible = true; continue; }
+      const ix = key % fl.nx, iy = Math.floor(key / fl.nx);
+      g.visible = vis.rectVisible(ix * CHF, iy * CHF, (ix + 1) * CHF, (iy + 1) * CHF);
+    }
+  }
+
   /* ---------------------------------------------------------- bucle */
 
   render(game) {
@@ -1998,6 +2149,7 @@ export class Renderer {
     for (let f = 0; f < 2; f++) if (this.floorGroups[f]) this.floorGroups[f].visible = f === p.floor;
 
     this._updateCamera(game);
+    this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;
     floorUniforms.uMaskSize.value.set(w.W, w.H);
     windUniform.value = performance.now() * 0.001;

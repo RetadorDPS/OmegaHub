@@ -36,6 +36,8 @@ import { Progress } from './progress.js';
 import { Explore } from './explore.js';
 import { dailySeed, randomSeed, seedLabel, makeRng } from './rng.js';
 import * as Store from './storage.js';
+import { PROFILES, resolveProfile } from './profiles.js';
+import { Director } from './director.js';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 export const DAY_LEN = 600;
@@ -84,6 +86,7 @@ export class Game {
   constructor() {
     this.canvas = document.getElementById('view');
     this.renderer = new Renderer(this.canvas);
+    if (this.renderer.setProfile) this.renderer.onProfileChange = (name) => this.on.profile?.(name, true, true);
     this.input = new Input(this.canvas, {
       stick: document.getElementById('stick'),
       knob: document.getElementById('stickKnob'),
@@ -106,6 +109,7 @@ export class Game {
     this.audio.attach(this);
     this.cues = new SoundCues(this);
     this.noise = new NoiseField(this);
+    this.director = new Director(this); // v20: director de experiencia (sólo presentación)
     this.haptics = new Haptics(this);
     this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
@@ -181,6 +185,7 @@ export class Game {
     this.damageFlash = 0;
     this.hitMarker = 0;
     this.quality = 1;
+    this._graphics(Store.getSettings()); // v20: perfil gráfico ya en la pantalla de título
 
     this._lastTs = 0;
     window.addEventListener('resize', () => this._resizeRenderer());
@@ -228,7 +233,7 @@ export class Game {
     this.audio.setEnabled(opts.sound !== false);
     const resume = opts.resume || null;   // v15.2: continuar partida guardada
     this.runName = ((resume && resume.runName) || opts.name || 'Corredor').slice(0, 16);
-    this.quality = opts.quality || 1;
+    this.quality = this.renderer.quality || opts.quality || 1;
     this._resizeRenderer();
 
     const cfg = opts.cfg || Store.getConfig();
@@ -365,6 +370,38 @@ export class Game {
     // v19.1: distancia de cámara (3ª persona) y vibración
     if (this.renderer) this.renderer.camDistMul = typeof s.camDist === 'number' && isFinite(s.camDist) ? Math.max(0.75, Math.min(1.3, s.camDist)) : 1;
     if (this.haptics) this.haptics.enabled = s.haptics !== false;
+    this._graphics(s);
+  }
+
+  /** v20: viñeta del director (sólo presentación). */
+  _applyMood() {
+    const el = this._vigEl || (this._vigEl = document.getElementById('moodVig'));
+    if (!el) return;
+    const on = this.state === 'play' && !this.intro;
+    const v = on ? Math.round(this.director.fx.vignette * 100) / 100 : 0;
+    if (v !== this._vigV) { this._vigV = v; el.style.opacity = String(v); }
+    const c = this.director.fx.vignetteColor;
+    if (c !== this._vigC) { this._vigC = c; el.style.setProperty('--vig', c); }
+  }
+
+  /** v20: perfil gráfico, adaptación dinámica, efectos ambientales y sacudidas
+      de cámara. El renderer 2D de la versión de un archivo no tiene perfiles. */
+  _graphics(s) {
+    const n = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
+    this.camShake = n(s.camShake, 1);
+    this.fxAmb = n(s.fxAmb, 1);
+    const R = this.renderer;
+    if (!R) return;
+    R.camShake = this.camShake; R.fxAmb = this.fxAmb;
+    if (!R.setProfile) return;
+    const sel = PROFILES[s.gfx] ? s.gfx : 'auto';
+    const adaptive = s.gfxAdapt !== false;
+    if (sel !== this._gfxSel || adaptive !== this._gfxAdapt) {
+      this._gfxSel = sel; this._gfxAdapt = adaptive;
+      R.setProfile(resolveProfile(sel), { auto: sel === 'auto', adaptive });
+      this.quality = R.quality;
+      this.on.profile?.(R.profileName, sel === 'auto');
+    }
   }
 
   /* ---------------------------------------------------------- misiones de los Primeros (v14) */
@@ -1093,6 +1130,9 @@ export class Game {
       if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
     } else if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
+    // v20: el director decide el ánimo (música, ambiente, viñeta) antes que el audio
+    if (this.state !== 'paused') this.director.update(rdt);
+    this._applyMood();
     this.audio.update(dt, this);
     this.cues?.update();
     if (this.state === 'play' && !this.intro && this.player?.health > 0) {

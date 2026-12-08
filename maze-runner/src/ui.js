@@ -538,6 +538,18 @@ export class UI {
     const camLbl = (v) => (v < 0.9 ? 'cerca' : v > 1.1 ? 'lejos' : 'normal') + ` (${Math.round(v * 100)}%)`;
     if (this.el('rngCamDist')) { this.el('rngCamDist').value = s.camDist ?? 1; this.el('camDistVal').textContent = camLbl(Number(s.camDist ?? 1)); }
     if (this.el('chkHaptics')) this.el('chkHaptics').checked = s.haptics !== false;
+    // v20: imagen y accesibilidad
+    const pct = (v) => `${Math.round(v * 100)}%`;
+    if (this.el('selQuality')) this.el('selQuality').value = ['auto', 'bajo', 'medio', 'alto', 'ultra'].includes(s.gfx) ? s.gfx : 'auto';
+    if (this.el('chkGfxAdapt')) this.el('chkGfxAdapt').checked = s.gfxAdapt !== false;
+    if (this.el('rngFxAmb')) { this.el('rngFxAmb').value = s.fxAmb ?? 1; this.el('fxAmbVal').textContent = pct(Number(s.fxAmb ?? 1)); }
+    if (this.el('rngCamShake')) { this.el('rngCamShake').value = s.camShake ?? 1; this.el('camShakeVal').textContent = pct(Number(s.camShake ?? 1)); }
+    const NAMES = { bajo: 'Baja', medio: 'Media', alto: 'Alta', ultra: 'Ultra' };
+    this.game.on.profile = (name, auto, lowered) => {
+      if (this.el('gfxInfo')) this.el('gfxInfo').textContent = auto ? `Calidad automática: ahora ${NAMES[name] || name}${lowered ? ' (bajada porque el juego iba lento)' : ''}.` : `Calidad fija: ${NAMES[name] || name}.`;
+      if (lowered && this.game.state === 'play') this.toast(`Calidad gráfica: ${NAMES[name] || name}`, 1.6);
+    };
+    if (this.game.renderer?.profileName) this.game.on.profile(this.game.renderer.profileName, this.game._gfxSel === 'auto');
 
     const apply = () => {
       const st = {
@@ -552,7 +564,13 @@ export class UI {
         soundCues: !!this.el('chkSoundCues')?.checked,
         camDist: parseFloat(this.el('rngCamDist')?.value || '1'),
         haptics: this.el('chkHaptics') ? this.el('chkHaptics').checked : true,
+        gfx: this.el('selQuality')?.value || 'auto',
+        gfxAdapt: this.el('chkGfxAdapt') ? this.el('chkGfxAdapt').checked : true,
+        fxAmb: parseFloat(this.el('rngFxAmb')?.value ?? '1'),
+        camShake: parseFloat(this.el('rngCamShake')?.value ?? '1'),
       };
+      if (this.el('fxAmbVal')) this.el('fxAmbVal').textContent = pct(st.fxAmb);
+      if (this.el('camShakeVal')) this.el('camShakeVal').textContent = pct(st.camShake);
       if (this.el('camDistVal')) this.el('camDistVal').textContent = camLbl(st.camDist);
       for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
       Store.saveSettings({ ...Store.getSettings(), ...st });
@@ -562,7 +580,8 @@ export class UI {
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'chkHaptics', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'chkHaptics', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    this.el('selQuality')?.addEventListener('change', apply);
   }
 
   cfgStatus(t) {
@@ -596,7 +615,7 @@ export class UI {
   start(mode) {
     const name = (this.el('inpName').value || 'Corredor').slice(0, 16);
     Store.setName(name);
-    const quality = parseFloat(this.el('selQuality').value);
+    const quality = this.game.renderer?.quality || 1; // v20: lo fija el perfil gráfico
     const sound = this.el('chkSound').checked;
 
     let seedMode, seed;
@@ -664,7 +683,7 @@ export class UI {
   continueRun() {
     const d = loadRunData();
     if (!d) { this.refreshContinue(); return; }
-    const quality = parseFloat(this.el('selQuality').value);
+    const quality = this.game.renderer?.quality || 1;
     const sound = this.el('chkSound').checked;
     this.lastOpts = { name: d.runName, seedMode: 'manual', seed: d.seed, quality, sound, cfg: Store.getConfig(), difficulty: d.difficulty };
     this.showPanel(null);

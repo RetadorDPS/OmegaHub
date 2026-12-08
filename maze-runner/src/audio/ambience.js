@@ -33,6 +33,8 @@ const AMB_SPOTS = {
   safe: [['world.drip', 3, [1, 1], [4, 12]]],
 };
 
+const THREAT_SPOTS = new Set(['world.distantGrowl', 'world.distantUnknown']);
+
 export class Ambience {
   constructor(engine) {
     this.e = engine;
@@ -104,8 +106,10 @@ export class Ambience {
     if (this.zoneT <= 0) {
       this.zoneT = 0.5;
       const m = this._mix(zone, game);
+      // v20: el director aparta las camas en los picos (se oye lo importante)
+      const duck = 1 - (game.director?.amb.duck || 0);
       for (const [k, g] of Object.entries(m)) {
-        if (g > 0.005 || this.beds[k]) this._bed(k)?.setGain(g, 3);
+        if (g > 0.005 || this.beds[k]) this._bed(k)?.setGain(g * (k === 'rain' ? 1 : duck), 3);
       }
     }
     // fuego del campamento: posicional, sólo cerca
@@ -125,7 +129,10 @@ export class Ambience {
       this.spotT = zone === 'glade' ? ambRnd(3, 8) : zone === 'tunnel' ? ambRnd(2.5, 6) : ambRnd(3.5, 9) * (night ? 0.75 : 1);
       const list = AMB_SPOTS[zone] || [];
       let tot = 0;
-      const w = list.map(([id, wt, dn]) => { const v = wt * (night ? dn[1] : dn[0]); tot += v; return v; });
+      // v20: los sonidos lejanos inquietantes (rugidos, lo desconocido) los
+      // dosifica el director: callados en persecución/alivio/Área de día
+      const thr = game.director?.amb.threatSpots ?? 1;
+      const w = list.map(([id, wt, dn]) => { const v = wt * (night ? dn[1] : dn[0]) * (THREAT_SPOTS.has(id) ? thr : 1); tot += v; return v; });
       let r = Math.random() * tot;
       for (let i = 0; i < list.length; i++) {
         r -= w[i];

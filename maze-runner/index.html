@@ -23,6 +23,7 @@
   <div id="vignette"></div>
   <div id="damage"></div>
   <div id="acidFx"></div>
+  <div id="moodVig" aria-hidden="true"></div>
   <canvas id="bloodFx"></canvas>
   <div id="sting"></div>
   <div id="titleFade"></div>
@@ -170,9 +171,11 @@
           <div class="field half">
             <span>Calidad gráfica</span>
             <select id="selQuality">
-              <option value="0.6">Baja</option>
-              <option value="0.85">Media (sombras)</option>
-              <option value="1" selected>Alta (sombras HD)</option>
+              <option value="auto" selected>Automática</option>
+              <option value="bajo">Baja (sin sombras)</option>
+              <option value="medio">Media (sombras)</option>
+              <option value="alto">Alta (sombras HD)</option>
+              <option value="ultra">Ultra (sombras 4K, más vegetación)</option>
             </select>
           </div>
           <label class="check"><input id="chkSound" type="checkbox" checked> Sonido</label>
@@ -202,6 +205,22 @@
           <div class="row wrap">
             <label class="check"><input id="chkSoundCues" type="checkbox"> Indicadores visuales de sonidos importantes</label>
           </div>
+        </details>
+        <details class="adv">
+          <summary>Imagen y accesibilidad</summary>
+          <p class="tiny-note" id="gfxInfo"></p>
+          <div class="row wrap">
+            <label class="check"><input id="chkGfxAdapt" type="checkbox" checked> Adaptación dinámica (baja la resolución si el juego va lento)</label>
+          </div>
+          <div class="field slider">
+            <span>Efectos ambientales (lluvia, viñeta, destellos) <b id="fxAmbVal">100%</b></span>
+            <input id="rngFxAmb" type="range" min="0" max="1" step="0.1" value="1">
+          </div>
+          <div class="field slider">
+            <span>Sacudidas de cámara (golpes, esquivas, giros) <b id="camShakeVal">100%</b></span>
+            <input id="rngCamShake" type="range" min="0" max="1" step="0.1" value="1">
+          </div>
+          <p class="tiny-note">Los perfiles sólo cambian el coste visual (resolución, sombras, vegetación decorativa): muros, criaturas, objetos, puertas y avisos son los mismos en todos. El juego se entiende sin sonido activando «Indicadores visuales de sonidos importantes».</p>
         </details>
         <details class="adv" open>
           <summary>Cámara y movimiento</summary>
