@@ -110,7 +110,8 @@ Leyenda:
 | Equipo visible (6 huecos) | E | `gear3d.js`, `designs/*` | Cabeza, torso, brazos, manos, pies y piernas. 26 piezas. |
 | NPC: Los Primeros (Silas, Mara, Brann, Teo) | E | `camp.js` | Historia, encargos y tienda. |
 | Compañero (Ilan) | E | `companion.js` | Puede caer. |
-| **Clases de personaje** | **C** | — | **No existen en el código.** Solo hay el gancho `stamMods`. |
+| Selección de personaje | E (solo en el cooperativo) | `coop.js` `CHARS`, `coopui.js`, SQL `coop_m43b_characters.sql` | 4 aspectos: Rastreador, Corredora, Vigía y Forjador. **Solo cambian el aspecto y el color; no tienen estadísticas.** En individual no hay selección. Hay que conservarlos: las futuras clases se añaden aparte (ADR-002), sin renombrar estos ids, que la base de datos valida con un `check`. |
+| **Clases de personaje** | **C** | — | **No existen como sistema de juego.** Solo hay el gancho `stamMods`. |
 | Atributos (fuerza, agilidad…) | **C** | — | Hoy todo se deriva del nivel y del equipo. |
 
 ### C. Criaturas
@@ -162,6 +163,23 @@ Leyenda:
 | Ranking antiguo | ⚠ | Proyecto `ccapdpiqawpnqlyumgqh` inaccesible (P-03). |
 | Pruebas | E | 18 scripts `test-*.mjs` reales con Chrome sin pantalla, más bancos de medida. |
 | Registro de licencias | E | `docs/LICENCIAS.md`: 341 archivos, 8 pendientes de confirmar (P-14). |
+
+### G. Comprobaciones puntuales de la lista del encargo
+
+| Punto | Lo que hay realmente |
+|---|---|
+| Colisiones | Círculo contra la rejilla física (`world.circleBlocked`) y puertas como rectángulos móviles. Ni el jugador ni los Grievers usan mallas de colisión. |
+| Carga de escenarios | No existe por zonas. `startRun` genera el mundo entero y `Render3D` construye todas las mallas. Medido en el banco: 5,1 s de carga y 13,3 s hasta jugar (Alto); 8,7 s y 14,2 s (Bajo), con GPU por software. |
+| Sombras | Según el perfil: Bajo 0 (sin sombras), Medio 1024, Alto 2048 (`profiles.js`). En el banco, `shadowLights: 0` en todas las escenas. |
+| Iluminación | Ciclo día/noche, linterna, fogata y lámparas del subsuelo. 12 luces en escena (sonda). |
+| Cofres | **Cajas de CRUEL:** 4 en el subsuelo (`game.js` `openCruelCrate`). No hay un sistema genérico de cofres con tabla de botín. |
+| Trampas | 30 por partida (`explore.js`). |
+| Fogatas | Una, en El Área: es el punto de resurrección y el centro de la tienda. No hay fogatas por sector. |
+| Recompensas de criaturas | XP por nivel del Griever (`rpg.js`), materiales (`aguijon`, `circuito`…) y la placa del Acorazado. |
+| Comportamiento nocturno | De noche se cierran las puertas, se despiertan los Grievers (36 activos en la prueba) y un sector puede cambiar de forma. |
+| Autenticación | **No hay cuentas de usuario.** El cooperativo usa una llave aleatoria por dispositivo (`coopKey`) y funciones RPC de Supabase con RLS; el cliente solo lleva la clave pública (anon). Sala con código y secreto. |
+| Seguridad | Sin `service_role` en el cliente (comprobado en `config.js` y `coop*.js`). Las RPC validan la llave y la sala en el servidor (`coop_m43.sql`). |
+| Dependencias externas en tiempo de ejecución | Fuentes de Google (remotas), Supabase (solo cooperativo) y el backend del ranking antiguo (caído, P-03). Nada más. |
 
 ---
 
@@ -265,12 +283,27 @@ Detalle y justificación en `DECISIONES.md` (ADR-001 a ADR-012). En resumen:
 
 Se elige al crear la partida y queda **bloqueada** para esa partida. En el cooperativo la decide el anfitrión.
 
-| Dificultad | Intención (a confirmar por el propietario en E2) |
-|---|---|
-| Fácil | Sin muerte permanente. Al morir, vuelve a la base y conserva su progreso, con una penalización leve. |
-| Normal | Vuelve a la base y pierde parte de lo que lleva encima. |
-| Difícil | Pierde la mochila (recuperable en el lugar de la muerte) y parte de la moneda. |
-| Pesadilla | Muerte permanente de la expedición. El perfil se conserva o no según la decisión del propietario. |
+Tabla según el encargo del propietario. Las cifras concretas se fijan en E2.
+
+| Dificultad | Requisitos del propietario | Cómo se traduce en `deathPolicy` (propuesta) | Hoy en el código |
+|---|---|---|---|
+| **Fácil** | Sin muerte permanente, regreso a la base, pérdidas mínimas, sin pérdida de niveles. | `permadeath:false`, `returnTo:'camp'`, `levelLoss:0`, `coinLossPct` bajo, `keepGear:true`, resurrecciones ilimitadas. | 3 resurrecciones; después **se borra la ranura** (contradice el requisito, P-07). |
+| **Normal** | Resurrección, pérdida de objetos más significativa, conserva el progreso permanente. | `permadeath:false`, `returnTo:'camp'`, `levelLoss:0`, `dropBackpack:'parcial'`, perfil intacto. | 1 resurrección y pérdida del 50 % de monedas; después se borra la ranura. |
+| **Difícil** | Penalizaciones importantes, posible pérdida de niveles, pérdida de equipo y estadísticas configuradas, acceso restringido según la progresión. | `levelLoss` configurable (0–1 nivel, sin bajar del mínimo de la región), `dropBackpack:'total'` (recuperable en el lugar de la muerte), `gearLoss` por hueco, `statLoss` configurable y `regionGate` por nivel o progreso. | 1 resurrección; multiplicadores ×1,3 de vida y ×1,35 de daño. |
+| **Pesadilla** | Una sola vida, sin resurrección, muerte permanente del personaje, equipo y estadísticas especiales, recompensas exclusivas. | `permadeath:true`, `revives:0`, `wipe:'character'`, `lootTable:'pesadilla'` (exclusivas) y `startKit:'pesadilla'`. | 0 resurrecciones; se borra la ranura (ya cumple «una vida»). |
+
+**Asociación segura a la partida.**
+- La dificultad ya se guarda en cada ranura (`snapshot.difficulty`) y no se puede cambiar a mitad de partida.
+- En E2 se añade:
+  - el campo `diffLock` (id más la suma de comprobación de la ranura, que ya existe), para que editar el JSON a mano no la cambie en silencio;
+  - en el cooperativo, la dificultad del anfitrión, que ya se envía en `go`, también se guarda en la sala.
+
+**Sistemas nuevos que la dificultad exige** (no existen hoy):
+- **pérdida de niveles:** `rpg.js` solo sube de nivel; hace falta `levelDown` que respete `xpForLevel`;
+- **estadísticas configurables:** las construye E7 (atributos);
+- **acceso por progresión:** `regionGate` en las puertas de región (E5);
+- **recompensas exclusivas:** tablas de botín por dificultad (E7 y E10);
+- **equipo especial:** kit inicial por dificultad (E7).
 
 Hoy solo existen los multiplicadores de los Grievers y el número de resurrecciones.
 

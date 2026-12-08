@@ -11,17 +11,20 @@ Este documento es la lista exacta de archivos y sistemas que tocará la siguient
 - **En el cooperativo**, el anfitrión envía la dificultad al empezar (`coop.js`: `send('go', { seed, df })`) y los invitados la usan.
 - **`die()`, `revive()` y `win()`** están en `src/game.js`. Desde la Entrega 1, en cooperativo nunca tocan las ranuras individuales.
 
-## Decisiones que el propietario debe confirmar al empezar la E2
+## Requisitos del propietario (encargo de la Fase 1) y lo que queda por fijar
 
-1. **Qué se pierde en cada dificultad.** Propuesta en `AUDITORIA.md` §6: Fácil sin muerte permanente, Normal pierde parte de lo que lleva, Difícil pierde la mochila (recuperable) y Pesadilla tiene muerte permanente.
-2. **Pesadilla.** ¿La muerte permanente borra también el perfil (nivel y equipo de la base) o solo la expedición?
-3. **Resurrecciones.** ¿Se mantienen como «vidas» por partida, o desaparecen en las dificultades que vuelven a la base?
+Los requisitos de cada dificultad están en `AUDITORIA.md` §6, que reproduce el encargo: Fácil sin muerte permanente ni pérdida de niveles; Normal con resurrección y pérdida de objetos; Difícil con posible pérdida de niveles, equipo y estadísticas y acceso restringido; Pesadilla con una vida, muerte permanente y recompensas exclusivas.
+
+Quedan por fijar con el propietario al empezar la E2:
+1. Las **cifras**: porcentaje de monedas, qué huecos de equipo se pierden y cuántos niveles en Difícil.
+2. En Pesadilla, «muerte permanente del personaje»: ¿se borra solo esa ranura (propuesta) o algo más?
+3. Las partes de Difícil y Pesadilla que dependen de sistemas que aún no existen (estadísticas configurables, acceso por región, recompensas exclusivas). En la E2 quedan como **campos de la política con efecto vacío** y se conectan en E5, E7 y E10. Así no se inventan mecánicas antes de tiempo.
 
 ## Archivos a modificar
 
 | Archivo | Cambio | Por qué |
 |---|---|---|
-| `src/rpg.js` | Añadir `deathPolicy` a cada entrada de `DIFFICULTY`: `{ permadeath, keepLevel, coinLossPct, dropBackpack, keepGear, returnTo: 'camp' }`. | Política en datos, no en el código (ADR-006). |
+| `src/rpg.js` | Añadir `deathPolicy` a cada entrada de `DIFFICULTY`: `{ permadeath, revives, returnTo, levelLoss, coinLossPct, dropBackpack, gearLoss, statLoss, regionGate, lootTable, startKit, wipe }`. Añadir `levelDown()`. | Política en datos, no en el código (ADR-006). |
 | **`src/death.js`** (nuevo) | Registro de «penalizadores»: `registerPenalty(id, fn)` y `applyDeath(game, policy)`. Cada sistema registra su efecto (monedas, mochila, XP, durabilidad…). | Un solo punto para la muerte; evita repartir `if` por `game.js`. |
 | `src/game.js` | `die()` llama a `applyDeath`. `revive()` se convierte en «volver a la base» según la política. En `startRun()` la dificultad queda fija en `this.diffK`, como ahora. | P-07. |
 | `src/save.js` | Campo `deathLog` (muertes y qué se perdió) y una migración aditiva: las partidas del formato 2 sin `deathPolicy` usan la de su dificultad. `markDeathInSave` y `clearRun` solo se llaman si la política lo pide. | Proteger las partidas actuales. |
