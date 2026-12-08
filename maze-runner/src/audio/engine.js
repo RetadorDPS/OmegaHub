@@ -45,7 +45,9 @@ export class AudioEngine {
     this.inflight = 0;
     this.voices = [];             // voces de un disparo vivas
     this.loops = new Set();       // bucles vivos (camas, fuegos…)
-    this.maxVoices = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') ? 24 : 36;
+    this.mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
+    // M4.3: menos voces simultáneas en el móvil (el hilo de audio no se ahoga)
+    this.maxVoices = this.mobile ? 16 : 36;
     this.memBudget = (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') ? 40 : 90) * 1e6;
     this.vol = { master: 0.8, music: 0.6, sfx: 0.9, amb: 0.8, ui: 0.7 };
     this.muted = false;
@@ -64,7 +66,9 @@ export class AudioEngine {
     if (this.ctx) { this.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    try { this.ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { this.ctx = new AC(); }
+    // M4.3: en el móvil un búfer algo mayor ('balanced') evita los cortes
+    // cuando el teléfono va cargado; en escritorio, latencia mínima
+    try { this.ctx = new AC({ latencyHint: this.mobile ? 'balanced' : 'interactive' }); } catch (e) { this.ctx = new AC(); }
     const c = this.ctx;
     this.comp = c.createDynamicsCompressor();
     this.comp.threshold.value = -14; this.comp.knee.value = 10; this.comp.ratio.value = 3.5;
@@ -87,7 +91,8 @@ export class AudioEngine {
     this.revGA = c.createGain(); this.revGB = c.createGain(); this.revGB.gain.value = 0;
     this.revLP = c.createBiquadFilter(); this.revLP.type = 'lowpass'; this.revLP.frequency.value = 6000;
     this.revIn.connect(this.revLP);
-    this.revLP.connect(this.revA); this.revLP.connect(this.revB);
+    // sólo el convolver activo recibe señal (el otro se desconecta tras el fundido)
+    this.revLP.connect(this.revA); this._revConn = { A: true, B: false };
     this.revA.connect(this.revGA); this.revB.connect(this.revGB);
     this.revOut = c.createGain(); this.revOut.gain.value = 1;
     this.revGA.connect(this.revOut); this.revGB.connect(this.revOut);
@@ -264,9 +269,12 @@ export class AudioEngine {
   _ir(zone) {
     if (this._irCache[zone]) return this._irCache[zone];
     const Z = REV_ZONES[zone], c = this.ctx, sr = c.sampleRate;
-    const len = Math.floor(sr * Z.decay);
-    const b = c.createBuffer(2, len, sr);
-    for (let ch = 0; ch < 2; ch++) {
+    // M4.3: en el móvil, respuesta mono y más corta: la convolución cuesta
+    // proporcional a su longitud × canales (≈ 4 veces menos)
+    const decay = this.mobile ? Math.min(1.5, Z.decay * 0.6) : Z.decay;
+    const len = Math.floor(sr * decay), nch = this.mobile ? 1 : 2;
+    const b = c.createBuffer(nch, len, sr);
+    for (let ch = 0; ch < nch; ch++) {
       const d = b.getChannelData(ch);
       let lp = 0;
       const a = Math.exp(-2 * Math.PI * Z.lp / sr);
@@ -275,7 +283,7 @@ export class AudioEngine {
         // primeras reflexiones de muros cercanos + cola difusa
         const er = (i < sr * 0.08 && Math.random() < 0.004) ? (Math.random() * 2 - 1) * 2.5 : 0;
         lp = a * lp + (1 - a) * (Math.random() * 2 - 1);
-        d[i] = (lp * 1.6 + er) * Math.pow(1 - t / Z.decay, 2.2) * Math.exp(-t * 2.2 / Z.decay);
+        d[i] = (lp * 1.6 + er) * Math.pow(1 - t / decay, 2.2) * Math.exp(-t * 2.2 / decay);
       }
     }
     return (this._irCache[zone] = b);
@@ -290,8 +298,18 @@ export class AudioEngine {
     const useB = this.revActive === 'A';
     const conv = useB ? this.revB : this.revA, gIn = useB ? this.revGB : this.revGA, gOut = useB ? this.revGA : this.revGB;
     conv.buffer = this._ir(zone);
+    const inK = useB ? 'B' : 'A', outK = useB ? 'A' : 'B';
+    if (!this._revConn[inK]) { this.revLP.connect(conv); this._revConn[inK] = true; }
     gIn.gain.setTargetAtTime(1, t, tc); gOut.gain.setTargetAtTime(0, t, tc);
-    this.revActive = useB ? 'B' : 'A';
+    this.revActive = inK;
+    // cuando la cola del anterior se ha apagado, deja de calcularse
+    clearTimeout(this._revOffT);
+    this._revOffT = setTimeout(() => {
+      if (this.revActive === inK && this._revConn[outK]) {
+        try { this.revLP.disconnect(outK === 'A' ? this.revA : this.revB); } catch (e) { /* ya estaba */ }
+        this._revConn[outK] = false;
+      }
+    }, (tc * 6 + 3.2) * 1000);
     this.revOut.gain.setTargetAtTime(Z.wet * 4, t, tc);
     this.echo.delayTime.setTargetAtTime(Math.max(0.02, Z.echo || 0.05), t, tc);
     this.echoFb.gain.setTargetAtTime(Z.fb, t, tc);

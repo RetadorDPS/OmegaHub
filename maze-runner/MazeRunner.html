@@ -2604,7 +2604,9 @@ class AudioEngine {
     this.inflight = 0;
     this.voices = [];             // voces de un disparo vivas
     this.loops = new Set();       // bucles vivos (camas, fuegos…)
-    this.maxVoices = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') ? 24 : 36;
+    this.mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
+    // M4.3: menos voces simultáneas en el móvil (el hilo de audio no se ahoga)
+    this.maxVoices = this.mobile ? 16 : 36;
     this.memBudget = (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') ? 40 : 90) * 1e6;
     this.vol = { master: 0.8, music: 0.6, sfx: 0.9, amb: 0.8, ui: 0.7 };
     this.muted = false;
@@ -2623,7 +2625,9 @@ class AudioEngine {
     if (this.ctx) { this.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    try { this.ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { this.ctx = new AC(); }
+    // M4.3: en el móvil un búfer algo mayor ('balanced') evita los cortes
+    // cuando el teléfono va cargado; en escritorio, latencia mínima
+    try { this.ctx = new AC({ latencyHint: this.mobile ? 'balanced' : 'interactive' }); } catch (e) { this.ctx = new AC(); }
     const c = this.ctx;
     this.comp = c.createDynamicsCompressor();
     this.comp.threshold.value = -14; this.comp.knee.value = 10; this.comp.ratio.value = 3.5;
@@ -2646,7 +2650,8 @@ class AudioEngine {
     this.revGA = c.createGain(); this.revGB = c.createGain(); this.revGB.gain.value = 0;
     this.revLP = c.createBiquadFilter(); this.revLP.type = 'lowpass'; this.revLP.frequency.value = 6000;
     this.revIn.connect(this.revLP);
-    this.revLP.connect(this.revA); this.revLP.connect(this.revB);
+    // sólo el convolver activo recibe señal (el otro se desconecta tras el fundido)
+    this.revLP.connect(this.revA); this._revConn = { A: true, B: false };
     this.revA.connect(this.revGA); this.revB.connect(this.revGB);
     this.revOut = c.createGain(); this.revOut.gain.value = 1;
     this.revGA.connect(this.revOut); this.revGB.connect(this.revOut);
@@ -2823,9 +2828,12 @@ class AudioEngine {
   _ir(zone) {
     if (this._irCache[zone]) return this._irCache[zone];
     const Z = REV_ZONES[zone], c = this.ctx, sr = c.sampleRate;
-    const len = Math.floor(sr * Z.decay);
-    const b = c.createBuffer(2, len, sr);
-    for (let ch = 0; ch < 2; ch++) {
+    // M4.3: en el móvil, respuesta mono y más corta: la convolución cuesta
+    // proporcional a su longitud × canales (≈ 4 veces menos)
+    const decay = this.mobile ? Math.min(1.5, Z.decay * 0.6) : Z.decay;
+    const len = Math.floor(sr * decay), nch = this.mobile ? 1 : 2;
+    const b = c.createBuffer(nch, len, sr);
+    for (let ch = 0; ch < nch; ch++) {
       const d = b.getChannelData(ch);
       let lp = 0;
       const a = Math.exp(-2 * Math.PI * Z.lp / sr);
@@ -2834,7 +2842,7 @@ class AudioEngine {
         // primeras reflexiones de muros cercanos + cola difusa
         const er = (i < sr * 0.08 && Math.random() < 0.004) ? (Math.random() * 2 - 1) * 2.5 : 0;
         lp = a * lp + (1 - a) * (Math.random() * 2 - 1);
-        d[i] = (lp * 1.6 + er) * Math.pow(1 - t / Z.decay, 2.2) * Math.exp(-t * 2.2 / Z.decay);
+        d[i] = (lp * 1.6 + er) * Math.pow(1 - t / decay, 2.2) * Math.exp(-t * 2.2 / decay);
       }
     }
     return (this._irCache[zone] = b);
@@ -2849,8 +2857,18 @@ class AudioEngine {
     const useB = this.revActive === 'A';
     const conv = useB ? this.revB : this.revA, gIn = useB ? this.revGB : this.revGA, gOut = useB ? this.revGA : this.revGB;
     conv.buffer = this._ir(zone);
+    const inK = useB ? 'B' : 'A', outK = useB ? 'A' : 'B';
+    if (!this._revConn[inK]) { this.revLP.connect(conv); this._revConn[inK] = true; }
     gIn.gain.setTargetAtTime(1, t, tc); gOut.gain.setTargetAtTime(0, t, tc);
-    this.revActive = useB ? 'B' : 'A';
+    this.revActive = inK;
+    // cuando la cola del anterior se ha apagado, deja de calcularse
+    clearTimeout(this._revOffT);
+    this._revOffT = setTimeout(() => {
+      if (this.revActive === inK && this._revConn[outK]) {
+        try { this.revLP.disconnect(outK === 'A' ? this.revA : this.revB); } catch (e) { /* ya estaba */ }
+        this._revConn[outK] = false;
+      }
+    }, (tc * 6 + 3.2) * 1000);
     this.revOut.gain.setTargetAtTime(Z.wet * 4, t, tc);
     this.echo.delayTime.setTargetAtTime(Math.max(0.02, Z.echo || 0.05), t, tc);
     this.echoFb.gain.setTargetAtTime(Z.fb, t, tc);
@@ -11842,6 +11860,47 @@ function profileFromQuality(q) {
  * declara el navegador: es sólo el punto de partida; la adaptación dinámica
  * baja la resolución (y, si no basta, el perfil) con los fps medidos.
  */
+let _gpu;
+/** Nombre de la GPU (WEBGL_debug_renderer_info), con una sonda de un solo uso. */
+function gpuName(env = globalThis) {
+  if (_gpu !== undefined) return _gpu;
+  _gpu = '';
+  try {
+    const cv = env.document?.createElement('canvas');
+    const gl = cv && (cv.getContext('webgl') || cv.getContext('experimental-webgl'));
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      _gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+  } catch (e) { /* sin WebGL: se decide por memoria y núcleos */ }
+  return _gpu;
+}
+
+/**
+ * M4.3: en Android la memoria (tope 8 GB) y los núcleos (8 en casi todos) no
+ * separan un gama media de un gama alta; la GPU sí. Devuelve 'bajo' | 'medio'
+ * | 'alto', o null si no se reconoce.
+ *   Adreno 6xx bajos / 5xx, Mali-G5x/G6x, PowerVR → bajo (Redmi Note 11 Pro: Mali-G57 / Adreno 619)
+ *   Adreno 640–729, Mali-G7x, Mali-G6xx, Xclipse       → medio
+ *   Adreno 730+, Mali-G710+, Immortalis               → alto (Poco F7 Pro: Adreno 750)
+ */
+function mobileGpuTier(name) {
+  const s = String(name || '');
+  let m = s.match(/Adreno[^0-9]*(\d{3})/i);
+  if (m) { const n = +m[1]; return n >= 730 ? 'alto' : n >= 640 ? 'medio' : 'bajo'; }
+  if (/Immortalis/i.test(s)) return 'alto';
+  m = s.match(/Mali-G(\d+)/i);
+  if (m) {
+    const n = +m[1];
+    if (n >= 100) return n >= 710 ? 'alto' : 'medio';    // G610, G710, G715…
+    return n >= 70 ? 'medio' : 'bajo';                   // G57, G68 → bajo; G76/G77/G78 → medio
+  }
+  if (/PowerVR|Mali-T|Mali-4/i.test(s)) return 'bajo';
+  if (/Xclipse/i.test(s)) return 'medio';
+  return null;
+}
+
 function guessProfile(env = globalThis) {
   const nav = env.navigator || {};
   const cores = nav.hardwareConcurrency || 4;
@@ -11849,6 +11908,8 @@ function guessProfile(env = globalThis) {
   const mobile = /Android|iPhone|iPad|Mobile/i.test(nav.userAgent || '') || (env.matchMedia?.('(pointer: coarse)').matches ?? false);
   if (mobile) {
     if (mem <= 2 || cores <= 4) return 'bajo';
+    const tier = /Android/i.test(nav.userAgent || '') ? mobileGpuTier(gpuName(env)) : null;
+    if (tier) return tier;
     if (mem >= 8 && cores >= 8) return 'alto';
     return 'medio';
   }
@@ -15549,6 +15610,15 @@ class Game {
   }
 
   _frame(ts) {
+    // M4.3: en pantallas de 90/120 Hz el juego no pasa de ~60 fps: la mitad
+    // de trabajo, menos calor y menos tirones (también en el audio)
+    if (this.fpsCap !== 0 && this._lastTs != null) {
+      const step = 1000 / (this.fpsCap || 60);
+      this._capAcc = Math.min(step * 2, (this._capAcc || 0) + (ts - (this._capTs ?? ts)));
+      this._capTs = ts;
+      if (this._capAcc < step - 4) { requestAnimationFrame((t) => this._frame(t)); return; }
+      this._capAcc = Math.max(0, this._capAcc - step);
+    } else this._capTs = ts;
     const rdt = Math.min(0.05, Math.max(0, (ts - (this._lastTs || ts)) / 1000));
     this._lastTs = ts;
     // hitstop: el mundo se congela unas centésimas al impactar (peso del

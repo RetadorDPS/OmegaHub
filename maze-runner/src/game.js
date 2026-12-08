@@ -1192,6 +1192,15 @@ export class Game {
   }
 
   _frame(ts) {
+    // M4.3: en pantallas de 90/120 Hz el juego no pasa de ~60 fps: la mitad
+    // de trabajo, menos calor y menos tirones (también en el audio)
+    if (this.fpsCap !== 0 && this._lastTs != null) {
+      const step = 1000 / (this.fpsCap || 60);
+      this._capAcc = Math.min(step * 2, (this._capAcc || 0) + (ts - (this._capTs ?? ts)));
+      this._capTs = ts;
+      if (this._capAcc < step - 4) { requestAnimationFrame((t) => this._frame(t)); return; }
+      this._capAcc = Math.max(0, this._capAcc - step);
+    } else this._capTs = ts;
     const rdt = Math.min(0.05, Math.max(0, (ts - (this._lastTs || ts)) / 1000));
     this._lastTs = ts;
     // hitstop: el mundo se congela unas centésimas al impactar (peso del

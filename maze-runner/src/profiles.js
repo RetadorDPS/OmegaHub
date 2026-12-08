@@ -51,6 +51,47 @@ export function profileFromQuality(q) {
  * declara el navegador: es sólo el punto de partida; la adaptación dinámica
  * baja la resolución (y, si no basta, el perfil) con los fps medidos.
  */
+let _gpu;
+/** Nombre de la GPU (WEBGL_debug_renderer_info), con una sonda de un solo uso. */
+export function gpuName(env = globalThis) {
+  if (_gpu !== undefined) return _gpu;
+  _gpu = '';
+  try {
+    const cv = env.document?.createElement('canvas');
+    const gl = cv && (cv.getContext('webgl') || cv.getContext('experimental-webgl'));
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      _gpu = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+  } catch (e) { /* sin WebGL: se decide por memoria y núcleos */ }
+  return _gpu;
+}
+
+/**
+ * M4.3: en Android la memoria (tope 8 GB) y los núcleos (8 en casi todos) no
+ * separan un gama media de un gama alta; la GPU sí. Devuelve 'bajo' | 'medio'
+ * | 'alto', o null si no se reconoce.
+ *   Adreno 6xx bajos / 5xx, Mali-G5x/G6x, PowerVR → bajo (Redmi Note 11 Pro: Mali-G57 / Adreno 619)
+ *   Adreno 640–729, Mali-G7x, Mali-G6xx, Xclipse       → medio
+ *   Adreno 730+, Mali-G710+, Immortalis               → alto (Poco F7 Pro: Adreno 750)
+ */
+export function mobileGpuTier(name) {
+  const s = String(name || '');
+  let m = s.match(/Adreno[^0-9]*(\d{3})/i);
+  if (m) { const n = +m[1]; return n >= 730 ? 'alto' : n >= 640 ? 'medio' : 'bajo'; }
+  if (/Immortalis/i.test(s)) return 'alto';
+  m = s.match(/Mali-G(\d+)/i);
+  if (m) {
+    const n = +m[1];
+    if (n >= 100) return n >= 710 ? 'alto' : 'medio';    // G610, G710, G715…
+    return n >= 70 ? 'medio' : 'bajo';                   // G57, G68 → bajo; G76/G77/G78 → medio
+  }
+  if (/PowerVR|Mali-T|Mali-4/i.test(s)) return 'bajo';
+  if (/Xclipse/i.test(s)) return 'medio';
+  return null;
+}
+
 export function guessProfile(env = globalThis) {
   const nav = env.navigator || {};
   const cores = nav.hardwareConcurrency || 4;
@@ -58,6 +99,8 @@ export function guessProfile(env = globalThis) {
   const mobile = /Android|iPhone|iPad|Mobile/i.test(nav.userAgent || '') || (env.matchMedia?.('(pointer: coarse)').matches ?? false);
   if (mobile) {
     if (mem <= 2 || cores <= 4) return 'bajo';
+    const tier = /Android/i.test(nav.userAgent || '') ? mobileGpuTier(gpuName(env)) : null;
+    if (tier) return tier;
     if (mem >= 8 && cores >= 8) return 'alto';
     return 'medio';
   }

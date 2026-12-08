@@ -853,8 +853,11 @@ export class Renderer {
     this.lastFps = fps;
     if (!this.adaptive) return; // v20: el jugador fijó la calidad: no se toca nada
     let s = this.dynScale;
-    if (fps < 38 && s > 0.55) s = Math.max(0.55, s - 0.12);
-    else if (fps > 56 && s < 1) s = Math.min(1, s + 0.08);
+    // M4.3: objetivo 60 sostenidos: baja en cuanto cae de 50 y sólo vuelve a
+    // subir tras dos tandas seguidas holgadas (sin vaivén de resolución)
+    this._hiN = fps > 57 ? (this._hiN || 0) + 1 : 0;
+    if (fps < 50 && s > 0.55) s = Math.max(0.55, s - (fps < 38 ? 0.12 : 0.06));
+    else if (this._hiN >= 2 && s < 1) { s = Math.min(1, s + 0.06); this._hiN = 0; }
     if (s !== this.dynScale) { this.dynScale = s; this._applyPixelRatio(); }
     if (fps < 26 && this.dynScale <= 0.55 && this.shadowsAuto) { this.shadowsAuto = false; this._applyShadows(); }
     // v20: en Automático, si ni así llega, baja un perfil (como mucho cada 12 s;
