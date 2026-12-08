@@ -1,0 +1,171 @@
+/* =============================================================
+   Misión 3 — Catálogo del mundo: regiones, sectores, conexiones y biomas.
+
+   Reglas (ADR-003 y ADR-009):
+   · Cada sector tiene un `id` de texto estable ('r02.s05') y un número `n`
+     que es el valor que se guarda en la rejilla (`world.region`). Ni los
+     `id` ni los `n` se renumeran ni se reutilizan jamás: las partidas
+     guardadas los llevan dentro.
+   · La Región 1 (r01) es el laberinto original. Aquí sólo se DESCRIBE (sus
+     números 0..8 son los de siempre); su generador no cambia.
+   · Una región nueva = una entrada en REGIONS + sus sectores + sus enlaces.
+     Añadirla no exige tocar el motor: el generador (src/worldx.js) lee
+     estos datos y el validador (tools/test-sectors.mjs) los comprueba.
+   · Las coordenadas de los sectores nuevos no se escriben a mano: se
+     declaran por "huecos" (slot) relativos a la región y el generador los
+     convierte en rectángulos, a partir del tamaño real de la Región 1.
+
+   Sólo datos: sin three.js ni DOM (también va en el archivo único).
+   ============================================================= */
+
+/** Biomas preparados para crecer (Misión 4 les dará contenido propio).
+    `tile` es el índice de materiales/alturas que ya existe en el motor
+    (world.js BIOME); un bioma nuevo puede reutilizar materiales hasta que
+    tenga los suyos. Todo lo demás es configuración que leen los sistemas. */
+export const BIOMES = {
+  pradera:   { id: 'pradera',   name: 'Pradera',           tile: 0, fog: 1.0,  light: 1.0,  tint: '#ffffff', ambience: 'glade',   creatures: [],                                 resources: ['comida'],               hazards: [] },
+  clasico:   { id: 'clasico',   name: 'Clásico',           tile: 1, fog: 1.0,  light: 1.0,  tint: '#ffffff', ambience: 'maze',    creatures: ['comun', 'acechador'],             resources: ['hierro', 'cuero'],      hazards: ['trampas'] },
+  industrial:{ id: 'industrial',name: 'Industrial',        tile: 2, fog: 1.0,  light: 0.95, tint: '#e8f0ff', ambience: 'maze',    creatures: ['comun', 'bruto', 'escupidor'],    resources: ['hierro', 'circuito'],   hazards: ['trampas'] },
+  ruinas:    { id: 'ruinas',    name: 'Ruinas',            tile: 3, fog: 1.08, light: 0.95, tint: '#fff2e0', ambience: 'maze',    creatures: ['comun', 'acechador', 'bruto'],    resources: ['hierro', 'cuero'],      hazards: ['derrumbes'] },
+  cruel:     { id: 'cruel',     name: 'Túneles de CRUEL',  tile: 4, fog: 1.2,  light: 0.6,  tint: '#ffd8d0', ambience: 'under',   creatures: ['comun', 'escupidor'],             resources: ['circuito'],             hazards: ['oscuridad'] },
+  // M3: primer bioma nuevo (materiales prestados: suelo de la pradera y
+  // muro de las ruinas). M4 le dará vegetación, luz y sonido propios.
+  jardin:    { id: 'jardin',    name: 'Ruinas verdes',     tile: 5, fog: 1.12, light: 0.9,  tint: '#e6ffe0', ambience: 'maze',    creatures: ['acechador', 'comun'],             resources: ['cuero', 'comida'],      hazards: ['maleza'] },
+  cripta:    { id: 'cripta',    name: 'Cripta',            tile: 4, fog: 1.3,  light: 0.5,  tint: '#d8d0ff', ambience: 'under',   creatures: ['acechador', 'escupidor'],         resources: ['circuito', 'hierro'],   hazards: ['oscuridad'] },
+  // Preparados para la Misión 4 (sin sectores todavía):
+  bosque:    { id: 'bosque',    name: 'Bosque',            tile: 5, future: true },
+  pantano:   { id: 'pantano',   name: 'Pantano',           tile: 5, future: true },
+  cavernas:  { id: 'cavernas',  name: 'Cavernas',          tile: 4, future: true },
+  fortaleza: { id: 'fortaleza', name: 'Fortaleza',         tile: 2, future: true },
+  abandonada:{ id: 'abandonada',name: 'Zona abandonada',   tile: 3, future: true },
+};
+
+/** Regiones. `size` (en celdas lógicas de 6 u) sólo para las generadas por
+    sectores: franja este (east) y franja sur (south) alrededor de la R1. */
+export const REGIONS = {
+  r01: { id: 'r01', name: 'El Laberinto', gen: 'legacy', genVersion: 1, floor: 'surface+under' },
+  r02: {
+    id: 'r02', name: 'Las Ruinas Exteriores', gen: 'sectors', genVersion: 1,
+    lore: 'El primer laberinto de CRUEL: lo abandonaron cuando construyeron el vuestro. Más viejo, más grande, medio derrumbado. La hiedra se lo está comiendo.',
+    size: { east: 60, south: 40 },
+    // franja este: 3 columnas (anchos con variación determinista) × las 3 filas
+    // de bloques de la R1 (la última se alarga hacia el sur); franja sur: las 3
+    // columnas de bloques de la R1. Así cada sector nuevo linda con su vecino
+    // de la R1 y las conexiones entre regiones siempre caen en un muro común.
+    grid: { eastCols: 3 },
+  },
+  // Regiones futuras: existen como destino de puertas selladas (no se generan).
+  r03: { id: 'r03', name: 'Más allá de la Puerta de Hierro', gen: 'future' },
+  r04: { id: 'r04', name: 'Las Profundidades', gen: 'future' },
+};
+
+/* ---------------------------------------------------------------- sectores
+   Campos:
+   n         número en la rejilla (estable). R1: 0..8. R2: 9..
+   slot      hueco: { band:'east'|'south', c, r, cw?, rh? } (cw/rh = huecos que ocupa)
+   floor     'surface' | 'under' (los de 'under' usan `under: [ids]` = bajo qué sectores)
+   arch      arquetipo del generador: avenidas | patios | derrumbe | grietas | plaza | salas | cripta
+   biome     clave de BIOMES
+   danger    1..5: nivel de las criaturas, cuántas, y exigencia por dificultad
+   wallH     altura de los muros en unidades (≤ 25: la oclusión asume ese máximo)
+   fauna     criaturas: [mínimo, máximo] y fracción activa de día
+   loot      cofres, restos de exploradores y vetas de material
+   refuge    tiene un refugio (rincón seguro: los Grievers no entran)
+   landmark  estructura reconocible (se ve de lejos y en el mapa)
+   guardian  criatura única de élite que no reaparece
+   load      reglas de carga: prioridad al precargar (0..2)
+   ambience  clave de ambiente sonoro (audio.js)
+   ------------------------------------------------------------------- */
+const R1 = (n, name, extra = {}) => ({ n, region: 'r01', name, floor: 'surface', legacy: true, ...extra });
+
+export const SECTORS = {
+  'r01.s00': R1(0, 'El Área', { biome: 'pradera', danger: 0, safe: true }),
+  'r01.s01': R1(1, 'Sector 1', { danger: 1 }),
+  'r01.s02': R1(2, 'Sector 2', { danger: 2 }),
+  'r01.s03': R1(3, 'Sector 3', { danger: 1 }),
+  'r01.s04': R1(4, 'Sector 4', { danger: 3 }),
+  'r01.s05': R1(5, 'Sector 5', { danger: 1 }),
+  'r01.s06': R1(6, 'Sector 6', { danger: 2 }),
+  'r01.s07': R1(7, 'Sector 7', { danger: 1 }),
+  'r01.s08': R1(8, 'Sector 8', { danger: 3 }),
+
+  'r02.s01': { n: 9,  region: 'r02', name: 'La Brecha',          slot: { band: 'east', c: 0, r: 1 }, arch: 'patios',   biome: 'ruinas',    danger: 1, wallH: 14, fauna: [2, 3, 0.2], loot: { chests: 1, remains: 1, mats: 2 }, refuge: true,  landmark: 'Portón de la Brecha', load: { priority: 2 } },
+  'r02.s02': { n: 10, region: 'r02', name: 'Los Contrafuertes',  slot: { band: 'east', c: 0, r: 0 }, arch: 'avenidas', biome: 'clasico',   danger: 2, wallH: 22, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 1, mats: 2 } },
+  'r02.s03': { n: 11, region: 'r02', name: 'El Foso Seco',       slot: { band: 'east', c: 0, r: 2 }, arch: 'derrumbe', biome: 'ruinas',    danger: 2, wallH: 12, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 2, mats: 2 } },
+  'r02.s04': { n: 12, region: 'r02', name: 'Las Grietas',        slot: { band: 'east', c: 1, r: 0 }, arch: 'grietas',  biome: 'industrial',danger: 3, wallH: 18, fauna: [3, 5, 0.35], loot: { chests: 2, remains: 1, mats: 3 } },
+  'r02.s05': { n: 13, region: 'r02', name: 'La Gran Plaza',      slot: { band: 'east', c: 1, r: 1, rh: 2 }, arch: 'plaza', biome: 'ruinas', danger: 3, wallH: 20, fauna: [4, 6, 0.3], loot: { chests: 2, remains: 2, mats: 3 }, landmark: 'El Obelisco', guardian: { variant: 'bruto', name: 'El Guardián de la Plaza' } },
+  'r02.s06': { n: 14, region: 'r02', name: 'La Torre Caída',     slot: { band: 'east', c: 2, r: 0 }, arch: 'derrumbe', biome: 'ruinas',    danger: 4, wallH: 11, fauna: [4, 5, 0.35], loot: { chests: 2, remains: 1, mats: 3 }, landmark: 'La Torre', tower: true },
+  'r02.s07': { n: 15, region: 'r02', name: 'Las Salas Hundidas', slot: { band: 'east', c: 2, r: 1 }, arch: 'salas',    biome: 'industrial',danger: 4, wallH: 16, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 2 }, refuge: true },
+  'r02.s08': { n: 16, region: 'r02', name: 'El Jardín Ahogado',  slot: { band: 'east', c: 2, r: 2 }, arch: 'patios',   biome: 'jardin',    danger: 4, wallH: 13, fauna: [4, 5, 0.4], loot: { chests: 2, remains: 2, mats: 3 } },
+  'r02.s09': { n: 17, region: 'r02', name: 'El Acueducto',       slot: { band: 'south', c: 2, r: 0 }, arch: 'avenidas', biome: 'clasico',  danger: 2, wallH: 24, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 1, mats: 2 } },
+  'r02.s10': { n: 18, region: 'r02', name: 'El Osario',          slot: { band: 'south', c: 1, r: 0 }, arch: 'salas',    biome: 'ruinas',   danger: 2, wallH: 15, fauna: [2, 4, 0.2], loot: { chests: 1, remains: 4, mats: 1 }, landmark: 'Los Huesos' },
+  'r02.s11': { n: 19, region: 'r02', name: 'Los Arcos Rotos',    slot: { band: 'south', c: 0, r: 0 }, arch: 'derrumbe', biome: 'jardin',   danger: 3, wallH: 12, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 3 } },
+  'r02.s12': { n: 20, region: 'r02', name: 'Las Criptas',        floor: 'under', under: ['r02.s07', 'r02.s08'], arch: 'cripta', biome: 'cripta', danger: 4, wallH: 3.4, fauna: [3, 4, 1], loot: { chests: 2, remains: 2, mats: 2 } },
+};
+
+/* ---------------------------------------------------------------- enlaces
+   type:
+   open      paso abierto (siempre transitable en ambos sentidos)
+   door      portón con palanca en el lado `lever` (a|b); abierto, sirve en ambos sentidos
+   shortcut  atajo: sólo se desbloquea desde el lado `openFrom`; luego es un paso normal
+   oneway    compuerta de un solo sentido: se abre al acercarse desde `from` y se cierra detrás
+   locked    reja que exige `req` (nivel del corredor; se integra con la progresión de E2)
+   secret    pasaje oculto: parece muro hasta que alguien lo encuentra
+   collapsed derrumbe infranqueable (sólo visual: obliga a buscar otra ruta)
+   sealed    puerta sellada hacia una región futura (no se puede abrir todavía)
+   vertical  escalera/escotilla entre la superficie y el subsuelo (`a` arriba, `b` abajo)
+
+   `a`/`b` son ids de sector. `pick` elige `a` entre varios candidatos de la
+   R1 (el primero que no sea el sector del Acantilado). ------------------ */
+export const LINKS = [
+  { id: 'r01-r02.brecha',   a: 'r01.s03', b: 'r02.s01', type: 'door', lever: 'a', name: 'Portón de la Brecha' },
+  { id: 'r01-r02.atajo',    a: 'r01.s04', b: 'r02.s03', pick: ['r01.s04', 'r01.s02'], pickB: { 'r01.s04': 'r02.s03', 'r01.s02': 'r02.s02' }, type: 'shortcut', openFrom: 'b', name: 'Atajo de los Contrafuertes' },
+  { id: 'r01-r02.hueco',    a: 'r01.s05', b: 'r02.s10', type: 'secret', name: 'Pasaje del Osario' },
+
+  { id: 'r02.s01-s02', a: 'r02.s01', b: 'r02.s02', type: 'open' },
+  { id: 'r02.s01-s03', a: 'r02.s01', b: 'r02.s03', type: 'open' },
+  { id: 'r02.s01-s05', a: 'r02.s01', b: 'r02.s05', type: 'door', lever: 'a', name: 'Portón de la Plaza' },
+  { id: 'r02.s02-s04', a: 'r02.s02', b: 'r02.s04', type: 'open' },
+  { id: 'r02.s03-s05', a: 'r02.s03', b: 'r02.s05', type: 'open' },
+  { id: 'r02.s04-s05', a: 'r02.s04', b: 'r02.s05', type: 'collapsed', name: 'Derrumbe' },
+  { id: 'r02.s04-s06', a: 'r02.s04', b: 'r02.s06', type: 'locked', req: { level: 4 }, name: 'Reja oxidada' },
+  { id: 'r02.s05-s07', a: 'r02.s05', b: 'r02.s07', type: 'open' },
+  { id: 'r02.s05-s08', a: 'r02.s05', b: 'r02.s08', type: 'oneway', from: 'a', name: 'Compuerta de la Plaza' },
+  { id: 'r02.s06-s07', a: 'r02.s06', b: 'r02.s07', type: 'secret', name: 'Grieta de la Torre' },
+  { id: 'r02.s03-s09', a: 'r02.s03', b: 'r02.s09', type: 'open' },
+  { id: 'r02.s09-s10', a: 'r02.s09', b: 'r02.s10', type: 'open' },
+  { id: 'r02.s10-s11', a: 'r02.s10', b: 'r02.s11', type: 'door', lever: 'a', name: 'Portón de los Arcos' },
+  { id: 'r02.s07-s12', a: 'r02.s07', b: 'r02.s12', type: 'vertical', name: 'Escalera de las Salas' },
+  { id: 'r02.s08-s12', a: 'r02.s08', b: 'r02.s12', type: 'vertical', name: 'Pozo del Jardín' },
+  { id: 'r02-r03.hierro',   a: 'r02.s07', b: 'r03', type: 'sealed', side: 'east',  name: 'La Puerta de Hierro' },
+  { id: 'r02-r04.bajada',   a: 'r02.s11', b: 'r04', type: 'sealed', side: 'south', name: 'La Escalera Sellada' },
+];
+
+/** Tipos de enlace que dejan pasar sin condiciones una vez abiertos. */
+export const LINK_TYPES = ['open', 'door', 'shortcut', 'oneway', 'locked', 'secret', 'collapsed', 'sealed', 'vertical'];
+
+/** Contenido FUTURO que la infraestructura ya admite (para el validador y
+    para M4+): cada POI de un sector tiene `kind` de esta lista. */
+export const POI_KINDS = {
+  chest:     { name: 'Cofre',                 persistent: true,  implemented: true },
+  remains:   { name: 'Restos de un explorador', persistent: true, implemented: true },
+  mat:       { name: 'Veta de material',      persistent: false, regen: 3, implemented: true },
+  lever:     { name: 'Palanca',               persistent: true,  implemented: true },
+  refuge:    { name: 'Refugio',               persistent: false, implemented: true },
+  landmark:  { name: 'Monumento',             persistent: false, implemented: true },
+  sealed:    { name: 'Puerta sellada',        persistent: false, implemented: true },
+  crack:     { name: 'Grieta sospechosa',     persistent: true,  implemented: true },
+  // infraestructura preparada (sin contenido en M3):
+  treasure:  { name: 'Cámara del tesoro',     persistent: true,  implemented: false },
+  bossgate:  { name: 'Puerta del guardián',   persistent: true,  implemented: false },
+  mechanism: { name: 'Mecanismo antiguo',     persistent: true,  implemented: false },
+  hideout:   { name: 'Refugio oculto',        persistent: true,  implemented: false },
+  rare:      { name: 'Recurso raro',          persistent: true,  implemented: false },
+};
+
+/** Lo que pide cada dificultad para entrar sin desventaja en un sector de
+    peligro `danger` (Difícil y Pesadilla; E2). null = sin exigencia. */
+export const DANGER_GATES = {
+  dificil:   { 1: 2, 2: 3, 3: 4, 4: 6, 5: 8 },
+  pesadilla: { 1: 3, 2: 4, 3: 6, 4: 8, 5: 10 },
+};

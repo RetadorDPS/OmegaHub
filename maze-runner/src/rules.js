@@ -12,6 +12,8 @@
    ============================================================= */
 
 import { diffDef, VARIANTS } from './data/difficulty.js';
+import { DANGER_GATES } from './data/regions.js';
+import { sectorByN, NO_SECTOR } from './sectors.js';
 import { applyLevel, setXpCurve } from './rpg.js';
 import { FL } from './world.js';
 
@@ -77,6 +79,12 @@ export function attackSlotFree(game, g) {
 /** Nivel mínimo de la zona donde está (x, y, floor) en esta dificultad, o 0. */
 export function zoneRequirement(game, x, y, floor) {
   const G = D_OF(game).gates; if (!G || !game.world) return 0;
+  // M3: las Ruinas Exteriores exigen nivel según el peligro de cada sector
+  const r = game.world.regionAt?.(floor, x, y) || 0;
+  if (r > 8 && r !== NO_SECTOR) {
+    const need = DANGER_GATES[game.difficulty]?.[sectorByN(r)?.danger || 1] || 0;
+    return floor === FL.UNDER ? Math.max(need, G.under || 0) : need;
+  }
   if (floor === FL.UNDER) return G.under || 0;
   const s = game.world.regionAt?.(FL.SURFACE, x, y) || 0;
   return (G.sectors && G.sectors[s]) || 0;

@@ -139,7 +139,7 @@ export class Progress {
     // descubrimientos por lugar
     if (p.floor === FL.SURFACE) {
       const r = w.regionAt(FL.SURFACE, p.x, p.y);
-      if (r >= 1 && !g.visited.has(r)) {
+      if (r >= 1 && r <= 8 && !g.visited.has(r)) {   // M3: las Ruinas Exteriores se descubren aparte (expansion.js)
         g.visited.add(r);
         const lbl = w.regionLabel(p.floor, p.x, p.y);
         this.discover('sec' + r, `🧭 NUEVO SECTOR: ${lbl}${g.visited.size === 1 ? ' — tu primer paso en el Laberinto' : ` (${g.visited.size}/8)`}`, 20);

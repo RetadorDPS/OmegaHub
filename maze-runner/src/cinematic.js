@@ -58,12 +58,14 @@ function maxWallTop(w) {
 export function buildShots(w, segHit, mode = 'full', rand = Math.random) {
   const fire = w.decor.campfire;
   const top = maxWallTop(w);
-  const cx = w.W / 2, cz = w.H / 2;
+  // M3: el rodaje gira sobre la Región 1 (el mundo creció hacia fuera)
+  const R1 = w.r1 || w;
+  const cx = R1.W / 2, cz = R1.H / 2;
   const shots = [];
 
   // 1) aérea: muy por encima del muro más alto, arco lento sobre el Laberinto
   {
-    const a0 = rand() * Math.PI * 2, R = Math.min(w.W, w.H) * 0.34, y0 = top + 52;
+    const a0 = rand() * Math.PI * 2, R = Math.min(R1.W, R1.H) * 0.34, y0 = top + 52;
     shots.push({ name: 'aerea', dur: 12, atm: { dayFactor: 1, sunT: 0.45, rain: 0 },
       at: (k) => { const a = a0 + k * 0.32; return { p: [cx + Math.cos(a) * R, y0 - k * 6, cz + Math.sin(a) * R], l: [cx, 0, cz] }; } });
   }

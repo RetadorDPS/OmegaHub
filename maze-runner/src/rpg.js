@@ -84,7 +84,12 @@ export function grieverLevel(game, g) {
   const press = game.zonePressure?.(g) || 0; // E2: zonas por encima de tu nivel (Difícil, Pesadilla)
   const w = game.world;
   const cx = w.spawn ? w.spawn.x : w.W / 2, cy = w.spawn ? w.spawn.y : w.H / 2;
-  const far = Math.min(1.5, Math.hypot(g.x - cx, g.y - cy) / (Math.max(w.W, w.H) * 0.5));
+  // M3: la escala de distancia es la de la Región 1 (el mundo creció; los
+  // niveles de siempre no cambian). En las Ruinas Exteriores manda el
+  // peligro del sector: 1 = como el borde de la Región 1 … 5 = mucho más.
+  const r1 = w.r1 || w;
+  let far = Math.min(1.5, Math.hypot(g.x - cx, g.y - cy) / (Math.max(r1.W, r1.H) * 0.5));
+  if (g.danger) far = 0.9 + g.danger * 0.22;
   let L = 1 + far * 7
     + (g.floor === FL.UNDER ? 3 : 0)
     + Math.min(8, (game.dayCount || 0) * 0.6)

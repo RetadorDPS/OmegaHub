@@ -15,6 +15,8 @@
    ============================================================= */
 
 import { makeRng } from './rng.js';
+import { expandWorld, GATE_BASE } from './worldx.js';
+import { sectorName, isLegacy } from './sectors.js';
 
 export const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT: 5, PROP: 6, VOID: 7 };
 
@@ -24,8 +26,9 @@ export const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT:
 export const CLIFF_ROWS = 4;
 export const CLIFF_DEPTH = 70;
 export const FL = { SURFACE: 0, UNDER: 1 };
-export const BIOME = { GLADE: 0, A: 1, B: 2, C: 3, CRUEL: 4 };
-export const BIOME_NAME = ['El Área', 'Clásico', 'Industrial', 'Ruinas', 'CRUEL'];
+// M3: 5 = ruinas verdes (suelo de pradera y muro de ruinas; ver src/data/regions.js BIOMES)
+export const BIOME = { GLADE: 0, A: 1, B: 2, C: 3, CRUEL: 4, GREEN: 5 };
+export const BIOME_NAME = ['El Área', 'Clásico', 'Industrial', 'Ruinas', 'CRUEL', 'Ruinas verdes'];
 
 /** Celdas físicas por celda lógica — pasillos de 6 unidades de ancho:
     con muros de 9–16 unidades de alto, 3 de ancho se sentía un cañón
@@ -38,7 +41,7 @@ export const DOOR_THICK = 1.4;
 export const DOOR_PASS = 0.14;
 
 /** Altura de muro/techo por bioma, en 1/16 de celda. Muros colosales (x3). */
-export const HEIGHTS = [400, 162, 201, 144, 54]; // ×1/16 = unidades; el Área tiene los muros colosales de la película
+export const HEIGHTS = [400, 162, 201, 144, 54, 160]; // ×1/16 = unidades; el Área tiene los muros colosales de la película
 
 const SECTOR_DEF = [
   { n: 1, r: 0, c: 1, biome: BIOME.A },
@@ -64,8 +67,15 @@ export class World {
     this.dilate();
     this.buildCliffPhysical();
     this.decorateGlade();
+    // M3: la Región 1 ya está completa (y su RNG, consumido como siempre).
+    // La expansión usa sus propios flujos y deja la R1 en el origen.
+    if (!World.legacyOnly) expandWorld(this, { T, FL, DIL, HEIGHTS });
+    else { this.r1 = { x0: 0, y0: 0, x1: this.W, y1: this.H, W: this.W, H: this.H, lw: this.lw, lh: this.lh }; this.gates = []; this.sectors = []; this.pois = []; this.xspawns = {}; this.sectorByN = new Map(); this.sectorById = new Map(); }
     this.buildCellLists();
   }
+
+  /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */
+  doorAt(di) { return di >= GATE_BASE ? this.gates[di - GATE_BASE] : this.doors[di]; }
 
   /* ============================================================
      FASE 1 — generación lógica (idéntica en espíritu a la v1,
@@ -743,6 +753,9 @@ export class World {
       for (let i = 0; i < grid.length; i++) {
         if (grid[i] !== T.FLOOR) continue;
         if (f === FL.SURFACE && this.cliffRect && this.inCliff(i % this.W, (i / this.W) | 0)) continue; // nada aparece en la cornisa ni en las losas
+        // M3: los huecos abiertos en el muro exterior de la Región 1 no cuentan
+        // (así el azar de la Región 1 reparte exactamente igual que antes)
+        if (this.r1Gate && this.r1Gate.cells.has(f * 1e7 + i)) continue;
         const r = region[i];
         (this.cellsByRegion[f][r] = this.cellsByRegion[f][r] || []).push(i);
       }
@@ -765,7 +778,7 @@ export class World {
     if (t === T.VOID) return !voidFree;
     if (t === T.DOOR) {
       const di = this.doorIdx[floor][this.idx(x, y)];
-      return di >= 0 && this.doors[di].open < DOOR_PASS;
+      return di >= 0 && this.doorAt(di).open < DOOR_PASS;
     }
     return false;
   }
@@ -777,7 +790,7 @@ export class World {
   doorBlocksCircle(floor, cx, cy, x, y, r) {
     const di = this.doorIdx[floor][cy * this.W + cx];
     if (di < 0) return false;
-    const d = this.doors[di];
+    const d = this.doorAt(di);
     if (d.open >= 0.999) return false;
     const ccx = d.x + DIL / 2, ccy = d.y + DIL / 2;
     const u = d.axis === 'v' ? x - ccx : y - ccy; // a lo largo del muro
@@ -834,8 +847,9 @@ export class World {
 
   regionLabel(floor, x, y) {
     const r = this.regionAt(floor, x, y);
-    if (floor === FL.UNDER) return r === 0 ? 'Subsuelo · bajo El Área' : `Subsuelo · bajo el Sector ${r}`;
+    if (floor === FL.UNDER) return !isLegacy(r) ? `${sectorName(r)} · Subsuelo` : r === 0 ? 'Subsuelo · bajo El Área' : `Subsuelo · bajo el Sector ${r}`;
     if (r === 0) return 'El Área · Zona segura';
+    if (!isLegacy(r)) return r === 255 ? 'Fuera del Laberinto' : `${sectorName(r)} · Ruinas Exteriores`;
     if (floor === 0 && this.inCliff(x, y)) return `Sector ${r} · El Acantilado`;
     return `Sector ${r} · ${BIOME_NAME[this.biomeAt(floor, x, y)]}`;
   }
