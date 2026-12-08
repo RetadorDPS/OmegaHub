@@ -1173,6 +1173,49 @@ html.force-land.short .t-quote { display: none; }
 .vbar.st.tired { color: #a9b4bd; }
 .coop-bar { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
 
+/* ============================ M4.3b: avisos apilados ============================ */
+#toast { pointer-events: none; }
+#toast .tl + .tl { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,.12); }
+#toast .tl.old { opacity: .72; font-size: .92em; }
+
+/* ============================ M4.3: cooperativo ============================ */
+.coop-body { display: flex; flex-direction: column; gap: 10px; }
+.coop-steps { display: grid; gap: 4px; font-size: 13px; color: var(--txt); }
+.coop-steps b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; margin-right: 6px;
+  background: rgba(232,207,156,.18); color: #f0d9a8; font-size: 12px; }
+.coop-chars { display: flex; flex-wrap: wrap; gap: 6px; }
+.cchar { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 4px; cursor: pointer;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.14); color: var(--txt); font: inherit; font-size: 13px; }
+.cchar i { width: 12px; height: 12px; border-radius: 50%; background: var(--cc); box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
+.cchar.on { border-color: var(--cc); background: color-mix(in srgb, var(--cc) 18%, transparent); color: #fff; }
+.coop-msg { margin: 0; padding: 7px 10px; border-radius: 4px; background: rgba(232,207,156,.1); border: 1px solid rgba(232,207,156,.3); font-size: 13px; word-break: break-all; }
+.coop-room { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.coop-code { display: flex; align-items: baseline; gap: 8px; }
+.coop-code small { letter-spacing: .2em; opacity: .7; }
+.coop-code b { font-size: 26px; letter-spacing: .14em; color: #f0d9a8; font-family: ui-monospace, monospace; }
+.coop-code span { font-size: 12px; opacity: .85; }
+.coop-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.coop-list li { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 4px; background: rgba(255,255,255,.04); border-left: 3px solid var(--cc, #555); font-size: 14px; }
+.coop-list li i { width: 9px; height: 9px; border-radius: 50%; background: #5fd36a; }
+.coop-list li.off { opacity: .55; } .coop-list li.off i { background: #777; }
+.coop-list li span { opacity: .8; font-size: 12.5px; }
+.coop-list li em { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 9px; background: rgba(232,207,156,.16); color: #f0d9a8; }
+.coop-list li.free { border-left-style: dashed; opacity: .6; font-style: italic; }
+.coop-wait { margin: 0; font-size: 13px; opacity: .85; animation: coopPulse 1.6s ease-in-out infinite; }
+@keyframes coopPulse { 50% { opacity: .45; } }
+.coop-give { display: flex; flex-wrap: wrap; gap: 5px; }
+.coop-give .sm { font-size: 12px; padding: 5px 9px; min-height: 0; }
+.coop-body .chk { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.coop-waitbar { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 30; max-width: 70%;
+  padding: 10px 16px; border-radius: 8px; background: rgba(10,12,14,.9); border: 1px solid rgba(232,207,156,.4);
+  color: #f3ead6; font-size: 14px; text-align: center; pointer-events: none; }
+.coop-bar .cm { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 5px; font-size: 10.5px;
+  padding: 2px 6px; border-radius: 3px; background: rgba(8,10,12,.45); border-left: 2px solid var(--cc); }
+.coop-bar .cm b { color: var(--cc); font-weight: 600; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coop-bar .cm .hp { height: 4px; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; min-width: 40px; }
+.coop-bar .cm .hp i { display: block; height: 100%; background: linear-gradient(90deg, #c43a2e, #e2584a); }
+.coop-bar .cm small { opacity: .75; }
+
 </style>
 </head>
 <body>
@@ -1251,6 +1294,7 @@ html.force-land.short .t-quote { display: none; }
     <div id="threat" class="hidden"><div class="arrow">▲</div><div class="lbl">TE PERSIGUE</div></div>
     <div id="interactHint" class="hidden"></div>
     <div id="toast"></div>
+    <div id="coopWait" class="coop-waitbar hidden">⏸ El anfitrión se ha desconectado o ha pausado. La partida sigue en cuanto vuelva…</div>
     <div id="summary" class="hidden"><div class="sum-h" id="sumHead"></div><div class="sum-b" id="sumBody"></div><div class="sum-r" id="sumRank"></div></div>
   </div>
 
@@ -1302,7 +1346,7 @@ html.force-land.short .t-quote { display: none; }
           <button id="btnNewGame" class="t-play" type="button"><b>▶</b> NUEVA PARTIDA</button>
           <div class="t-grid">
             <button id="btnLoadGame" class="t-item" type="button"><b>💾</b> Cargar partida</button>
-            <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo <small class="soon">próximamente</small></button>
+            <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo <small class="soon">2–3 amigos</small></button>
             <button id="btnSettings" class="t-item" type="button"><b>⚙</b> Ajustes</button>
             <button id="btnControls" class="t-item" type="button"><b>🎮</b> Personalizar controles</button>
           </div>
@@ -1348,11 +1392,8 @@ html.force-land.short .t-quote { display: none; }
     </section>
 
     <section id="panelCoop" class="panel hidden" data-title="MULTIJUGADOR COOPERATIVO">
-      <div id="coopBody">
-        <p><b>Todavía no está disponible.</b> El modo cooperativo (2–3 jugadores con un enlace privado) está en desarrollo y aún no funciona.</p>
-        <p class="tiny-note">Cuando esté listo, aquí podrás crear una sala, copiar el enlace de invitación y enviárselo a tus amigos para jugar juntos. Tus partidas individuales no se ven afectadas.</p>
-      </div>
-      <button class="ghost" data-back type="button">Volver</button>
+      <div id="coopBody" class="coop-body"></div>
+      <button id="btnCoopBack" class="ghost" type="button">Volver</button>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -1569,6 +1610,7 @@ html.force-land.short .t-quote { display: none; }
       <button id="btnPauseSettings" class="ghost" type="button">⚙ Cámara, sensibilidad y sonido</button>
       <button id="btnPauseSlots" class="ghost" type="button">✚ Accesos rápidos (botiquín, batería…)</button>
       <button id="btnPauseControls" class="ghost" type="button">🎮 Personalizar controles</button>
+      <button id="btnPauseCoop" class="ghost hidden" type="button">👥 Sala cooperativa (compañeros, dar objetos)</button>
       <div class="row wrap">
         <button id="btnRestart" class="ghost" type="button">Reiniciar (misma semilla)</button>
         <button id="btnQuit" class="ghost" type="button">Salir al menú</button>
@@ -9623,6 +9665,41 @@ class Minimap {
     // jugador: flecha de tinta roja con halo de papel (tamaño mínimo fijo)
     const pxx = toX(p.x), pyy = toY(p.y);
     const R = Math.max(cell * 1.7, Math.min(W, H) * 0.045, 7);
+    // M4.3b: quien va contigo (Ilan y los compañeros del cooperativo): flecha
+    // más pequeña y apagada, del color de cada uno, con su inicial en el mapa grande
+    const others = [];
+    const c = game.companion;
+    if (c && !c.dead && c.floor === f && c.state !== 'gone') others.push({ x: c.x, y: c.y, a: c.dir || 0, col: c.state === 'down' ? '#a8322a' : '#4f6b3a', tag: 'I' });
+    for (const r of game.coop?.active ? game.coop.mates() : []) {
+      const B = r.body;
+      if (B.floor === f) others.push({ x: B.x, y: B.y, a: B.body ?? B.dir ?? 0, col: game.coop.charColor?.(r.ch) || '#2f5f8a', tag: (r.name || '?')[0].toUpperCase(), dead: B.health <= 0 });
+    }
+    for (const o of others) {
+      let ox = toX(o.x), oy = toY(o.y);
+      // fuera del recuadro: se queda en el borde apuntando hacia él
+      const m = R * 0.9;
+      const out = ox < m || oy < m || ox > W - m || oy > H - m;
+      ox = Math.max(m, Math.min(W - m, ox)); oy = Math.max(m, Math.min(H - m, oy));
+      const r0 = R * 0.72;
+      ctx.save();
+      ctx.globalAlpha = out ? 0.55 : 0.85;
+      ctx.translate(ox, oy);
+      ctx.save();
+      ctx.rotate((out ? Math.atan2(o.y - p.y, o.x - p.x) : o.a) + Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(0, -r0); ctx.lineTo(r0 * 0.6, r0 * 0.6); ctx.lineTo(0, r0 * 0.25); ctx.lineTo(-r0 * 0.6, r0 * 0.6);
+      ctx.closePath();
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,246,222,0.85)'; ctx.stroke();
+      ctx.fillStyle = o.dead ? '#6a5a50' : o.col; ctx.fill();
+      ctx.restore();
+      if (full || labels) {
+        ctx.font = `bold ${Math.max(9, r0 * 0.95)}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,246,222,0.9)'; ctx.strokeText(o.tag, 0, -r0 - 6);
+        ctx.fillStyle = o.col; ctx.fillText(o.tag, 0, -r0 - 6);
+        ctx.textBaseline = 'alphabetic';
+      }
+      ctx.restore();
+    }
     ctx.save();
     ctx.translate(pxx, pyy);
     ctx.rotate(p.dir + Math.PI / 2);
@@ -10027,9 +10104,17 @@ class Input {
         // extra M4.2: joystick de apuntar. Cerca del botón = puntería fina; más
         // allá del anillo, la cámara sigue girando mientras mantienes el dedo
         // (así se puede mirar a cualquier ángulo sin levantar el dedo)
+        // M4.3b: el giro empieza al borde del botón y va a tope a 85 px; si el
+        // dedo sigue más allá, el centro le acompaña (joystick flotante): no
+        // hace falta llegar al borde de la pantalla y volver atrás es inmediato
+        const R0 = 30, R1 = 85;
+        {
+          const cdx = e.clientX - this._padO.x, cdy = e.clientY - this._padO.y, cd = Math.hypot(cdx, cdy);
+          if (cd > R1) { this._padO.x = e.clientX - (cdx / cd) * R1; this._padO.y = e.clientY - (cdy / cd) * R1; }
+        }
         let ox = e.clientX - this._padO.x, oy = e.clientY - this._padO.y;
         if (document.documentElement.classList.contains('force-land')) { const t = ox; ox = oy; oy = -t; }
-        const od = Math.hypot(ox, oy), R0 = 42, R1 = 120;
+        const od = Math.hypot(ox, oy);
         const v = Math.max(0, Math.min(1, (od - R0) / (R1 - R0)));
         this.padVec.x = od > 0 ? (ox / od) * v : 0; this.padVec.y = od > 0 ? (oy / od) * v : 0;
         at.style.setProperty('--padx', `${Math.max(-1, Math.min(1, ox / R1)) * 34}px`);
@@ -10127,13 +10212,18 @@ class Input {
 
   /** Extra M4.2: giro continuo del joystick de apuntar (rad/s a fondo). */
   padTurn(dt) {
-    if (!this.aimPad || !this._holdSrc.has('btn')) { this.padVec.x = this.padVec.y = 0; return; }
+    if (!this.aimPad || !this._holdSrc.has('btn')) { this.padVec.x = this.padVec.y = 0; this._edgeT = 0; return; }
     const v = this.padVec, m = Math.hypot(v.x, v.y);
+    // M4.3b: mantenido a tope, el giro acelera (hasta ≈1,2 s por vuelta entera)
+    this._edgeT = m > 0.92 ? Math.min(0.9, (this._edgeT || 0) + dt) : Math.max(0, (this._edgeT || 0) - dt * 3);
     if (m <= 0) return;
     const curve = Math.pow(m, 1.4) / m;          // suave al empezar, rápido a fondo
+    const boost = 1 + 0.85 * Math.min(1, this._edgeT / 0.9);
     const k = this.sens * dt;
-    this.lookX += v.x * curve * 2.7 * k;
-    const ly = v.y * curve * 1.6 * k;
+    this.lookX += v.x * curve * 3.0 * boost * k;
+    // girando en horizontal, la inclinación vertical casi no entra (sin cabeceos sin querer)
+    const vy = v.y * Math.min(1, Math.pow(Math.abs(v.y) / m, 1.5) * 1.3);
+    const ly = vy * curve * 1.6 * k;
     this.lookY += this.invertY ? ly : -ly;
   }
 
@@ -13897,6 +13987,9 @@ class UI {
     }
     this.setDifficulty(this.difficulty);
     this.refreshContinue();
+    // M4.3: sala cooperativa (y enlace de invitación si se abrió uno)
+    this.coop = new CoopUI(this);
+    this.coop.boot();
     this.el('btnRevive')?.addEventListener('click', () => { if (g.revive()) this.showPanel(null); });
     this.el('btnHelp').addEventListener('click', () => this.showPanel('panelHelp'));
     this.el('btnSettings')?.addEventListener('click', () => this.showPanel('panelSettings'));
@@ -14258,12 +14351,34 @@ class UI {
 
   /* ---------------------------------------------------------- toast */
 
+  /** M4.3b: avisos que se pueden leer. Cada aviso dura lo que se tarda en
+      leerlo (≈14 letras/s + 1,2 s; nunca menos de lo pedido ni más de 8 s).
+      Si llega otro mientras tanto, se apilan (hasta 3, el más nuevo abajo)
+      en vez de borrar el anterior; un aviso repetido sólo alarga su tiempo. */
   toast(msg, dur = 2) {
-    const t = this.el('toast');
-    t.textContent = msg;
-    t.classList.add('show');
+    msg = String(msg ?? '');
+    if (!msg) return;
+    const now = performance.now();
+    const read = Math.min(8, Math.max(dur, 1.2 + msg.length / 14)) * 1000;
+    this._toasts = (this._toasts || []).filter((x) => x.until > now);
+    const same = this._toasts.find((x) => x.msg === msg);
+    if (same) same.until = now + read;
+    else {
+      this._toasts.push({ msg, until: now + read });
+      // si hay que quitar uno, el más viejo (que ya lleva un rato a la vista)
+      while (this._toasts.length > 3) this._toasts.shift();
+    }
+    this._toastRender();
+  }
+
+  _toastRender() {
+    const t = this.el('toast'), now = performance.now();
+    this._toasts = (this._toasts || []).filter((x) => x.until > now);
+    const n = this._toasts.length;
+    if (n) t.innerHTML = this._toasts.map((x, i) => `<div class="tl${i < n - 1 ? ' old' : ''}">${escapeHtml(x.msg)}</div>`).join('');
+    t.classList.toggle('show', n > 0);
     clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => t.classList.remove('show'), dur * 1000);
+    if (n) this.toastTimer = setTimeout(() => this._toastRender(), Math.max(60, Math.min(...this._toasts.map((x) => x.until)) - now));
   }
 }
 
@@ -14361,6 +14476,7 @@ class Game {
     this.doorRun = new DoorRun(this); // V19: cuenta atrás de las puertas (sólo aviso)
     this.seq = new Sequence(this);    // V19: la secuencia de sectores (clave del Agujero)
     this.haptics = new Haptics(this);
+    this.coop = new Coop(this);       // M4.3: cooperativo privado (inactivo hasta crear/unirse)
     this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
     this.hudEl = {
@@ -14482,6 +14598,7 @@ class Game {
     this.audio.init();
     this.audio.setEnabled(opts.sound !== false);
     const resume = opts.resume || null;   // v15.2: continuar partida guardada
+    this._coopRun = !!opts.coop;          // M4.3: partida cooperativa (guardado aparte)
     this.runName = ((resume && resume.runName) || opts.name || 'Corredor').slice(0, 16);
     this.quality = this.renderer.quality || opts.quality || 1;
     this._resizeRenderer();
@@ -14582,7 +14699,11 @@ class Game {
     if (this.mapLive) { this.mmT = 0; }
   }
 
-  saveNow() { return saveRun(this, GAME_VERSION); }
+  saveNow() {
+    // M4.3: en cooperativo NUNCA se escribe en las ranuras individuales
+    if (this.coop?.active || this._coopRun) return this.coop?.saveLocal?.() || false;
+    return saveRun(this, GAME_VERSION);
+  }
 
   /** Salta la subida en la Caja: completa (tests) o hasta el momento en
       que se abren las compuertas (botón "Saltar"). */
@@ -14602,6 +14723,7 @@ class Game {
 
   quit() {
     this.setMapLive(false);
+    if (this.coop?.active) { this.saveNow(); this.coop.stopGame(); }
     if ((this.state === 'play' || this.state === 'paused') && this.player?.health > 0) this.saveNow();
     this.state = 'menu';
     this.intro = null;
@@ -14612,8 +14734,16 @@ class Game {
     setTimeout(() => this.initAttract(), 60);
   }
 
-  pause() { if (this.state === 'play') { this.saveNow(); this.state = 'paused'; } }
-  resume() { if (this.state === 'paused') this.state = 'play'; }
+  /** M4.3: aviso fijo mientras el invitado espera al anfitrión. */
+  _coopWait(on) {
+    this._coopWaiting = on;
+    const el = document.getElementById('coopWait');
+    if (el) el.classList.toggle('hidden', !on);
+    if (on) this.input.reset?.();
+  }
+
+  pause() { if (this.state === 'play') { this.saveNow(); this.state = 'paused'; this.coop?.hostPause(true); } }
+  resume() { if (this.state === 'paused') { this.state = 'play'; this.coop?.hostPause(false); } }
 
   applySettings(settings) {
     this.player?.applySettings(settings);
@@ -15110,7 +15240,9 @@ class Game {
         this.slowMo = Math.max(this.slowMo, 0.9);
       }
     }
-    this.progress?.gainXp(gr?.xpVal || 20, gr?.level ? `${gr.V?.name || 'Griever'} nv ${gr.level}` : '');
+    // M4.3: en cooperativo la XP la registra el anfitrión una sola vez y la reparte
+    if (this.coop?.active) { if (this.coop.host && gr) this.coop.kill(gr, this.coop.me); }
+    else this.progress?.gainXp(gr?.xpVal || 20, gr?.level ? `${gr.V?.name || 'Griever'} nv ${gr.level}` : '');
     if (gr?.variant === 'palido') { this.progress?.discover('pal_kill', '🩶 Has abatido a un Pálido. Su piel gris sirve de cuero en la forja de Brann.', 25); return; }
     this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
     if (this.kills === 5) this.progress?.discover('kill5', '⚔ Cinco Grievers abatidos. En el Área ya hablan de ti.', 50);
@@ -15474,6 +15606,9 @@ class Game {
 
   update(dt) {
     if (this.intro) { this.updateIntro(dt); return; }
+    // M4.3: sin anfitrión no hay mundo: la partida del invitado espera
+    if (this.coop?.waitingHost) { this.coop.tick(dt); this._coopWait(true); return; }
+    if (this._coopWaiting) this._coopWait(false);
     this.time += dt;
     this.threat = null;
     const p = this.player, w = this.world, inp = this.input;
@@ -15508,6 +15643,7 @@ class Game {
     p.update(dt, inp, this);
     // velocidad suavizada (el Escupidor apunta a donde vas a estar)
     if (dt > 0) { const k = Math.min(1, dt * 6); p.vx = (p.vx || 0) + ((p.x - _px) / dt - (p.vx || 0)) * k; p.vy = (p.vy || 0) + ((p.y - _py) / dt - (p.vy || 0)) * k; }
+    this.coop?.tick(dt);   // M4.3: mi corredor (y el mundo, si soy anfitrión) a la sala
     // sala segura del subsuelo: respiras, te curas despacio y nada entra
     const safe = inSafeRoom(w, p.floor, p.x, p.y);
     if (safe) {
@@ -15544,14 +15680,17 @@ class Game {
     this.nav?.frame();
     this.noise?.prune();
     this._aiFrame = (this._aiFrame || 0) + 1;
-    for (const g of this.grievers) {
+    // M4.3: en el móvil del invitado los Grievers no piensan: los mueve el anfitrión
+    if (this.coop?.guest) this.coop.puppetGrievers(dt);
+    else for (const g of this.grievers) {
       g._lodDt = (g._lodDt || 0) + dt;
       const far = g.active && g.floor === p.floor && g.state !== 1 && Math.abs(g.x - p.x) + Math.abs(g.y - p.y) > 60;
       if (far && (this._aiFrame + g.id) % 3 !== 0 && g._lodDt < 0.12) { g.animT += dt; g._animAhead = (g._animAhead || 0) + dt; continue; }
       const gdt = Math.min(g._lodDt, 0.12);
       g._lodDt = 0;
       if (g._animAhead) { g.animT -= g._animAhead; g._animAhead = 0; }
-      g.update(gdt, this);
+      // M4.3: el anfitrión piensa por todos: cada Griever va a por el corredor más cercano
+      g.update(gdt, (this.coop?.host && this.coop.aiFor(g, gdt)) || this);
     }
     this.updateSpits(dt);
     this.explore?.update(dt);
@@ -15564,7 +15703,11 @@ class Game {
     for (const it of this.items) {
       if (it.taken) continue;
       it.update(dt);
-      if (it.floor === p.floor && Math.hypot(it.x - p.x, it.y - p.y) < 1.4) this.pickup(it);
+      if (it.floor === p.floor && Math.hypot(it.x - p.x, it.y - p.y) < 1.4) {
+        // M4.3: el invitado pide el objeto al anfitrión (nadie lo coge dos veces)
+        if (this.coop?.guest && it.cid != null) this.coop.requestPickup(it);
+        else { this.pickup(it); if (it.taken) this.coop?.itemTaken(it); }
+      }
     }
 
     for (const fl of this.flares) fl.update(dt, w);
@@ -15635,9 +15778,10 @@ class Game {
     }
 
     // v13: a mitad de la noche el Laberinto se mueve (un sector entero)
-    if (this.isNight && this.dayCount >= 0 && this.reshuffleNight !== this.dayCount && this.cycleT > DAY_LEN + 55) {
+    if (!this.coop?.guest && this.isNight && this.dayCount >= 0 && this.reshuffleNight !== this.dayCount && this.cycleT > DAY_LEN + 55) {
       this.reshuffleNight = this.dayCount;
-      this.reshuffleSector();
+      const s = this.reshuffleSector();
+      this.coop?.onReshuffle(s, this.reshuffled?.unseen && this.reshuffled.day === this.dayCount);
     }
 
     // recorrido del sol a lo largo del día (0 = amanecer, 1 = anochecer)
@@ -15672,14 +15816,19 @@ class Game {
       se borra (Teo lo anuncia al amanecer). */
   reshuffleSector(forced = null) {
     const w = this.world, p = this.player;
-    const here = p.floor === FL.SURFACE ? w.regionAt(FL.SURFACE, p.x, p.y) : -1;
+    // M4.3: los compañeros de la sala cuentan igual que tú
+    const bodies = [p, ...(this.coop?.host ? this.coop.mates().map((r) => r.body) : [])];
     const cands = [];
     const exitS = w.exitBlock?.sector;
     for (let s = 1; s <= 8; s++) {
-      if (s === here || s === exitS) continue;   // V19: el Acantilado nunca se mueve
+      if (s === exitS) continue;   // V19: el Acantilado nunca se mueve
       const b = w.blocks.find((x) => x.sector === s);
-      const dx = Math.max(b.x0 - p.x, 0, p.x - (b.x0 + b.w)), dy = Math.max(b.y0 - p.y, 0, p.y - (b.y0 + b.h));
-      if (p.floor === FL.SURFACE && Math.hypot(dx, dy) < 14) continue;
+      const inside = bodies.some((q) => {
+        if (q.floor !== FL.SURFACE) return false;
+        const dx = Math.max(b.x0 - q.x, 0, q.x - (b.x0 + b.w)), dy = Math.max(b.y0 - q.y, 0, q.y - (b.y0 + b.h));
+        return Math.hypot(dx, dy) < 14;
+      });
+      if (inside) continue;
       cands.push(s);
     }
     // V19: el sector de esta noche lo marca la secuencia. Si estás dentro (o

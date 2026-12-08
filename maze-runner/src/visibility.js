@@ -73,12 +73,34 @@ export class Visibility {
    * Recalcula lo visible desde la cámara (ox, oy, oz en unidades del mundo:
    * x, altura, z) hasta `far` unidades.
    */
-  compute(floor, ox, oy, oz, far) {
+  compute(floor, ox, oy, oz, far, extra = null) {
     const t0 = performance.now();
+    this.chunks.fill(0); this.cells.fill(0);
+    let steps = this._cast(floor, ox, oy, oz, far, 1);
+    // M4.3b: además, desde puntos alrededor de la cámara y desde donde estará
+    // en un instante: lo que asomará al doblar la esquina ya está marcado
+    // antes de llegar (sin "pantallazo" de niebla donde debería haber muro)
+    if (extra) {
+      const w = this.world;
+      for (const q of extra) {
+        const px = Math.floor(q.x), pz = Math.floor(q.z);
+        if (px < 0 || pz < 0 || px >= w.W || pz >= w.H || w.grid[floor][pz * w.W + px] === T.WALL) continue;
+        steps += this._cast(floor, q.x, oy, q.z, far, 2);
+      }
+    }
+    let n = 0; for (let i = 0; i < this.chunks.length; i++) n += this.chunks[i];
+    this.stamp++;
+    this.stats.steps = steps; this.stats.visibleChunks = n; this.stats.totalChunks = this.chunks.length;
+    this.stats.ms = performance.now() - t0;
+    return this;
+  }
+
+  /** Lanza los rayos desde un punto y marca lo que se ve (sin borrar lo anterior).
+      `stride` 2 = la mitad de rayos (para los puntos de apoyo). */
+  _cast(floor, ox, oy, oz, far, stride = 1) {
     const w = this.world, W = w.W, H = w.H;
     const grid = w.grid[floor], wallH = w.wallH[floor];
     const under = floor === FL.UNDER;
-    this.chunks.fill(0); this.cells.fill(0);
     const lw = this.lw, lh = this.lh;
     const sx = Math.floor(ox / DIL), sy = Math.floor(oz / DIL);
     // altura del muro de una celda lógica (0 = se ve a través; Infinity = cierra)
@@ -90,7 +112,7 @@ export class Visibility {
     };
     this._mark(sx, sy);
     let steps = 0;
-    for (let k = 0; k < RAYS; k++) {
+    for (let k = 0; k < RAYS; k += stride) {
       const dx = this._cos[k], dz = this._sin[k];
       let lx = sx, ly = sy;
       const stepX = dx > 0 ? 1 : -1, stepY = dz > 0 ? 1 : -1;
@@ -121,10 +143,6 @@ export class Visibility {
         if (horizon >= (MAX_H - oy) / tf) break;
       }
     }
-    let n = 0; for (let i = 0; i < this.chunks.length; i++) n += this.chunks[i];
-    this.stamp++;
-    this.stats.steps = steps; this.stats.visibleChunks = n; this.stats.totalChunks = this.chunks.length;
-    this.stats.ms = performance.now() - t0;
-    return this;
+    return steps;
   }
 }

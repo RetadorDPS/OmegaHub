@@ -303,9 +303,17 @@ export class Input {
         // extra M4.2: joystick de apuntar. Cerca del botón = puntería fina; más
         // allá del anillo, la cámara sigue girando mientras mantienes el dedo
         // (así se puede mirar a cualquier ángulo sin levantar el dedo)
+        // M4.3b: el giro empieza al borde del botón y va a tope a 85 px; si el
+        // dedo sigue más allá, el centro le acompaña (joystick flotante): no
+        // hace falta llegar al borde de la pantalla y volver atrás es inmediato
+        const R0 = 30, R1 = 85;
+        {
+          const cdx = e.clientX - this._padO.x, cdy = e.clientY - this._padO.y, cd = Math.hypot(cdx, cdy);
+          if (cd > R1) { this._padO.x = e.clientX - (cdx / cd) * R1; this._padO.y = e.clientY - (cdy / cd) * R1; }
+        }
         let ox = e.clientX - this._padO.x, oy = e.clientY - this._padO.y;
         if (document.documentElement.classList.contains('force-land')) { const t = ox; ox = oy; oy = -t; }
-        const od = Math.hypot(ox, oy), R0 = 42, R1 = 120;
+        const od = Math.hypot(ox, oy);
         const v = Math.max(0, Math.min(1, (od - R0) / (R1 - R0)));
         this.padVec.x = od > 0 ? (ox / od) * v : 0; this.padVec.y = od > 0 ? (oy / od) * v : 0;
         at.style.setProperty('--padx', `${Math.max(-1, Math.min(1, ox / R1)) * 34}px`);
@@ -403,13 +411,18 @@ export class Input {
 
   /** Extra M4.2: giro continuo del joystick de apuntar (rad/s a fondo). */
   padTurn(dt) {
-    if (!this.aimPad || !this._holdSrc.has('btn')) { this.padVec.x = this.padVec.y = 0; return; }
+    if (!this.aimPad || !this._holdSrc.has('btn')) { this.padVec.x = this.padVec.y = 0; this._edgeT = 0; return; }
     const v = this.padVec, m = Math.hypot(v.x, v.y);
+    // M4.3b: mantenido a tope, el giro acelera (hasta ≈1,2 s por vuelta entera)
+    this._edgeT = m > 0.92 ? Math.min(0.9, (this._edgeT || 0) + dt) : Math.max(0, (this._edgeT || 0) - dt * 3);
     if (m <= 0) return;
     const curve = Math.pow(m, 1.4) / m;          // suave al empezar, rápido a fondo
+    const boost = 1 + 0.85 * Math.min(1, this._edgeT / 0.9);
     const k = this.sens * dt;
-    this.lookX += v.x * curve * 2.7 * k;
-    const ly = v.y * curve * 1.6 * k;
+    this.lookX += v.x * curve * 3.0 * boost * k;
+    // girando en horizontal, la inclinación vertical casi no entra (sin cabeceos sin querer)
+    const vy = v.y * Math.min(1, Math.pow(Math.abs(v.y) / m, 1.5) * 1.3);
+    const ly = vy * curve * 1.6 * k;
     this.lookY += this.invertY ? ly : -ly;
   }
 

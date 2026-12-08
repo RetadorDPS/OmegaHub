@@ -455,6 +455,41 @@ export class Minimap {
     // jugador: flecha de tinta roja con halo de papel (tamaño mínimo fijo)
     const pxx = toX(p.x), pyy = toY(p.y);
     const R = Math.max(cell * 1.7, Math.min(W, H) * 0.045, 7);
+    // M4.3b: quien va contigo (Ilan y los compañeros del cooperativo): flecha
+    // más pequeña y apagada, del color de cada uno, con su inicial en el mapa grande
+    const others = [];
+    const c = game.companion;
+    if (c && !c.dead && c.floor === f && c.state !== 'gone') others.push({ x: c.x, y: c.y, a: c.dir || 0, col: c.state === 'down' ? '#a8322a' : '#4f6b3a', tag: 'I' });
+    for (const r of game.coop?.active ? game.coop.mates() : []) {
+      const B = r.body;
+      if (B.floor === f) others.push({ x: B.x, y: B.y, a: B.body ?? B.dir ?? 0, col: game.coop.charColor?.(r.ch) || '#2f5f8a', tag: (r.name || '?')[0].toUpperCase(), dead: B.health <= 0 });
+    }
+    for (const o of others) {
+      let ox = toX(o.x), oy = toY(o.y);
+      // fuera del recuadro: se queda en el borde apuntando hacia él
+      const m = R * 0.9;
+      const out = ox < m || oy < m || ox > W - m || oy > H - m;
+      ox = Math.max(m, Math.min(W - m, ox)); oy = Math.max(m, Math.min(H - m, oy));
+      const r0 = R * 0.72;
+      ctx.save();
+      ctx.globalAlpha = out ? 0.55 : 0.85;
+      ctx.translate(ox, oy);
+      ctx.save();
+      ctx.rotate((out ? Math.atan2(o.y - p.y, o.x - p.x) : o.a) + Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(0, -r0); ctx.lineTo(r0 * 0.6, r0 * 0.6); ctx.lineTo(0, r0 * 0.25); ctx.lineTo(-r0 * 0.6, r0 * 0.6);
+      ctx.closePath();
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,246,222,0.85)'; ctx.stroke();
+      ctx.fillStyle = o.dead ? '#6a5a50' : o.col; ctx.fill();
+      ctx.restore();
+      if (full || labels) {
+        ctx.font = `bold ${Math.max(9, r0 * 0.95)}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,246,222,0.9)'; ctx.strokeText(o.tag, 0, -r0 - 6);
+        ctx.fillStyle = o.col; ctx.fillText(o.tag, 0, -r0 - 6);
+        ctx.textBaseline = 'alphabetic';
+      }
+      ctx.restore();
+    }
     ctx.save();
     ctx.translate(pxx, pyy);
     ctx.rotate(p.dir + Math.PI / 2);
