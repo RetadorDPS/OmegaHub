@@ -68,6 +68,8 @@ const PEASANT = ['Peasant_Body', 'Peasant_Arms', 'Peasant_Legs', 'Peasant_Feet']
 /** Qué lleva cada uno: cuerpo (m/f), piezas visibles, pelo y tintes. */
 const LOOKS = {
   player: { body: 'm', parts: [...RANGER, 'Ranger_Feet_Boots', 'Ranger_Arms_Bracer'], hair: ['Hair_SimpleParted'], hairColor: 0x3a2a1e },
+  // M4.3: corredora (cuerpo femenino del mismo paquete) para el cooperativo
+  player_f: { body: 'f', parts: [...RANGER, 'Ranger_Feet', 'Ranger_Arms_Bracer'], hair: ['Hair_Long'], hairColor: 0x2a1c14, asPlayer: true },
   silas: { body: 'm', parts: PEASANT, hair: ['Hair_Long', 'Hair_Beard'], cloth: 0xc8bba4 },
   brann: { body: 'm', parts: PEASANT, hair: ['Hair_Beard'], cloth: 0x9a8270 },
   teo: { body: 'm', parts: [...RANGER, 'Ranger_Feet_Boots'], hair: ['Hair_Buzzed'], cloth: 0xe6dccb },
@@ -126,8 +128,11 @@ function buildBackpack() {
  */
 export function buildActor(kind, opts = {}) {
   if (!LIB.ready) return null;
-  const L = LOOKS[kind] || LOOKS.player;
+  const L0 = LOOKS[kind] || LOOKS.player;
   const look = opts.look || {};
+  // M4.3: peinado propio (personajes del cooperativo)
+  const L = look.hairStyle ? { ...L0, hair: look.hairStyle } : L0;
+  const isPlayer = kind === 'player' || !!L.asPlayer;
   const src = L.body === 'f' ? LIB.f : LIB.m;
   const root = skClone(src);
   const g = new THREE.Group();
@@ -166,7 +171,7 @@ export function buildActor(kind, opts = {}) {
     }
     meshes.parts[name] = o;
   });
-  if (kind === 'player') {
+  if (isPlayer) {
     const sh = root.getObjectByName('Male_Peasant_Feet');
     if (sh) { meshes.shoes = sh; sh.visible = false; sh.castShadow = true; sh.frustumCulled = false; }
   }
@@ -199,10 +204,10 @@ export function buildActor(kind, opts = {}) {
   const bag = buildBackpack();
   bag.visible = false;
   spine.add(bag);
-  const quiver = kind === 'player' ? buildQuiver(bodyMaterials({ seed: 1 })) : null;
+  const quiver = isPlayer ? buildQuiver(bodyMaterials({ seed: 1 })) : null;
   if (quiver) { quiver.visible = false; hips.add(quiver); quiver.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
   const weapons = {};
-  if (kind === 'player' && opts.makeWeapon) {
+  if (isPlayer && opts.makeWeapon) {
     for (const k of ['machete', 'spear', 'bow']) {
       const outer = new THREE.Group();
       outer.position.set(0, -0.05, 0.02);
@@ -256,7 +261,7 @@ export function buildActor(kind, opts = {}) {
     phi: Math.random(), autoT: Math.random() * 10, base: new Map(), over: { atk: 0, hit: 0, dodge: 0 },
     atkClip: null, dodgeClip: null, yaw: 0,
   });
-  if (kind !== 'player') {
+  if (!isPlayer) {
     // vestuario de los Primeros: sólo lo que va por encima de la ropa real
     // (sombrero, gafas, bolsa, bufanda, delantal y utensilios)
     const extra = { hat: look.hat, hatColor: look.hatColor, glasses: look.glasses, bag: look.bag, scarf: look.scarf,
