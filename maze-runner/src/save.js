@@ -34,7 +34,11 @@ function lsDel(k) { try { localStorage.removeItem(k); } catch { /* ignorar */ } 
 
 function validSlot(n) { n = +n; return Number.isInteger(n) && n >= 1 && n <= SLOT_COUNT ? n : 0; }
 function parseRun(raw) {
-  try { const d = JSON.parse(raw || 'null'); return d && d.seed != null && d.player ? d : null; } catch { return null; }
+  try { const d = JSON.parse(raw || 'null'); return d && d.seed != null && d.player && !d.tombstone ? d : null; } catch { return null; }
+}
+/** E2: lápida de un corredor muerto en Pesadilla (no es una partida cargable). */
+function parseTomb(raw) {
+  try { const d = JSON.parse(raw || 'null'); return d && d.tombstone ? d : null; } catch { return null; }
 }
 function getMeta() { try { return JSON.parse(lsGet(LS_META) || '{}') || {}; } catch { return {}; } }
 function setMeta(m) { return lsSet(LS_META, JSON.stringify(m)); }
@@ -96,6 +100,23 @@ function writeSlot(n, json) {
   return false;
 }
 
+/** E2: lápida en la ranura Y en su copia anterior (si sólo se pusiera en la
+    principal, loadSlot cargaría la copia .prev, que sigue viva). */
+export function writeTombstone(n, tomb) {
+  n = validSlot(n); if (!n) return false;
+  const json = JSON.stringify({ ...tomb, tombstone: true });
+  const a = lsSet(LS_SLOT(n), json), b = lsSet(LS_SLOT(n) + '.prev', json);
+  return a && b;
+}
+export function readTomb(n) { n = validSlot(n); return n ? parseTomb(lsGet(LS_SLOT(n))) : null; }
+
+/** E2: todas las partidas cargables (para detectar copias del mismo corredor). */
+export function allRuns() {
+  const out = [];
+  for (let n = 1; n <= SLOT_COUNT; n++) { const d = loadSlot(n); if (d) out.push(d); }
+  return out;
+}
+
 export function deleteSlot(n) {
   n = validSlot(n); if (!n) return false;
   lsDel(LS_SLOT(n)); lsDel(LS_SLOT(n) + '.prev');
@@ -108,7 +129,8 @@ export function listSlots() {
   const out = [];
   for (let n = 1; n <= SLOT_COUNT; n++) {
     const d = loadSlot(n);
-    out.push({ slot: n, empty: !d, data: d, summary: d ? { ...(d.summary || {}), runName: d.runName, difficulty: d.difficulty, savedAt: d.savedAt, seed: d.seed, time: d.game?.time || 0 } : null });
+    const tomb = d ? null : readTomb(n);
+    out.push({ slot: n, empty: !d, tomb, data: d, summary: d ? { ...(d.summary || {}), runName: d.runName, difficulty: d.difficulty, savedAt: d.savedAt, seed: d.seed, time: d.game?.time || 0 } : null });
   }
   return out;
 }
@@ -204,10 +226,13 @@ const PLAYER_SKIP = ['world', 'atk', 'dodge', 'draw', 'moving', 'running', 'spri
   'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted', 'fall', 'fallY',
   // M4.1: estado de locomoción del instante (se recalcula al cargar)
   'body', 'inRef', '_dirSeen', '_refAng', 'moveAng', 'moveRel', 'stance', 'stanceT', 'blockT', 'blocked', '_fatCap',
-  'gaitReq', 'gaitZone', 'locoState', 'lookT', '_towardCamT', '_towardCam', 'atkDir', 'camAssist'];
+  'gaitReq', 'gaitZone', 'locoState', 'lookT', '_towardCamT', '_towardCam', 'atkDir', 'camAssist',
+  // E2: derivados de la dificultad (se recalculan al cargar) e invulnerabilidad momentánea
+  'dMods', 'graceT', 'runDiff'];
 const GAME_FIELDS = ['time', 'cycleT', 'isNight', 'dayFactor', 'sunT', 'warnStage', 'dayCount', 'darkAdapt', 'adaptMsg',
   'maxSector', 'kills', 'dayLen', 'rain', 'weather', 'reshuffled', 'reshuffleNews', 'reshuffleNight', 'exitRevealed',
-  'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName', 'seqKnown', 'seqMoves', 'seqTries', 'holeOpen'];
+  'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName', 'seqKnown', 'seqMoves', 'seqTries', 'holeOpen',
+  'runId', 'runCreated', 'saveSeq'];
 
 export function snapshot(game, version) {
   const g = {};
@@ -223,6 +248,8 @@ export function snapshot(game, version) {
   return {
     format: SAVE_FORMAT, version: version || '', savedAt: Date.now(),
     seed: game.seed, difficulty: game.difficulty, runName: game.runName,
+    // E2: identidad del corredor y bloqueo de la dificultad (src/integrity.js)
+    runId: game.runId, runCreated: game.runCreated, saveSeq: game.saveSeq || 0, lock: game.runLock,
     summary: { day: (game.dayCount || 0) + 1, level: game.player.level || 1, sector: game.maxSector, kills: game.kills, night: !!game.isNight, xp: game.progress?.xp || 0, floor: game.player.floor || 0, codes: game.player.codes || 0 },
     game: g,
     player: plain(game.player, PLAYER_SKIP),
@@ -243,7 +270,25 @@ export function saveRun(game, version) {
   if (!game || !game.player || !game.world) return false;
   if (game.state !== 'play' && game.state !== 'paused' && game.state !== 'frozen') return false;
   if (game.intro || game.outro) return false;
-  try { return saveSet(JSON.stringify(snapshot(game, version))); } catch { return false; }
+  return writeRun(game, version);
+}
+
+/** Escritura única de la partida (E2: también la usa la muerte, cuyo estado
+    es 'dead'). El número de guardado sólo avanza si la escritura sale bien. */
+function writeRun(game, version) {
+  const prev = game.saveSeq || 0;
+  game.saveSeq = prev + 1;
+  let ok = false;
+  try { ok = saveSet(JSON.stringify(snapshot(game, version))); } catch { ok = false; }
+  if (!ok) game.saveSeq = prev;
+  return ok;
+}
+
+/** E2: guarda la partida justo después de aplicar la muerte (un solo paso:
+    pérdidas aplicadas + corredor en la fogata). */
+export function commitDeath(game, version) {
+  if (!game || !game.player || !game.world) return false;
+  return writeRun(game, version);
 }
 
 /** Partida de la ranura activa. */

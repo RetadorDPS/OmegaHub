@@ -1671,7 +1671,7 @@ export class Renderer {
     }
     for (const it of game.items || []) {
       if (it.taken) continue;
-      const tex = this.spriteTex[it.type];
+      const tex = this.spriteTex[it.type] || this.spriteTex[ITEM_DEFS[it.type]?.sprite];
       if (!tex) continue;
       const s = this._spriteFor(it, tex);
       seen.add(it);

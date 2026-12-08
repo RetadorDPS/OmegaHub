@@ -177,7 +177,7 @@ export class Player {
     this.stance = stance;
 
     // --- resistencia: agotamiento y vuelta a correr ---
-    const S = LOCO.stamina, mods = clampMods({ ...(this.stamMods || {}), regen: ((this.stamMods && this.stamMods.regen) || 1) * (game.diffK?.stamRegen || 1) });
+    const S = LOCO.stamina, mods = clampMods({ ...(this.stamMods || {}), regen: ((this.stamMods && this.stamMods.regen) || 1) * (this.dMods?.staminaRegen ?? game.diffK?.stamRegen ?? 1) });
     const sMax = this.maxStamina || 100, frac = this.stamina / sMax;
     if (this.stamina <= 0.001 && !this.exhausted) {
       this.exhausted = true;

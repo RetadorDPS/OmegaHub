@@ -74,6 +74,8 @@ export class Siege {
     const alive = g.state === 'play';
     if (alive) {
       g.progress?.gainXp(120, 'sobrevivir al asedio');
+      // E2: el asedio cuenta como jefe: reliquia de la dificultad
+      if (g.grantRelic?.('corazon')) g.toast?.('🩸 Entre las brasas, un corazón de Acorazado. Sólo vale en Pesadilla.', 3.5);
       g.progress?.discover?.('asedio', '🔥 Sobreviviste a la noche en que el Área dejó de ser segura.', 60);
       const ilan = g.companion;
       const extra = ilan?.dead ? ' Ilan no lo vio amanecer.' : '';

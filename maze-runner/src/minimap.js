@@ -336,7 +336,7 @@ export class Minimap {
 
     // objetos conocidos: glifos a tinta de color
     const GLYPH = { code: ['◆', '#0f6a73'], note: ['✎', '#4a3418'], medkit: ['✚', '#9a1c14'], battery: ['▮', '#2b6b33'], food: ['●', '#8a6414'],
-      backpack: ['▣', '#6b4a22'], machete: ['†', '#2a2a2a'], spear: ['↑', '#2a2a2a'], bow: [')', '#2a2a2a'], arrows: ['↟', '#7a5a20'] };
+      backpack: ['▣', '#6b4a22'], machete: ['†', '#2a2a2a'], spear: ['↑', '#2a2a2a'], bow: [')', '#2a2a2a'], arrows: ['↟', '#7a5a20'], lostpack: ['▣', '#b0201a'] };
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const it of game.items) {
       if (it.taken || it.floor !== f) continue;

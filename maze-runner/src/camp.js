@@ -19,6 +19,7 @@
    Sin three.js: sólo datos y lógica (también va en el archivo único).
    ============================================================= */
 
+import { armorMul, canApply, applyVariant, variantTag } from './variants.js';
 import { FL } from './world.js';
 import { MATS, matsText } from './explore.js';
 import { makeRng } from './rng.js';
@@ -60,8 +61,11 @@ function gearShop(tiers) {
 /** Reducción total de daño de lo que lleva puesto (tope 70 %). */
 export function armorReduction(p) {
   let r = 0;
-  for (const id of Object.values(p.armor || {})) if (id && ARMOR[id]) r += ARMOR[id].red;
+  // E2: cada pieza con su variante (Templada, de Pesadilla) — src/variants.js
+  for (const [slot, id] of Object.entries(p.armor || {})) if (id && ARMOR[id]) r += ARMOR[id].red * armorMul(p, slot, p.runDiff);
   if (p.upgrades?.rivets) r += 0.05; // v17: remaches de la forja de Brann
+  // E2: eficacia de la armadura según la dificultad y penalizaciones (src/rules.js)
+  r *= p.dMods?.armor ?? 1;
   return Math.min(0.7, r);
 }
 
@@ -210,6 +214,14 @@ export const SHOPS = {
     { id: 'quiet', forge: true, name: 'Suelas de cuero', icon: '👣', price: 8, mats: { cuero: 3 }, desc: 'Cuero cosido bajo las botas: los Grievers te oyen a un 35 % menos de distancia.', stock: 1 },
     { id: 'stingarrows', forge: true, name: 'Flechas de aguijón ×5', icon: '🦂', price: 4, mats: { aguijon: 2, hierro: 1 }, desc: 'Puntas de aguijón con su veneno: frenan a lo que tocan.', stock: 2 },
     { id: 'receiver', forge: true, name: 'Receptor de escarabajos', icon: '📡', price: 12, mats: { circuito: 3, hierro: 2 }, desc: 'Con los circuitos de los escarabajos, Brann arma un receptor: ves en el mapa a los escarabajos cercanos.', stock: 1 },
+    // E2: variantes por dificultad (src/variants.js). Las de Pesadilla sólo
+    // aparecen en Pesadilla y sólo funcionan allí.
+    { id: 'var_t_blade', forge: true, variant: { slot: 'blade', v: 'templado' }, name: 'Templar tu arma (esquirla)', icon: '◆', price: 15, desc: 'Con una Esquirla de CRUEL: tu arma de filo actual pasa a «Templada» (+12 % de daño).', stock: -1 },
+    { id: 'var_t_bow', forge: true, variant: { slot: 'bow', v: 'templado' }, name: 'Templar tu arco (esquirla)', icon: '◆', price: 15, desc: 'Con una Esquirla de CRUEL: tu arco actual pasa a «Templado» (+12 % de daño).', stock: -1 },
+    { id: 'var_t_torso', forge: true, variant: { slot: 'torso', v: 'templado' }, name: 'Templar tu peto (esquirla)', icon: '◆', price: 15, desc: 'Con una Esquirla de CRUEL: tu peto actual pasa a «Templado» (+12 % de protección).', stock: -1 },
+    { id: 'var_p_blade', forge: true, diff: 'pesadilla', variant: { slot: 'blade', v: 'pesadilla' }, name: 'Forja de Pesadilla: arma', icon: '🩸', price: 40, desc: 'Con un Corazón de Pesadilla: tu arma de filo pasa a «de Pesadilla» (+35 % de daño). Exclusiva de Pesadilla.', stock: -1 },
+    { id: 'var_p_bow', forge: true, diff: 'pesadilla', variant: { slot: 'bow', v: 'pesadilla' }, name: 'Forja de Pesadilla: arco', icon: '🩸', price: 40, desc: 'Con un Corazón de Pesadilla: tu arco pasa a «de Pesadilla» (+35 % de daño). Exclusivo de Pesadilla.', stock: -1 },
+    { id: 'var_p_torso', forge: true, diff: 'pesadilla', variant: { slot: 'torso', v: 'pesadilla' }, name: 'Forja de Pesadilla: peto', icon: '🩸', price: 40, desc: 'Con un Corazón de Pesadilla: tu peto pasa a «de Pesadilla» (+30 % de protección). Exclusivo de Pesadilla.', stock: -1 },
   ],
   teo: [
     { id: 'battery', name: 'Batería', icon: '🔋', price: 6, desc: '+55 de linterna cuando la uses (tecla 2).', stock: 3 },
@@ -554,7 +566,7 @@ export class Camp {
 
   shopList(game, v) {
     const p = game.player;
-    return SHOPS[v.id].map((it) => {
+    return SHOPS[v.id].filter((it) => !it.diff || it.diff === game.difficulty).map((it) => {
       const st = v.stock[it.id];
       const why = this._blocked(game, it);
       const price = this._price(it);
@@ -566,6 +578,7 @@ export class Camp {
 
   _blocked(game, it) {
     const p = game.player;
+    if (it.variant) return canApply(game, it.variant.slot, it.variant.v); // E2
     if (it.mats) {
       const lack = Object.entries(it.mats).filter(([k, n]) => (p.mats?.[k] || 0) < n).map(([k, n]) => `${n - (p.mats?.[k] || 0)} ${MATS[k].name.toLowerCase()}`);
       const own = { temper: p.upgrades.temper && 'Ya está templada', rivets: p.upgrades.rivets && 'Ya los llevas', quiet: p.upgrades.quiet && 'Ya las llevas', receiver: p.upgrades.receiver && 'Ya lo tienes', stingarrows: !p.weapons.includes('bow') && 'Necesitas un arco' }[it.id];
@@ -626,6 +639,13 @@ export class Camp {
       p.armor[ARMOR[it.id].slot] = it.id; gear = true;
       reply = it.id === 'plate' ? '*golpea el peto con el puño* Esto aguanta lo que tú no.' : it.id === 'casco_brann' ? 'El nasal te protege la cara. No te lo quites ni para dormir.' : it.id === 'helmet' ? 'Sartén la quiere de vuelta. Que venga a buscarla.' : 'Te queda bien. Muévete, que vea si roza.';
       game.progress?.discover('armor1', '🛡 Tu primera armadura. Ahora el Laberinto tendrá que esforzarse más.', 15);
+    }
+    if (it.variant) {
+      // E2: variante sobre la pieza que llevas puesta
+      if (!applyVariant(game, it.variant.slot, it.variant.v)) return 'No se pudo';
+      gear = true;
+      reply = it.variant.v === 'pesadilla' ? '*hunde el corazón en el agua del temple; sale vapor negro* Esto no lo he forjado yo. Lo ha forjado el Laberinto.' : '*la esquirla se funde azul en el filo* Ahora sí. CRUEL hace buen acero, eso hay que reconocérselo.';
+      game.progress?.addDiary(`⚒ Brann forjó una pieza ${it.variant.v === 'pesadilla' ? 'de Pesadilla' : 'templada'}.`);
     }
     if (!gear) switch (it.id) {
       case 'bow': p.weapons.push('bow'); p.weapon = 'bow'; p.bowId = 'arco_tallado'; p.arrows = Math.max(p.arrows, 10); reply = 'Cuídalo. Lo tallé el invierno que murió Kell.'; break;

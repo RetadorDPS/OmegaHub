@@ -29,6 +29,8 @@ export const ITEM_DEFS = {
   moonflower: { sprite: 'moonflower', h: 0.85, yBase: 0.0, label: 'Flor de luna' },
   alphaplate: { sprite: 'alphaplate', h: 0.95, yBase: 0.02, label: 'Placa del Acorazado' },
   cruelcrate: { sprite: 'cruelcrate', h: 1.0, yBase: 0.0, label: 'Caja de CRUEL' },
+  // E2: lo que dejaste al morir en Difícil (usa el dibujo de la mochila)
+  lostpack: { sprite: 'backpack', h: 0.95, yBase: 0.03, label: 'Tu mochila perdida' },
 };
 
 /** Armas cuerpo a cuerpo: daño, alcance (u), enfriamiento (s) y medio
@@ -216,6 +218,8 @@ export class Griever {
         dmg *= 0.35; stagger *= 0.3; knock *= 0.25; this.lastBlock = true;
       } else knock *= 0.6;
     } else if (this.variant === 'acechador') { knock *= 1.4; stagger *= 1.2; }
+    // E2: defensa y aguante al dolor según la dificultad (src/data/difficulty.js)
+    dmg /= this.defMul || 1; stagger /= this.resil || 1;
     this.hp -= dmg;
     this.hitT = 0.25;
     if (!this.atk || stagger >= 0.4) {
@@ -311,7 +315,7 @@ export class Griever {
     if (a.phase === 'recover') {
       if (a.t >= K.rec) {
         this.atk = null;
-        this.attackCd = K.cd + Math.random() * (night ? 0.6 : 1.1);
+        this.attackCd = (K.cd + Math.random() * (night ? 0.6 : 1.1)) / (this.aggr || 1); // E2: agresividad
       }
     }
   }
@@ -406,7 +410,7 @@ export class Griever {
     }
     // v15.2: herido de muerte, huye a lamerse las heridas (una vez) y vuelve
     // furioso: o lo rematas a tiempo o te prepara una peor
-    if (!pal && !this.fled && this.hp < this.maxHp * 0.3 && this.state === CHASE && !this.elite) {
+    if (!pal && !this.fled && this.hp < this.maxHp * 0.3 / (this.resil || 1) && this.state === CHASE && !this.elite) {
       this.fled = true; this.fleeT = 3.5 + Math.random() * 2; this.atk = null;
       if (d < 30) game.toast?.('🩸 El Griever huye herido… remátalo o volverá furioso', 2.2);
     }
@@ -655,6 +659,11 @@ export class Griever {
 
     const nd = Math.hypot(p.x - this.x, p.y - this.y);
     // ataques: zarpazo si estás encima, embestida telegrafiada a media distancia
+    // E2: límite de atacantes a la vez (por dificultad): los demás rondan y
+    // esperan su turno, así una jauría no te encierra sin opción de huir
+    if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe && game.attackSlotFree && !game.attackSlotFree(this)) {
+      this.attackCd = 0.35 + Math.random() * 0.5;
+    }
     if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe) {
       const v = this.variant;
       if (v === 'bruto') {

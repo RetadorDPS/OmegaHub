@@ -270,14 +270,22 @@ export class Coop {
 
   /* ------------------------------------------------ guardado propio del cooperativo */
 
-  saveLocal() {
+  /** force (E2): guardar también en la pantalla de muerte, para que las
+      pérdidas de la muerte queden escritas en el mismo instante. */
+  saveLocal(force = false) {
     const g = this.game;
-    if (!this.room || !g.player || !g.world || !(g.state === 'play' || g.state === 'paused')) return false;
+    if (!this.room || !g.player || !g.world || !(force || g.state === 'play' || g.state === 'paused')) return false;
     try {
       const s = snapshot(g, 'coop');
       s.coopRoom = this.room.room_id;
       return lsSet(LS_SAVE + this.room.room_id, JSON.stringify(s));
     } catch { return false; }
+  }
+
+  /** E2 · Pesadilla en cooperativo: el corredor de este dispositivo murió;
+      su guardado local de la sala desaparece (las ranuras no se tocan). */
+  dropLocal() {
+    if (this.room) lsDel(LS_SAVE + this.room.room_id);
   }
 
   loadLocal() {

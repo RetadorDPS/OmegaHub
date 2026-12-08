@@ -19,6 +19,7 @@
    resistencia. Es la respuesta a la embestida telegrafiada del Griever.
    ============================================================= */
 
+import { dmgMul } from './variants.js';
 import { G_RADIUS, Flare } from './entities.js';
 import { BOWS, ARROWS, SWORDS, DEFAULT_BLADE, BLADE_BASE_DMG } from './gearstats.js';
 
@@ -28,14 +29,15 @@ import { BOWS, ARROWS, SWORDS, DEFAULT_BLADE, BLADE_BASE_DMG } from './gearstats
 export function bladeStats(p) {
   const d = SWORDS[p.bladeId] || SWORDS[DEFAULT_BLADE];
   if (!d) return { dmg: 1, speed: 1, reach: 1 };
-  return { dmg: d.stats.dmg / BLADE_BASE_DMG, speed: d.stats.speed / 1.15, reach: d.stats.reach / 2.35 };
+  // E2: variante de la pieza (Templada, de Pesadilla…) — src/variants.js
+  return { dmg: d.stats.dmg / BLADE_BASE_DMG * dmgMul(p, 'blade', p.runDiff), speed: d.stats.speed / 1.15, reach: d.stats.reach / 2.35 };
 }
 
 export function bowStats(p) {
   const d = BOWS[p.bowId];
   if (!d) return { drawTime: BOW.drawTime, dmgMax: BOW.dmgMax, speedMax: BOW.speedMax };
   const st = d.stats;
-  return { drawTime: st.drawTime, dmgMax: st.dmg * 1.5, speedMax: BOW.speedMax * Math.sqrt(st.range / 52) };
+  return { drawTime: st.drawTime, dmgMax: st.dmg * 1.5 * dmgMul(p, 'bow', p.runDiff), speedMax: BOW.speedMax * Math.sqrt(st.range / 52) };
 }
 
 export const MOVES = {
@@ -290,7 +292,7 @@ export class Combat {
 
   get invulnerable() {
     const p = this.game.player;
-    return !!(p.dodge && p.dodge.t < DODGE.iframes);
+    return !!(p.dodge && p.dodge.t < DODGE.iframes) || p.graceT > 0;
   }
 
   startMove(i) {

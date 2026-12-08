@@ -16,7 +16,12 @@
 
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
-import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
+import { saveRun, clearRun, restoreRun, commitDeath, writeTombstone, getActiveSlot } from './save.js';
+// E2: dificultad, muerte, variantes e integridad (docs/fase2/INFORME_E2.md)
+import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
+import { applyDeath, recoverPack } from './death.js';
+import { sanitizeGear } from './variants.js';
+import { newRunId, isUuid, diffLock, registerRun, checkpoint, bury, flushDeaths } from './integrity.js';
 export const GAME_VERSION = 'v24.0';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
@@ -269,11 +274,16 @@ export class Game {
     this.difficulty = diffOf(opts.difficulty).id;
     this.diffK = diffOf(this.difficulty);
     this.revivesLeft = this.diffK.revives;
+    // E2: identidad del corredor (src/integrity.js). Al continuar se
+    // sobrescribe con la de la partida guardada.
+    this.runId = newRunId(); this.runCreated = Date.now(); this.saveSeq = 0;
+    this.lastDeath = null;
     this.reshuffleLog = [];
     this.world = new World(this.seed);
     this.nav = new Navigation(this.world);
     this.player = new Player(this.world);
-    applyLevel(this.player, 1);
+    this.player.runDiff = this.difficulty;
+    refreshPlayerStats(this); // E2: nivel 1 con los modificadores de la dificultad
     const settings = Store.getSettings();
     this.player.applySettings(settings);
     this.input.applySettings(settings);
@@ -320,6 +330,7 @@ export class Game {
     if (resume) {
       try {
         restoreRun(this, resume);
+        this._afterRestore(resume);
         this.seq.afterLoad(!!resume.game?.seqKnown);
         this.hints = [];
         this.intro = null;
@@ -331,9 +342,35 @@ export class Game {
         this.toast('⚠ La partida guardada no se pudo cargar del todo; empiezas desde el Área', 4);
       }
     }
+    this.runLock = diffLock(this.runId, this.difficulty, this.runCreated);
+    // E2: registro del corredor en el servidor (sin bloquear: funciona sin red)
+    if (!this._coopRun) { registerRun(this); flushDeaths(); }
   }
 
-  /** v15.2: guarda la partida (silencioso). */
+  /** E2: tras cargar una partida: identidad, variantes válidas y estadísticas. */
+  _afterRestore(resume) {
+    // la identidad la manda el guardado (o la migración que hizo la interfaz)
+    const rid = isUuid(resume.runId) ? resume.runId : isUuid(resume.game?.runId) ? resume.game.runId : null;
+    this.runId = rid || (isUuid(this.runId) ? this.runId : newRunId());
+    this.runCreated = resume.runCreated || resume.game?.runCreated || resume.savedAt || this.runCreated || Date.now();
+    this.saveSeq = Math.max(this.saveSeq || 0, resume.saveSeq || 0);
+    const p = this.player;
+    p.runDiff = this.difficulty;
+    if (p.injury && typeof p.injury !== 'object') p.injury = null;
+    const removed = sanitizeGear(this);
+    if (removed) console.warn(`E2: ${removed} variante(s) de otra dificultad retiradas al cargar`);
+    for (const k of Object.keys(p.mats || {})) if (!(p.mats[k] >= 0)) p.mats[k] = 0;
+    if (!(p.coins >= 0)) p.coins = 0;
+    refreshPlayerStats(this);
+  }
+
+  /** E2: atajo para otros módulos (asedio): reliquia según dificultad. */
+  grantRelic(kind, n = 1) { return grantRelic(this, kind, n); }
+
+  /** E2: reglas de la dificultad que consultan los Grievers. */
+  attackSlotFree(g) { return attackSlotFree(this, g); }
+  zonePressure(g) { return zonePressure(this, g); }
+
   /** v15.2: abre/cierra el mapa vivo semitransparente (no pausa). */
   setMapLive(on) {
     this.mapLive = !!on;
@@ -342,10 +379,13 @@ export class Game {
     if (this.mapLive) { this.mmT = 0; }
   }
 
+  /** v15.2: guarda la partida (silencioso). */
   saveNow() {
     // M4.3: en cooperativo NUNCA se escribe en las ranuras individuales
     if (this.coop?.active || this._coopRun) return this.coop?.saveLocal?.() || false;
-    return saveRun(this, GAME_VERSION);
+    const ok = saveRun(this, GAME_VERSION);
+    if (ok) checkpoint(this); // E2: Pesadilla: punto de control en el servidor
+    return ok;
   }
 
   /** Salta la subida en la Caja: completa (tests) o hasta el momento en
@@ -367,7 +407,7 @@ export class Game {
   quit() {
     this.setMapLive(false);
     if (this.coop?.active) { this.saveNow(); this.coop.stopGame(); }
-    if ((this.state === 'play' || this.state === 'paused') && this.player?.health > 0) this.saveNow();
+    if ((this.state === 'play' || this.state === 'paused') && this.player?.health > 0) { if (this.saveNow()) checkpoint(this, true); }
     this.state = 'menu';
     this.intro = null;
     this.on.intro?.(false);
@@ -863,16 +903,19 @@ export class Game {
       const pal = gr.variant === 'palido';
       const it = new Item(gr.x, gr.y, gr.floor, 'scrap');
       it.value = pal ? 5 + ((Math.random() * 5) | 0) : 10 + ((Math.random() * 7) | 0);
-      if (gr.elite) it.value += 30;
+      if (gr.elite) it.value += Math.round(30 * bossReward(this));   // E2: botín de jefe por dificultad
       this.items.push(it);
       // v17: materiales para la forja de Brann
       const m = this.player.mats;
       if (m) {
         const got = [];
         if (pal) { const n = 1 + (Math.random() < 0.5 ? 1 : 0); m.cuero += n; got.push(`🩶 ${n} de piel pálida (cuero)`); }
-        else if (Math.random() < 0.55 || gr.elite) { m.aguijon++; got.push('🦂 aguijón'); }
+        else if (lootRoll(this, 0.55) || gr.elite) { m.aguijon++; got.push('🦂 aguijón'); }
         if (gr.variant === 'bruto' || gr.elite) { m.hierro += 2; got.push('🔩 2 placas de hierro'); }
-        if (gr.variant === 'escupidor' && Math.random() < 0.6) { m.cuero++; got.push('🟫 cuero ácido'); }
+        if (gr.variant === 'escupidor' && lootRoll(this, 0.6)) { m.cuero++; got.push('🟫 cuero ácido'); }
+        // E2: reliquias de la dificultad (nunca en Fácil; el corazón, sólo en Pesadilla)
+        if (gr.elite && crateRelic(this)) got.push('◆ esquirla templada');
+        if (gr.elite && grantRelic(this, 'corazon')) got.push('🩸 corazón de Acorazado');
         if (got.length) this.toast(`Arrancas ${got.join(' · ')}`, 2.2);
       }
       if (gr.elite) {
@@ -973,7 +1016,8 @@ export class Game {
     });
     this.audio.code();
     if (p.mats) { p.mats.hierro += 2; p.mats.circuito += 1; }
-    if (!pool.length) { p.coins += 25; this.toast(`📦 Caja de CRUEL: piezas de repuesto (+25 ${COIN})`, 2.6); return; }
+    if (crateRelic(this)) setTimeout(() => this.toast('◆ Dentro hay una esquirla templada. Brann sabrá qué hacer con ella.', 3.2), 2600);
+    if (!pool.length) { const c = coinGain(this, 25); p.coins += c; this.toast(`📦 Caja de CRUEL: piezas de repuesto (+${c} ${COIN})`, 2.6); return; }
     const id = pool[Math.floor(Math.random() * pool.length)];
     let name = '';
     if (id === 'espada_cruel') { if (!p.weapons.includes('machete')) p.weapons.push('machete'); p.bladeId = id; p.weapon = 'machete'; name = SWORDS[id].name; }
@@ -1038,14 +1082,31 @@ export class Game {
         else this.toast(`${wp.icon} ${wp.name} equipado — toca ⚔ varias veces para encadenar el combo`, 3.5);
         break;
       }
-      case 'cruelcrate': this.openCruelCrate(); break;
+      case 'cruelcrate': {
+        // E2: en Difícil y Pesadilla las cajas de CRUEL exigen nivel
+        const need = crateRequirement(this);
+        if (need && (p.level || 1) < need) {
+          if (this.time - (this._crateT ?? -9) > 4) { this._crateT = this.time; this.toast(`📦 Cerradura reforzada: necesitas nivel ${need} para forzarla (tienes ${p.level || 1}).`, 3); }
+          return false;
+        }
+        this.openCruelCrate();
+        break;
+      }
+      case 'lostpack': {
+        // E2: la mochila que dejaste al morir (Difícil)
+        const r = recoverPack(this, item);
+        this.audio.pickup();
+        this.toast(r.got.length ? `🎒 Recuperas tu mochila: ${r.got.slice(0, 4).join(', ')}${r.got.length > 4 ? '…' : ''}${r.empty ? '' : ' (no te cabe todo)'}` : '🎒 No te cabe nada de tu mochila', 3.5);
+        if (!r.empty) return false;
+        break;
+      }
       case 'compass': case 'moonflower': case 'alphaplate':
         this.audio.code();
         this.camp?.questItemFound(this, item.owner || (item.type === 'compass' ? 'silas' : item.type === 'moonflower' ? 'mara' : 'brann'));
         this.hints = this.hints.filter((h) => h.item !== item);
         break;
       case 'scrap': {
-        const n = item.value || 5;
+        const n = coinGain(this, item.value || 5);   // E2: monedas por dificultad
         p.coins += n; this.audio.coin?.();
         this.toast(`${COIN} +${n} piezas (${p.coins}) — los Primeros comercian con ellas`, 2.2);
         this.progress?.discover('coin1', `${COIN} Tus primeras piezas. En la fogata, Silas, Mara y Brann te venden armas, curas y armaduras.`, 10);
@@ -1073,12 +1134,13 @@ export class Game {
   damagePlayer(n, kx = 0, ky = 0, force = 1, src = null) {
     const p = this.player;
     if (p.health <= 0) return;
+    if (p.graceT > 0) return;   // E2: invulnerable tras el Último aliento (Pesadilla)
     // v13: la armadura absorbe parte del golpe; el suero de Mara, la mitad
     const red = armorReduction(p);
     n *= 1 - red;
     if (p.serum > 0 && src) { n *= 0.5; p.serum--; if (!p.serum) this.toast('💉 El suero de Mara se ha agotado', 2); }
     if (red > 0 && n > 4) this.audio.thunk?.();
-    p.health = Math.max(0, p.health - n);
+    if (!tryLastBreath(this, n)) p.health = Math.max(0, p.health - n);
     p.hurtT = 8; p.regenT = 0;
     p.hitT = 0.35;
     p.atk = null; p.draw = 0;
@@ -1137,38 +1199,51 @@ export class Game {
     this.events.emit('game.end', { win: false });
     this.input.enabled = false;
     this.audio.lose();
-    // v15.2: si te quedan resurrecciones, la partida sigue guardada
-    const canRevive = (this.revivesLeft || 0) > 0;
-    // Fase 1 · E1: en cooperativo NUNCA se tocan las ranuras individuales
-    // (antes se borraba o se marcaba la ranura activa del modo individual)
-    if (this._coopRun) this.saveNow();
-    else if (!canRevive) clearRun();
-    else markDeathInSave(); // si sales ahora, la resurrección ya cuenta como gastada
-    this.on.end?.('dead', { ...this._endPayload(), canRevive, revivesLeft: this.revivesLeft || 0 });
+    // E2: la muerte se aplica ENTERA en este instante (src/death.js) y se
+    // guarda con una sola escritura: cerrar el juego en la pantalla de
+    // muerte ya no evita las pérdidas. En cooperativo nunca se tocan las
+    // ranuras individuales (Fase 1 · E1).
+    const payload = this._endPayload();
+    const report = applyDeath(this);
+    this.lastDeath = report;
+    let canRevive = !report.permadeath;
+    if (report.permadeath) {
+      if (this._coopRun) this.coop?.dropLocal?.();      // la partida de la sala termina para este corredor
+      else this._buryRun(report);
+    } else if (this._coopRun) {
+      this.coop?.saveLocal?.(true);
+    } else if (!commitDeath(this, GAME_VERSION)) {
+      // sin espacio para guardar: la partida sigue en memoria; se avisa
+      this.toast('⚠ No se pudo guardar tras morir (almacenamiento lleno). No cierres el juego.', 5);
+    } else checkpoint(this, true);
+    this.on.end?.('dead', { ...payload, canRevive, permadeath: report.permadeath, death: report, difficulty: this.difficulty, revivesLeft: canRevive ? Infinity : 0 });
   }
 
-  /** v15.2: los Medicuras te arrastran de vuelta al Área (como en la
-      película): vuelves con algo de vida, sin la mitad de las monedas y
-      perdiendo lo que llevabas en la mano si era de un solo uso. */
+  /** E2: Pesadilla — el corredor muere para siempre. Primero el cementerio
+      (local), después la lápida en la ranura, después el servidor. */
+  _buryRun(report) {
+    const p = this.player;
+    const entry = { runId: this.runId, name: this.runName, seed: this.seed, difficulty: this.difficulty, created: this.runCreated, diedAt: Date.now(), day: report.day, level: p.level || 1, seq: this.saveSeq || 0, kills: this.kills || 0 };
+    bury(entry);
+    writeTombstone(getActiveSlot(), { runId: this.runId, runName: this.runName, difficulty: this.difficulty, diedAt: entry.diedAt, summary: { day: report.day, level: entry.level, kills: entry.kills, sector: this.maxSector } });
+    flushDeaths();
+    this.progress?.addDiary?.(`☠ ${this.runName} murió en Pesadilla el día ${report.day}.`);
+  }
+
+  /** v15.2 → E2: «Volver al Área». La muerte YA se aplicó y guardó en
+      die(): aquí sólo se reanuda la partida (si la dificultad lo permite). */
   revive() {
-    if (this.state !== 'dead' || !(this.revivesLeft > 0)) return false;
-    this.revivesLeft--;
-    const p = this.player, w = this.world, c = this.camp;
-    const spot = c ? { x: c.fire.x + 1.5, y: c.fire.y + 1.5 } : { x: w.spawn.x, y: w.spawn.y };
-    const f = w.nearestFloor(0, spot.x, spot.y) || spot;
-    p.floor = 0; p.x = f.x; p.y = f.y;
-    p.health = Math.round(p.maxHealth * 0.55); p.stamina = p.maxStamina;
-    p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0; p.hurtT = 0; p.acidT = 0;
-    p.fall = null; p.fallY = 0; p.vx = 0; p.vy = 0;
-    const lost = Math.floor((p.coins || 0) * 0.5);
-    p.coins = (p.coins || 0) - lost;
-    for (const g of this.grievers) { if (g.state === 1) { g.state = 2; g.alertTimer = 0; } g.atk = null; }
+    if (this.state !== 'dead' || !this.lastDeath || this.lastDeath.permadeath) return false;
+    const r = this.lastDeath;
     this.state = 'play';
     this.input.enabled = true;
     this.input.reset();
     this.damageFlash = 0;
-    this.progress?.addDiary(`✚ Los Medicuras te sacaron del Laberinto medio muerto (día ${(this.dayCount || 0) + 1}).`);
-    this.toast(`✚ Despiertas junto a la fogata. Los Medicuras te arrastraron de vuelta${lost ? ` (perdiste ${lost} monedas)` : ''}. ${this.revivesLeft ? `Te queda ${this.revivesLeft} resurrección` + (this.revivesLeft > 1 ? 'es' : '') : 'No habrá otra vez.'}`, 5.5);
+    const lost = r.lost.length ? ` Perdiste: ${r.lost.slice(0, 3).join(', ')}${r.lost.length > 3 ? '…' : ''}.` : '';
+    const pack = r.pack ? ' Tu mochila sigue donde caíste (🎒 en el mapa).' : '';
+    this.toast(`✚ Despiertas junto a la fogata. Los Medicuras te arrastraron de vuelta.${lost}${pack}`, 6);
+    if (r.injury) setTimeout(() => this.toast(`${r.injury}: menos vida máxima, aguante y daño.`, 4), 2500);
+    this.lastDeath = null;
     this.saveNow();
     return true;
   }
@@ -1380,6 +1455,8 @@ export class Game {
 
     const region = w.regionAt(p.floor, p.x, p.y);
     if (p.floor === FL.SURFACE && region >= 1) this.maxSector = Math.max(this.maxSector, region);
+    if (p.graceT > 0) p.graceT -= dt;
+    if (label0Changed(this, region, p.floor)) checkZoneWarning(this);   // E2: zonas con nivel recomendado
     let label = w.regionLabel(p.floor, p.x, p.y);
     if (this.siege?.active && label === 'El Área · Zona segura') label = 'El Área · Asedio';
     if (this.escape?.active) label = 'Túneles de CRUEL · Huida';
@@ -1411,6 +1488,7 @@ export class Game {
         this.dayCount++;
         this.retireGrievers();
         this.progress?.onDawn();
+        onDawnRules(this);   // E2: la herida de Difícil se cura al amanecer
         // V19: Teo apunta en su cuaderno la posición de la secuencia de anoche
         const pos = this.seq.onDawn(this.dayCount - 1);
         const seqTxt = pos != null ? ` Lo apunto: es el ${pos + 1}.º de la secuencia (${this.seq.knownCount()}/6).` : '';
@@ -1752,4 +1830,12 @@ export class Game {
       }
     }
   }
+}
+
+/** E2: avisa de la zona sólo al cambiar de sector o de planta (no cada fotograma). */
+function label0Changed(game, region, floor) {
+  const k = floor * 100 + region;
+  if (game._zoneK === k) return false;
+  game._zoneK = k;
+  return true;
 }

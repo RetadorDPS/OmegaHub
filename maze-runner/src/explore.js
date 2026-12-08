@@ -21,6 +21,7 @@
 
 import { T, FL, DIL } from './world.js';
 import { makeRng } from './rng.js';
+import { coinGain } from './rules.js';
 
 export const MATS = {
   hierro: { name: 'Hierro', icon: '🔩', desc: 'Chapa y tornillos de CRUEL' },
@@ -29,8 +30,12 @@ export const MATS = {
   circuito: { name: 'Circuito', icon: '🔌', desc: 'Del vientre de los escarabajos' },
 };
 export const MAT_ORDER = ['hierro', 'cuero', 'aguijon', 'circuito'];
+// E2: reliquias por dificultad (no se mezclan entre partidas: src/variants.js)
+MATS.esquirla = { name: 'Esquirla de CRUEL', icon: '◆', desc: 'Cajas de CRUEL del subsuelo. Brann templa con ella un arma o una armadura (+12 %).', relic: true };
+MATS.corazon = { name: 'Corazón de Pesadilla', icon: '🩸', desc: 'Sólo en Pesadilla: el corazón del Acorazado. Brann forja con él una pieza exclusiva.', relic: true };
+export const RELIC_ORDER = ['esquirla', 'corazon'];
 export function matsText(m) {
-  return MAT_ORDER.filter((k) => m[k]).map((k) => `${MATS[k].icon}${m[k]}`).join(' ');
+  return [...MAT_ORDER, ...RELIC_ORDER].filter((k) => m[k]).map((k) => `${MATS[k].icon}${m[k]}`).join(' ');
 }
 
 /** Los Caídos: corredores que no volvieron (últimas palabras). */
@@ -747,7 +752,7 @@ export class Explore {
     }
     add('cuero', 1 + (Math.random() < 0.6 ? 1 : 0));
     add('hierro', Math.random() < 0.55 ? 1 + (Math.random() < 0.3 ? 1 : 0) : 0);
-    const coins = 4 + ((Math.random() * 7) | 0);
+    const coins = coinGain(g, 4 + ((Math.random() * 7) | 0)); // E2: según la dificultad
     p.coins += coins; got.push(`⚙${coins}`);
     if (p.weapons.includes('bow') && Math.random() < 0.5) { const n = 2 + ((Math.random() * 3) | 0); p.arrows = Math.min(60, p.arrows + n); got.push(`➶${n}`); }
     if (Math.random() < 0.25 && g.addToBag('medkit')) got.push('✚');
