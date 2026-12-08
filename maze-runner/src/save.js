@@ -13,11 +13,114 @@
 import { Griever, Item } from './entities.js';
 import { applyLevel, levelFromXp } from './rpg.js';
 
-const LS_RUN = 'mazerunner.run.v1';
-export const SAVE_FORMAT = 1;
+/* M4.2: tres ranuras independientes. Cada ranura es una clave propia y
+   guarda una copia «.prev» antes de cada escritura: si una escritura se
+   interrumpe (memoria llena, app cerrada a medias), al cargar se usa la
+   copia anterior. La partida única de versiones anteriores
+   (mazerunner.run.v1) se copia una sola vez a la ranura 1 con una copia de
+   seguridad aparte; la clave antigua no se borra ni se vuelve a escribir.
+   Los datos del cooperativo (M4.3) van con otro prefijo y nunca tocan estas
+   claves. */
+const LS_RUN = 'mazerunner.run.v1';            // formato anterior (sólo lectura)
+const LS_RUN_BAK = 'mazerunner.run.v1.backup'; // copia intacta de la partida antigua
+const LS_SLOT = (n) => `mazerunner.slot.${n}`;
+const LS_META = 'mazerunner.slots.meta';       // { active, migrated: {...} }
+export const SLOT_COUNT = 3;
+export const SAVE_FORMAT = 2;
 
-function saveGet() { try { return localStorage.getItem(LS_RUN); } catch { return null; } }
-function saveSet(v) { try { localStorage.setItem(LS_RUN, v); return true; } catch { return false; } }
+function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch { return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch { /* ignorar */ } }
+
+function validSlot(n) { n = +n; return Number.isInteger(n) && n >= 1 && n <= SLOT_COUNT ? n : 0; }
+function parseRun(raw) {
+  try { const d = JSON.parse(raw || 'null'); return d && d.seed != null && d.player ? d : null; } catch { return null; }
+}
+function getMeta() { try { return JSON.parse(lsGet(LS_META) || '{}') || {}; } catch { return {}; } }
+function setMeta(m) { return lsSet(LS_META, JSON.stringify(m)); }
+
+/** Huella corta (FNV-1a) para comprobar que una copia es idéntica. */
+export function checksum(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+
+/** Migra la partida única antigua a la ranura 1 (o a la primera libre).
+    Idempotente: queda anotada en la meta y nunca sobrescribe una ranura
+    ocupada. Devuelve el informe de la migración (o null si no hay nada). */
+export function migrateLegacy() {
+  const meta = getMeta();
+  if (meta.migrated) return meta.migrated;
+  const raw = lsGet(LS_RUN);
+  const d = parseRun(raw);
+  if (!d) { meta.migrated = { at: Date.now(), from: null, to: null, note: 'sin partida antigua' }; setMeta(meta); return meta.migrated; }
+  // 1) copia de seguridad intacta (sólo si no existe ya)
+  if (lsGet(LS_RUN_BAK) == null) lsSet(LS_RUN_BAK, raw);
+  // 2) primera ranura libre, empezando por la 1
+  let to = 0;
+  for (let n = 1; n <= SLOT_COUNT; n++) if (!parseRun(lsGet(LS_SLOT(n)))) { to = n; break; }
+  if (!to) { meta.migrated = { at: Date.now(), from: LS_RUN, to: null, note: 'ranuras llenas: la antigua sigue en la copia de seguridad', sum: checksum(raw) }; setMeta(meta); return meta.migrated; }
+  const ok = lsSet(LS_SLOT(to), raw);
+  const back = lsGet(LS_SLOT(to));
+  if (!ok || back !== raw) return { at: Date.now(), from: LS_RUN, to, error: 'no se pudo escribir (se reintentará)' };
+  meta.migrated = { at: Date.now(), from: LS_RUN, to, sum: checksum(raw), bytes: raw.length };
+  if (!validSlot(meta.active)) meta.active = to;
+  setMeta(meta);
+  return meta.migrated;
+}
+
+export function getActiveSlot() { return validSlot(getMeta().active) || 1; }
+export function setActiveSlot(n) {
+  n = validSlot(n); if (!n) return false;
+  const m = getMeta(); m.active = n; return setMeta(m);
+}
+
+/** Lee una ranura; si la principal está dañada usa la copia anterior. */
+export function loadSlot(n) {
+  n = validSlot(n); if (!n) return null;
+  migrateLegacy();
+  return parseRun(lsGet(LS_SLOT(n))) || parseRun(lsGet(LS_SLOT(n) + '.prev'));
+}
+
+/** Escribe una ranura de forma recuperable: primero la copia anterior. */
+function writeSlot(n, json) {
+  n = validSlot(n); if (!n) return false;
+  const cur = lsGet(LS_SLOT(n));
+  if (cur && parseRun(cur)) lsSet(LS_SLOT(n) + '.prev', cur);
+  if (lsSet(LS_SLOT(n), json)) return true;
+  // sin espacio: se libera la copia anterior y se reintenta una vez
+  lsDel(LS_SLOT(n) + '.prev');
+  if (lsSet(LS_SLOT(n), json)) return true;
+  if (cur) lsSet(LS_SLOT(n) + '.prev', cur);
+  return false;
+}
+
+export function deleteSlot(n) {
+  n = validSlot(n); if (!n) return false;
+  lsDel(LS_SLOT(n)); lsDel(LS_SLOT(n) + '.prev');
+  return true;
+}
+
+/** Resumen de las tres ranuras para la interfaz. */
+export function listSlots() {
+  migrateLegacy();
+  const out = [];
+  for (let n = 1; n <= SLOT_COUNT; n++) {
+    const d = loadSlot(n);
+    out.push({ slot: n, empty: !d, data: d, summary: d ? { ...(d.summary || {}), runName: d.runName, difficulty: d.difficulty, savedAt: d.savedAt, seed: d.seed, time: d.game?.time || 0 } : null });
+  }
+  return out;
+}
+
+/** La ranura guardada más recientemente (para «Continuar»). */
+export function mostRecentSlot() {
+  let best = 0, t = -1;
+  for (const s of listSlots()) if (!s.empty && (s.summary.savedAt || 0) > t) { t = s.summary.savedAt || 0; best = s.slot; }
+  return best;
+}
+
+function saveSet(v) { return writeSlot(getActiveSlot(), v); }
 
 /* ---------------------------------------------------- copia de campos planos */
 
@@ -120,7 +223,7 @@ export function snapshot(game, version) {
   return {
     format: SAVE_FORMAT, version: version || '', savedAt: Date.now(),
     seed: game.seed, difficulty: game.difficulty, runName: game.runName,
-    summary: { day: (game.dayCount || 0) + 1, level: game.player.level || 1, sector: game.maxSector, kills: game.kills, night: !!game.isNight },
+    summary: { day: (game.dayCount || 0) + 1, level: game.player.level || 1, sector: game.maxSector, kills: game.kills, night: !!game.isNight, xp: game.progress?.xp || 0, floor: game.player.floor || 0, codes: game.player.codes || 0 },
     game: g,
     player: plain(game.player, PLAYER_SKIP),
     items, grievers, camp,
@@ -129,6 +232,8 @@ export function snapshot(game, version) {
     companion: game.companion ? game.companion.save() : null,
     siege: game.siege ? game.siege.save() : null,
     escape: game.escape ? game.escape.save() : null,
+    doors: game.world?.doors ? game.world.doors.map((d) => [+(d.open || 0).toFixed(3), d.target]) : null,
+    slot: getActiveSlot(),
     seen: mm ? [packSeen(mm.seen[0]), packSeen(mm.seen[1])] : null,
     bounds: mm ? plainVal(mm.bounds) : null,
   };
@@ -141,12 +246,8 @@ export function saveRun(game, version) {
   try { return saveSet(JSON.stringify(snapshot(game, version))); } catch { return false; }
 }
 
-export function loadRunData() {
-  try {
-    const d = JSON.parse(saveGet() || 'null');
-    return d && d.seed != null && d.player ? d : null;
-  } catch { return null; }
-}
+/** Partida de la ranura activa. */
+export function loadRunData() { return loadSlot(getActiveSlot()); }
 
 /** Al morir con resurrecciones: si cierras el juego en la pantalla de
     muerte, al continuar despiertas en el Área con una resurrección menos. */
@@ -159,7 +260,8 @@ export function markDeathInSave() {
   try { saveSet(JSON.stringify(d)); } catch { /* ignorar */ }
 }
 
-export function clearRun() { try { localStorage.removeItem(LS_RUN); } catch { /* ignorar */ } }
+/** Borra la ranura activa (fin de partida). Nunca toca la clave antigua ni otras ranuras. */
+export function clearRun() { deleteSlot(getActiveSlot()); }
 
 /* ---------------------------------------------------- cargar */
 
@@ -212,6 +314,10 @@ export function restoreRun(game, d) {
   if (!p.mats || typeof p.mats !== 'object') p.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 };
   p.stuckT = 0;
   if (game.progress && !(game.progress.flags instanceof Set)) game.progress.flags = new Set(game.progress.flags || []);
+  // M4.2: puertas tal como estaban (abriéndose, cerradas…)
+  if (Array.isArray(d.doors) && w.doors && d.doors.length === w.doors.length) {
+    w.doors.forEach((dr, i) => { const v = d.doors[i]; if (Array.isArray(v)) { dr.open = Math.max(0, Math.min(1, +v[0] || 0)); dr.target = v[1] ? 1 : 0; } });
+  }
   // 6) mapa cartografiado
   if (d.seen && game.minimap) {
     unpackSeen(d.seen[0], game.minimap.seen[0]);
