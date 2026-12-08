@@ -3,7 +3,11 @@
    ============================================================= */
 
 import { DIFFICULTY } from './rpg.js';
-import { loadRunData, clearRun, listSlots, loadSlot, deleteSlot, setActiveSlot, getActiveSlot, mostRecentSlot, migrateLegacy } from './save.js';
+import { loadRunData, clearRun, listSlots, loadSlot, deleteSlot, setActiveSlot, getActiveSlot, mostRecentSlot, migrateLegacy, allRuns, writeTombstone } from './save.js';
+import { DIFFICULTY_TABLE, deathLines, threatLines } from './data/difficulty.js';
+import { checkLocal, checkRemote, bury, newRunId } from './integrity.js';
+import { variantTag } from './variants.js';
+import { RELIC_ORDER } from './explore.js';
 import { ControlsEditor } from './controls.js';
 import * as Store from './storage.js';
 import { seedLabel } from './rng.js';
@@ -209,7 +213,8 @@ export class UI {
       // v15: nombre del modelo (hoja/arco del diseñador) y su daño
       const sw = w === 'machete' ? SWORDS[p.bladeId || DEFAULT_BLADE] : null, bw = w === 'bow' ? BOWS[p.bowId] : null;
       const nm = sw?.name || bw?.name || d.name;
-      const sub = sw ? `<small>daño ${sw.stats.dmg} · nivel ${sw.tier}</small>` : bw ? `<small>daño ${bw.stats.dmg} · alcance ${bw.stats.range}</small>` : '';
+      const vt = w === 'machete' ? variantTag(p, 'blade', p.runDiff) : w === 'bow' ? variantTag(p, 'bow', p.runDiff) : null;
+      const sub = (sw ? `<small>daño ${sw.stats.dmg} · nivel ${sw.tier}</small>` : bw ? `<small>daño ${bw.stats.dmg} · alcance ${bw.stats.range}</small>` : '') + tagHtml(vt);
       return `<button type="button" class="bag-w${on ? ' on' : ''}" data-equip="${w}"><span class="ic">${d.icon}</span><span>${nm}${sub}</span>${on ? '<em>en la mano</em>' : ''}</button>`;
     }).join('');
     const slots = [];
@@ -224,7 +229,7 @@ export class UI {
     const mt = this.el('bagMats');
     if (mt) {
       const m = p.mats || {};
-      mt.innerHTML = MAT_ORDER.map((k) => `<div class="mat${m[k] ? ' on' : ''}" title="${MATS[k].desc}"><span class="ic">${MATS[k].icon}</span><span class="nm">${MATS[k].name}</span><b>${m[k] || 0}</b></div>`).join('')
+      mt.innerHTML = [...MAT_ORDER, ...RELIC_ORDER.filter((k) => m[k] > 0)].map((k) => `<div class="mat${m[k] ? ' on' : ''}" title="${MATS[k].desc}"><span class="ic">${MATS[k].icon}</span><span class="nm">${MATS[k].name}</span><b>${m[k] || 0}</b></div>`).join('')
         + `<button type="button" class="mat chalk${p.chalk ? ' on' : ''}" id="bagChalk" title="Marca el muro que miras (tecla H)"><span class="ic">✏</span><span class="nm">Tiza · marcar</span><b>${p.chalk || 0}</b></button>`
         + (p.eddaTag ? '<div class="mat edda on"><span class="ic">🔵</span><span class="nm">Chapa de Edda</span><b>1</b></div>' : '');
       this.el('bagChalk')?.addEventListener('click', () => { this.resumeFromOverlay(); setTimeout(() => this.game.explore?.chalk(), 60); });
@@ -233,7 +238,8 @@ export class UI {
     if (arm) {
       arm.innerHTML = Object.entries(ARMOR_SLOTS).map(([slot, label]) => {
         const id = p.armor?.[slot]; const a = id && ARMOR[id];
-        return `<div class="arm-slot${a ? ' on' : ''}"><span class="ic">${a ? a.icon : '·'}</span><span class="k">${label}</span><span class="nm">${a ? a.name : 'Nada'}</span>${a ? `<em>−${Math.round(a.red * 100)}%</em>` : ''}</div>`;
+        const vt = a ? variantTag(p, slot, p.runDiff) : null;
+        return `<div class="arm-slot${a ? ' on' : ''}"><span class="ic">${a ? a.icon : '·'}</span><span class="k">${label}</span><span class="nm">${a ? a.name : 'Nada'}${tagHtml(vt)}</span>${a ? `<em>−${Math.round(a.red * 100)}%</em>` : ''}</div>`;
       }).join('') + `<div class="arm-slot wallet"><span class="ic">${COIN}</span><span class="k">Piezas</span><span class="nm">${p.coins}</span></div>`;
       this.el('bagArmorPct').textContent = `· protege ${Math.round(armorReduction(p) * 100)}% del daño${p.serum ? ` · suero ×${p.serum}` : ''}`;
     }
@@ -277,7 +283,7 @@ export class UI {
     if (!d) return;
     if (!list) { const v = g.camp?.vendor(d.id); list = v ? g.camp.shopList(g, v) : []; }
     const pm = g.player?.mats, forge = list.some((it) => it.mats);
-    this.el('shopCoins').textContent = `${COIN} ${g.player?.coins ?? 0}${forge && pm ? '  ' + MAT_ORDER.map((k) => `${MATS[k].icon}${pm[k] || 0}`).join(' ') : ''}`;
+    this.el('shopCoins').textContent = `${COIN} ${g.player?.coins ?? 0}${forge && pm ? '  ' + [...MAT_ORDER, ...RELIC_ORDER.filter((k) => pm[k] > 0)].map((k) => `${MATS[k].icon}${pm[k] || 0}`).join(' ') : ''}`;
     this.el('shopList').innerHTML = list.map((it) => {
       const left = it.left > 0 ? `<span class="left">quedan ${it.left}</span>` : '';
       const note = it.why ? `<span class="why">${escapeHtml(it.why)}</span>` : '';
@@ -471,11 +477,17 @@ export class UI {
   /* ---------------------------------------------------------- ranuras de guardado */
 
   slotLabel(s) {
+    if (s.empty && s.tomb) {
+      const t = s.tomb, m = t.summary || {};
+      return `<span class="sl-n">${s.slot}</span><span class="sl-t"><b>☠ ${escapeHtml(t.runName || 'Corredor')} · caído en Pesadilla</b>`
+        + `<small>Día ${m.day || 1} · nivel ${m.level || 1} · ${m.kills || 0} Grievers. Su partida terminó para siempre.</small>`
+        + `<small class="sl-date">Ranura libre para un corredor nuevo</small></span>`;
+    }
     if (s.empty) return `<span class="sl-n">${s.slot}</span><span class="sl-t"><b>Ranura ${s.slot} · vacía</b><small>Sin partida</small></span>`;
     const m = s.summary, D = DIFFICULTY[m.difficulty] || DIFFICULTY.normal;
     const when = m.savedAt ? new Date(m.savedAt).toLocaleString('es-ES', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
     return `<span class="sl-n">${s.slot}</span><span class="sl-t"><b>${escapeHtml(m.runName || 'Corredor')} · día ${m.day || 1}${m.night ? ' (noche)' : ''} · nivel ${m.level || 1}</b>`
-      + `<small>${D.icon} ${D.name} · sector ${m.sector || 1} · ${m.floor ? 'subsuelo' : 'superficie'} · ${fmt(m.time || 0)} jugado</small>`
+      + `<small>${D.icon} ${D.name}${D.death?.permadeath ? ' · 1 vida' : ''} · sector ${m.sector || 1} · ${m.floor ? 'subsuelo' : 'superficie'} · ${fmt(m.time || 0)} jugado</small>`
       + `<small class="sl-date">Guardada: ${when}</small></span>`;
   }
 
@@ -535,6 +547,9 @@ export class UI {
     this.el('btnStart').addEventListener('click', async () => {
       // M4.2: empezar en una ranura ocupada sólo con permiso explícito
       const n = this._newSlot || getActiveSlot();
+      // E2: Pesadilla = una sola vida. Se confirma antes de crear el corredor.
+      if (this.difficulty === 'pesadilla' && !(await this.ask('🩸 PESADILLA · una sola vida',
+        'Si este corredor muere, su partida termina PARA SIEMPRE: no hay resurrección y no se puede recuperar cargando ni con copias anteriores. Los Grievers son mucho más fuertes y no te esperan. A cambio: corazones de Pesadilla, forja exclusiva y el doble de botín de élite. ¿Crear el corredor?', 'Acepto el riesgo'))) return;
       if (!(await this.confirmOverwrite(n))) return;
       deleteSlot(n);
       setActiveSlot(n);
@@ -835,7 +850,7 @@ export class UI {
     this.difficulty = D.id;
     try { localStorage.setItem('mazerunner.diff', D.id); } catch { /* ignorar */ }
     for (const c of document.querySelectorAll('#diffChips .dchip')) c.classList.toggle('on', c.dataset.diff === D.id);
-    const d = this.el('diffDesc'); if (d) d.textContent = D.desc;
+    const d = this.el('diffDesc'); if (d) d.innerHTML = diffCard(D.id);
   }
 
   /** Muestra «Continuar partida» si hay una guardada. */
@@ -852,9 +867,21 @@ export class UI {
     }
   }
 
-  continueRun() {
+  async continueRun() {
     const d = loadRunData();
     if (!d) { this.refreshContinue(); return; }
+    if (this._checking) return;
+    // E2: antes de cargar, integridad local (cementerio, huella de dificultad,
+    // copias) y, si hay red, el registro del servidor.
+    const loc = checkLocal(d, allRuns());
+    if (!loc.ok) { await this.refuseLoad(d, loc); return; }
+    if (loc.migrate) Object.assign(d, loc.fix);   // partidas anteriores a la E2: identidad nueva
+    this._checking = true;
+    const btn = this.el('btnContinue'); if (btn) btn.disabled = true;
+    let rem;
+    try { rem = await checkRemote(d); } finally { this._checking = false; if (btn) btn.disabled = false; }
+    if (!rem.ok) { await this.refuseLoad(d, rem); return; }
+    if (rem.rekey) { d.runId = newRunId(); d.runCreated = Date.now(); }   // ver integrity.checkRemote
     const quality = this.game.renderer?.quality || 1;
     const sound = this.el('chkSound').checked;
     this.lastOpts = { name: d.runName, seedMode: 'manual', seed: d.seed, quality, sound, cfg: Store.getConfig(), difficulty: d.difficulty };
@@ -863,15 +890,28 @@ export class UI {
     this.game.startRun({ ...this.lastOpts, resume: d });
   }
 
+  /** E2: una partida que no se puede cargar. Si el servidor dice que el
+      corredor murió, se entierra también aquí (cementerio + lápida). */
+  async refuseLoad(d, r) {
+    if (r.reason === 'dead' && d?.runId) {
+      bury({ runId: d.runId, name: d.runName, seed: d.seed, difficulty: d.difficulty, created: d.runCreated, diedAt: Date.now(), day: d.summary?.day || 1, level: d.summary?.level || 1, seq: d.saveSeq || 0, fromServer: !!r.serverDead });
+      writeTombstone(getActiveSlot(), { runId: d.runId, runName: d.runName, difficulty: d.difficulty, diedAt: Date.now(), summary: { day: d.summary?.day || 1, level: d.summary?.level || 1, kills: d.game?.kills || 0 } });
+    }
+    await this.ask('No se puede continuar', r.msg || 'Esta partida no se puede cargar.', 'Entendido', false);
+    this.refreshContinue();
+    if (!this.el('panelSaves')?.classList.contains('hidden')) this.renderSaves();
+  }
+
   showEnd(kind, data) {
     const g = this.game, win = kind === 'win';
-    this.el('endTitle').textContent = win ? '🟢 ¡HAS ESCAPADO DEL LABERINTO!' : '☠ TE HAN ATRAPADO';
+    const perma = !win && data.permadeath;
+    this.el('endTitle').textContent = win ? '🟢 ¡HAS ESCAPADO DEL LABERINTO!' : perma ? '☠ HAS CAÍDO PARA SIEMPRE' : '☠ TE HAN ATRAPADO';
     this.el('endArt').classList.toggle('win', win);
     const rank = this.el('endRank');
     if (rank) rank.textContent = runnerRank(kind, data);
     const ep = this.el('endEpilogue');
     if (ep) ep.innerHTML = epilogue(kind, data, g.runName).map((l) => `<p>${escapeHtml(l)}</p>`).join('');
-    this.el('endBody').innerHTML = `
+    this.el('endBody').innerHTML = `${win ? '' : deathReport(data)}
       <div class="stats">
         <div class="stat"><div class="k">CORREDOR</div><div class="v">${escapeHtml(g.runName)}</div></div>
         <div class="stat"><div class="k">TIEMPO</div><div class="v">${fmt(data.time)}</div></div>
@@ -893,7 +933,7 @@ export class UI {
     if (rb) {
       rb.classList.toggle('hidden', win || !data.canRevive);
       const ri = this.el('reviveInfo');
-      if (ri && data.canRevive) ri.textContent = `Los Medicuras pueden arrastrarte de vuelta: ${data.revivesLeft} resurrección${data.revivesLeft > 1 ? 'es' : ''} · pierdes la mitad de tus monedas`;
+      if (ri && data.canRevive) ri.textContent = 'Las pérdidas ya se han aplicado y guardado. Los Medicuras te esperan en la fogata.';
     }
     this.showPanel('panelEnd');
   }
@@ -953,4 +993,39 @@ export class UI {
     clearTimeout(this.toastTimer);
     if (n) this.toastTimer = setTimeout(() => this._toastRender(), Math.max(60, Math.min(...this._toasts.map((x) => x.until)) - now));
   }
+}
+
+/* ---------------------------------------------------------- E2: dificultad */
+
+/** Etiqueta de rareza y procedencia de una pieza mejorada (variante). */
+function tagHtml(vt) {
+  if (!vt) return '';
+  return `<small class="vtag" style="color:${vt.color}">${vt.icon} ${escapeHtml(vt.name)} · ${escapeHtml(vt.rarity)}${vt.origin ? ` · ${escapeHtml(vt.origin)}` : ''}</small>`;
+}
+
+/** Ficha de la dificultad (pantalla de nueva partida): riesgo, amenaza,
+    lo que cuesta morir y lo que se gana. Todo sale de src/data/difficulty.js. */
+function diffCard(id) {
+  const D = DIFFICULTY_TABLE[id] || DIFFICULTY_TABLE.normal;
+  const risk = '●'.repeat(D.risk) + '○'.repeat(4 - D.risk);
+  const li = (arr, cls) => arr.map((t) => `<li class="${cls}">${escapeHtml(t)}</li>`).join('');
+  return `<span class="dd-head"><b style="color:${D.color}">${D.icon} ${escapeHtml(D.name)}</b>`
+    + `<span class="dd-risk" title="Riesgo">${risk}</span>`
+    + (D.death.permadeath ? '<span class="dd-perma">UNA SOLA VIDA</span>' : '') + '</span>'
+    + `<span class="dd-tag">${escapeHtml(D.tagline)}</span>`
+    + `<ul class="dd-list">${li(threatLines(D), 'dd-t')}${li(deathLines(D), 'dd-d')}${li(D.rewards || [], 'dd-r')}</ul>`;
+}
+
+/** Lo que costó morir (pantalla de fin). */
+function deathReport(data) {
+  const r = data.death;
+  if (!r) return '';
+  if (r.permadeath) return '<div class="death-rep perma"><b>Muerte permanente.</b> Este corredor y su partida han terminado. Su ranura queda libre para uno nuevo.</div>';
+  const lost = r.lost?.length ? r.lost.map(escapeHtml).join(' · ') : 'nada';
+  const kept = r.kept?.length ? r.kept.map(escapeHtml).join(' · ') : '';
+  return `<div class="death-rep"><div><b>Perdiste:</b> ${lost}</div>`
+    + (r.pack ? `<div><b>🎒 Tu mochila quedó donde caíste:</b> ${escapeHtml([].concat(r.pack).join(', '))}. Recógela antes de volver a morir.</div>` : '')
+    + (r.packLost ? '<div class="warn">La mochila de tu muerte anterior se ha perdido para siempre.</div>' : '')
+    + (r.injury ? `<div><b>${escapeHtml(r.injury)}</b></div>` : '')
+    + (kept ? `<div class="keep"><b>Conservas:</b> ${kept}</div>` : '') + '</div>';
 }

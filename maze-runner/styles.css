@@ -1198,3 +1198,22 @@ html.force-land.short .t-quote { display: none; }
 .coop-bar .cm .hp { height: 4px; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; min-width: 40px; }
 .coop-bar .cm .hp i { display: block; height: 100%; background: linear-gradient(90deg, #c43a2e, #e2584a); }
 .coop-bar .cm small { opacity: .75; }
+
+/* E2: ficha de dificultad, muerte y lápidas (mismo estilo que el resto) */
+.field > span.t-diffdesc, .t-diffdesc { text-transform: none; letter-spacing: normal; }
+.t-diffdesc .dd-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; }
+.t-diffdesc .dd-risk { letter-spacing: 2px; color: #ffb38a; font-size: 11px; }
+.t-diffdesc .dd-perma { font-size: 9.5px; font-weight: 700; letter-spacing: 1px; padding: 1px 6px; border-radius: 8px; color: #fff; background: #8d1f14; border: 1px solid #ff8a70; }
+.t-diffdesc .dd-tag { display: block; margin: 2px 0 3px; font-style: italic; }
+.t-diffdesc .dd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; max-height: 128px; overflow-y: auto; }
+.t-diffdesc .dd-list li { padding-left: 15px; position: relative; line-height: 1.35; }
+.t-diffdesc .dd-list li::before { position: absolute; left: 0; top: 0; }
+.t-diffdesc .dd-t::before { content: '⚔'; }
+.t-diffdesc .dd-d::before { content: '☠'; color: #ffb38a; }
+.t-diffdesc .dd-r::before { content: '★'; color: #f3d48a; }
+.death-rep { margin: 0 auto 10px; max-width: 560px; font-size: 12px; line-height: 1.45; color: rgba(233,227,214,.82); text-align: left;
+  padding: 7px 10px; border-radius: 8px; background: rgba(10,12,14,.45); border: 1px solid rgba(233,227,214,.14); }
+.death-rep .keep { color: #b9d9a8; }
+.death-rep .warn { color: #ffb38a; }
+.death-rep.perma { border-color: rgba(255,110,90,.55); color: #ffc2b5; text-align: center; }
+.vtag { display: block; font-size: 10px; font-weight: 600; letter-spacing: .3px; }
