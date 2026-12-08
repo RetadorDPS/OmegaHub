@@ -42,6 +42,7 @@ import { loadWallFlora, WallFlora, windUniform } from './wallflora3d.js';
 import { loadAnimals, Herd } from './animals3d.js';
 import { VENDORS } from './camp.js';
 import { COMPANION } from './companion.js';
+import { CHARS } from './coop.js';
 import { buildStall, buildSeats } from './gear3d.js';
 import { buildShots, shotAt } from './cinematic.js';
 
@@ -1007,6 +1008,57 @@ export class Renderer {
       cm.bubble.position.set(c.x, (down ? 0.9 : 2.1) + h * 0.5, c.y);
       // V22: si Ilan corre pegado a la cámara, su cartel taparía la pantalla
       if (cm.bubble.position.distanceTo(this.camera.position) < 3.4) cm.bubble.visible = false;
+    }
+  }
+
+  /** M4.3: compañeros del cooperativo. Mismo personaje con esqueleto que el
+      jugador (con su arma, armadura y animaciones), con el nombre encima.
+      Fuera de cámara ni se anima ni se dibuja. */
+  _syncMates(game) {
+    const mates = game.coop?.active ? game.coop.mates() : [];
+    if (!this.mateModels) this.mateModels = new Map();
+    const seen = new Set(), p = game.player, now = performance.now() * 0.001;
+    for (const r of mates) {
+      const B = r.body;
+      seen.add(r.id);
+      let m = this.mateModels.get(r.id);
+      if (m && m.ch !== r.ch) { this.scene.remove(m.g, m.tag); m.tag.material.map?.dispose(); m.tag.material.dispose(); this.mateModels.delete(r.id); m = null; }
+      if (!m) {
+        const C = CHARS[r.ch] || CHARS.rastreador;
+        const g = buildActor(C.kind, { makeWeapon, look: C.look });
+        if (!g) continue;                       // modelos aún cargando
+        const tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: true }));
+        tag.renderOrder = 5;
+        m = { g, tag, ch: r.ch, key: null };
+        this.scene.add(g, tag);
+        this.mateModels.set(r.id, m);
+      }
+      const dist = Math.hypot(B.x - p.x, B.y - p.y);
+      const show = B.floor === p.floor && dist < 120;
+      m.g.visible = show && (dist < 6 || this._npcSeen(B.x, B.y));
+      m.tag.visible = show && !game.cinematic && dist > 1.5;
+      if (!show) continue;
+      m.g.position.set(B.x, 0, B.y);
+      m.g.rotation.y = -(B.body ?? B.dir) + Math.PI / 2;
+      if (m.g.visible) this._animBody(m.g, B, now);
+      const C = CHARS[r.ch] || CHARS.rastreador;
+      const hp = Math.round(100 * B.health / (B.maxHealth || 100));
+      const key = `${r.name}|${hp > 0 ? Math.ceil(hp / 10) : 'x'}`;
+      if (key !== m.key) {
+        m.key = key;
+        m.tag.material.map?.dispose();
+        m.tag.material.map = this._bubbleTex(hp > 0 ? '' : '¡Caído!', `${r.name} · ${C.name}${hp > 0 && hp < 100 ? ` · ${hp}%` : ''}`, hp > 0 ? C.color : '#ff6b5e');
+        m.tag.material.needsUpdate = true;
+      }
+      const ar = m.tag.material.map.userData.ar, h = 0.24 + Math.min(1, dist / 30) * 0.2;
+      m.tag.scale.set(h * ar, h, 1);
+      m.tag.position.set(B.x, 2.15 + h * 0.5, B.y);
+    }
+    for (const [id, m] of this.mateModels) {
+      if (seen.has(id)) continue;
+      this.scene.remove(m.g, m.tag);
+      m.tag.material.map?.dispose(); m.tag.material.dispose();
+      this.mateModels.delete(id);
     }
   }
 
@@ -2242,10 +2294,25 @@ export class Renderer {
       return;
     }
     const c = this.camera.position, now = performance.now();
+    // M4.3b: velocidad de la cámara (para prever lo que va a asomar)
+    const lc = this._visLastC || (this._visLastC = { x: c.x, z: c.z, t: now, vx: 0, vz: 0 });
+    const ldt = (now - lc.t) / 1000;
+    if (ldt > 0.03) {
+      const k = Math.min(1, ldt * 4);
+      lc.vx += ((c.x - lc.x) / ldt - lc.vx) * k; lc.vz += ((c.z - lc.z) / ldt - lc.vz) * k;
+      if (Math.hypot(c.x - lc.x, c.z - lc.z) > 12) lc.vx = lc.vz = 0;   // teletransporte: no es velocidad
+      lc.x = c.x; lc.z = c.z; lc.t = now;
+    }
     const key = f + ':' + Math.floor(c.x / 2) + ':' + Math.floor(c.z / 2) + ':' + Math.round(c.y) + ':' + (w.version || 0) + ':' + Math.round(this.camera.far / 10);
     if (key !== this._visKey || !this._visOn || now - (this._visT || 0) > 600) {
       this._visKey = key; this._visT = now; this._visOn = true;
-      const v = this._vis.compute(f, c.x, c.y, c.z, this.camera.far);
+      // conservador: desde la cámara, desde 4 puntos a 3 u (cubre todo lo
+      // que se ve hasta el próximo recálculo, que llega cada 2 u) y desde
+      // donde estará la cámara dentro de 0,45 s
+      const R = 3, ex = [{ x: c.x + R, z: c.z }, { x: c.x - R, z: c.z }, { x: c.x, z: c.z + R }, { x: c.x, z: c.z - R }];
+      const sp = Math.hypot(lc.vx, lc.vz);
+      if (sp > 1.5) { const ahead = Math.min(6, sp * 0.45); ex.push({ x: c.x + (lc.vx / sp) * ahead, z: c.z + (lc.vz / sp) * ahead }); }
+      const v = this._vis.compute(f, c.x, c.y, c.z, this.camera.far, ex);
       this._visFloor = f;
       for (const m of this._visMeshes) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1);
     }
@@ -2287,6 +2354,7 @@ export class Renderer {
     this._syncEntities(game);
     this._syncNpc(game);
     this._syncCompanion(game);
+    this._syncMates(game);
     this._syncEscape(game);
     this._updateUnderLamps(game);
     this._updateRain(game);

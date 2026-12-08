@@ -13,6 +13,7 @@ import { BloodFx } from './bloodfx.js';
 import { QUICK_ACTIONS, DEFAULT_SLOTS, sanitizeSlots } from './input.js';
 import { ARMOR, ARMOR_SLOTS, armorReduction, COIN, VENDORS, QUESTS } from './camp.js';
 import { MATS, MAT_ORDER } from './explore.js';
+import { CoopUI } from './coopui.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -559,6 +560,9 @@ export class UI {
     }
     this.setDifficulty(this.difficulty);
     this.refreshContinue();
+    // M4.3: sala cooperativa (y enlace de invitación si se abrió uno)
+    this.coop = new CoopUI(this);
+    this.coop.boot();
     this.el('btnRevive')?.addEventListener('click', () => { if (g.revive()) this.showPanel(null); });
     this.el('btnHelp').addEventListener('click', () => this.showPanel('panelHelp'));
     this.el('btnSettings')?.addEventListener('click', () => this.showPanel('panelSettings'));
@@ -920,11 +924,33 @@ export class UI {
 
   /* ---------------------------------------------------------- toast */
 
+  /** M4.3b: avisos que se pueden leer. Cada aviso dura lo que se tarda en
+      leerlo (≈14 letras/s + 1,2 s; nunca menos de lo pedido ni más de 8 s).
+      Si llega otro mientras tanto, se apilan (hasta 3, el más nuevo abajo)
+      en vez de borrar el anterior; un aviso repetido sólo alarga su tiempo. */
   toast(msg, dur = 2) {
-    const t = this.el('toast');
-    t.textContent = msg;
-    t.classList.add('show');
+    msg = String(msg ?? '');
+    if (!msg) return;
+    const now = performance.now();
+    const read = Math.min(8, Math.max(dur, 1.2 + msg.length / 14)) * 1000;
+    this._toasts = (this._toasts || []).filter((x) => x.until > now);
+    const same = this._toasts.find((x) => x.msg === msg);
+    if (same) same.until = now + read;
+    else {
+      this._toasts.push({ msg, until: now + read });
+      // si hay que quitar uno, el más viejo (que ya lleva un rato a la vista)
+      while (this._toasts.length > 3) this._toasts.shift();
+    }
+    this._toastRender();
+  }
+
+  _toastRender() {
+    const t = this.el('toast'), now = performance.now();
+    this._toasts = (this._toasts || []).filter((x) => x.until > now);
+    const n = this._toasts.length;
+    if (n) t.innerHTML = this._toasts.map((x, i) => `<div class="tl${i < n - 1 ? ' old' : ''}">${escapeHtml(x.msg)}</div>`).join('');
+    t.classList.toggle('show', n > 0);
     clearTimeout(this.toastTimer);
-    this.toastTimer = setTimeout(() => t.classList.remove('show'), dur * 1000);
+    if (n) this.toastTimer = setTimeout(() => this._toastRender(), Math.max(60, Math.min(...this._toasts.map((x) => x.until)) - now));
   }
 }

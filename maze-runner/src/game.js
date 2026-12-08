@@ -31,6 +31,7 @@ import { Haptics } from './haptics.js';
 import { DoorRun } from './doorrun.js';
 import { Sequence } from './sequence.js';
 import { Companion, COMPANION } from './companion.js';
+import { Coop } from './coop.js';
 import { Siege } from './siege.js';
 import { Escape } from './escape.js';
 import { Navigation } from './ai/nav.js';
@@ -118,6 +119,7 @@ export class Game {
     this.doorRun = new DoorRun(this); // V19: cuenta atrás de las puertas (sólo aviso)
     this.seq = new Sequence(this);    // V19: la secuencia de sectores (clave del Agujero)
     this.haptics = new Haptics(this);
+    this.coop = new Coop(this);       // M4.3: cooperativo privado (inactivo hasta crear/unirse)
     this.on = { toast: null, end: null, region: null, sting: null, bag: null, intro: null, introText: null, hurt: null, dodged: null, talk: null, summary: null };
 
     this.hudEl = {
@@ -239,6 +241,7 @@ export class Game {
     this.audio.init();
     this.audio.setEnabled(opts.sound !== false);
     const resume = opts.resume || null;   // v15.2: continuar partida guardada
+    this._coopRun = !!opts.coop;          // M4.3: partida cooperativa (guardado aparte)
     this.runName = ((resume && resume.runName) || opts.name || 'Corredor').slice(0, 16);
     this.quality = this.renderer.quality || opts.quality || 1;
     this._resizeRenderer();
@@ -339,7 +342,11 @@ export class Game {
     if (this.mapLive) { this.mmT = 0; }
   }
 
-  saveNow() { return saveRun(this, GAME_VERSION); }
+  saveNow() {
+    // M4.3: en cooperativo NUNCA se escribe en las ranuras individuales
+    if (this.coop?.active || this._coopRun) return this.coop?.saveLocal?.() || false;
+    return saveRun(this, GAME_VERSION);
+  }
 
   /** Salta la subida en la Caja: completa (tests) o hasta el momento en
       que se abren las compuertas (botón "Saltar"). */
@@ -359,6 +366,7 @@ export class Game {
 
   quit() {
     this.setMapLive(false);
+    if (this.coop?.active) { this.saveNow(); this.coop.stopGame(); }
     if ((this.state === 'play' || this.state === 'paused') && this.player?.health > 0) this.saveNow();
     this.state = 'menu';
     this.intro = null;
@@ -369,8 +377,16 @@ export class Game {
     setTimeout(() => this.initAttract(), 60);
   }
 
-  pause() { if (this.state === 'play') { this.saveNow(); this.state = 'paused'; } }
-  resume() { if (this.state === 'paused') this.state = 'play'; }
+  /** M4.3: aviso fijo mientras el invitado espera al anfitrión. */
+  _coopWait(on) {
+    this._coopWaiting = on;
+    const el = document.getElementById('coopWait');
+    if (el) el.classList.toggle('hidden', !on);
+    if (on) this.input.reset?.();
+  }
+
+  pause() { if (this.state === 'play') { this.saveNow(); this.state = 'paused'; this.coop?.hostPause(true); } }
+  resume() { if (this.state === 'paused') { this.state = 'play'; this.coop?.hostPause(false); } }
 
   applySettings(settings) {
     this.player?.applySettings(settings);
@@ -867,7 +883,9 @@ export class Game {
         this.slowMo = Math.max(this.slowMo, 0.9);
       }
     }
-    this.progress?.gainXp(gr?.xpVal || 20, gr?.level ? `${gr.V?.name || 'Griever'} nv ${gr.level}` : '');
+    // M4.3: en cooperativo la XP la registra el anfitrión una sola vez y la reparte
+    if (this.coop?.active) { if (this.coop.host && gr) this.coop.kill(gr, this.coop.me); }
+    else this.progress?.gainXp(gr?.xpVal || 20, gr?.level ? `${gr.V?.name || 'Griever'} nv ${gr.level}` : '');
     if (gr?.variant === 'palido') { this.progress?.discover('pal_kill', '🩶 Has abatido a un Pálido. Su piel gris sirve de cuero en la forja de Brann.', 25); return; }
     this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
     if (this.kills === 5) this.progress?.discover('kill5', '⚔ Cinco Grievers abatidos. En el Área ya hablan de ti.', 50);
@@ -1231,6 +1249,9 @@ export class Game {
 
   update(dt) {
     if (this.intro) { this.updateIntro(dt); return; }
+    // M4.3: sin anfitrión no hay mundo: la partida del invitado espera
+    if (this.coop?.waitingHost) { this.coop.tick(dt); this._coopWait(true); return; }
+    if (this._coopWaiting) this._coopWait(false);
     this.time += dt;
     this.threat = null;
     const p = this.player, w = this.world, inp = this.input;
@@ -1265,6 +1286,7 @@ export class Game {
     p.update(dt, inp, this);
     // velocidad suavizada (el Escupidor apunta a donde vas a estar)
     if (dt > 0) { const k = Math.min(1, dt * 6); p.vx = (p.vx || 0) + ((p.x - _px) / dt - (p.vx || 0)) * k; p.vy = (p.vy || 0) + ((p.y - _py) / dt - (p.vy || 0)) * k; }
+    this.coop?.tick(dt);   // M4.3: mi corredor (y el mundo, si soy anfitrión) a la sala
     // sala segura del subsuelo: respiras, te curas despacio y nada entra
     const safe = inSafeRoom(w, p.floor, p.x, p.y);
     if (safe) {
@@ -1301,14 +1323,17 @@ export class Game {
     this.nav?.frame();
     this.noise?.prune();
     this._aiFrame = (this._aiFrame || 0) + 1;
-    for (const g of this.grievers) {
+    // M4.3: en el móvil del invitado los Grievers no piensan: los mueve el anfitrión
+    if (this.coop?.guest) this.coop.puppetGrievers(dt);
+    else for (const g of this.grievers) {
       g._lodDt = (g._lodDt || 0) + dt;
       const far = g.active && g.floor === p.floor && g.state !== 1 && Math.abs(g.x - p.x) + Math.abs(g.y - p.y) > 60;
       if (far && (this._aiFrame + g.id) % 3 !== 0 && g._lodDt < 0.12) { g.animT += dt; g._animAhead = (g._animAhead || 0) + dt; continue; }
       const gdt = Math.min(g._lodDt, 0.12);
       g._lodDt = 0;
       if (g._animAhead) { g.animT -= g._animAhead; g._animAhead = 0; }
-      g.update(gdt, this);
+      // M4.3: el anfitrión piensa por todos: cada Griever va a por el corredor más cercano
+      g.update(gdt, (this.coop?.host && this.coop.aiFor(g, gdt)) || this);
     }
     this.updateSpits(dt);
     this.explore?.update(dt);
@@ -1321,7 +1346,11 @@ export class Game {
     for (const it of this.items) {
       if (it.taken) continue;
       it.update(dt);
-      if (it.floor === p.floor && Math.hypot(it.x - p.x, it.y - p.y) < 1.4) this.pickup(it);
+      if (it.floor === p.floor && Math.hypot(it.x - p.x, it.y - p.y) < 1.4) {
+        // M4.3: el invitado pide el objeto al anfitrión (nadie lo coge dos veces)
+        if (this.coop?.guest && it.cid != null) this.coop.requestPickup(it);
+        else { this.pickup(it); if (it.taken) this.coop?.itemTaken(it); }
+      }
     }
 
     for (const fl of this.flares) fl.update(dt, w);
@@ -1392,9 +1421,10 @@ export class Game {
     }
 
     // v13: a mitad de la noche el Laberinto se mueve (un sector entero)
-    if (this.isNight && this.dayCount >= 0 && this.reshuffleNight !== this.dayCount && this.cycleT > DAY_LEN + 55) {
+    if (!this.coop?.guest && this.isNight && this.dayCount >= 0 && this.reshuffleNight !== this.dayCount && this.cycleT > DAY_LEN + 55) {
       this.reshuffleNight = this.dayCount;
-      this.reshuffleSector();
+      const s = this.reshuffleSector();
+      this.coop?.onReshuffle(s, this.reshuffled?.unseen && this.reshuffled.day === this.dayCount);
     }
 
     // recorrido del sol a lo largo del día (0 = amanecer, 1 = anochecer)
@@ -1429,14 +1459,19 @@ export class Game {
       se borra (Teo lo anuncia al amanecer). */
   reshuffleSector(forced = null) {
     const w = this.world, p = this.player;
-    const here = p.floor === FL.SURFACE ? w.regionAt(FL.SURFACE, p.x, p.y) : -1;
+    // M4.3: los compañeros de la sala cuentan igual que tú
+    const bodies = [p, ...(this.coop?.host ? this.coop.mates().map((r) => r.body) : [])];
     const cands = [];
     const exitS = w.exitBlock?.sector;
     for (let s = 1; s <= 8; s++) {
-      if (s === here || s === exitS) continue;   // V19: el Acantilado nunca se mueve
+      if (s === exitS) continue;   // V19: el Acantilado nunca se mueve
       const b = w.blocks.find((x) => x.sector === s);
-      const dx = Math.max(b.x0 - p.x, 0, p.x - (b.x0 + b.w)), dy = Math.max(b.y0 - p.y, 0, p.y - (b.y0 + b.h));
-      if (p.floor === FL.SURFACE && Math.hypot(dx, dy) < 14) continue;
+      const inside = bodies.some((q) => {
+        if (q.floor !== FL.SURFACE) return false;
+        const dx = Math.max(b.x0 - q.x, 0, q.x - (b.x0 + b.w)), dy = Math.max(b.y0 - q.y, 0, q.y - (b.y0 + b.h));
+        return Math.hypot(dx, dy) < 14;
+      });
+      if (inside) continue;
       cands.push(s);
     }
     // V19: el sector de esta noche lo marca la secuencia. Si estás dentro (o

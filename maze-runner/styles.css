@@ -1155,3 +1155,46 @@ html.force-land.short .t-quote { display: none; }
 .vbar.st.tired .fill.stamina { background: linear-gradient(180deg, #c9ced3 0%, #8a949c 55%, #5c656c 100%); }
 .vbar.st.tired { color: #a9b4bd; }
 .coop-bar { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+
+/* ============================ M4.3b: avisos apilados ============================ */
+#toast { pointer-events: none; }
+#toast .tl + .tl { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,.12); }
+#toast .tl.old { opacity: .72; font-size: .92em; }
+
+/* ============================ M4.3: cooperativo ============================ */
+.coop-body { display: flex; flex-direction: column; gap: 10px; }
+.coop-steps { display: grid; gap: 4px; font-size: 13px; color: var(--txt); }
+.coop-steps b { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; margin-right: 6px;
+  background: rgba(232,207,156,.18); color: #f0d9a8; font-size: 12px; }
+.coop-chars { display: flex; flex-wrap: wrap; gap: 6px; }
+.cchar { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 4px; cursor: pointer;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.14); color: var(--txt); font: inherit; font-size: 13px; }
+.cchar i { width: 12px; height: 12px; border-radius: 50%; background: var(--cc); box-shadow: 0 0 0 2px rgba(0,0,0,.4); }
+.cchar.on { border-color: var(--cc); background: color-mix(in srgb, var(--cc) 18%, transparent); color: #fff; }
+.coop-msg { margin: 0; padding: 7px 10px; border-radius: 4px; background: rgba(232,207,156,.1); border: 1px solid rgba(232,207,156,.3); font-size: 13px; word-break: break-all; }
+.coop-room { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.coop-code { display: flex; align-items: baseline; gap: 8px; }
+.coop-code small { letter-spacing: .2em; opacity: .7; }
+.coop-code b { font-size: 26px; letter-spacing: .14em; color: #f0d9a8; font-family: ui-monospace, monospace; }
+.coop-code span { font-size: 12px; opacity: .85; }
+.coop-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.coop-list li { display: flex; align-items: center; gap: 7px; padding: 7px 10px; border-radius: 4px; background: rgba(255,255,255,.04); border-left: 3px solid var(--cc, #555); font-size: 14px; }
+.coop-list li i { width: 9px; height: 9px; border-radius: 50%; background: #5fd36a; }
+.coop-list li.off { opacity: .55; } .coop-list li.off i { background: #777; }
+.coop-list li span { opacity: .8; font-size: 12.5px; }
+.coop-list li em { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 9px; background: rgba(232,207,156,.16); color: #f0d9a8; }
+.coop-list li.free { border-left-style: dashed; opacity: .6; font-style: italic; }
+.coop-wait { margin: 0; font-size: 13px; opacity: .85; animation: coopPulse 1.6s ease-in-out infinite; }
+@keyframes coopPulse { 50% { opacity: .45; } }
+.coop-give { display: flex; flex-wrap: wrap; gap: 5px; }
+.coop-give .sm { font-size: 12px; padding: 5px 9px; min-height: 0; }
+.coop-body .chk { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.coop-waitbar { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); z-index: 30; max-width: 70%;
+  padding: 10px 16px; border-radius: 8px; background: rgba(10,12,14,.9); border: 1px solid rgba(232,207,156,.4);
+  color: #f3ead6; font-size: 14px; text-align: center; pointer-events: none; }
+.coop-bar .cm { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 5px; font-size: 10.5px;
+  padding: 2px 6px; border-radius: 3px; background: rgba(8,10,12,.45); border-left: 2px solid var(--cc); }
+.coop-bar .cm b { color: var(--cc); font-weight: 600; max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.coop-bar .cm .hp { height: 4px; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; min-width: 40px; }
+.coop-bar .cm .hp i { display: block; height: 100%; background: linear-gradient(90deg, #c43a2e, #e2584a); }
+.coop-bar .cm small { opacity: .75; }

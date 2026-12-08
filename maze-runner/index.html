@@ -93,6 +93,7 @@
     <div id="threat" class="hidden"><div class="arrow">▲</div><div class="lbl">TE PERSIGUE</div></div>
     <div id="interactHint" class="hidden"></div>
     <div id="toast"></div>
+    <div id="coopWait" class="coop-waitbar hidden">⏸ El anfitrión se ha desconectado o ha pausado. La partida sigue en cuanto vuelva…</div>
     <div id="summary" class="hidden"><div class="sum-h" id="sumHead"></div><div class="sum-b" id="sumBody"></div><div class="sum-r" id="sumRank"></div></div>
   </div>
 
@@ -144,7 +145,7 @@
           <button id="btnNewGame" class="t-play" type="button"><b>▶</b> NUEVA PARTIDA</button>
           <div class="t-grid">
             <button id="btnLoadGame" class="t-item" type="button"><b>💾</b> Cargar partida</button>
-            <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo <small class="soon">próximamente</small></button>
+            <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo <small class="soon">2–3 amigos</small></button>
             <button id="btnSettings" class="t-item" type="button"><b>⚙</b> Ajustes</button>
             <button id="btnControls" class="t-item" type="button"><b>🎮</b> Personalizar controles</button>
           </div>
@@ -190,11 +191,8 @@
     </section>
 
     <section id="panelCoop" class="panel hidden" data-title="MULTIJUGADOR COOPERATIVO">
-      <div id="coopBody">
-        <p><b>Todavía no está disponible.</b> El modo cooperativo (2–3 jugadores con un enlace privado) está en desarrollo y aún no funciona.</p>
-        <p class="tiny-note">Cuando esté listo, aquí podrás crear una sala, copiar el enlace de invitación y enviárselo a tus amigos para jugar juntos. Tus partidas individuales no se ven afectadas.</p>
-      </div>
-      <button class="ghost" data-back type="button">Volver</button>
+      <div id="coopBody" class="coop-body"></div>
+      <button id="btnCoopBack" class="ghost" type="button">Volver</button>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -411,6 +409,7 @@
       <button id="btnPauseSettings" class="ghost" type="button">⚙ Cámara, sensibilidad y sonido</button>
       <button id="btnPauseSlots" class="ghost" type="button">✚ Accesos rápidos (botiquín, batería…)</button>
       <button id="btnPauseControls" class="ghost" type="button">🎮 Personalizar controles</button>
+      <button id="btnPauseCoop" class="ghost hidden" type="button">👥 Sala cooperativa (compañeros, dar objetos)</button>
       <div class="row wrap">
         <button id="btnRestart" class="ghost" type="button">Reiniciar (misma semilla)</button>
         <button id="btnQuit" class="ghost" type="button">Salir al menú</button>
