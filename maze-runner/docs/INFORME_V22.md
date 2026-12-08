@@ -89,8 +89,9 @@ ai, mobile, single-file, expedition y perf.
 Oclusión con 60 casos: la peor diferencia es 0,042 % de píxeles. Las llamadas
 de dibujo bajan de 8084 a 4454 (−44,9 %) y los triángulos un 29,0 %.
 
-El archivo único `MazeRunner.html` (737 KB) incluye la huida, que en esa
-versión se juega en 2D.
+El archivo único `MazeRunner.html` (737 KB, sólo 2D) incluye el código de la
+huida y pasa `test-singlefile`. Esa prueba no recorre la huida, así que en el
+archivo único no está probada de principio a fin.
 
 ## 5. Cambios visuales tras revisar las capturas
 
