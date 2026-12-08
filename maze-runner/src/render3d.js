@@ -544,7 +544,17 @@ export class Renderer {
     this.sun.shadow.bias = -0.0006;
     this.sun.shadow.normalBias = 0.06;
     this.sun.shadow.mapSize.set(2048, 2048);
-    sc.layers.enable(1); // v20: los muros tapados siguen proyectando sombra
+    // v20: los bloques tapados por la oclusión van a la capa 1. En three r169 la
+    // pasada de sombras filtra por las capas de la CÁMARA PRINCIPAL (no por las
+    // de la cámara de sombra), así que sin esto un muro tapado dejaba de
+    // proyectar su sombra (con sol o luna bajos se notaba). Durante la pasada
+    // de sombras la cámara ve también la capa 1; luego se restaura.
+    const sm = this.renderer.shadowMap, smRender = sm.render;
+    sm.render = function (lights, scene, camera) {
+      const mask = camera.layers.mask;
+      camera.layers.enable(1);
+      try { smRender.call(this, lights, scene, camera); } finally { camera.layers.mask = mask; }
+    };
     this.scene.add(this.sun);
 
     // v15: la linterna ya no va pegada a la cámara (en 3ª persona la cámara mira
@@ -1476,8 +1486,11 @@ export class Renderer {
     for (const gv of game.grievers || []) {
       const far = Math.hypot(gv.x - p.x, gv.y - p.y) > 95;
       // v20: tapada por los muros (celda no visible desde la cámara, con margen):
-      // ni se dibuja ni se anima; al asomar se retoma
-      const occluded = this._visOn && f === this._visFloor && !this._vis.pointVisible(gv.x, gv.y);
+      // ni se dibuja ni se anima; al asomar se retoma. Con sombras activas, si
+      // está dentro del alcance de la sombra del sol se sigue dibujando: su
+      // sombra puede asomar por una esquina antes que ella (y es una pista).
+      const occluded = this._visOn && f === this._visFloor && !this._vis.pointVisible(gv.x, gv.y) &&
+        (!this.sun.castShadow || Math.hypot(gv.x - p.x, gv.y - p.y) > 80);
       if (occluded) this.occludedCreatures = (this.occludedCreatures || 0) + 1;
       const hidden = gv.floor !== f || gv.dormant || (gv.dead && gv.deadT > 2.4) || far || occluded;
       let m = this.gModels.get(gv);

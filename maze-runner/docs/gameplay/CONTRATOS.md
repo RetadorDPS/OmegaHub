@@ -72,3 +72,11 @@ sólo cuántas veces se piensa (el tiempo se acumula, máx. 0,12 s).
 - `camp.vendors[i].rt = {st: 'work'|'break'|'return', t, kind}`.
 - Regla que debe conservarse: si el jugador está a < 11 u del puesto, el
   vendedor vuelve a atender (no bloquear el comercio).
+
+## v20 (Misión 3): estado
+
+La Misión 3 ya consume estos contratos: el director de experiencia
+(`src/director.js`) lee `state/aware` de las criaturas y es ahora el único
+que decide la música (audio.js dejó de llevar sus propios temporizadores).
+Arquitectura, salidas del director, oclusión, perfiles gráficos y contratos
+para añadir criaturas, sectores y sonidos: `docs/experiencia/README.md`.

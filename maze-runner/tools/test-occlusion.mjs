@@ -5,7 +5,7 @@
    Uso: node tools/test-occlusion.mjs [n=60]   (servidor en :8010) */
 import puppeteer from 'puppeteer-core';
 const N = +(process.argv[2] || 60);
-const DUMP = process.env.DUMP != null ? +process.env.DUMP : -1;
+const DUMP = process.env.DUMP != null ? +process.env.DUMP : -1;   // DUMP=-2: analiza todos los casos que fallen
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new',
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();
@@ -53,7 +53,7 @@ await page.evaluate(async () => {
     R.render(g); const b = grab(); const ib = { c: R.renderer.info.render.calls, t: R.renderer.info.render.triangles };
     const noise = cmp(a, a2);            // dos fotogramas seguidos con oclusión: ruido de base
     const frac = Math.max(0, cmp(a2, b) - noise);
-    if (k === window.__dump) {   // DUMP=k: guarda con/sin oclusión y la diferencia para revisarlas
+    if (k === window.__dump || (window.__dump === -2 && frac > 0.003)) {   // DUMP=k: guarda con/sin oclusión y la diferencia para revisarlas
       const c = R.renderer.domElement, W2 = c.width, H2 = c.height;
       const toURL = (buf, diff) => { const cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const cx = cv.getContext('2d'); const im = cx.createImageData(W2, H2);
         for (let yy = 0; yy < H2; yy++) for (let xx = 0; xx < W2; xx++) { const s0 = ((H2 - 1 - yy) * W2 + xx) * 4, d0 = (yy * W2 + xx) * 4;
@@ -66,23 +66,28 @@ await page.evaluate(async () => {
       for (const m of hid) { m.layers.set(0); R.renderer.render(R.scene, R.camera); const d = cmp(grab(), b); m.layers.set(1); if (d < base - 0.0002) culprits.push({ name: m.name, cx: m.userData.cx, cy: m.userData.cy, gain: +(base - d).toFixed(5), parent: m.parent?.name }); }
       const fl = R.wallFlora; let floraGain = 0;
       if (fl) { const hidF = [...fl.chunks.values()].filter((x) => !x.visible); for (const x of hidF) x.visible = true; R.renderer.render(R.scene, R.camera); floraGain = base - cmp(grab(), b); for (const x of hidF) x.visible = false; }
-      window.__culprits = { base, hidden: hid.length, culprits, floraGain, p: [p.x, p.y, p.dir, p.pitch] };
+      const sf = R._setFloraVis; R._setFloraVis = function () { return sf.call(this, null); };
+      R._visKey = ''; R.render(g); const floraAll = cmp(grab(), b); R._setFloraVis = sf;
+      const pv = R._vis.pointVisible; R._vis.pointVisible = () => true; R._visKey = ''; R.render(g); const creaturesAll = cmp(grab(), b); R._vis.pointVisible = pv;
+      window.__culprits = { k, frac, floraAll, creaturesAll, base, hidden: hid.length, culprits, floraGain, p: [p.x, p.y, p.dir, p.pitch] };
       R.occlusion = false; R.render(g);
+      (window.__allCulprits ||= []).push(window.__culprits);
       window.__dumped = { on: toURL(a2), off: toURL(b), diff: toURL(null, true), cam: R.camera.position.toArray(), far: R.camera.far };
     }
     return { k, floor, x: +x.toFixed(1), y: +y.toFixed(1), dir: +p.dir.toFixed(2), mode: R.mode, night: g.isNight, noise, frac, ia, ib, visMs };
   };
 });
-if (DUMP >= 0) await page.evaluate((d) => { window.__dump = d; }, DUMP);
+if (DUMP !== -1) await page.evaluate((d) => { window.__dump = d; }, DUMP);
 const res = { cases: 0, worst: 0, worstCase: null, bad: 0, callsOn: 0, callsOff: 0, trisOn: 0, trisOff: 0, visMs: 0, noise: 0 };
 for (let k = 0; k < N; k++) {
   const r = await page.evaluate((k) => window.__case(k), k);
   res.cases++; res.callsOn += r.ia.c; res.callsOff += r.ib.c; res.trisOn += r.ia.t; res.trisOff += r.ib.t; res.visMs += r.visMs;
   res.noise = Math.max(res.noise, r.noise);
   if (r.frac > res.worst) { res.worst = r.frac; res.worstCase = { k: r.k, floor: r.floor, x: r.x, y: r.y, dir: r.dir, mode: r.mode, night: r.night }; }
-  if (r.frac > 0.003) res.bad++;
+  if (r.frac > 0.003) { res.bad++; console.log('caso con diferencia', JSON.stringify({ k: r.k, frac: +(r.frac * 100).toFixed(3), floor: r.floor, x: r.x, y: r.y, mode: r.mode, night: r.night })); }
 }
 await page.evaluate(() => { window.__maze.game.renderer.occlusion = true; performance.now = window.__realNow; });
+if (DUMP === -2) console.log(JSON.stringify(await page.evaluate(() => window.__allCulprits || []), null, 1));
 if (DUMP >= 0) {
   const fs = await import('node:fs');
   const d = await page.evaluate(() => window.__dumped);

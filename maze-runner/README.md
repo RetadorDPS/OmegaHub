@@ -113,3 +113,14 @@ ahora por `tools/test-world.mjs` y por una guardia de colisiones en
 No incluidos en esta vuelta (quedan como siguiente paso si se quieren):
 ilustraciones generadas por IA, bloom/post-proceso, mano con linterna en
 primera persona, port a Unity, y el empaquetado a APK con Capacitor.
+
+## Documentación técnica (v19–v20)
+
+- `docs/experiencia/README.md` — arquitectura (director de experiencia,
+  oclusión, perfiles gráficos, accesibilidad) y contratos para añadir
+  criaturas, sectores y sonidos.
+- `docs/INFORME_M3.md` — informe de la v20: medido / estimado / objetivo,
+  pruebas, limitaciones y cómo volver a la v19.1.
+- `docs/LICENCIAS.md` y `docs/licencias.csv` — registro de licencias por
+  archivo publicado (regenerar con `node tools/build-licenses.mjs`).
+- `docs/audio/`, `docs/gameplay/` — sonido (Misión 1) e IA/jugabilidad (Misión 2).
