@@ -46,7 +46,14 @@ function epilogue(kind, data, name) {
   const who = name || 'el corredor';
   const out = [];
   if (kind === 'win') {
-    out.push(`La puerta se abrió. Para ${who} sí.`);
+    // V22: la Huida por los túneles de CRUEL y lo que pasó con Ilan
+    if (data.escape != null) {
+      const m = Math.floor(data.escape / 60), sec = String(data.escape % 60).padStart(2, '0');
+      out.push(`${m}:${sec} corriendo por los túneles de CRUEL, con los Grievers detrás. La última puerta se abrió. Para ${who} sí.`);
+      if (data.ilan === 'escaped') out.push('Ilan salió detrás de ti, sin aliento. Por una vez, nadie tendrá que tachar un nombre del Muro.');
+      else if (data.ilan === 'left') out.push('Ilan se quedó en el suelo del túnel. Cuando la puerta se cerró, todavía oías su voz.');
+      else if (data.ilan === 'dead') out.push('El nombre de Ilan sigue tachado en el Muro. Lo dirás en voz alta allí fuera.');
+    } else out.push(`La puerta se abrió. Para ${who} sí.`);
     out.push(knew('silas') ? 'Silas no fue a despedirse. Dejó su sombrero colgado de la última verja, como prometió hace muchos inviernos.' : 'Detrás, junto al fuego, cuatro sombras levantaron la taza. Nunca supiste del todo quiénes eran.');
     if (knew('mara')) out.push('En el bolsillo llevas la lista de Mara: catorce nombres. Prometiste decirlos en voz alta allí fuera.');
     const qd = data.quests || [];
@@ -709,6 +716,7 @@ export class UI {
         <div class="stat"><div class="k">SECTOR</div><div class="v">${data.sector}/8</div></div>
         <div class="stat"><div class="k">CÓDIGOS</div><div class="v">${g.player.codes}/3</div></div>
         <div class="stat"><div class="k">SECUENCIA</div><div class="v">${g.seq?.knownCount() ?? 0}/6</div></div>
+        ${data.escape != null ? `<div class="stat"><div class="k">HUIDA</div><div class="v">${fmt(data.escape)}</div></div>` : ''}
         <div class="stat"><div class="k">BITÁCORA</div><div class="v">${data.notes || 0}/8</div></div>
         <div class="stat"><div class="k">CARTOGRAFIADO</div><div class="v">${Math.round((data.mapped || 0) * 100)}%</div></div>
         <div class="stat"><div class="k">GRIEVERS ABATIDOS</div><div class="v">${data.kills || 0}</div></div>

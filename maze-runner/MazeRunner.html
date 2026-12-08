@@ -424,6 +424,9 @@ html.force-land #fatal {
 .door-run .dr-arrow { display: inline-block; width: 16px; text-align: center; color: #ffb347; font-size: 13px; transition: transform .12s linear; }
 .door-run .dr-arrow.hidden { visibility: hidden; }
 .door-run.urgent { border-color: #ff5a3c; color: #fff; background: rgba(70,10,6,.75); animation: drPulse .8s ease-in-out infinite; }
+.esc-run { border-color: #e8f4ff; }
+.esc-run .dr-arrow { color: #eaf6ff; }
+.esc-run.urgent { border-color: #ff5a3c; background: rgba(40,8,6,.78); }
 @keyframes drPulse { 50% { box-shadow: 0 0 14px rgba(255,80,50,.75); } }
 .objective .tag { color: var(--amber, #e8a33c); font-weight: 700; letter-spacing: 1.5px; font-size: 9.5px; margin-right: 6px; }
 .tbtn.atk {
@@ -1039,6 +1042,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
       <canvas id="compass" class="compass" width="640" height="44"></canvas>
       <div id="objective" class="objective"></div>
       <div id="doorRun" class="door-run hidden"><span class="dr-arrow">▲</span><span class="dr-txt"></span></div>
+      <div id="escRun" class="door-run esc-run hidden"><span class="dr-arrow">▲</span><span class="dr-txt"></span></div>
       <div id="foeBar" class="foe-bar hidden"><span id="foeName">Griever · nv 1</span><div class="foe-track"><i id="foeFill"></i></div></div>
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
@@ -1137,7 +1141,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v21.0</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v22.0</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -1450,7 +1454,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v21.0';
+  window.MAZE_VERSION = 'v22.0';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -5772,7 +5776,7 @@ const GRIEVER_STATE = { PATROL, CHASE, SEARCH, ALERT, INVESTIGATE, RETURN };
     Grievers no entran (luces verdes de CRUEL, la maquinaria los repele). */
 const SAFE_R = 8.5;
 function inSafeRoom(world, floor, x, y, pad = 0) {
-  if (floor !== FL.UNDER) return false;
+  if (floor !== FL.UNDER || world.escapeAlarm) return false; // V22: la alarma de la Huida apaga las salas seguras
   for (const h of world.hatches || []) {
     const dx = x - (h.x + DIL / 2), dy = y - (h.y + DIL / 2);
     if (dx * dx + dy * dy < (SAFE_R + pad) * (SAFE_R + pad)) return true;
@@ -9034,6 +9038,19 @@ class Minimap {
       if (full) { ctx.font = `italic bold ${Math.max(10, cell * 1.5)}px Georgia, serif`; ctx.fillText('Salida', toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2) - Math.max(12, cell * 2.6)); }
     }
 
+    // V22: la Huida — ruta y salida de CRUEL en el subsuelo
+    const esc = game.escape;
+    if (esc?.active && f === 1 && esc.path) {
+      ctx.strokeStyle = 'rgba(235,245,255,0.75)'; ctx.lineWidth = Math.max(1.5, cell * 0.35); ctx.setLineDash([3, 3]);
+      ctx.beginPath(); esc.path.forEach((q, k) => (k ? ctx.lineTo(toX(q.x), toY(q.y)) : ctx.moveTo(toX(q.x), toY(q.y)))); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#f2fbff'; ctx.strokeStyle = '#122'; ctx.lineWidth = 1;
+      ctx.font = `bold ${Math.max(12, cell * 3)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.strokeText('✶', toX(esc.goal.x), toY(esc.goal.y)); ctx.fillText('✶', toX(esc.goal.x), toY(esc.goal.y));
+      ctx.textBaseline = 'alphabetic';
+      if (full) { ctx.fillStyle = '#e8f4ff'; ctx.font = `italic bold ${Math.max(10, cell * 1.5)}px Georgia, serif`; ctx.fillText('Salida de CRUEL', toX(esc.goal.x), toY(esc.goal.y) - Math.max(12, cell * 2.6)); }
+    }
+
     if (opts.panic) {
       const ref = this._refugePoint(game);
       const ang = Math.atan2(ref.y - p.y, ref.x - p.x);
@@ -9144,6 +9161,11 @@ class Minimap {
         const b = delta(bearingOf(ex, ey), heading);
         if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#5cff9d', '✦');
       }
+    }
+    // V22: la salida de CRUEL durante la Huida
+    if (game.escape?.active && game.escape.goal) {
+      const b = delta(bearingOf(game.escape.goal.x, game.escape.goal.y), heading);
+      if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#eaf6ff', '✶');
     }
     // brújula de Kell (misión de Silas): siempre señala el Área
     if (p.upgrades?.compass && world.spawn) {
@@ -10671,6 +10693,7 @@ class Progress {
     const g = this.game, p = g.player, w = g.world;
     const inGlade = p.floor === FL.SURFACE && w.regionAt(FL.SURFACE, p.x, p.y) === 0;
     const late = !g.isNight && g.cycleT > (g.dayLen || 600) - 95;
+    if (g.escape?.active) return ['HUIDA', g.companion?.state === 'down' && g.companion.fl === FL.UNDER ? `${g.companion.name || 'Ilan'} ha caído: levántalo o sigue corriendo` : 'Sigue las luces blancas hasta la salida de CRUEL. No te pares'];
     if (g.siege?.active) return ['ASEDIO', inGlade ? 'Las puertas no se cierran: defiende la fogata con los Primeros hasta el amanecer' : 'El Área está bajo asedio: vuelve con los tuyos'];
     if (g.isNight && !inGlade) return ['SOBREVIVE', 'Es de noche: escóndete, esquiva y aguanta hasta el amanecer'];
     if (late && !inGlade) return ['VUELVE', 'Las puertas se cerrarán pronto: regresa al Área'];
@@ -10829,7 +10852,7 @@ const PLAYER_SKIP = ['world', 'atk', 'dodge', 'draw', 'moving', 'running', 'spri
   'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted', 'fall', 'fallY'];
 const GAME_FIELDS = ['time', 'cycleT', 'isNight', 'dayFactor', 'sunT', 'warnStage', 'dayCount', 'darkAdapt', 'adaptMsg',
   'maxSector', 'kills', 'dayLen', 'rain', 'weather', 'reshuffled', 'reshuffleNews', 'reshuffleNight', 'exitRevealed',
-  'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName', 'seqKnown', 'seqMoves', 'seqTries'];
+  'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName', 'seqKnown', 'seqMoves', 'seqTries', 'holeOpen'];
 
 function snapshot(game, version) {
   const g = {};
@@ -10853,6 +10876,7 @@ function snapshot(game, version) {
     explore: game.explore ? plainVal(game.explore.save()) : null,
     companion: game.companion ? game.companion.save() : null,
     siege: game.siege ? game.siege.save() : null,
+    escape: game.escape ? game.escape.save() : null,
     seen: mm ? [packSeen(mm.seen[0]), packSeen(mm.seen[1])] : null,
     bounds: mm ? plainVal(mm.bounds) : null,
   };
@@ -10932,6 +10956,7 @@ function restoreRun(game, d) {
   }
   if (d.companion && game.companion) game.companion.load(d.companion);
   if (d.siege && game.siege) game.siege.load(d.siege);
+  if (game.escape) game.escape.load(d.escape);
   if (!p.mats || typeof p.mats !== 'object') p.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 };
   p.stuckT = 0;
   if (game.progress && !(game.progress.flags instanceof Set)) game.progress.flags = new Set(game.progress.flags || []);
@@ -11283,7 +11308,7 @@ class DoorRun {
     const left = g.isNight ? -(g.cycleT - DAY) : DAY - g.cycleT;
     const closing = g.isNight && w.doors.some((d) => d.glade && d.target === 0 && d.open > 0.02);
     // sin asedio: la noche del asedio las puertas no se cierran (siege.js)
-    const doorsWillClose = !g.siege?.doorsStayOpen;
+    const doorsWillClose = !g.siege?.doorsStayOpen && !g.escape?.active;
     this.left = left;
     this.active = doorsWillClose && outside && ((!g.isNight && left <= RUN_WARN_S) || closing);
 
@@ -11370,7 +11395,8 @@ class DoorRun {
    - Se aprende una posición al amanecer siguiente (Teo lo grita desde
      el muro) y cada código CRUEL revela las dos primeras que te falten.
    - En el panel del Agujero se introducen los 6 sectores en orden: si
-     es correcto, el Agujero se abre (victoria); si no, salta la alarma.
+     es correcto, el Agujero se abre y empieza la Huida (escape.js);
+     si no, salta la alarma.
 
    Estado guardado en la partida (save.js, GAME_FIELDS): seqKnown,
    seqMoves, seqTries.
@@ -11461,6 +11487,9 @@ class Sequence {
 
   openPanel() {
     const g = this.game, ui = g.ui;
+    // V22: si el Agujero ya se abrió (moriste en la huida y te revivieron),
+    // el panel no pide la clave otra vez: saltas
+    if (g.holeOpen && g.escape && !g.escape.active && !g.escape.done) { g.escape.begin(); return; }
     this.entry = [];
     this.render();
     if (ui?.pauseInto) ui.pauseInto('panelSeq');
@@ -11487,7 +11516,12 @@ class Sequence {
       el?.classList.add('ok');
       g.progress?.addDiary('🕳 Introdujiste la secuencia correcta. El Agujero de los Griever se abrió.');
       g.events?.emit('seq.open', {});
-      setTimeout(() => { g.ui?.showPanel?.(null); g.resume?.(); g.win(); }, 900);
+      g.holeOpen = true;
+      // V22: no es el final todavía: empieza la Huida por los túneles de CRUEL
+      setTimeout(() => {
+        g.ui?.showPanel?.(null); g.resume?.();
+        if (!g.escape?.begin()) g.win();
+      }, 900);
       return;
     }
     // secuencia equivocada: la alarma del Agujero atrae a lo que haya cerca
@@ -11552,7 +11586,9 @@ class Sequence {
      en el Muro de los Nombres y ya no vuelve.
    - Al anochecer vuelve al Área por su cuenta (si se queda fuera de
      noche, sólo llega por los pelos… o no llega).
-   - No baja al subsuelo: te espera junto a la escotilla.
+   - No baja al subsuelo: te espera junto a la escotilla. Salvo en la
+     Huida (V22): si te sigue cuando se abre el Agujero, salta contigo
+     (estado «run», this.fl = subsuelo).
 
    Personaje original (no es ningún personaje de la película).
    ============================================================ */
@@ -11573,7 +11609,8 @@ class Companion {
   }
 
   reset() {
-    this.state = 'camp';        // camp | follow | wait | home | down | dead
+    this.state = 'camp';        // camp | follow | wait | home | run | down | dead
+    this.fl = FL.SURFACE;       // V22: en la Huida baja al subsuelo
     this.dead = false;
     this.hp = COMPANION.maxHp;
     const s = this._campSpot();
@@ -11592,26 +11629,30 @@ class Companion {
   }
 
   save() {
-    const k = ['state', 'dead', 'hp', 'x', 'y', 'dir', 'downT'];
+    const k = ['state', 'dead', 'hp', 'x', 'y', 'dir', 'downT', 'fl'];
     return Object.fromEntries(k.map((n) => [n, this[n]]));
   }
 
   load(d) {
     if (!d) return;
-    for (const k of ['state', 'dead', 'hp', 'x', 'y', 'dir', 'downT']) if (d[k] !== undefined) this[k] = d[k];
+    for (const k of ['state', 'dead', 'hp', 'x', 'y', 'dir', 'downT', 'fl']) if (d[k] !== undefined) this[k] = d[k];
     if (this.state === 'home' || this.state === 'wait') this.state = 'follow';
+    if (this.fl !== FL.UNDER) this.fl = FL.SURFACE;
     const w = this.game.world;
-    if (w.isBlocked(FL.SURFACE, Math.floor(this.x), Math.floor(this.y))) { const s = this._campSpot(); this.x = s.x; this.y = s.y; }
+    if (w.isBlocked(this.fl, Math.floor(this.x), Math.floor(this.y))) {
+      if (this.fl === FL.UNDER) { const c = w.nearestFloor(FL.UNDER, this.x, this.y); this.x = c.x; this.y = c.y; }
+      else { const s = this._campSpot(); this.x = s.x; this.y = s.y; }
+    }
     this.health = this.dead ? 0 : this.hp;
   }
 
-  near(p, r = 2.3) { return !this.dead && p.floor === FL.SURFACE && Math.hypot(p.x - this.x, p.y - this.y) < r; }
+  near(p, r = 2.3) { return !this.dead && p.floor === this.floor && Math.hypot(p.x - this.x, p.y - this.y) < r; }
 
   hint(p) {
     if (!this.near(p)) return '';
     if (this.state === 'down') return `Pulsa ⚡ para levantar a ${COMPANION.name} (${Math.ceil(this.downT)} s)`;
     if (this.state === 'camp') return this.game.isNight ? '' : `Pulsa ⚡ para pedirle a ${COMPANION.name} que corra contigo`;
-    if (this._inGlade(this.x, this.y)) return `Pulsa ⚡ para que ${COMPANION.name} se quede en el Área`;
+    if (this.fl === FL.SURFACE && this._inGlade(this.x, this.y)) return `Pulsa ⚡ para que ${COMPANION.name} se quede en el Área`;
     return '';
   }
 
@@ -11620,7 +11661,7 @@ class Companion {
     const g = this.game;
     if (!this.near(p)) return false;
     if (this.state === 'down') {
-      this.state = 'follow'; this.hp = Math.round(COMPANION.maxHp * 0.4); this.health = this.hp; this.downT = 0;
+      this.state = this.fl === FL.UNDER && g.escape?.active ? 'run' : 'follow'; this.hp = Math.round(COMPANION.maxHp * 0.4); this.health = this.hp; this.downT = 0;
       this._say('Gracias… creía que me quedaba ahí.', 3);
       g.toast(`✚ Levantas a ${COMPANION.name}. Sigue contigo, malherido.`, 3);
       g.progress?.addDiary(`✚ Levantaste a ${COMPANION.name} cuando ya no se movía.`);
@@ -11635,7 +11676,7 @@ class Companion {
       if (!g._compTold) { g._compTold = true; g.progress?.addDiary(`🏃 ${COMPANION.name} salió contigo al Laberinto.`); }
       return true;
     }
-    if (this._inGlade(this.x, this.y)) {
+    if (this.fl === FL.SURFACE && this._inGlade(this.x, this.y)) {
       this.state = 'camp';
       this._say('Me quedo. Vuelve antes de que cierren.', 3);
       return true;
@@ -11662,6 +11703,11 @@ class Companion {
     }
     this.health = this.hp;
 
+    // V22: la Huida terminó sin ti (moriste): los Medicuras lo traen de vuelta
+    if (this.fl === FL.UNDER && !g.escape?.active) {
+      const s = this._campSpot();
+      this.fl = FL.SURFACE; this.x = s.x; this.y = s.y; this.state = 'camp'; this.route = null;
+    }
     // anochece: de vuelta al Área (salvo en el asedio, que ya está dentro)
     if (g.isNight && (this.state === 'follow' || this.state === 'wait') && !this._inGlade(this.x, this.y)) {
       this.state = 'home'; this.homeT = 0; this.route = null;
@@ -11682,6 +11728,16 @@ class Companion {
       else if (this.homeT > 50 && Math.hypot(p.x - this.x, p.y - this.y) > 30) {
         // llegó por los pelos (fuera de tu vista)
         this.x = s.x; this.y = s.y; this.state = 'camp';
+      }
+    } else if (this.state === 'run') {
+      // V22: corre contigo por los túneles de CRUEL
+      const d = Math.hypot(p.x - this.x, p.y - this.y);
+      if (d > 45) {
+        const c = w.nearestFloor(FL.UNDER, p.x - Math.cos(p.dir) * 4, p.y - Math.sin(p.dir) * 4);
+        if (c) { this.x = c.x; this.y = c.y; this.route = null; }
+      } else if (d > 2.4) {
+        // corre a tu ritmo (es un corredor): si te alejas, acelera hasta tu velocidad
+        tx = p.x; ty = p.y; speed = d > 4 ? Math.max(C_RUN, (p.speedNow || 0) + (d > 8 ? 0.9 : 0.2)) : C_JOG;
       }
     } else if (this.state === 'follow' || this.state === 'wait') {
       if (p.floor !== FL.SURFACE) {
@@ -11711,11 +11767,11 @@ class Companion {
   _moveTo(tx, ty, speed, dt) {
     const g = this.game, w = g.world;
     let gx = tx, gy = ty;
-    if (!w.hasLineOfSight(FL.SURFACE, this.x, this.y, tx, ty, 80)) {
+    if (!w.hasLineOfSight(this.floor, this.x, this.y, tx, ty, 80)) {
       this.routeT -= dt;
       if (!this.route || this.routeT <= 0) {
         this.routeT = 0.9;
-        this.route = g.nav?.find(FL.SURFACE, this.x, this.y, tx, ty, { maxNodes: 3000 }) || this.route;
+        this.route = g.nav?.find(this.floor, this.x, this.y, tx, ty, { maxNodes: 3000 }) || this.route;
       }
       while (this.route && this.route.length && Math.hypot(this.route[0].x - this.x, this.route[0].y - this.y) < 1.2) this.route.shift();
       if (this.route && this.route.length) { gx = this.route[0].x; gy = this.route[0].y; }
@@ -11725,9 +11781,10 @@ class Companion {
     const step = Math.min(l, speed * dt), ux = dx / l, uy = dy / l;
     const r = 0.32;
     const nx = this.x + ux * step, ny = this.y + uy * step;
-    if (!w.circleBlocked(FL.SURFACE, nx, ny, r)) { this.x = nx; this.y = ny; }
-    else if (!w.circleBlocked(FL.SURFACE, nx, this.y, r)) this.x = nx;
-    else if (!w.circleBlocked(FL.SURFACE, this.x, ny, r)) this.y = ny;
+    const f = this.floor;
+    if (!w.circleBlocked(f, nx, ny, r)) { this.x = nx; this.y = ny; }
+    else if (!w.circleBlocked(f, nx, this.y, r)) this.x = nx;
+    else if (!w.circleBlocked(f, this.x, ny, r)) this.y = ny;
     else { this.route = null; this.routeT = 0; return; }
     this.vx = ux * speed; this.vy = uy * speed;
     let dd = Math.atan2(uy, ux) - this.dir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
@@ -11741,13 +11798,13 @@ class Companion {
     if (this.state === 'camp' && !g.siege?.active) return;
     let near = null, nd = 1e9;
     for (const gr of g.grievers) {
-      if (gr.dead || gr.dormant || gr.floor !== FL.SURFACE || !(gr.state > 0)) continue;
+      if (gr.dead || gr.dormant || gr.floor !== this.floor || !(gr.state > 0)) continue;
       const d = Math.hypot(gr.x - this.x, gr.y - this.y);
       if (d < nd) { nd = d; near = gr; }
     }
     if (!near) return;
     // aviso: lo ve antes que tú
-    if (nd < 24 && this.warnT <= 0 && Math.hypot(near.x - p.x, near.y - p.y) > 9 && w.hasLineOfSight(FL.SURFACE, this.x, this.y, near.x, near.y, 26)) {
+    if (nd < 24 && this.warnT <= 0 && Math.hypot(near.x - p.x, near.y - p.y) > 9 && w.hasLineOfSight(this.floor, this.x, this.y, near.x, near.y, 26)) {
       this.warnT = 22;
       const a = Math.atan2(near.y - p.y, near.x - p.x) - p.dir;
       const s = Math.sin(a), c = Math.cos(a);
@@ -11793,8 +11850,9 @@ class Companion {
     const g = this.game;
     this.dead = true; this.state = 'dead'; this.health = 0;
     const r = g.world.regionAt(FL.SURFACE, this.x, this.y);
-    g.toast(`✝ ${COMPANION.name} no se levanta. Teo tachará su nombre del Muro esta noche.`, 5);
-    g.progress?.addDiary(`✝ ${COMPANION.name} cayó ${r ? `en el Sector ${r}` : 'en el Área'} el día ${(g.dayCount || 0) + 1}. Su nombre está tachado en el Muro.`);
+    const where = this.fl === FL.UNDER ? 'en los túneles de CRUEL, durante la Huida' : r ? `en el Sector ${r}` : 'en el Área';
+    g.toast(this.fl === FL.UNDER ? `✝ ${COMPANION.name} no se levanta. Tienes que dejarlo atrás.` : `✝ ${COMPANION.name} no se levanta. Teo tachará su nombre del Muro esta noche.`, 5);
+    g.progress?.addDiary(`✝ ${COMPANION.name} cayó ${where} el día ${(g.dayCount || 0) + 1}. Su nombre está tachado en el Muro.`);
     g.events?.emit('companion.dead', {});
   }
 
@@ -11805,8 +11863,19 @@ class Companion {
     if (this.hp <= 0) this._down();
   }
 
-  /** Celdas: para que el resto del juego sepa si está a la vista. */
-  get floor() { return FL.SURFACE; }
+  /** V22: salta al Agujero contigo si te seguía. */
+  joinEscape(start) {
+    if (this.dead || this.state === 'down' || !(this.state === 'follow' || this.state === 'wait')) return false;
+    const w = this.game.world;
+    const c = w.nearestFloor(FL.UNDER, start.x - 1.5, start.y + 1.2);
+    this.fl = FL.UNDER; this.x = c.x; this.y = c.y; this.state = 'run'; this.route = null;
+    this._say('¡Salto contigo! ¡Corre, no mires atrás!', 3.5);
+    this.game.progress?.addDiary(`🏃 ${COMPANION.name} saltó contigo al Agujero.`);
+    return true;
+  }
+
+  /** Piso en el que está (el subsuelo sólo en la Huida). */
+  get floor() { return this.fl ?? FL.SURFACE; }
 }
 
 
@@ -11857,7 +11926,7 @@ class Siege {
 
   shouldStart() {
     const g = this.game;
-    if (this.done || this.active) return false;
+    if (this.done || this.active || this.game.escape?.active || this.game.holeOpen) return false;
     return ((g.player?.codes || 0) >= 2 && g.dayCount >= 1) || g.dayCount >= 3;
   }
 
@@ -11974,6 +12043,286 @@ class Siege {
 }
 
 
+/* ==================== escape.js ==================== */
+/* =========================================================
+   Maze Runner — V22: la Huida (final jugable).
+
+   Al teclear la secuencia correcta el Agujero de los Griever se abre y
+   el corredor cae a los túneles de CRUEL, justo debajo. Desde ahí:
+     - una ruta (la más corta por el subsuelo) a una salida lejana,
+       marcada con luces de emergencia blancas (escape3d.js);
+     - por el Agujero caen Grievers despiertos detrás de ti, en oleadas
+       (ESC_WAVES); te huelen: siempre saben dónde estás;
+     - CRUEL sella las escotillas y apaga las salas seguras (alarma);
+     - Ilan, si te seguía, salta contigo (companion.js);
+     - al llegar a la salida: escena final y epílogo (game.win()).
+   Si mueres y te reviven, el Agujero sigue abierto: el panel te deja
+   volver a saltar.
+
+   No cambia estadísticas: los Grievers son los normales del subsuelo
+   (nivel y dificultad de rpg.js). Lo que se puede ajustar es el ritmo
+   (ESC_WAVES) y la longitud de la ruta (ESC_MIN/ESC_MAX).
+   ========================================================= */
+
+const ESC_MIN = 190, ESC_MAX = 260;   // longitud de la ruta (u)
+// t = segundos desde la caída; n = Grievers que caen por el Agujero
+const ESC_WAVES = [{ t: 6, n: 3 }, { t: 24, n: 2 }, { t: 46, n: 2 }];
+const ESC_GOAL_R = 2.6;                      // radio de la salida
+
+class Escape {
+  constructor(game) {
+    this.game = game;
+    this.el = typeof document !== 'undefined' ? document.getElementById('escRun') : null;
+    this.arrow = this.el?.querySelector('.dr-arrow');
+    this.txt = this.el?.querySelector('.dr-txt');
+    this.reset();
+  }
+
+  reset() {
+    this.active = false; this.done = false;
+    this.t = 0; this.wave = 0; this.tries = 0;
+    this.start = null; this.goal = null; this.path = null; this.len = 0;
+    this.left = 0; this.retT = 0; this.kills0 = 0;
+    this.version = (this.version || 0) + 1;   // el render rehace las luces
+  }
+
+  /** ¿El Agujero ya se abrió en esta partida (secuencia correcta)? */
+  get opened() { return !!this.game.holeOpen; }
+
+  /* ------------------------------------------------ ruta */
+
+  /** Punto de caída bajo el Agujero, salida y ruta (deterministas). */
+  plan() {
+    const g = this.game, w = g.world;
+    const hole = w.cliff?.hole || { x: w.exit.x + DIL / 2, y: w.exit.y + DIL / 2 };
+    const LW = w.lw, LH = w.lh, lg = w.lgrid[FL.UNDER];
+    const open = (lx, ly) => lx > 0 && ly > 0 && lx < LW - 1 && ly < LH - 1 && lg[ly * LW + lx] !== T.WALL;
+    // celda lógica abierta más cercana al Agujero
+    let s = null;
+    const hx = Math.floor(hole.x / DIL), hy = Math.floor(hole.y / DIL);
+    for (let r = 0; r < 12 && !s; r++) {
+      for (let dy = -r; dy <= r && !s; dy++) for (let dx = -r; dx <= r && !s; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) === r && open(hx + dx, hy + dy)) s = [hx + dx, hy + dy];
+      }
+    }
+    if (!s) return false;
+    // BFS por el subsuelo
+    const dist = new Int32Array(LW * LH).fill(-1), par = new Int32Array(LW * LH).fill(-1);
+    const q = [s[1] * LW + s[0]]; dist[q[0]] = 0;
+    for (let h = 0; h < q.length; h++) {
+      const i = q[h], x = i % LW, y = (i / LW) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy, j = ny * LW + nx;
+        if (!open(nx, ny) || dist[j] >= 0) continue;
+        dist[j] = dist[i] + 1; par[j] = i; q.push(j);
+      }
+    }
+    // salida: una celda a ESC_MIN–ESC_MAX de recorrido; mejor un fondo de
+    // saco (una puerta al final de un pasillo), lejos del Agujero en línea recta
+    const lo = Math.ceil(ESC_MIN / DIL), hi = Math.floor(ESC_MAX / DIL);
+    const rng = makeRng(((g.seed || 1) ^ 0xE5CA9E) >>> 0);
+    let best = -1, bestS = -1;
+    for (const i of q) {
+      const d = dist[i];
+      if (d < lo || d > hi) continue;
+      const x = i % LW, y = (i / LW) | 0;
+      if (lg[i] === T.HATCH_UP) continue;
+      let n = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (open(x + dx, y + dy)) n++;
+      const sc = (n === 1 ? 40 : 0) + Math.hypot(x - s[0], y - s[1]) + rng.next() * 6;
+      if (sc > bestS) { bestS = sc; best = i; }
+    }
+    if (best < 0) {   // subsuelo pequeño: lo más lejos que haya
+      best = q[q.length - 1];
+    }
+    const cells = [];
+    for (let i = best; i >= 0; i = par[i]) cells.push(i);
+    cells.reverse();
+    const C = (l) => l * DIL + DIL / 2;
+    this.path = cells.map((i) => ({ x: C(i % LW), y: C((i / LW) | 0) }));
+    this.start = { ...this.path[0] };
+    this.goal = { ...this.path[this.path.length - 1] };
+    this.len = 0;
+    for (let k = 1; k < this.path.length; k++) this.len += Math.hypot(this.path[k].x - this.path[k - 1].x, this.path[k].y - this.path[k - 1].y);
+    // la dirección hacia la que mira la puerta (al pasillo de llegada)
+    const pre = this.path[this.path.length - 2] || this.start;
+    this.goal.face = Math.atan2(pre.y - this.goal.y, pre.x - this.goal.x);
+    return true;
+  }
+
+  /** Distancia que queda por la ruta (desde el punto de ruta más cercano). */
+  remaining() {
+    const p = this.game.player, P = this.path;
+    if (!P) return 0;
+    let k = 0, bd = Infinity;
+    for (let i = 0; i < P.length; i++) { const d = Math.hypot(P[i].x - p.x, P[i].y - p.y); if (d < bd) { bd = d; k = i; } }
+    let L = bd;
+    for (let i = k + 1; i < P.length; i++) L += Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y);
+    this._k = k;
+    return L;
+  }
+
+  /* ------------------------------------------------ comienzo */
+
+  /** El Agujero se abre (o vuelves a saltar tras revivir). */
+  begin() {
+    const g = this.game, p = g.player, w = g.world;
+    if (this.active || this.done || !w) return false;
+    if (!this.plan()) return false;
+    g.holeOpen = true;
+    this.active = true; this.t = 0; this.wave = 0; this.tries++; this.retT = 0;
+    this.kills0 = g.kills || 0;
+    this.version++;
+    w.escapeAlarm = true;                       // salas seguras apagadas
+    // caída por el Agujero
+    p.floor = FL.UNDER; p.x = this.start.x; p.y = this.start.y;
+    const nx = this.path[1] || this.goal;
+    p.dir = Math.atan2(nx.y - p.y, nx.x - p.x); p.pitch = 0;
+    p.vx = p.vy = 0; p.fall = null; p.fallY = 0; p.atk = null; p.dodge = null; p.crouch = false;
+    p.stamina = p.maxStamina;
+    g.camKick = { x: 0, y: 0.05, t: 0.6, roll: 0.02 };
+    g.audio?.descend?.(); g.audio?.rumble?.();
+    g.doorRun && (g.doorRun.active = false);
+    // lo que dormía junto a la ruta sigue dormido: la amenaza viene de atrás
+    for (const gr of g.grievers) {
+      if (gr.floor !== FL.UNDER || gr.dead || gr.escapee) continue;
+      const near = this.path.some((q) => Math.hypot(q.x - gr.x, q.y - gr.y) < 22);
+      if (near) gr.sleep();
+    }
+    // la ruta de emergencia está despejada: sin trampas de los Caídos encima
+    const ex = g.explore;
+    if (ex?.traps) {
+      const n0 = ex.traps.length;
+      ex.traps = ex.traps.filter((tr) => tr.floor !== FL.UNDER || !this.path.some((q) => Math.hypot(q.x - tr.x, q.y - tr.y) < 3.2));
+      if (ex.traps.length !== n0) ex.version = (ex.version || 0) + 1;
+    }
+    g.companion?.joinEscape?.(this.start);
+    g.toast?.(this.tries > 1
+      ? '🕳 Vuelves a saltar al Agujero. Las luces blancas siguen encendidas. ¡CORRE!'
+      : '🕳 El Agujero se abre bajo tus pies… Caes a los túneles de CRUEL. Suena una alarma. Sigue las luces blancas: ¡CORRE!', 5);
+    g.progress?.addDiary(this.tries > 1 ? '🕳 Volviste a saltar al Agujero.' : '🕳 Saltaste al Agujero de los Griever. Debajo, los túneles de CRUEL y una alarma.');
+    g.events?.emit('escape.start', { len: Math.round(this.len), tries: this.tries });
+    g.on?.sting?.('');
+    return true;
+  }
+
+  /** Un Griever cae por el Agujero, detrás de ti. */
+  _drop() {
+    const g = this.game, w = g.world;
+    const s = w.nearestFloor(FL.UNDER, this.start.x + (Math.random() - 0.5) * 2, this.start.y + (Math.random() - 0.5) * 2);
+    const gr = new Griever(s.x, s.y, FL.UNDER, g.grievers.length);
+    gr.variant = g._pickVariant ? g._pickVariant(w.exitBlock?.sector || 1, FL.UNDER) : 'comun';
+    if (gr.variant === 'palido') gr.variant = 'comun';
+    gr.wake(s.x, s.y, 110);
+    scaleGriever(g, gr);
+    gr.escapee = true;
+    this._hunt(gr);
+    g.grievers.push(gr);
+    return gr;
+  }
+
+  /** Te huelen: saben dónde estás. */
+  _hunt(gr) {
+    const p = this.game.player;
+    gr.lastX = p.x; gr.lastY = p.y; gr.lastSeenT = this.game.time;
+    if (gr.state !== 1) { gr.state = 1; gr.alertTimer = 8; gr.aware = 1; }
+  }
+
+  /* ------------------------------------------------ bucle */
+
+  update(dt) {
+    const g = this.game, p = g.player;
+    if (!this.active || g.state !== 'play') return;
+    this.t += dt;
+    // oleadas por el Agujero
+    while (this.wave < ESC_WAVES.length && this.t >= ESC_WAVES[this.wave].t) {
+      const wv = ESC_WAVES[this.wave++];
+      for (let k = 0; k < wv.n; k++) this._drop();
+      g.audio?.thunder?.();
+      g.toast?.(this.wave === 1 ? `☠ Algo cae por el Agujero detrás de ti… ${wv.n} Grievers. ¡No pares!` : `☠ Caen ${wv.n} Grievers más por el Agujero`, 3);
+      g.events?.emit('escape.wave', { wave: this.wave, n: wv.n });
+    }
+    // te huelen
+    this.retT -= dt;
+    if (this.retT <= 0) {
+      this.retT = 1.5;
+      for (const gr of g.grievers) if (gr.escapee && !gr.dead && !gr.dormant && gr.floor === FL.UNDER) this._hunt(gr);
+    }
+    // por si algo te devuelve a la superficie (no debería)
+    if (p.floor !== FL.UNDER) return;
+    this.left = this.remaining();
+    if (Math.hypot(p.x - this.goal.x, p.y - this.goal.y) < ESC_GOAL_R) this.finish();
+  }
+
+  /** Has llegado a la salida de CRUEL. */
+  finish() {
+    const g = this.game;
+    if (!this.active) return;
+    this.active = false; this.done = true;
+    g.world.escapeAlarm = false;
+    this.time = this.t;
+    this.kills = (g.kills || 0) - this.kills0;
+    g.progress?.addDiary(`🚪 Llegaste a la salida de CRUEL en ${Math.round(this.t)} s.`);
+    const c = g.companion;
+    if (c && c.fl === FL.UNDER && c.state === 'down') g.progress?.addDiary(`✝ ${c.name || 'Ilan'} se quedó caído en los túneles de CRUEL.`);
+    g.events?.emit('escape.done', { t: this.t, kills: this.kills });
+    g.win();
+  }
+
+  /** Muerte durante la huida: el Agujero queda abierto (revive y vuelve). */
+  onDeath() {
+    const g = this.game;
+    if (!this.active) return;
+    this.active = false;
+    g.world.escapeAlarm = false;
+    for (const gr of g.grievers) if (gr.escapee) gr.sleep();
+    this.version++;
+  }
+
+  /** Grievers que te persiguen (vivos y cerca de la ruta). */
+  chasers() {
+    let n = 0;
+    for (const gr of this.game.grievers) if (gr.escapee && !gr.dead && !gr.dormant) n++;
+    return n;
+  }
+
+  /* ------------------------------------------------ HUD */
+
+  hud() {
+    const el = this.el;
+    if (!el) return;
+    el.classList.toggle('hidden', !this.active);
+    if (!this.active) return;
+    const p = this.game.player, P = this.path;
+    const m = Math.max(0, Math.round(this.left));
+    const n = this.chasers();
+    const txt = `🏃 HUIDA · salida de CRUEL a ${m} m${n ? ` · ☠ ${n} detrás` : ''}`;
+    if (this.txt && this.txt.textContent !== txt) this.txt.textContent = txt;
+    el.classList.toggle('urgent', n > 0);
+    if (this.arrow && P) {
+      // apunta a un punto de la ruta un poco por delante
+      const k = Math.min(P.length - 1, (this._k ?? 0) + 2);
+      const q = P[k];
+      this.arrow.style.transform = `rotate(${Math.atan2(q.y - p.y, q.x - p.x) - p.dir}rad)`;
+    }
+  }
+
+  /* ------------------------------------------------ guardado */
+
+  save() { return { active: this.active, done: this.done, t: this.t, wave: this.wave, tries: this.tries, kills0: this.kills0 }; }
+
+  load(d) {
+    this.reset();
+    if (!d) return;
+    this.done = !!d.done; this.tries = d.tries || 0;
+    if (d.active && this.plan()) {
+      this.active = true; this.t = d.t || 0; this.wave = d.wave || 0; this.kills0 = d.kills0 || 0;
+      this.game.world.escapeAlarm = true;
+      this.version++;
+    }
+  }
+}
+
+
 /* ==================== ui.js ==================== */
 /* =============================================================
    Maze Runner Mobile — Interfaz (menús, HUD, ranking, ajustes)
@@ -12013,7 +12362,14 @@ function epilogue(kind, data, name) {
   const who = name || 'el corredor';
   const out = [];
   if (kind === 'win') {
-    out.push(`La puerta se abrió. Para ${who} sí.`);
+    // V22: la Huida por los túneles de CRUEL y lo que pasó con Ilan
+    if (data.escape != null) {
+      const m = Math.floor(data.escape / 60), sec = String(data.escape % 60).padStart(2, '0');
+      out.push(`${m}:${sec} corriendo por los túneles de CRUEL, con los Grievers detrás. La última puerta se abrió. Para ${who} sí.`);
+      if (data.ilan === 'escaped') out.push('Ilan salió detrás de ti, sin aliento. Por una vez, nadie tendrá que tachar un nombre del Muro.');
+      else if (data.ilan === 'left') out.push('Ilan se quedó en el suelo del túnel. Cuando la puerta se cerró, todavía oías su voz.');
+      else if (data.ilan === 'dead') out.push('El nombre de Ilan sigue tachado en el Muro. Lo dirás en voz alta allí fuera.');
+    } else out.push(`La puerta se abrió. Para ${who} sí.`);
     out.push(knew('silas') ? 'Silas no fue a despedirse. Dejó su sombrero colgado de la última verja, como prometió hace muchos inviernos.' : 'Detrás, junto al fuego, cuatro sombras levantaron la taza. Nunca supiste del todo quiénes eran.');
     if (knew('mara')) out.push('En el bolsillo llevas la lista de Mara: catorce nombres. Prometiste decirlos en voz alta allí fuera.');
     const qd = data.quests || [];
@@ -12676,6 +13032,7 @@ class UI {
         <div class="stat"><div class="k">SECTOR</div><div class="v">${data.sector}/8</div></div>
         <div class="stat"><div class="k">CÓDIGOS</div><div class="v">${g.player.codes}/3</div></div>
         <div class="stat"><div class="k">SECUENCIA</div><div class="v">${g.seq?.knownCount() ?? 0}/6</div></div>
+        ${data.escape != null ? `<div class="stat"><div class="k">HUIDA</div><div class="v">${fmt(data.escape)}</div></div>` : ''}
         <div class="stat"><div class="k">BITÁCORA</div><div class="v">${data.notes || 0}/8</div></div>
         <div class="stat"><div class="k">CARTOGRAFIADO</div><div class="v">${Math.round((data.mapped || 0) * 100)}%</div></div>
         <div class="stat"><div class="k">GRIEVERS ABATIDOS</div><div class="v">${data.kills || 0}</div></div>
@@ -12748,7 +13105,7 @@ class UI {
      usarlos cuando haga falta.
    ============================================================= */
 
-const GAME_VERSION = 'v21.0';
+const GAME_VERSION = 'v22.0';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 const DAY_LEN = 600;
@@ -13004,6 +13361,9 @@ class Game {
     this.seq.reset();
     this.companion = new Companion(this); // V19: Ilan, el corredor que puede caer
     this.siege = new Siege(this);          // V19: la noche del asedio del Área
+    this.holeOpen = false;
+    if (this.world) this.world.escapeAlarm = false;
+    this.escape = new Escape(this);        // V22: la Huida por los túneles de CRUEL
     this.attract = null; // libera el mundo del título
     if (this._fadeEl) this._fadeEl.style.opacity = '0';
     this.combat.reset();
@@ -13177,12 +13537,7 @@ class Game {
     const sp = o.t < 4.5 ? 1.9 : 0.6;
     p.x += Math.cos(p.dir) * sp * dt; p.y += Math.sin(p.dir) * sp * dt;
     p.pitch += (0.12 - p.pitch) * Math.min(1, dt * 0.8);
-    const lines = [
-      [0.6, 'La puerta se abre. Detrás no hay más muros.'],
-      [3.4, 'Luz. Demasiada luz. Te escuecen los ojos.'],
-      [6.2, 'Muy lejos, a tu espalda, el humo de la fogata sigue subiendo.'],
-      [9.0, 'Una voz, desde arriba: «Sujeto A-2. Fascinante. Que pase el siguiente».'],
-    ];
+    const lines = o.lines || this._outroLines();
     for (const [t, txt] of lines) if (o.t >= t && o.line < t) { o.line = t; this.on.introText?.(txt); }
     if (this._fadeEl) {
       this._fadeEl.style.background = '#fff6e4';
@@ -13194,6 +13549,23 @@ class Game {
       if (this._fadeEl) { this._fadeEl.style.opacity = '0'; this._fadeEl.style.background = ''; }
       this.on.end?.('win', this._endPayload());
     }
+  }
+
+  /** V22: el epílogo cuenta lo que pasó en la Huida (y con Ilan). */
+  _outroLines() {
+    const esc = this.escape, c = this.companion;
+    const first = esc?.done ? 'La puerta de CRUEL cede. Detrás no hay más túneles.' : 'La puerta se abre. Detrás no hay más muros.';
+    let third = 'Muy lejos, a tu espalda, el humo de la fogata sigue subiendo.';
+    if (c?.dead && c.fl === FL.UNDER) third = `${COMPANION.name} se quedó en los túneles. Llevas su nombre contigo.`;
+    else if (c?.dead) third = `Piensas en ${COMPANION.name}. Su nombre sigue tachado en el Muro.`;
+    else if (c && c.fl === FL.UNDER && c.state === 'down') third = `${COMPANION.name} se quedó en el suelo del túnel. No pudiste volver a por él.`;
+    else if (c && c.fl === FL.UNDER && esc?.done) third = `${COMPANION.name} sale detrás de ti, jadeando. Lo habéis conseguido los dos.`;
+    return [
+      [0.6, first],
+      [3.4, 'Luz. Demasiada luz. Te escuecen los ojos.'],
+      [6.2, third],
+      [9.0, 'Una voz, desde arriba: «Sujeto A-2. Fascinante. Que pase el siguiente».'],
+    ];
   }
 
   /* ---------------------------------------------------------- mundo vivo */
@@ -13503,6 +13875,8 @@ class Game {
         this._underTold = true;
         this.toast('⬇ Los túneles de CRUEL. Aquí abajo siempre es de noche: sigue las lámparas rojas. El círculo verde junto a la escotilla es una SALA SEGURA', 6);
       } else this.toast('⬇ Bajas a los túneles CRUEL — vuelve al círculo verde si te persiguen', 3);
+    } else if (t === T.HATCH_UP && p.floor === FL.UNDER && this.escape?.active) {
+      this.audio.clang?.(); this.toast('🔒 La escotilla está sellada. CRUEL ha cerrado el subsuelo: sólo queda la salida. ¡Sigue las luces blancas!', 3);
     } else if (t === T.HATCH_UP && p.floor === FL.UNDER) {
       p.floor = FL.SURFACE; this.audio.descend(); this.toast('⬆ Subes a la superficie', 2.4);
     } else if (t === T.EXIT || this.nearSeqPanel()) {
@@ -13773,7 +14147,7 @@ class Game {
   _endPayload() {
     const chapters = {};
     for (const v of this.camp?.vendors || []) chapters[v.id] = v.chapter;
-    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '', codes: this.player.codes, chapters, armor: Object.values(this.player.armor || {}).filter(Boolean).length, quests: Object.entries(this.camp?.quests || {}).filter(([, q]) => q.state === 'done').map(([id]) => id) };
+    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '', codes: this.player.codes, chapters, armor: Object.values(this.player.armor || {}).filter(Boolean).length, quests: Object.entries(this.camp?.quests || {}).filter(([, q]) => q.state === 'done').map(([id]) => id), escape: this.escape?.done ? Math.round(this.escape.time || 0) : null, ilan: this.companion ? (this.companion.dead ? 'dead' : this.companion.fl === FL.UNDER ? (this.companion.state === 'run' ? 'escaped' : 'left') : this.companion.state) : null };
   }
 
   win() {
@@ -13786,8 +14160,8 @@ class Game {
     const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
     Store.addScore(entry);
     if (this.cfg && this.cfg.url && this.cfg.key) Store.sbSubmit(this.cfg, entry);
-    // v14: escena de salida antes del epílogo
-    this.outro = { t: 0, start: performance.now(), line: -1, ended: false };
+    // v14: escena de salida antes del epílogo (V22: según cómo fue la Huida)
+    this.outro = { t: 0, start: performance.now(), line: -1, ended: false, lines: this._outroLines() };
     this.on.outro?.(true);
   }
 
@@ -13795,6 +14169,7 @@ class Game {
     this.setMapLive(false);
     if (this.state !== 'play') return;
     this.state = 'dead';
+    this.escape?.onDeath();
     this.events.emit('game.end', { win: false });
     this.input.enabled = false;
     this.audio.lose();
@@ -13935,6 +14310,7 @@ class Game {
     this.doorRun?.update(dt);
     this.companion?.update(dt);
     this.siege?.update(dt);
+    this.escape?.update(dt);
     this._eliteT = (this._eliteT || 0) - dt;
     if (this._eliteT <= 0) { this._eliteT = 2; this.updateElite(); }
 
@@ -13998,6 +14374,7 @@ class Game {
     if (p.floor === FL.SURFACE && region >= 1) this.maxSector = Math.max(this.maxSector, region);
     let label = w.regionLabel(p.floor, p.x, p.y);
     if (this.siege?.active && label === 'El Área · Zona segura') label = 'El Área · Asedio';
+    if (this.escape?.active) label = 'Túneles de CRUEL · Huida';
     if (label !== this.lastRegionLabel) { this.lastRegionLabel = label; this.on.region?.(label); }
 
     if (p.health < 35 && p.health > 0) {
@@ -14262,10 +14639,10 @@ class Game {
 
     const p = this.player, w = this.world, e = this.hudEl;
     const total = DAY_LEN + NIGHT_LEN;
-    if (e.sectorName) { let lb = w.regionLabel(p.floor, p.x, p.y); if (this.siege?.active && lb === 'El Área · Zona segura') lb = 'El Área · Asedio'; e.sectorName.textContent = lb; }
+    if (e.sectorName) { let lb = w.regionLabel(p.floor, p.x, p.y); if (this.siege?.active && lb === 'El Área · Zona segura') lb = 'El Área · Asedio'; if (this.escape?.active) lb = 'Túneles de CRUEL · Huida'; e.sectorName.textContent = lb; }
     if (e.doorState) {
       const anyMoving = this.world.doors.some((d) => d.open !== d.target);
-      e.doorState.textContent = this.siege?.active ? '⚠ Puertas del Área bloqueadas abiertas' : anyMoving ? (this.isNight ? 'Puertas cerrándose…' : 'Puertas abriéndose…') : (this.isNight ? 'Puertas cerradas' : 'Puertas abiertas');
+      e.doorState.textContent = this.escape?.active ? '🚨 Alarma de CRUEL · escotillas selladas' : this.siege?.active ? '⚠ Puertas del Área bloqueadas abiertas' : anyMoving ? (this.isNight ? 'Puertas cerrándose…' : 'Puertas abriéndose…') : (this.isNight ? 'Puertas cerradas' : 'Puertas abiertas');
     }
     // barras vitales: la vida deja un rastro claro que baja despacio al recibir daño
     const hpPct = Math.max(0, p.health) / Math.max(100, p.maxHealth) * 100;
@@ -14305,6 +14682,7 @@ class Game {
     if (e.flareCount) e.flareCount.textContent = `x${p.flares}`;
 
     this.doorRun?.hud();
+    this.escape?.hud();
     if (e.cycleChip) e.cycleChip.textContent = this.phaseLabel();
     if (e.codesChip) e.codesChip.textContent = `Códigos ${p.codes}/3 · Sec. ${this.seq.knownCount()}/6`;
     if (e.coinChip) e.coinChip.textContent = `${COIN} ${p.coins}`;

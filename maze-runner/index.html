@@ -55,6 +55,7 @@
       <canvas id="compass" class="compass" width="640" height="44"></canvas>
       <div id="objective" class="objective"></div>
       <div id="doorRun" class="door-run hidden"><span class="dr-arrow">▲</span><span class="dr-txt"></span></div>
+      <div id="escRun" class="door-run esc-run hidden"><span class="dr-arrow">▲</span><span class="dr-txt"></span></div>
       <div id="foeBar" class="foe-bar hidden"><span id="foeName">Griever · nv 1</span><div class="foe-track"><i id="foeFill"></i></div></div>
       <div class="chips-mini">
         <span id="codesChip" class="chip-mini">Códigos 0/3</span>
@@ -153,7 +154,7 @@
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v21.0</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v22.0</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -466,7 +467,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v21.0';
+  window.MAZE_VERSION = 'v22.0';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {

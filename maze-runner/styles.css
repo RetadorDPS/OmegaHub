@@ -407,6 +407,9 @@ html.force-land #fatal {
 .door-run .dr-arrow { display: inline-block; width: 16px; text-align: center; color: #ffb347; font-size: 13px; transition: transform .12s linear; }
 .door-run .dr-arrow.hidden { visibility: hidden; }
 .door-run.urgent { border-color: #ff5a3c; color: #fff; background: rgba(70,10,6,.75); animation: drPulse .8s ease-in-out infinite; }
+.esc-run { border-color: #e8f4ff; }
+.esc-run .dr-arrow { color: #eaf6ff; }
+.esc-run.urgent { border-color: #ff5a3c; background: rgba(40,8,6,.78); }
 @keyframes drPulse { 50% { box-shadow: 0 0 14px rgba(255,80,50,.75); } }
 .objective .tag { color: var(--amber, #e8a33c); font-weight: 700; letter-spacing: 1.5px; font-size: 9.5px; margin-right: 6px; }
 .tbtn.atk {

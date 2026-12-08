@@ -17,7 +17,7 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
-export const GAME_VERSION = 'v21.0';
+export const GAME_VERSION = 'v22.0';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
@@ -30,8 +30,9 @@ import { SoundCues } from './soundcues.js';
 import { Haptics } from './haptics.js';
 import { DoorRun } from './doorrun.js';
 import { Sequence } from './sequence.js';
-import { Companion } from './companion.js';
+import { Companion, COMPANION } from './companion.js';
 import { Siege } from './siege.js';
+import { Escape } from './escape.js';
 import { Navigation } from './ai/nav.js';
 import { NoiseField } from './ai/perception.js';
 import { Combat } from './combat.js';
@@ -297,6 +298,9 @@ export class Game {
     this.seq.reset();
     this.companion = new Companion(this); // V19: Ilan, el corredor que puede caer
     this.siege = new Siege(this);          // V19: la noche del asedio del Área
+    this.holeOpen = false;
+    if (this.world) this.world.escapeAlarm = false;
+    this.escape = new Escape(this);        // V22: la Huida por los túneles de CRUEL
     this.attract = null; // libera el mundo del título
     if (this._fadeEl) this._fadeEl.style.opacity = '0';
     this.combat.reset();
@@ -470,12 +474,7 @@ export class Game {
     const sp = o.t < 4.5 ? 1.9 : 0.6;
     p.x += Math.cos(p.dir) * sp * dt; p.y += Math.sin(p.dir) * sp * dt;
     p.pitch += (0.12 - p.pitch) * Math.min(1, dt * 0.8);
-    const lines = [
-      [0.6, 'La puerta se abre. Detrás no hay más muros.'],
-      [3.4, 'Luz. Demasiada luz. Te escuecen los ojos.'],
-      [6.2, 'Muy lejos, a tu espalda, el humo de la fogata sigue subiendo.'],
-      [9.0, 'Una voz, desde arriba: «Sujeto A-2. Fascinante. Que pase el siguiente».'],
-    ];
+    const lines = o.lines || this._outroLines();
     for (const [t, txt] of lines) if (o.t >= t && o.line < t) { o.line = t; this.on.introText?.(txt); }
     if (this._fadeEl) {
       this._fadeEl.style.background = '#fff6e4';
@@ -487,6 +486,23 @@ export class Game {
       if (this._fadeEl) { this._fadeEl.style.opacity = '0'; this._fadeEl.style.background = ''; }
       this.on.end?.('win', this._endPayload());
     }
+  }
+
+  /** V22: el epílogo cuenta lo que pasó en la Huida (y con Ilan). */
+  _outroLines() {
+    const esc = this.escape, c = this.companion;
+    const first = esc?.done ? 'La puerta de CRUEL cede. Detrás no hay más túneles.' : 'La puerta se abre. Detrás no hay más muros.';
+    let third = 'Muy lejos, a tu espalda, el humo de la fogata sigue subiendo.';
+    if (c?.dead && c.fl === FL.UNDER) third = `${COMPANION.name} se quedó en los túneles. Llevas su nombre contigo.`;
+    else if (c?.dead) third = `Piensas en ${COMPANION.name}. Su nombre sigue tachado en el Muro.`;
+    else if (c && c.fl === FL.UNDER && c.state === 'down') third = `${COMPANION.name} se quedó en el suelo del túnel. No pudiste volver a por él.`;
+    else if (c && c.fl === FL.UNDER && esc?.done) third = `${COMPANION.name} sale detrás de ti, jadeando. Lo habéis conseguido los dos.`;
+    return [
+      [0.6, first],
+      [3.4, 'Luz. Demasiada luz. Te escuecen los ojos.'],
+      [6.2, third],
+      [9.0, 'Una voz, desde arriba: «Sujeto A-2. Fascinante. Que pase el siguiente».'],
+    ];
   }
 
   /* ---------------------------------------------------------- mundo vivo */
@@ -796,6 +812,8 @@ export class Game {
         this._underTold = true;
         this.toast('⬇ Los túneles de CRUEL. Aquí abajo siempre es de noche: sigue las lámparas rojas. El círculo verde junto a la escotilla es una SALA SEGURA', 6);
       } else this.toast('⬇ Bajas a los túneles CRUEL — vuelve al círculo verde si te persiguen', 3);
+    } else if (t === T.HATCH_UP && p.floor === FL.UNDER && this.escape?.active) {
+      this.audio.clang?.(); this.toast('🔒 La escotilla está sellada. CRUEL ha cerrado el subsuelo: sólo queda la salida. ¡Sigue las luces blancas!', 3);
     } else if (t === T.HATCH_UP && p.floor === FL.UNDER) {
       p.floor = FL.SURFACE; this.audio.descend(); this.toast('⬆ Subes a la superficie', 2.4);
     } else if (t === T.EXIT || this.nearSeqPanel()) {
@@ -1066,7 +1084,7 @@ export class Game {
   _endPayload() {
     const chapters = {};
     for (const v of this.camp?.vendors || []) chapters[v.id] = v.chapter;
-    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '', codes: this.player.codes, chapters, armor: Object.values(this.player.armor || {}).filter(Boolean).length, quests: Object.entries(this.camp?.quests || {}).filter(([, q]) => q.state === 'done').map(([id]) => id) };
+    return { time: this.time, sector: this.maxSector, notes: this.player.notes, kills: this.kills, mapped: this.minimap?.percentExplored() ?? 0, days: this.dayCount, rank: this.progress?.rankName || '', codes: this.player.codes, chapters, armor: Object.values(this.player.armor || {}).filter(Boolean).length, quests: Object.entries(this.camp?.quests || {}).filter(([, q]) => q.state === 'done').map(([id]) => id), escape: this.escape?.done ? Math.round(this.escape.time || 0) : null, ilan: this.companion ? (this.companion.dead ? 'dead' : this.companion.fl === FL.UNDER ? (this.companion.state === 'run' ? 'escaped' : 'left') : this.companion.state) : null };
   }
 
   win() {
@@ -1079,8 +1097,8 @@ export class Game {
     const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
     Store.addScore(entry);
     if (this.cfg && this.cfg.url && this.cfg.key) Store.sbSubmit(this.cfg, entry);
-    // v14: escena de salida antes del epílogo
-    this.outro = { t: 0, start: performance.now(), line: -1, ended: false };
+    // v14: escena de salida antes del epílogo (V22: según cómo fue la Huida)
+    this.outro = { t: 0, start: performance.now(), line: -1, ended: false, lines: this._outroLines() };
     this.on.outro?.(true);
   }
 
@@ -1088,6 +1106,7 @@ export class Game {
     this.setMapLive(false);
     if (this.state !== 'play') return;
     this.state = 'dead';
+    this.escape?.onDeath();
     this.events.emit('game.end', { win: false });
     this.input.enabled = false;
     this.audio.lose();
@@ -1228,6 +1247,7 @@ export class Game {
     this.doorRun?.update(dt);
     this.companion?.update(dt);
     this.siege?.update(dt);
+    this.escape?.update(dt);
     this._eliteT = (this._eliteT || 0) - dt;
     if (this._eliteT <= 0) { this._eliteT = 2; this.updateElite(); }
 
@@ -1291,6 +1311,7 @@ export class Game {
     if (p.floor === FL.SURFACE && region >= 1) this.maxSector = Math.max(this.maxSector, region);
     let label = w.regionLabel(p.floor, p.x, p.y);
     if (this.siege?.active && label === 'El Área · Zona segura') label = 'El Área · Asedio';
+    if (this.escape?.active) label = 'Túneles de CRUEL · Huida';
     if (label !== this.lastRegionLabel) { this.lastRegionLabel = label; this.on.region?.(label); }
 
     if (p.health < 35 && p.health > 0) {
@@ -1555,10 +1576,10 @@ export class Game {
 
     const p = this.player, w = this.world, e = this.hudEl;
     const total = DAY_LEN + NIGHT_LEN;
-    if (e.sectorName) { let lb = w.regionLabel(p.floor, p.x, p.y); if (this.siege?.active && lb === 'El Área · Zona segura') lb = 'El Área · Asedio'; e.sectorName.textContent = lb; }
+    if (e.sectorName) { let lb = w.regionLabel(p.floor, p.x, p.y); if (this.siege?.active && lb === 'El Área · Zona segura') lb = 'El Área · Asedio'; if (this.escape?.active) lb = 'Túneles de CRUEL · Huida'; e.sectorName.textContent = lb; }
     if (e.doorState) {
       const anyMoving = this.world.doors.some((d) => d.open !== d.target);
-      e.doorState.textContent = this.siege?.active ? '⚠ Puertas del Área bloqueadas abiertas' : anyMoving ? (this.isNight ? 'Puertas cerrándose…' : 'Puertas abriéndose…') : (this.isNight ? 'Puertas cerradas' : 'Puertas abiertas');
+      e.doorState.textContent = this.escape?.active ? '🚨 Alarma de CRUEL · escotillas selladas' : this.siege?.active ? '⚠ Puertas del Área bloqueadas abiertas' : anyMoving ? (this.isNight ? 'Puertas cerrándose…' : 'Puertas abriéndose…') : (this.isNight ? 'Puertas cerradas' : 'Puertas abiertas');
     }
     // barras vitales: la vida deja un rastro claro que baja despacio al recibir daño
     const hpPct = Math.max(0, p.health) / Math.max(100, p.maxHealth) * 100;
@@ -1598,6 +1619,7 @@ export class Game {
     if (e.flareCount) e.flareCount.textContent = `x${p.flares}`;
 
     this.doorRun?.hud();
+    this.escape?.hud();
     if (e.cycleChip) e.cycleChip.textContent = this.phaseLabel();
     if (e.codesChip) e.codesChip.textContent = `Códigos ${p.codes}/3 · Sec. ${this.seq.knownCount()}/6`;
     if (e.coinChip) e.coinChip.textContent = `${COIN} ${p.coins}`;

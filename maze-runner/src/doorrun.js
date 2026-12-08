@@ -47,7 +47,7 @@ export class DoorRun {
     const left = g.isNight ? -(g.cycleT - DAY) : DAY - g.cycleT;
     const closing = g.isNight && w.doors.some((d) => d.glade && d.target === 0 && d.open > 0.02);
     // sin asedio: la noche del asedio las puertas no se cierran (siege.js)
-    const doorsWillClose = !g.siege?.doorsStayOpen;
+    const doorsWillClose = !g.siege?.doorsStayOpen && !g.escape?.active;
     this.left = left;
     this.active = doorsWillClose && outside && ((!g.isNight && left <= RUN_WARN_S) || closing);
 

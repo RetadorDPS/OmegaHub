@@ -29,6 +29,7 @@ import { GrieverModel } from './griever3d.js';
 import { PalidoModel, loadPalido } from './palido3d.js';
 import { ExploreView } from './explore3d.js';
 import { buildCliff } from './cliff3d.js';
+import { buildEscape } from './escape3d.js';
 import { atkPhase } from './combat.js';
 import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade } from './character3d.js';
 import { loadActors, onActorsLoaded, buildActor, animateActor } from './actor3d.js';
@@ -964,11 +965,25 @@ export class Renderer {
   }
 
   /** V19: Ilan, el compañero (corre contigo, cae, se le levanta). */
+  /** V22: luces de la ruta de la Huida y puerta de salida. */
+  _syncEscape(game) {
+    const esc = game.escape;
+    const ver = esc?.active ? esc.version : -1;
+    if (ver !== this._escVer) {
+      this._escVer = ver;
+      if (this._esc) { this.scene.remove(this._esc.root); this._esc.dispose(); this._esc = null; }
+      if (ver >= 0 && esc.path) { this._esc = buildEscape(esc); this.scene.add(this._esc.root); }
+    }
+    if (!this._esc) return;
+    this._esc.root.visible = game.player.floor === FL.UNDER;
+    if (this._esc.root.visible) this._esc.update(performance.now() * 0.001);
+  }
+
   _syncCompanion(game) {
     const c = game.companion, cm = this.compModel, p = game.player;
     if (!cm) return;
     const dist = c ? Math.hypot(c.x - p.x, c.y - p.y) : 1e9;
-    const show = !!c && p.floor === FL.SURFACE && dist < 110 && !(c.dead && dist > 40);
+    const show = !!c && p.floor === c.floor && dist < 110 && !(c.dead && dist > 40);
     cm.g.visible = show && (this._npcSeen(c.x, c.y) || dist < 6);
     if (!show) { cm.bubble.visible = false; return; }
     cm.g.position.set(c.x, 0, c.y);
@@ -989,6 +1004,8 @@ export class Renderer {
       const h = text ? 0.62 + Math.min(1, dist / 24) * 0.5 : 0.24;
       cm.bubble.scale.set(h * ar, h, 1);
       cm.bubble.position.set(c.x, (down ? 0.9 : 2.1) + h * 0.5, c.y);
+      // V22: si Ilan corre pegado a la cámara, su cartel taparía la pantalla
+      if (cm.bubble.position.distanceTo(this.camera.position) < 3.4) cm.bubble.visible = false;
     }
   }
 
@@ -2258,6 +2275,7 @@ export class Renderer {
     this._syncEntities(game);
     this._syncNpc(game);
     this._syncCompanion(game);
+    this._syncEscape(game);
     this._updateUnderLamps(game);
     this._updateRain(game);
 

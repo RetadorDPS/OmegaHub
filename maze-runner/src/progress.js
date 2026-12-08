@@ -107,6 +107,7 @@ export class Progress {
     const g = this.game, p = g.player, w = g.world;
     const inGlade = p.floor === FL.SURFACE && w.regionAt(FL.SURFACE, p.x, p.y) === 0;
     const late = !g.isNight && g.cycleT > (g.dayLen || 600) - 95;
+    if (g.escape?.active) return ['HUIDA', g.companion?.state === 'down' && g.companion.fl === FL.UNDER ? `${g.companion.name || 'Ilan'} ha caído: levántalo o sigue corriendo` : 'Sigue las luces blancas hasta la salida de CRUEL. No te pares'];
     if (g.siege?.active) return ['ASEDIO', inGlade ? 'Las puertas no se cierran: defiende la fogata con los Primeros hasta el amanecer' : 'El Área está bajo asedio: vuelve con los tuyos'];
     if (g.isNight && !inGlade) return ['SOBREVIVE', 'Es de noche: escóndete, esquiva y aguanta hasta el amanecer'];
     if (late && !inGlade) return ['VUELVE', 'Las puertas se cerrarán pronto: regresa al Área'];

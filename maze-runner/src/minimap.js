@@ -407,6 +407,19 @@ export class Minimap {
       if (full) { ctx.font = `italic bold ${Math.max(10, cell * 1.5)}px Georgia, serif`; ctx.fillText('Salida', toX(w.exit.x + DIL / 2), toY(w.exit.y + DIL / 2) - Math.max(12, cell * 2.6)); }
     }
 
+    // V22: la Huida — ruta y salida de CRUEL en el subsuelo
+    const esc = game.escape;
+    if (esc?.active && f === 1 && esc.path) {
+      ctx.strokeStyle = 'rgba(235,245,255,0.75)'; ctx.lineWidth = Math.max(1.5, cell * 0.35); ctx.setLineDash([3, 3]);
+      ctx.beginPath(); esc.path.forEach((q, k) => (k ? ctx.lineTo(toX(q.x), toY(q.y)) : ctx.moveTo(toX(q.x), toY(q.y)))); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#f2fbff'; ctx.strokeStyle = '#122'; ctx.lineWidth = 1;
+      ctx.font = `bold ${Math.max(12, cell * 3)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.strokeText('✶', toX(esc.goal.x), toY(esc.goal.y)); ctx.fillText('✶', toX(esc.goal.x), toY(esc.goal.y));
+      ctx.textBaseline = 'alphabetic';
+      if (full) { ctx.fillStyle = '#e8f4ff'; ctx.font = `italic bold ${Math.max(10, cell * 1.5)}px Georgia, serif`; ctx.fillText('Salida de CRUEL', toX(esc.goal.x), toY(esc.goal.y) - Math.max(12, cell * 2.6)); }
+    }
+
     if (opts.panic) {
       const ref = this._refugePoint(game);
       const ang = Math.atan2(ref.y - p.y, ref.x - p.x);
@@ -517,6 +530,11 @@ export class Minimap {
         const b = delta(bearingOf(ex, ey), heading);
         if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#5cff9d', '✦');
       }
+    }
+    // V22: la salida de CRUEL durante la Huida
+    if (game.escape?.active && game.escape.goal) {
+      const b = delta(bearingOf(game.escape.goal.x, game.escape.goal.y), heading);
+      if (Math.abs(b) <= range) mark(w / 2 + b * pxPerDeg, '#eaf6ff', '✶');
     }
     // brújula de Kell (misión de Silas): siempre señala el Área
     if (p.upgrades?.compass && world.spawn) {

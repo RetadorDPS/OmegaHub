@@ -44,7 +44,7 @@ export class Siege {
 
   shouldStart() {
     const g = this.game;
-    if (this.done || this.active) return false;
+    if (this.done || this.active || this.game.escape?.active || this.game.holeOpen) return false;
     return ((g.player?.codes || 0) >= 2 && g.dayCount >= 1) || g.dayCount >= 3;
   }
 

@@ -654,12 +654,17 @@ const win = await page.evaluate(async () => {
   g.interact(); // v21: en la salida se abre el panel del Agujero
   const panelOpen = !document.getElementById('panelSeq')?.classList.contains('hidden');
   g.seq.order.forEach((s) => g.seq.press(s));
-  await new Promise((r) => setTimeout(r, 1800));
+  for (let k = 0; k < 100 && !g.escape?.active && g.state !== 'win'; k++) await new Promise((r) => setTimeout(r, 100));
   if (!panelOpen) return { state: 'panel-no-abierto' };
+  // v22: la clave abre el Agujero y empieza la Huida; se llega a la salida
+  if (!g.escape?.active) return { state: 'sin-huida' };
+  g.player.x = g.escape.goal.x; g.player.y = g.escape.goal.y;
+  g.escape.update(0.05);
+  await new Promise((r) => setTimeout(r, 300));
   const local = JSON.parse(localStorage.getItem('mazerunner.scores.v1') || '[]');
   return { state: g.state, scores: local.length };
 });
-t('Victoria: panel del Agujero con la secuencia correcta', win.state === 'win' && win.scores >= 1, JSON.stringify(win));
+t('Victoria: panel del Agujero → Huida → salida de CRUEL', win.state === 'win' && win.scores >= 1, JSON.stringify(win));
 const outroOk = await page.waitForFunction(() => !document.getElementById('panelEnd').classList.contains('hidden'), { timeout: 25000 }).then(() => true).catch(() => false);
 const outroTxt = await page.evaluate(() => document.getElementById('endEpilogue').textContent.slice(0, 60));
 t('La escena de salida termina en el epílogo', outroOk && outroTxt.length > 10, outroTxt);

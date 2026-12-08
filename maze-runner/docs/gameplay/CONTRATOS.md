@@ -98,3 +98,18 @@ para añadir criaturas, sectores y sonidos: `docs/experiencia/README.md`.
 - **Asedio**: `game.siege` (`src/siege.js`), `siege.active` mantiene abiertas las puertas
   del Área (`doorsStayOpen`); oleadas en `SIEGE_WAVES`. Los vendedores pueden quedar
   heridos, nunca mueren.
+
+## v22: la Huida
+
+- **Estado**: `game.escape` (`src/escape.js`): `active`, `done`, `t`, `wave`, `tries`,
+  `path` (centros de celda), `goal {x, y, face}`, `len`, `left`; `save()`/`load()`.
+  `game.holeOpen` (guardado) indica que el Agujero ya está abierto; `world.escapeAlarm`
+  apaga las salas seguras (`inSafeRoom` devuelve `false`) y sella las escotillas.
+- **Grievers de la huida**: llevan `escapee = true`; al morir el jugador se duermen.
+- **Eventos**: `escape.start`, `escape.wave`, `escape.done`.
+- **Compañero**: `companion.fl` (piso; `companion.floor` lo lee), estado nuevo `run`.
+  `companion.joinEscape(start)` sólo funciona desde `follow` o `wait`.
+- **Ajustes de ritmo**: `ESC_MIN`, `ESC_MAX` (longitud de la ruta en u) y `ESC_WAVES`.
+  No tocan estadísticas.
+- **Final**: `_endPayload()` añade `escape` (segundos o `null`) e `ilan`
+  (`escaped | left | dead | <estado>`).

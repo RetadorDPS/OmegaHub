@@ -114,7 +114,7 @@ No incluidos en esta vuelta (quedan como siguiente paso si se quieren):
 ilustraciones generadas por IA, bloom/post-proceso, mano con linterna en
 primera persona, port a Unity, y el empaquetado a APK con Capacitor.
 
-## Documentación técnica (v19–v21)
+## Documentación técnica (v19–v22)
 
 - `docs/experiencia/README.md` — arquitectura (director de experiencia,
   oclusión, perfiles gráficos, accesibilidad) y contratos para añadir
@@ -124,6 +124,10 @@ primera persona, port a Unity, y el empaquetado a APK con Capacitor.
 - `docs/INFORME_V21.md` — v21: El Acantilado y el Agujero, secuencia de
   sectores como clave, cuenta atrás de puertas, Ilan (compañero) y asedio
   del Área; capturas en `docs/v21/capturas/`.
+- `docs/INFORME_V22.md` — v22: La Huida, el final jugable. Caída por el
+  Agujero, persecución por los túneles de CRUEL hasta la salida, Ilan
+  corriendo contigo y epílogo según lo ocurrido; capturas en
+  `docs/v22/capturas/`.
 - `docs/LICENCIAS.md` y `docs/licencias.csv` — registro de licencias por
   archivo publicado (regenerar con `node tools/build-licenses.mjs`).
 - `docs/audio/`, `docs/gameplay/` — sonido (Misión 1) e IA/jugabilidad (Misión 2).

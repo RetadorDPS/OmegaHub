@@ -10,7 +10,8 @@
    - Se aprende una posición al amanecer siguiente (Teo lo grita desde
      el muro) y cada código CRUEL revela las dos primeras que te falten.
    - En el panel del Agujero se introducen los 6 sectores en orden: si
-     es correcto, el Agujero se abre (victoria); si no, salta la alarma.
+     es correcto, el Agujero se abre y empieza la Huida (escape.js);
+     si no, salta la alarma.
 
    Estado guardado en la partida (save.js, GAME_FIELDS): seqKnown,
    seqMoves, seqTries.
@@ -102,6 +103,9 @@ export class Sequence {
 
   openPanel() {
     const g = this.game, ui = g.ui;
+    // V22: si el Agujero ya se abrió (moriste en la huida y te revivieron),
+    // el panel no pide la clave otra vez: saltas
+    if (g.holeOpen && g.escape && !g.escape.active && !g.escape.done) { g.escape.begin(); return; }
     this.entry = [];
     this.render();
     if (ui?.pauseInto) ui.pauseInto('panelSeq');
@@ -128,7 +132,12 @@ export class Sequence {
       el?.classList.add('ok');
       g.progress?.addDiary('🕳 Introdujiste la secuencia correcta. El Agujero de los Griever se abrió.');
       g.events?.emit('seq.open', {});
-      setTimeout(() => { g.ui?.showPanel?.(null); g.resume?.(); g.win(); }, 900);
+      g.holeOpen = true;
+      // V22: no es el final todavía: empieza la Huida por los túneles de CRUEL
+      setTimeout(() => {
+        g.ui?.showPanel?.(null); g.resume?.();
+        if (!g.escape?.begin()) g.win();
+      }, 900);
       return;
     }
     // secuencia equivocada: la alarma del Agujero atrae a lo que haya cerca

@@ -80,7 +80,7 @@ export const GRIEVER_STATE = { PATROL, CHASE, SEARCH, ALERT, INVESTIGATE, RETURN
     Grievers no entran (luces verdes de CRUEL, la maquinaria los repele). */
 export const SAFE_R = 8.5;
 export function inSafeRoom(world, floor, x, y, pad = 0) {
-  if (floor !== FL.UNDER) return false;
+  if (floor !== FL.UNDER || world.escapeAlarm) return false; // V22: la alarma de la Huida apaga las salas seguras
   for (const h of world.hatches || []) {
     const dx = x - (h.x + DIL / 2), dy = y - (h.y + DIL / 2);
     if (dx * dx + dy * dy < (SAFE_R + pad) * (SAFE_R + pad)) return true;

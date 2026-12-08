@@ -10,7 +10,9 @@
      en el Muro de los Nombres y ya no vuelve.
    - Al anochecer vuelve al Área por su cuenta (si se queda fuera de
      noche, sólo llega por los pelos… o no llega).
-   - No baja al subsuelo: te espera junto a la escotilla.
+   - No baja al subsuelo: te espera junto a la escotilla. Salvo en la
+     Huida (V22): si te sigue cuando se abre el Agujero, salta contigo
+     (estado «run», this.fl = subsuelo).
 
    Personaje original (no es ningún personaje de la película).
    ============================================================ */
@@ -32,7 +34,8 @@ export class Companion {
   }
 
   reset() {
-    this.state = 'camp';        // camp | follow | wait | home | down | dead
+    this.state = 'camp';        // camp | follow | wait | home | run | down | dead
+    this.fl = FL.SURFACE;       // V22: en la Huida baja al subsuelo
     this.dead = false;
     this.hp = COMPANION.maxHp;
     const s = this._campSpot();
@@ -51,26 +54,30 @@ export class Companion {
   }
 
   save() {
-    const k = ['state', 'dead', 'hp', 'x', 'y', 'dir', 'downT'];
+    const k = ['state', 'dead', 'hp', 'x', 'y', 'dir', 'downT', 'fl'];
     return Object.fromEntries(k.map((n) => [n, this[n]]));
   }
 
   load(d) {
     if (!d) return;
-    for (const k of ['state', 'dead', 'hp', 'x', 'y', 'dir', 'downT']) if (d[k] !== undefined) this[k] = d[k];
+    for (const k of ['state', 'dead', 'hp', 'x', 'y', 'dir', 'downT', 'fl']) if (d[k] !== undefined) this[k] = d[k];
     if (this.state === 'home' || this.state === 'wait') this.state = 'follow';
+    if (this.fl !== FL.UNDER) this.fl = FL.SURFACE;
     const w = this.game.world;
-    if (w.isBlocked(FL.SURFACE, Math.floor(this.x), Math.floor(this.y))) { const s = this._campSpot(); this.x = s.x; this.y = s.y; }
+    if (w.isBlocked(this.fl, Math.floor(this.x), Math.floor(this.y))) {
+      if (this.fl === FL.UNDER) { const c = w.nearestFloor(FL.UNDER, this.x, this.y); this.x = c.x; this.y = c.y; }
+      else { const s = this._campSpot(); this.x = s.x; this.y = s.y; }
+    }
     this.health = this.dead ? 0 : this.hp;
   }
 
-  near(p, r = 2.3) { return !this.dead && p.floor === FL.SURFACE && Math.hypot(p.x - this.x, p.y - this.y) < r; }
+  near(p, r = 2.3) { return !this.dead && p.floor === this.floor && Math.hypot(p.x - this.x, p.y - this.y) < r; }
 
   hint(p) {
     if (!this.near(p)) return '';
     if (this.state === 'down') return `Pulsa ⚡ para levantar a ${COMPANION.name} (${Math.ceil(this.downT)} s)`;
     if (this.state === 'camp') return this.game.isNight ? '' : `Pulsa ⚡ para pedirle a ${COMPANION.name} que corra contigo`;
-    if (this._inGlade(this.x, this.y)) return `Pulsa ⚡ para que ${COMPANION.name} se quede en el Área`;
+    if (this.fl === FL.SURFACE && this._inGlade(this.x, this.y)) return `Pulsa ⚡ para que ${COMPANION.name} se quede en el Área`;
     return '';
   }
 
@@ -79,7 +86,7 @@ export class Companion {
     const g = this.game;
     if (!this.near(p)) return false;
     if (this.state === 'down') {
-      this.state = 'follow'; this.hp = Math.round(COMPANION.maxHp * 0.4); this.health = this.hp; this.downT = 0;
+      this.state = this.fl === FL.UNDER && g.escape?.active ? 'run' : 'follow'; this.hp = Math.round(COMPANION.maxHp * 0.4); this.health = this.hp; this.downT = 0;
       this._say('Gracias… creía que me quedaba ahí.', 3);
       g.toast(`✚ Levantas a ${COMPANION.name}. Sigue contigo, malherido.`, 3);
       g.progress?.addDiary(`✚ Levantaste a ${COMPANION.name} cuando ya no se movía.`);
@@ -94,7 +101,7 @@ export class Companion {
       if (!g._compTold) { g._compTold = true; g.progress?.addDiary(`🏃 ${COMPANION.name} salió contigo al Laberinto.`); }
       return true;
     }
-    if (this._inGlade(this.x, this.y)) {
+    if (this.fl === FL.SURFACE && this._inGlade(this.x, this.y)) {
       this.state = 'camp';
       this._say('Me quedo. Vuelve antes de que cierren.', 3);
       return true;
@@ -121,6 +128,11 @@ export class Companion {
     }
     this.health = this.hp;
 
+    // V22: la Huida terminó sin ti (moriste): los Medicuras lo traen de vuelta
+    if (this.fl === FL.UNDER && !g.escape?.active) {
+      const s = this._campSpot();
+      this.fl = FL.SURFACE; this.x = s.x; this.y = s.y; this.state = 'camp'; this.route = null;
+    }
     // anochece: de vuelta al Área (salvo en el asedio, que ya está dentro)
     if (g.isNight && (this.state === 'follow' || this.state === 'wait') && !this._inGlade(this.x, this.y)) {
       this.state = 'home'; this.homeT = 0; this.route = null;
@@ -141,6 +153,16 @@ export class Companion {
       else if (this.homeT > 50 && Math.hypot(p.x - this.x, p.y - this.y) > 30) {
         // llegó por los pelos (fuera de tu vista)
         this.x = s.x; this.y = s.y; this.state = 'camp';
+      }
+    } else if (this.state === 'run') {
+      // V22: corre contigo por los túneles de CRUEL
+      const d = Math.hypot(p.x - this.x, p.y - this.y);
+      if (d > 45) {
+        const c = w.nearestFloor(FL.UNDER, p.x - Math.cos(p.dir) * 4, p.y - Math.sin(p.dir) * 4);
+        if (c) { this.x = c.x; this.y = c.y; this.route = null; }
+      } else if (d > 2.4) {
+        // corre a tu ritmo (es un corredor): si te alejas, acelera hasta tu velocidad
+        tx = p.x; ty = p.y; speed = d > 4 ? Math.max(C_RUN, (p.speedNow || 0) + (d > 8 ? 0.9 : 0.2)) : C_JOG;
       }
     } else if (this.state === 'follow' || this.state === 'wait') {
       if (p.floor !== FL.SURFACE) {
@@ -170,11 +192,11 @@ export class Companion {
   _moveTo(tx, ty, speed, dt) {
     const g = this.game, w = g.world;
     let gx = tx, gy = ty;
-    if (!w.hasLineOfSight(FL.SURFACE, this.x, this.y, tx, ty, 80)) {
+    if (!w.hasLineOfSight(this.floor, this.x, this.y, tx, ty, 80)) {
       this.routeT -= dt;
       if (!this.route || this.routeT <= 0) {
         this.routeT = 0.9;
-        this.route = g.nav?.find(FL.SURFACE, this.x, this.y, tx, ty, { maxNodes: 3000 }) || this.route;
+        this.route = g.nav?.find(this.floor, this.x, this.y, tx, ty, { maxNodes: 3000 }) || this.route;
       }
       while (this.route && this.route.length && Math.hypot(this.route[0].x - this.x, this.route[0].y - this.y) < 1.2) this.route.shift();
       if (this.route && this.route.length) { gx = this.route[0].x; gy = this.route[0].y; }
@@ -184,9 +206,10 @@ export class Companion {
     const step = Math.min(l, speed * dt), ux = dx / l, uy = dy / l;
     const r = 0.32;
     const nx = this.x + ux * step, ny = this.y + uy * step;
-    if (!w.circleBlocked(FL.SURFACE, nx, ny, r)) { this.x = nx; this.y = ny; }
-    else if (!w.circleBlocked(FL.SURFACE, nx, this.y, r)) this.x = nx;
-    else if (!w.circleBlocked(FL.SURFACE, this.x, ny, r)) this.y = ny;
+    const f = this.floor;
+    if (!w.circleBlocked(f, nx, ny, r)) { this.x = nx; this.y = ny; }
+    else if (!w.circleBlocked(f, nx, this.y, r)) this.x = nx;
+    else if (!w.circleBlocked(f, this.x, ny, r)) this.y = ny;
     else { this.route = null; this.routeT = 0; return; }
     this.vx = ux * speed; this.vy = uy * speed;
     let dd = Math.atan2(uy, ux) - this.dir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
@@ -200,13 +223,13 @@ export class Companion {
     if (this.state === 'camp' && !g.siege?.active) return;
     let near = null, nd = 1e9;
     for (const gr of g.grievers) {
-      if (gr.dead || gr.dormant || gr.floor !== FL.SURFACE || !(gr.state > 0)) continue;
+      if (gr.dead || gr.dormant || gr.floor !== this.floor || !(gr.state > 0)) continue;
       const d = Math.hypot(gr.x - this.x, gr.y - this.y);
       if (d < nd) { nd = d; near = gr; }
     }
     if (!near) return;
     // aviso: lo ve antes que tú
-    if (nd < 24 && this.warnT <= 0 && Math.hypot(near.x - p.x, near.y - p.y) > 9 && w.hasLineOfSight(FL.SURFACE, this.x, this.y, near.x, near.y, 26)) {
+    if (nd < 24 && this.warnT <= 0 && Math.hypot(near.x - p.x, near.y - p.y) > 9 && w.hasLineOfSight(this.floor, this.x, this.y, near.x, near.y, 26)) {
       this.warnT = 22;
       const a = Math.atan2(near.y - p.y, near.x - p.x) - p.dir;
       const s = Math.sin(a), c = Math.cos(a);
@@ -252,8 +275,9 @@ export class Companion {
     const g = this.game;
     this.dead = true; this.state = 'dead'; this.health = 0;
     const r = g.world.regionAt(FL.SURFACE, this.x, this.y);
-    g.toast(`✝ ${COMPANION.name} no se levanta. Teo tachará su nombre del Muro esta noche.`, 5);
-    g.progress?.addDiary(`✝ ${COMPANION.name} cayó ${r ? `en el Sector ${r}` : 'en el Área'} el día ${(g.dayCount || 0) + 1}. Su nombre está tachado en el Muro.`);
+    const where = this.fl === FL.UNDER ? 'en los túneles de CRUEL, durante la Huida' : r ? `en el Sector ${r}` : 'en el Área';
+    g.toast(this.fl === FL.UNDER ? `✝ ${COMPANION.name} no se levanta. Tienes que dejarlo atrás.` : `✝ ${COMPANION.name} no se levanta. Teo tachará su nombre del Muro esta noche.`, 5);
+    g.progress?.addDiary(`✝ ${COMPANION.name} cayó ${where} el día ${(g.dayCount || 0) + 1}. Su nombre está tachado en el Muro.`);
     g.events?.emit('companion.dead', {});
   }
 
@@ -264,7 +288,18 @@ export class Companion {
     if (this.hp <= 0) this._down();
   }
 
-  /** Celdas: para que el resto del juego sepa si está a la vista. */
-  get floor() { return FL.SURFACE; }
+  /** V22: salta al Agujero contigo si te seguía. */
+  joinEscape(start) {
+    if (this.dead || this.state === 'down' || !(this.state === 'follow' || this.state === 'wait')) return false;
+    const w = this.game.world;
+    const c = w.nearestFloor(FL.UNDER, start.x - 1.5, start.y + 1.2);
+    this.fl = FL.UNDER; this.x = c.x; this.y = c.y; this.state = 'run'; this.route = null;
+    this._say('¡Salto contigo! ¡Corre, no mires atrás!', 3.5);
+    this.game.progress?.addDiary(`🏃 ${COMPANION.name} saltó contigo al Agujero.`);
+    return true;
+  }
+
+  /** Piso en el que está (el subsuelo sólo en la Huida). */
+  get floor() { return this.fl ?? FL.SURFACE; }
 }
 
