@@ -128,6 +128,12 @@ La muerte aplica una **política de muerte** (ADR-007) que mueve cosas de la exp
 
 ## ADR-007: Dificultad = datos + política de muerte (Aceptada)
 
+> **Implementada en la Fase 2 · E2** (`docs/fase2/INFORME_E2.md`). Diferencias con esta propuesta:
+> - la tabla vive en `src/data/difficulty.js` y la consume `src/rules.js`; `deathPolicy` se llama `death` y tiene campos por categoría (`coinLoss`, `consumableLoss`, `matLoss`, `ammoLoss`, `dropBackpack`, `armorLoss`, `xpLoss`, `maxLevelLoss`, `injury`);
+> - Fácil, Normal y Difícil reaparecen sin límite (con pérdidas); solo Pesadilla tiene muerte permanente;
+> - los penalizadores se registran con `registerPenalty(id, fn, orden)`; las armas no se pierden;
+> - la dificultad se protege con una huella local y con el registro `mr.runs` en Supabase (inmutable por disparador).
+
 - La dificultad se fija al crear el personaje, se guarda en el **perfil** y **no se puede cambiar**. Si al cargar falta o no es válida, la partida se marca y se usa la más estricta de las compatibles; nunca se rebaja.
 - Ya existe `DIFFICULTY` en `rpg.js`: Fácil, Normal, Difícil y Pesadilla, con multiplicadores de criaturas, XP y número de resurrecciones. Se **amplía**, no se sustituye, con una `deathPolicy` declarativa por dificultad:
 

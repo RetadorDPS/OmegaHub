@@ -72,7 +72,11 @@ maze-runner/
 | Jugador y locomoción | `src/player.js`, `src/locomotion.js`, `src/gait.js` | |
 | Combate | `src/combat.js` | Combos por arma, esquiva, arco con tensión, flechas especiales. |
 | Criaturas | `src/entities.js` (Griever, 5 variantes), `src/griever3d.js`, `src/palido3d.js`, `src/animals3d.js` | |
-| Dificultad, niveles | `src/rpg.js` | `DIFFICULTY` (4 niveles), XP→nivel (máx. 30), nivel de Griever. |
+| Dificultad (E2) | `src/data/difficulty.js` (datos), `src/rules.js` (reglas) | **Única fuente de verdad** de la dificultad: jugador, Grievers, progresión, zonas, muerte, recompensas. Ver `docs/fase2/INFORME_E2.md`. |
+| Muerte (E2) | `src/death.js` | Transacción: penalizadores registrados (`registerPenalty`), reaparición, mochila perdida. |
+| Variantes de equipo (E2) | `src/variants.js` | Capas con origen sobre la pieza (`player.gearVar`); `sanitizeGear` al cargar. |
+| Integridad (E2) | `src/integrity.js` + Supabase `mr.runs` | `runId`, `saveSeq`, huella, cementerio local, registro de corredores en el servidor. |
+| Niveles | `src/rpg.js` | `DIFFICULTY` derivado de la tabla (campos antiguos conservados), XP→nivel (máx. 30), nivel de Griever. |
 | Progreso emocional | `src/progress.js`, `src/director.js` | Objetivos, descubrimientos, rango, diario. |
 | Exploración | `src/explore.js`, `src/explore3d.js` | Restos, trampas, escarabajos, tiza, notas. |
 | Campamento / tienda / forja | `src/camp.js`, `src/gearstats.js` | Moneda ⚙, materiales, forja de Brann. |
@@ -92,6 +96,8 @@ maze-runner/
 | `mazerunner.run.v1` / `.backup` | Partida antigua (solo lectura; nunca se borra) | — |
 | `mazerunner.settings.v1`, `mazerunner.cfg.v1`, `mazerunner.name`, `mazerunner.diff` | Ajustes, backend, nombre, última dificultad | `storage.js`, `ui.js` |
 | `mazerunner.scores.v1` | Ranking local | `storage.js` |
+| `mazerunner.graveyard` | E2: corredores muertos en Pesadilla (`runId`…, `pending` hasta que el servidor lo sabe) | `integrity.js` |
+| (dentro de cada ranura) | E2: `runId`, `runCreated`, `saveSeq`, `lock`; o una **lápida** `{ tombstone: true, … }` en la ranura y en su `.prev` | `save.js` |
 | `mazerunner.coop.*` | Cooperativo: llave, sesión, preferencias, `ops.<sala>`, `save.<sala>` | `coop.js` |
 
 **Regla de oro.** Una partida guardada se restaura **regenerando el mundo con la misma semilla** y aplicando encima lo guardado (`restoreRun`). Por eso **cualquier cambio en el orden de generación o en el consumo del RNG de `world.js` / `spawnEntities()` cambia el mapa de las partidas existentes.** Lo nuevo usa siempre RNG propio (ver ADR-004).
@@ -112,6 +118,8 @@ Servidor estático en `:8010` (`python3 -m http.server 8010` en `maze-runner/`).
 ```
 node tools/test-slots.mjs        # ranuras, migración, separación del cooperativo (Node puro)
 node tools/test-coop-slots.mjs   # morir o ganar en cooperativo no toca las ranuras
+node tools/test-difficulty.mjs   # E2: las 10 pruebas obligatorias de dificultad/muerte (+ Supabase real)
+node tools/test-runs-server.mjs  # E2: registro de corredores en Supabase (cliente independiente)
 node tools/test-gameplay.mjs     # partida completa: combate, muerte, victoria, huida
 node tools/test-mobile.mjs       # táctil, orientación, joystick
 node tools/test-m42-ui.mjs       # editor de controles e interfaz
