@@ -132,7 +132,12 @@ export class Sfx {
     if (p.moving) {
       for (const c of CONTACTS) {
         const a = this._phi, b = phi;
-        const crossed = b >= a ? (c > a && c <= b) : (c > a || c <= b);
+        // M4.1: la fase puede avanzar (andar) o retroceder (ir hacia atrás en
+        // guardia); el sentido es el del salto más corto en el círculo [0,1).
+        let d = b - a; d -= Math.round(d);
+        const crossed = d >= 0
+          ? (b >= a ? (c > a && c <= b) : (c > a || c <= b))
+          : (b <= a ? (c < a && c >= b) : (c < a || c >= b));
         if (crossed) {
           const surf = surfaceAt(game, p.x, p.y, p.floor);
           const gait = p.crouch ? 0.35 : p.sprinting ? 1 : p.running ? 0.8 : p.ambling ? 0.45 : 0.6;
@@ -151,7 +156,10 @@ export class Sfx {
       this._gait = gait;
     }
     // cansancio: respiración en bucle según el aguante
-    const tired = Math.max(0, Math.min(1, (35 - p.stamina) / 35)) * (p.exhausted ? 1.2 : 1);
+    // (fracción del máximo: con más nivel el máximo crece y la respiración
+    // debe empezar en el mismo punto relativo, ~35 %)
+    const frac = p.stamina / Math.max(1, p.maxStamina || 100);
+    const tired = Math.max(0, Math.min(1, (0.35 - frac) / 0.35)) * (p.exhausted ? 1.2 : 1);
     if (tired > 0.02 && !this.breath) this.breath = this.e.loop('breath', { gain: 0 });
     if (this.breath) {
       this.breath.setGain(Math.min(0.55, tired * 0.5), 1.2);

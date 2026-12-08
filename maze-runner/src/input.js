@@ -6,7 +6,11 @@
 
 /* Accesos rápidos: los 4 botones pequeños se pueden cambiar (mantén pulsado
    uno, o desde la mochila/pausa). key = pulsación que consume el juego. */
-import { TROT_PUSH, SPRINT_PUSH } from './player.js';
+import { gaitFromPush } from './locomotion.js';
+
+// M4.1: radio del joystick (px). Zonas en src/locomotion.js: 0–12 % reposo,
+// 12–58 % caminar, 58–88 % trotar, 88 % o más (también fuera del aro) correr.
+export const STICK_R = 56;
 
 export const QUICK_ACTIONS = {
   medkit: { ic: '✚', lb: 'BOTIQUÍN', key: 'useMed', item: 'medkit', name: 'Botiquín', hint: '+40 de vida' },
@@ -131,19 +135,17 @@ export class Input {
       if (e.pointerId === this.stickId && this.stickOrigin) {
         const { x: px, y: py } = this._local(e);
         let dx = px - this.stickOrigin.x, dy = py - this.stickOrigin.y;
-        const R = 52;
+        const R = STICK_R;
         const d = Math.hypot(dx, dy);
-        // v15.1: cuánto se estira el dedo (1 = borde del aro; más allá = correr)
+        // cuánto se estira el dedo (1 = borde del aro; más allá cuenta como correr)
         this.stickPush = d / R;
-        this.els.stick?.classList.toggle('sprint', this.stickPush >= SPRINT_PUSH);
-        this.els.stick?.classList.toggle('trot', this.stickPush >= TROT_PUSH && this.stickPush < SPRINT_PUSH);
+        this.stickZone = gaitFromPush(this.stickPush, this.stickZone || 0);
+        this._stickClass(this.stickZone);
         if (d > R) { dx *= R / d; dy *= R / d; }
-        const nd = Math.min(1, d / R);
-        if (nd < this.deadZone) { this.moveX = 0; this.moveY = 0; }
-        else {
-          const k = (nd - this.deadZone) / (1 - this.deadZone) / (nd || 1);
-          this.moveX = (dx / R) * k; this.moveY = (dy / R) * k;
-        }
+        // dirección pura (la velocidad la decide la zona): fuera del reposo
+        // el vector es unitario, así que la diagonal no va más deprisa
+        if (this.stickZone === 0 || d < 1e-3) { this.moveX = 0; this.moveY = 0; }
+        else { this.moveX = dx / Math.hypot(dx, dy); this.moveY = dy / Math.hypot(dx, dy); }
         this._setKnob(dx, dy);
       } else if (e.pointerId === this.lookId && this.lookPrev) {
         const TOUCH_SENS = 0.0022;
@@ -306,8 +308,8 @@ export class Input {
 
   _up(e) {
     if (e.pointerId === this.stickId) {
-      this.stickId = null; this.moveX = 0; this.moveY = 0; this.stickPush = 0;
-      if (this.els.stick) { this.els.stick.style.display = 'none'; this.els.stick.classList.remove('trot', 'sprint'); }
+      this.stickId = null; this.moveX = 0; this.moveY = 0; this.stickPush = 0; this.stickZone = 0;
+      if (this.els.stick) { this.els.stick.style.display = 'none'; this._stickClass(0); }
     }
     if (e.pointerId === this.lookId) { this.lookId = null; this.lookPrev = null; }
   }
@@ -321,8 +323,25 @@ export class Input {
   _releaseAll() {
     this._holdSrc.clear(); this.attackHeld = false;
     this.stickId = null; this.lookId = null; this.lookPrev = null;
-    this.moveX = 0; this.moveY = 0; this.stickPush = 0;
-    if (this.els.stick) { this.els.stick.style.display = 'none'; this.els.stick.classList.remove('trot', 'sprint'); }
+    this.moveX = 0; this.moveY = 0; this.stickPush = 0; this.stickZone = 0;
+    if (this.els.stick) { this.els.stick.style.display = 'none'; this._stickClass(0); }
+  }
+
+  /** Marca discretamente la zona activa del joystick (y el cansancio). */
+  _stickClass(z) {
+    const el = this.els.stick;
+    if (!el || this._zoneShown === z) return;
+    this._zoneShown = z;
+    el.classList.toggle('walk', z === 1);
+    el.classList.toggle('trot', z === 2);
+    el.classList.toggle('sprint', z === 3);
+  }
+
+  /** El juego avisa de que el corredor está agotado (anillo apagado). */
+  setTired(on) {
+    if (this._tired === on || !this.els.stick) return;
+    this._tired = on;
+    this.els.stick.classList.toggle('tired', !!on);
   }
 
   _setKnob(dx, dy) {

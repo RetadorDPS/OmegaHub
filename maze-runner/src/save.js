@@ -98,7 +98,10 @@ function unpackSeen(str, arr) {
 /* ---------------------------------------------------- guardar */
 
 const PLAYER_SKIP = ['world', 'atk', 'dodge', 'draw', 'moving', 'running', 'sprinting', 'gait', 'hitT', 'hurtT',
-  'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted', 'fall', 'fallY'];
+  'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted', 'fall', 'fallY',
+  // M4.1: estado de locomoción del instante (se recalcula al cargar)
+  'body', 'inRef', '_dirSeen', '_refAng', 'moveAng', 'moveRel', 'stance', 'stanceT', 'blockT', 'blocked', '_fatCap',
+  'gaitReq', 'gaitZone', 'locoState', 'lookT', '_towardCamT', '_towardCam', 'atkDir', 'camAssist'];
 const GAME_FIELDS = ['time', 'cycleT', 'isNight', 'dayFactor', 'sunT', 'warnStage', 'dayCount', 'darkAdapt', 'adaptMsg',
   'maxSector', 'kills', 'dayLen', 'rain', 'weather', 'reshuffled', 'reshuffleNews', 'reshuffleNight', 'exitRevealed',
   'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName', 'seqKnown', 'seqMoves', 'seqTries', 'holeOpen'];

@@ -17,7 +17,7 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, markDeathInSave } from './save.js';
-export const GAME_VERSION = 'v22.0';
+export const GAME_VERSION = 'v23.0';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
 import { Griever, Item, Flare, WEAPONS, ITEM_DEFS, inSafeRoom } from './entities.js';
 import { Renderer } from './render3d.js';
@@ -384,7 +384,10 @@ export class Game {
     this.soundCues = !!s.soundCues;
     // v19.1: distancia de cámara (3ª persona) y vibración
     if (this.renderer) this.renderer.camDistMul = typeof s.camDist === 'number' && isFinite(s.camDist) ? Math.max(0.75, Math.min(1.3, s.camDist)) : 1;
+    if (this.renderer) this.renderer.camHeightMul = typeof s.camHeight === 'number' && isFinite(s.camHeight) ? Math.max(0.8, Math.min(1.25, s.camHeight)) : 1;
     if (this.haptics) this.haptics.enabled = s.haptics !== false;
+    this.showFps = s.showFps !== false;
+    document.getElementById('fpsMeter')?.classList.toggle('hidden', !this.showFps);
     this._graphics(s);
   }
 
@@ -473,6 +476,7 @@ export class Game {
     o.t = (performance.now() - o.start) / 1000; // reloj real: igual dura aunque el móvil vaya lento
     const sp = o.t < 4.5 ? 1.9 : 0.6;
     p.x += Math.cos(p.dir) * sp * dt; p.y += Math.sin(p.dir) * sp * dt;
+    p.body = p.dir; p._dirSeen = p.dir;
     p.pitch += (0.12 - p.pitch) * Math.min(1, dt * 0.8);
     const lines = o.lines || this._outroLines();
     for (const [t, txt] of lines) if (o.t >= t && o.line < t) { o.line = t; this.on.introText?.(txt); }
@@ -1145,6 +1149,25 @@ export class Game {
 
   /* ---------------------------------------------------------- bucle */
 
+  /** Contador de FPS (Ajustes → Mostrar FPS): fotogramas reales contados
+      cada medio segundo con la hora del navegador; no mide nada simulado. */
+  _fpsTick(ts) {
+    if (!this.showFps) return;
+    const el = this._fpsEl || (this._fpsEl = document.getElementById('fpsMeter'));
+    if (!el) return;
+    if (this._fpsT0 == null) { this._fpsT0 = ts; this._fpsN = 0; }
+    this._fpsN++;
+    const span = ts - this._fpsT0;
+    if (span >= 500) {
+      const fps = Math.round((this._fpsN * 1000) / span);
+      this.fps = fps;
+      el.textContent = `${fps} FPS`;
+      el.classList.toggle('mid', fps >= 30 && fps < 50);
+      el.classList.toggle('bad', fps < 30);
+      this._fpsT0 = ts; this._fpsN = 0;
+    }
+  }
+
   _frame(ts) {
     const rdt = Math.min(0.05, Math.max(0, (ts - (this._lastTs || ts)) / 1000));
     this._lastTs = ts;
@@ -1167,6 +1190,7 @@ export class Game {
       if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
     } else if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
+    this._fpsTick(ts);
     // v20: el director decide el ánimo (música, ambiente, viñeta) antes que el audio
     if (this.state !== 'paused') this.director.update(rdt);
     this._applyMood();
@@ -1611,7 +1635,10 @@ export class Game {
         e.foeFill.style.width = `${Math.max(0, gr.hp) / (gr.maxHp || 1) * 100}%`;
       }
     }
-    e.vbStamina?.classList.toggle('low', p.stamina < 20 || !!p.exhausted);
+    e.vbStamina?.classList.toggle('low', p.stamina < 0.2 * (p.maxStamina || 100) || !!p.exhausted);
+    // M4.1: agotado = barra y joystick apagados hasta recuperar el 30 %
+    e.vbStamina?.classList.toggle('tired', !!p.exhausted);
+    this.input.setTired?.(!!p.exhausted);
     if (e.barBattery) e.barBattery.style.width = `${Math.max(0, p.battery)}%`;
     e.vbBattery?.classList.toggle('low', p.battery < 15);
     e.vbBattery?.classList.toggle('on', !!p.flashOn && p.battery > 0);

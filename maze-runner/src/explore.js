@@ -643,7 +643,8 @@ export class Explore {
   /** Golpe cuerpo a cuerpo: ¿aplasta un escarabajo? */
   meleeHit(reach, arc) {
     const g = this.game, p = g.player;
-    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    const ad = p.atk && p.atkDir != null ? p.atkDir : (p.body ?? p.dir);   // M4.1: el golpe en curso, si no el cuerpo
+    const fx = Math.cos(ad), fy = Math.sin(ad);
     let hit = false;
     for (const b of this.beetles) {
       if (!b.alive || b.floor !== p.floor || b.h > 2.6) continue;

@@ -436,9 +436,10 @@ export function animateCharacter(g, p, t) {
   const s = Math.sin(ph), c = Math.cos(ph);
 
   // giro (para inclinarse en las curvas como un cuerpo con inercia)
-  if (u._lastDir === undefined) u._lastDir = p.dir || 0;
-  let dd = (p.dir || 0) - u._lastDir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
-  u._lastDir = p.dir || 0;
+  const yawNow = p.body ?? p.dir ?? 0;   // M4.1: el cuerpo, no la cámara
+  if (u._lastDir === undefined) u._lastDir = yawNow;
+  let dd = yawNow - u._lastDir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+  u._lastDir = yawNow;
   u._turn = (u._turn || 0) * 0.85 + dd * 0.15 * 60;
   const lean = Math.max(-0.22, Math.min(0.22, -u._turn * (run ? 0.06 : 0.035)));
 

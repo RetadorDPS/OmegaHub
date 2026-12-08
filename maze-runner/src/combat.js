@@ -300,6 +300,11 @@ export class Combat {
     const m = list[i];
     if (p.stamina < 3) { g.toast('Sin resistencia…', 1); return; }
     p.stamina = Math.max(0, p.stamina - m.cost);
+    // M4.1: en tercera persona el golpe va hacia donde empujas el joystick
+    // o, si no lo tocas, hacia donde mira el cuerpo (corres hacia la cámara
+    // y golpeas lo que tienes delante). En primera persona, hacia la mira.
+    const third = (g.renderer?.mode ?? 'third') === 'third';
+    p.atkDir = !third || p.body == null ? p.dir : p.moving && p.moveAng != null ? p.moveAng : p.body;
     p.atk = { move: m, i, t: 0, hitDone: false, queued: false, weapon: p.weapon, id: (p.atkId = (p.atkId || 0) + 1) };
     p.attackT = 0;
   }
@@ -312,7 +317,8 @@ export class Combat {
     // embestida durante el impacto: el cuerpo acompaña al arma
     if (a.t > m.wind && a.t < m.wind + m.act) {
       const sp = m.lunge / m.act;
-      shove(p, w, Math.cos(p.dir) * sp * dt, Math.sin(p.dir) * sp * dt);
+      const ad = p.atkDir ?? p.dir;
+      shove(p, w, Math.cos(ad) * sp * dt, Math.sin(ad) * sp * dt);
     }
     if (!a.hitDone && a.t >= m.wind + m.act * 0.35) { a.hitDone = true; this.resolveHit(m, a.i); }
     const list = MOVES[a.weapon];
@@ -333,7 +339,8 @@ export class Combat {
     const g = this.game, p = g.player, w = g.world;
     // las hojas (src/designs/espadas.js) cambian el alcance del machete
     const m = p.weapon === 'machete' ? { ...m0, reach: m0.reach * bladeStats(p).reach } : m0;
-    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    const ad = p.atkDir ?? p.dir;
+    const fx = Math.cos(ad), fy = Math.sin(ad);
     const hits = [];
     for (const gr of g.grievers) {
       if (!gr.active || gr.floor !== p.floor) continue;

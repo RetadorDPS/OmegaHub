@@ -55,7 +55,8 @@ await page.evaluate(async () => {
       p.dir = Math.atan2(q.y - p.y, q.x - p.x);
     }
     if (p.stamina > 30) a.spr = true; else if (p.stamina < 6) a.spr = false;
-    const push = a.mode === 'stay' ? 0 : a.spr ? PL.SPRINT_PUSH + 0.05 : PL.TROT_PUSH + 0.1;
+    // M4.1: agotado, afloja el dedo a caminar (así se rearma antes, al 25 %)
+    const push = a.mode === 'stay' ? 0 : p.exhausted ? 0.4 : a.spr ? PL.SPRINT_PUSH + 0.05 : PL.TROT_PUSH + 0.1;
     const stub = { moveX: 0, moveY: push ? -1 : 0, stickId: push ? 1 : null, stickPush: push, run: false, trot: false,
       consumeLookX: () => 0, consumeLookY: () => 0, consume: () => false, enabled: true };
     return orig(dt, stub, game);

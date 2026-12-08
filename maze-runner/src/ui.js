@@ -547,7 +547,11 @@ export class UI {
     if (this.el('chkSoundCues')) this.el('chkSoundCues').checked = !!s.soundCues;
     const camLbl = (v) => (v < 0.9 ? 'cerca' : v > 1.1 ? 'lejos' : 'normal') + ` (${Math.round(v * 100)}%)`;
     if (this.el('rngCamDist')) { this.el('rngCamDist').value = s.camDist ?? 1; this.el('camDistVal').textContent = camLbl(Number(s.camDist ?? 1)); }
+    const hLbl = (v) => (v < 0.92 ? 'baja' : v > 1.08 ? 'alta' : 'normal') + ` (${Math.round(v * 100)}%)`;
+    if (this.el('rngCamHeight')) { this.el('rngCamHeight').value = s.camHeight ?? 1; this.el('camHeightVal').textContent = hLbl(Number(s.camHeight ?? 1)); }
+    if (this.el('selCamAssist')) this.el('selCamAssist').value = ['off', 'soft', 'full'].includes(s.camAssist) ? s.camAssist : 'soft';
     if (this.el('chkHaptics')) this.el('chkHaptics').checked = s.haptics !== false;
+    if (this.el('chkFps')) this.el('chkFps').checked = s.showFps !== false;
     // v20: imagen y accesibilidad
     const pct = (v) => `${Math.round(v * 100)}%`;
     if (this.el('selQuality')) this.el('selQuality').value = ['auto', 'bajo', 'medio', 'alto', 'ultra'].includes(s.gfx) ? s.gfx : 'auto';
@@ -573,7 +577,10 @@ export class UI {
         sound: this.el('chkSound').checked,
         soundCues: !!this.el('chkSoundCues')?.checked,
         camDist: parseFloat(this.el('rngCamDist')?.value || '1'),
+        camHeight: parseFloat(this.el('rngCamHeight')?.value || '1'),
+        camAssist: this.el('selCamAssist')?.value || 'soft',
         haptics: this.el('chkHaptics') ? this.el('chkHaptics').checked : true,
+        showFps: this.el('chkFps') ? this.el('chkFps').checked : true,
         gfx: this.el('selQuality')?.value || 'auto',
         gfxAdapt: this.el('chkGfxAdapt') ? this.el('chkGfxAdapt').checked : true,
         fxAmb: parseFloat(this.el('rngFxAmb')?.value ?? '1'),
@@ -582,6 +589,7 @@ export class UI {
       if (this.el('fxAmbVal')) this.el('fxAmbVal').textContent = pct(st.fxAmb);
       if (this.el('camShakeVal')) this.el('camShakeVal').textContent = pct(st.camShake);
       if (this.el('camDistVal')) this.el('camDistVal').textContent = camLbl(st.camDist);
+      if (this.el('camHeightVal')) this.el('camHeightVal').textContent = hLbl(st.camHeight);
       for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
       Store.saveSettings({ ...Store.getSettings(), ...st });
       this.el('sensVal').textContent = st.sens.toFixed(1);
@@ -590,8 +598,9 @@ export class UI {
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'chkHaptics', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'rngCamHeight', 'chkHaptics', 'chkFps', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
     this.el('selQuality')?.addEventListener('change', apply);
+    this.el('selCamAssist')?.addEventListener('change', apply);
   }
 
   cfgStatus(t) {

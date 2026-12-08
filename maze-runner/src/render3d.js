@@ -1870,7 +1870,7 @@ export class Renderer {
 
     this.charGroup.visible = true;
     this.charGroup.position.set(p.x, p.fallY || 0, p.y);
-    this.charGroup.rotation.y = -p.dir + Math.PI / 2;
+    this.charGroup.rotation.y = -(p.body ?? p.dir) + Math.PI / 2;   // M4.1: el cuerpo, no la cámara
     this._animateCharacter(p);
 
     const ceilMargin = localCeil - 0.2;
@@ -1880,7 +1880,11 @@ export class Renderer {
     const oa = this._orbitA;
     const front = Math.cos(oa) < 0.3; // de frente/lado: cámara más baja y cerca
     // v19.1: distancia ajustable en Opciones (cerca / normal / lejos)
-    const camDist = (this.orbit ? 3.4 : 4.2) * (this.camDistMul || 1), camHeight = Math.min(this.orbit ? 1.7 : 2.4, ceilMargin);
+    // M4.1: altura ajustable; en guardia (peleando o con el arco) la cámara
+    // se acerca un poco y baja para encuadrar al rival
+    this._stanceK = (this._stanceK || 0) + ((p.stance && !this.orbit ? 1 : 0) - (this._stanceK || 0)) * Math.min(1, dt * 3);
+    const camDist = (this.orbit ? 3.4 : 4.2) * (this.camDistMul || 1) * (1 - 0.1 * this._stanceK);
+    const camHeight = Math.min((this.orbit ? 1.7 : 2.4) * (this.camHeightMul || 1) - 0.25 * this._stanceK, ceilMargin);
     // dirección de la cámara desde el jugador: detrás (= -dir) girada oa
     const ca = Math.cos(oa), sa = Math.sin(oa);
     const bx = -dirX, bz = -dirZ;
@@ -1898,11 +1902,14 @@ export class Renderer {
     // al despejarse (sin saltos cuando un rayo roza una arista).
     const hit = this._camHits(p.floor, p.x, originY, p.y, dist, 0.25);
     const wantD = hit < dist ? Math.max(0.6, hit - 0.3) : dist;
+    // en un hueco estrecho (cámara muy pegada) sube un poco para ver por
+    // encima del hombro en vez de meterse en la nuca
+    const tight = Math.max(0, Math.min(1, (1.8 - wantD) / 1.2));
     if (this._camD === undefined) this._camD = wantD;
     this._camD += (wantD - this._camD) * Math.min(1, dt * (wantD < this._camD ? 22 : 3.2));
     const finalDist = this._camD;
     const hits = hit < dist ? [1] : [];
-    const camY = Math.min(originY + this._camFwd.y * finalDist, ceilMargin);
+    const camY = Math.max(0.3, Math.min(originY + this._camFwd.y * finalDist + tight * 0.35, ceilMargin));
     const tx = p.x + this._camFwd.x * finalDist, tz = p.y + this._camFwd.z * finalDist;
     // la cámara persigue su objetivo con suavidad (más rápido si se acerca a un muro)
     if (!this._camPos) this._camPos = new THREE.Vector3(tx, camY, tz);
@@ -1910,6 +1917,11 @@ export class Renderer {
     this._camPos.x += (tx - this._camPos.x) * kk;
     this._camPos.y += (camY - this._camPos.y) * kk;
     this._camPos.z += (tz - this._camPos.z) * kk;
+    // M4.1: comprobación final del tramo personaje → cámara YA suavizada: el
+    // suavizado puede dejar la cámara un instante detrás de un muro o de una
+    // puerta que se cierra; si el tramo choca, se acerca al punto libre.
+    this._camPos.y = Math.max(0.3, Math.min(this._camPos.y, ceilMargin));
+    this._camGuard(p.floor, p.x, originY, p.y, this._camPos);
     this.camera.position.set(this._camPos.x, this._camPos.y + dodgeY * 0.3, this._camPos.z);
     // mira al personaje (de frente/lado) o por delante de él (detrás)
     const lead = front ? 0.2 : 2;
@@ -1957,14 +1969,38 @@ export class Renderer {
     }
   }
 
+  /** M4.1: si el tramo (ox,oy,oz) → pos atraviesa geometría, mueve `pos`
+      al punto libre (0,25 u antes del choque). Devuelve true si corrigió. */
+  _camGuard(floor, ox, oy, oz, pos) {
+    const col = this.camColliders[floor] || [];
+    const dx = pos.x - ox, dy = pos.y - oy, dz = pos.z - oz;
+    const L = Math.hypot(dx, dy, dz);
+    if (L < 1e-3 || !col.length) return false;
+    this._camOrigin.set(ox, oy, oz);
+    this._camSeg = this._camSeg || new THREE.Vector3();
+    this._camSeg.set(dx / L, dy / L, dz / L);
+    this._raycaster.set(this._camOrigin, this._camSeg);
+    this._raycaster.far = L + 0.2;
+    const h = this._raycaster.intersectObjects(col, false);
+    this.camGuardHits = (this.camGuardHits || 0);
+    if (!h.length) return false;
+    const d = Math.max(0.35, Math.min(L, h[0].distance - 0.25));
+    if (d >= L - 1e-4) return false;
+    pos.set(ox + this._camSeg.x * d, oy + this._camSeg.y * d, oz + this._camSeg.z * d);
+    this.camGuardHits++;
+    return true;
+  }
+
   /** Distancia libre más corta de 3 rayos paralelos (centro, izquierda y
       derecha a `side` u) desde (ox,oy,oz) en la dirección this._camFwd. */
   _camHits(floor, ox, oy, oz, far, side) {
     const f = this._camFwd, col = this.camColliders[floor] || [];
     const hl = Math.hypot(f.x, f.z) || 1, sx = -f.z / hl, sz = f.x / hl;
     let best = far;
-    for (const k of [0, -1, 1]) {
-      this._camOrigin.set(ox + sx * side * k, oy, oz + sz * side * k);
+    // M4.1: además de izquierda/derecha, arriba y abajo (aproximación a un
+    // "spherecast": la cámara tiene volumen y no roza dinteles ni el suelo)
+    for (const [k, v] of [[0, 0], [-1, 0], [1, 0], [0, 1], [0, -1]]) {
+      this._camOrigin.set(ox + sx * side * k, oy + side * 0.8 * v, oz + sz * side * k);
       this._raycaster.set(this._camOrigin, f);
       this._raycaster.far = best;
       const h = this._raycaster.intersectObjects(col, false);

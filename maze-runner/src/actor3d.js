@@ -370,7 +370,7 @@ function baseTargets(u, p, out) {
   }
   if (p.crouch) { out.set(v > 0.05 ? 'Crouch_Fwd_Loop' : 'Crouch_Idle_Loop', 1); return v > 0.05 ? 'loco' : 'auto'; }
   if (v > 0.05) {
-    const wJ = sstep(1.9, 2.9, v), wS = sstep(4.7, 6.3, v);
+    const wJ = sstep(2.3, 3.2, v), wS = sstep(4.7, 6.3, v);
     out.set('Walk_Loop', 1 - wJ); out.set('Jog_Fwd_Loop', wJ * (1 - wS)); out.set('Sprint_Loop', wJ * wS);
     return 'loco';
   }
@@ -449,7 +449,8 @@ export function animateActor(g, p, t) {
 
   // ---- esquiva: voltereta hacia donde vas, o paso atrás
   if (!u.look && p.dodge) {
-    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    const by = p.body ?? p.dir;
+    const fx = Math.cos(by), fy = Math.sin(by);
     const fwd = p.dodge.dx * fx + p.dodge.dy * fy, str = -fy * p.dodge.dx + fx * p.dodge.dy;
     const back = fwd < -0.6;
     u.dodgeClip = back ? 'Hit_Knockback' : 'Roll'; u.act(u.dodgeClip);
@@ -476,12 +477,32 @@ export function animateActor(g, p, t) {
   applyMixer(u, dt, mode, v, first);
 
   // ---- inclinación en las curvas y orientación de la voltereta
-  if (u._lastDir === undefined) u._lastDir = p.dir || 0;
-  let dd = (p.dir || 0) - u._lastDir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
-  u._lastDir = p.dir || 0;
-  u._turn = (u._turn || 0) * 0.85 + dd * 0.15 * 60;
+  const yawNow = p.body ?? p.dir ?? 0;   // M4.1: el cuerpo, no la cámara
+  if (u._lastDir === undefined) u._lastDir = yawNow;
+  let dd = yawNow - u._lastDir; dd = Math.atan2(Math.sin(dd), Math.cos(dd));
+  u._lastDir = yawNow;
+  // giro por segundo (independiente de los FPS), suavizado
+  const turnRate = dt > 0 ? dd / dt : 0;
+  u._turn = (u._turn || 0) + (turnRate - (u._turn || 0)) * Math.min(1, dt * 9);
   const lean = Math.max(-0.2, Math.min(0.2, -u._turn * (p.running ? 0.05 : 0.03)));
   u.root.rotation.set(0, u.yaw, lean * 0.6);
+  // M4.1: en guardia (apuntando o peleando) se puede ir de lado o hacia
+  // atrás. No hay clips de lado/atrás en la biblioteca gratuita, así que
+  // las caderas giran hacia donde se va (o al revés, al retroceder) y el
+  // tronco vuelve a mirar al frente; la zancada sigue el desplazamiento
+  // real (hacia atrás, la fase retrocede: los pies no patinan).
+  let legW = 0;
+  if (!u.look && p.stance && v > 0.2 && typeof p.moveRel === 'number') {
+    const r = p.moveRel, back = Math.cos(r) < -0.34;
+    legW = Math.max(-1.1, Math.min(1.1, back ? Math.atan2(Math.sin(r - Math.PI), Math.cos(r - Math.PI)) : r));
+  }
+  u.legYaw = (u.legYaw || 0) + (legW - (u.legYaw || 0)) * Math.min(1, dt * 10);
+  if (!u.look && Math.abs(u.legYaw) > 0.005 && u.bones.pelvis) {
+    rotAxis(u.bones.pelvis, UP, -u.legYaw);
+    rotAxis(u.bones.sp1, UP, u.legYaw * 0.45);
+    rotAxis(u.bones.sp3, UP, u.legYaw * 0.4);
+    rotAxis(u.bones.neck, UP, u.legYaw * 0.15);
+  }
   // en los golpes, el cuerpo se adelanta la mitad de lo que marca el clip
   // (el combate ya desplaza al jugador con el "lunge")
   if (u.over.atk > 0.01) {

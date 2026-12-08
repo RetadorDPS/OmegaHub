@@ -324,25 +324,33 @@ html.force-land #fatal {
 }
 #stickHint span { font-size: 9px; letter-spacing: 3px; color: rgba(232,163,60,.35); }
 
-#stick { position: absolute; width: 118px; height: 118px; display: none; margin: -59px 0 0 -59px; }
+/* M4.1: joystick de tres velocidades. Radio 56 px (STICK_R): anillo
+   discontinuo al 58 % (caminar | trotar) y fino al 88 % (trotar | correr);
+   la zona activa se ilumina sin tapar nada. Fuera del aro también se corre. */
+#stick { position: absolute; width: 112px; height: 112px; display: none; margin: -56px 0 0 -56px; }
 #stickBase {
   position: absolute; inset: 0; border-radius: 50%;
-  border: 2px solid rgba(232,163,60,.45);
-  background: radial-gradient(circle, rgba(232,163,60,.10), rgba(10,12,14,.35) 70%);
-  box-shadow: inset 0 0 24px rgba(0,0,0,.5);
-}
-/* v15.1: aro exterior = zona de CORRER (sacar el dedo más allá del aro) */
-#stick::after {
-  content: ''; position: absolute; inset: -14px; border-radius: 50%;
-  border: 2px dashed rgba(232,163,60,.16); pointer-events: none;
+  border: 1.5px solid rgba(232,163,60,.34);
+  background: radial-gradient(circle closest-side, rgba(232,163,60,.05), rgba(10,12,14,.28) 100%);
+  box-shadow: inset 0 0 22px rgba(0,0,0,.45);
   transition: border-color .15s, box-shadow .15s;
 }
-#stick.trot #stickBase { border-color: rgba(255,200,110,.75); }
-#stick.sprint::after { border-color: rgba(255,120,60,.85); box-shadow: 0 0 16px rgba(255,90,40,.35); }
+#stickBase::before, #stickBase::after {
+  content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+  transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+#stickBase::before { inset: 21%; border: 1px dashed rgba(232,163,60,.30); }   /* 58 % */
+#stickBase::after { inset: 6%; border: 1px solid rgba(232,163,60,.20); }      /* 88 % */
+#stick.walk #stickBase::before { background-color: rgba(232,163,60,.10); border-color: rgba(232,163,60,.55); }
+#stick.trot #stickBase::after { border-color: rgba(255,200,110,.75); box-shadow: inset 0 0 0 9px rgba(255,200,110,.08); }
+#stick.sprint #stickBase { border-color: rgba(255,120,60,.9); box-shadow: inset 0 0 22px rgba(0,0,0,.45), 0 0 14px rgba(255,90,40,.35); }
 #stick.sprint #stickKnob { background: radial-gradient(circle at 35% 30%, rgba(255,200,150,.98), rgba(240,110,50,.85) 45%, rgba(130,40,10,.85)); }
+/* agotado: los anillos se apagan (sólo se puede caminar) */
+#stick.tired #stickBase, #stick.tired #stickBase::after { border-color: rgba(140,160,180,.35); box-shadow: none; }
+#stick.tired #stickKnob { filter: saturate(.25) brightness(.85); }
 #stickKnob {
-  position: absolute; left: 50%; top: 50%; width: 54px; height: 54px;
-  margin: -27px 0 0 -27px; border-radius: 50%;
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
+  margin: -23px 0 0 -23px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, rgba(255,214,150,.95), rgba(232,163,60,.75) 45%, rgba(120,80,20,.8));
   box-shadow: 0 4px 14px rgba(0,0,0,.6), 0 0 18px rgba(232,163,60,.35);
 }
@@ -984,3 +992,17 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 .seq-key:disabled { opacity: 0.25; cursor: default; }
 .seq-key.del { background: #3a2a22; }
 .seq-info { min-height: 2.4em; margin: 12px 0 6px; color: #c9d1d9; font-size: 0.9em; }
+
+/* contador de FPS (Ajustes → Mostrar FPS): pequeño, bajo el minimapa,
+   no recibe toques */
+.fps-meter {
+  pointer-events: none;
+  font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .04em;
+  padding: 3px 6px; border-radius: 6px;
+  background: rgba(10,12,14,.55); border: 1px solid rgba(255,255,255,.12);
+  color: #9be59b; text-shadow: 0 1px 2px rgba(0,0,0,.8);
+  font-variant-numeric: tabular-nums;
+}
+.fps-meter.mid { color: #f2c46b; }
+.fps-meter.bad { color: #ff7a6b; }

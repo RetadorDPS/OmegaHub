@@ -14,6 +14,7 @@
    ============================================================= */
 
 import { FL } from './world.js';
+import { staminaMax } from './locomotion.js';
 
 export const DIFFICULTY = {
   facil: { id: 'facil', name: 'Fácil', icon: '🌿', desc: 'Grievers más lentos y blandos. 3 resurrecciones.',
@@ -46,24 +47,27 @@ export function levelStats(L) {
   const k = Math.max(0, L - 1);
   return {
     maxHealth: 100 + 7 * k,          // N10: 163
-    maxStamina: 100 + 4 * k,         // N10: 136
+    // M4.1: resistencia con rendimientos decrecientes (src/locomotion.js):
+    // N10 129 · N20 143 · N30 152 (antes 100 + 4 por nivel y, además, un
+    // 2 % menos de gasto por nivel: a N30, 216 y −37 % → 44 s corriendo)
+    maxStamina: staminaMax(L),
     dmg: 1 + 0.045 * k,              // N10: +40 % de daño
     regen: 1 + 0.05 * k,             // regeneración de vida
-    stamEff: 1 / (1 + 0.02 * k),     // gasta menos al correr
+    stamEff: 1,                      // M4.1: el gasto ya no baja con el nivel
   };
 }
 
-/** Aplica el nivel al corredor (mantiene la proporción de vida/resistencia). */
+/** Aplica el nivel al corredor (mantiene la proporción de vida; la
+    resistencia ACTUAL no cambia: subir de nivel no te quita el cansancio). */
 export function applyLevel(p, L) {
   const s = levelStats(L);
   const hk = p.maxHealth > 0 ? p.health / p.maxHealth : 1;
-  const sk = (p.maxStamina || 100) > 0 ? p.stamina / (p.maxStamina || 100) : 1;
   const bonusHp = (p.upgrades && p.upgrades.tonic) ? 20 : 0;
   p.level = L;
   p.maxHealth = s.maxHealth + bonusHp;
   p.maxStamina = s.maxStamina;
   p.health = Math.min(p.maxHealth, Math.max(1, hk * p.maxHealth));
-  p.stamina = Math.min(p.maxStamina, sk * p.maxStamina);
+  p.stamina = Math.max(0, Math.min(p.maxStamina, p.stamina ?? p.maxStamina));
   p.lvlDmg = s.dmg; p.lvlRegen = s.regen; p.lvlStam = s.stamEff;
 }
 

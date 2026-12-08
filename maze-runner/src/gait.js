@@ -23,6 +23,6 @@ export const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / 
 /** Zancada efectiva (m/ciclo) a velocidad v con la misma mezcla que el esqueleto. */
 export function strideAt(v, crouch) {
   if (crouch) return STRIDE.Crouch_Fwd_Loop;
-  const wJ = sstep(1.9, 2.9, v), wS = sstep(4.7, 6.3, v);
+  const wJ = sstep(2.3, 3.2, v), wS = sstep(4.7, 6.3, v);
   return STRIDE.Walk_Loop * (1 - wJ) + STRIDE.Jog_Fwd_Loop * wJ * (1 - wS) + STRIDE.Sprint_Loop * wJ * wS;
 }

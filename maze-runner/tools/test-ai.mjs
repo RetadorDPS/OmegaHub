@@ -311,7 +311,7 @@ const move = await page.evaluate(() => {
   const phi0 = p.gaitPhi; run(1); const dphi = Math.abs(p.gaitPhi - phi0);
   return { v005: +v005.toFixed(2), v05: +v05.toFixed(2), stop006: +stop006.toFixed(2), stop04: +stop04.toFixed(2), wallSpeed: +p.speedNow.toFixed(2), dphi: +dphi.toFixed(3) };
 });
-t('Movimiento: acelera en ~0,2 s hasta la velocidad de andar (3,2)', move.v005 < 2.2 && move.v05 > 2.9 && move.v05 < 3.3, JSON.stringify(move));
+t('Movimiento: acelera en ~0,2 s hasta la velocidad de andar (2,0 desde M4.1; antes 3,2)', move.v005 < 1.4 && move.v05 > 1.85 && move.v05 < 2.1, JSON.stringify(move));
 t('Movimiento: frena en ~0,15 s al soltar', move.stop006 < move.v05 && move.stop04 < 0.05, JSON.stringify(move));
 t('Movimiento: contra un muro la zancada se para (no patina)', move.wallSpeed < 0.3 && move.dphi < 0.05, JSON.stringify(move));
 

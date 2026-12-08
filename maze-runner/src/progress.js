@@ -57,10 +57,10 @@ export class Progress {
       const a = levelStats(p.level || 1), b = levelStats(L);
       applyLevel(p, L);
       p.health = Math.min(p.maxHealth, p.health + (b.maxHealth - a.maxHealth) + p.maxHealth * 0.25);
-      p.stamina = p.maxStamina;
+      // M4.1: la resistencia no se rellena al subir de nivel
       this.game.audio.win?.();
       this.game.levelUpFx = 1.6;
-      this.game.toast(`⬆ NIVEL ${L} — vida ${b.maxHealth} · resistencia ${b.maxStamina} · daño +${Math.round((b.dmg - 1) * 100)} %`, 4.5);
+      this.game.toast(`⬆ NIVEL ${L} — vida ${b.maxHealth} · resistencia ${Math.round(b.maxStamina)} · daño +${Math.round((b.dmg - 1) * 100)} %`, 4.5);
       this.addDiary(`⬆ Llegaste al nivel ${L}.`);
     }
     let r = this.rank;

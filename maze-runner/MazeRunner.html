@@ -341,25 +341,33 @@ html.force-land #fatal {
 }
 #stickHint span { font-size: 9px; letter-spacing: 3px; color: rgba(232,163,60,.35); }
 
-#stick { position: absolute; width: 118px; height: 118px; display: none; margin: -59px 0 0 -59px; }
+/* M4.1: joystick de tres velocidades. Radio 56 px (STICK_R): anillo
+   discontinuo al 58 % (caminar | trotar) y fino al 88 % (trotar | correr);
+   la zona activa se ilumina sin tapar nada. Fuera del aro también se corre. */
+#stick { position: absolute; width: 112px; height: 112px; display: none; margin: -56px 0 0 -56px; }
 #stickBase {
   position: absolute; inset: 0; border-radius: 50%;
-  border: 2px solid rgba(232,163,60,.45);
-  background: radial-gradient(circle, rgba(232,163,60,.10), rgba(10,12,14,.35) 70%);
-  box-shadow: inset 0 0 24px rgba(0,0,0,.5);
-}
-/* v15.1: aro exterior = zona de CORRER (sacar el dedo más allá del aro) */
-#stick::after {
-  content: ''; position: absolute; inset: -14px; border-radius: 50%;
-  border: 2px dashed rgba(232,163,60,.16); pointer-events: none;
+  border: 1.5px solid rgba(232,163,60,.34);
+  background: radial-gradient(circle closest-side, rgba(232,163,60,.05), rgba(10,12,14,.28) 100%);
+  box-shadow: inset 0 0 22px rgba(0,0,0,.45);
   transition: border-color .15s, box-shadow .15s;
 }
-#stick.trot #stickBase { border-color: rgba(255,200,110,.75); }
-#stick.sprint::after { border-color: rgba(255,120,60,.85); box-shadow: 0 0 16px rgba(255,90,40,.35); }
+#stickBase::before, #stickBase::after {
+  content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+  transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+#stickBase::before { inset: 21%; border: 1px dashed rgba(232,163,60,.30); }   /* 58 % */
+#stickBase::after { inset: 6%; border: 1px solid rgba(232,163,60,.20); }      /* 88 % */
+#stick.walk #stickBase::before { background-color: rgba(232,163,60,.10); border-color: rgba(232,163,60,.55); }
+#stick.trot #stickBase::after { border-color: rgba(255,200,110,.75); box-shadow: inset 0 0 0 9px rgba(255,200,110,.08); }
+#stick.sprint #stickBase { border-color: rgba(255,120,60,.9); box-shadow: inset 0 0 22px rgba(0,0,0,.45), 0 0 14px rgba(255,90,40,.35); }
 #stick.sprint #stickKnob { background: radial-gradient(circle at 35% 30%, rgba(255,200,150,.98), rgba(240,110,50,.85) 45%, rgba(130,40,10,.85)); }
+/* agotado: los anillos se apagan (sólo se puede caminar) */
+#stick.tired #stickBase, #stick.tired #stickBase::after { border-color: rgba(140,160,180,.35); box-shadow: none; }
+#stick.tired #stickKnob { filter: saturate(.25) brightness(.85); }
 #stickKnob {
-  position: absolute; left: 50%; top: 50%; width: 54px; height: 54px;
-  margin: -27px 0 0 -27px; border-radius: 50%;
+  position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
+  margin: -23px 0 0 -23px; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, rgba(255,214,150,.95), rgba(232,163,60,.75) 45%, rgba(120,80,20,.8));
   box-shadow: 0 4px 14px rgba(0,0,0,.6), 0 0 18px rgba(232,163,60,.35);
 }
@@ -1002,6 +1010,20 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 .seq-key.del { background: #3a2a22; }
 .seq-info { min-height: 2.4em; margin: 12px 0 6px; color: #c9d1d9; font-size: 0.9em; }
 
+/* contador de FPS (Ajustes → Mostrar FPS): pequeño, bajo el minimapa,
+   no recibe toques */
+.fps-meter {
+  pointer-events: none;
+  font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .04em;
+  padding: 3px 6px; border-radius: 6px;
+  background: rgba(10,12,14,.55); border: 1px solid rgba(255,255,255,.12);
+  color: #9be59b; text-shadow: 0 1px 2px rgba(0,0,0,.8);
+  font-variant-numeric: tabular-nums;
+}
+.fps-meter.mid { color: #f2c46b; }
+.fps-meter.bad { color: #ff7a6b; }
+
 </style>
 </head>
 <body>
@@ -1064,6 +1086,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
         <canvas id="minimap" width="200" height="200"></canvas>
         <span class="mm-hint">MAPA ⤢</span>
       </button>
+      <div id="fpsMeter" class="fps-meter hidden" aria-hidden="true">-- FPS</div>
     </div>
 
     <!-- v15.2: mapa vivo (toca el minimapa): semitransparente, no bloquea -->
@@ -1141,7 +1164,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
           <button class="link" id="btnScores" type="button">Clasificación</button>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v22.0</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v23.0 · M4.1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelSettings" class="panel hidden settings">
@@ -1233,11 +1256,24 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
             <span>Distancia de la cámara (3ª persona) <b id="camDistVal">normal</b></span>
             <input id="rngCamDist" type="range" min="0.75" max="1.3" step="0.05" value="1">
           </div>
+          <div class="field slider">
+            <span>Altura de la cámara (3ª persona) <b id="camHeightVal">normal</b></span>
+            <input id="rngCamHeight" type="range" min="0.8" max="1.25" step="0.05" value="1">
+          </div>
+          <div class="field">
+            <span>Ayuda de cámara (se coloca detrás al caminar)</span>
+            <select id="selCamAssist">
+              <option value="off">Desactivada (cámara sólo manual)</option>
+              <option value="soft" selected>Suave (recomendada)</option>
+              <option value="full">Completa</option>
+            </select>
+          </div>
           <div class="row wrap">
             <label class="check"><input id="chkInvert" type="checkbox"> Invertir eje Y</label>
             <label class="check"><input id="chkAssist" type="checkbox" checked> Asistencia al mover y apuntar</label>
             <label class="check"><input id="chkAccel" type="checkbox" checked> Aceleración de mirada</label>
             <label class="check"><input id="chkHaptics" type="checkbox" checked> Vibración (si el móvil la admite)</label>
+            <label class="check"><input id="chkFps" type="checkbox" checked> Mostrar FPS (contador en la esquina)</label>
           </div>
           <p class="tiny-note">La asistencia suaviza las esquinas, te centra en los pasillos y atrae suavemente la flecha hacia el Griever más cercano a tu mira. Con aceleración, los arrastres lentos son precisos y los rápidos giran más.</p>
         </details>
@@ -1454,7 +1490,7 @@ html.force-land .panel.talk.shop { grid-template-columns: 1fr 1.25fr; }
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v22.0';
+  window.MAZE_VERSION = 'v23.0';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
@@ -1724,7 +1760,7 @@ function setConfig(c) {
 function getSettings() {
   let s = {};
   try { s = JSON.parse(safeGet(LS_SETTINGS) || '{}'); } catch { s = {}; }
-  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, camDist: 1, haptics: true, gfx: 'auto', gfxAdapt: true, fxAmb: 1, camShake: 1, ...s };
+  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, camDist: 1, camHeight: 1, camAssist: 'soft', showFps: true, haptics: true, gfx: 'auto', gfxAdapt: true, fxAmb: 1, camShake: 1, ...s };
 }
 
 function saveSettings(s) { safeSet(LS_SETTINGS, JSON.stringify(s || {})); }
@@ -1893,8 +1929,147 @@ const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 /** Zancada efectiva (m/ciclo) a velocidad v con la misma mezcla que el esqueleto. */
 function strideAt(v, crouch) {
   if (crouch) return STRIDE.Crouch_Fwd_Loop;
-  const wJ = sstep(1.9, 2.9, v), wS = sstep(4.7, 6.3, v);
+  const wJ = sstep(2.3, 3.2, v), wS = sstep(4.7, 6.3, v);
   return STRIDE.Walk_Loop * (1 - wJ) + STRIDE.Jog_Fwd_Loop * wJ * (1 - wS) + STRIDE.Sprint_Loop * wJ * wS;
+}
+
+
+/* ==================== locomotion.js ==================== */
+/* =============================================================
+   Maze Runner — Misión 4.1: parámetros de locomoción y resistencia
+
+   Todo lo que decide cómo se mueve y se cansa el corredor está aquí,
+   en un solo sitio y sin dependencias (lo usan player.js, input.js,
+   el HUD, las pruebas y, en la Misión 4.3, la red):
+
+     · zonas del joystick (0–12 % reposo, 12–58 % caminar,
+       58–88 % trotar, 88–100 % correr) con histéresis;
+     · velocidades de cada marcha;
+     · resistencia: consumo y recuperación POR SEGUNDO de simulación,
+       máximo por nivel con rendimientos decrecientes;
+     · giro del cuerpo independiente de los FPS;
+     · instantánea compacta del estado de locomoción (para sincronizar).
+
+   Las unidades del mundo son metros (1 u ≈ 1 m).
+   ============================================================= */
+
+const LOCO = {
+  // fracción del radio del joystick
+  zone: { rest: 0.12, walk: 0.58, trot: 0.88 },
+  // tolerancia a cada lado de un umbral: para subir de marcha hay que
+  // pasar el umbral + HYST y para bajar, quedarse por debajo de umbral − HYST
+  hyst: 0.035,
+  // al principio de la zona de caminar (12–22 %) la velocidad crece desde
+  // walkMin: permite pasos cortos y precisos sin exigir precisión al caminar
+  walkRampEnd: 0.22,
+  speed: {
+    walkMin: 1.1,
+    walk: 2.0,      // antes, con el dedo a mitad de la zona de caminar, 0,5 m/s; en su borde, ≈1,76 m/s
+    trot: 5.8,      // sin cambios
+    sprint: 8.1,    // sin cambios
+    crouch: 1.6,    // sin cambios
+  },
+  // en guardia (apuntando o peleando) el cuerpo mira a la cámara y se
+  // desplaza de lado y hacia atrás, más despacio
+  stance: { back: 0.62, side: 0.82, hold: 0.9 },
+  accel: 10,         // 1/s: velocidad hacia la deseada al acelerar
+  decel: 14,         // 1/s: al frenar
+  fatigueDecel: 1.8, // 1/s: al agotarse, la carrera se apaga poco a poco
+  // giro del cuerpo: aproximación exponencial con un tope de velocidad
+  // angular (180° en ≈0,3 s corriendo, ≈0,36 s andando)
+  turn: { sharp: 14, maxRate: 12.5, walkRate: 10.5, stanceRate: 20 },
+  stamina: {
+    base: 100,
+    gain: 0.8,        // máximo teórico: +80 % (nunca se alcanza)
+    half: 16,         // nivel − 1 al que se llega a la mitad de esa ganancia
+    drainTrot: 2.34,  // /s (= 30 % de correr, como antes)
+    drainSprint: 7.8, // /s
+    regenIdle: 20,    // /s quieto (regla existente)
+    regenWalk: 12,    // /s caminando (antes 11 andando y 16 a paso lento)
+    recover: 0.25,    // tras agotarse, fracción del máximo para volver a trotar/correr (aflojando; = v15.1)
+    rearmFull: 0.40,  // … o esta fracción aunque no se suelte el joystick
+    lowSprint: 0.15,  // por debajo de esta fracción, la carrera pierde velocidad
+  },
+  // límites de los modificadores (clase, equipo, dificultad): ninguna suma
+  // de bonificaciones puede anular el gasto ni disparar el máximo
+  modCaps: { max: [0.85, 1.25], drain: [0.7, 1.3], regen: [0.6, 1.4] },
+};
+
+/** Resistencia máxima por nivel: crece siempre, cada vez menos, sin llegar
+    nunca a base × (1 + gain). N1 100 · N5 116 · N10 129 · N20 143 · N30 152. */
+function staminaMax(level, base = LOCO.stamina.base, mods) {
+  const k = Math.max(0, (level || 1) - 1);
+  const S = LOCO.stamina;
+  const m = clampMods(mods).max;
+  return base * (1 + S.gain * k / (k + S.half)) * m;
+}
+
+/** Recorta los modificadores a sus límites. */
+function clampMods(mods = {}) {
+  const C = LOCO.modCaps, cl = (v, [a, b]) => Math.max(a, Math.min(b, typeof v === 'number' && isFinite(v) ? v : 1));
+  return { max: cl(mods.max, C.max), drain: cl(mods.drain, C.drain), regen: cl(mods.regen, C.regen) };
+}
+
+/** Marcha que pide el joystick (0 reposo, 1 caminar, 2 trotar, 3 correr)
+    con histéresis respecto a la marcha anterior. */
+function gaitFromPush(push, prev = 0) {
+  const Z = LOCO.zone, h = LOCO.hyst;
+  const b = [Z.rest, Z.walk, Z.trot];
+  let g = 0;
+  for (let i = 0; i < 3; i++) {
+    const thr = prev > i ? b[i] - h : b[i] + h;
+    if (push >= thr) g = i + 1; else break;
+  }
+  return g;
+}
+
+/** Velocidad de caminar según el empuje (rampa corta al principio). */
+function walkSpeed(push) {
+  const Z = LOCO.zone, S = LOCO.speed;
+  const k = Math.max(0, Math.min(1, (push - Z.rest) / (LOCO.walkRampEnd - Z.rest)));
+  return S.walkMin + (S.walk - S.walkMin) * k * k * (3 - 2 * k);
+}
+
+/** Ángulo en (−π, π]. */
+const normAng = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/** Acerca el ángulo `cur` a `target` sin depender de los FPS: aproximación
+    exponencial (k = sharp) con un tope de velocidad angular (rad/s). */
+function turnToward(cur, target, dt, sharp = LOCO.turn.sharp, maxRate = LOCO.turn.maxRate) {
+  const d = normAng(target - cur);
+  const exp = d * (1 - Math.exp(-sharp * dt));
+  const cap = maxRate * dt;
+  return cur + Math.max(-cap, Math.min(cap, exp));
+}
+
+/** Tabla de equilibrio (la imprime tools/loco-table.mjs y la usa la prueba). */
+function balanceRow(level, mods) {
+  const S = LOCO.stamina, M = clampMods(mods);
+  const max = staminaMax(level, S.base, mods);
+  const sprint = S.drainSprint * M.drain, trot = S.drainTrot * M.drain;
+  const idle = S.regenIdle * M.regen, walk = S.regenWalk * M.regen;
+  return {
+    level, max,
+    sprintDrain: sprint, trotDrain: trot, regenIdle: idle, regenWalk: walk,
+    sprintTime: max / sprint, trotTime: max / trot,
+    recoverIdle: (max * S.recover) / idle, fullIdle: max / idle, fullWalk: max / walk,
+  };
+}
+
+/** Estado de locomoción compacto (lo que un compañero necesita para
+    dibujarte; Misión 4.3). Números redondeados a lo que se ve. */
+function locoSnapshot(p) {
+  const r2 = (v) => Math.round(v * 100) / 100;
+  return {
+    x: r2(p.x), y: r2(p.y), f: p.floor | 0,
+    b: r2(p.body ?? p.dir ?? 0),          // orientación del cuerpo
+    vx: r2(p.vx || 0), vy: r2(p.vy || 0), // velocidad física
+    v: r2(p.speedNow || 0),               // velocidad real (para la zancada)
+    g: p.gaitZone | 0,                    // 0 reposo · 1 caminar · 2 trotar · 3 correr
+    s: p.locoState || 'idle',
+    ph: r2(p.gaitPhi || 0),
+    cr: p.crouch ? 1 : 0, st: p.stance ? 1 : 0, ex: p.exhausted ? 1 : 0,
+  };
 }
 
 
@@ -3240,7 +3415,12 @@ class Sfx {
     if (p.moving) {
       for (const c of CONTACTS) {
         const a = this._phi, b = phi;
-        const crossed = b >= a ? (c > a && c <= b) : (c > a || c <= b);
+        // M4.1: la fase puede avanzar (andar) o retroceder (ir hacia atrás en
+        // guardia); el sentido es el del salto más corto en el círculo [0,1).
+        let d = b - a; d -= Math.round(d);
+        const crossed = d >= 0
+          ? (b >= a ? (c > a && c <= b) : (c > a || c <= b))
+          : (b <= a ? (c < a && c >= b) : (c < a || c >= b));
         if (crossed) {
           const surf = surfaceAt(game, p.x, p.y, p.floor);
           const gait = p.crouch ? 0.35 : p.sprinting ? 1 : p.running ? 0.8 : p.ambling ? 0.45 : 0.6;
@@ -3259,7 +3439,10 @@ class Sfx {
       this._gait = gait;
     }
     // cansancio: respiración en bucle según el aguante
-    const tired = Math.max(0, Math.min(1, (35 - p.stamina) / 35)) * (p.exhausted ? 1.2 : 1);
+    // (fracción del máximo: con más nivel el máximo crece y la respiración
+    // debe empezar en el mismo punto relativo, ~35 %)
+    const frac = p.stamina / Math.max(1, p.maxStamina || 100);
+    const tired = Math.max(0, Math.min(1, (0.35 - frac) / 0.35)) * (p.exhausted ? 1.2 : 1);
     if (tired > 0.02 && !this.breath) this.breath = this.e.loop('breath', { gain: 0 });
     if (this.breath) {
       this.breath.setGain(Math.min(0.55, tired * 0.5), 1.2);
@@ -5632,24 +5815,27 @@ function levelStats(L) {
   const k = Math.max(0, L - 1);
   return {
     maxHealth: 100 + 7 * k,          // N10: 163
-    maxStamina: 100 + 4 * k,         // N10: 136
+    // M4.1: resistencia con rendimientos decrecientes (src/locomotion.js):
+    // N10 129 · N20 143 · N30 152 (antes 100 + 4 por nivel y, además, un
+    // 2 % menos de gasto por nivel: a N30, 216 y −37 % → 44 s corriendo)
+    maxStamina: staminaMax(L),
     dmg: 1 + 0.045 * k,              // N10: +40 % de daño
     regen: 1 + 0.05 * k,             // regeneración de vida
-    stamEff: 1 / (1 + 0.02 * k),     // gasta menos al correr
+    stamEff: 1,                      // M4.1: el gasto ya no baja con el nivel
   };
 }
 
-/** Aplica el nivel al corredor (mantiene la proporción de vida/resistencia). */
+/** Aplica el nivel al corredor (mantiene la proporción de vida; la
+    resistencia ACTUAL no cambia: subir de nivel no te quita el cansancio). */
 function applyLevel(p, L) {
   const s = levelStats(L);
   const hk = p.maxHealth > 0 ? p.health / p.maxHealth : 1;
-  const sk = (p.maxStamina || 100) > 0 ? p.stamina / (p.maxStamina || 100) : 1;
   const bonusHp = (p.upgrades && p.upgrades.tonic) ? 20 : 0;
   p.level = L;
   p.maxHealth = s.maxHealth + bonusHp;
   p.maxStamina = s.maxStamina;
   p.health = Math.min(p.maxHealth, Math.max(1, hk * p.maxHealth));
-  p.stamina = Math.min(p.maxStamina, sk * p.maxStamina);
+  p.stamina = Math.max(0, Math.min(p.maxStamina, p.stamina ?? p.maxStamina));
   p.lvlDmg = s.dmg; p.lvlRegen = s.regen; p.lvlStam = s.stamEff;
 }
 
@@ -7044,7 +7230,8 @@ class Explore {
   /** Golpe cuerpo a cuerpo: ¿aplasta un escarabajo? */
   meleeHit(reach, arc) {
     const g = this.game, p = g.player;
-    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    const ad = p.atk && p.atkDir != null ? p.atkDir : (p.body ?? p.dir);   // M4.1: el golpe en curso, si no el cuerpo
+    const fx = Math.cos(ad), fy = Math.sin(ad);
     let hit = false;
     for (const b of this.beetles) {
       if (!b.alive || b.floor !== p.floor || b.h > 2.6) continue;
@@ -7231,21 +7418,17 @@ class Explore {
    ============================================================= */
 
 
-// v15: velocidades de persona real (1 u ≈ 1 m). Por defecto se TROTA; con el
-// botón de correr se corre de verdad (gasta resistencia); empujando el joystick
-// poco se anda. Antes WALK=4.6 y RUN=8.6: el Laberinto se quedaba pequeño.
-const AMBLE = 1.5;  // andar despacio (joystick apenas empujado)
-const WALK = 3.2;   // andar (joystick normal) — no gasta, recupera
-const RUN = 5.8;    // trotar (joystick hasta el aro) — gasta el 30 %
-const SPRINT = 8.1; // correr (dedo más allá del aro / botón) — gasta todo
-// v15.1: resistencia por segundo (aguante alto). Correr a tope vacía la
-// barra en ~13 s; trotar gasta el 30 % de eso (~42 s); andar recupera.
-const SPRINT_DRAIN = 7.8;
-// v15.1: cuánto se estira el joystick: andar (poco), trotar (hasta el aro) y
-// correr (sacando el dedo más allá del aro).
-const TROT_PUSH = 0.62;
-const SPRINT_PUSH = 1.22;
-const TROT_DRAIN = SPRINT_DRAIN * 0.3;
+// v15: velocidades de persona real (1 u ≈ 1 m). M4.1: los valores viven en
+// src/locomotion.js (LOCO); estos nombres se conservan por compatibilidad.
+const AMBLE = LOCO.speed.walkMin;
+const WALK = LOCO.speed.walk;      // caminar: recupera resistencia
+const RUN = LOCO.speed.trot;       // trotar: gasta poco
+const SPRINT = LOCO.speed.sprint;  // correr: gasta mucho
+const SPRINT_DRAIN = LOCO.stamina.drainSprint;
+const TROT_DRAIN = LOCO.stamina.drainTrot;
+// M4.1: empuje del joystick (fracción del radio) en que empieza cada marcha
+const TROT_PUSH = LOCO.zone.walk;
+const SPRINT_PUSH = LOCO.zone.trot;
 // v19.1: ritmo (1/s) al que la velocidad alcanza la deseada: 95 % en ~0,2 s
 // al arrancar y ~0,17 s al frenar.
 const ACCEL_RATE = 14;
@@ -7259,6 +7442,9 @@ class Player {
     this.floor = FL.SURFACE;
     this.dir = world.spawn.dir ?? -Math.PI / 2;
     this.turnTarget = null;      // giro rápido en curso (mirar atrás)
+    this.body = this.dir;        // M4.1: orientación del cuerpo (dir = cámara)
+    this.camAssist = 'soft';     // asistencia de cámara: off | soft | full
+    this.stamMods = null;        // modificadores de resistencia (clase/equipo), con límites
     this.pitch = 0;
     this.health = 100;
     this.maxHealth = 100;
@@ -7322,6 +7508,7 @@ class Player {
   applySettings(s = {}) {
     if (typeof s.bob === 'number') this.bobScale = Math.max(0, Math.min(1, s.bob));
     if (typeof s.assist === 'boolean') this.assist = s.assist;
+    if (['off', 'soft', 'full'].includes(s.camAssist)) this.camAssist = s.camAssist;
   }
 
   update(dt, input, game) {
@@ -7342,65 +7529,115 @@ class Player {
       return;
     }
 
-    // --- giro rápido (mirar atrás): toma el control de la mirada mientras dura ---
+    // M4.1 — la cámara (this.dir) y el cuerpo (this.body) son cosas
+    // distintas. Si alguien coloca al corredor desde fuera (cargar partida,
+    // teletransporte, Huida, pruebas), el cuerpo se alinea con la cámara.
+    if (this.body == null || this.dir !== this._dirSeen) { this.body = this.dir; this.inRef = this.dir; }
+    const third = !game.intro && (game.renderer?.mode ?? 'third') === 'third';
+
+    // --- mirada (cámara) ---
+    let look = 0;
     if (this.turnTarget != null) {
       const diff = normAngle(this.turnTarget - this.dir);
-      const step = Math.sign(diff) * Math.min(Math.abs(diff), 9.5 * dt);
-      this.dir += step;
-      if (Math.abs(diff) < 0.03) { this.dir = this.turnTarget; this.turnTarget = null; }
+      look = Math.sign(diff) * Math.min(Math.abs(diff), 9.5 * dt);
+      if (Math.abs(diff) < 0.03) { look = diff; this.turnTarget = null; }
       input.consumeLookX(); input.consumeLookY(); // descarta el arrastre acumulado durante el giro
     } else {
-      this.dir += input.consumeLookX();
+      look = input.consumeLookX();
       if (input.consume('lookBack')) {
         this.turnTarget = normAngle(this.dir + Math.PI);
       }
     }
+    this.dir += look;
+    this.inRef = (this.inRef ?? this.dir) + look;   // girar la cámara a mano sí cambia el rumbo
+    this.lookT = Math.abs(look) > 1e-4 ? 0 : (this.lookT || 0) + dt;
     // v15.2: con el arco tensado se puede mirar casi en vertical (sin topes)
     const pMax = this.weapon === 'bow' && this.draw > 0 ? 1.2 : 0.8;
     this.pitch = Math.max(-pMax, Math.min(pMax, this.pitch + input.consumeLookY()));
 
-    // --- movimiento deseado ---
-    let fwd = -input.moveY;
-    let str = input.moveX;
-    const mag = Math.hypot(fwd, str);
-    if (mag > 1) { fwd /= mag; str /= mag; }
-    this.moving = mag > 0.08;
+    // --- lo que pide el joystick: marcha (por zonas) y rumbo ---
+    const mx = input.moveX || 0, my = input.moveY || 0;
+    const mag = Math.hypot(mx, my);
+    const touch = input.stickId != null;
+    const push = touch ? (input.stickPush || 0) : (mag > 0.08 ? 0.5 : 0);
+    let zone;
+    if (touch) zone = mag > 0.02 ? gaitFromPush(push, this.gaitReq || 0) : 0;
+    else zone = mag > 0.08 ? (input.run ? 3 : input.trot ? 2 : 1) : 0;
+    if (zone > 0 && input.run) zone = 3;          // botón opcional CORRER
+    this.gaitReq = zone;
+    this.moving = zone > 0;
+    const stickAng = Math.atan2(mx, -my);         // 0 = adelante, + = derecha
+    // referencia del rumbo: se fija al pulsar el joystick y no la mueve la
+    // asistencia de cámara; se renueva al soltar o al cambiar de rumbo (>35°)
+    if (!this.moving) { this.inRef = this.dir; this._refAng = null; }
+    else if (this._refAng == null || Math.abs(normAngle(stickAng - this._refAng)) > 0.6) { this.inRef = this.dir; this._refAng = stickAng; }
+    const moveAng = (third ? this.inRef : this.dir) + stickAng;
+    this.moveAng = this.moving ? moveAng : null;
 
-    // v15.1: tres pasos según cuánto se estira el joystick (o Mayús / botón
-    // CORRER = correr a tope). Sin resistencia se baja un paso hasta
-    // recuperar el 25 %.
-    const push = input.stickId != null ? (input.stickPush || 0) : (this.moving ? 0.5 : 0);
-    let gait = 0;
-    if (this.moving) {
-      if (input.run || push >= SPRINT_PUSH) gait = 2;
-      else if (push >= TROT_PUSH || input.trot) gait = 1;
+    // guardia: apuntando o peleando el cuerpo mira a la cámara y se puede
+    // ir de lado o hacia atrás; en primera persona siempre es así
+    if (this.atk || this.draw > 0) this.stanceT = LOCO.stance.hold;
+    else if (this.stanceT > 0) this.stanceT -= dt;
+    if (!this.atk && !(this.stanceT > 0)) this.atkDir = null;   // acabó la guardia: se olvida el golpe
+    const stance = !third || this.stanceT > 0;
+    this.stance = stance;
+
+    // --- resistencia: agotamiento y vuelta a correr ---
+    const S = LOCO.stamina, mods = clampMods({ ...(this.stamMods || {}), regen: ((this.stamMods && this.stamMods.regen) || 1) * (game.diffK?.stamRegen || 1) });
+    const sMax = this.maxStamina || 100, frac = this.stamina / sMax;
+    if (this.stamina <= 0.001 && !this.exhausted) {
+      this.exhausted = true;
+      this._fatCap = Math.hypot(this.vx, this.vy);
+      game.events?.emit('player.exhausted', {});
     }
-    // pulsar CORRER estando agachado te levanta
-    if (gait > 0 && this.crouch && this.moving) this.crouch = false;
-    if (this.stamina <= 0) this.exhausted = true;
-    else if (this.exhausted && this.stamina >= 25) this.exhausted = false;
-    if (this.exhausted) gait = 0;
-    else if (gait === 2 && this.stamina < 3) gait = 1;
-    if (this.crouch || this.draw > 0 || this.atk) gait = 0;
-    this.gait = gait;
-    this.running = gait >= 1;
-    this.sprinting = gait === 2;
-    this.ambling = gait === 0 && mag < 0.55;
-    let speed = gait === 2 ? SPRINT : gait === 1 ? RUN
-      : this.ambling ? AMBLE + (WALK - AMBLE) * Math.max(0, (mag - 0.08) / 0.47) * 0.35 : WALK;
-    if (this.crouch) speed = Math.min(speed, 1.6);
+    // tras agotarse: hasta el 25 % y aflojando el dedo (o hasta el 40 %)
+    if (this.exhausted && (frac >= S.rearmFull || (frac >= S.recover && zone <= 1))) { this.exhausted = false; this._fatCap = null; }
+    if (zone > 0 && this.crouch && zone >= 2) this.crouch = false;   // trotar o correr te levanta
+    let gz = zone;
+    if (this.exhausted && gz > 1) gz = 1;
+    if (this.crouch || this.draw > 0 || this.atk) gz = Math.min(gz, 1);
+    this.gaitZone = gz;
+    this.gait = Math.max(0, gz - 1);              // compatibilidad: 0 andar · 1 trotar · 2 correr
+
+    const SP = LOCO.speed;
+    let speed = gz === 3 ? SP.sprint : gz === 2 ? SP.trot : gz === 1 ? (touch ? walkSpeed(push) : SP.walk) : 0;
+    const asked = zone === 3 ? SP.sprint : zone === 2 ? SP.trot : speed;   // lo que pide el dedo
+    // con la reserva casi vacía, la carrera pierde fuelle poco a poco
+    if (gz === 3 && frac < S.lowSprint) speed = SP.trot + (SP.sprint - SP.trot) * (0.4 + 0.6 * frac / S.lowSprint);
+    if (this.exhausted && this._fatCap != null) {
+      this._fatCap += (SP.walk - this._fatCap) * (1 - Math.exp(-LOCO.fatigueDecel * dt));
+      // agotado: no se cae de golpe a caminar; la inercia se va perdiendo
+      // (sólo si el dedo sigue pidiendo más que caminar)
+      speed = Math.max(speed, Math.min(asked, this._fatCap));
+    }
+    if (this.crouch) speed = Math.min(speed, SP.crouch);
     if (this.draw > 0) speed *= 0.55;
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;
     if (this.stuckT > 0) { this.stuckT -= dt; speed *= 0.08; }
+    this.ambling = gz === 1 && speed < 1.6;
 
-    const dirX = Math.cos(this.dir), dirY = Math.sin(this.dir);
-    const rightX = -dirY, rightY = dirX;
-    let vx = (dirX * fwd + rightX * str) * speed;
-    let vy = (dirY * fwd + rightY * str) * speed;
+    // --- cuerpo y velocidad deseada ---
+    let vx = 0, vy = 0;
+    if (stance) {
+      // con el arco, hacia la mira; peleando cuerpo a cuerpo, hacia el golpe
+      const face = this.draw > 0 || this.atkDir == null ? this.dir : this.atkDir;
+      this.body = third ? turnToward(this.body, face, dt, 30, LOCO.turn.stanceRate) : this.dir;
+      if (this.moving) {
+        const c = Math.cos(normAngle(moveAng - this.body));
+        const mul = !third ? 1 : c >= 0 ? 1 + (LOCO.stance.side - 1) * (1 - c) : LOCO.stance.side + (LOCO.stance.back - LOCO.stance.side) * -c;
+        vx = Math.cos(moveAng) * speed * mul; vy = Math.sin(moveAng) * speed * mul;
+      }
+    } else if (this.moving) {
+      // el cuerpo gira hacia el rumbo y avanza hacia donde mira: mientras
+      // gira mucho (media vuelta) frena y pivota en vez de patinar
+      this.body = turnToward(this.body, moveAng, dt, LOCO.turn.sharp, gz >= 2 ? LOCO.turn.maxRate : LOCO.turn.walkRate);
+      const align = Math.max(0, Math.min(1, (Math.cos(normAngle(moveAng - this.body)) - 0.05) / 0.75));
+      vx = Math.cos(this.body) * speed * align; vy = Math.sin(this.body) * speed * align;
+    }
 
     // --- asistencia de centrado en el pasillo (si no hay strafe intencionado) ---
-    if (this.assist && this.moving && Math.abs(str) < 0.3) {
+    if (this.assist && this.moving && (!stance || Math.abs(Math.sin(normAngle(moveAng - this.body))) < 0.3)) {
       const vlen = Math.hypot(vx, vy);
       if (vlen > 0.01) {
         const ux = vx / vlen, uy = vy / vlen;
@@ -7411,38 +7648,75 @@ class Player {
         while (r < maxP && !w.circleBlocked(this.floor, this.x + perpX * r, this.y + perpY * r, R)) r += step;
         const diff = r - l;
         if (Math.abs(diff) > 0.15) {
-          const corr = Math.min(1.1, Math.abs(diff)) * Math.sign(diff) * speed * 0.45;
+          const corr = Math.min(1.1, Math.abs(diff)) * Math.sign(diff) * vlen * 0.45;
           vx += perpX * corr; vy += perpY * corr;
         }
       }
     }
 
-    // v19.1 (Misión 2): aceleración y frenada. Antes la velocidad saltaba
-    // al instante; ahora se acerca a la deseada en ~0,2 s (arrancar) y
-    // ~0,15 s (frenar): da peso al cuerpo sin restar control. Cambiar de
-    // sentido frena primero (no hay patinazos de 180° instantáneos).
+    // v19.1 (Misión 2): aceleración y frenada (~0,2 s), independientes de los FPS
     const want = Math.hypot(vx, vy), have = Math.hypot(this.vx, this.vy);
     const rate = want > have + 0.05 ? ACCEL_RATE : DECEL_RATE;
     const k = 1 - Math.exp(-rate * dt);
+    const pvx = this.vx, pvy = this.vy;
     this.vx += (vx - this.vx) * k; this.vy += (vy - this.vy) * k;
     if (!this.moving && Math.hypot(this.vx, this.vy) < 0.05) { this.vx = 0; this.vy = 0; }
     const x0 = this.x, y0 = this.y;
-    this.moveWithAssist(this.vx * dt, this.vy * dt, w, dt);
+    // M4.1: desplazamiento con la velocidad media del paso (antes la del
+    // final): a 30 FPS el arranque y el gasto ya no salen mayores que a 120
+    this.moveWithAssist((pvx + this.vx) * 0.5 * dt, (pvy + this.vy) * 0.5 * dt, w, dt);
     // velocidad real (lo que de verdad se ha desplazado): la usan la zancada,
-    // las pisadas y el esqueleto, así los pies no patinan contra un muro
+    // las pisadas, el esqueleto y la resistencia
     const real = dt > 0 ? Math.hypot(this.x - x0, this.y - y0) / dt : 0;
     this.speedNow += (real - this.speedNow) * (1 - Math.exp(-14 * dt));
     if (this.speedNow < 0.03) this.speedNow = 0;
     // contra un muro, la inercia se pierde (no "carga" velocidad empujando)
     if (have > 0.5 && real < have * 0.35) { this.vx *= 0.6; this.vy *= 0.6; }
+    // bloqueado: empujas pero no avanzas (no corre en el sitio ni gasta)
+    // (con histéresis: un temblor de un fotograma contra el muro no lo suelta)
+    if (!this.moving) this.blockT = 0;
+    else if (want > 0.5 && this.speedNow < want * 0.2) this.blockT = Math.min(0.3, (this.blockT || 0) + dt);
+    else this.blockT = Math.max(0, (this.blockT || 0) - dt * 2);
+    this.blocked = this.blockT > 0.15;
+    // rumbo real respecto al cuerpo (para las piernas: de lado o hacia atrás)
+    this.moveRel = this.speedNow > 0.2 ? normAngle(Math.atan2(this.vy, this.vx) - this.body) : 0;
+    // eficacia: lo que de verdad avanzas respecto a la marcha pedida
+    const eff = speed > 0.1 ? Math.min(1, this.speedNow / (speed * 0.85)) : 0;
+    this.running = gz >= 2 && !this.blocked;
+    this.sprinting = gz === 3 && !this.blocked;
+    this.locoState = !this.moving ? (this.crouch ? 'crouch' : 'idle') : this.blocked ? 'blocked'
+      : stance && Math.cos(this.moveRel) < -0.34 ? 'back' : stance && Math.abs(Math.sin(this.moveRel)) > 0.6 ? 'strafe'
+      : this.crouch ? 'crouch' : ['idle', 'walk', 'trot', 'sprint'][gz];
 
-    // --- stamina ---
-    const sEff = this.lvlStam || 1, sReg = game.diffK?.stamRegen || 1;
-    if (this.gait === 2) this.stamina -= SPRINT_DRAIN * sEff * dt;
-    else if (this.gait === 1) this.stamina -= TROT_DRAIN * sEff * dt;
-    else this.stamina += (this.moving ? (this.ambling ? 16 : 11) : 20) * sReg * dt;
-    this.stamina = Math.max(0, Math.min(this.maxStamina || 100, this.stamina));
+    // --- resistencia (por segundo de simulación) ---
+    // trotar/correr gasta en proporción a lo que avanzas; si apenas avanzas
+    // (muro, giro en seco) se pasa de gastar a recuperar de forma continua
+    const regen = (this.speedNow > 0.3 ? S.regenWalk : S.regenIdle) * mods.regen;
+    const drain = this.sprinting ? S.drainSprint : this.running ? S.drainTrot : 0;
+    if (drain > 0) {
+      const f = Math.max(0, Math.min(1, (eff - 0.15) / 0.25));
+      this.stamina += (-drain * mods.drain * eff * f + regen * (1 - f)) * dt;
+    } else this.stamina += regen * dt;
+    this.stamina = Math.max(0, Math.min(sMax, this.stamina));
 
+    // --- asistencia de cámara (tercera persona, explorando) ---
+    // gira la cámara poco a poco hacia donde corre el cuerpo. No toca la
+    // referencia del joystick (inRef). Corriendo HACIA la cámara no da la
+    // vuelta de golpe: la suave no hace nada; la completa, despacio y tarde.
+    const cam = this.camAssist || 'soft';
+    if (third && !stance && cam !== 'off' && this.speedNow > 0.4 && this.lookT > 0.6 && this.turnTarget == null) {
+      const d = normAngle(this.body - this.dir), ad = Math.abs(d);
+      const full = cam === 'full';
+      let r = (full ? 1.9 : 0.85) * Math.min(1, this.speedNow / 4);
+      // hacia la cámara (> 115°): modo lento hasta que la diferencia baje
+      // de ~70°, para que la completa tampoco dé la vuelta de golpe
+      if (ad > 2.0) this._towardCam = true; else if (ad < 1.2) this._towardCam = false;
+      if (this._towardCam) { this._towardCamT = (this._towardCamT || 0) + dt; r = full && this._towardCamT > 1.2 ? 0.7 : 0; }
+      else this._towardCamT = 0;
+      const t = Math.max(0, Math.min(1, (ad - 0.06) / 0.45));
+      this.dir += Math.sign(d) * Math.min(ad, r * t * t * (3 - 2 * t) * dt);
+    } else { this._towardCamT = 0; this._towardCam = false; }
+    this._dirSeen = this.dir;
     // --- golpe en curso ---
     if (this.attackCd > 0) this.attackCd -= dt;
     if (this.attackT >= 0) { this.attackT += dt; if (this.attackT > 0.7) this.attackT = -1; }
@@ -7466,9 +7740,11 @@ class Player {
     if (this.moving || this.speedNow > 0.3) {
       this.bob += dt * (this.sprinting ? 12 : this.running ? 10.5 : this.ambling ? 4.6 : 7.4);
       // fase de la zancada (src/gait.js): avanza con la velocidad REAL, así
-      // que empujando un muro el personaje no "anda en el sitio" deprisa
-      const v = this.speedNow;
-      if (v > 0.05) this.gaitPhi = (this.gaitPhi + dt * v / strideAt(Math.max(0.6, v), this.crouch)) % 1;
+      // que empujando un muro el personaje no "anda en el sitio" deprisa;
+      // hacia atrás (en guardia) la fase retrocede: los pies no patinan
+      const v = this.blocked ? 0 : this.speedNow;   // contra el muro la zancada se queda quieta
+      const back = this.stance && Math.cos(this.moveRel || 0) < -0.34 ? -1 : 1;
+      if (v > 0.05) this.gaitPhi = (((this.gaitPhi + back * dt * v / strideAt(Math.max(0.6, v), this.crouch)) % 1) + 1) % 1;
     } else this.bob += dt * 1.5;
 
     // V19: con el centro del cuerpo sobre el vacío, se cae
@@ -7492,6 +7768,7 @@ class Player {
         }
       }
     }
+    this._dirSeen = this.dir;
   }
 
   /**
@@ -7848,6 +8125,11 @@ class Combat {
     const m = list[i];
     if (p.stamina < 3) { g.toast('Sin resistencia…', 1); return; }
     p.stamina = Math.max(0, p.stamina - m.cost);
+    // M4.1: en tercera persona el golpe va hacia donde empujas el joystick
+    // o, si no lo tocas, hacia donde mira el cuerpo (corres hacia la cámara
+    // y golpeas lo que tienes delante). En primera persona, hacia la mira.
+    const third = (g.renderer?.mode ?? 'third') === 'third';
+    p.atkDir = !third || p.body == null ? p.dir : p.moving && p.moveAng != null ? p.moveAng : p.body;
     p.atk = { move: m, i, t: 0, hitDone: false, queued: false, weapon: p.weapon, id: (p.atkId = (p.atkId || 0) + 1) };
     p.attackT = 0;
   }
@@ -7860,7 +8142,8 @@ class Combat {
     // embestida durante el impacto: el cuerpo acompaña al arma
     if (a.t > m.wind && a.t < m.wind + m.act) {
       const sp = m.lunge / m.act;
-      shove(p, w, Math.cos(p.dir) * sp * dt, Math.sin(p.dir) * sp * dt);
+      const ad = p.atkDir ?? p.dir;
+      shove(p, w, Math.cos(ad) * sp * dt, Math.sin(ad) * sp * dt);
     }
     if (!a.hitDone && a.t >= m.wind + m.act * 0.35) { a.hitDone = true; this.resolveHit(m, a.i); }
     const list = MOVES[a.weapon];
@@ -7881,7 +8164,8 @@ class Combat {
     const g = this.game, p = g.player, w = g.world;
     // las hojas (src/designs/espadas.js) cambian el alcance del machete
     const m = p.weapon === 'machete' ? { ...m0, reach: m0.reach * bladeStats(p).reach } : m0;
-    const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
+    const ad = p.atkDir ?? p.dir;
+    const fx = Math.cos(ad), fy = Math.sin(ad);
     const hits = [];
     for (const gr of g.grievers) {
       if (!gr.active || gr.floor !== p.floor) continue;
@@ -9195,6 +9479,10 @@ class Minimap {
 /* Accesos rápidos: los 4 botones pequeños se pueden cambiar (mantén pulsado
    uno, o desde la mochila/pausa). key = pulsación que consume el juego. */
 
+// M4.1: radio del joystick (px). Zonas en src/locomotion.js: 0–12 % reposo,
+// 12–58 % caminar, 58–88 % trotar, 88 % o más (también fuera del aro) correr.
+const STICK_R = 56;
+
 const QUICK_ACTIONS = {
   medkit: { ic: '✚', lb: 'BOTIQUÍN', key: 'useMed', item: 'medkit', name: 'Botiquín', hint: '+40 de vida' },
   battery: { ic: '🔋', lb: 'BATERÍA', key: 'useBat', item: 'battery', name: 'Batería', hint: 'recarga la linterna' },
@@ -9318,19 +9606,17 @@ class Input {
       if (e.pointerId === this.stickId && this.stickOrigin) {
         const { x: px, y: py } = this._local(e);
         let dx = px - this.stickOrigin.x, dy = py - this.stickOrigin.y;
-        const R = 52;
+        const R = STICK_R;
         const d = Math.hypot(dx, dy);
-        // v15.1: cuánto se estira el dedo (1 = borde del aro; más allá = correr)
+        // cuánto se estira el dedo (1 = borde del aro; más allá cuenta como correr)
         this.stickPush = d / R;
-        this.els.stick?.classList.toggle('sprint', this.stickPush >= SPRINT_PUSH);
-        this.els.stick?.classList.toggle('trot', this.stickPush >= TROT_PUSH && this.stickPush < SPRINT_PUSH);
+        this.stickZone = gaitFromPush(this.stickPush, this.stickZone || 0);
+        this._stickClass(this.stickZone);
         if (d > R) { dx *= R / d; dy *= R / d; }
-        const nd = Math.min(1, d / R);
-        if (nd < this.deadZone) { this.moveX = 0; this.moveY = 0; }
-        else {
-          const k = (nd - this.deadZone) / (1 - this.deadZone) / (nd || 1);
-          this.moveX = (dx / R) * k; this.moveY = (dy / R) * k;
-        }
+        // dirección pura (la velocidad la decide la zona): fuera del reposo
+        // el vector es unitario, así que la diagonal no va más deprisa
+        if (this.stickZone === 0 || d < 1e-3) { this.moveX = 0; this.moveY = 0; }
+        else { this.moveX = dx / Math.hypot(dx, dy); this.moveY = dy / Math.hypot(dx, dy); }
         this._setKnob(dx, dy);
       } else if (e.pointerId === this.lookId && this.lookPrev) {
         const TOUCH_SENS = 0.0022;
@@ -9493,8 +9779,8 @@ class Input {
 
   _up(e) {
     if (e.pointerId === this.stickId) {
-      this.stickId = null; this.moveX = 0; this.moveY = 0; this.stickPush = 0;
-      if (this.els.stick) { this.els.stick.style.display = 'none'; this.els.stick.classList.remove('trot', 'sprint'); }
+      this.stickId = null; this.moveX = 0; this.moveY = 0; this.stickPush = 0; this.stickZone = 0;
+      if (this.els.stick) { this.els.stick.style.display = 'none'; this._stickClass(0); }
     }
     if (e.pointerId === this.lookId) { this.lookId = null; this.lookPrev = null; }
   }
@@ -9508,8 +9794,25 @@ class Input {
   _releaseAll() {
     this._holdSrc.clear(); this.attackHeld = false;
     this.stickId = null; this.lookId = null; this.lookPrev = null;
-    this.moveX = 0; this.moveY = 0; this.stickPush = 0;
-    if (this.els.stick) { this.els.stick.style.display = 'none'; this.els.stick.classList.remove('trot', 'sprint'); }
+    this.moveX = 0; this.moveY = 0; this.stickPush = 0; this.stickZone = 0;
+    if (this.els.stick) { this.els.stick.style.display = 'none'; this._stickClass(0); }
+  }
+
+  /** Marca discretamente la zona activa del joystick (y el cansancio). */
+  _stickClass(z) {
+    const el = this.els.stick;
+    if (!el || this._zoneShown === z) return;
+    this._zoneShown = z;
+    el.classList.toggle('walk', z === 1);
+    el.classList.toggle('trot', z === 2);
+    el.classList.toggle('sprint', z === 3);
+  }
+
+  /** El juego avisa de que el corredor está agotado (anillo apagado). */
+  setTired(on) {
+    if (this._tired === on || !this.els.stick) return;
+    this._tired = on;
+    this.els.stick.classList.toggle('tired', !!on);
   }
 
   _setKnob(dx, dy) {
@@ -10643,10 +10946,10 @@ class Progress {
       const a = levelStats(p.level || 1), b = levelStats(L);
       applyLevel(p, L);
       p.health = Math.min(p.maxHealth, p.health + (b.maxHealth - a.maxHealth) + p.maxHealth * 0.25);
-      p.stamina = p.maxStamina;
+      // M4.1: la resistencia no se rellena al subir de nivel
       this.game.audio.win?.();
       this.game.levelUpFx = 1.6;
-      this.game.toast(`⬆ NIVEL ${L} — vida ${b.maxHealth} · resistencia ${b.maxStamina} · daño +${Math.round((b.dmg - 1) * 100)} %`, 4.5);
+      this.game.toast(`⬆ NIVEL ${L} — vida ${b.maxHealth} · resistencia ${Math.round(b.maxStamina)} · daño +${Math.round((b.dmg - 1) * 100)} %`, 4.5);
       this.addDiary(`⬆ Llegaste al nivel ${L}.`);
     }
     let r = this.rank;
@@ -10849,7 +11152,10 @@ function unpackSeen(str, arr) {
 /* ---------------------------------------------------- guardar */
 
 const PLAYER_SKIP = ['world', 'atk', 'dodge', 'draw', 'moving', 'running', 'sprinting', 'gait', 'hitT', 'hurtT',
-  'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted', 'fall', 'fallY'];
+  'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted', 'fall', 'fallY',
+  // M4.1: estado de locomoción del instante (se recalcula al cargar)
+  'body', 'inRef', '_dirSeen', '_refAng', 'moveAng', 'moveRel', 'stance', 'stanceT', 'blockT', 'blocked', '_fatCap',
+  'gaitReq', 'gaitZone', 'locoState', 'lookT', '_towardCamT', '_towardCam', 'atkDir', 'camAssist'];
 const GAME_FIELDS = ['time', 'cycleT', 'isNight', 'dayFactor', 'sunT', 'warnStage', 'dayCount', 'darkAdapt', 'adaptMsg',
   'maxSector', 'kills', 'dayLen', 'rain', 'weather', 'reshuffled', 'reshuffleNews', 'reshuffleNight', 'exitRevealed',
   'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName', 'seqKnown', 'seqMoves', 'seqTries', 'holeOpen'];
@@ -12863,7 +13169,11 @@ class UI {
     if (this.el('chkSoundCues')) this.el('chkSoundCues').checked = !!s.soundCues;
     const camLbl = (v) => (v < 0.9 ? 'cerca' : v > 1.1 ? 'lejos' : 'normal') + ` (${Math.round(v * 100)}%)`;
     if (this.el('rngCamDist')) { this.el('rngCamDist').value = s.camDist ?? 1; this.el('camDistVal').textContent = camLbl(Number(s.camDist ?? 1)); }
+    const hLbl = (v) => (v < 0.92 ? 'baja' : v > 1.08 ? 'alta' : 'normal') + ` (${Math.round(v * 100)}%)`;
+    if (this.el('rngCamHeight')) { this.el('rngCamHeight').value = s.camHeight ?? 1; this.el('camHeightVal').textContent = hLbl(Number(s.camHeight ?? 1)); }
+    if (this.el('selCamAssist')) this.el('selCamAssist').value = ['off', 'soft', 'full'].includes(s.camAssist) ? s.camAssist : 'soft';
     if (this.el('chkHaptics')) this.el('chkHaptics').checked = s.haptics !== false;
+    if (this.el('chkFps')) this.el('chkFps').checked = s.showFps !== false;
     // v20: imagen y accesibilidad
     const pct = (v) => `${Math.round(v * 100)}%`;
     if (this.el('selQuality')) this.el('selQuality').value = ['auto', 'bajo', 'medio', 'alto', 'ultra'].includes(s.gfx) ? s.gfx : 'auto';
@@ -12889,7 +13199,10 @@ class UI {
         sound: this.el('chkSound').checked,
         soundCues: !!this.el('chkSoundCues')?.checked,
         camDist: parseFloat(this.el('rngCamDist')?.value || '1'),
+        camHeight: parseFloat(this.el('rngCamHeight')?.value || '1'),
+        camAssist: this.el('selCamAssist')?.value || 'soft',
         haptics: this.el('chkHaptics') ? this.el('chkHaptics').checked : true,
+        showFps: this.el('chkFps') ? this.el('chkFps').checked : true,
         gfx: this.el('selQuality')?.value || 'auto',
         gfxAdapt: this.el('chkGfxAdapt') ? this.el('chkGfxAdapt').checked : true,
         fxAmb: parseFloat(this.el('rngFxAmb')?.value ?? '1'),
@@ -12898,6 +13211,7 @@ class UI {
       if (this.el('fxAmbVal')) this.el('fxAmbVal').textContent = pct(st.fxAmb);
       if (this.el('camShakeVal')) this.el('camShakeVal').textContent = pct(st.camShake);
       if (this.el('camDistVal')) this.el('camDistVal').textContent = camLbl(st.camDist);
+      if (this.el('camHeightVal')) this.el('camHeightVal').textContent = hLbl(st.camHeight);
       for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
       Store.saveSettings({ ...Store.getSettings(), ...st });
       this.el('sensVal').textContent = st.sens.toFixed(1);
@@ -12906,8 +13220,9 @@ class UI {
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'chkHaptics', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'rngCamHeight', 'chkHaptics', 'chkFps', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
     this.el('selQuality')?.addEventListener('change', apply);
+    this.el('selCamAssist')?.addEventListener('change', apply);
   }
 
   cfgStatus(t) {
@@ -13105,7 +13420,7 @@ class UI {
      usarlos cuando haga falta.
    ============================================================= */
 
-const GAME_VERSION = 'v22.0';
+const GAME_VERSION = 'v23.0';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 const DAY_LEN = 600;
@@ -13447,7 +13762,10 @@ class Game {
     this.soundCues = !!s.soundCues;
     // v19.1: distancia de cámara (3ª persona) y vibración
     if (this.renderer) this.renderer.camDistMul = typeof s.camDist === 'number' && isFinite(s.camDist) ? Math.max(0.75, Math.min(1.3, s.camDist)) : 1;
+    if (this.renderer) this.renderer.camHeightMul = typeof s.camHeight === 'number' && isFinite(s.camHeight) ? Math.max(0.8, Math.min(1.25, s.camHeight)) : 1;
     if (this.haptics) this.haptics.enabled = s.haptics !== false;
+    this.showFps = s.showFps !== false;
+    document.getElementById('fpsMeter')?.classList.toggle('hidden', !this.showFps);
     this._graphics(s);
   }
 
@@ -13536,6 +13854,7 @@ class Game {
     o.t = (performance.now() - o.start) / 1000; // reloj real: igual dura aunque el móvil vaya lento
     const sp = o.t < 4.5 ? 1.9 : 0.6;
     p.x += Math.cos(p.dir) * sp * dt; p.y += Math.sin(p.dir) * sp * dt;
+    p.body = p.dir; p._dirSeen = p.dir;
     p.pitch += (0.12 - p.pitch) * Math.min(1, dt * 0.8);
     const lines = o.lines || this._outroLines();
     for (const [t, txt] of lines) if (o.t >= t && o.line < t) { o.line = t; this.on.introText?.(txt); }
@@ -14208,6 +14527,25 @@ class Game {
 
   /* ---------------------------------------------------------- bucle */
 
+  /** Contador de FPS (Ajustes → Mostrar FPS): fotogramas reales contados
+      cada medio segundo con la hora del navegador; no mide nada simulado. */
+  _fpsTick(ts) {
+    if (!this.showFps) return;
+    const el = this._fpsEl || (this._fpsEl = document.getElementById('fpsMeter'));
+    if (!el) return;
+    if (this._fpsT0 == null) { this._fpsT0 = ts; this._fpsN = 0; }
+    this._fpsN++;
+    const span = ts - this._fpsT0;
+    if (span >= 500) {
+      const fps = Math.round((this._fpsN * 1000) / span);
+      this.fps = fps;
+      el.textContent = `${fps} FPS`;
+      el.classList.toggle('mid', fps >= 30 && fps < 50);
+      el.classList.toggle('bad', fps < 30);
+      this._fpsT0 = ts; this._fpsN = 0;
+    }
+  }
+
   _frame(ts) {
     const rdt = Math.min(0.05, Math.max(0, (ts - (this._lastTs || ts)) / 1000));
     this._lastTs = ts;
@@ -14230,6 +14568,7 @@ class Game {
       if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
     } else if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
+    this._fpsTick(ts);
     // v20: el director decide el ánimo (música, ambiente, viñeta) antes que el audio
     if (this.state !== 'paused') this.director.update(rdt);
     this._applyMood();
@@ -14674,7 +15013,10 @@ class Game {
         e.foeFill.style.width = `${Math.max(0, gr.hp) / (gr.maxHp || 1) * 100}%`;
       }
     }
-    e.vbStamina?.classList.toggle('low', p.stamina < 20 || !!p.exhausted);
+    e.vbStamina?.classList.toggle('low', p.stamina < 0.2 * (p.maxStamina || 100) || !!p.exhausted);
+    // M4.1: agotado = barra y joystick apagados hasta recuperar el 30 %
+    e.vbStamina?.classList.toggle('tired', !!p.exhausted);
+    this.input.setTired?.(!!p.exhausted);
     if (e.barBattery) e.barBattery.style.width = `${Math.max(0, p.battery)}%`;
     e.vbBattery?.classList.toggle('low', p.battery < 15);
     e.vbBattery?.classList.toggle('on', !!p.flashOn && p.battery > 0);

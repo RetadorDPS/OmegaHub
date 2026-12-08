@@ -10,22 +10,19 @@
 
 import { FL, T } from './world.js';
 import { strideAt } from './gait.js';
+import { LOCO, gaitFromPush, walkSpeed, turnToward, clampMods } from './locomotion.js';
 
-// v15: velocidades de persona real (1 u ≈ 1 m). Por defecto se TROTA; con el
-// botón de correr se corre de verdad (gasta resistencia); empujando el joystick
-// poco se anda. Antes WALK=4.6 y RUN=8.6: el Laberinto se quedaba pequeño.
-export const AMBLE = 1.5;  // andar despacio (joystick apenas empujado)
-export const WALK = 3.2;   // andar (joystick normal) — no gasta, recupera
-export const RUN = 5.8;    // trotar (joystick hasta el aro) — gasta el 30 %
-export const SPRINT = 8.1; // correr (dedo más allá del aro / botón) — gasta todo
-// v15.1: resistencia por segundo (aguante alto). Correr a tope vacía la
-// barra en ~13 s; trotar gasta el 30 % de eso (~42 s); andar recupera.
-export const SPRINT_DRAIN = 7.8;
-// v15.1: cuánto se estira el joystick: andar (poco), trotar (hasta el aro) y
-// correr (sacando el dedo más allá del aro).
-export const TROT_PUSH = 0.62;
-export const SPRINT_PUSH = 1.22;
-export const TROT_DRAIN = SPRINT_DRAIN * 0.3;
+// v15: velocidades de persona real (1 u ≈ 1 m). M4.1: los valores viven en
+// src/locomotion.js (LOCO); estos nombres se conservan por compatibilidad.
+export const AMBLE = LOCO.speed.walkMin;
+export const WALK = LOCO.speed.walk;      // caminar: recupera resistencia
+export const RUN = LOCO.speed.trot;       // trotar: gasta poco
+export const SPRINT = LOCO.speed.sprint;  // correr: gasta mucho
+export const SPRINT_DRAIN = LOCO.stamina.drainSprint;
+export const TROT_DRAIN = LOCO.stamina.drainTrot;
+// M4.1: empuje del joystick (fracción del radio) en que empieza cada marcha
+export const TROT_PUSH = LOCO.zone.walk;
+export const SPRINT_PUSH = LOCO.zone.trot;
 // v19.1: ritmo (1/s) al que la velocidad alcanza la deseada: 95 % en ~0,2 s
 // al arrancar y ~0,17 s al frenar.
 export const ACCEL_RATE = 14;
@@ -39,6 +36,9 @@ export class Player {
     this.floor = FL.SURFACE;
     this.dir = world.spawn.dir ?? -Math.PI / 2;
     this.turnTarget = null;      // giro rápido en curso (mirar atrás)
+    this.body = this.dir;        // M4.1: orientación del cuerpo (dir = cámara)
+    this.camAssist = 'soft';     // asistencia de cámara: off | soft | full
+    this.stamMods = null;        // modificadores de resistencia (clase/equipo), con límites
     this.pitch = 0;
     this.health = 100;
     this.maxHealth = 100;
@@ -102,6 +102,7 @@ export class Player {
   applySettings(s = {}) {
     if (typeof s.bob === 'number') this.bobScale = Math.max(0, Math.min(1, s.bob));
     if (typeof s.assist === 'boolean') this.assist = s.assist;
+    if (['off', 'soft', 'full'].includes(s.camAssist)) this.camAssist = s.camAssist;
   }
 
   update(dt, input, game) {
@@ -122,65 +123,115 @@ export class Player {
       return;
     }
 
-    // --- giro rápido (mirar atrás): toma el control de la mirada mientras dura ---
+    // M4.1 — la cámara (this.dir) y el cuerpo (this.body) son cosas
+    // distintas. Si alguien coloca al corredor desde fuera (cargar partida,
+    // teletransporte, Huida, pruebas), el cuerpo se alinea con la cámara.
+    if (this.body == null || this.dir !== this._dirSeen) { this.body = this.dir; this.inRef = this.dir; }
+    const third = !game.intro && (game.renderer?.mode ?? 'third') === 'third';
+
+    // --- mirada (cámara) ---
+    let look = 0;
     if (this.turnTarget != null) {
       const diff = normAngle(this.turnTarget - this.dir);
-      const step = Math.sign(diff) * Math.min(Math.abs(diff), 9.5 * dt);
-      this.dir += step;
-      if (Math.abs(diff) < 0.03) { this.dir = this.turnTarget; this.turnTarget = null; }
+      look = Math.sign(diff) * Math.min(Math.abs(diff), 9.5 * dt);
+      if (Math.abs(diff) < 0.03) { look = diff; this.turnTarget = null; }
       input.consumeLookX(); input.consumeLookY(); // descarta el arrastre acumulado durante el giro
     } else {
-      this.dir += input.consumeLookX();
+      look = input.consumeLookX();
       if (input.consume('lookBack')) {
         this.turnTarget = normAngle(this.dir + Math.PI);
       }
     }
+    this.dir += look;
+    this.inRef = (this.inRef ?? this.dir) + look;   // girar la cámara a mano sí cambia el rumbo
+    this.lookT = Math.abs(look) > 1e-4 ? 0 : (this.lookT || 0) + dt;
     // v15.2: con el arco tensado se puede mirar casi en vertical (sin topes)
     const pMax = this.weapon === 'bow' && this.draw > 0 ? 1.2 : 0.8;
     this.pitch = Math.max(-pMax, Math.min(pMax, this.pitch + input.consumeLookY()));
 
-    // --- movimiento deseado ---
-    let fwd = -input.moveY;
-    let str = input.moveX;
-    const mag = Math.hypot(fwd, str);
-    if (mag > 1) { fwd /= mag; str /= mag; }
-    this.moving = mag > 0.08;
+    // --- lo que pide el joystick: marcha (por zonas) y rumbo ---
+    const mx = input.moveX || 0, my = input.moveY || 0;
+    const mag = Math.hypot(mx, my);
+    const touch = input.stickId != null;
+    const push = touch ? (input.stickPush || 0) : (mag > 0.08 ? 0.5 : 0);
+    let zone;
+    if (touch) zone = mag > 0.02 ? gaitFromPush(push, this.gaitReq || 0) : 0;
+    else zone = mag > 0.08 ? (input.run ? 3 : input.trot ? 2 : 1) : 0;
+    if (zone > 0 && input.run) zone = 3;          // botón opcional CORRER
+    this.gaitReq = zone;
+    this.moving = zone > 0;
+    const stickAng = Math.atan2(mx, -my);         // 0 = adelante, + = derecha
+    // referencia del rumbo: se fija al pulsar el joystick y no la mueve la
+    // asistencia de cámara; se renueva al soltar o al cambiar de rumbo (>35°)
+    if (!this.moving) { this.inRef = this.dir; this._refAng = null; }
+    else if (this._refAng == null || Math.abs(normAngle(stickAng - this._refAng)) > 0.6) { this.inRef = this.dir; this._refAng = stickAng; }
+    const moveAng = (third ? this.inRef : this.dir) + stickAng;
+    this.moveAng = this.moving ? moveAng : null;
 
-    // v15.1: tres pasos según cuánto se estira el joystick (o Mayús / botón
-    // CORRER = correr a tope). Sin resistencia se baja un paso hasta
-    // recuperar el 25 %.
-    const push = input.stickId != null ? (input.stickPush || 0) : (this.moving ? 0.5 : 0);
-    let gait = 0;
-    if (this.moving) {
-      if (input.run || push >= SPRINT_PUSH) gait = 2;
-      else if (push >= TROT_PUSH || input.trot) gait = 1;
+    // guardia: apuntando o peleando el cuerpo mira a la cámara y se puede
+    // ir de lado o hacia atrás; en primera persona siempre es así
+    if (this.atk || this.draw > 0) this.stanceT = LOCO.stance.hold;
+    else if (this.stanceT > 0) this.stanceT -= dt;
+    if (!this.atk && !(this.stanceT > 0)) this.atkDir = null;   // acabó la guardia: se olvida el golpe
+    const stance = !third || this.stanceT > 0;
+    this.stance = stance;
+
+    // --- resistencia: agotamiento y vuelta a correr ---
+    const S = LOCO.stamina, mods = clampMods({ ...(this.stamMods || {}), regen: ((this.stamMods && this.stamMods.regen) || 1) * (game.diffK?.stamRegen || 1) });
+    const sMax = this.maxStamina || 100, frac = this.stamina / sMax;
+    if (this.stamina <= 0.001 && !this.exhausted) {
+      this.exhausted = true;
+      this._fatCap = Math.hypot(this.vx, this.vy);
+      game.events?.emit('player.exhausted', {});
     }
-    // pulsar CORRER estando agachado te levanta
-    if (gait > 0 && this.crouch && this.moving) this.crouch = false;
-    if (this.stamina <= 0) this.exhausted = true;
-    else if (this.exhausted && this.stamina >= 25) this.exhausted = false;
-    if (this.exhausted) gait = 0;
-    else if (gait === 2 && this.stamina < 3) gait = 1;
-    if (this.crouch || this.draw > 0 || this.atk) gait = 0;
-    this.gait = gait;
-    this.running = gait >= 1;
-    this.sprinting = gait === 2;
-    this.ambling = gait === 0 && mag < 0.55;
-    let speed = gait === 2 ? SPRINT : gait === 1 ? RUN
-      : this.ambling ? AMBLE + (WALK - AMBLE) * Math.max(0, (mag - 0.08) / 0.47) * 0.35 : WALK;
-    if (this.crouch) speed = Math.min(speed, 1.6);
+    // tras agotarse: hasta el 25 % y aflojando el dedo (o hasta el 40 %)
+    if (this.exhausted && (frac >= S.rearmFull || (frac >= S.recover && zone <= 1))) { this.exhausted = false; this._fatCap = null; }
+    if (zone > 0 && this.crouch && zone >= 2) this.crouch = false;   // trotar o correr te levanta
+    let gz = zone;
+    if (this.exhausted && gz > 1) gz = 1;
+    if (this.crouch || this.draw > 0 || this.atk) gz = Math.min(gz, 1);
+    this.gaitZone = gz;
+    this.gait = Math.max(0, gz - 1);              // compatibilidad: 0 andar · 1 trotar · 2 correr
+
+    const SP = LOCO.speed;
+    let speed = gz === 3 ? SP.sprint : gz === 2 ? SP.trot : gz === 1 ? (touch ? walkSpeed(push) : SP.walk) : 0;
+    const asked = zone === 3 ? SP.sprint : zone === 2 ? SP.trot : speed;   // lo que pide el dedo
+    // con la reserva casi vacía, la carrera pierde fuelle poco a poco
+    if (gz === 3 && frac < S.lowSprint) speed = SP.trot + (SP.sprint - SP.trot) * (0.4 + 0.6 * frac / S.lowSprint);
+    if (this.exhausted && this._fatCap != null) {
+      this._fatCap += (SP.walk - this._fatCap) * (1 - Math.exp(-LOCO.fatigueDecel * dt));
+      // agotado: no se cae de golpe a caminar; la inercia se va perdiendo
+      // (sólo si el dedo sigue pidiendo más que caminar)
+      speed = Math.max(speed, Math.min(asked, this._fatCap));
+    }
+    if (this.crouch) speed = Math.min(speed, SP.crouch);
     if (this.draw > 0) speed *= 0.55;
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;
     if (this.stuckT > 0) { this.stuckT -= dt; speed *= 0.08; }
+    this.ambling = gz === 1 && speed < 1.6;
 
-    const dirX = Math.cos(this.dir), dirY = Math.sin(this.dir);
-    const rightX = -dirY, rightY = dirX;
-    let vx = (dirX * fwd + rightX * str) * speed;
-    let vy = (dirY * fwd + rightY * str) * speed;
+    // --- cuerpo y velocidad deseada ---
+    let vx = 0, vy = 0;
+    if (stance) {
+      // con el arco, hacia la mira; peleando cuerpo a cuerpo, hacia el golpe
+      const face = this.draw > 0 || this.atkDir == null ? this.dir : this.atkDir;
+      this.body = third ? turnToward(this.body, face, dt, 30, LOCO.turn.stanceRate) : this.dir;
+      if (this.moving) {
+        const c = Math.cos(normAngle(moveAng - this.body));
+        const mul = !third ? 1 : c >= 0 ? 1 + (LOCO.stance.side - 1) * (1 - c) : LOCO.stance.side + (LOCO.stance.back - LOCO.stance.side) * -c;
+        vx = Math.cos(moveAng) * speed * mul; vy = Math.sin(moveAng) * speed * mul;
+      }
+    } else if (this.moving) {
+      // el cuerpo gira hacia el rumbo y avanza hacia donde mira: mientras
+      // gira mucho (media vuelta) frena y pivota en vez de patinar
+      this.body = turnToward(this.body, moveAng, dt, LOCO.turn.sharp, gz >= 2 ? LOCO.turn.maxRate : LOCO.turn.walkRate);
+      const align = Math.max(0, Math.min(1, (Math.cos(normAngle(moveAng - this.body)) - 0.05) / 0.75));
+      vx = Math.cos(this.body) * speed * align; vy = Math.sin(this.body) * speed * align;
+    }
 
     // --- asistencia de centrado en el pasillo (si no hay strafe intencionado) ---
-    if (this.assist && this.moving && Math.abs(str) < 0.3) {
+    if (this.assist && this.moving && (!stance || Math.abs(Math.sin(normAngle(moveAng - this.body))) < 0.3)) {
       const vlen = Math.hypot(vx, vy);
       if (vlen > 0.01) {
         const ux = vx / vlen, uy = vy / vlen;
@@ -191,38 +242,75 @@ export class Player {
         while (r < maxP && !w.circleBlocked(this.floor, this.x + perpX * r, this.y + perpY * r, R)) r += step;
         const diff = r - l;
         if (Math.abs(diff) > 0.15) {
-          const corr = Math.min(1.1, Math.abs(diff)) * Math.sign(diff) * speed * 0.45;
+          const corr = Math.min(1.1, Math.abs(diff)) * Math.sign(diff) * vlen * 0.45;
           vx += perpX * corr; vy += perpY * corr;
         }
       }
     }
 
-    // v19.1 (Misión 2): aceleración y frenada. Antes la velocidad saltaba
-    // al instante; ahora se acerca a la deseada en ~0,2 s (arrancar) y
-    // ~0,15 s (frenar): da peso al cuerpo sin restar control. Cambiar de
-    // sentido frena primero (no hay patinazos de 180° instantáneos).
+    // v19.1 (Misión 2): aceleración y frenada (~0,2 s), independientes de los FPS
     const want = Math.hypot(vx, vy), have = Math.hypot(this.vx, this.vy);
     const rate = want > have + 0.05 ? ACCEL_RATE : DECEL_RATE;
     const k = 1 - Math.exp(-rate * dt);
+    const pvx = this.vx, pvy = this.vy;
     this.vx += (vx - this.vx) * k; this.vy += (vy - this.vy) * k;
     if (!this.moving && Math.hypot(this.vx, this.vy) < 0.05) { this.vx = 0; this.vy = 0; }
     const x0 = this.x, y0 = this.y;
-    this.moveWithAssist(this.vx * dt, this.vy * dt, w, dt);
+    // M4.1: desplazamiento con la velocidad media del paso (antes la del
+    // final): a 30 FPS el arranque y el gasto ya no salen mayores que a 120
+    this.moveWithAssist((pvx + this.vx) * 0.5 * dt, (pvy + this.vy) * 0.5 * dt, w, dt);
     // velocidad real (lo que de verdad se ha desplazado): la usan la zancada,
-    // las pisadas y el esqueleto, así los pies no patinan contra un muro
+    // las pisadas, el esqueleto y la resistencia
     const real = dt > 0 ? Math.hypot(this.x - x0, this.y - y0) / dt : 0;
     this.speedNow += (real - this.speedNow) * (1 - Math.exp(-14 * dt));
     if (this.speedNow < 0.03) this.speedNow = 0;
     // contra un muro, la inercia se pierde (no "carga" velocidad empujando)
     if (have > 0.5 && real < have * 0.35) { this.vx *= 0.6; this.vy *= 0.6; }
+    // bloqueado: empujas pero no avanzas (no corre en el sitio ni gasta)
+    // (con histéresis: un temblor de un fotograma contra el muro no lo suelta)
+    if (!this.moving) this.blockT = 0;
+    else if (want > 0.5 && this.speedNow < want * 0.2) this.blockT = Math.min(0.3, (this.blockT || 0) + dt);
+    else this.blockT = Math.max(0, (this.blockT || 0) - dt * 2);
+    this.blocked = this.blockT > 0.15;
+    // rumbo real respecto al cuerpo (para las piernas: de lado o hacia atrás)
+    this.moveRel = this.speedNow > 0.2 ? normAngle(Math.atan2(this.vy, this.vx) - this.body) : 0;
+    // eficacia: lo que de verdad avanzas respecto a la marcha pedida
+    const eff = speed > 0.1 ? Math.min(1, this.speedNow / (speed * 0.85)) : 0;
+    this.running = gz >= 2 && !this.blocked;
+    this.sprinting = gz === 3 && !this.blocked;
+    this.locoState = !this.moving ? (this.crouch ? 'crouch' : 'idle') : this.blocked ? 'blocked'
+      : stance && Math.cos(this.moveRel) < -0.34 ? 'back' : stance && Math.abs(Math.sin(this.moveRel)) > 0.6 ? 'strafe'
+      : this.crouch ? 'crouch' : ['idle', 'walk', 'trot', 'sprint'][gz];
 
-    // --- stamina ---
-    const sEff = this.lvlStam || 1, sReg = game.diffK?.stamRegen || 1;
-    if (this.gait === 2) this.stamina -= SPRINT_DRAIN * sEff * dt;
-    else if (this.gait === 1) this.stamina -= TROT_DRAIN * sEff * dt;
-    else this.stamina += (this.moving ? (this.ambling ? 16 : 11) : 20) * sReg * dt;
-    this.stamina = Math.max(0, Math.min(this.maxStamina || 100, this.stamina));
+    // --- resistencia (por segundo de simulación) ---
+    // trotar/correr gasta en proporción a lo que avanzas; si apenas avanzas
+    // (muro, giro en seco) se pasa de gastar a recuperar de forma continua
+    const regen = (this.speedNow > 0.3 ? S.regenWalk : S.regenIdle) * mods.regen;
+    const drain = this.sprinting ? S.drainSprint : this.running ? S.drainTrot : 0;
+    if (drain > 0) {
+      const f = Math.max(0, Math.min(1, (eff - 0.15) / 0.25));
+      this.stamina += (-drain * mods.drain * eff * f + regen * (1 - f)) * dt;
+    } else this.stamina += regen * dt;
+    this.stamina = Math.max(0, Math.min(sMax, this.stamina));
 
+    // --- asistencia de cámara (tercera persona, explorando) ---
+    // gira la cámara poco a poco hacia donde corre el cuerpo. No toca la
+    // referencia del joystick (inRef). Corriendo HACIA la cámara no da la
+    // vuelta de golpe: la suave no hace nada; la completa, despacio y tarde.
+    const cam = this.camAssist || 'soft';
+    if (third && !stance && cam !== 'off' && this.speedNow > 0.4 && this.lookT > 0.6 && this.turnTarget == null) {
+      const d = normAngle(this.body - this.dir), ad = Math.abs(d);
+      const full = cam === 'full';
+      let r = (full ? 1.9 : 0.85) * Math.min(1, this.speedNow / 4);
+      // hacia la cámara (> 115°): modo lento hasta que la diferencia baje
+      // de ~70°, para que la completa tampoco dé la vuelta de golpe
+      if (ad > 2.0) this._towardCam = true; else if (ad < 1.2) this._towardCam = false;
+      if (this._towardCam) { this._towardCamT = (this._towardCamT || 0) + dt; r = full && this._towardCamT > 1.2 ? 0.7 : 0; }
+      else this._towardCamT = 0;
+      const t = Math.max(0, Math.min(1, (ad - 0.06) / 0.45));
+      this.dir += Math.sign(d) * Math.min(ad, r * t * t * (3 - 2 * t) * dt);
+    } else { this._towardCamT = 0; this._towardCam = false; }
+    this._dirSeen = this.dir;
     // --- golpe en curso ---
     if (this.attackCd > 0) this.attackCd -= dt;
     if (this.attackT >= 0) { this.attackT += dt; if (this.attackT > 0.7) this.attackT = -1; }
@@ -246,9 +334,11 @@ export class Player {
     if (this.moving || this.speedNow > 0.3) {
       this.bob += dt * (this.sprinting ? 12 : this.running ? 10.5 : this.ambling ? 4.6 : 7.4);
       // fase de la zancada (src/gait.js): avanza con la velocidad REAL, así
-      // que empujando un muro el personaje no "anda en el sitio" deprisa
-      const v = this.speedNow;
-      if (v > 0.05) this.gaitPhi = (this.gaitPhi + dt * v / strideAt(Math.max(0.6, v), this.crouch)) % 1;
+      // que empujando un muro el personaje no "anda en el sitio" deprisa;
+      // hacia atrás (en guardia) la fase retrocede: los pies no patinan
+      const v = this.blocked ? 0 : this.speedNow;   // contra el muro la zancada se queda quieta
+      const back = this.stance && Math.cos(this.moveRel || 0) < -0.34 ? -1 : 1;
+      if (v > 0.05) this.gaitPhi = (((this.gaitPhi + back * dt * v / strideAt(Math.max(0.6, v), this.crouch)) % 1) + 1) % 1;
     } else this.bob += dt * 1.5;
 
     // V19: con el centro del cuerpo sobre el vacío, se cae
@@ -272,6 +362,7 @@ export class Player {
         }
       }
     }
+    this._dirSeen = this.dir;
   }
 
   /**
