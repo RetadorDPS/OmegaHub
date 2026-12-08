@@ -1118,7 +1118,7 @@ export class Game {
     if (this.state !== 'play') return;
     this.state = 'win';
     this.events.emit('game.end', { win: true });
-    clearRun();
+    if (!this._coopRun) clearRun(); // Fase 1 · E1: el cooperativo no toca las ranuras
     this.input.enabled = false;
     this.audio.win();
     const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
@@ -1139,7 +1139,10 @@ export class Game {
     this.audio.lose();
     // v15.2: si te quedan resurrecciones, la partida sigue guardada
     const canRevive = (this.revivesLeft || 0) > 0;
-    if (!canRevive) clearRun();
+    // Fase 1 · E1: en cooperativo NUNCA se tocan las ranuras individuales
+    // (antes se borraba o se marcaba la ranura activa del modo individual)
+    if (this._coopRun) this.saveNow();
+    else if (!canRevive) clearRun();
     else markDeathInSave(); // si sales ahora, la resurrección ya cuenta como gastada
     this.on.end?.('dead', { ...this._endPayload(), canRevive, revivesLeft: this.revivesLeft || 0 });
   }

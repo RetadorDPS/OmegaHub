@@ -95,7 +95,8 @@ export class CoopChannel {
 
   /** Envía un evento a los demás de la sala. Devuelve false si no se pudo. */
   send(event, payload) {
-    if (!this.joined) return false;
+    // el socket puede estar cerrándose antes de que llegue onclose (cambio de red, salida)
+    if (!this.joined || this.ws?.readyState !== 1) return false;
     const msg = { topic: `realtime:${this.topic}`, event: 'broadcast', ref: String(++this.ref), join_ref: this.joinRef,
       payload: { type: 'broadcast', event, payload: { ...payload, _f: this.playerId } } };
     const txt = JSON.stringify(msg);
