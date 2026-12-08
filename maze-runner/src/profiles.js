@@ -24,18 +24,25 @@ export const PROFILES = {
     leafShadows: false,
     rain: 0.55,          // densidad visual de la lluvia (no cambia la lluvia del juego)
     farMul: 0.92,        // plano lejano (la niebla ya ha borrado lo que se recorta)
+    // M3: carga dinámica de las Ruinas Exteriores (src/stream3d.js)
+    streamMs: 2, streamNear: 96,         // ms por fotograma para construir bloques nuevos
+    streamMargin: 24,    // u de margen sobre el plano lejano antes de construir
+    streamMax: 70,       // bloques (48×48 u) como máximo en memoria
   },
   medio: {
     label: 'Medio', quality: 0.85, dprMax: 2, shadows: 1024, flora: 0.7, floraRange: 55,
     nature: 'auto', leafShadows: false, rain: 0.8, farMul: 1,
+    streamMs: 3, streamNear: 120, streamMargin: 32, streamMax: 110,
   },
   alto: {
     label: 'Alto', quality: 1, dprMax: 2, shadows: 2048, flora: 1, floraRange: 60,
     nature: 'auto', leafShadows: true, rain: 1, farMul: 1,
+    streamMs: 4, streamNear: 144, streamMargin: 40, streamMax: 160,
   },
   ultra: {
     label: 'Ultra', quality: 1, dprMax: 3, shadows: 4096, flora: 1, floraRange: 80,
     nature: true, leafShadows: true, rain: 1, farMul: 1.1,
+    streamMs: 5, streamNear: 168, streamMargin: 48, streamMax: 220,
   },
 };
 

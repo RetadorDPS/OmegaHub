@@ -43,6 +43,7 @@ export function surfaceAt(game, x, y, floor) {
   if (b === BIOME.A) return r < 0.12 ? 'gravel' : r < 0.2 ? 'grass' : 'stone';
   if (b === BIOME.B) return r < 0.6 ? 'metal' : 'gravel';
   if (b === BIOME.C) return r < 0.5 ? 'dirt' : r < 0.8 ? 'gravel' : 'stone';
+  if (b === BIOME.GREEN) return r < 0.45 ? 'grass' : r < 0.7 ? 'dirt' : 'stone';
   return 'metal';
 }
 

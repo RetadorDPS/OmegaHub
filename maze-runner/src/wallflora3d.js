@@ -43,10 +43,12 @@ const MIX = {
   [BIOME.B]: [['Rock_Medium_2', 3], ['Rock_Medium_3', 1], ['Pebble_Round_1', 3], ['Pebble_Round_3', 3], ['Grass_Common_Short', 1]],
   [BIOME.C]: [['Grass_Wispy_Short', 4], ['Rock_Medium_1', 2], ['Pebble_Round_3', 2], ['Mushroom_Common', 1], ['Plant_7', 1], ['Fern_1', 1]],
   [BIOME.CRUEL]: [['Pebble_Round_1', 2], ['Rock_Medium_2', 1]],
+  // M3: Ruinas verdes (Jardín Ahogado, Arcos Rotos): helechos y hierba alta sobre la piedra
+  [BIOME.GREEN]: [['Fern_1', 6], ['Plant_1', 3], ['Grass_Wispy_Short', 4], ['Clover_1', 3], ['Mushroom_Common', 1], ['Rock_Medium_1', 1]],
 };
-const DENSITY = { [BIOME.A]: 0.55, [BIOME.B]: 0.3, [BIOME.C]: 0.45, [BIOME.CRUEL]: 0.12 };
+const DENSITY = { [BIOME.A]: 0.55, [BIOME.B]: 0.3, [BIOME.C]: 0.45, [BIOME.CRUEL]: 0.12, [BIOME.GREEN]: 0.75 };
 // tinte por sector: verdes apagados y húmedos (nada de colores de juguete)
-const TINT = { [BIOME.A]: 0x9cab84, [BIOME.B]: 0x8f948e, [BIOME.C]: 0xb8ad86, [BIOME.CRUEL]: 0x8a9096 };
+const TINT = { [BIOME.A]: 0x9cab84, [BIOME.B]: 0x8f948e, [BIOME.C]: 0xb8ad86, [BIOME.CRUEL]: 0x8a9096, [BIOME.GREEN]: 0x8fae7a };
 const CH = 32;            // celdas por bloque
 const RANGE = 60;         // distancia (u) a la que existen los bloques
 // LOD: lo pequeño (hierba, trébol, guijarros, setas) sólo se dibuja cerca;
@@ -181,15 +183,22 @@ export class WallFlora {
   _build(ix, iy) {
     const w = this.world, f = this.floor, W = w.W, H = w.H;
     const grid = w.grid[f], bio = w.biome[f];
-    const rnd = mulberry32((this.seed + ix * 73856093 + iy * 19349663) >>> 0);
+    let rnd = mulberry32((this.seed + ix * 73856093 + iy * 19349663) >>> 0);
     const box = w.decor?.box;
     const inBox = (x, y) => box && x >= box.x0 - 1 && x < box.x0 + box.size + 1 && y >= box.y0 - 1 && y < box.y0 + box.size + 1;
     const placed = new Map();   // pieza → [[x, z, rotY, s, tint]]
-    const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.FLOOR;
-    const wall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.WALL;
+    // M3: la Región 1 conserva exactamente su vegetación (sus límites y su
+    // secuencia aleatoria de siempre); la expansión lleva una secuencia aparte
+    const r1 = w.r1, X1 = r1 ? r1.x1 : W, Y1 = r1 ? r1.y1 : H;
+    const rndR1 = rnd, rndX = mulberry32((this.seed ^ 0x51ab3c7 ^ (ix * 2654435761) ^ (iy * 40503)) >>> 0);
+    let LX = X1, LY = Y1;
+    const free = (x, y) => x >= 0 && y >= 0 && x < LX && y < LY && grid[y * W + x] === T.FLOOR;
+    const wall = (x, y) => x >= 0 && y >= 0 && x < LX && y < LY && grid[y * W + x] === T.WALL;
     const tint = new THREE.Color();
     for (let y = iy * CH; y < Math.min(H, (iy + 1) * CH); y++) {
       for (let x = ix * CH; x < Math.min(W, (ix + 1) * CH); x++) {
+        const isR1 = x < X1 && y < Y1;
+        if (isR1) { LX = X1; LY = Y1; rnd = rndR1; } else { LX = W; LY = H; rnd = rndX; }
         if (!free(x, y) || inBox(x, y)) continue;
         const b = bio[y * W + x];
         const mix = MIX[b];

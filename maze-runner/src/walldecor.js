@@ -20,10 +20,10 @@ import { VIS_CHUNK } from './visibility.js';
 
 const DIRS = [[1, 0, 1, 0], [-1, 0, -1, 0], [0, 1, 0, 1], [0, -1, 0, -1]];
 // por bioma: GLADE, Clásico, Industrial, Ruinas, CRUEL
-const VINE = [0.28, 0.08, 0.0, 0.16, 0];
-const STAIN = [0.07, 0.1, 0.12, 0.1, 0.05];
-const MOSS = [0.22, 0.14, 0.02, 0.2, 0.0];
-const STAIN_TINT = [[0.13, 0.16, 0.1], [0.14, 0.15, 0.12], [0.36, 0.16, 0.06], [0.16, 0.14, 0.09], [0.1, 0.1, 0.11]];
+const VINE = [0.28, 0.08, 0.0, 0.16, 0, 0.42];   // M3: [5] = Ruinas verdes
+const STAIN = [0.07, 0.1, 0.12, 0.1, 0.05, 0.08];
+const MOSS = [0.22, 0.14, 0.02, 0.2, 0.0, 0.34];
+const STAIN_TINT = [[0.13, 0.16, 0.1], [0.14, 0.15, 0.12], [0.36, 0.16, 0.06], [0.16, 0.14, 0.09], [0.1, 0.1, 0.11], [0.12, 0.17, 0.09]];
 
 function canvasTex(w, h, draw, wrap = true) {
   const c = document.createElement('canvas');
@@ -185,10 +185,16 @@ export function wallDecorMaterials() {
 }
 
 /** Calcomanías de un piso del mundo. Devuelve mallas listas para añadir. */
-export function buildWallDecor(world, floor) {
+export function buildWallDecor(world, floor, opts = {}) {
   const W = world.W, H = world.H;
   const grid = world.grid[floor], biome = world.biome[floor], wallH = world.wallH[floor];
-  const rng = makeRng((world.seed ^ 0x5eed1e5 ^ (floor * 7919)) >>> 0);
+  // M3: `rect` limita el recorrido (la Región 1, o un bloque de la expansión);
+  // `clip` trata lo de fuera del rectángulo como si no existiera (así la
+  // Región 1 recibe exactamente las mismas calcomanías que antes de crecer el
+  // mundo); `seed` da a cada bloque su propia secuencia, independiente del orden de carga.
+  const R = opts.rect || { x0: 0, y0: 0, x1: W, y1: H };
+  const clip = !!opts.clip;
+  const rng = makeRng(opts.seed != null ? opts.seed >>> 0 : (world.seed ^ 0x5eed1e5 ^ (floor * 7919)) >>> 0);
   // v20: por bloques (como los muros) para que la oclusión y el frustum los descarten
   const CH = VIS_CHUNK, chunks = new Map();
   let vines, stains, moss;
@@ -198,7 +204,9 @@ export function buildWallDecor(world, floor) {
     if (!c) { c = { k, cx: (x / CH) | 0, cy: (y / CH) | 0, vines: new DecalBuilder(), stains: new DecalBuilder(), moss: new DecalBuilder() }; chunks.set(k, c); }
     vines = c.vines; stains = c.stains; moss = c.moss;
   };
-  const isWall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.WALL;
+  const isWall = clip
+    ? (x, y) => x >= R.x0 && y >= R.y0 && x < R.x1 && y < R.y1 && grid[y * W + x] === T.WALL
+    : (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.WALL;
   // cuántas celdas seguidas de cara de muro libre hay a lo largo de la tangente
   const span = (x, y, dx, dy, tx, ty, max) => {
     let n = 0;
@@ -209,12 +217,12 @@ export function buildWallDecor(world, floor) {
     }
     return n;
   };
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
+  for (let y = R.y0; y < R.y1; y++) {
+    for (let x = R.x0; x < R.x1; x++) {
       const i = y * W + x;
       if (grid[i] !== T.WALL) continue;
       useChunk(x, y);
-      const bio = biome[i];
+      const bio = biome[i] < STAIN.length ? biome[i] : 3;
       const h = (wallH[i] || 54) / 16;
       for (const [dx, dy, nx, nz] of DIRS) {
         if (isWall(x + dx, y + dy)) continue;

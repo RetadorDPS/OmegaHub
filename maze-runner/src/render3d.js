@@ -45,6 +45,7 @@ import { COMPANION } from './companion.js';
 import { CHARS } from './coop.js';
 import { buildStall, buildSeats } from './gear3d.js';
 import { buildShots, shotAt } from './cinematic.js';
+import { SectorStream } from './stream3d.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -58,6 +59,8 @@ const ATM = [
   { fog: 0.016, horizon: [0.56, 0.60, 0.64], top: [0.27, 0.38, 0.56], hemiGround: 0x30323a },
   { fog: 0.011, horizon: [0.82, 0.74, 0.60], top: [0.42, 0.56, 0.76], hemiGround: 0x5a4a32 },
   { fog: 0.03, horizon: [0.05, 0.018, 0.016], top: [0.03, 0.012, 0.012], hemiGround: 0x1a0c0a },
+  // M3: Ruinas verdes (Jardín Ahogado, Arcos Rotos): aire húmedo y verdoso
+  { fog: 0.012, horizon: [0.68, 0.76, 0.66], top: [0.33, 0.50, 0.66], hemiGround: 0x3e4a2c },
 ];
 const NIGHT_HORIZON = [0.05, 0.065, 0.11];
 const NIGHT_TOP = [0.012, 0.02, 0.055];
@@ -163,8 +166,10 @@ const CHUNK = VIS_CHUNK; // v20: compartido con la oclusión (visibility.js)
 
 /** Suelo (y=0) o, sólo en el subsuelo, techo a su altura real. La
     superficie es a cielo abierto, como el laberinto de la película. */
-function buildFloorGeoms(world, floor, ceiling) {
+function buildFloorGeoms(world, floor, ceiling, rect = null) {
   const W = world.W, H = world.H;
+  // M3: sólo un rectángulo [x0,x1)×[y0,y1) (la Región 1 al empezar; los bloques de la expansión al cargarlos)
+  const RX0 = rect ? rect.x0 : 0, RY0 = rect ? rect.y0 : 0, RX1 = rect ? rect.x1 : W, RY1 = rect ? rect.y1 : H;
   const grid = world.grid[floor], biome = world.biome[floor], ceilH = world.ceilH[floor];
   const box = floor === FL.SURFACE && !ceiling ? world.decor?.box : null;
   const inBox = (x, y) => box && x >= box.x0 && x < box.x0 + box.size && y >= box.y0 && y < box.y0 + box.size;
@@ -179,16 +184,16 @@ function buildFloorGeoms(world, floor, ceiling) {
   };
   const sameChunk = (a, b) => ((a / CHUNK) | 0) === ((b / CHUNK) | 0);
 
-  for (let y = 0; y < H; y++) {
-    let x = 0;
-    while (x < W) {
+  for (let y = RY0; y < RY1; y++) {
+    let x = RX0;
+    while (x < RX1) {
       const i = y * W + x;
       const t = grid[i];
       if (t === T.WALL || t === T.VOID || inBox(x, y)) { x++; continue; }
       const bio = biome[i];
       const isHatch = t === T.HATCH_DOWN || t === T.HATCH_UP;
       let x1 = x + 1;
-      while (x1 < W) {
+      while (x1 < RX1) {
         const j = y * W + x1;
         const tj = grid[j];
         if (tj === T.WALL || tj === T.VOID || inBox(x1, y) || biome[j] !== bio || !sameChunk(x, x1)) break;
@@ -215,8 +220,11 @@ const DIRS = [
 ];
 const BASE = -0.3; // la base del muro baja del suelo: sin grietas de píxeles en la junta
 
-function buildWallGeoms(world, floor) {
+function buildWallGeoms(world, floor, rect = null) {
   const W = world.W, H = world.H;
+  const RX0 = rect ? rect.x0 : 0, RY0 = rect ? rect.y0 : 0, RX1 = rect ? rect.x1 : W, RY1 = rect ? rect.y1 : H;
+  const r1 = world.r1;
+  const inR1 = (x, y) => !r1 || (x < r1.x1 && y < r1.y1);
   const grid = world.grid[floor], biome = world.biome[floor], wallH = world.wallH[floor];
   const builders = new Map();
   // v19: por bloques de CHUNK celdas, para que la cámara (y la sombra) sólo
@@ -241,15 +249,15 @@ function buildWallGeoms(world, floor) {
 
   // norte/sur: fusiona a lo largo de X dentro de cada fila
   for (const d of [DIRS[3], DIRS[2]]) {
-    for (let y = 0; y < H; y++) {
-      let x = 0;
-      while (x < W) {
+    for (let y = RY0; y < RY1; y++) {
+      let x = RX0;
+      while (x < RX1) {
         const i = y * W + x;
         const ex = isWall(x, y) ? exposed(x, y, d.dx, d.dy) : 0;
         if (!ex) { x++; continue; }
         const bio = biome[i], h = hOf(i), b0 = ex === 2 ? -CLIFF_DEPTH : BASE;
         let x1 = x + 1;
-        while (x1 < W) {
+        while (x1 < RX1) {
           const j = y * W + x1;
           if (!isWall(x1, y) || exposed(x1, y, d.dx, d.dy) !== ex || biome[j] !== bio || hOf(j) !== h || !sameChunk(x, x1)) break;
           x1++;
@@ -262,15 +270,15 @@ function buildWallGeoms(world, floor) {
   }
   // este/oeste: fusiona a lo largo de Y dentro de cada columna
   for (const d of [DIRS[1], DIRS[0]]) {
-    for (let x = 0; x < W; x++) {
-      let y = 0;
-      while (y < H) {
+    for (let x = RX0; x < RX1; x++) {
+      let y = RY0;
+      while (y < RY1) {
         const i = y * W + x;
         const ex = isWall(x, y) ? exposed(x, y, d.dx, d.dy) : 0;
         if (!ex) { y++; continue; }
         const bio = biome[i], h = hOf(i), b0 = ex === 2 ? -CLIFF_DEPTH : BASE;
         let y1 = y + 1;
-        while (y1 < H) {
+        while (y1 < RY1) {
           const j = y1 * W + x;
           if (!isWall(x, y1) || exposed(x, y1, d.dx, d.dy) !== ex || biome[j] !== bio || hOf(j) !== h || !sameChunk(y, y1)) break;
           y1++;
@@ -284,8 +292,8 @@ function buildWallGeoms(world, floor) {
   // franjas entre muros de distinta altura (El Área 16.5u junto a un
   // sector de 9–12u): sin ellas se veía el cielo a través del muro alto.
   for (const d of DIRS) {
-    for (let y = 0; y < H; y++) {
-      for (let x = 0; x < W; x++) {
+    for (let y = RY0; y < RY1; y++) {
+      for (let x = RX0; x < RX1; x++) {
         if (!isWall(x, y)) continue;
         const nx = x + d.dx, ny = y + d.dy;
         if (!isWall(nx, ny)) continue;
@@ -308,8 +316,8 @@ function buildWallGeoms(world, floor) {
   if (floor === FL.SURFACE && world.cliff) {
     const r = world.cliff.rect, SLAB = 1.6;
     const isVoid = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.VOID;
-    for (let y = r.y0; y < r.y1; y++) {
-      for (let x = r.x0; x < r.x1; x++) {
+    for (let y = Math.max(r.y0, RY0); y < Math.min(r.y1, RY1); y++) {
+      for (let x = Math.max(r.x0, RX0); x < Math.min(r.x1, RX1); x++) {
         const t = grid[y * W + x];
         if (t === T.WALL || t === T.VOID) continue;
         const depth = world.isSlab(x, y) ? SLAB : CLIFF_DEPTH;
@@ -324,6 +332,23 @@ function buildWallGeoms(world, floor) {
             qb.addWallQuad(px, -depth, y, px, -depth, y + 1, depth, d.nx, 0, d.nz, y);
           }
         }
+      }
+    }
+  }
+  // M3: los muros bajos de las Ruinas Exteriores (escombro, columnas
+  // truncadas, derrumbes) se ven desde arriba: llevan tapa. Los de la Región 1
+  // son colosales y no la llevan (geometría idéntica a la de antes).
+  if (floor === FL.SURFACE) {
+    for (let y = RY0; y < RY1; y++) {
+      let x = RX0;
+      while (x < RX1) {
+        const i = y * W + x;
+        if (!isWall(x, y) || inR1(x, y) || hOf(i) >= 8) { x++; continue; }
+        const bio = biome[i], h = hOf(i);
+        let x1 = x + 1;
+        while (x1 < RX1 && isWall(x1, y) && !inR1(x1, y) && hOf(y * W + x1) === h && biome[y * W + x1] === bio && sameChunk(x, x1)) x1++;
+        get(bio, x, y).addFlatQuad(x, h, y, x1, y + 1, 1, 0.8, 0.78, 0.74);
+        x = x1;
       }
     }
   }
@@ -534,6 +559,10 @@ export class Renderer {
     const MOSS = [0.9, 1, 0.25, 0.5, 0];
     this.wallMat.forEach((m, i) => enhanceWall(m, MOSS[i] ?? 0.5));
     this.floorMat.forEach((m, i) => enhanceFloor(m, [0.35, 1, 0.2, 0.45, 0][i] ?? 0.3));
+    // M3: «Ruinas verdes» (bioma 5) usa el suelo de pradera y la piedra de las ruinas
+    this.floorMat[5] = this.floorMat[5] || this.floorMat[0];
+    this.wallMat[5] = this.wallMat[5] || this.wallMat[3];
+    this.ceilMat[5] = this.ceilMat[5] || this.ceilMat[3];
     this._loadRealTextures();
   }
 
@@ -1510,7 +1539,8 @@ export class Renderer {
       const grp = new THREE.Group();
       grp.visible = false;
 
-      for (const [, qb] of buildFloorGeoms(world, f, false)) {
+      const r1 = world.r1 && (world.r1.x1 < world.W || world.r1.y1 < world.H) ? world.r1 : null;
+      for (const [, qb] of buildFloorGeoms(world, f, false, r1)) {
         const geo = qb.toGeometry(); if (!geo) continue;
         geo.computeBoundingSphere();
         const m = new THREE.Mesh(geo, this.floorMat[qb.bio]);
@@ -1519,14 +1549,14 @@ export class Renderer {
         grp.add(m);
       }
       if (f === FL.UNDER) {
-        for (const [, qb] of buildFloorGeoms(world, f, true)) {
+        for (const [, qb] of buildFloorGeoms(world, f, true, r1)) {
           const geo = qb.toGeometry(); if (!geo) continue;
           const m = new THREE.Mesh(geo, this.ceilMat[qb.bio]);
           m.userData.cx = qb.cx; m.userData.cy = qb.cy;
           grp.add(m);
         }
       }
-      for (const [, qb] of buildWallGeoms(world, f)) {
+      for (const [, qb] of buildWallGeoms(world, f, r1)) {
         const geo = qb.toGeometry(); if (!geo) continue;
         const m = new THREE.Mesh(geo, this.wallMat[qb.bio]);
         m.castShadow = true; m.receiveShadow = true;
@@ -1535,7 +1565,7 @@ export class Renderer {
         this.camColliders[f].push(m);
       }
       // humedad, musgo y lianas pegados a los muros
-      for (const m of buildWallDecor(world, f)) grp.add(m);
+      for (const m of buildWallDecor(world, f, r1 ? { rect: r1, clip: true } : undefined)) grp.add(m);
       // v18: mapa de muros (oclusión del suelo) y vegetación al pie de los muros
       this.wallMasks = this.wallMasks || [];
       this.wallMasks[f]?.dispose();
@@ -1559,6 +1589,24 @@ export class Renderer {
             const m = new THREE.Mesh(buildDoorHalf(side, h), this.wallMat[world.biome[f][i]]);
             m.castShadow = true; m.receiveShadow = true;
             m.userData = { door: d, side };
+            holder.add(m);
+            this.doorAnims.push(m);
+            this.camColliders[f].push(m);
+          }
+          grp.add(holder);
+        }
+        // M3: portones de las Ruinas Exteriores abiertos en el muro de la Región 1
+        for (const g of world.gates || []) {
+          if (!r1 || g.x >= r1.x1 || g.y >= r1.y1) continue;
+          const i = world.idx(g.x, g.y);
+          const h = (world.wallH[f][i] || 160) / 16;
+          const holder = new THREE.Group();
+          holder.position.set(g.x + DIL / 2, 0, g.y + DIL / 2);
+          if (g.axis !== 'v') holder.rotation.y = -Math.PI / 2;
+          for (const side of [-1, 1]) {
+            const m = new THREE.Mesh(buildDoorHalf(side, h), this.wallMat[world.biome[f][i]] || this.wallMat[3]);
+            m.castShadow = true; m.receiveShadow = true;
+            m.userData = { door: g, side };
             holder.add(m);
             this.doorAnims.push(m);
             this.camColliders[f].push(m);
@@ -2221,6 +2269,7 @@ export class Renderer {
     this._adaptResolution();
     if (this.floorGroups[0]) this.floorGroups[0].visible = true;
     if (this.floorGroups[1]) this.floorGroups[1].visible = false;
+    if (this.stream) for (const r of this.stream.roots) r.visible = false;
     const dt = Math.min(0.05, this._dt || 0.016);
     const mode = this.cineMode || 'full';
     if (!a.cine || a.cineMode !== mode) {
@@ -2293,7 +2342,7 @@ export class Renderer {
     }
     const on = this.occlusion && !game.intro;
     if (!on) {
-      if (this._visOn) { for (const m of this._visMeshes) m.layers.set(0); this._visOn = false; this._setFloraVis(null); }
+      if (this._visOn) { for (const m of this._visMeshes) m.layers.set(0); for (const s of this._xVis || []) for (const m of s) m.layers.set(0); this._visOn = false; this._setFloraVis(null); }
       return;
     }
     const c = this.camera.position, now = performance.now();
@@ -2318,9 +2367,19 @@ export class Renderer {
       const v = this._vis.compute(f, c.x, c.y, c.z, this.camera.far, ex);
       this._visFloor = f;
       for (const m of this._visMeshes) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1);
+      this._visLast = v;
+      for (const m of this._xVis?.[f] || []) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1);
     }
     if (f === FL.SURFACE) this._setFloraVis(this._vis);
   }
+
+  /** M3: mallas de la expansión que entran o salen con la carga dinámica. */
+  _visAdd(meshes, f) {
+    this._xVis = this._xVis || [new Set(), new Set()];
+    const v = this._visOn && this._visFloor === f ? this._visLast : null;
+    for (const m of meshes) { this._xVis[f].add(m); if (v) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1); }
+  }
+  _visRemove(meshes, f) { if (this._xVis) for (const m of meshes) this._xVis[f].delete(m); }
 
   /** Vegetación de los muros: oculta los bloques de flora tapados. */
   _setFloraVis(vis) {
@@ -2345,6 +2404,9 @@ export class Renderer {
     for (let f = 0; f < 2; f++) if (this.floorGroups[f]) this.floorGroups[f].visible = f === p.floor;
 
     this._updateCamera(game);
+    // M3: carga dinámica de las Ruinas Exteriores (antes de la oclusión)
+    if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf });
+    this.stream.update(game, this._dt || 0.016);
     this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;
     floorUniforms.uMaskSize.value.set(w.W, w.H);

@@ -276,7 +276,16 @@ function box(grp, p, s, mat, rot = null) {
 /* ------------------------------------------------------------ los Caídos */
 
 /** Esqueleto sentado con la espalda contra el muro (local: muro en −Z, mira a +Z). */
-function buildRemains(r) {
+/** M3: libera un objeto construido aquí sin tocar las geometrías compartidas. */
+export function disposeExploreObject(o) {
+  const shared = new Set(Object.values(GEO));
+  o.traverse((c) => {
+    for (const x of c.userData?.own || []) x.dispose?.();
+    if (c.isMesh && !shared.has(c.geometry)) c.geometry.dispose();
+  });
+}
+
+export function buildRemains(r) {
   const M = mats(), G = geos();
   const g = new THREE.Group();
   const seed = [...(r.id || 'x')].reduce((a, c) => a + c.charCodeAt(0), 0);
@@ -640,11 +649,7 @@ export class ExploreView {
 
   _drop(o) {
     this.root.remove(o);
-    const shared = new Set(Object.values(GEO));
-    o.traverse((c) => {
-      for (const x of c.userData?.own || []) x.dispose?.();
-      if (c.isMesh && !shared.has(c.geometry)) c.geometry.dispose();
-    });
+    disposeExploreObject(o);
   }
 
   /** Construye/rehace un objeto sólo si su clave de estado cambió. */
