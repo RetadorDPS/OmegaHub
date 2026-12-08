@@ -62,6 +62,7 @@ export class Input {
     this.accel = true;        // aceleración: arrastres lentos = precisos, rápidos = giran más
     this.aiming = false;      // lo pone el juego mientras el arco está tensado
     this.aimPad = false;      // ATACAR funciona como joystick de apuntar (arco equipado)
+    this.padVec = { x: 0, y: 0 }; // extra M4.2: giro continuo (fuera del anillo del joystick)
 
     this.runToggle = false;
     this.enabled = false;
@@ -288,6 +289,7 @@ export class Input {
         at.setPointerCapture?.(e.pointerId);
         this.press.attack = true; this._hold('btn', true); at.classList.add('held');
         this._padPrev = { x: e.clientX, y: e.clientY }; this._padOverCancel = false;
+        this._padO = { x: e.clientX, y: e.clientY }; this.padVec.x = this.padVec.y = 0;
       }, { passive: false });
       // con el arco, ATACAR es un joystick de apuntar: mantener = tensar,
       // arrastrar = apuntar fino, soltar = disparar; soltar sobre ✕ = cancelar
@@ -298,6 +300,17 @@ export class Input {
         // con #app girado (horizontal forzado) los ejes de pantalla se cruzan
         if (document.documentElement.classList.contains('force-land')) { const t = dx; dx = dy; dy = -t; }
         this._padPrev = { x: e.clientX, y: e.clientY };
+        // extra M4.2: joystick de apuntar. Cerca del botón = puntería fina; más
+        // allá del anillo, la cámara sigue girando mientras mantienes el dedo
+        // (así se puede mirar a cualquier ángulo sin levantar el dedo)
+        let ox = e.clientX - this._padO.x, oy = e.clientY - this._padO.y;
+        if (document.documentElement.classList.contains('force-land')) { const t = ox; ox = oy; oy = -t; }
+        const od = Math.hypot(ox, oy), R0 = 42, R1 = 120;
+        const v = Math.max(0, Math.min(1, (od - R0) / (R1 - R0)));
+        this.padVec.x = od > 0 ? (ox / od) * v : 0; this.padVec.y = od > 0 ? (oy / od) * v : 0;
+        at.style.setProperty('--padx', `${Math.max(-1, Math.min(1, ox / R1)) * 34}px`);
+        at.style.setProperty('--pady', `${Math.max(-1, Math.min(1, oy / R1)) * 34}px`);
+        at.classList.toggle('turning', v > 0);
         const k = 0.0022 * this.sens * this.aimSens * 1.25;
         this.lookX += dx * k * this._curve(dx);
         const ly = dy * k * 0.85 * this._curve(dy);
@@ -311,7 +324,9 @@ export class Input {
       }, { passive: false });
       const up = () => {
         if (this._padOverCancel) this.press.cancelAim = true;
-        this._padOverCancel = false; this._padPrev = null;
+        this._padOverCancel = false; this._padPrev = null; this._padO = null;
+        this.padVec.x = this.padVec.y = 0; at.classList.remove('turning');
+        at.style.removeProperty('--padx'); at.style.removeProperty('--pady');
         this.els.btnCancelAim?.classList.remove('hot');
         this._hold('btn', false); at.classList.remove('held');
       };
@@ -384,6 +399,18 @@ export class Input {
     else this.run = this.runToggle;
     // v15.1: con teclado, V = trotar (Mayús = correr a tope)
     this.trot = k.has('KeyV');
+  }
+
+  /** Extra M4.2: giro continuo del joystick de apuntar (rad/s a fondo). */
+  padTurn(dt) {
+    if (!this.aimPad || !this._holdSrc.has('btn')) { this.padVec.x = this.padVec.y = 0; return; }
+    const v = this.padVec, m = Math.hypot(v.x, v.y);
+    if (m <= 0) return;
+    const curve = Math.pow(m, 1.4) / m;          // suave al empezar, rápido a fondo
+    const k = this.sens * dt;
+    this.lookX += v.x * curve * 2.7 * k;
+    const ly = v.y * curve * 1.6 * k;
+    this.lookY += this.invertY ? ly : -ly;
   }
 
   consumeLookX() { const v = this.lookX * this.response; this.lookX -= v; return v; }

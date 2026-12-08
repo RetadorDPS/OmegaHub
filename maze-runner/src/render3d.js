@@ -1942,10 +1942,15 @@ export class Renderer {
     const ak = this._aimK;
     if (ak > 0.002) {
       const cp = Math.cos(p.pitch), spp = Math.sin(p.pitch);
-      const hx = p.x, hy = Math.min(1.62, ceilMargin - 0.1), hz = p.y;
+      const hx = p.x, hy = Math.min(1.58, ceilMargin - 0.1), hz = p.y;
       const rx = -dirZ, rz = dirX;                    // derecha del corredor
-      const D = 2.1;
-      let ox2 = -dirX * cp * D + rx * 0.62, oy2 = -spp * D + 0.12, oz2 = -dirZ * cp * D + rz * 0.62;
+      // extra M4.2: cámara al hombro que se adapta a la inclinación: mirando
+      // arriba se acerca y sube (antes se hundía en el suelo y el cuerpo
+      // tapaba el cielo); mirando abajo se aleja por encima del hombro
+      const lookUp = Math.max(0, spp), lookDown = Math.max(0, -spp);
+      const D = 2.0 - 1.0 * lookUp + 0.3 * lookDown;
+      const side = 0.6 + 0.15 * lookUp;
+      let ox2 = -dirX * cp * D + rx * side, oy2 = -spp * D + 0.15 + 0.25 * lookUp, oz2 = -dirZ * cp * D + rz * side;
       // que no atraviese muros ni el suelo
       const ol = Math.hypot(ox2, oy2, oz2);
       this._camFwd.set(ox2 / ol, oy2 / ol, oz2 / ol);

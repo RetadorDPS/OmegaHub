@@ -25,6 +25,7 @@ import { atkPhase } from './combat.js';
 import { fpArmorParts } from './gear3d.js';
 import { BOWS, ARROWS, SWORD_MODELS, buildDesign } from './designs.js';
 import { weaponModel } from './weapons3d.js';
+import { FPArms } from './fparms.js';
 
 /* ------------------------------------------------------------ materiales */
 
@@ -173,6 +174,81 @@ function addRivets(g, M, zs, x = 0.022) {
     const r = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.004, 8).rotateZ(Math.PI / 2), M.rivet);
     r.position.set(s * x, 0, z); g.add(r);
   }
+}
+
+/** Moharra en hoja de laurel con sección de rombo (arista central marcada):
+    a lo largo de -Z desde el cubo hasta la punta. */
+function spearheadGeometry(L = 0.36, W = 0.05) {
+  const N = 18, pos = [];
+  const ring = (t) => {
+    const w = W * Math.sin(Math.PI * Math.pow(t, 0.62)) * (1 - 0.28 * t) + 0.004;
+    const h = 0.011 + 0.004 * (1 - t);              // grosor de la arista central
+    const z = -t * L;
+    return [[w, 0, z], [0, h, z], [-w, 0, z], [0, -h, z]];
+  };
+  const tri = (a, b, c) => pos.push(...a, ...b, ...c);
+  let prev = ring(0);
+  for (let i = 1; i <= N; i++) {
+    const cur = i === N ? [[0, 0, -L - 0.02], [0, 0, -L - 0.02], [0, 0, -L - 0.02], [0, 0, -L - 0.02]] : ring(i / N);
+    for (let k = 0; k < 4; k++) {
+      const k2 = (k + 1) % 4;
+      tri(prev[k], cur[k], cur[k2]); tri(prev[k], cur[k2], prev[k2]);
+    }
+    prev = cur;
+  }
+  const r0 = ring(0); tri(r0[0], r0[2], r0[1]); tri(r0[0], r0[3], r0[2]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();                           // sin índices: caras planas, filos nítidos
+  return g;
+}
+
+/** Lanza (agarre trasero en el origen, punta hacia -Z, ~2,35 m): asta de
+    fresno, dos empuñaduras de cuero en espiral, cubo con remaches, atadura
+    de cuero crudo, moharra de acero y regatón de hierro. */
+function buildSpear(M) {
+  const g = new THREE.Group();
+  const iron = new THREE.MeshStandardMaterial({ color: 0x5d5a55, metalness: 0.7, roughness: 0.45 });
+  // asta algo más gruesa en el centro (como un asta torneada a mano)
+  const prof = [];
+  for (let i = 0; i <= 16; i++) { const t = i / 16; prof.push(new THREE.Vector2(0.021 + 0.004 * Math.sin(Math.PI * t), t * 1.98)); }
+  const shaft = new THREE.Mesh(new THREE.LatheGeometry(prof, 12).rotateX(-Math.PI / 2), M.wood);
+  shaft.position.z = 0.6;  // de +0,6 (regatón) a -1,38 (cubo)
+  g.add(shaft);
+  // empuñaduras: tira de cuero en espiral
+  const wrap = (z0, len) => {
+    const turns = Math.round(len / 0.022);
+    for (let i = 0; i < turns; i++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.0255, 0.0052, 5, 14), M.leather);
+      r.position.z = z0 - i * (len / turns); r.rotation.x = 0.18; r.rotation.y = 0.05 * (i % 2 ? 1 : -1);
+      g.add(r);
+    }
+  };
+  wrap(0.12, 0.26);            // mano trasera (derecha)
+  wrap(-0.3, 0.26);            // mano delantera (izquierda)
+  // cubo de la moharra (cónico) con dos remaches
+  const socket = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.026, 0.13, 12).rotateX(-Math.PI / 2), iron);
+  socket.position.z = -1.43; g.add(socket);
+  for (const sx of [1, -1]) {
+    const rv = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 6), M.rivet);
+    rv.position.set(sx * 0.024, 0, -1.41); g.add(rv);
+  }
+  // atadura de cuero crudo bajo el cubo
+  for (let i = 0; i < 5; i++) {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.027, 0.0045, 5, 14), M.cord);
+    r.position.z = -1.3 - i * 0.013; r.rotation.x = 0.25 * (i % 2 ? 1 : -1);
+    g.add(r);
+  }
+  // moharra
+  const head = new THREE.Mesh(spearheadGeometry(), M.steel);
+  head.position.z = -1.49; g.add(head);
+  const edge = new THREE.Mesh(spearheadGeometry(0.36, 0.052), M.edge);   // filo pulido, asomando por los lados
+  edge.scale.set(1, 0.35, 1); edge.position.z = -1.49; g.add(edge);
+  // regatón
+  const butt = new THREE.Mesh(new THREE.ConeGeometry(0.023, 0.07, 10).rotateX(Math.PI / 2), iron);
+  butt.position.z = 0.63; g.add(butt);
+  g.userData.forgedSpear = true;
+  return g;
 }
 
 /** Geometría del arco: palas por segmentos (se doblan al tensar) y cuerda. */
@@ -343,28 +419,9 @@ export function makeWeapon(kind, opts = {}) {
     const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.022, 10, 8), M.darkWood);
     pommel.scale.set(0.8, 1.2, 0.8); pommel.position.set(0, -0.006, 0.085);
     g.add(blade, edge, guard, handle, pommel);
-  } else if (kind === 'spear' && weaponModel('Spear')) {
-    // v17.2: lanza del pack de modelos (hoja +Y → −Z, agarre en el origen)
-    const sp = weaponModel('Spear');
-    sp.rotation.x = -Math.PI / 2;
-    g.add(sp); g.userData.packSpear = true;
   } else if (kind === 'spear') {
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.023, 2.0, 10).rotateX(Math.PI / 2), M.wood);
-    shaft.position.z = -0.45;
-    // punta de piedra/metal en forma de hoja (torno)
-    const prof = [];
-    for (let i = 0; i <= 10; i++) { const t = i / 10; prof.push(new THREE.Vector2(0.006 + 0.045 * Math.sin(Math.PI * Math.pow(t, 0.7)) * (1 - t * 0.35), t * 0.32)); }
-    const tipGeo = new THREE.LatheGeometry(prof, 6).rotateX(-Math.PI / 2);
-    const tip = new THREE.Mesh(tipGeo, M.stone);
-    tip.scale.set(1, 0.32, 1); tip.position.z = -1.44;
-    // ataduras de cuerda y cuero
-    const lash = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.1, 10).rotateX(Math.PI / 2), M.cord);
-    lash.position.z = -1.41;
-    const grip1 = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.027, 0.2, 10).rotateX(Math.PI / 2), M.leather);
-    const grip2 = grip1.clone(); grip2.position.z = -0.55;
-    const butt = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), M.leather);
-    butt.position.z = 0.55;
-    g.add(shaft, tip, lash, grip1, grip2, butt);
+    // extra M4.2: lanza de verdad (antes: el modelo del pack, finísimo — "un palillo")
+    g.add(buildSpear(M));
   } else if (kind === 'bow') {
     const bow = buildBow(M);
     g.add(bow);
@@ -513,27 +570,81 @@ const POSES = {
   },
   spear: {
     // {p: punto del asta bajo la mano derecha, f: hacia la punta, u: arriba}
-    idle: { S: { p: [0.2, -0.24, -0.34], f: [-0.2, 0.1, -0.98], u: [0, 1, 0] } },
-    run: { S: { p: [0.2, -0.38, -0.2], f: [-0.3, 0.45, -0.84], u: [0.2, 1, 0] } },
+    // extra M4.2: lanza baja a la derecha, la punta hacia la mira (un poco a
+    // la derecha y por debajo); la mano derecha queda atrás, fuera de cuadro
+    idle: { S: { p: [0.17, -0.31, -0.2], f: [-0.03, 0.075, -1], u: [0, 1, 0] } },
+    run: { S: { p: [0.21, -0.38, -0.14], f: [-0.32, 0.42, -0.85], u: [0.25, 1, 0] } },
     moves: {
-      thrust: {
-        wind: { S: { p: [0.23, -0.27, -0.18], f: [-0.18, 0.1, -0.98], u: [0, 1, 0] } },
-        hit: { S: { p: [0.1, -0.2, -0.7], f: [-0.1, 0.06, -1], u: [0, 1, 0] } },
+      thrust: { // estocada al frente
+        wind: { S: { p: [0.2, -0.33, -0.06], f: [-0.04, 0.07, -1], u: [0, 1, 0] } },
+        hit: { S: { p: [0.1, -0.22, -0.62], f: [-0.02, 0.03, -1], u: [0, 1, 0] } },
       },
       thrust2: { // estocada alta, a la cara
-        wind: { S: { p: [0.24, -0.3, -0.2], f: [-0.18, 0.28, -0.95], u: [0, 1, 0] } },
-        hit: { S: { p: [0.08, -0.15, -0.7], f: [-0.08, 0.2, -0.97], u: [0, 1, 0] } },
+        wind: { S: { p: [0.21, -0.35, -0.08], f: [-0.05, 0.2, -0.98], u: [0, 1, 0] } },
+        hit: { S: { p: [0.09, -0.15, -0.6], f: [-0.03, 0.16, -0.99], u: [0, 1, 0] } },
       },
       sweep: { // barrido horizontal con el asta (remate, derriba)
-        wind: { S: { p: [0.26, -0.3, -0.26], f: [0.75, 0.12, -0.65], u: [0, 1, 0] } },
-        mid: { S: { p: [0.12, -0.27, -0.48], f: [0, 0.1, -1], u: [0, 1, 0] } },
-        hit: { S: { p: [-0.1, -0.29, -0.42], f: [-0.85, 0.05, -0.52], u: [0, 1, 0] } },
+        wind: { S: { p: [0.24, -0.29, -0.22], f: [0.62, 0.1, -0.78], u: [0, 1, 0] } },
+        mid: { S: { p: [0.13, -0.27, -0.44], f: [0.02, 0.08, -1], u: [0, 1, 0] } },
+        hit: { S: { p: [-0.06, -0.29, -0.4], f: [-0.78, 0.05, -0.62], u: [0, 1, 0] } },
       },
     },
   },
 };
 
 // agarres en coordenadas del arma: posición, eje del mango (x) y muñeca (z)
+const BOW_FULL = {};
+
+/* extra M4.2: el cuerpo acompaña el golpe (giro de tronco en espacio de
+   cámara): [guiñada, cabeceo, alabeo] en la carga y en el impacto */
+const TWIST = {
+  jab: { wind: [0.02, 0, 0], hit: [0.05, -0.01, 0.01] },
+  cross: { wind: [0.04, 0, 0.01], hit: [-0.08, -0.01, -0.03] },
+  hook: { wind: [-0.06, 0, -0.02], hit: [0.09, 0, 0.04] },
+  slashR: { wind: [0.08, 0.02, 0.05], hit: [-0.1, -0.02, -0.06] },
+  rise: { wind: [0.05, -0.03, -0.05], hit: [-0.07, 0.03, 0.06] },
+  chop: { wind: [0.01, 0.06, 0], hit: [-0.02, -0.08, 0] },
+  thrust: { wind: [0.02, 0, 0], hit: [-0.02, -0.015, 0] },
+  thrust2: { wind: [0.02, -0.01, 0], hit: [-0.02, 0.01, 0] },
+  sweep: { wind: [0.09, 0, 0.02], hit: [-0.11, 0, -0.04] },
+};
+
+/* extra M4.2: acciones al usar objetos (mano libre): comida/bebida a la
+   boca, venda sobre el antebrazo, pila a la linterna del cinturón */
+const USE_DUR = 1.35;
+const USE_POSE = {
+  food: { p: [-0.03, -0.17, -0.3], x: [0.25, 0.9, -0.3] },
+  medkit: { p: [0.05, -0.19, -0.4], x: [1, 0.25, 0] },
+  battery: { p: [-0.07, -0.18, -0.34], x: [0.6, 0.8, 0] },
+};
+function useProps() {
+  const M = mats();
+  const mk = (geo, mat) => new THREE.Mesh(geo, mat);
+  // odre de cuero con tapón
+  const food = new THREE.Group();
+  const skin = mk(new THREE.SphereGeometry(0.045, 12, 10), M.leather); skin.scale.set(0.8, 1.25, 0.6);
+  const neck = mk(new THREE.CylinderGeometry(0.012, 0.016, 0.04, 10), M.leather); neck.position.y = 0.065;
+  const cork = mk(new THREE.CylinderGeometry(0.011, 0.011, 0.016, 8), M.wood); cork.position.y = 0.09;
+  food.add(skin, neck, cork); food.rotation.set(0.4, 0, 0.9); food.position.set(0, -0.035, 0.01);
+  // venda: rollo blanco con banda roja
+  const medkit = new THREE.Group();
+  const roll = mk(new THREE.CylinderGeometry(0.026, 0.026, 0.05, 14).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xe9e4d6, roughness: 0.95 }));
+  const band = mk(new THREE.CylinderGeometry(0.0265, 0.0265, 0.012, 14).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xa3221b, roughness: 0.8 }));
+  medkit.add(roll, band); medkit.position.set(0, -0.03, 0.005);
+  // pila
+  const battery = new THREE.Group();
+  const cell = mk(new THREE.CylinderGeometry(0.014, 0.014, 0.06, 12).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2f5d3a, metalness: 0.3, roughness: 0.5 }));
+  const cap = mk(new THREE.CylinderGeometry(0.006, 0.006, 0.008, 8).rotateZ(Math.PI / 2), M.steel); cap.position.x = 0.034;
+  battery.add(cell, cap); battery.position.set(0, -0.03, 0.005);
+  const all = {};
+  for (const [k, inner] of Object.entries({ food, medkit, battery })) {
+    const o = new THREE.Group(); o.add(inner);   // `inner` lleva el desplazamiento dentro de la mano
+    o.visible = false; o.traverse((x) => { if (x.isMesh) x.frustumCulled = false; });
+    all[k] = o;
+  }
+  return all;
+}
+
 const GRIPS = {
   machete: { R: { p: [0, -0.005, 0], x: [0, 0, 1], z: [0, 1, 0] } },
   // lanza: derecha atrás con la palma hacia arriba, izquierda delante
@@ -686,9 +797,11 @@ class Arm {
       this.vestSleeve.quaternion.copy(this.upper.quaternion);
       this.vestSleeve.scale.set(0.074, 0.6, 0.074);
     }
+    if (this.rig) this.rig.pose(this.side, S, E, W, handQ, this.grip || 'fist');
   }
 
   setArmor(armor) {
+    if (this.rig) return; // extra M4.2: con los brazos reales, la armadura va en el modelo
     const a = armor || {};
     this.bracer.visible = a.arms === 'bracers';
     this.cop.visible = (a.torso === 'plate' || a.torso === 'alpha');
@@ -726,6 +839,8 @@ export class Viewmodel {
     this.armR = new Arm(1, this.M);
     this.armL = new Arm(-1, this.M);
     this.root.add(this.armR.group, this.armL.group);
+    // extra M4.2: los brazos del modelo de 3ª persona (si cargan) sustituyen a los procedurales
+    this.fp = new FPArms(this.root);
 
     this.weapons = { machete: makeWeapon('machete'), spear: makeWeapon('spear'), bow: makeWeapon('bow') };
     this._bowId = null; this._arrowId = null;
@@ -733,6 +848,8 @@ export class Viewmodel {
     this.arrow = makeArrow();
     this.arrow.visible = false;
     this.root.add(this.arrow);
+    this.props = useProps();
+    for (const o of Object.values(this.props)) this.root.add(o);
 
     // muelles: arma (o mano derecha), mano izquierda
     this.sW = new Spring(); this.sL = new Spring(); this.sR = new Spring();
@@ -829,6 +946,9 @@ export class Viewmodel {
     this._dt = dt; this._t += dt;
     const kind = p.weapon === 'bow' ? 'bow' : (POSES[p.weapon] ? p.weapon : 'fists');
     for (const [k, w] of Object.entries(this.weapons)) w.visible = k === kind;
+    this._useRig();
+    if (this.fp.ready) this.fp.setArmor(p.armor);
+    this.armR.grip = 'fist'; this.armL.grip = 'fist';
     this.armR.setArmor(p.armor); this.armL.setArmor(p.armor);
     const gl = (p.armor && p.armor.hands) || 'none';
     if (gl !== this._glove) {
@@ -865,7 +985,26 @@ export class Viewmodel {
     this.root.position.set(ox, oy + 0.055, oz - 0.045);
     this.root.rotation.set(0, 0, roll);
 
+    // extra M4.2: torsión del tronco con el golpe
     const ph = atkPhase(p);
+    const tw = ph && TWIST[ph.anim];
+    if (tw) {
+      const W = tw.wind || [0, 0, 0], H = tw.hit || [0, 0, 0];
+      let a, b;
+      if (ph.ph === 'wind') { a = easeOut(ph.u); b = 0; } else if (ph.ph === 'act') { a = 1 - accel(ph.u); b = accel(ph.u); } else { a = 0; b = 1 - ease(ph.u); }
+      this.root.rotation.y += W[0] * a + H[0] * b;
+      this.root.rotation.x += W[1] * a + H[1] * b;
+      this.root.rotation.z += W[2] * a + H[2] * b;
+    }
+    // extra M4.2: acción al usar un objeto
+    this._use = this._useState(p, dt);
+    // extra M4.2: cada brazo se balancea a su ritmo al andar (contrapuesto al paso)
+    const swing = p.moving && !p.atk && !(p.draw > 0) ? (p.sprinting ? 1.6 : p.running ? 1.2 : 0.7) : 0;
+    this._swingK = (this._swingK || 0) + (swing - (this._swingK || 0)) * Math.min(1, dt * 5);
+    const sp = Math.sin(p.bob * 0.5) * this._swingK;
+    this._gaitR = this._gaitR || new THREE.Vector3(); this._gaitL = this._gaitL || new THREE.Vector3();
+    this._gaitR.set(0, Math.abs(sp) * 0.008, -sp * 0.028);
+    this._gaitL.set(0, Math.abs(sp) * 0.008, sp * 0.028);
     const fast = ph && ph.ph === 'act';
     const omega = fast ? 55 : 20;
     const lungeK = ph && (kind === 'spear') && ph.ph !== 'wind' ? (ph.ph === 'act' ? accel(ph.u) : 1 - ease(ph.u)) : 0;
@@ -874,16 +1013,19 @@ export class Viewmodel {
     else {
       const T = this._target(p);
       if (kind === 'fists') {
+        T.R.p = T.R.p.clone().add(this._gaitR); T.L.p = T.L.p.clone().add(this._gaitL);
+        if (this._use) this._useTarget(T.L);
         this.sR.step(T.R.p, T.R.q, dt, omega);
         this.sL.step(T.L.p, T.L.q, dt, omega);
         this.armR.solve(this.sR.p, this.sR.q);
         this.armL.solve(this.sL.p, this.sL.q);
       } else {
-        this.sW.step(T.R.p, T.R.q, dt, omega);
+        this.sW.step(T.R.p.clone().add(this._gaitR), T.R.q, dt, omega);
         const w = this.weapons[kind];
         w.position.copy(this.sW.p); w.quaternion.copy(this.sW.q);
         // a dos manos: si la mano delantera no llega, el arma se recoge
-        if (GRIPS[kind].L) {
+        const twoHands = GRIPS[kind].L && !this._use;   // al usar un objeto, la lanza va a una mano
+        if (twoHands) {
           for (let it = 0; it < 2; it++) {
             this._gripTransform(w, GRIPS[kind].L, this._p2, this._tmpQ2);
             const def = this.armL.deficit(this._p2, this._tmpQ2);
@@ -896,17 +1038,20 @@ export class Viewmodel {
         const gR = GRIPS[kind].R;
         this._gripTransform(w, gR, this._p, this._tmpQ);
         this.armR.solve(this._p, this._tmpQ, lungeK * 0.4);
-        if (GRIPS[kind].L) {
+        if (twoHands) {
           const gL = GRIPS[kind].L;
           this._gripTransform(w, gL, this._p2, this._tmpQ2);
           this.armL.solve(this._p2, this._tmpQ2, lungeK);
         } else {
-          this.sL.step(T.L.p, T.L.q, dt, omega * 0.7);
+          const L = T.L ? { p: T.L.p.clone().add(this._gaitL), q: T.L.q } : { p: v3(POSES.fists.idle.L.p), q: handQuat(v3(POSES.fists.idle.L.x), v3(SH.L).sub(v3(POSES.fists.idle.L.p))) };
+          if (this._use) this._useTarget(L);
+          this.sL.step(L.p, L.q, dt, omega * 0.7);
           this.armL.solve(this.sL.p, this.sL.q);
         }
       }
       this.arrow.visible = false;
     }
+    this._placeProp(kind);
     this.camera.fov += ((kind === 'bow' ? this.baseFov - 10 * (p.draw || 0) : this.baseFov) - this.camera.fov) * Math.min(1, dt * 8);
     this.camera.updateProjectionMatrix();
 
@@ -917,6 +1062,53 @@ export class Viewmodel {
     this.sun.intensity = 0.25 + 1.6 * day;
     this.rim.intensity = 0.2 + 0.6 * day;
     this.scene.environmentIntensity = 0.15 + 0.55 * day + flash * 0.3;
+  }
+
+  /** Extra M4.2: estado de la acción de usar objeto (null si no hay). */
+  _useState(p, dt) {
+    const ua = p.useAnim;
+    if (!ua || !USE_POSE[ua.type]) return null;
+    if (ua.id !== this._useId) { this._useId = ua.id; this._useT = 0; }
+    this._useT += dt;
+    if (this._useT >= USE_DUR) return null;
+    const t = this._useT;
+    const k = t < 0.3 ? ease(t / 0.3) : t > USE_DUR - 0.32 ? ease((USE_DUR - t) / 0.32) : 1;
+    return { type: ua.type, k, t };
+  }
+
+  /** Lleva la mano libre (objetivo `T`, se modifica) hacia la pose de la acción. */
+  _useTarget(T) {
+    const u = this._use, P = USE_POSE[u.type];
+    const pos = v3(P.p);
+    if (u.type === 'medkit') pos.x += Math.sin(u.t * 13) * 0.025 * u.k;           // enrolla la venda
+    if (u.type === 'food') pos.y += Math.sin(Math.min(1, u.t / 0.9) * Math.PI) * 0.015; // trago
+    const q = handQuat(v3(P.x), v3(SH.L).sub(pos));
+    T.p = T.p.clone().lerp(pos, u.k);
+    T.q = T.q.clone().slerp(q, u.k);
+  }
+
+  /** El objeto en la mano durante la acción. */
+  _placeProp(kind) {
+    const u = this._use;
+    for (const [k, o] of Object.entries(this.props)) o.visible = !!u && u.type === k && u.k > 0.15;
+    if (!u || !this.props[u.type]) return;
+    const o = this.props[u.type];
+    const hand = kind === 'bow' ? this.sR : this.sL;
+    o.position.copy(hand.p); o.quaternion.copy(hand.q);
+    o.updateMatrix();
+  }
+
+  /** Extra M4.2: activa los brazos con esqueleto en cuanto están listos. */
+  _useRig() {
+    if (this._rigOn || !this.fp.ready) return;
+    this._rigOn = true;
+    for (const arm of [this.armR, this.armL]) {
+      const L = this.fp.lengths(arm.side);
+      arm.rig = this.fp;
+      arm.shoulder.copy(this.fp.shoulder(arm.side));
+      arm.upperLen = L.upper; arm.foreLen = L.fore;
+      arm.group.visible = false;
+    }
   }
 
   _gripTransform(w, g, outP, outQ) {
@@ -975,13 +1167,23 @@ export class Viewmodel {
   }
 
   _updateBow(p, dt) {
+    if (!BOW_FULL.p) { // reposo de la flecha en R, mirando de la mandíbula (N) hacia R
+      const R = new THREE.Vector3(-0.035, -0.05, -0.62), N = new THREE.Vector3(0.03, -0.12, -0.12);
+      const f = R.clone().sub(N).normalize(), u = new THREE.Vector3(0.18, 1, 0.1);
+      const q = weaponQuat(f, u);
+      const P = R.clone().sub(new THREE.Vector3(-0.012, 0.065, 0).applyQuaternion(q));
+      Object.assign(BOW_FULL, { p: P.toArray(), f: f.toArray(), u: u.toArray() });
+    }
     this._syncBowModel(p);
     const w = this.weapons.bow;
     const draw = p.draw || 0;
     const aim = ease(Math.min(1, draw * 3));
     // reposo: arco bajo y cruzado; apuntando: vertical delante, ligeramente inclinado
     const rest = { p: [-0.16, -0.22, -0.56], f: [0.55, 0.15, -0.82], u: [-0.75, 0.62, 0.2] };
-    const full = { p: [-0.02, -0.02, -0.62], f: [0.2, 0.22, -1], u: [-0.22, 1, 0.22] };
+    // extra M4.2: tensado como un arquero de verdad: brazo del arco estirado a
+    // la izquierda, arco algo inclinado, cuerda hasta la mandíbula (la mano
+    // queda casi fuera de cuadro) y la flecha apuntando justo bajo la mira
+    const full = BOW_FULL;
     let shot = 0;
     if (p.shotT >= 0) shot = Math.sin(Math.min(1, p.shotT / 0.35) * Math.PI);
     const P = v3(rest.p).lerp(v3(full.p), aim);
@@ -1003,7 +1205,13 @@ export class Viewmodel {
     handP.addScaledVector(new THREE.Vector3(0.012, -0.02, 0.02).applyQuaternion(w.quaternion), 1);
     if (shot > 0) handP.add(new THREE.Vector3(0.05 * shot, 0.02 * shot, 0.07 * shot));
     const hq = handQuat(new THREE.Vector3(0, -1, 0).applyQuaternion(w.quaternion), new THREE.Vector3(0.45, -0.3, 1));
-    this.sR.step(handP, hq, dt, 40);
+    let hqF = hq;
+    if (this._use && !(draw > 0)) { // la mano de la cuerda suelta y hace la acción
+      const T = { p: handP, q: hq }; this._useTarget(T);
+      T.p.x = -T.p.x * 0.4 + 0.08 * this._use.k; handP.copy(T.p); hqF = T.q;
+    }
+    this.sR.step(handP, hqF, dt, 40);
+    this.armR.grip = this._use && !(draw > 0) ? 'fist' : shot > 0.05 ? 'open' : 'string';
     this.armR.solve(this.sR.p, this.sR.q);
     // flecha encochada (si quedan y no acaba de salir)
     const has = p.arrows > 0 && !(p.shotT >= 0 && p.shotT < 0.3);

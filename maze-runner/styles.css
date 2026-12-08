@@ -400,6 +400,12 @@ html.force-land #fatal {
           mask: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3px));
   opacity: 0; transition: opacity .12s; }
 .tbtn.atk.drawing .draw-ring { opacity: 1; }
+/* extra M4.2: joystick de apuntar — el icono sigue al dedo y un anillo
+   marca dónde empieza el giro continuo de la cámara */
+.tbtn.atk.drawing .ic { transform: translate(var(--padx, 0), var(--pady, 0)); transition: transform .05s linear; }
+.tbtn.atk.drawing::after { content: ''; position: absolute; inset: -38px; border-radius: 50%; pointer-events: none;
+  border: 1.5px dashed rgba(255,212,137,.45); }
+.tbtn.atk.drawing.turning::after { border-style: solid; border-color: rgba(255,212,137,.9); box-shadow: 0 0 12px rgba(255,212,137,.35); }
 #bloodFx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 11; }
 /* v20: viñeta del director de experiencia (tensión, persecución, salud baja) */
 #moodVig { position: absolute; inset: 0; pointer-events: none; z-index: 10; opacity: 0; transition: opacity .6s linear;

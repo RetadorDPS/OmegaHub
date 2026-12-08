@@ -926,6 +926,7 @@ export class Game {
     p.inv[i].n--;
     if (p.inv[i].n <= 0) p.inv.splice(i, 1);
     if (type === 'medkit') this.audio.heal?.(); else if (type === 'food') this.audio.play?.('player.drink', this.audio._pos?.()); else this.audio.pickup();
+    p.useAnim = { type, id: (p.useAnim?.id || 0) + 1 };   // extra M4.2: lo ves en la vista de brazos
     return true;
   }
 
@@ -1259,6 +1260,7 @@ export class Game {
     // arco: ATACAR es joystick de apuntar y la mirada se vuelve fina al tensar
     inp.aimPad = p.weapon === 'bow';
     inp.aiming = p.weapon === 'bow' && p.draw > 0;
+    inp.padTurn(this.realDt || dt);
     const _px = p.x, _py = p.y;
     p.update(dt, inp, this);
     // velocidad suavizada (el Escupidor apunta a donde vas a estar)

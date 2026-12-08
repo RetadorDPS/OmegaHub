@@ -597,7 +597,7 @@ t('V17: la exploración se guarda y se recupera', sv.saved && sv.n > 0 && sv.loo
 await page.waitForFunction(() => {
   const r = window.__maze.game.renderer;
   let nat = 0; r.props?.root.traverse((o) => { if (o.userData?.nature) nat++; });
-  return nat > 10 && r.viewmodel.weapons.spear.userData.packSpear;
+  return nat > 10;
 }, { timeout: 20000 }).catch(() => {});
 const pack = await page.evaluate(async () => {
   const g = window.__maze.game, r = g.renderer, p = g.player, c = g.camp;
@@ -619,10 +619,10 @@ const pack = await page.evaluate(async () => {
   await new Promise((res) => setTimeout(res, 400));
   const vmBlade = r.viewmodel.weapons.machete.userData.bladeId;
   let rack = 0; r.scene.traverse((o) => { if (o.userData?.packDeco) rack++; });
-  return { nat, instances: tris, procHidden, back, natureOn: prev, lack, ok, ...bought, vmBlade, spear: !!r.viewmodel.weapons.spear.userData.packSpear, rack };
+  return { nat, instances: tris, procHidden, back, natureOn: prev, lack, ok, ...bought, vmBlade, spear: (() => { let f = false; r.viewmodel.weapons.spear.traverse((o) => { if (o.userData?.forgedSpear) f = true; }); return f; })(), rack };
 });
 t('V17.2: el Área tiene árboles, arbustos y hierba de verdad (y vuelve a los simples si no da)', pack.nat > 10 && pack.instances > 150 && pack.procHidden && pack.back, JSON.stringify({ nat: pack.nat, inst: pack.instances, hid: pack.procHidden, back: pack.back, on: pack.natureOn }));
-t('V17.2: la lanza y los puestos usan los modelos nuevos', pack.spear && pack.rack >= 2, JSON.stringify({ spear: pack.spear, rack: pack.rack }));
+t('V17.2/M4.2b: lanza forjada detallada y los puestos usan los modelos nuevos', pack.spear && pack.rack >= 2, JSON.stringify({ spear: pack.spear, rack: pack.rack }));
 t('V17.2: Brann forja el hacha (pide hierro) y se ve en la mano', /Faltan/.test(pack.lack) && pack.blade === 'hacha_area' && pack.weapon === 'machete' && pack.hierro === 1 && pack.paid === pack.expect && pack.vmBlade === 'hacha_area', JSON.stringify(pack));
 
 // daño y muerte

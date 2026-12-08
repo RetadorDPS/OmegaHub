@@ -417,6 +417,12 @@ html.force-land #fatal {
           mask: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3px));
   opacity: 0; transition: opacity .12s; }
 .tbtn.atk.drawing .draw-ring { opacity: 1; }
+/* extra M4.2: joystick de apuntar — el icono sigue al dedo y un anillo
+   marca dónde empieza el giro continuo de la cámara */
+.tbtn.atk.drawing .ic { transform: translate(var(--padx, 0), var(--pady, 0)); transition: transform .05s linear; }
+.tbtn.atk.drawing::after { content: ''; position: absolute; inset: -38px; border-radius: 50%; pointer-events: none;
+  border: 1.5px dashed rgba(255,212,137,.45); }
+.tbtn.atk.drawing.turning::after { border-style: solid; border-color: rgba(255,212,137,.9); box-shadow: 0 0 12px rgba(255,212,137,.35); }
 #bloodFx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 11; }
 /* v20: viñeta del director de experiencia (tensión, persecución, salud baja) */
 #moodVig { position: absolute; inset: 0; pointer-events: none; z-index: 10; opacity: 0; transition: opacity .6s linear;
@@ -1856,6 +1862,18 @@ function seedLabel(seed) {
    Se puede sobrescribir desde el menú Supabase del juego o
    desactivando el backend (guardando los dos campos vacíos).
    ============================================================= */
+
+/** M4.3: cooperativo privado. De momento en el proyecto Supabase de pruebas
+    (RETADOR-STAGING, esquema propio `coop`, aislado de todo lo demás); se
+    moverá a un proyecto sólo del juego. Son claves PÚBLICAS de cliente
+    (publishable / anon): el acceso real lo limitan las funciones coop_* y
+    la RLS de Realtime. Nunca va aquí una clave secreta ni service_role. */
+const COOP_BACKEND = {
+  url: 'https://lrgggrcxviseapzxydha.supabase.co',
+  key: 'sb_publishable_KC0TZ8mgTkG4hz9MrqC0OQ_mwmfMjYe',
+  // JWT público del rol anon: Realtime lo pide como access_token en canales privados
+  jwt: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxyZ2dncmN4dmlzZWFwenh5ZGhhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE2ODE1MzEsImV4cCI6MjEwNzI1NzUzMX0.G80Lzgyat_dTr0OK31JfcBdzk4jOJL31MxiZiDSFDyY',
+};
 
 const DEFAULT_BACKEND = {
   url: 'https://ccapdpiqawpnqlyumgqh.supabase.co',
@@ -7787,7 +7805,7 @@ class Player {
     this.inRef = (this.inRef ?? this.dir) + look;   // girar la cámara a mano sí cambia el rumbo
     this.lookT = Math.abs(look) > 1e-4 ? 0 : (this.lookT || 0) + dt;
     // v15.2: con el arco tensado se puede mirar casi en vertical (sin topes)
-    const pMax = this.weapon === 'bow' && this.draw > 0 ? 1.2 : 0.8;
+    const pMax = this.weapon === 'bow' && this.draw > 0 ? 1.38 : 0.8; // extra M4.2: casi vertical
     this.pitch = Math.max(-pMax, Math.min(pMax, this.pitch + input.consumeLookY()));
 
     // --- lo que pide el joystick: marcha (por zonas) y rumbo ---
@@ -9768,6 +9786,7 @@ class Input {
     this.accel = true;        // aceleración: arrastres lentos = precisos, rápidos = giran más
     this.aiming = false;      // lo pone el juego mientras el arco está tensado
     this.aimPad = false;      // ATACAR funciona como joystick de apuntar (arco equipado)
+    this.padVec = { x: 0, y: 0 }; // extra M4.2: giro continuo (fuera del anillo del joystick)
 
     this.runToggle = false;
     this.enabled = false;
@@ -9994,6 +10013,7 @@ class Input {
         at.setPointerCapture?.(e.pointerId);
         this.press.attack = true; this._hold('btn', true); at.classList.add('held');
         this._padPrev = { x: e.clientX, y: e.clientY }; this._padOverCancel = false;
+        this._padO = { x: e.clientX, y: e.clientY }; this.padVec.x = this.padVec.y = 0;
       }, { passive: false });
       // con el arco, ATACAR es un joystick de apuntar: mantener = tensar,
       // arrastrar = apuntar fino, soltar = disparar; soltar sobre ✕ = cancelar
@@ -10004,6 +10024,17 @@ class Input {
         // con #app girado (horizontal forzado) los ejes de pantalla se cruzan
         if (document.documentElement.classList.contains('force-land')) { const t = dx; dx = dy; dy = -t; }
         this._padPrev = { x: e.clientX, y: e.clientY };
+        // extra M4.2: joystick de apuntar. Cerca del botón = puntería fina; más
+        // allá del anillo, la cámara sigue girando mientras mantienes el dedo
+        // (así se puede mirar a cualquier ángulo sin levantar el dedo)
+        let ox = e.clientX - this._padO.x, oy = e.clientY - this._padO.y;
+        if (document.documentElement.classList.contains('force-land')) { const t = ox; ox = oy; oy = -t; }
+        const od = Math.hypot(ox, oy), R0 = 42, R1 = 120;
+        const v = Math.max(0, Math.min(1, (od - R0) / (R1 - R0)));
+        this.padVec.x = od > 0 ? (ox / od) * v : 0; this.padVec.y = od > 0 ? (oy / od) * v : 0;
+        at.style.setProperty('--padx', `${Math.max(-1, Math.min(1, ox / R1)) * 34}px`);
+        at.style.setProperty('--pady', `${Math.max(-1, Math.min(1, oy / R1)) * 34}px`);
+        at.classList.toggle('turning', v > 0);
         const k = 0.0022 * this.sens * this.aimSens * 1.25;
         this.lookX += dx * k * this._curve(dx);
         const ly = dy * k * 0.85 * this._curve(dy);
@@ -10017,7 +10048,9 @@ class Input {
       }, { passive: false });
       const up = () => {
         if (this._padOverCancel) this.press.cancelAim = true;
-        this._padOverCancel = false; this._padPrev = null;
+        this._padOverCancel = false; this._padPrev = null; this._padO = null;
+        this.padVec.x = this.padVec.y = 0; at.classList.remove('turning');
+        at.style.removeProperty('--padx'); at.style.removeProperty('--pady');
         this.els.btnCancelAim?.classList.remove('hot');
         this._hold('btn', false); at.classList.remove('held');
       };
@@ -10090,6 +10123,18 @@ class Input {
     else this.run = this.runToggle;
     // v15.1: con teclado, V = trotar (Mayús = correr a tope)
     this.trot = k.has('KeyV');
+  }
+
+  /** Extra M4.2: giro continuo del joystick de apuntar (rad/s a fondo). */
+  padTurn(dt) {
+    if (!this.aimPad || !this._holdSrc.has('btn')) { this.padVec.x = this.padVec.y = 0; return; }
+    const v = this.padVec, m = Math.hypot(v.x, v.y);
+    if (m <= 0) return;
+    const curve = Math.pow(m, 1.4) / m;          // suave al empezar, rápido a fondo
+    const k = this.sens * dt;
+    this.lookX += v.x * curve * 2.7 * k;
+    const ly = v.y * curve * 1.6 * k;
+    this.lookY += this.invertY ? ly : -ly;
   }
 
   consumeLookX() { const v = this.lookX * this.response; this.lookX -= v; return v; }
@@ -15124,6 +15169,7 @@ class Game {
     p.inv[i].n--;
     if (p.inv[i].n <= 0) p.inv.splice(i, 1);
     if (type === 'medkit') this.audio.heal?.(); else if (type === 'food') this.audio.play?.('player.drink', this.audio._pos?.()); else this.audio.pickup();
+    p.useAnim = { type, id: (p.useAnim?.id || 0) + 1 };   // extra M4.2: lo ves en la vista de brazos
     return true;
   }
 
@@ -15457,6 +15503,7 @@ class Game {
     // arco: ATACAR es joystick de apuntar y la mirada se vuelve fina al tensar
     inp.aimPad = p.weapon === 'bow';
     inp.aiming = p.weapon === 'bow' && p.draw > 0;
+    inp.padTurn(this.realDt || dt);
     const _px = p.x, _py = p.y;
     p.update(dt, inp, this);
     // velocidad suavizada (el Escupidor apunta a donde vas a estar)

@@ -214,7 +214,7 @@ export function buildActor(kind, opts = {}) {
       outer.visible = false;
       if (k !== 'bow') {
         const box = new THREE.Box3().setFromObject(w);
-        const tipZ = k === 'spear' ? -1.5 : box.min.z;
+        const tipZ = k === 'spear' ? -1.8 : box.min.z;
         const tip = new THREE.Object3D(), baseM = new THREE.Object3D();
         tip.position.set(0, 0, tipZ); baseM.position.set(0, 0, tipZ * (k === 'spear' ? 0.82 : 0.3));
         w.add(tip, baseM);

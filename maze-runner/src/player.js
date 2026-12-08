@@ -146,7 +146,7 @@ export class Player {
     this.inRef = (this.inRef ?? this.dir) + look;   // girar la cámara a mano sí cambia el rumbo
     this.lookT = Math.abs(look) > 1e-4 ? 0 : (this.lookT || 0) + dt;
     // v15.2: con el arco tensado se puede mirar casi en vertical (sin topes)
-    const pMax = this.weapon === 'bow' && this.draw > 0 ? 1.2 : 0.8;
+    const pMax = this.weapon === 'bow' && this.draw > 0 ? 1.38 : 0.8; // extra M4.2: casi vertical
     this.pitch = Math.max(-pMax, Math.min(pMax, this.pitch + input.consumeLookY()));
 
     // --- lo que pide el joystick: marcha (por zonas) y rumbo ---
