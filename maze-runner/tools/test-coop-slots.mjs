@@ -33,10 +33,23 @@ check(s2.raw === s0.raw, 'Morir en cooperativo sin resurrecciones no borra la ra
 await page.evaluate(() => { const g = window.__maze.game; g.state = 'play'; g.win(); });
 const s3 = await slot();
 check(s3.raw === s0.raw, 'Ganar en cooperativo no borra la ranura individual');
-// y en una partida individual se mantiene el comportamiento de siempre
-await page.evaluate(() => { const g = window.__maze.game; g._coopRun = false; g.state = 'play'; g.revivesLeft = 0; g.die(); });
+// E2: en una partida individual la muerte se aplica y se guarda al instante.
+// Normal: la ranura sigue (con las pérdidas ya escritas); Pesadilla: lápida.
+const r4 = await page.evaluate(async () => {
+  const g = window.__maze.game, S = await import('/src/save.js');
+  g._coopRun = false; g.state = 'play'; g.player.coins = 100; g.player.health = 0; g.die();
+  const d = S.loadSlot(S.getActiveSlot());
+  return { state: g.state, coins: d?.player?.coins, revive: g.revive() };
+});
 const s4 = await slot();
-check(!s4.raw, 'En una partida individual, morir sin resurrecciones sigue cerrando la ranura (como antes)');
+check(!!s4.raw && r4.coins === 50 && r4.revive, 'Normal individual: morir guarda la partida con las pérdidas ya aplicadas (100 → 50 piezas) y se reaparece', JSON.stringify(r4));
+const r5 = await page.evaluate(async () => {
+  const g = window.__maze.game, S = await import('/src/save.js'), I = await import('/src/integrity.js');
+  g.difficulty = 'pesadilla'; g.diffK = { ...g.diffK, id: 'pesadilla' }; g.state = 'play'; g.player.health = 0; g.die();
+  const n = S.getActiveSlot();
+  return { load: !!S.loadSlot(n), tomb: !!S.readTomb(n), buried: I.isBuried(g.runId), revive: g.revive() };
+});
+check(!r5.load && r5.tomb && r5.buried && !r5.revive, 'Pesadilla individual: morir deja lápida, entierra al corredor y no permite revivir', JSON.stringify(r5));
 check(errors.length === 0, 'Sin errores JS', errors.slice(0, 2).join(' | '));
 console.log(`\n${ok} correctas, ${bad} fallidas`);
 await browser.close();

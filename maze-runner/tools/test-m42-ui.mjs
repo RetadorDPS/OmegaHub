@@ -113,7 +113,9 @@ await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout:
 const mg2 = await page.evaluate(() => ({ meta: JSON.parse(localStorage.getItem('mazerunner.slots.meta')).migrated, n: Object.keys(localStorage).filter((k) => /^mazerunner\.slot\.\d$/.test(k)).length }));
 ok(mg2.meta.at === mg.meta.at && mg2.n === 1, 'recargar no migra otra vez (idempotente)');
 await click('btnContinue');
-await sleep(800);
+// E2: «Continuar» consulta antes el registro del servidor (máx. 4 s; sin red, carga igual)
+await page.waitForFunction(() => __maze.game.state === 'play' && __maze.game.player, { timeout: 10000 }).catch(() => {});
+await sleep(300);
 const mc = await page.evaluate(() => ({ name: __maze.game.runName, x: __maze.game.player.x }));
 ok(mc.name === 'Prueba1' && Math.abs(mc.x - p1.x) < 0.01, 'Continuar carga la partida migrada', JSON.stringify(mc));
 

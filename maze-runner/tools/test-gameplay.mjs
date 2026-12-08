@@ -632,9 +632,11 @@ const death = await page.evaluate(async () => {
   g.player.health = 1;
   g.damagePlayer(50);
   await new Promise((r) => setTimeout(r, 200));
-  return { health: g.player.health, state: g.state };
+  return { health: g.player.health, state: g.state, death: !!g.lastDeath };
 });
-t('El daño letal termina la partida', death.health <= 0 && death.state === 'dead', JSON.stringify(death));
+// E2: la muerte se aplica entera al instante (ya has reaparecido en el Área
+// detrás de la pantalla de muerte), por eso la vida ya no es 0
+t('El daño letal termina la partida', death.state === 'dead' && death.death, JSON.stringify(death));
 
 // reiniciar y forzar victoria
 await page.evaluate(() => { window.__maze.game.quit(); window.__maze.ui.showPanel('panelTitle'); });
