@@ -340,7 +340,7 @@ export class BiomeLayer {
             }
             continue;
           }
-          if (rnd() >= p) continue;
+          if (rnd() >= (KD.block ? p * BLOCK_COMP : p)) continue;
           if (where === 'open') { if (!this._open(grid, W, H, x, y, T, KD.block ? 3 : 2)) continue; }
           if (where === 'span') { const sp = this._span(x, y, wallAt, isFloor, f); if (!sp) continue; props.push({ k: rule.kind, ...sp, b: id }); continue; }
           if (KD.block && (r1 || CL[i] || terr === TERRAIN.PATH || terr === TERRAIN.WATER)) continue;
@@ -372,7 +372,14 @@ export class BiomeLayer {
             const br = KD.block * (pr.s || 1);
             // nunca dejar un paso de menos de 2,6 u: mira a los lados
             if (!this._roomFor(grid, W, H, T, pr.x, pr.y, br)) continue;
-            blockers.push({ x: pr.x, y: pr.y, r: br, k: rule.kind });
+            // ni pegado a un punto de interés, escotilla o puerta (mira la posición final, no la celda)
+            if (this._clearNear(f, pr.x, pr.y, br + 1.3)) continue;
+            // no se cruza con obstáculos de bloques vecinos (lejos del borde) ni cierra rincones
+            const lx = Math.floor(pr.x) - xs, ly = Math.floor(pr.y) - ys;
+            if (lx < EDGE_M || ly < EDGE_M || lx >= CH - EDGE_M || ly >= CH - EDGE_M) continue;
+            const nb = { x: pr.x, y: pr.y, r: br, k: rule.kind };
+            if (!this._keepsFlow(f, nb, blockers)) continue;
+            blockers.push(nb);
           }
           props.push(pr);
         }
@@ -390,6 +397,60 @@ export class BiomeLayer {
       if (xx < 0 || yy < 0 || xx >= W || yy >= H || grid[yy * W + xx] === T.WALL) return false;
     }
     return true;
+  }
+  /** ¿Hay una celda reservada (punto de interés, escotilla, puerta) a menos de rad de (px, py)? */
+  _clearNear(f, px, py, rad) {
+    const W = this.w.W, H = this.w.H, CL = this.clear[f], R = Math.ceil(rad);
+    for (let yy = Math.floor(py) - R; yy <= Math.floor(py) + R; yy++) for (let xx = Math.floor(px) - R; xx <= Math.floor(px) + R; xx++) {
+      if (xx < 0 || yy < 0 || xx >= W || yy >= H || !CL[yy * W + xx]) continue;
+      const dx = Math.max(xx - px, 0, px - xx - 1), dy = Math.max(yy - py, 0, py - yy - 1);   // distancia a la celda
+      if (dx * dx + dy * dy < rad * rad) return true;
+    }
+    return false;
+  }
+  /** Conectividad local: con el obstáculo nuevo, las celdas libres de alrededor (para un
+      jugador de radio PR) siguen formando un solo grupo por cada grupo que había antes.
+      Evita rincones sin salida tapados por una columna o un árbol. */
+  _keepsFlow(f, nb, list) {
+    const w = this.w, W = w.W, H = w.H, grid = w.grid[f], T = this.T, R = FLOW_R;
+    const cx = Math.floor(nb.x), cy = Math.floor(nb.y), S = 2 * R + 1;
+    const near = list.filter((b) => Math.abs(b.x - nb.x) < R + 3 && Math.abs(b.y - nb.y) < R + 3);
+    const freeIn = (x, y, extra) => {
+      if (x < 0 || y < 0 || x >= W || y >= H || grid[y * W + x] === T.WALL) return false;
+      const px = x + 0.5, py = y + 0.5;
+      for (const b of near) { const rr = b.r + PR; if ((px - b.x) ** 2 + (py - b.y) ** 2 < rr * rr) return false; }
+      if (extra) { const rr = extra.r + PR; if ((px - extra.x) ** 2 + (py - extra.y) ** 2 < rr * rr) return false; }
+      return true;
+    };
+    const label = (extra) => {
+      const L = new Int16Array(S * S).fill(-1);
+      let n = 0;
+      for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+        if (L[j * S + i] !== -1 || !freeIn(cx - R + i, cy - R + j, extra)) continue;
+        const q = [j * S + i]; L[q[0]] = n;
+        for (let h = 0; h < q.length; h++) {
+          const k = q[h], a = k % S, b = (k - a) / S;
+          for (const [da, db] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const a2 = a + da, b2 = b + db; if (a2 < 0 || b2 < 0 || a2 >= S || b2 >= S) continue;
+            const k2 = b2 * S + a2; if (L[k2] !== -1 || !freeIn(cx - R + a2, cy - R + b2, extra)) continue;
+            L[k2] = n; q.push(k2);
+          }
+        }
+        n++;
+      }
+      return L;
+    };
+    const A = label(null), B = label(nb);
+    const map = new Map();
+    for (let k = 0; k < S * S; k++) {
+      if (A[k] < 0) continue;
+      if (B[k] < 0) { continue; }
+      const m = map.get(A[k]);
+      if (m === undefined) map.set(A[k], B[k]); else if (m !== B[k]) return false;   // un grupo se parte en dos
+    }
+    // un grupo de antes que desaparece entero (rincón tapado del todo) también cuenta
+    const before = new Set(); for (const v of A) if (v >= 0) before.add(v);
+    return map.size === before.size;
   }
   /** Un obstáculo de radio br en (px, py) deja al menos 2,6 u libres en cada eje. */
   _roomFor(grid, W, H, T, px, py, br) {
@@ -422,6 +483,11 @@ export class BiomeLayer {
   }
 }
 
+// obstáculos: margen respecto al borde del bloque (no se combinan con los del vecino),
+// radio de la comprobación de conectividad local y radio del jugador
+const EDGE_M = 3, FLOW_R = 4, PR = 0.36;
+// compensa los que se descartan por el margen (≈ 1/0,66) para conservar la densidad
+const BLOCK_COMP = 1.45;
 // tipos que pasan al bioma vecino en las transiciones (vestido de borde)
 const EDGE = new Set(['leaves', 'roots', 'rubble', 'vines', 'mossDrape', 'reeds', 'fern']);
 // tipos vegetales (se apagan cerca de fortalezas y cavernas)
