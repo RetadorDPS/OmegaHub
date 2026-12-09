@@ -1,0 +1,902 @@
+[
+ {
+  "name": "espada_brann_idle_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -38,
+    "adelante": 0.76,
+    "fuera": 0.2
+   },
+   "spear": {
+    "hojaArriba": 51,
+    "adelante": 0.56,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.42,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 34,
+   "izq": 17
+  }
+ },
+ {
+  "name": "espada_brann_idle_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -38,
+    "adelante": 0.76,
+    "fuera": 0.2
+   },
+   "spear": {
+    "hojaArriba": 50,
+    "adelante": 0.57,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.43,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 34,
+   "izq": 17
+  }
+ },
+ {
+  "name": "espada_brann_sprint_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -26,
+    "adelante": 0.88,
+    "fuera": 0.21
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 30,
+   "izq": 19
+  }
+ },
+ {
+  "name": "espada_brann_sprint_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -26,
+    "adelante": 0.88,
+    "fuera": 0.21
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 30,
+   "izq": 19
+  }
+ },
+ {
+  "name": "espada_brann_atk0_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -8,
+    "adelante": -0.46,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "espada_brann_atk0_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -8,
+    "adelante": -0.46,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "espada_cruel_idle_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -38,
+    "adelante": 0.76,
+    "fuera": 0.2
+   },
+   "spear": {
+    "hojaArriba": 52,
+    "adelante": 0.54,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": 34,
+    "adelante": 0.4,
+    "fuera": -0.73
+   }
+  },
+  "muneca": {
+   "der": 34,
+   "izq": 17
+  }
+ },
+ {
+  "name": "espada_cruel_idle_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -38,
+    "adelante": 0.76,
+    "fuera": 0.2
+   },
+   "spear": {
+    "hojaArriba": 49,
+    "adelante": 0.6,
+    "fuera": -0.29
+   },
+   "bow": {
+    "hojaArriba": 32,
+    "adelante": 0.45,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 34,
+   "izq": 17
+  }
+ },
+ {
+  "name": "espada_cruel_sprint_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -26,
+    "adelante": 0.88,
+    "fuera": 0.21
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 30,
+   "izq": 19
+  }
+ },
+ {
+  "name": "espada_cruel_sprint_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -26,
+    "adelante": 0.88,
+    "fuera": 0.21
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 30,
+   "izq": 19
+  }
+ },
+ {
+  "name": "espada_cruel_atk0_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -8,
+    "adelante": -0.46,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "espada_cruel_atk0_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -8,
+    "adelante": -0.46,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "daga_corredor_idle_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -38,
+    "adelante": 0.76,
+    "fuera": 0.2
+   },
+   "spear": {
+    "hojaArriba": 51,
+    "adelante": 0.56,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.42,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 42,
+   "izq": 17
+  }
+ },
+ {
+  "name": "daga_corredor_idle_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -38,
+    "adelante": 0.76,
+    "fuera": 0.2
+   },
+   "spear": {
+    "hojaArriba": 49,
+    "adelante": 0.58,
+    "fuera": -0.29
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.44,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 42,
+   "izq": 17
+  }
+ },
+ {
+  "name": "daga_corredor_sprint_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -26,
+    "adelante": 0.87,
+    "fuera": 0.21
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 37,
+   "izq": 19
+  }
+ },
+ {
+  "name": "daga_corredor_sprint_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -26,
+    "adelante": 0.87,
+    "fuera": 0.21
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 37,
+   "izq": 19
+  }
+ },
+ {
+  "name": "daga_corredor_atk0_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -1,
+    "adelante": -0.44,
+    "fuera": 0.9
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "daga_corredor_atk0_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -1,
+    "adelante": -0.44,
+    "fuera": 0.9
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "hacha_area_idle_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -59,
+    "adelante": 0.5,
+    "fuera": 0.12
+   },
+   "spear": {
+    "hojaArriba": 52,
+    "adelante": 0.53,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": 34,
+    "adelante": 0.4,
+    "fuera": -0.73
+   }
+  },
+  "muneca": {
+   "der": 53,
+   "izq": 17
+  }
+ },
+ {
+  "name": "hacha_area_idle_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -59,
+    "adelante": 0.5,
+    "fuera": 0.12
+   },
+   "spear": {
+    "hojaArriba": 49,
+    "adelante": 0.59,
+    "fuera": -0.29
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.44,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 53,
+   "izq": 17
+  }
+ },
+ {
+  "name": "hacha_area_sprint_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -39,
+    "adelante": 0.76,
+    "fuera": 0.15
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 40,
+   "izq": 19
+  }
+ },
+ {
+  "name": "hacha_area_sprint_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -39,
+    "adelante": 0.76,
+    "fuera": 0.15
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 40,
+   "izq": 19
+  }
+ },
+ {
+  "name": "hacha_area_atk0_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -7,
+    "adelante": -0.45,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "hacha_area_atk0_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -7,
+    "adelante": -0.45,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "martillo_forja_idle_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -59,
+    "adelante": 0.5,
+    "fuera": 0.12
+   },
+   "spear": {
+    "hojaArriba": 52,
+    "adelante": 0.54,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": 34,
+    "adelante": 0.41,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 53,
+   "izq": 17
+  }
+ },
+ {
+  "name": "martillo_forja_idle_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -59,
+    "adelante": 0.5,
+    "fuera": 0.12
+   },
+   "spear": {
+    "hojaArriba": 50,
+    "adelante": 0.58,
+    "fuera": -0.29
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.43,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 53,
+   "izq": 17
+  }
+ },
+ {
+  "name": "martillo_forja_sprint_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -39,
+    "adelante": 0.76,
+    "fuera": 0.15
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 40,
+   "izq": 19
+  }
+ },
+ {
+  "name": "martillo_forja_sprint_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -39,
+    "adelante": 0.76,
+    "fuera": 0.15
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 40,
+   "izq": 19
+  }
+ },
+ {
+  "name": "martillo_forja_atk0_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -7,
+    "adelante": -0.45,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "martillo_forja_atk0_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -7,
+    "adelante": -0.45,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "hacha_doble_idle_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 37,
+    "adelante": 0.58,
+    "fuera": -0.55
+   },
+   "spear": {
+    "hojaArriba": 49,
+    "adelante": 0.59,
+    "fuera": -0.29
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.44,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 14,
+   "izq": 14
+  }
+ },
+ {
+  "name": "hacha_doble_idle_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 37,
+    "adelante": 0.58,
+    "fuera": -0.55
+   },
+   "spear": {
+    "hojaArriba": 52,
+    "adelante": 0.53,
+    "fuera": -0.31
+   },
+   "bow": {
+    "hojaArriba": 34,
+    "adelante": 0.4,
+    "fuera": -0.73
+   }
+  },
+  "muneca": {
+   "der": 14,
+   "izq": 13
+  }
+ },
+ {
+  "name": "hacha_doble_sprint_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 34,
+    "adelante": 0.62,
+    "fuera": -0.55
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 29,
+   "izq": 24
+  }
+ },
+ {
+  "name": "hacha_doble_sprint_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 34,
+    "adelante": 0.62,
+    "fuera": -0.55
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.95,
+    "fuera": -0.24
+   },
+   "bow": {
+    "hojaArriba": 6,
+    "adelante": 0.72,
+    "fuera": -0.68
+   }
+  },
+  "muneca": {
+   "der": 29,
+   "izq": 24
+  }
+ },
+ {
+  "name": "hacha_doble_atk0_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 13,
+    "adelante": -0.37,
+    "fuera": 0.9
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 54
+  }
+ },
+ {
+  "name": "hacha_doble_atk0_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 13,
+    "adelante": -0.37,
+    "fuera": 0.9
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 54
+  }
+ }
+]

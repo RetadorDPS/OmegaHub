@@ -65,7 +65,7 @@ for (const wk of WEAPONS) {
   check(`${wk}: el arma cuelga de la mano que la empuña`, att.inSocket && att.socketOnHand && att.grip === (blade || w), `agarre ${att.grip}`);
   const states = [...LOCO.map((st) => ({ st, ph: 0.25 })), ...LOCO.slice(1, 4).map((st) => ({ st, ph: 0.75 }))];
   if (w === 'bow') for (const ph of [0.2, 0.5, 1]) states.push({ st: 'draw', ph });
-  else for (let atk = 0; atk < MOVES[w].length; atk++) for (const ph of [0.1, 0.3, 0.5, 0.7, 0.9]) states.push({ st: 'atk', atk, ph });
+  else for (let atk = 0; atk < MOVES[w].length; atk++) for (const ph of [0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.7, 0.9]) states.push({ st: 'atk', atk, ph });
   for (const o of states) {
     const r = await page.evaluate((o) => window.bench.pose({ atk: 0, ...o }), o);
     poses++;
@@ -86,11 +86,14 @@ check(`sin brazos ni cuerpo atravesados y muñecas posibles (${poses} posturas)`
 const femFails = [];
 for (const [w, blade] of [['machete', ''], ['machete', 'hacha_doble'], ['spear', ''], ['bow', '']]) {
   await page.evaluate((w, blade) => window.bench.set({ kind: 'player_f', w, blade, bow: '' }), w, blade);
-  for (const o of [{ st: 'idle' }, { st: 'walk' }, { st: 'sprint' }, { st: 'ready' }, w === 'bow' ? { st: 'draw', ph: 1 } : { st: 'atk', atk: 0, ph: 0.5 }]) {
+  const fem = [{ st: 'idle' }, { st: 'walk' }, { st: 'sprint' }, { st: 'ready' }];
+  if (w === 'bow') fem.push({ st: 'draw', ph: 1 });
+  else for (let atk = 0; atk < MOVES[w].length; atk++) for (const ph of [0.15, 0.2, 0.25, 0.3, 0.5, 0.8]) fem.push({ st: 'atk', atk, ph });
+  for (const o of fem) {
     const r = await page.evaluate((o) => window.bench.pose({ ph: 0.25, atk: 0, ...o }), o);
     const hits = r.hits.filter((h) => h.cm > TOL && !(o.st === 'draw' && /^bow:/.test(h.arma) && /pecho|cuello/.test(h.cuerpo)));
     const main = w === 'bow' ? r.muneca.izq : r.muneca.der;
-    if (hits.length || main > WRIST) femFails.push(`${blade || w} ${o.st}: ${hits.map((h) => `${h.arma}→${h.cuerpo} ${h.cm}`).join(', ')} muñeca ${main}°`);
+    if (hits.length || main > WRIST) femFails.push(`${blade || w} ${o.st}${o.st === 'atk' ? o.atk + '@' + o.ph : ''}: ${hits.map((h) => `${h.arma}→${h.cuerpo} ${h.cm}`).join(', ')} muñeca ${main}°`);
   }
 }
 check('cuerpo de la Corredora (player_f): sin atravesar y muñecas posibles', femFails.length === 0, femFails.slice(0, 4).join(' | '));

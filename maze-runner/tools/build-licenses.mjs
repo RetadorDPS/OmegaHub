@@ -19,7 +19,7 @@ const ORIG = path.join(ROOT, '..', 'assets-originales');
 
 // ---------------------------------------------------------------- packs (no sonido)
 // M5A (P-M4-6): pista sin verificar dentro del .blend y sustituto propio ya preparado
-const PENDIENTE_NAT = 'PENDIENTE: aportado por el dueño del proyecto. Pista sin verificar: las rutas internas del .blend citan «_FreeModels\\Nature\\Ultimate Stylized Nature - May 2022». No se pudo comprobar autor ni licencia desde el entorno de los agentes. Sustituto propio listo: ?natura=0 (árboles y texturas generados por el juego). Confirmar antes de cualquier uso comercial.';
+const PENDIENTE_NAT = 'PENDIENTE: aportado por el dueño del proyecto. Pista sin verificar: las rutas internas del .blend citan «_FreeModels\\Nature\\Ultimate Stylized Nature - May 2022»; los buscadores atribuyen un pack con ese nombre a Quaternius (2022), sin poder leer su licencia (ver docs/fase5/PREGUNTAS_M5A.md). No se pudo comprobar autor ni licencia desde el entorno de los agentes. Sustituto propio listo: ?natura=0 (árboles y texturas generados por el juego). Confirmar antes de cualquier uso comercial.';
 const PENDIENTE = 'PENDIENTE: aportado por el dueño del proyecto; el repositorio no documenta autor ni licencia. Confirmar antes de cualquier uso comercial.';
 const Q = (pack, url) => ({ author: 'Quaternius', source: `${pack} (versión gratuita «Standard»)`, link: url, license: 'CC0 1.0', attribution: 'No obligatoria (se acredita igualmente)', restrictions: 'Ninguna' });
 const PACKS = [

@@ -443,12 +443,12 @@ La M5A pide un agarre creíble para todas las familias, con configuración modul
 - **Animación** (`src/actor3d.js`):
   - la capa se mezcla sobre el clip de UAL según la marcha y la guardia;
   - durante un golpe propio, la capa manda del todo; la fase se calcula con `atkPhase` y se suaviza en `u._atkLayer`;
-  - la estocada usa el clip `Punch_Cross`, para que el tronco mire al frente;
+  - las dos estocadas usan el clip `Punch_Cross`, para que el tronco mire al frente y la pierna no choque con el asta;
   - el arma se cuelga cada fotograma de su encaje si se empuña, de su vaina si se lleva (`p.weapons`), y si no, se oculta.
   - Arco (`src/viewmodel.js`): `bowDraw` tensa la cuerda. Al soltar, la cuerda vuelve con una vibración amortiguada de 0,22 s. Lo mismo en primera persona.
 - **Herramientas:**
   - `tools/armas.html`: banco de calibración interno, con 6 cámaras, cuerpo masculino y femenino, cualquier arma y estado, ajuste en vivo y copia de los datos;
-  - `tools/test-grips.mjs`: prueba automática de los datos, de 204 posturas (contacto mano–mango y doblez de muñeca), del cuerpo femenino, de las vainas, de la segunda mano y de la vuelta de la cuerda;
+  - `tools/test-grips.mjs`: prueba automática de los datos, de 300 posturas (más 71 con la Corredora) (contacto mano–mango y doblez de muñeca), del cuerpo femenino, de las vainas, de la segunda mano y de la vuelta de la cuerda;
   - `tools/shots-armas.mjs` y `tools/shots-juego-armas.mjs`: capturas en el banco y en partida.
   - El banco no se publica: `.vercelignore` excluye `tools/`, y el APK ya lo excluía.
 

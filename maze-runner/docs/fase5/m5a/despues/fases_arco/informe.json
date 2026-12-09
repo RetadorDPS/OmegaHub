@@ -1,0 +1,174 @@
+[
+ {
+  "name": "bow_draw_02_right",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -60,
+    "adelante": -0.21,
+    "fuera": -0.45
+   },
+   "spear": {
+    "hojaArriba": 52,
+    "adelante": 0.58,
+    "fuera": 0.2
+   },
+   "bow": {
+    "hojaArriba": 19,
+    "adelante": 0.9,
+    "fuera": 0.3
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 19
+  }
+ },
+ {
+  "name": "bow_draw_02_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -59,
+    "adelante": -0.23,
+    "fuera": -0.46
+   },
+   "spear": {
+    "hojaArriba": 49,
+    "adelante": 0.61,
+    "fuera": 0.26
+   },
+   "bow": {
+    "hojaArriba": 19,
+    "adelante": 0.89,
+    "fuera": 0.31
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 20
+  }
+ },
+ {
+  "name": "bow_draw_06_right",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -60,
+    "adelante": -0.06,
+    "fuera": -0.5
+   },
+   "spear": {
+    "hojaArriba": 52,
+    "adelante": 0.38,
+    "fuera": 0.48
+   },
+   "bow": {
+    "hojaArriba": 0,
+    "adelante": 1,
+    "fuera": 0
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 43
+  }
+ },
+ {
+  "name": "bow_draw_06_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -60,
+    "adelante": -0.07,
+    "fuera": -0.5
+   },
+   "spear": {
+    "hojaArriba": 49,
+    "adelante": 0.38,
+    "fuera": 0.54
+   },
+   "bow": {
+    "hojaArriba": 0,
+    "adelante": 1,
+    "fuera": 0
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 42
+  }
+ },
+ {
+  "name": "bow_draw_1_right",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 7.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "cuello",
+    "cm": 0.9
+   }
+  ],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -59,
+    "adelante": -0.07,
+    "fuera": -0.5
+   },
+   "spear": {
+    "hojaArriba": 51,
+    "adelante": 0.38,
+    "fuera": 0.5
+   },
+   "bow": {
+    "hojaArriba": 0,
+    "adelante": 1,
+    "fuera": 0
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 43
+  }
+ },
+ {
+  "name": "bow_draw_1_game",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 7.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "cuello",
+    "cm": 1.2
+   }
+  ],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -60,
+    "adelante": -0.06,
+    "fuera": -0.5
+   },
+   "spear": {
+    "hojaArriba": 50,
+    "adelante": 0.38,
+    "fuera": 0.52
+   },
+   "bow": {
+    "hojaArriba": 0,
+    "adelante": 1,
+    "fuera": 0
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 42
+  }
+ }
+]

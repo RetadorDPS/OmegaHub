@@ -1,0 +1,32 @@
+{
+ "shots": [
+  "machete_3p_reposo",
+  "machete_3p_andar",
+  "machete_3p_correr",
+  "machete_3p_golpe",
+  "machete_1p_reposo",
+  "espada_brann_3p_reposo",
+  "espada_brann_3p_andar",
+  "espada_brann_3p_correr",
+  "espada_brann_3p_golpe",
+  "espada_brann_1p_reposo",
+  "hacha_doble_3p_reposo",
+  "hacha_doble_3p_andar",
+  "hacha_doble_3p_correr",
+  "hacha_doble_3p_golpe",
+  "hacha_doble_1p_reposo",
+  "spear_3p_reposo",
+  "spear_3p_andar",
+  "spear_3p_correr",
+  "spear_3p_golpe",
+  "spear_1p_reposo",
+  "bow_3p_reposo",
+  "bow_3p_andar",
+  "bow_3p_correr",
+  "bow_3p_tensado",
+  "bow_3p_suelta",
+  "bow_1p_reposo",
+  "bow_1p_tensado"
+ ],
+ "errors": []
+}

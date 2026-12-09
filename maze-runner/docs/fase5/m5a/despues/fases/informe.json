@@ -1,0 +1,313 @@
+[
+ {
+  "name": "spear_atk0_015_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -75,
+    "adelante": -0.09,
+    "fuera": -0.25
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.98,
+    "fuera": -0.12
+   },
+   "bow": {
+    "hojaArriba": 37,
+    "adelante": 0.41,
+    "fuera": -0.69
+   }
+  },
+  "muneca": {
+   "der": 12,
+   "izq": 4
+  }
+ },
+ {
+  "name": "spear_atk0_05_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -71,
+    "adelante": -0.26,
+    "fuera": -0.2
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.97,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": 31,
+    "adelante": -0.2,
+    "fuera": -0.84
+   }
+  },
+  "muneca": {
+   "der": 46,
+   "izq": 27
+  }
+ },
+ {
+  "name": "spear_atk1_015_left",
+  "hits": [
+   {
+    "arma": "spear:LatheGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 0.8
+   },
+   {
+    "arma": "spear:TorusGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 1.5
+   }
+  ],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -32,
+    "adelante": -0.31,
+    "fuera": 0.8
+   },
+   "spear": {
+    "hojaArriba": 10,
+    "adelante": 0.98,
+    "fuera": -0.11
+   },
+   "bow": {
+    "hojaArriba": 23,
+    "adelante": -0.82,
+    "fuera": -0.41
+   }
+  },
+  "muneca": {
+   "der": 6,
+   "izq": 23
+  }
+ },
+ {
+  "name": "spear_atk1_05_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -26,
+    "adelante": -0.84,
+    "fuera": -0.31
+   },
+   "spear": {
+    "hojaArriba": 13,
+    "adelante": 0.97,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": -19,
+    "adelante": 0.93,
+    "fuera": -0.17
+   }
+  },
+  "muneca": {
+   "der": 47,
+   "izq": 26
+  }
+ },
+ {
+  "name": "spear_atk2_015_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -57,
+    "adelante": -0.24,
+    "fuera": 0.48
+   },
+   "spear": {
+    "hojaArriba": -2,
+    "adelante": 0.94,
+    "fuera": 0.34
+   },
+   "bow": {
+    "hojaArriba": 32,
+    "adelante": -0.84,
+    "fuera": -0.07
+   }
+  },
+  "muneca": {
+   "der": 32,
+   "izq": 37
+  }
+ },
+ {
+  "name": "spear_atk2_05_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -26,
+    "adelante": -0.82,
+    "fuera": -0.36
+   },
+   "spear": {
+    "hojaArriba": 12,
+    "adelante": 0.68,
+    "fuera": -0.7
+   },
+   "bow": {
+    "hojaArriba": -18,
+    "adelante": 0.95,
+    "fuera": -0.05
+   }
+  },
+  "muneca": {
+   "der": 44,
+   "izq": 6
+  }
+ },
+ {
+  "name": "hacha_doble_atk0_015_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 10,
+    "adelante": 0.64,
+    "fuera": 0.75
+   },
+   "spear": {
+    "hojaArriba": 31,
+    "adelante": 0.86,
+    "fuera": 0.03
+   },
+   "bow": {
+    "hojaArriba": 25,
+    "adelante": 0.79,
+    "fuera": -0.45
+   }
+  },
+  "muneca": {
+   "der": 22,
+   "izq": 25
+  }
+ },
+ {
+  "name": "hacha_doble_atk0_05_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 59,
+    "adelante": 0.5,
+    "fuera": 0.13
+   },
+   "spear": {
+    "hojaArriba": 66,
+    "adelante": -0.33,
+    "fuera": 0.24
+   },
+   "bow": {
+    "hojaArriba": 40,
+    "adelante": -0.39,
+    "fuera": 0.66
+   }
+  },
+  "muneca": {
+   "der": 15,
+   "izq": 42
+  }
+ },
+ {
+  "name": "hacha_doble_atk1_015_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 33,
+    "adelante": -0.01,
+    "fuera": 0.84
+   },
+   "spear": {
+    "hojaArriba": 21,
+    "adelante": -0.56,
+    "fuera": -0.75
+   },
+   "bow": {
+    "hojaArriba": 25,
+    "adelante": -0.84,
+    "fuera": -0.34
+   }
+  },
+  "muneca": {
+   "der": 4,
+   "izq": 68
+  }
+ },
+ {
+  "name": "hacha_doble_atk1_05_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 11,
+    "adelante": -0.08,
+    "fuera": 0.98
+   },
+   "spear": {
+    "hojaArriba": -2,
+    "adelante": 0.94,
+    "fuera": 0.34
+   },
+   "bow": {
+    "hojaArriba": -16,
+    "adelante": 0.96,
+    "fuera": -0.09
+   }
+  },
+  "muneca": {
+   "der": 43,
+   "izq": 63
+  }
+ },
+ {
+  "name": "hacha_doble_atk2_015_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 41,
+    "adelante": 0.69,
+    "fuera": 0.3
+   },
+   "spear": {
+    "hojaArriba": 51,
+    "adelante": 0.59,
+    "fuera": 0.19
+   },
+   "bow": {
+    "hojaArriba": 29,
+    "adelante": 0.87,
+    "fuera": -0.1
+   }
+  },
+  "muneca": {
+   "der": 12,
+   "izq": 5
+  }
+ },
+ {
+  "name": "hacha_doble_atk2_05_left",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": 17,
+    "adelante": 0.74,
+    "fuera": -0.61
+   },
+   "spear": {
+    "hojaArriba": 49,
+    "adelante": -0.08,
+    "fuera": -0.65
+   },
+   "bow": {
+    "hojaArriba": 54,
+    "adelante": -0.47,
+    "fuera": -0.35
+   }
+  },
+  "muneca": {
+   "der": 54,
+   "izq": 60
+  }
+ }
+]

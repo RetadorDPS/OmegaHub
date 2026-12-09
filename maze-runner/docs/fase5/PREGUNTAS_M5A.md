@@ -57,9 +57,21 @@ Los rankings públicos siguen **fuera de alcance**: no se amplía nada.
 - El nombre del pack y los nombres de las piezas (`MapleTree_1`, `BirchTree_4`, `DeadTree_1`, `Bush_Large`…) apuntan a un pack gratuito de naturaleza estilizada.
 - **No se ha podido confirmar ni el autor ni la licencia.** Por eso **no se declara ninguna licencia**.
 
+**Indicios en buscadores (relevo 3, solo los resultados del buscador, sin abrir las páginas):**
+
+| Fuente (enlace del resultado) | Qué dice el resultado |
+|---|---|
+| Mensaje de Quaternius en X, `https://twitter.com/quaternius/status/1531767116034097155` | «I just finished the Ultimate Stylized Nature pack! 60+ models you can download COMPLETELY FOR FREE! .Blend, .FBX, .OBJ and glTF formats!». El identificador del mensaje corresponde a finales de mayo o principios de junio de 2022, lo que encaja con «May 2022» en la ruta del .blend. |
+| Poly Pizza, `https://poly.pizza/bundle/Ultimate-Stylized-Nature-Pack-zyIyYd9yGr` | «Ultimate Stylized Nature Pack by Quaternius»: más de 60 piezas, con categorías Birch Trees, Maple Trees y Dead Trees (los mismos nombres que en `nature.glb`). |
+| Un proyecto de GitHub que usa el pack | Lo acredita como CC0 / dominio público. |
+
+- Encaja con el resto de packs de Quaternius que ya usa el juego: las 6 carpetas de Quaternius de `assets-originales/terceros/` guardan su archivo de licencia (`License.txt` o `License_Standard.txt`) y todos dicen «CC0 1.0 Universal».
+- **Aun así, no se ha leído ninguna página ni ningún archivo de licencia de este pack en concreto:** el buscador da resúmenes, y abrir `poly.pizza` o `quaternius.com` falla por DNS en este entorno. Por eso el registro sigue en «Sin documentar».
+- **Para cerrarlo:** basta con descargar el pack gratuito desde la página oficial de Quaternius y guardar su `License.txt` en `assets-originales/naturaleza/`. Si dice CC0, se cambia la entrada de `tools/build-licenses.mjs` y se regenera el registro.
+
 **Por qué no se pudo verificar:**
 
-- la web del posible autor no es accesible desde el entorno: el proxy solo deja pasar los registros de paquetes (npm, PyPI);
+- ni la web del posible autor ni las de terceros (Poly Pizza, OpenGameArt) son accesibles desde el entorno: el proxy solo deja pasar los registros de paquetes (npm, PyPI), y la herramienta de lectura web falla por DNS;
 - la sesión intentó añadir un repositorio público de GitHub que podría contener el pack, y el clasificador de permisos lo denegó. No se ha intentado rodear.
 
 **Decisión: sustituto propio, gratuito y compatible, listo y comprobado.** El juego ya no depende del pack:
@@ -67,7 +79,10 @@ Los rankings públicos siguen **fuera de alcance**: no se amplía nada.
 - **`src/proctex.js` (nuevo):** genera en un lienzo una corteza y un follaje propios. Son deterministas y no gastan el azar del mundo.
 - **`src/biome3d.js`:**
   - si `nat_bark.jpg` o `nat_leaves.png` no llegan, el material usa la textura propia;
-  - **corrige un fallo real:** sin el pack, los árboles de los biomas se veían como **siluetas negras gigantes**, porque la textura sin cargar se pinta negra. Las capturas están en `docs/fase5/m5a/natura/`;
+  - **corrige un fallo real:** sin el pack, los árboles de los biomas se veían como **siluetas negras gigantes**, porque la textura sin cargar se pinta negra. Capturas en `docs/fase5/m5a/natura/`:
+    - antes: `antes_sin_pack_arboles_negros.jpg`;
+    - pack frente a sustituto: `con_pack_izq_vs_sustituto_natura0_der.jpg`;
+    - el Área con `natura=0`: `area_natura0.jpg`;
   - el árbol de sustitución (`_fallbackTree`, completo) tiene ramas y una copa de dos pisos;
   - el árbol barato de lejos (LOD) no cambia.
 - **`src/nature3d.js`:** el interruptor `natureEnabled()`. Con `?natura=0` en la dirección, o `localStorage.mr_natura = '0'`, el juego no descarga el pack y usa solo lo propio:

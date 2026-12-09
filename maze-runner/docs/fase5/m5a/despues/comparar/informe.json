@@ -1,0 +1,677 @@
+[
+ {
+  "name": "machete_idle_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -38,
+    "adelante": 0.76,
+    "fuera": 0.2
+   },
+   "spear": {
+    "hojaArriba": 50,
+    "adelante": 0.57,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.43,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 36,
+   "izq": 17
+  }
+ },
+ {
+  "name": "machete_idle_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -38,
+    "adelante": 0.76,
+    "fuera": 0.2
+   },
+   "spear": {
+    "hojaArriba": 50,
+    "adelante": 0.57,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.43,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 36,
+   "izq": 17
+  }
+ },
+ {
+  "name": "machete_idle_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -38,
+    "adelante": 0.76,
+    "fuera": 0.2
+   },
+   "spear": {
+    "hojaArriba": 51,
+    "adelante": 0.55,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.42,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 36,
+   "izq": 17
+  }
+ },
+ {
+  "name": "machete_walk_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -45,
+    "adelante": 0.68,
+    "fuera": 0.22
+   },
+   "spear": {
+    "hojaArriba": 48,
+    "adelante": 0.51,
+    "fuera": -0.44
+   },
+   "bow": {
+    "hojaArriba": 32,
+    "adelante": 0.25,
+    "fuera": -0.81
+   }
+  },
+  "muneca": {
+   "der": 40,
+   "izq": 9
+  }
+ },
+ {
+  "name": "machete_walk_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -45,
+    "adelante": 0.68,
+    "fuera": 0.22
+   },
+   "spear": {
+    "hojaArriba": 48,
+    "adelante": 0.51,
+    "fuera": -0.44
+   },
+   "bow": {
+    "hojaArriba": 32,
+    "adelante": 0.25,
+    "fuera": -0.81
+   }
+  },
+  "muneca": {
+   "der": 40,
+   "izq": 9
+  }
+ },
+ {
+  "name": "machete_walk_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -45,
+    "adelante": 0.68,
+    "fuera": 0.22
+   },
+   "spear": {
+    "hojaArriba": 48,
+    "adelante": 0.51,
+    "fuera": -0.44
+   },
+   "bow": {
+    "hojaArriba": 32,
+    "adelante": 0.25,
+    "fuera": -0.81
+   }
+  },
+  "muneca": {
+   "der": 40,
+   "izq": 9
+  }
+ },
+ {
+  "name": "machete_atk0_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -7,
+    "adelante": -0.45,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "machete_atk0_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -7,
+    "adelante": -0.45,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "machete_atk0_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -7,
+    "adelante": -0.45,
+    "fuera": 0.88
+   },
+   "spear": {
+    "hojaArriba": 9,
+    "adelante": 0.94,
+    "fuera": 0.29
+   },
+   "bow": {
+    "hojaArriba": 8,
+    "adelante": 0.97,
+    "fuera": -0.21
+   }
+  },
+  "muneca": {
+   "der": 25,
+   "izq": 17
+  }
+ },
+ {
+  "name": "spear_idle_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -60,
+    "adelante": -0.41,
+    "fuera": -0.3
+   },
+   "spear": {
+    "hojaArriba": 64,
+    "adelante": 0.42,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": 34,
+    "adelante": 0.41,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 36,
+   "izq": 17
+  }
+ },
+ {
+  "name": "spear_idle_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -60,
+    "adelante": -0.4,
+    "fuera": -0.3
+   },
+   "spear": {
+    "hojaArriba": 64,
+    "adelante": 0.42,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.43,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 36,
+   "izq": 17
+  }
+ },
+ {
+  "name": "spear_idle_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -59,
+    "adelante": -0.41,
+    "fuera": -0.3
+   },
+   "spear": {
+    "hojaArriba": 64,
+    "adelante": 0.42,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": 33,
+    "adelante": 0.43,
+    "fuera": -0.72
+   }
+  },
+  "muneca": {
+   "der": 36,
+   "izq": 17
+  }
+ },
+ {
+  "name": "spear_walk_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -55,
+    "adelante": -0.54,
+    "fuera": -0.2
+   },
+   "spear": {
+    "hojaArriba": 62,
+    "adelante": 0.46,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": 32,
+    "adelante": 0.25,
+    "fuera": -0.81
+   }
+  },
+  "muneca": {
+   "der": 35,
+   "izq": 9
+  }
+ },
+ {
+  "name": "spear_walk_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -55,
+    "adelante": -0.54,
+    "fuera": -0.2
+   },
+   "spear": {
+    "hojaArriba": 62,
+    "adelante": 0.46,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": 32,
+    "adelante": 0.25,
+    "fuera": -0.81
+   }
+  },
+  "muneca": {
+   "der": 35,
+   "izq": 9
+  }
+ },
+ {
+  "name": "spear_walk_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -55,
+    "adelante": -0.54,
+    "fuera": -0.2
+   },
+   "spear": {
+    "hojaArriba": 62,
+    "adelante": 0.46,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": 32,
+    "adelante": 0.25,
+    "fuera": -0.81
+   }
+  },
+  "muneca": {
+   "der": 35,
+   "izq": 9
+  }
+ },
+ {
+  "name": "spear_atk0_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -71,
+    "adelante": -0.26,
+    "fuera": -0.19
+   },
+   "spear": {
+    "hojaArriba": 11,
+    "adelante": 0.98,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": 30,
+    "adelante": -0.24,
+    "fuera": -0.83
+   }
+  },
+  "muneca": {
+   "der": 11,
+   "izq": 18
+  }
+ },
+ {
+  "name": "spear_atk0_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -71,
+    "adelante": -0.26,
+    "fuera": -0.19
+   },
+   "spear": {
+    "hojaArriba": 11,
+    "adelante": 0.98,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": 30,
+    "adelante": -0.24,
+    "fuera": -0.83
+   }
+  },
+  "muneca": {
+   "der": 11,
+   "izq": 18
+  }
+ },
+ {
+  "name": "spear_atk0_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -71,
+    "adelante": -0.26,
+    "fuera": -0.19
+   },
+   "spear": {
+    "hojaArriba": 11,
+    "adelante": 0.98,
+    "fuera": -0.1
+   },
+   "bow": {
+    "hojaArriba": 30,
+    "adelante": -0.24,
+    "fuera": -0.83
+   }
+  },
+  "muneca": {
+   "der": 11,
+   "izq": 18
+  }
+ },
+ {
+  "name": "bow_idle_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -59,
+    "adelante": -0.41,
+    "fuera": -0.3
+   },
+   "spear": {
+    "hojaArriba": 51,
+    "adelante": 0.55,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": -40,
+    "adelante": 0.76,
+    "fuera": -0.05
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 31
+  }
+ },
+ {
+  "name": "bow_idle_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -60,
+    "adelante": -0.4,
+    "fuera": -0.3
+   },
+   "spear": {
+    "hojaArriba": 50,
+    "adelante": 0.57,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": -40,
+    "adelante": 0.76,
+    "fuera": -0.05
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 31
+  }
+ },
+ {
+  "name": "bow_idle_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -59,
+    "adelante": -0.42,
+    "fuera": -0.3
+   },
+   "spear": {
+    "hojaArriba": 50,
+    "adelante": 0.57,
+    "fuera": -0.3
+   },
+   "bow": {
+    "hojaArriba": -40,
+    "adelante": 0.76,
+    "fuera": -0.05
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 31
+  }
+ },
+ {
+  "name": "bow_walk_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -55,
+    "adelante": -0.54,
+    "fuera": -0.2
+   },
+   "spear": {
+    "hojaArriba": 48,
+    "adelante": 0.51,
+    "fuera": -0.44
+   },
+   "bow": {
+    "hojaArriba": -41,
+    "adelante": 0.76,
+    "fuera": -0.05
+   }
+  },
+  "muneca": {
+   "der": 28,
+   "izq": 35
+  }
+ },
+ {
+  "name": "bow_walk_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -55,
+    "adelante": -0.54,
+    "fuera": -0.2
+   },
+   "spear": {
+    "hojaArriba": 48,
+    "adelante": 0.51,
+    "fuera": -0.44
+   },
+   "bow": {
+    "hojaArriba": -41,
+    "adelante": 0.76,
+    "fuera": -0.05
+   }
+  },
+  "muneca": {
+   "der": 28,
+   "izq": 35
+  }
+ },
+ {
+  "name": "bow_walk_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -55,
+    "adelante": -0.54,
+    "fuera": -0.2
+   },
+   "spear": {
+    "hojaArriba": 48,
+    "adelante": 0.51,
+    "fuera": -0.44
+   },
+   "bow": {
+    "hojaArriba": -41,
+    "adelante": 0.76,
+    "fuera": -0.05
+   }
+  },
+  "muneca": {
+   "der": 28,
+   "izq": 35
+  }
+ },
+ {
+  "name": "bow_draw_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -59,
+    "adelante": -0.17,
+    "fuera": -0.48
+   },
+   "spear": {
+    "hojaArriba": 49,
+    "adelante": 0.54,
+    "fuera": 0.38
+   },
+   "bow": {
+    "hojaArriba": 15,
+    "adelante": 0.96,
+    "fuera": 0.12
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 29
+  }
+ },
+ {
+  "name": "bow_draw_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -60,
+    "adelante": -0.16,
+    "fuera": -0.48
+   },
+   "spear": {
+    "hojaArriba": 52,
+    "adelante": 0.53,
+    "fuera": 0.32
+   },
+   "bow": {
+    "hojaArriba": 14,
+    "adelante": 0.96,
+    "fuera": 0.11
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 28
+  }
+ },
+ {
+  "name": "bow_draw_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -60,
+    "adelante": -0.16,
+    "fuera": -0.48
+   },
+   "spear": {
+    "hojaArriba": 49,
+    "adelante": 0.54,
+    "fuera": 0.37
+   },
+   "bow": {
+    "hojaArriba": 15,
+    "adelante": 0.96,
+    "fuera": 0.12
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 29
+  }
+ }
+]

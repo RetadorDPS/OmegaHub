@@ -67,7 +67,7 @@ export const GRIP_FAMILIES = {
       tired: { at: d(-0.05, -0.55, 0.04), dir: d(-0.12, -0.92, 0.36), pole: d(-0.6, -0.3, -0.7), swing: 0.06, lift: 0.01 },
     },
     attack: { layer: 0 },
-    stow: { bone: 'pelvis', pos: d(0.22, 0.04, -0.05), dir: d(0.2, -0.8, -0.56) },   // vaina en la cadera izquierda
+    stow: { bone: 'pelvis', pos: d(0.22, 0.07, -0.1), dir: d(0.3, -0.78, -0.55) },   // vaina en la cadera izquierda, algo atrás (la pierna adelanta en la estocada)
     draw: { at: d(0.3, -0.48, 0.12), dir: d(0.2, -0.75, -0.6) },                       // desenvainar: de la cadera izquierda
   },
 
@@ -133,12 +133,12 @@ export const GRIP_FAMILIES = {
       layer: 0.35,
       moves: {
         thrust: {
-          wind: { at: d(-0.07, -0.26, -0.04), dir: d(0.1, 0.2, 0.97), pole: d(-0.7, -0.5, -0.4) },
-          act: { at: d(-0.06, -0.28, 0.36), dir: d(0.1, 0.2, 0.97), pole: d(-0.8, -0.5, 0.1) },
+          wind: { at: d(-0.1, -0.26, 0.02), dir: d(0.04, 0.2, 0.98), pole: d(-0.7, -0.5, -0.4) },   // por fuera del tronco (Corredora incluida)
+          act: { at: d(-0.08, -0.28, 0.36), dir: d(0.06, 0.2, 0.98), pole: d(-0.8, -0.5, 0.1) },
         },
         thrust2: {
-          wind: { at: d(-0.06, -0.24, -0.02), dir: d(0.1, 0.2, 0.97), pole: d(-0.7, -0.5, -0.4) },
-          act: { at: d(-0.06, -0.26, 0.37), dir: d(0.1, 0.22, 0.97), pole: d(-0.8, -0.5, 0.1) },
+          wind: { at: d(-0.1, -0.18, 0.03), dir: d(0.04, 0.3, 0.95), pole: d(-0.7, -0.5, -0.4) },   // regatón lejos del muslo y asta por fuera del tronco
+          act: { at: d(-0.08, -0.26, 0.37), dir: d(0.06, 0.22, 0.97), pole: d(-0.8, -0.5, 0.1) },
           rec: { at: d(-0.06, -0.3, 0.2), dir: d(0.12, 0.2, 0.97), pole: d(-0.7, -0.6, -0.2) },   // el clip sigue agachado
         },
         sweep: {
