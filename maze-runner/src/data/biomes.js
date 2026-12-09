@@ -220,7 +220,7 @@ export const BIOME_CATALOG = {
     particles: { day: { kind: 'dust', n: 80 }, night: { kind: 'dust', n: 40 } },
     audio: {
       reverb: 'corridor',
-      day: { wind: 0.14, gusts: 0.05 },
+      day: { wind: 0.17, gusts: 0.06, birds: 0.07 },
       night: { wind: 0.16, gusts: 0.07, crickets: 0.12, beasts: 0.25 },
       spots: [['world.stonesFall', 3, [1, 1], [12, 50]], ['world.distantUnknown', 1.2, [0.4, 1.2], [40, 140]], ['nature.crow', 2, [1, 0.2], [20, 70]],
         ['world.drip', 1, [1, 1], [6, 20]], ['world.distantGrowl', 1.2, [0.2, 1.3], [50, 150]], ['world.mechanism', 0.5, [0.5, 0.7], [30, 80]]],
@@ -297,7 +297,7 @@ export const BIOME_CATALOG = {
     particles: { day: { kind: 'ash', n: 50 }, night: { kind: 'embers', n: 70 } },
     audio: {
       reverb: 'corridor',
-      day: { gusts: 0.12, wind: 0.1 },
+      day: { gusts: 0.12, wind: 0.13 },
       night: { gusts: 0.16, wind: 0.12, beasts: 0.3, rumble: 0.06 },
       spots: [['world.distantMetal', 3, [1, 1], [30, 120]], ['world.chains', 2, [0.8, 1.2], [15, 60]], ['world.mechanism', 1.5, [0.7, 1], [20, 70]],
         ['nature.crow', 2, [1, 0.1], [25, 80]], ['world.distantGrowl', 1.5, [0.3, 1.4], [50, 160]], ['world.stonesFall', 1, [1, 1], [15, 50]]],

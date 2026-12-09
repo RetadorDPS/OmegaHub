@@ -15,6 +15,7 @@
    ============================================================= */
 
 import { FL, BIOME } from '../world.js';
+import { BIOME_CATALOG, TILES, TILE } from '../data/biomes.js';
 import { inSafeRoom } from '../entities.js';
 
 const ambRnd = (a, b) => a + Math.random() * (b - a);
@@ -34,6 +35,8 @@ const AMB_SPOTS = {
 };
 
 const THREAT_SPOTS = new Set(['world.distantGrowl', 'world.distantUnknown']);
+// cama del laberinto para biomas sin tabla propia: viento suave, sin zumbido
+const DEFAULT_BED = { wind: 0.12, gusts: 0.04 };
 
 export class Ambience {
   constructor(engine) {
@@ -74,15 +77,18 @@ export class Ambience {
       m.wind = 0.18 + rain * 0.15;
       m.beasts = night ? 0.22 : 0;
       m.rumble = dusk ? 0.25 * (1 - dayK) : 0;
-    } else if (zone === 'maze') {
-      m.wind = 0.42 + (night ? 0.2 : 0) + rain * 0.1;
-      m.gusts = 0.15 + (night ? 0.12 : 0);
-      m.drone = biome === BIOME.B || biome === BIOME.CRUEL ? 0.3 : 0.1;
-      m.drips = biome === BIOME.C ? 0.18 : 0;
-      m.birds = 0.15 * dayK * (1 - rain);
-      m.crickets = night ? 0.18 : 0;
-      m.beasts = night ? 0.45 : dusk ? 0.15 : 0;
-      m.rumble = dusk ? 0.3 : night ? 0.12 : 0;
+    } else if (zone === 'maze' || (zone === 'tunnel' && biome === TILE.CAVERNA)) {
+      // M4A: camas del catálogo de biomas (src/data/biomes.js), mezcladas con
+      // las de los biomas vecinos y entre día y noche. Antes el laberinto era
+      // siempre viento 0,42 + ráfagas 0,15 + zumbido 0,1: una cama grave,
+      // constante y demasiado alta (el «sonido diurno desagradable»).
+      this._catalogMix(m, game, biome, dayK, under);
+      m.birds *= 1 - rain;
+      m.wind += rain * 0.08;
+      if (!under) {
+        m.beasts = Math.max(m.beasts, dusk ? 0.12 : 0);
+        m.rumble = Math.max(m.rumble, dusk ? 0.18 : 0);
+      }
     } else if (zone === 'tunnel') {
       m.drips = 0.55; m.drone = 0.5; m.water = 0.22; m.wind = 0.08; m.rumble = 0.12;
     } else if (zone === 'safe') {
@@ -90,6 +96,32 @@ export class Ambience {
     }
     m.rain = under ? rain * 0.12 : rain * 0.85;
     return m;
+  }
+
+  /** Suma en m las camas de los biomas que rodean al jugador; deja rate/muffle en this._mod. */
+  _catalogMix(m, game, tile, dayK, under) {
+    const p = game.player, w = game.world;
+    let inf = w.bio?.influence(p.floor, p.x, p.y) || [];
+    if (!inf.length) { const B = BIOME_CATALOG[TILES[tile]?.biome]; inf = B ? [{ id: B.id, w: 1 }] : []; }
+    let tw = 0;
+    const rate = {}, muffle = {};
+    for (const { id, w: wt } of inf) {
+      const A = BIOME_CATALOG[id]?.audio;
+      if (!A) continue;
+      const D = A.day || DEFAULT_BED, N = A.night || A.day || DEFAULT_BED;
+      for (const k of Object.keys(m)) {
+        const v = (D[k] || 0) * dayK + (N[k] || 0) * (1 - dayK);
+        if (v) m[k] += v * wt;
+      }
+      for (const [k, r] of Object.entries(A.rate || {})) rate[k] = (rate[k] ?? 0) + (r - 1) * wt;
+      for (const [k, f] of Object.entries(A.muffle || {})) muffle[k] = Math.min(muffle[k] ?? 20000, f + (20000 - f) * (1 - wt));
+      tw += wt;
+    }
+    if (tw > 0) for (const k of Object.keys(m)) m[k] /= tw;
+    else Object.assign(m, DEFAULT_BED);
+    for (const k of Object.keys(rate)) rate[k] = 1 + rate[k] / Math.max(1, tw);
+    this._mod = { rate, muffle };
+    this._spotsBiome = inf.length ? inf[0].id : null;
   }
 
   update(dt, game) {
@@ -108,8 +140,16 @@ export class Ambience {
       const m = this._mix(zone, game);
       // v20: el director aparta las camas en los picos (se oye lo importante)
       const duck = 1 - (game.director?.amb.duck || 0);
+      const mod = zone === 'maze' || (zone === 'tunnel' && this._mod && game.world.biomeAt(p.floor, p.x, p.y) === TILE.CAVERNA) ? this._mod : null;
       for (const [k, g] of Object.entries(m)) {
-        if (g > 0.005 || this.beds[k]) this._bed(k)?.setGain(g * (k === 'rain' ? 1 : duck), 3);
+        if (!(g > 0.005 || this.beds[k])) continue;
+        const b = this._bed(k);
+        if (!b) continue;
+        b.setGain(g * (k === 'rain' ? 1 : duck), 3);
+        // M4A: tono y filtro de cada bioma (grillos más graves en el pantano, zumbido apagado en las cavernas)
+        const r = mod?.rate[k] ?? 1, f = mod?.muffle[k] ?? 20000;
+        if (Math.abs((b._r ?? 1) - r) > 0.01) { b.setRate(r); b._r = r; }
+        if (Math.abs((b._f ?? 20000) - f) > 50) { b.setMuffle(f); b._f = f; }
       }
     }
     // fuego del campamento: posicional, sólo cerca
@@ -127,7 +167,10 @@ export class Ambience {
     if (this.spotT <= 0) {
       const night = game.isNight;
       this.spotT = zone === 'glade' ? ambRnd(3, 8) : zone === 'tunnel' ? ambRnd(2.5, 6) : ambRnd(3.5, 9) * (night ? 0.75 : 1);
-      const list = AMB_SPOTS[zone] || [];
+      // M4A: en el laberinto y las cavernas, los sonidos puntuales de su bioma
+      const B = (zone === 'maze' || zone === 'tunnel') && this._spotsBiome ? BIOME_CATALOG[this._spotsBiome] : null;
+      const inCave = zone === 'tunnel' && game.world.biomeAt(p.floor, p.x, p.y) === TILE.CAVERNA;
+      const list = (B?.audio?.spots && (zone === 'maze' || inCave) ? B.audio.spots : null) || AMB_SPOTS[zone] || [];
       let tot = 0;
       // v20: los sonidos lejanos inquietantes (rugidos, lo desconocido) los
       // dosifica el director: callados en persecución/alivio/Área de día
