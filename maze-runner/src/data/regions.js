@@ -102,17 +102,20 @@ export const SECTORS = {
   'r01.s07': R1(7, 'Sector 7', { danger: 1 }),
   'r01.s08': R1(8, 'Sector 8', { danger: 3 }),
 
+  // M5A (P-M4-5): nombres visibles acordes con el bioma de la M4; los ids
+  // (r02.sNN) no cambian, así que las partidas guardadas siguen valiendo.
+  // Antes: Los Contrafuertes, Las Grietas, Las Salas Hundidas, Los Arcos Rotos.
   'r02.s01': { n: 9,  region: 'r02', name: 'La Brecha',          slot: { band: 'east', c: 0, r: 1 }, arch: 'patios',   biome: 'ruinas',    danger: 1, wallH: 14, fauna: [2, 3, 0.2], loot: { chests: 1, remains: 1, mats: 2 }, refuge: true,  landmark: 'Portón de la Brecha', load: { priority: 2 } },
-  'r02.s02': { n: 10, region: 'r02', name: 'Los Contrafuertes',  slot: { band: 'east', c: 0, r: 0 }, arch: 'avenidas', biome: 'bosque', legacyBiome: 'clasico',  danger: 2, wallH: 22, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 1, mats: 2 } },
+  'r02.s02': { n: 10, region: 'r02', name: 'El Bosque de los Contrafuertes', slot: { band: 'east', c: 0, r: 0 }, arch: 'avenidas', biome: 'bosque', legacyBiome: 'clasico',  danger: 2, wallH: 22, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 1, mats: 2 } },
   'r02.s03': { n: 11, region: 'r02', name: 'El Foso Seco',       slot: { band: 'east', c: 0, r: 2 }, arch: 'derrumbe', biome: 'ruinas',    danger: 2, wallH: 12, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 2, mats: 2 } },
-  'r02.s04': { n: 12, region: 'r02', name: 'Las Grietas',        slot: { band: 'east', c: 1, r: 0 }, arch: 'grietas',  biome: 'fortaleza', legacyBiome: 'industrial',danger: 3, wallH: 18, fauna: [3, 5, 0.35], loot: { chests: 2, remains: 1, mats: 3 } },
+  'r02.s04': { n: 12, region: 'r02', name: 'Las Troneras',       slot: { band: 'east', c: 1, r: 0 }, arch: 'grietas',  biome: 'fortaleza', legacyBiome: 'industrial',danger: 3, wallH: 18, fauna: [3, 5, 0.35], loot: { chests: 2, remains: 1, mats: 3 } },
   'r02.s05': { n: 13, region: 'r02', name: 'La Gran Plaza',      slot: { band: 'east', c: 1, r: 1, rh: 2 }, arch: 'plaza', biome: 'ruinas', danger: 3, wallH: 20, fauna: [4, 6, 0.3], loot: { chests: 2, remains: 2, mats: 3 }, landmark: 'El Obelisco', guardian: { variant: 'bruto', name: 'El Guardián de la Plaza' } },
   'r02.s06': { n: 14, region: 'r02', name: 'La Torre Caída',     slot: { band: 'east', c: 2, r: 0 }, arch: 'derrumbe', biome: 'fortaleza', legacyBiome: 'ruinas', danger: 4, wallH: 11, fauna: [4, 5, 0.35], loot: { chests: 2, remains: 1, mats: 3 }, landmark: 'La Torre', tower: true },
-  'r02.s07': { n: 15, region: 'r02', name: 'Las Salas Hundidas', slot: { band: 'east', c: 2, r: 1 }, arch: 'salas',    biome: 'fortaleza', legacyBiome: 'industrial', danger: 4, wallH: 16, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 2 }, refuge: true },
+  'r02.s07': { n: 15, region: 'r02', name: 'Los Cuarteles Hundidos', slot: { band: 'east', c: 2, r: 1 }, arch: 'salas',    biome: 'fortaleza', legacyBiome: 'industrial', danger: 4, wallH: 16, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 2 }, refuge: true },
   'r02.s08': { n: 16, region: 'r02', name: 'El Jardín Ahogado',  slot: { band: 'east', c: 2, r: 2 }, arch: 'patios',   biome: 'pantano', legacyBiome: 'jardin', danger: 4, wallH: 13, fauna: [4, 5, 0.4], loot: { chests: 2, remains: 2, mats: 3 } },
   'r02.s09': { n: 17, region: 'r02', name: 'El Acueducto',       slot: { band: 'south', c: 2, r: 0 }, arch: 'avenidas', biome: 'pantano', legacyBiome: 'clasico', danger: 2, wallH: 24, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 1, mats: 2 } },
   'r02.s10': { n: 18, region: 'r02', name: 'El Osario',          slot: { band: 'south', c: 1, r: 0 }, arch: 'salas',    biome: 'ruinas',   danger: 2, wallH: 15, fauna: [2, 4, 0.2], loot: { chests: 1, remains: 4, mats: 1 }, landmark: 'Los Huesos' },
-  'r02.s11': { n: 19, region: 'r02', name: 'Los Arcos Rotos',    slot: { band: 'south', c: 0, r: 0 }, arch: 'derrumbe', biome: 'bosque', legacyBiome: 'jardin', danger: 3, wallH: 12, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 3 } },
+  'r02.s11': { n: 19, region: 'r02', name: 'Los Arcos Enramados', slot: { band: 'south', c: 0, r: 0 }, arch: 'derrumbe', biome: 'bosque', legacyBiome: 'jardin', danger: 3, wallH: 12, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 3 } },
   'r02.s12': { n: 20, region: 'r02', name: 'Las Criptas',        floor: 'under', under: ['r02.s07', 'r02.s08'], arch: 'cripta', biome: 'cavernas', legacyBiome: 'cripta', danger: 4, wallH: 3.4, fauna: [3, 4, 1], loot: { chests: 2, remains: 2, mats: 2 } },
 };
 
@@ -148,7 +151,7 @@ export const LINKS = [
   { id: 'r02.s03-s09', a: 'r02.s03', b: 'r02.s09', type: 'open' },
   { id: 'r02.s09-s10', a: 'r02.s09', b: 'r02.s10', type: 'open' },
   { id: 'r02.s10-s11', a: 'r02.s10', b: 'r02.s11', type: 'door', lever: 'a', name: 'Portón de los Arcos' },
-  { id: 'r02.s07-s12', a: 'r02.s07', b: 'r02.s12', type: 'vertical', name: 'Escalera de las Salas' },
+  { id: 'r02.s07-s12', a: 'r02.s07', b: 'r02.s12', type: 'vertical', name: 'Escalera de los Cuarteles' },
   { id: 'r02.s08-s12', a: 'r02.s08', b: 'r02.s12', type: 'vertical', name: 'Pozo del Jardín' },
   { id: 'r02-r03.hierro',   a: 'r02.s07', b: 'r03', type: 'sealed', side: 'east',  name: 'La Puerta de Hierro' },
   { id: 'r02-r04.bajada',   a: 'r02.s11', b: 'r04', type: 'sealed', side: 'south', name: 'La Escalera Sellada' },

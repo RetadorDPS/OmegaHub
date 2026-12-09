@@ -372,7 +372,8 @@ export function applyGripLayer(g, u, p, id, slot, v, dt, k) {
   u.root.getWorldQuaternion(_bodyQ);
   // balanceo: el brazo va con la pierna contraria (se mide el pie de verdad)
   const side = cfg.hand === 'l' ? 1 : -1;
-  const foot = u.root.getObjectByName(cfg.hand === 'l' ? 'foot_r' : 'foot_l');
+  const fk = cfg.hand === 'l' ? 'footR' : 'footL';
+  const foot = S[fk] || (S[fk] = u.root.getObjectByName(cfg.hand === 'l' ? 'foot_r' : 'foot_l'));   // se busca una vez
   const pel = u.bones.pelvis;
   let stride = 0;
   if (foot && pel) {
