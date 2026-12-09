@@ -310,3 +310,53 @@ Medido hoy con GL por software; las cifras de CPU son orientativas y las de llam
   - los portones entran en la firma de la caché de rutas.
 
   Al pasar al catálogo de ~100 sectores, esta rejilla crece igual que la física (unos 3 bytes por celda de 6 u y piso).
+
+## ADR-014: Biomas declarativos en tres capas: datos, lógica determinista y presentación por bloques (Aceptada, Misión 4A)
+
+**Problema.** Hasta la M3 un «bioma» era solo un índice de materiales (`world.biome`, de 0 a 5) con unos pocos números sueltos: niebla en `render3d.js` `ATM`, densidades en `wallflora3d.js` y `walldecor.js`, mezcla de sonido en `ambience.js`. La M4 pide cinco biomas que se distingan de verdad, con su geometría, vegetación, luz, niebla, partículas, agua, audio, día y noche, presupuestos y transiciones. También pide poder añadir más biomas sin rehacer los sistemas.
+
+**Alternativas consideradas.**
+1. Generar un laberinto distinto por bioma, con regiones nuevas. *Descartada:* exige cambiar la estructura y no aprovecha la expansión de la M3.
+2. Cambiar solo colores y niebla según el bioma. *Descartada:* el propietario lo prohíbe expresamente («no quiero el mismo escenario con diferentes colores»).
+3. **Catálogo de datos más una capa lógica de terreno y accesorios, y una capa de presentación que se carga por bloques.** *Elegida.*
+
+**Decisión.**
+- **Datos.** `src/data/biomes.js` (`BIOME_CATALOG`, `TILES`) es la **única fuente de verdad** de cada bioma: identidad, paleta, materiales por casilla de material (`tile`), reglas de vestido (`dress`), luz y niebla de día y de noche, partículas, agua y barro, audio (camas y sonidos puntuales de día y de noche), peligros, recursos, criaturas compatibles, puntos de interés, acceso, peligro, presupuestos y transiciones. `regions.js` `BIOMES` queda como vista de compatibilidad derivada del catálogo.
+- **Los cinco biomas principales:** `bosque`, `pantano`, `ruinas`, `cavernas` y `fortaleza`.
+  - **Región 1** (sin tocar su estructura ni su azar):
+    - los sectores de material «Clásico» (musgo) son el **Bosque del laberinto**;
+    - los de «Ruinas» (arena) pertenecen a **Ruinas antiguas**;
+    - los «Industriales» y CRUEL siguen como biomas heredados.
+  - **Las Ruinas Exteriores** reparten los cinco biomas por sectores (ver `regions.js`).
+  - Los sectores que cambian de bioma conservan su contenido de la M3 (vetas y variedad de criaturas) mediante `legacyBiome`. Así las partidas guardadas no ven cambiar nada de lo que ya existía.
+- **Lógica.** `src/biomeworld.js` calcula, **con su propio flujo de azar** (ADR-004) y sin three.js, tres cosas:
+  - el **terreno**: agua somera y barro en el pantano, con **caminos secos** garantizados entre las entradas de cada sector;
+  - los **accesorios** de cada bloque;
+  - los **obstáculos** que las colisiones conocen.
+
+  Es determinista con la semilla, así que el cooperativo ve lo mismo en todos los clientes. En la Región 1 solo se colocan accesorios **sin colisión** (raíces, hojas, lianas, helechos): su jugabilidad y sus rutas no cambian.
+- **Presentación.** `src/biome3d.js` dibuja cada bloque de 32×32 celdas cerca de la cámara (como `wallflora3d.js`):
+  - fusiona la geometría por material, con un máximo de unas 6 llamadas de dibujo por bloque;
+  - materiales y geometrías compartidos, creados la primera vez que hacen falta;
+  - lo libera al alejarse, con `dispose`;
+  - densidad y alcance según el perfil gráfico.
+- **Atmósfera y sonido.** Se **mezclan según la influencia** de los biomas cercanos (`biomeworld.influence`, en una rejilla gruesa de 4 u y un radio de 24 u). Las transiciones son graduales, no un cambio brusco al cruzar un portón.
+
+**Ventajas.**
+- Un bioma nuevo es una entrada de datos (y, si hace falta, materiales nuevos en `TILES`), sin tocar el motor.
+- No cambia el azar del mundo existente.
+- El coste está acotado por bloque y por perfil.
+
+**Limitaciones.**
+- Los accesorios con colisión se colocan pegados a los muros o en las esquinas, para no cerrar nunca un paso. No se colocan en mitad de un pasillo.
+- El agua es un plano con un sombreador sencillo, sin reflejos reales.
+
+**Consecuencias.**
+- `world.circleBlocked` consulta también los obstáculos de la capa de biomas (`w.bio`), solo fuera de la Región 1.
+- El jugador camina algo más despacio en el agua y el barro: un 18 % y un 12 % menos.
+
+**Archivos afectados.**
+- Nuevos: `src/data/biomes.js`, `src/biomeworld.js`, `src/biome3d.js`.
+- Cambiados: `regions.js`, `worldx.js`, `world.js`, `render3d.js`, `stream3d.js`, `textures.js`, `walldecor.js`, `wallflora3d.js`, `audio/ambience.js`, `player.js`.
+
+**Reversible.** Borrar la capa (`w.bio = null`) deja el mundo de la M3. Los ids, el guardado y la estructura no dependen de ella.
