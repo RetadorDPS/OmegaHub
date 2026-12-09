@@ -638,7 +638,9 @@ export function setCharacterBlade(g, makeWeapon, bladeId) {
   if (!outer) return null;
   for (const c of [...outer.children]) outer.remove(c);
   const w = makeWeapon('machete', { bladeId });
-  w.rotation.x = 0.5;
+  // M5A: en el personaje con esqueleto el arma cuelga del encaje de la mano
+  // (src/grips.js) y no lleva giro propio; el cuerpo procedural, sí
+  if (outer.userData.socketed) outer.userData.onBlade?.(bladeId); else w.rotation.x = 0.5;
   const box = new THREE.Box3().setFromObject(w);
   const tip = new THREE.Object3D(), baseM = new THREE.Object3D();
   tip.position.set(0, 0, box.min.z); baseM.position.set(0, 0, box.min.z * 0.3);

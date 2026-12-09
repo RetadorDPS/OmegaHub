@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<!-- los modelos y texturas del juego se piden con rutas relativas a la raíz -->
+<base href="../">
+<title>Banco de armas (herramienta de desarrollo)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;background:#20242a;overflow:hidden;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;color:#dde}
+  #ui{position:fixed;left:8px;top:8px;z-index:2;background:rgba(10,14,20,.85);border:1px solid #456;border-radius:6px;padding:8px;max-width:330px}
+  #ui.min #body{display:none}
+  #ui label{display:flex;justify-content:space-between;gap:6px;margin:2px 0}
+  #ui select,#ui input,#ui button{font:inherit;background:#1d2733;color:#dde;border:1px solid #456;border-radius:4px}
+  #ui input[type=range]{width:150px}
+  #out{white-space:pre-wrap;max-height:180px;overflow:auto;margin-top:6px;color:#9fc}
+  #tag{position:fixed;right:8px;bottom:8px;z-index:2;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:4px}
+</style>
+</head>
+<body>
+<!--
+  M5A · Banco de armas. Herramienta de desarrollo: NO forma parte del juego
+  (no se enlaza desde index.html, no la carga el service worker y no entra
+  en MazeRunner.html). Carga el personaje real (src/actor3d.js) con las
+  armas reales y deja inspeccionar huesos, anclas, agarres y posturas desde
+  cualquier ángulo, y ajustar la configuración de agarre (src/data/grips.js)
+  en vivo. Uso:  python3 -m http.server 8010  →  http://127.0.0.1:8010/tools/armas.html
+  Parámetros de la dirección (también los usa tools/shots-armas.mjs):
+    w=fists|machete|spear|bow|axe   blade=<id de src/designs/espadas.js>   bow=<id de arcos>
+    st=idle|walk|jog|sprint|ready|atk|draw|block|tired   ph=0..1   atk=0..2 (golpe del combo)
+    cam=front|back|left|right|q34|game   bones=1   axes=1   clip=1 (marca intersecciones)
+-->
+<div id="ui"><div id="head" style="cursor:pointer;font-weight:bold">⚔ Banco de armas ▾</div><div id="body"></div></div>
+<div id="tag"></div>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+<script type="module" src="./tools/armas.js"></script>
+</body>
+</html>

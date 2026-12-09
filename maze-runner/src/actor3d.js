@@ -36,6 +36,8 @@ import { clone as skClone } from '../vendor/SkeletonUtils.js';
 import { atkPhase, DODGE } from './combat.js';
 import { attachArmor, syncArmor, dressCharacter, gearMats } from './gear3d.js';
 import { bodyMaterials, buildQuiver } from './body3d.js';
+import { gripFor } from './data/grips.js';
+import { handFrame, buildSocket, updateSocket, fingerRig, curlFingers, applyGripLayer, applyOffHand, placeGrip } from './grips.js';
 
 /* ------------------------------------------------------------ carga */
 
@@ -206,15 +208,25 @@ export function buildActor(kind, opts = {}) {
   spine.add(bag);
   const quiver = isPlayer ? buildQuiver(bodyMaterials({ seed: 1 })) : null;
   if (quiver) { quiver.visible = false; hips.add(quiver); quiver.traverse((o) => { if (o.isMesh) o.castShadow = true; }); }
-  const weapons = {};
+  // M5A: cada arma cuelga de un ENCAJE medido con los huesos de su mano
+  // (src/grips.js): el mango cruza la palma y la hoja sale por el pulgar.
+  // Sin giros fijos por arma; las posturas salen de src/data/grips.js.
+  const weapons = {}, sockets = {}, offSockets = {}, gripIds = {};
+  let frames = null, fingers = null;
   if (isPlayer && opts.makeWeapon) {
+    frames = { r: handFrame(root, 'r'), l: handFrame(root, 'l') };
+    armR.frame = frames.r; armL.frame = frames.l;
+    fingers = { r: fingerRig(root, 'r', frames.r), l: fingerRig(root, 'l', frames.l) };
     for (const k of ['machete', 'spear', 'bow']) {
+      const cfg = gripFor(k);
+      gripIds[k] = k;
+      const sock = buildSocket(frames[cfg.hand], cfg);
+      sockets[k] = sock;
+      if (cfg.off) offSockets[k] = buildSocket(frames[cfg.hand === 'l' ? 'r' : 'l'], { ...cfg, socket: { ...cfg.socket, tilt: 0 } });
       const outer = new THREE.Group();
-      outer.position.set(0, -0.05, 0.02);
-      outer.rotation.y = Math.PI;
+      outer.userData.socketed = true;
       const w = opts.makeWeapon(k);
-      w.rotation.x = k === 'machete' ? 0.5 : 0;
-      if (k === 'bow') { w.rotation.set(0, 0, 0); outer.rotation.set(0, Math.PI, -Math.PI / 2); outer.userData.inner = w; outer.userData.left = true; }
+      if (k === 'bow') { outer.userData.inner = w; outer.userData.left = true; }
       outer.add(w);
       outer.visible = false;
       if (k !== 'bow') {
@@ -225,10 +237,16 @@ export function buildActor(kind, opts = {}) {
         w.add(tip, baseM);
         outer.userData.trail = { tip, base: baseM };
       }
-      (k === 'bow' ? armL.hand : armR.hand).add(outer);
+      sock.add(outer);
       outer.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       weapons[k] = outer;
     }
+    // al cambiar de hoja (setCharacterBlade) se vuelve a medir su encaje
+    weapons.machete.userData.onBlade = (bladeId) => {
+      const id = bladeId || 'machete';
+      gripIds.machete = id;
+      updateSocket(sockets.machete, frames.r, gripFor(id));
+    };
   }
 
   // --- mezclador
@@ -255,8 +273,9 @@ export function buildActor(kind, opts = {}) {
     pelvisRest: pelvis.position.clone(),
     // huesos que se retocan después del mezclador (ver applyMixer)
     touched: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'upperarm_l', 'lowerarm_l', 'hand_l',
-      'upperarm_r', 'lowerarm_r', 'hand_r'].map((n) => ({ b: B(n), q: B(n).quaternion.clone(), p: B(n).position.clone() })),
-    hips, spine, head: headA, chest: spine, armL, armR, legL, legR, bag, weapons, quiver,
+      'upperarm_r', 'lowerarm_r', 'hand_r'].concat(fingers ? [...fingers.r, ...fingers.l].map((f) => f.b.name) : [])
+      .map((n) => ({ b: B(n), q: B(n).quaternion.clone(), p: B(n).position.clone() })),
+    hips, spine, head: headA, chest: spine, armL, armR, legL, legR, bag, weapons, quiver, sockets, offSockets, gripIds, fingers,
     hairMat: meshes.hair[0]?.material || null, sleeves: [], outfit: { torso: [], arms: [], legs: [] },
     phi: Math.random(), autoT: Math.random() * 10, base: new Map(), over: { atk: 0, hit: 0, dodge: 0 },
     atkClip: null, dodgeClip: null, yaw: 0,
@@ -379,7 +398,9 @@ function baseTargets(u, p, out) {
     out.set('Walk_Loop', 1 - wJ); out.set('Jog_Fwd_Loop', wJ * (1 - wS)); out.set('Sprint_Loop', wJ * wS);
     return 'loco';
   }
-  const armed = (p.weapon === 'machete' || p.weapon === 'spear') && !(p.draw > 0);
+  // M5A: explorando, reposo relajado (el arma la lleva la capa de agarre);
+  // la guardia agachada del clip sólo en guardia
+  const armed = (p.weapon === 'machete' || p.weapon === 'spear') && !(p.draw > 0) && p.stance;
   out.set(armed ? 'Sword_Idle' : 'Idle_Loop', 1);
   return 'auto';
 }
@@ -534,33 +555,26 @@ export function animateActor(g, p, t) {
   if (u.look) { npcExtras(g, u, p, t); return; }
   for (const [k, w] of Object.entries(u.weapons)) w.visible = p.weapon === k;
 
-  // ---- arco
-  if (p.weapon === 'bow') bowPose(g, u, p);
-  if (p.weapon === 'bow' && u.weapons.bow?.userData.inner) {
-    const aim = Math.min(1, (p.draw || 0) * 3);
-    const inner = u.weapons.bow.userData.inner;
-    g.getWorldQuaternion(_bw.q);
-    _bw.q2.setFromAxisAngle(_AY, Math.PI); _bw.q.multiply(_bw.q2);
-    _bw.q2.setFromAxisAngle(_AX, (p.pitch || 0) * aim - 0.95 * (1 - aim)); _bw.q.multiply(_bw.q2);
-    _bw.q2.setFromAxisAngle(_AZ, -0.12 * aim); _bw.q.multiply(_bw.q2);
-    u.weapons.bow.getWorldQuaternion(_qp);
-    inner.quaternion.copy(_qp.invert().multiply(_bw.q));
-  }
-
-  // ---- lanza: horizontal hacia delante y la izquierda en el asta
-  if (p.weapon === 'spear') {
-    const ph = aph?.anim === 'sweep';
-    g.getWorldQuaternion(_bw.q);
-    if (u.over.atk < 0.5 || !ph) {
-      _bw.q2.setFromAxisAngle(_AX, ph ? 0.3 : 0.1); _bw.q.multiply(_bw.q2);
-      setAnchorWorldQuat(u.armR.hand, _bw.q, 1 - 0.6 * u.over.dodge);
-      // agarre de la izquierda: 38 cm por delante de la derecha, sobre el asta
-      const H = wpos(u.armR.hand, _bw.H);
-      _bw.F.set(0, 0, 1).applyQuaternion(_bw.q);
-      _bw.R.copy(H).addScaledVector(_bw.F, 0.36);
-      _bw.pL.set(0, -1, 0).addScaledVector(_bw.t.set(1, 0, 0).applyQuaternion(_bw.q), 0.6);
-      twoBoneIK(...u.armL.bones, _bw.R, _bw.pL, (1 - u.over.dodge) * (1 - 0.4 * u.over.atk));
-    }
+  // ---- M5A: agarre y capa del tren superior (src/grips.js)
+  const slot = u.weapons[p.weapon] ? p.weapon : null;
+  if (slot) {
+    const id = u.gripIds[slot] || slot;
+    const cfg = gripFor(id);
+    const aim = slot === 'bow' ? Math.min(1, (p.draw || 0) * 3) : 0;
+    const atkK = 1 - u.over.atk * (1 - (cfg.attack?.layer || 0));
+    const k = atkK * (1 - u.over.dodge) * (1 - 0.6 * u.over.hit) * (1 - aim);
+    applyGripLayer(g, u, p, id, slot, v, dt, k);
+    if (slot === 'bow') bowPose(g, u, p);
+    // la otra mano en el mango: siempre en armas a dos manos; en las de asta,
+    // sólo en guardia y al golpear (explorando se lleva con una)
+    const offW = !cfg.off ? 0 : !cfg.off.states ? 1
+      : Math.max(u.over.atk, cfg.off.states.reduce((a, st) => a + (u.grip?.weights?.[st] || 0), 0));
+    u._offW = (u._offW ?? offW) + (offW - (u._offW ?? offW)) * Math.min(1, dt * 8);
+    applyOffHand(g, u, id, slot, u._offW * (1 - u.over.dodge));
+    // dedos cerrados sobre el mango (la mano que tensa la cuerda, no)
+    const main = cfg.hand === 'l' ? u.fingers?.l : u.fingers?.r;
+    curlFingers(main, cfg.curl ?? 1, 1);
+    if (cfg.off) curlFingers(cfg.hand === 'l' ? u.fingers?.r : u.fingers?.l, cfg.curl ?? 1, (u._offW || 0) * (1 - u.over.dodge));
   }
 }
 
@@ -598,9 +612,18 @@ function bowPose(g, u, p) {
   B.pL.copy(side).multiplyScalar(-0.5).addScaledVector(UP, -0.45).addScaledVector(B.F, -0.1);
   B.pR.copy(B.F).multiplyScalar(-0.25).addScaledVector(side, 0.1 + 0.45 * (1 - Math.min(1, d)));
   B.pR.y += 0.05 - 0.15 * (1 - Math.min(1, d));
-  twoBoneIK(...u.armL.bones, B.H, B.pL, aim);
+  // M5A: la mano del arco lleva el ENCAJE del arco a la línea de tiro (el
+  // arco vertical, apenas ladeado), y la muñeca sale de ahí; antes se giraba
+  // el arco aparte de la mano
+  const sock = u.sockets?.bow;
+  if (sock) {
+    B.t.copy(UP).addScaledVector(side, -0.12).addScaledVector(B.F, -UP.dot(B.F)).normalize();   // lomo: arriba, un poco ladeado
+    _bw.q.setFromRotationMatrix(_bwM.makeBasis(_v3.crossVectors(B.t, _v4.copy(B.F).negate()), B.t, _v4));
+    placeGrip(u.armL, sock, B.H, _bw.q, B.pL, aim);
+  } else twoBoneIK(...u.armL.bones, B.H, B.pL, aim);
   twoBoneIK(...u.armR.bones, B.R, B.pR, aim);
 }
+const _bwM = new THREE.Matrix4();
 
 /** Primeros: utensilios, beber sentado, mapa sostenido, espalda encorvada. */
 function npcExtras(g, u, p, t) {

@@ -1,0 +1,942 @@
+[
+ {
+  "name": "machete_idle_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -26,
+    "adelante": -0.61,
+    "fuera": -0.66
+   }
+  }
+ },
+ {
+  "name": "machete_idle_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -25,
+    "adelante": -0.6,
+    "fuera": -0.68
+   }
+  }
+ },
+ {
+  "name": "machete_idle_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -24,
+    "adelante": -0.58,
+    "fuera": -0.71
+   }
+  }
+ },
+ {
+  "name": "machete_walk_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -54,
+    "adelante": -0.57,
+    "fuera": 0.11
+   }
+  }
+ },
+ {
+  "name": "machete_walk_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -54,
+    "adelante": -0.57,
+    "fuera": 0.11
+   }
+  }
+ },
+ {
+  "name": "machete_walk_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -54,
+    "adelante": -0.57,
+    "fuera": 0.11
+   }
+  }
+ },
+ {
+  "name": "machete_atk_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -15,
+    "adelante": 0.35,
+    "fuera": -0.9
+   }
+  }
+ },
+ {
+  "name": "machete_atk_025_front",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -15,
+    "adelante": 0.35,
+    "fuera": -0.9
+   }
+  }
+ },
+ {
+  "name": "machete_atk_025_game",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -15,
+    "adelante": 0.35,
+    "fuera": -0.9
+   }
+  }
+ },
+ {
+  "name": "spear_idle_025_q34",
+  "hits": [
+   {
+    "arma": "spear:LatheGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 1.7
+   }
+  ],
+  "medidas": {
+   "spear": {
+    "hojaArriba": 6,
+    "adelante": -1,
+    "fuera": 0
+   }
+  }
+ },
+ {
+  "name": "spear_idle_025_front",
+  "hits": [
+   {
+    "arma": "spear:LatheGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 1.7
+   }
+  ],
+  "medidas": {
+   "spear": {
+    "hojaArriba": 6,
+    "adelante": -1,
+    "fuera": 0
+   }
+  }
+ },
+ {
+  "name": "spear_idle_025_game",
+  "hits": [
+   {
+    "arma": "spear:LatheGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 1.7
+   }
+  ],
+  "medidas": {
+   "spear": {
+    "hojaArriba": 6,
+    "adelante": -1,
+    "fuera": 0
+   }
+  }
+ },
+ {
+  "name": "spear_walk_025_q34",
+  "hits": [
+   {
+    "arma": "spear:LatheGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 1.7
+   }
+  ],
+  "medidas": {
+   "spear": {
+    "hojaArriba": 6,
+    "adelante": -1,
+    "fuera": 0
+   }
+  }
+ },
+ {
+  "name": "spear_walk_025_front",
+  "hits": [
+   {
+    "arma": "spear:LatheGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 1.7
+   }
+  ],
+  "medidas": {
+   "spear": {
+    "hojaArriba": 6,
+    "adelante": -1,
+    "fuera": 0
+   }
+  }
+ },
+ {
+  "name": "spear_walk_025_game",
+  "hits": [
+   {
+    "arma": "spear:LatheGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 1.7
+   }
+  ],
+  "medidas": {
+   "spear": {
+    "hojaArriba": 6,
+    "adelante": -1,
+    "fuera": 0
+   }
+  }
+ },
+ {
+  "name": "spear_atk_025_q34",
+  "hits": [
+   {
+    "arma": "spear:LatheGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 5.1
+   },
+   {
+    "arma": "spear:TorusGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 1.3
+   }
+  ],
+  "medidas": {
+   "spear": {
+    "hojaArriba": 6,
+    "adelante": -1,
+    "fuera": 0
+   }
+  }
+ },
+ {
+  "name": "spear_atk_025_front",
+  "hits": [
+   {
+    "arma": "spear:LatheGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 5.1
+   },
+   {
+    "arma": "spear:TorusGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 1.3
+   }
+  ],
+  "medidas": {
+   "spear": {
+    "hojaArriba": 6,
+    "adelante": -1,
+    "fuera": 0
+   }
+  }
+ },
+ {
+  "name": "spear_atk_025_game",
+  "hits": [
+   {
+    "arma": "spear:LatheGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 5.1
+   },
+   {
+    "arma": "spear:TorusGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 1.3
+   }
+  ],
+  "medidas": {
+   "spear": {
+    "hojaArriba": 6,
+    "adelante": -1,
+    "fuera": 0
+   }
+  }
+ },
+ {
+  "name": "bow_idle_025_q34",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 24.5
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 16
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 24
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna izq.",
+    "cm": 5.7
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 8.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 22.4
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 34.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 35.5
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 9.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 39.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna izq.",
+    "cm": 22.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 18.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna der.",
+    "cm": 0.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 18
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 36.9
+   }
+  ],
+  "medidas": {
+   "bow": {
+    "hojaArriba": -30,
+    "adelante": -0.73,
+    "fuera": -0.47
+   }
+  }
+ },
+ {
+  "name": "bow_idle_025_front",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 23.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 15.1
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 23.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna izq.",
+    "cm": 7.7
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 7.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 22.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 34.1
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 35.8
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 9.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 41.5
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna izq.",
+    "cm": 24.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 19.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 18
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 36.9
+   }
+  ],
+  "medidas": {
+   "bow": {
+    "hojaArriba": -30,
+    "adelante": -0.74,
+    "fuera": -0.45
+   }
+  }
+ },
+ {
+  "name": "bow_idle_025_game",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 23.8
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 15.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 23.4
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna izq.",
+    "cm": 5.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 8
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 22.1
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 34.1
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 35.5
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 9.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 40.5
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna izq.",
+    "cm": 23
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 18.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna der.",
+    "cm": 0.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 18.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 37
+   }
+  ],
+  "medidas": {
+   "bow": {
+    "hojaArriba": -31,
+    "adelante": -0.72,
+    "fuera": -0.46
+   }
+  }
+ },
+ {
+  "name": "bow_walk_025_q34",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 28.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 21.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "cuello",
+    "cm": 3.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 25.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 12.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 21.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 34.1
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 36.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 10.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 39.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna izq.",
+    "cm": 18.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 20.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna der.",
+    "cm": 4.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 18
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 36.8
+   }
+  ],
+  "medidas": {
+   "bow": {
+    "hojaArriba": -29,
+    "adelante": -0.87,
+    "fuera": -0.1
+   }
+  }
+ },
+ {
+  "name": "bow_walk_025_front",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 28.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 21.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "cuello",
+    "cm": 3.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 25.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 12.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 21.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 34.1
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 36.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 10.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 39.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna izq.",
+    "cm": 18.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 20.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna der.",
+    "cm": 4.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 18
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 36.8
+   }
+  ],
+  "medidas": {
+   "bow": {
+    "hojaArriba": -29,
+    "adelante": -0.87,
+    "fuera": -0.1
+   }
+  }
+ },
+ {
+  "name": "bow_walk_025_game",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 28.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 21.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "cuello",
+    "cm": 3.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 25.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 12.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 21.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 34.1
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 36.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 10.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo izq.",
+    "cm": 39.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna izq.",
+    "cm": 18.9
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "muslo der.",
+    "cm": 20.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pierna der.",
+    "cm": 4.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 18
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 36.8
+   }
+  ],
+  "medidas": {
+   "bow": {
+    "hojaArriba": -29,
+    "adelante": -0.87,
+    "fuera": -0.1
+   }
+  }
+ },
+ {
+  "name": "bow_draw_025_q34",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 12.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 33
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 4.3
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 4.7
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 4.1
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 33.6
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 41.7
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 16
+   }
+  ],
+  "medidas": {
+   "bow": {
+    "hojaArriba": -18,
+    "adelante": 0.79,
+    "fuera": -0.54
+   }
+  }
+ },
+ {
+  "name": "bow_draw_025_front",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 12.7
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 33.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 3.7
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 4.4
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 3.8
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 33
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 41.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 15.5
+   }
+  ],
+  "medidas": {
+   "bow": {
+    "hojaArriba": -15,
+    "adelante": 0.79,
+    "fuera": -0.56
+   }
+  }
+ },
+ {
+  "name": "bow_draw_025_game",
+  "hits": [
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 12.4
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 33
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 4.4
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "tronco",
+    "cm": 4.7
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "pecho",
+    "cm": 4.2
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "brazo izq.",
+    "cm": 33.5
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo izq.",
+    "cm": 41.7
+   },
+   {
+    "arma": "bow:CylinderGeometry",
+    "cuerpo": "antebrazo der.",
+    "cm": 16.1
+   }
+  ],
+  "medidas": {
+   "bow": {
+    "hojaArriba": -18,
+    "adelante": 0.79,
+    "fuera": -0.53
+   }
+  }
+ }
+]

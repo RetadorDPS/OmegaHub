@@ -1,0 +1,352 @@
+/* =============================================================
+   Maze Runner — Agarre de armas y capa del tren superior (M5A, ADR-016)
+
+   Cómo sujeta y lleva sus armas el personaje con esqueleto
+   (src/actor3d.js). Los datos están en src/data/grips.js.
+
+   1. Encaje (socket) desde la mano real. Con los huesos de la mano en
+      reposo se miden tres ejes: muñeca → nudillos (a), meñique → índice
+      (c) y la normal de la palma hacia el pulgar (n). El mango pasa por
+      delante de la palma, cruzándola de c, y la hoja sale por el lado del
+      pulgar, un poco inclinada hacia los dedos (tilt). El arma cuelga de
+      ese encaje, así que la mano SIEMPRE está en la empuñadura: nada de
+      armas flotantes ni giros globales por arma.
+   2. Dedos cerrados alrededor del mango (curl), sobre la pose del clip.
+   3. Capa del tren superior. La biblioteca de animaciones gratuita no tiene
+      locomoción con armas, así que, después del mezclador, el brazo que
+      empuña se lleva a la postura de su familia y estado (reposo, andar,
+      correr, guardia, bloqueo, agotado) con IK de dos huesos, y la muñeca
+      se orienta para que el arma apunte donde dice la postura. El balanceo
+      sigue al pie contrario de verdad (no a un reloj), así acompaña a la
+      marcha en cualquier clip y velocidad. Los cambios de postura se
+      suavizan (sin saltos) y, durante un golpe, manda el clip de ataque.
+   4. Mano secundaria: en armas de dos manos, la otra mano agarra el mango
+      a la distancia configurada (IK), con la muñeca recta hacia el hombro.
+
+   Coste: por personaje armado y fotograma, dos IK de dos huesos, unas
+   decenas de cuaterniones y ninguna reserva de memoria (todo reutiliza
+   objetos temporales). Nada de física.
+   ============================================================= */
+
+import * as THREE from '../vendor/three.module.js';
+import { gripFor } from './data/grips.js';
+
+const V = () => new THREE.Vector3();
+const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _f = V(), _g = V(), _h = V(), _t = V(), _u = V(), _w = V();
+const _k1 = V(), _k2 = V(), _k3 = V(), _k4 = V(), _k5 = V(), _k6 = V(), _k7 = V();   // sólo para la IK
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _qp = new THREE.Quaternion();
+const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
+const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
+
+const wpos = (o, out) => out.setFromMatrixPosition(o.matrixWorld);
+
+/* ---------------------------------------------------------------- mano */
+
+/** Ejes de la mano en el espacio local de su hueso (medidos en reposo). */
+export function handFrame(root, side) {
+  const B = (n) => root.getObjectByName(n + '_' + side);
+  const hand = B('hand');
+  root.updateMatrixWorld(true);
+  const inv = _m.copy(hand.matrixWorld).invert();
+  const L = (n) => new THREE.Vector3().setFromMatrixPosition(B(n).matrixWorld).applyMatrix4(inv);
+  const mid = L('middle_01'), idx = L('index_01'), pnk = L('pinky_01'), th = L('thumb_04_leaf');
+  const a = mid.clone().normalize();
+  const c = idx.clone().sub(pnk); c.addScaledVector(a, -c.dot(a)).normalize();
+  const n = new THREE.Vector3().crossVectors(a, c);
+  if (n.dot(th) < 0) n.negate();
+  const across = (idx.dot(c) + pnk.dot(c)) / 2;   // centro del mango entre índice y meñique
+  return { hand, a, c, n, knuckle: mid.length(), across };
+}
+
+/** Objeto colgado del hueso de la mano con el marco del arma (−Z hoja, −Y filo). */
+export function buildSocket(frame, cfg) {
+  const S = { tilt: 0, roll: 0, along: 0.08, palm: 0.027, ...cfg.socket };
+  const { a, c, n } = frame;
+  const o = new THREE.Object3D();
+  o.name = 'grip_' + (cfg.id || '');
+  const P = new THREE.Vector3().addScaledVector(a, S.along).addScaledVector(n, S.palm).addScaledVector(c, frame.across);
+  let Zw, Yw;
+  if (S.kind === 'bow') {
+    // la flecha sale por encima del puño hacia los nudillos; las palas por c
+    Zw = a.clone().negate();
+    Yw = c.clone();
+  } else if (S.kind === 'shield') {
+    // el escudo se apoya en el antebrazo: su cara mira hacia el dorso de la mano
+    Zw = n.clone();
+    Yw = c.clone();
+  } else {
+    const Bd = c.clone().multiplyScalar(Math.cos(S.tilt)).addScaledVector(a, Math.sin(S.tilt)).normalize();
+    const E = a.clone().addScaledVector(Bd, -a.dot(Bd)).normalize();      // el filo hacia los nudillos
+    if (S.roll) E.applyAxisAngle(Bd, S.roll);
+    Zw = Bd.negate(); Yw = E.negate();
+  }
+  Yw.addScaledVector(Zw, -Yw.dot(Zw)).normalize();
+  const Xw = new THREE.Vector3().crossVectors(Yw, Zw);
+  o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xw, Yw, Zw));
+  o.position.copy(P);
+  o.userData.socket = { P, q: o.quaternion.clone() };
+  frame.hand.add(o);
+  return o;
+}
+
+/** Cambia el encaje de un hueco (al cambiar de hoja): mismo objeto, otra medida. */
+export function updateSocket(o, frame, cfg) {
+  const tmp = buildSocket(frame, cfg);
+  frame.hand.remove(tmp);
+  o.position.copy(tmp.position); o.quaternion.copy(tmp.quaternion);
+  o.userData.socket = tmp.userData.socket;
+  o.name = tmp.name;
+  return o;
+}
+
+/** Huesos de los dedos con su eje de flexión (local de cada hueso, en reposo). */
+export function fingerRig(root, side, frame) {
+  const B = (n) => root.getObjectByName(n + '_' + side);
+  root.updateMatrixWorld(true);
+  const nW = frame.n.clone().transformDirection(frame.hand.matrixWorld);
+  const rig = [];
+  const add = (name, next, ang) => {
+    const b = B(name), nb = B(next);
+    if (!b || !nb) return;
+    const dir = wpos(nb, V()).sub(wpos(b, V())).normalize();
+    const axW = new THREE.Vector3().crossVectors(dir, nW).normalize();
+    b.getWorldQuaternion(_q).invert();
+    const ax = axW.applyQuaternion(_q).normalize();
+    rig.push({ b, ax, ang, rest: b.quaternion.clone() });
+  };
+  for (const f of ['index', 'middle', 'ring', 'pinky']) {
+    const k = f === 'pinky' ? 1.08 : f === 'ring' ? 1.04 : 1;
+    add(f + '_01', f + '_02', 0.95 * k); add(f + '_02', f + '_03', 1.3 * k); add(f + '_03', f + '_04_leaf', 0.8 * k);
+  }
+  add('thumb_01', 'thumb_02', 0.3); add('thumb_02', 'thumb_03', 0.55); add('thumb_03', 'thumb_04_leaf', 0.45);
+  return rig;
+}
+
+/** Cierra los dedos (k = 0 deja el clip, 1 = puño de agarre). */
+export function curlFingers(rig, curl, k) {
+  if (!rig || k <= 0.001) return;
+  for (const f of rig) {
+    _q.setFromAxisAngle(f.ax, f.ang * curl);
+    _q2.copy(f.rest).multiply(_q);
+    f.b.quaternion.slerp(_q2, k);
+  }
+}
+
+/* ---------------------------------------------------------------- IK */
+
+function rotWorld(bone, qWorld) {
+  bone.parent.getWorldQuaternion(_qp);
+  _q3.copy(_qp).invert();
+  bone.quaternion.premultiply(_qp).premultiply(qWorld).premultiply(_q3);
+  bone.updateMatrixWorld(true);
+}
+
+/** IK de dos huesos: la muñeca (c) a T con el codo hacia `pole` (mundo). */
+export function twoBoneIK(a, b, c, T, pole, k) {
+  if (k <= 0.001) return;
+  const A = wpos(a, _k1), Bp = wpos(b, _k2), C = wpos(c, _k3);
+  const l1 = A.distanceTo(Bp), l2 = Bp.distanceTo(C);
+  const dv = _k4.subVectors(T, A);
+  const dist = Math.min(l1 + l2 - 0.002, Math.max(0.05, dv.length()));
+  dv.normalize();
+  const x = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist);
+  const h = Math.sqrt(Math.max(0, l1 * l1 - x * x));
+  const pl = _k5.copy(pole).addScaledVector(dv, -pole.dot(dv));
+  if (pl.lengthSq() < 1e-8) pl.set(0, -1, 0); pl.normalize();
+  const Ed = pl.multiplyScalar(h).addScaledVector(dv, x).add(A);
+  _q.setFromUnitVectors(Bp.sub(A).normalize(), _k6.subVectors(Ed, A).normalize());
+  if (k < 1) _q.slerp(_q2.identity(), 1 - k);
+  rotWorld(a, _q);
+  const B2 = wpos(b, _k2), C2 = wpos(c, _k3);
+  const Wd = _k7.copy(dv).multiplyScalar(dist).add(A);
+  _q.setFromUnitVectors(C2.sub(B2).normalize(), Wd.sub(B2).normalize());
+  if (k < 1) _q.slerp(_q2.identity(), 1 - k);
+  rotWorld(b, _q);
+}
+
+/** Pone el hueso con orientación de mundo `qWorld` (mezcla k). */
+function setBoneWorldQuat(bone, qWorld, k) {
+  bone.parent.getWorldQuaternion(_qp);
+  _q.copy(_qp).invert().multiply(qWorld);
+  bone.quaternion.slerp(_q, k);
+  bone.updateMatrixWorld(true);
+}
+
+/**
+ * Lleva el encaje `socket` (colgado de la mano de `arm`) al punto `G` con la
+ * orientación de arma `Wq` (mundo): calcula dónde tiene que quedar la
+ * muñeca, mueve el brazo con IK y gira la mano.
+ */
+const _handQ = new THREE.Quaternion(), _sq = new THREE.Quaternion();
+export function placeGrip(arm, socket, G, Wq, pole, k) {
+  if (k <= 0.001) return;
+  const s = socket.userData.socket;
+  _sq.copy(s.q).invert();
+  _handQ.copy(Wq).multiply(_sq);                              // mano = arma · encaje⁻¹
+  const wrist = _h.copy(s.P).applyQuaternion(_handQ).negate().add(G);
+  const [up, low, hand] = arm.bones;
+  twoBoneIK(up, low, hand, wrist, pole, k);
+  setBoneWorldQuat(hand, _handQ, k);
+}
+
+/** Orientación de arma con la hoja hacia `dir` y su lomo (+Y) hacia `up`. */
+function weaponQuat(dir, up, out) {
+  const Z = _t.copy(dir).negate().normalize();
+  const Y = _u.copy(up).addScaledVector(Z, -up.dot(Z));
+  if (Y.lengthSq() < 1e-6) Y.copy(UP).addScaledVector(Z, -Z.y);
+  Y.normalize();
+  const X = _w.crossVectors(Y, Z);
+  return out.setFromRotationMatrix(_m2.makeBasis(X, Y, Z));
+}
+
+/* ---------------------------------------------------------------- capa */
+
+const STATES = ['idle', 'walk', 'run', 'ready', 'block', 'tired'];
+const lerp3 = (out, a, b, t) => out.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
+
+/** Pesos de cada postura según lo que hace el jugador (suman 1). */
+function stateWeights(p, v, out) {
+  for (const s of STATES) out[s] = 0;
+  if (p.blocking) { out.block = 1; return out; }
+  if (p.stance || p.aiming) {
+    // en guardia: andando se relaja un poco la punta, pero sigue arriba
+    out.ready = 1; return out;
+  }
+  if ((p.tired || p.exhausted) && v < 4) { out.tired = 1; return out; }
+  const run = Math.min(1, Math.max(0, (v - 3.2) / 2.2));
+  const walk = Math.min(1, Math.max(0, v / 1.0));
+  out.idle = 1 - walk;
+  out.walk = walk * (1 - run);
+  out.run = walk * run;
+  return out;
+}
+
+/** Estado por personaje (reutilizado; sin reservas por fotograma). */
+function gripState(u) {
+  return u.grip || (u.grip = {
+    w: 0, at: V(), dir: V().set(0, -0.7, 0.7), up: V(), hasUp: 0, pole: V().set(-0.6, -0.4, -0.7),
+    sw: 0, init: false, weights: {}, id: null, equip: 1,
+  });
+}
+
+const _bodyQ = new THREE.Quaternion();
+const _tgt = { at: V(), dir: V(), up: V(), pole: V() };
+
+/**
+ * Capa del tren superior para el arma `id` que empuña el personaje `u`.
+ * k: peso global de la capa (0..1: lo reduce un golpe, una esquiva…).
+ * Devuelve el estado (para la herramienta de calibración).
+ */
+export function applyGripLayer(g, u, p, id, slot, v, dt, k) {
+  const cfg = gripFor(id);
+  const arm = cfg.hand === 'l' ? u.armL : u.armR;
+  const socket = u.sockets?.[slot];
+  const S = gripState(u);
+  if (!socket) return S;
+  const W = stateWeights(p, v, S.weights);
+  // postura objetivo: mezcla de las de cada estado
+  _tgt.at.set(0, 0, 0); _tgt.dir.set(0, 0, 0); _tgt.up.set(0, 0, 0); _tgt.pole.set(0, 0, 0);
+  let swing = 0, lift = 0, upW = 0;
+  for (const s of STATES) {
+    const w = W[s]; if (!w) continue;
+    const P = cfg.poses[s];
+    _tgt.at.x += P.at[0] * w; _tgt.at.y += P.at[1] * w; _tgt.at.z += P.at[2] * w;
+    _tgt.dir.x += P.dir[0] * w; _tgt.dir.y += P.dir[1] * w; _tgt.dir.z += P.dir[2] * w;
+    _tgt.pole.x += P.pole[0] * w; _tgt.pole.y += P.pole[1] * w; _tgt.pole.z += P.pole[2] * w;
+    if (P.up) { _tgt.up.x += P.up[0] * w; _tgt.up.y += P.up[1] * w; _tgt.up.z += P.up[2] * w; upW += w; }
+    swing += (P.swing || 0) * w; lift += (P.lift || 0) * w;
+  }
+  // el peso del arma: más caída y menos balanceo
+  const heavy = cfg.weight || 0;
+  swing *= 1 - 0.45 * heavy;
+  // al cambiar de arma: se saca de donde se lleva guardada (desenvainar)
+  if (S.init && S.id !== id && cfg.draw) { S.equip = 0; }
+  if (S.equip < 1) {
+    S.equip = Math.min(1, S.equip + dt * 2.8);
+    const e = 1 - (1 - S.equip) * (1 - S.equip), D = cfg.draw;
+    _tgt.at.set(D.at[0] + (_tgt.at.x - D.at[0]) * e, D.at[1] + (_tgt.at.y - D.at[1]) * e, D.at[2] + (_tgt.at.z - D.at[2]) * e);
+    _tgt.dir.set(D.dir[0] + (_tgt.dir.x - D.dir[0]) * e, D.dir[1] + (_tgt.dir.y - D.dir[1]) * e, D.dir[2] + (_tgt.dir.z - D.dir[2]) * e);
+  }
+  // suavizado (transiciones sin saltos); la primera vez se coloca de golpe
+  const fresh = !S.init;
+  const r = fresh ? 1 : Math.min(1, dt * 9);
+  S.at.lerp(_tgt.at, r); S.dir.lerp(_tgt.dir, r); S.pole.lerp(_tgt.pole, r);
+  S.up.lerp(_tgt.up, r); S.hasUp += (upW - S.hasUp) * r;
+  S.init = true; S.id = id;
+  S.w += ((k > 0 ? k : 0) - S.w) * (fresh ? 1 : Math.min(1, dt * 10));
+  if (S.w <= 0.002) return S;
+
+  // marco del cuerpo: el del personaje (giro y ladeo), sin el tronco
+  u.root.getWorldQuaternion(_bodyQ);
+  // balanceo: el brazo va con la pierna contraria (se mide el pie de verdad)
+  const side = cfg.hand === 'l' ? 1 : -1;
+  const foot = u.root.getObjectByName(cfg.hand === 'l' ? 'foot_r' : 'foot_l');
+  const pel = u.bones.pelvis;
+  let stride = 0;
+  if (foot && pel) {
+    wpos(foot, _a).sub(wpos(pel, _b));
+    _a.applyQuaternion(_q.copy(_bodyQ).invert());
+    stride = Math.max(-1, Math.min(1, _a.z / 0.32));
+  }
+  S.sw += (stride - S.sw) * Math.min(1, dt * 14);
+  void side;
+  // punto de agarre en mundo
+  const sh = wpos(arm.bones[0], _c);
+  const at = _d.copy(S.at);
+  at.z += swing * S.sw;
+  at.y += lift * (1 - Math.abs(S.sw)) - 0.03 * heavy;
+  const G = at.applyQuaternion(_bodyQ).add(sh);
+  // orientación del arma (la punta sigue un poco al balanceo)
+  const dir = _e.copy(S.dir);
+  dir.z += 0.25 * swing * S.sw; dir.normalize().applyQuaternion(_bodyQ);
+  const upv = _f;
+  if (S.hasUp > 0.05) upv.copy(S.up).normalize().applyQuaternion(_bodyQ);
+  else {
+    // sin lomo indicado: el filo hacia delante (por donde se avanza)
+    upv.copy(FWD).applyQuaternion(_bodyQ);
+    upv.addScaledVector(dir, -upv.dot(dir)).negate();
+  }
+  const Wq = weaponQuat(dir, upv, S.wq || (S.wq = new THREE.Quaternion()));
+  const pole = _g.copy(S.pole).normalize().applyQuaternion(_bodyQ);
+  (S.G || (S.G = V())).copy(G);
+  placeGrip(arm, socket, G, Wq, pole, S.w);
+  return S;
+}
+
+/** Mano secundaria en el mango (armas de dos manos). */
+const _offWq = new THREE.Quaternion(), _offQ = new THREE.Quaternion();
+export function applyOffHand(g, u, id, slot, k) {
+  const cfg = gripFor(id);
+  if (!cfg.off || k <= 0.001) return;
+  const main = u.sockets?.[slot];
+  const offArm = cfg.hand === 'l' ? u.armR : u.armL;
+  const offSock = u.offSockets?.[slot];
+  if (!main || !offSock) return;
+  main.updateMatrixWorld(true);
+  // el mango: −Z del encaje principal
+  main.getWorldQuaternion(_offWq);
+  const T = _a.set(0, 0, -1).applyQuaternion(_offWq);           // hacia la punta
+  const G = wpos(main, _b).addScaledVector(T, cfg.off.at);
+  // muñeca recta: los nudillos hacia donde llega el brazo (del hombro al agarre)
+  const sh = wpos(offArm.bones[0], _c);
+  const reachDir = _d.subVectors(G, sh).normalize();
+  // el lomo del "arma" de la mano secundaria = −(nudillos) proyectado: así el
+  // filo virtual (los nudillos) mira hacia fuera del hombro
+  const up = _e.copy(reachDir).negate();
+  up.addScaledVector(T, -up.dot(T));
+  if (up.lengthSq() < 1e-6) up.copy(UP);
+  const Wq = weaponQuat(T, up.normalize(), _offQ);
+  const pole = _f.set(cfg.hand === 'l' ? -0.7 : 0.7, -0.6, -0.3);
+  u.root.getWorldQuaternion(_q3); pole.applyQuaternion(_q3);
+  placeGrip(offArm, offSock, G, Wq, pole, k);
+}
+
+/** Medidas para la calibración: flexión de la muñeca (grados) de cada brazo. */
+export function wristBend(arm) {
+  const [, low, hand] = arm.bones;
+  const f = wpos(hand, _a).sub(wpos(low, _b)).normalize();
+  const fr = arm.frame;
+  if (!fr) return 0;
+  const aW = _c.copy(fr.a).transformDirection(hand.matrixWorld);
+  return Math.round(Math.acos(Math.max(-1, Math.min(1, f.dot(aW)))) * 180 / Math.PI);
+}
