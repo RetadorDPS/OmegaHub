@@ -39,7 +39,7 @@ const MAT_REGEN = 3;       // días para que vuelva a crecer una veta
 const FAUNA_REGEN = 2;     // días para que vuelva una criatura abatida
 const USE_R = 2.2;         // alcance de interacción
 
-const fresh = () => ({ f: WX_FORMAT, disc: {}, gates: {}, chests: {}, remains: {}, mats: {}, kills: {}, secrets: {}, marks: {} });
+const fresh = () => ({ f: WX_FORMAT, disc: {}, gates: {}, chests: {}, remains: {}, mats: {}, kills: {}, secrets: {}, marks: {}, ex: null });
 
 export class Expansion {
   constructor(game) {
@@ -67,9 +67,12 @@ export class Expansion {
       for (const k of ['disc', 'gates', 'chests', 'remains', 'mats', 'kills', 'secrets', 'marks']) {
         if (d[k] && typeof d[k] === 'object') s[k] = { ...d[k] };
       }
+      // M4B: estado de la exploración (lo valida Discovery.applyState)
+      if (d.ex && typeof d.ex === 'object') s.ex = JSON.parse(JSON.stringify(d.ex));
     }
     this.state = s;
     this.applyGates();
+    this.game.disc?.applyState?.(); // M4B: salas secretas tal como quedaron
   }
 
   /** Portones tal como quedaron (abiertos/cerrados), de golpe. */
@@ -95,6 +98,7 @@ export class Expansion {
     if (!g || g.kind === 'oneway') return;
     g.target = open; this.state.gates[g.id] = open;
     if (g.kind === 'secret' && open) { g.hidden = false; this.state.secrets[g.link] = 1; }
+    if (g.ex && open) this.game.disc?.remoteSecret?.(g); // M4B: sala secreta abierta por otro corredor
   }
 
   /* ---------------------------------------------------------- criaturas */
@@ -119,6 +123,7 @@ export class Expansion {
         g.home = { x: sp.x, y: sp.y };
         g.dayActive = !!sp.day; g.guardian = !!sp.guardian;
         if (sp.guardian) { g.elite = false; g.gName = sp.name; }
+        if (sp.guards) { g.guards = sp.guards; g.gx = sp.gx; g.gy = sp.gy; } // M4B: guardián de cámara o de raro
         g.parked = true; g.dormant = true;
         scaleGriever(game, g);
         if (g.guardian) { g.maxHp = g.hp = Math.round(g.maxHp * 2.4); g.xpVal = Math.round(g.xpVal * 3); }
@@ -138,9 +143,12 @@ export class Expansion {
     const game = this.game;
     const k = this.state.kills[g.cid];
     if (k != null && (g.guardian || (game.dayCount || 0) - k < FAUNA_REGEN)) return false;
+    if (game.disc?.guardSleeps?.(g)) return false; // M4B: en Fácil los guardianes duermen
     g.wake(g.home.x, g.home.y, 110);
     scaleGriever(game, g);
     if (g.guardian) { g.maxHp = g.hp = Math.round(g.maxHp * 2.4); g.xpVal = Math.round(g.xpVal * 3); }
+    // M4B: en Pesadilla los guardianes de cámaras y raros aguantan más
+    if (g.guards && (game.disc?.diff?.guard ?? 1) >= 2) { g.maxHp = g.hp = Math.round(g.maxHp * 1.5); g.xpVal = Math.round(g.xpVal * 1.5); }
     g.parked = false;
     return true;
   }
@@ -154,7 +162,7 @@ export class Expansion {
       if (s.floor !== p.floor) continue;
       const r = s.rect;
       const d = Math.hypot(Math.max(r.x0 - p.x, 0, p.x - r.x0 - r.w), Math.max(r.y0 - p.y, 0, p.y - r.y0 - r.h));
-      if (d < ACT_R) near.add(s.id);
+      if (d < ACT_R * (game.disc?.actMul ?? 1)) near.add(s.id); // M4B: actividad de día/noche por bioma
     }
     let active = 0;
     const cand = [];
@@ -176,9 +184,12 @@ export class Expansion {
         // correa: no salen de su sector más de LEASH u
         const r = s.rect;
         const out = Math.hypot(Math.max(r.x0 - g.x, 0, g.x - r.x0 - r.w), Math.max(r.y0 - g.y, 0, g.y - r.y0 - r.h));
-        if (out > LEASH) { g.state = 0; g.target = { x: g.home.x, y: g.home.y }; g.alertTimer = 0; g.leashed = true; }
-        if (g.leashed && out > LEASH + 30) { this._park(g); continue; }
-        if (out < 2) g.leashed = false;
+        // M4B: los guardianes atan la correa a lo que guardan; algunos biomas la acortan
+        const lim = g.leash ?? LEASH;
+        const outG = g.guards ? Math.hypot(g.x - g.home.x, g.y - g.home.y) : out;
+        if (outG > lim) { g.state = 0; g.target = { x: g.home.x, y: g.home.y }; g.alertTimer = 0; g.leashed = true; }
+        if (g.leashed && outG > lim + 30) { this._park(g); continue; }
+        if ((g.guards ? outG < 3 : out < 2)) g.leashed = false;
         // refugio: no entran
         if (this.refugeAt(g.floor, g.x, g.y, 1.5)) { g.state = 0; g.target = { x: g.home.x, y: g.home.y }; }
         active++;

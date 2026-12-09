@@ -46,6 +46,7 @@ import { Combat } from './combat.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
 import { Progress } from './progress.js';
 import { Explore } from './explore.js';
+import { Discovery } from './discovery.js';
 import { dailySeed, randomSeed, seedLabel, makeRng } from './rng.js';
 import * as Store from './storage.js';
 import { PROFILES, resolveProfile } from './profiles.js';
@@ -297,6 +298,9 @@ export class Game {
     // M3: criaturas y estado de las Ruinas Exteriores (al final de la lista de Grievers)
     this.wx = new Expansion(this);
     this.wx.spawnCreatures();
+    // M4B: secretos, recursos, peligros y relatos de los biomas (estado dentro de wx)
+    this.disc = new Discovery(this);
+    this.disc.applyState();
 
     this.time = 0; this.cycleT = 0; this.isNight = false; this.dayFactor = 1; this.sunT = 0; this.warnStage = 0; this.dayCount = 0;
     this.darkAdapt = 0; this.adaptMsg = false; this.maxSector = 1; this.threat = null; this.lastRegionLabel = null;
@@ -873,6 +877,7 @@ export class Game {
       return;
     }
     if (this.explore?.interact()) return;
+    if (this.disc?.interact()) return; // M4B: secretos, recursos, restos, altares…
     if (this.wx?.interact()) return;   // M3: cofres, palancas, grietas… de las Ruinas Exteriores
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const t = w.typeAt(p.floor, cx, cy);
@@ -1432,6 +1437,7 @@ export class Game {
     this.updateSpits(dt);
     this.explore?.update(dt);
     this.wx?.update(dt);
+    this.disc?.update(dt);
 
     // los Primeros: puestos de día, fogata al atardecer; la Caja sube cada mañana
     this.camp?.update(dt, this);
@@ -1822,7 +1828,7 @@ export class Game {
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT || this.nearSeqPanel()) hint = `Pulsa ⚡ para usar el panel del Agujero (secuencia ${this.seq.knownCount()}/6)`;
-    else hint = this.companion?.hint(p) || this.explore?.hint(p) || this.wx?.hint() || '';
+    else hint = this.companion?.hint(p) || this.explore?.hint(p) || this.disc?.hint() || this.wx?.hint() || '';
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }
 
     if (e.threat) {

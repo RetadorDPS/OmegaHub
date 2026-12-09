@@ -210,7 +210,8 @@ export class Player {
     if (this.hitT > 0) speed *= 0.5;
     if (this.stuckT > 0) { this.stuckT -= dt; speed *= 0.08; }
     // M4A: el agua somera y el barro frenan (las pasarelas y los caminos secos no)
-    const slow = w.bio ? w.bio.slowAt(this.floor, this.x, this.y) : 1;
+    // M4B: los peligros de exploración (fango, zarzas…) también frenan
+    const slow = (w.bio ? w.bio.slowAt(this.floor, this.x, this.y) : 1) * (game?.disc?.slowAt?.() ?? 1);
     this._slowK = (this._slowK ?? 1) + (slow - (this._slowK ?? 1)) * Math.min(1, dt * 6);
     speed *= this._slowK;
     this.ambling = gz === 1 && speed < 1.6;

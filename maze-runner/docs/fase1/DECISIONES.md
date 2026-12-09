@@ -360,3 +360,47 @@ Medido hoy con GL por software; las cifras de CPU son orientativas y las de llam
 - Cambiados: `regions.js`, `worldx.js`, `world.js`, `render3d.js`, `stream3d.js`, `textures.js`, `walldecor.js`, `wallflora3d.js`, `audio/ambience.js`, `player.js`.
 
 **Reversible.** Borrar la capa (`w.bio = null`) deja el mundo de la M3. Los ids, el guardado y la estructura no dependen de ella.
+
+## ADR-015: Exploración en dos fases sobre el mundo de la M3: salas talladas en bolsas y estado dentro de la expansión (Aceptada, Misión 4B)
+
+**Problema.** La M4B pide que los biomas merezcan la pena explorarse: secretos con pistas, cámaras del tesoro, recursos por bioma con rareza y utilidad, peligros que avisan, criaturas que encajan con su bioma, narrativa ambiental y un mapa que no destripe nada. Y todo sin cambiar las dimensiones ni la estructura del laberinto, sin tocar la Región 1, sin romper las partidas guardadas y sin que el cooperativo vea mundos distintos.
+
+**Alternativas consideradas.**
+1. Añadir salas nuevas ampliando el mapa. *Descartada:* cambia las dimensiones del mundo.
+2. Tallar salas en las masas de muro. *Descartada:* el prototipo no encontró ni un sitio (los muros de la M3 son de una celda lógica).
+3. **Aprovechar las «bolsas» de pasillos sin salida que ya existen** (subárboles colgados de un punto de articulación), cerrarlas con un portón oculto y amueblarlas. *Elegida.*
+
+**Decisión.**
+- **Datos.** `src/data/exploration.js` es la única fuente de verdad de la M4B:
+  - `POI_TYPES`, `RESOURCES` (20 recursos con nombre, icono, bioma, rareza, valor, procedencia, uso actual y uso previsto en misiones futuras);
+  - `HAZARDS`, `SECRET_KINDS`, `BIOME_EXPLORE` (qué recursos, peligros, secretos, historia y criaturas tiene cada bioma);
+  - `CREATURE_RULES`, `DIFF_EXPLORE` (efecto de la dificultad) y `LORE` (textos de la Expedición de Ivo y de los Primeros).
+  - `validateExplore` comprueba la coherencia con `BIOME_CATALOG`.
+- **Lógica determinista en dos fases** (`src/exploreworld.js`, sin three.js, `EXGEN_VERSION = 1`):
+  1. **Antes de la capa de biomas:** busca bolsas con el algoritmo de Tarjan (iterativo) sobre la rejilla lógica de cada sector: subárboles de 24 celdas como máximo, sin escotillas, puntos de interés ni entradas, con la celda de articulación recta. Elige 1 o 2 por sector (2 si el peligro es ≥ 3). La boca se convierte en un **portón oculto** (`w.gates`, `kind:'hidden'`, `ex:true`) que reutiliza el motor de portones de la M3 (colisión, animación, guardado y cooperativo) y deja la sala en una máscara.
+  2. **Después de la capa de biomas:** amuebla cada sala (cámara o alijo, disparador, mecanismo o piedras de símbolo con su inscripción) y reparte peligros, nodos de recurso, el recurso raro, la historia ambiental y los guardianes.
+  - Cada paso usa su propio flujo de azar (`m4b:secret:…`, `sector:…`): **misma semilla ⇒ mismo mundo** en todos los clientes.
+  - `biomeworld` trabaja sobre una copia de la rejilla con la máscara puesta a muro: la vegetación no invade las salas y los caminos secos no pasan por ellas.
+- **Estado.** `src/discovery.js` guarda su estado **dentro del de la expansión** (`game.wx.state.ex`: `found`, `done`, `taken`, `sym`, `haz`, `hint`).
+  - Viaja con la misma ranura individual y nunca toca los datos del cooperativo.
+  - Las partidas antiguas cargan con un estado vacío. Si el jugador estaba dentro de una sala que ahora existe, esa sala se abre sola.
+  - Las recompensas salen de un azar determinista (semilla, dificultad e id): recargar no cambia ni duplica nada.
+- **Presentación.** `src/discovery3d.js` construye las piezas por bloques desde `stream3d`, igual que los cofres de la M3, con geometrías y materiales compartidos. La pista de cada secreto está en el propio muro (sus hojas se abren con el portón), nunca en un icono flotante.
+- **Dificultad.**
+  - En Fácil y Normal los peligros nunca rematan.
+  - En Difícil y Pesadilla no matan de un golpe a quien tenga más del 40 % de la vida.
+  - En Fácil los guardianes duermen; en Pesadilla aguantan un 50 % más.
+  - El botín cambia con `loot` y `rareChance`. El «Sello de los Primeros» solo existe en Pesadilla (`variants.sanitizeGear` lo retira en las demás dificultades).
+
+**Ventajas.** No cambia ni una celda fuera de los sectores de la expansión ni el azar de la M3/M4A (`test-sectors` y `test-nav` siguen pasando). Reutiliza portones, guardado y sincronización existentes. Un bioma nuevo solo necesita una entrada en `BIOME_EXPLORE`.
+
+**Limitaciones.**
+- Las salas tienen la forma de los pasillos que ya había (no son habitaciones cuadradas).
+- El número de secretos depende de la semilla (entre 12 y 17 en las semillas probadas).
+- Los guardianes son criaturas de la M3 con correa corta (no son especies nuevas).
+
+**Archivos afectados.**
+- Nuevos: `src/data/exploration.js`, `src/exploreworld.js`, `src/discovery.js`, `src/discovery3d.js` y `tools/test-explore.mjs`.
+- Cambiados: `world.js`, `biomeworld.js`, `expansion.js`, `game.js`, `player.js`, `entities.js`, `stream3d.js`, `render3d.js`, `minimap.js`, `camp.js`, `ui.js`, `explore.js`, `variants.js`, `index.html` y `styles.css`.
+
+**Reversible.** `World.noExplore = true` (o `w.ex = null`) deja el mundo de la M4A. El estado `wx.state.ex` se ignora sin errores.

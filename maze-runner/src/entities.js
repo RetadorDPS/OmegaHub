@@ -377,6 +377,8 @@ export class Griever {
 
     // streaming: muy lejos, latente
     if (d > 140) { this.state = PATROL; return; }
+    // M4B: al acecho (bosque) o sumergida (pantano): quieta hasta que te acercas o la hieres
+    if (this.ambush && this.state === PATROL && d > (this.ambushR || 8) && !(this.hitT > 0)) return;
 
     const underBoost = this.floor === FL.UNDER ? 1.12 : 1;
     // esconderse (v15): agachado y con la luz apagada, un Griever que no te

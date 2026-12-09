@@ -213,6 +213,8 @@ export const SHOPS = {
     { id: 'rivets', forge: true, name: 'Remaches de hierro', icon: '🔩', price: 15, mats: { hierro: 4, cuero: 2 }, desc: 'Refuerza tu ropa con chapa de las trampas de CRUEL: −5 % de daño extra.', stock: 1 },
     { id: 'quiet', forge: true, name: 'Suelas de cuero', icon: '👣', price: 8, mats: { cuero: 3 }, desc: 'Cuero cosido bajo las botas: los Grievers te oyen a un 35 % menos de distancia.', stock: 1 },
     { id: 'stingarrows', forge: true, name: 'Flechas de aguijón ×5', icon: '🦂', price: 4, mats: { aguijon: 2, hierro: 1 }, desc: 'Puntas de aguijón con su veneno: frenan a lo que tocan.', stock: 2 },
+    // M4B: Brann compra lo que traes del exterior (madera, minerales, reliquias…)
+    { id: 'sell_res', name: 'Venderle recursos del exterior', icon: '🧺', price: 0, desc: 'Brann paga por la madera, los minerales y las rarezas que traes de fuera de la Brecha. Te quedas lo demás.', stock: -1 },
     { id: 'receiver', forge: true, name: 'Receptor de escarabajos', icon: '📡', price: 12, mats: { circuito: 3, hierro: 2 }, desc: 'Con los circuitos de los escarabajos, Brann arma un receptor: ves en el mapa a los escarabajos cercanos.', stock: 1 },
     // E2: variantes por dificultad (src/variants.js). Las de Pesadilla sólo
     // aparecen en Pesadilla y sólo funcionan allí.
@@ -570,7 +572,8 @@ export class Camp {
       const st = v.stock[it.id];
       const why = this._blocked(game, it);
       const price = this._price(it);
-      return { ...it, price, matsTxt: it.mats ? matsText(it.mats) : '', left: st, can: !why && st !== 0 && p.coins >= price, why: st === 0 ? 'Agotado hasta mañana' : why };
+      const gain = it.id === 'sell_res' ? (game.disc?.resourceValue?.() || 0) : undefined; // M4B
+      return { ...it, price, gain, matsTxt: it.mats ? matsText(it.mats) : '', left: st, can: !why && st !== 0 && p.coins >= price, why: st === 0 ? 'Agotado hasta mañana' : why };
     });
   }
 
@@ -608,6 +611,7 @@ export class Camp {
       case 'tonic': return p.upgrades?.tonic ? 'Ya lo tomaste' : '';
       case 'exitmap': return game.exitRevealed ? 'Ya la conoces' : (p.codes < 1 ? 'Consigue 1 código primero' : '');
       case 'chart': return game.minimap ? '' : '…';
+      case 'sell_res': { const v = game.disc?.resourceValue?.() || 0; return v > 0 ? '' : 'No traes recursos del exterior'; }
       default: return '';
     }
   }
@@ -666,6 +670,7 @@ export class Camp {
         reply = s ? `Te he copiado el Sector ${s}. No te fíes si se mueve.` : 'Ya conoces todo lo que yo conozco.';
         break;
       }
+      case 'sell_res': { const r = game.disc?.sellAll?.(); if (!r?.coins) return 'No traes nada que me sirva.'; reply = `*lo sopesa todo* ${r.n} piezas. Te doy ${r.coins} ${COIN}. Lo de fuera de la Brecha vale lo suyo.`; game.progress?.discover('ex_sell1', '🧺 Brann compra los recursos del exterior. Lo raro, lo paga mejor.', 10, false); break; }
       case 'rumor': reply = this.rumor(game) || 'No sé de nada más. Lo que queda, lo encontrarás tú.'; break;
       case 'temper': p.upgrades.temper = true; reply = '*el aguijón chisporrotea en el agua* Ahora muerde.'; break;
       case 'rivets': p.upgrades.rivets = true; reply = 'Hierro de sus propias trampas. Que se lo coman.'; break;

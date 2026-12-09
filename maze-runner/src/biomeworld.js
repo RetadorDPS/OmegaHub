@@ -63,6 +63,18 @@ export class BiomeLayer {
     this.w = w; this.T = K.T; this.FL = K.FL;
     this.seed = hash32(w.seed >>> 0, 0x4d34, 0xb10e);
     const W = w.W, H = w.H, N = W * H;
+    // M4B: la capa de biomas ve el mundo SIN las salas secretas de la
+    // exploración (ADR-015): sus celdas y bocas cuentan como muro, así el
+    // terreno, el vestido y los obstáculos son exactamente los de la M4A.
+    this.grid = [w.grid[0], w.grid[1]];
+    const ex = w.ex;
+    if (ex?.mask) for (let f = 0; f < 2; f++) {
+      const m = ex.mask[f];
+      if (!m.some((v) => v)) continue;
+      const g = w.grid[f].slice();
+      for (let i = 0; i < N; i++) if (m[i]) g[i] = K.T.WALL;
+      this.grid[f] = g;
+    }
     this.nx = Math.ceil(W / CH); this.ny = Math.ceil(H / CH);
     this.r1 = w.r1 || { x0: 0, y0: 0, x1: W, y1: H };
     this.terrain = [new Uint8Array(N), new Uint8Array(N)];
@@ -207,11 +219,11 @@ export class BiomeLayer {
       }
     };
     for (const p of w.pois || []) mark(p.floor || 0, p.x, p.y, p.kind === 'refuge' ? 6 : 3);
-    for (const g of w.gates || []) { mark(0, g.x + 3, g.y + 3, 6); }
+    for (const g of w.gates || []) { if (!g.ex) mark(0, g.x + 3, g.y + 3, 6); }
     for (const sp of Object.values(w.xspawns || {})) for (const s of sp) mark(s.floor || 0, s.x, s.y, 3);
     // escotillas, salidas y puertas (en toda la expansión)
     for (let f = 0; f < 2; f++) {
-      const g = w.grid[f];
+      const g = this.grid[f];
       for (let i = 0; i < g.length; i++) {
         const t = g[i];
         if (t === T.HATCH_DOWN || t === T.HATCH_UP || t === T.EXIT || t === T.DOOR) mark(f, i % W, Math.floor(i / W), 4);
@@ -219,7 +231,7 @@ export class BiomeLayer {
     }
   }
 
-  _walk(f, i) { const t = this.w.grid[f][i], T = this.T; return t === T.FLOOR || t === T.DOOR || t === T.HATCH_DOWN || t === T.HATCH_UP || t === T.EXIT; }
+  _walk(f, i) { const t = this.grid[f][i], T = this.T; return t === T.FLOOR || t === T.DOOR || t === T.HATCH_DOWN || t === T.HATCH_UP || t === T.EXIT; }
   _nearWater(f, x, y) {
     const W = this.w.W, Tr = this.terrain[f];
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const t = Tr[(y + dy) * W + x + dx]; if (t === TERRAIN.WATER || t === TERRAIN.MUD) return true; }
@@ -232,7 +244,7 @@ export class BiomeLayer {
     for (const s of w.sectors || []) {
       const B = BIOME_CATALOG[s.def.biome], wa = B?.water;
       if (!wa || !(wa.pools > 0)) continue;
-      const f = s.floor, R = s.rect, reg = w.region[f], grid = w.grid[f], Tr = this.terrain[f];
+      const f = s.floor, R = s.rect, reg = w.region[f], grid = this.grid[f], Tr = this.terrain[f];
       const x0 = Math.max(0, R.x0 - 1), y0 = Math.max(0, R.y0 - 1), x1 = Math.min(W, R.x0 + R.w + 1), y1 = Math.min(w.H, R.y0 + R.h + 1);
       const inS = (i) => reg[i] === s.n;
       // 1. entradas: celdas del sector que tocan otra región transitable, escotillas y puntos de interés
@@ -280,7 +292,7 @@ export class BiomeLayer {
   /** Coloca los accesorios de un bloque. */
   _place(f, ix, iy) {
     const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
-    const w = this.w, T = this.T, W = w.W, H = w.H, grid = w.grid[f], reg = w.region[f];
+    const w = this.w, T = this.T, W = w.W, H = w.H, grid = this.grid[f], reg = w.region[f];
     const props = [], blockers = [];
     const R1 = this.r1;
     const inR1 = (x, y) => x >= R1.x0 && y >= R1.y0 && x < R1.x1 && y < R1.y1;
@@ -412,7 +424,7 @@ export class BiomeLayer {
       jugador de radio PR) siguen formando un solo grupo por cada grupo que había antes.
       Evita rincones sin salida tapados por una columna o un árbol. */
   _keepsFlow(f, nb, list) {
-    const w = this.w, W = w.W, H = w.H, grid = w.grid[f], T = this.T, R = FLOW_R;
+    const w = this.w, W = w.W, H = w.H, grid = this.grid[f], T = this.T, R = FLOW_R;
     const cx = Math.floor(nb.x), cy = Math.floor(nb.y), S = 2 * R + 1;
     const near = list.filter((b) => Math.abs(b.x - nb.x) < R + 3 && Math.abs(b.y - nb.y) < R + 3);
     const freeIn = (x, y, extra) => {

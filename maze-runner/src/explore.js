@@ -33,7 +33,7 @@ export const MAT_ORDER = ['hierro', 'cuero', 'aguijon', 'circuito'];
 // E2: reliquias por dificultad (no se mezclan entre partidas: src/variants.js)
 MATS.esquirla = { name: 'Esquirla de CRUEL', icon: '◆', desc: 'Cajas de CRUEL del subsuelo. Brann templa con ella un arma o una armadura (+12 %).', relic: true };
 MATS.corazon = { name: 'Corazón de Pesadilla', icon: '🩸', desc: 'Sólo en Pesadilla: el corazón del Acorazado. Brann forja con él una pieza exclusiva.', relic: true };
-export const RELIC_ORDER = ['esquirla', 'corazon'];
+export const RELIC_ORDER = ['esquirla', 'corazon', 'sello']; // M4B: sello = reliquia de Pesadilla de las cámaras
 export function matsText(m) {
   return [...MAT_ORDER, ...RELIC_ORDER].filter((k) => m[k]).map((k) => `${MATS[k].icon}${m[k]}`).join(' ');
 }

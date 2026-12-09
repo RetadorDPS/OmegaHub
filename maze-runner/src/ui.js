@@ -17,6 +17,7 @@ import { BloodFx } from './bloodfx.js';
 import { QUICK_ACTIONS, DEFAULT_SLOTS, sanitizeSlots } from './input.js';
 import { ARMOR, ARMOR_SLOTS, armorReduction, COIN, VENDORS, QUESTS } from './camp.js';
 import { MATS, MAT_ORDER } from './explore.js';
+import { RESOURCES } from './data/exploration.js';
 import { CoopUI } from './coopui.js';
 
 const ITEMS_UI = {
@@ -234,6 +235,17 @@ export class UI {
         + (p.eddaTag ? '<div class="mat edda on"><span class="ic">🔵</span><span class="nm">Chapa de Edda</span><b>1</b></div>' : '');
       this.el('bagChalk')?.addEventListener('click', () => { this.resumeFromOverlay(); setTimeout(() => this.game.explore?.chalk(), 60); });
     }
+    // M4B: recursos del exterior (usar o refinar desde aquí; Brann los compra)
+    const rs = this.el('bagRes');
+    if (rs) {
+      const m = p.mats || {}, own = Object.entries(RESOURCES).filter(([k]) => m[k] > 0);
+      rs.classList.toggle('hidden', !own.length);
+      rs.innerHTML = own.length ? `<div class="res-h">Recursos del exterior · Brann paga ${COIN} ${this.game.disc?.resourceValue?.() || 0}</div>` + own.map(([k, R]) => {
+        const act = R.use ? 'usar' : R.forge ? 'refinar ×2' : '';
+        return `<button type="button" class="mat res r-${R.rarity}${act ? ' on' : ''}" data-res="${k}" title="${escapeHtml(`${R.origin}. ${R.useText || (R.forge ? `2 → ${Object.values(R.forge)[0]} ${MATS[Object.keys(R.forge)[0]].name.toLowerCase()}` : 'Se vende a Brann')}. Más adelante: ${R.future.join(', ')}.`)}"><span class="ic">${R.icon}</span><span class="nm">${R.name}${act ? ` · ${act}` : ''}</span><b>${m[k]}</b></button>`;
+      }).join('') : '';
+      rs.querySelectorAll('[data-res]').forEach((b) => b.addEventListener('click', () => { if (this.game.disc?.useResource(b.dataset.res)) this.renderBag?.(); }));
+    }
     const arm = this.el('bagArmor');
     if (arm) {
       arm.innerHTML = Object.entries(ARMOR_SLOTS).map(([slot, label]) => {
@@ -290,7 +302,7 @@ export class UI {
       return `<button type="button" class="shop-item${it.can ? '' : ' off'}" data-buy="${it.id}">
         <span class="ic">${it.icon || '•'}</span>
         <span class="tx"><b>${escapeHtml(it.name)}</b><small>${escapeHtml(it.desc || '')}</small>${note}</span>
-        <span class="pr">${COIN} ${it.price}${it.matsTxt ? `<span class="mats">+ ${it.matsTxt}</span>` : ''}${left}</span></button>`;
+        <span class="pr">${it.gain != null ? `+${COIN} ${it.gain}` : `${COIN} ${it.price}`}${it.matsTxt ? `<span class="mats">+ ${it.matsTxt}</span>` : ''}${left}</span></button>`;
     }).join('');
   }
 

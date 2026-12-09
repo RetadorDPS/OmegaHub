@@ -24,6 +24,7 @@ import { buildWallDecor } from './walldecor.js';
 import { VIS_CHUNK } from './visibility.js';
 import { hashString } from './rng.js';
 import { buildRemains, disposeExploreObject } from './explore3d.js';
+import { buildExProp, animateExProp, decorateSecretGate, exSharedGeos } from './discovery3d.js';
 
 const CH = VIS_CHUNK;
 
@@ -54,7 +55,7 @@ function propGeos() {
   };
   return PG;
 }
-const SHARED_GEOS = () => new Set(Object.values(propGeos()));
+const SHARED_GEOS = () => new Set([...Object.values(propGeos()), ...exSharedGeos()]);
 
 function mesh(geo, mat, x, y, z, sx, sy, sz, parent) {
   const m = new THREE.Mesh(geo, mat);
@@ -303,27 +304,34 @@ export class SectorStream {
       for (const m of buildWallDecor(w, f, { rect, seed: hashString(`${w.seed}:decor:${c.key}:${rect.x0}:${rect.y0}`) })) tag(m);
     }
     // portones de los enlaces cuya celda cae en este bloque
-    if (f === FL.SURFACE) {
+    // (M4B: las salas secretas también tienen portón, en cualquier planta)
+    {
       for (const g of w.gates || []) {
+        if ((g.floor ?? FL.SURFACE) !== f) continue;
         if (g.x < c.x0 || g.y < c.y0 || g.x >= c.x1 || g.y >= c.y1) continue;
         const i = g.y * w.W + g.x;
         const h = (w.wallH[f][i] || 160) / 16;
         const holder = new THREE.Group();
         holder.position.set(g.x + DIL / 2, 0, g.y + DIL / 2);
         if (g.axis !== 'v') holder.rotation.y = -Math.PI / 2;
+        const halves = [];
         const mat = g.kind === 'sealed' ? propMats().sealed : g.kind === 'locked' || g.kind === 'oneway' ? propMats().rust : (R.wallMat[w.biome[f][i]] || R.wallMat[3]);
         for (const side of [-1, 1]) {
           const m = new THREE.Mesh(fns.buildDoorHalf(side, h), mat);
           m.castShadow = true; m.receiveShadow = true;
           m.userData = { door: g, side, cx: c.cx, cy: c.cy };
-          holder.add(m); doors.push(m); colliders.push(m); meshes.push(m);
+          holder.add(m); doors.push(m); colliders.push(m); meshes.push(m); halves.push(m);
         }
+        if (g.ex) decorateSecretGate(halves, g, h);   // M4B: la pista sutil del muro secreto
         grp.add(holder);
       }
     }
     // puntos de interés de este bloque: se construyen después, uno a uno y
     // dentro del presupuesto (los restos de un explorador cuestan varios ms)
-    const pending = (w.pois || []).filter((p) => p.floor === f && p.x >= c.x0 && p.y >= c.y0 && p.x < c.x1 && p.y < c.y1);
+    const inC = (p) => p.floor === f && p.x >= c.x0 && p.y >= c.y0 && p.x < c.x1 && p.y < c.y1;
+    const pending = (w.pois || []).filter(inC);
+    // M4B: puntos de interés y peligros de la exploración (src/discovery3d.js)
+    if (w.ex) { for (const p of w.ex.pois) if (inC(p)) pending.push({ ex: p }); for (const h of w.ex.hazards) if (inC(h)) pending.push({ ex: h, hz: true }); }
     this.roots[f].add(grp);
     let bytes = 0;
     for (const m of meshes) for (const a of Object.values(m.geometry?.attributes || {})) bytes += a.array.byteLength;
@@ -339,9 +347,11 @@ export class SectorStream {
 
   /** Un accesorio (cofre, veta, palanca…) de un bloque ya cargado. */
   _buildProp(L) {
-    const p = L.pending.shift(), c = L.cell;
+    const q = L.pending.shift(), c = L.cell;
     let o = null;
-    if (p.kind === 'chest') o = buildChest(p);
+    const p = q.ex || q;
+    if (q.ex) { o = buildExProp(q.hz ? { ...p, hz: true } : p, this.world); if (o) { o.userData.exP = p; o.userData.exHz = !!q.hz; } }
+    else if (p.kind === 'chest') o = buildChest(p);
     else if (p.kind === 'mat') o = buildMat(p);
     else if (p.kind === 'lever') o = buildLever(p);
     else if (p.kind === 'refuge') o = buildRefuge(p);
@@ -350,7 +360,7 @@ export class SectorStream {
     else if (p.kind === 'remains') { o = buildRemains({ id: p.id }); o.userData.explore = true; }
     if (!o) return;
     o.position.set(p.x, 0, p.y);
-    o.rotation.y = p.rot ?? (hashString(p.id) % 628) / 100;
+    o.rotation.y = o.userData.rot ?? p.rot ?? (hashString(p.id) % 628) / 100;
     o.userData.poi = p;
     const ms = [];
     o.traverse((m) => { if (m.isMesh) { m.userData.cx = c.cx; m.userData.cy = c.cy; ms.push(m); } });
@@ -376,7 +386,7 @@ export class SectorStream {
     R._visRemove?.(L.meshes, f);
     const shared = SHARED_GEOS();
     const skip = new Set();
-    for (const o of L.props) if (o.userData.explore) { disposeExploreObject(o); o.traverse((c) => skip.add(c)); }
+    for (const o of L.props) o.traverse((c) => { if (c.userData.explore && !skip.has(c)) { disposeExploreObject(c); c.traverse((d) => skip.add(d)); } });
     L.group.traverse((o) => {
       if (skip.has(o)) return;
       for (const x of o.userData?.own || []) x.dispose?.();
@@ -392,6 +402,7 @@ export class SectorStream {
     for (const [, L] of this.loaded) {
       for (const m of L.doors) { const { door, side } = m.userData; m.position.x = side * door.open * (DIL / 2); }
       for (const o of L.props) {
+        if (o.userData.exP) { animateExProp(o, o.userData.exHz ? { ...o.userData.exP, hz: true } : o.userData.exP, game, now, dt); continue; }
         const p = o.userData.poi;
         if (p.kind === 'chest' && o.userData.lid) { const open = !!st?.chests?.[p.id]; const tgt = open ? -1.9 : 0; o.userData.lid.rotation.x += (tgt - o.userData.lid.rotation.x) * Math.min(1, dt * 4); }
         else if (p.kind === 'mat') o.visible = !st?.isMatTaken?.(p);

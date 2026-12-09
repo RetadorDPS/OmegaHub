@@ -77,6 +77,7 @@ export function sanitizeGear(game) {
     if (bad) { delete p.gearVar[slot]; n++; }
   }
   if (p.mats && game.difficulty !== 'pesadilla' && p.mats.corazon) { p.mats.corazon = 0; n++; }
+  if (p.mats && game.difficulty !== 'pesadilla' && p.mats.sello) { p.mats.sello = 0; n++; } // M4B
   return n;
 }
 

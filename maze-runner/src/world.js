@@ -17,6 +17,7 @@
 import { makeRng } from './rng.js';
 import { expandWorld, GATE_BASE } from './worldx.js';
 import { buildBiomeLayer } from './biomeworld.js';
+import { buildExploreLayer } from './exploreworld.js';
 import { sectorName, isLegacy } from './sectors.js';
 
 export const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT: 5, PROP: 6, VOID: 7 };
@@ -73,8 +74,14 @@ export class World {
     if (!World.legacyOnly) expandWorld(this, { T, FL, DIL, HEIGHTS });
     else { this.r1 = { x0: 0, y0: 0, x1: this.W, y1: this.H, W: this.W, H: this.H, lw: this.lw, lh: this.lh }; this.gates = []; this.sectors = []; this.pois = []; this.xspawns = {}; this.sectorByN = new Map(); this.sectorById = new Map(); }
     this.buildCellLists();
+    // M4B: salas secretas de la exploración (azar propio, ADR-015). Van
+    // DESPUÉS de las listas de celdas (la Región 1 y la M3 no las ven) y
+    // ANTES de los biomas (que las tratan como muro: la M4A no cambia).
+    this.ex = World.legacyOnly || World.noExplore ? null : buildExploreLayer(this, { T, FL, DIL });
     // M4A: capa de biomas (terreno, accesorios, obstáculos; azar propio, ADR-014)
     this.bio = World.legacyOnly || World.noBiomes ? null : buildBiomeLayer(this, { T, FL });
+    // M4B: recursos, restos, peligros y guardianes (evitan los obstáculos de los biomas)
+    this.ex?.populate();
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */

@@ -55,6 +55,7 @@ export class Minimap {
     const far = dark ? (lit ? 15 : 6) : 17;
     const near = dark ? 4.5 : 8;
     const RAYS = 96;
+    const hid = game.wx?.hiddenDoorAt ? (ff, kk) => game.wx.hiddenDoorAt(ff, kk) : null;
     for (let i = 0; i < RAYS; i++) {
       const a = (i / RAYS) * Math.PI * 2;
       let rel = a - p.dir; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
@@ -68,6 +69,7 @@ export class Minimap {
         const k = cy * W + cx;
         if (!seen[k]) seen[k] = 1;
         if (w.isBlocked(f, cx, cy, true)) break;   // sobre el vacío se ve lejos
+        if (hid && w.grid[f][k] === T.DOOR && hid(f, k)) break; // M4B: un muro secreto no deja ver la sala
       }
     }
   }
@@ -364,6 +366,7 @@ export class Minimap {
     try { game.explore?.drawMap(ctx, game, toX, toY, cell, seen, f, full, WW); } catch { /* nada */ }
     // M3: Ruinas Exteriores (lo descubierto; nunca lo que no has visto)
     try { xp?.drawMap(ctx, game, toX, toY, cell, seen, f, full, WW); } catch (e) { console.warn('wx.drawMap', e); }
+    try { game.disc?.drawMap(ctx, game, toX, toY, cell, seen, f, full, WW); } catch (e) { console.warn('disc.drawMap', e); } // M4B
 
     // Grievers cercanos: borrones de tinta roja
     for (const g of game.grievers) {

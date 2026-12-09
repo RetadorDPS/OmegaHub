@@ -2217,6 +2217,9 @@ export class Renderer {
       top = mix3(NIGHT_TOP, top, dayK);
     }
     horizon = [horizon[0] * bm.fogTint[0], horizon[1] * bm.fogTint[1], horizon[2] * bm.fogTint[2]];
+    // M4B: gas del pantano: la niebla se espesa y verdea cerca
+    const gasK = Math.min(1, game.disc?.gasVis || 0);
+    if (gasK > 0) horizon = mix3(horizon, [0.42, 0.5, 0.28], gasK * 0.6);
     // transición suave al cambiar de bioma
     const lerpK = Math.min(1, this._dt * 2.5);
     for (let i = 0; i < 3; i++) this._fogCol[i] += (horizon[i] - this._fogCol[i]) * lerpK;
@@ -2225,7 +2228,7 @@ export class Renderer {
     if (rain > 0) { horizon = mix3(horizon, [0.36, 0.39, 0.42].map((c) => c * (0.25 + 0.75 * dayK)), rain * 0.7); top = mix3(top, [0.3, 0.33, 0.37].map((c) => c * (0.2 + 0.8 * dayK)), rain * 0.75); }
     // v20: el director cierra un pelo la niebla en la inquietud y la abre en el
     // Área (fogMul 0,92..1,06); nunca la cierra en una persecución
-    const targetDen = a.fog * bm.fog * (under ? 1 : 1 + 0.7 * (1 - dayK)) * (1 + 1.4 * rain) * (game.director?.fx.fogMul ?? 1);
+    const targetDen = a.fog * bm.fog * (under ? 1 : 1 + 0.7 * (1 - dayK)) * (1 + 1.4 * rain) * (game.director?.fx.fogMul ?? 1) * (1 + 3 * gasK);
     this._fogDen += (targetDen - this._fogDen) * lerpK;
     this._setSRGB(this.fogObj.color, this._fogCol);
     this.fogObj.density = this._fogDen;
