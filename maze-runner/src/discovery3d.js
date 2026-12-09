@@ -33,13 +33,13 @@ function mats() {
     resin: glow(0xa05a18, 0.15), amber: glow(0xc87820, 0.3),
     stem: std({ color: 0xcfc0a0 }), cap: std({ color: 0x8a3a2a }), capPale: std({ color: 0xb09a6a }),
     root: std({ color: 0x5a4030 }), reed: std({ color: 0xa0a060 }), sap: std({ color: 0x0d0d0d, roughness: 0.15, metalness: 0.3 }),
-    stone: std({ color: 0x80786b }), stoneDark: std({ color: 0x57524a }), stoneOdd: std({ color: 0x938668 }),
+    stone: std({ color: 0x5e564a }), stoneDark: std({ color: 0x3e3830 }), stoneOdd: std({ color: 0x6c604a }),
     shard: std({ color: 0x7a7468 }), bronze: std({ color: 0x7a6038, metalness: 0.6, roughness: 0.45 }),
     relic: std({ color: 0x6f7a5c, roughness: 0.6 }), ore: std({ color: 0x5d6a78, metalness: 0.45, roughness: 0.45 }),
     crystal: glow(0x4ab0d8, 0.35, { transparent: true, opacity: 0.85 }), lumita: glow(0x2a50e0, 0.6),
     scrap: std({ color: 0x55575a, metalness: 0.6, roughness: 0.6 }), steel: std({ color: 0x9aa0a8, metalness: 0.85, roughness: 0.3 }),
     gold: std({ color: 0xc9a24a, metalness: 0.75, roughness: 0.3 }), rust: std({ color: 0x6e3b22, metalness: 0.3, roughness: 0.8 }),
-    cloth: std({ color: 0x8a7a5a, side: THREE.DoubleSide }), clothRed: std({ color: 0x7a2e22 }), ash: std({ color: 0x2a2622 }),
+    cloth: std({ color: 0x6a5a40, side: THREE.DoubleSide }), clothRed: std({ color: 0x7a2e22 }), ash: std({ color: 0x2a2622 }),
     paper: std({ color: 0xa89c84, side: THREE.DoubleSide }),
     mud: std({ color: 0x2b2116, roughness: 0.18, metalness: 0.1 }), bubble: std({ color: 0x4a3a26, roughness: 0.1 }),
     gas: basic(0xb8b04a, 0.16), thorn: std({ color: 0x2f3a1a }), berry: std({ color: 0xa01818, roughness: 0.4 }),
@@ -51,9 +51,9 @@ function mats() {
     dust: new THREE.PointsMaterial({ color: 0xb8a888, size: 0.09, transparent: true, opacity: 0.8, depthWrite: false }),
     ember: new THREE.MeshBasicMaterial({ color: 0xff8a3a }),
   };
-  // los colores lisos se ven mucho más claros que los muros con textura bajo la
+  // los colores lisos se ven mucho más claros que los muros con textura (ACES, exposición 1,3) bajo la
   // linterna: se oscurecen todos por igual (los que brillan, no)
-  for (const m of Object.values(MM)) if (m.isMeshStandardMaterial && m.emissive.getHex() === 0) m.color.multiplyScalar(0.58);
+  for (const m of Object.values(MM)) if (m.isMeshStandardMaterial && m.emissive.getHex() === 0) m.color.multiplyScalar(0.3);
   return MM;
 }
 let GG = null;

@@ -394,6 +394,31 @@ export class Discovery {
       if (Math.hypot(q.x - p.x, q.y - p.y) < SEE_R && game.world.hasLineOfSight(p.floor, p.x, p.y, q.x, q.y, SEE_R)) st.found[q.id] = this.day;
     }
     this._creatures();
+    this._cues();
+  }
+
+  /** Pistas de oído: la grieta silba, el agua burbujea, las hojas se mueven con la corriente. */
+  _cues() {
+    const game = this.game, a = game.audio, p = game.player, st = this.st;
+    if (!a?.noise || !a.tone) return;
+    this._cueT = (this._cueT || 0) - 0.4;
+    if (this._cueT > 0) return;
+    let best = null, bd = 7.5;
+    for (const q of this.layer.pois) {
+      if (q.kind !== 'secret' && q.kind !== 'blocked' || q.floor !== p.floor || st.done[q.secret]) continue;
+      const d = Math.hypot(q.x - p.x, q.y - p.y);
+      if (d < bd) { bd = d; best = q; }
+    }
+    if (!best) return;
+    const v = Math.max(0, 1 - bd / 7.5);
+    this._cueT = 2.6 + (hashString(best.id + this.t.toFixed(1)) % 100) / 60;
+    switch (best.how) {
+      case 'grieta': a.noise(1.4, 1900, 0.03 * v, 7, 2300); break;                      // silbido de aire
+      case 'agua': for (let k = 0; k < 3; k++) a.tone(260 + k * 90, 0.07, 'sine', 0.035 * v, 520 + k * 60, k * 0.18); break;   // burbujas
+      case 'vegetacion': a.noise(0.7, 3200, 0.02 * v, 1, 2400); break;                  // hojas con corriente
+      case 'escombro': a.noise(1.6, 520, 0.03 * v, 2, 700); break;                      // corriente tras los cascotes
+      default: break;
+    }
   }
 
   /** Factor de velocidad del jugador por los peligros (lo usa player.js). */
@@ -430,7 +455,7 @@ export class Discovery {
             if (S.warn >= E.warn * D.warn) {
               S.warn = -1; S.cd = E.rearm;
               this._emit('hazard.fire', h);
-              game.audio?.thud?.() || game.audio?.clank?.();
+              game.audio?.thunk?.(h.x, h.y, 'stone');
               if (d < h.r * 0.85) { this._hurt(E.hit, h, true); game.toast?.('🪨 ¡Piedras del techo!', 1.8); }
               if (st.haz[h.id] == null || st.haz[h.id] < 0) st.haz[h.id] = this.day;
             }

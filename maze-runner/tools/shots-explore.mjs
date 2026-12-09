@@ -68,7 +68,13 @@ for (const [name, id, hz] of targets) {
     return { name, kind: q.kind, biome: q.biome, floor: q.floor };
   }, id, hz, name);
   if (info.skip) { console.log('   (sin sitio)', name); continue; }
-  await wait(3500);
+  // espera a que el bloque haya construido la pieza (se hacen dentro de un presupuesto por fotograma)
+  for (let k = 0; k < 40; k++) {
+    const built = await page.evaluate((id) => { const S = window.__maze.game.renderer.stream; if (!S) return true; for (const [, L] of S.loaded) if (L.props.some((o) => o.userData.exP?.id === id)) return true; return false; }, id);
+    if (built) break;
+    await wait(500);
+  }
+  await wait(1500);
   await page.screenshot({ path: `${OUT}/${name}.png` });
   shot.push(name);
   console.log('📷', name, JSON.stringify(info));

@@ -417,13 +417,24 @@ export function buildRemains(r) {
 
 /* ------------------------------------------------------------ trampas */
 
+/** M4B: materiales propios y transparentes para que la trampa se funda con el suelo de lejos. */
+function fadeable(g, only) {
+  const list = [], own = g.userData.own || (g.userData.own = []);
+  g.traverse((m) => {
+    if (!m.isMesh || (only && !only(m))) return;
+    m.material = m.material.clone(); m.material.transparent = true; m.material.depthWrite = false;
+    list.push(m.material); own.push(m.material);
+  });
+  g.userData.fade = list;
+}
+
 function buildDarts(t, w) {
   const M = mats(), G = geos();
   const g = new THREE.Group();
   const ax = t.ax === 'x';
   if (!t.disarmed) {
     const pl = new THREE.Mesh(G.box, t.spotted ? M.plateSpot : M.plate);
-    pl.scale.set(1.7, 0.05, 1.7); pl.position.y = 0.025; pl.receiveShadow = true;
+    pl.scale.set(1.7, 0.05, 1.7); pl.position.y = 0.025; pl.receiveShadow = true; pl.userData.plate = true;
     g.add(pl);
   } else {
     const rc = new THREE.Mesh(G.box, M.recess); rc.scale.set(1.5, 0.01, 1.5); rc.position.y = 0.006; g.add(rc);
@@ -694,9 +705,16 @@ export class ExploreView {
       const o = this._sync(t, `${key}|${t.x},${t.y},${t.ax}`, () => {
         const g = t.kind === 'darts' ? buildDarts(t, w) : t.kind === 'pit' ? buildPit(t) : buildBlade(t);
         g.position.set(t.x, 0, t.y);
+        // M4B: de lejos la trampa se funde con el suelo; de cerca (o ya vista) se distingue
+        if ((t.kind === 'darts' && !t.disarmed) || (t.kind === 'pit' && !t.open)) fadeable(g, t.kind === 'darts' ? (m) => m.userData.plate : null);
         return g;
       }, seen);
       o.visible = near(t);
+      if (o.visible && o.userData.fade) {
+        const k = t.spotted ? 1 : Math.max(0, Math.min(1, (8 - Math.hypot(t.x - p.x, t.y - p.y)) / 4));
+        const op = t.kind === 'darts' ? 0.22 + 0.78 * k : k;
+        for (const m of o.userData.fade) m.opacity = op;
+      }
       if (o.visible && t.kind === 'blade' && o.userData.pend) o.userData.pend.rotation.z = (t.ax === 'x' ? -1 : 1) * (t.ang || 0);
     }
 
