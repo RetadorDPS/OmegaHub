@@ -25,6 +25,8 @@ const st = () => page.evaluate(() => {
   return { ui: document.body.dataset.ui, state: g.state, input: g.input.enabled, touch: vis('touch'), attack: vis('btnAttack'), hud: vis('hud'), intro: !!g.intro };
 });
 const click = (id) => page.evaluate((i) => document.getElementById(i).click(), id);
+// Espera a que ocurra algo, con tope (el juego va a 1–3 fps con SwiftShader y generar el mundo tarda).
+const until = (fn, ms = 30000) => page.waitForFunction(fn, { timeout: ms, polling: 100 }).catch(() => {});
 const visiblePanel = () => page.evaluate(() => __maze.ui.panels.find((p) => !document.getElementById(p).classList.contains('hidden')) || null);
 
 console.log('1) estados: menú');
@@ -36,11 +38,11 @@ await click('btnNewGame');
 ok(await visiblePanel() === 'panelNew', 'Nueva partida abre su ventana');
 await page.evaluate(() => { document.getElementById('inpName').value = 'Prueba1'; });
 await click('btnStart');
-await sleep(600);
+await until(() => __maze.game.state === 'play' && document.body.dataset.ui === 'cinematic');
 s = await st();
 ok(s.state === 'play' && s.ui === 'cinematic' && !s.touch, 'durante la subida en la Caja: estado cinemática, sin controles', JSON.stringify(s));
 await page.evaluate(() => __maze.game.skipIntro(true));
-await sleep(200);
+await until(() => document.body.dataset.ui === 'play', 10000);
 s = await st();
 ok(s.ui === 'play' && s.touch && s.attack && s.hud && s.input, 'jugando: HUD y controles visibles y activos', JSON.stringify(s));
 const p1 = await page.evaluate(() => { const g = __maze.game; g.player.x += 0.5; g.saveNow(); return { x: g.player.x, y: g.player.y, slot1: !!localStorage.getItem('mazerunner.slot.1') }; });
@@ -65,7 +67,7 @@ const slot1Before = await page.evaluate(() => localStorage.getItem('mazerunner.s
 await click('btnNewGame');
 await page.evaluate(() => { document.querySelector('#newSlots [data-slot="2"]').click(); document.getElementById('inpName').value = 'Prueba2'; });
 await click('btnStart');
-await sleep(400);
+await until(() => __maze.game.state === 'play' && __maze.game.runName === 'Prueba2');
 await page.evaluate(() => { const g = __maze.game; g.skipIntro(true); g.saveNow(); g.quit(); __maze.ui.showPanel('panelTitle'); });
 const two = await page.evaluate(() => ({ a: JSON.parse(localStorage.getItem('mazerunner.slot.1')).runName, b: JSON.parse(localStorage.getItem('mazerunner.slot.2')).runName, raw1: localStorage.getItem('mazerunner.slot.1') }));
 ok(two.a === 'Prueba1' && two.b === 'Prueba2', 'las ranuras 1 y 2 son independientes', JSON.stringify({ a: two.a, b: two.b }));
@@ -90,7 +92,7 @@ await click('cfYes');
 await sleep(150);
 ok(await page.evaluate(() => !localStorage.getItem('mazerunner.slot.2') && !!localStorage.getItem('mazerunner.slot.1')), 'borrar la 2 (confirmado) deja la 1');
 await page.evaluate(() => document.querySelector('#saveSlots [data-slot="1"] [data-act="load"]').click());
-await sleep(800);
+await until(() => __maze.game.state === 'play' && __maze.game.runName === 'Prueba1' && document.body.dataset.ui === 'play');
 const loaded = await page.evaluate(() => ({ name: __maze.game.runName, x: __maze.game.player.x, y: __maze.game.player.y, ui: document.body.dataset.ui }));
 ok(loaded.name === 'Prueba1' && Math.abs(loaded.x - p1.x) < 0.01 && loaded.ui === 'play', 'cargar la ranura 1 restaura nombre y posición', JSON.stringify(loaded));
 

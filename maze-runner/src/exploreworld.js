@@ -181,7 +181,12 @@ class ExploreLayer {
         const [cx, cy] = cand[rng.int(cand.length)];
         // un punto libre de la celda (pegado al muro si se puede)
         const opts = [[cx * DIL + 3, cy * DIL + 3], [cx * DIL + 1.5, cy * DIL + 3], [cx * DIL + 4.5, cy * DIL + 3], [cx * DIL + 3, cy * DIL + 1.5], [cx * DIL + 3, cy * DIL + 4.5]];
-        const at = opts.find(([x, y]) => physFree(x, y, 0.55) && bioFree(x, y, 0.9));
+        // Mismo resultado que buscar el primer punto libre de muro y de obstáculos de bioma, pero sin
+        // preguntar a la capa de biomas si ningún punto pasaría las distancias: cada pregunta construye
+        // los accesorios de su bloque, y hacerlo con todos alargaba el inicio de la partida.
+        const free = opts.filter(([x, y]) => physFree(x, y, 0.55));
+        if (!free.some(([x, y]) => far(x, y, minSep) && farEntry(x, y, minEntry) && farM3(x, y, 3) && test(x, y, cx, cy))) continue;
+        const at = free.find(([x, y]) => bioFree(x, y, 0.9));
         if (!at) continue;
         const [x, y] = at;
         if (!far(x, y, minSep) || !farEntry(x, y, minEntry) || !farM3(x, y, 3) || !test(x, y, cx, cy)) continue;

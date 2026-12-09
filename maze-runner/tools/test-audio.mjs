@@ -121,6 +121,9 @@ t('La criatura avisa con su voz al detectar (alerta/rugido)', combat.voc.include
 const hyst = await page.evaluate(async () => {
   const g = window.__maze.game;
   for (const gr of g.grievers) { if (gr.state === 1) { gr.state = 0; gr.x += 200; gr.dormant = true; } }
+  // La retención (6 s) se cuenta desde que empezó la música de combate. Con SwiftShader, entre el paso
+  // anterior y este pueden pasar varios segundos de reloj, así que se cuenta desde aquí.
+  if (g.audio.music.state === 'combat') g.audio.music.since = performance.now();
   await new Promise((r) => setTimeout(r, 1500));
   const a = g.audio.music.state;
   await new Promise((r) => setTimeout(r, 7500));
