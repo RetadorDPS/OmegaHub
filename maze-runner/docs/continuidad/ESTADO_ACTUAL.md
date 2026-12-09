@@ -22,8 +22,8 @@
 | **Local** (contenedor del agente) | Lo que muestre `git status`. Si hay algo sin commit, se describe en `PUNTO_DE_REANUDACION.md`. |
 | **En Git** (commits locales) | `git log`. |
 | **Remoto** (GitHub, rama de trabajo) | Lo que tiene `origin/claude/funny-edison-k3a4i4`. **Solo esto lo puede recuperar otro agente.** |
-| **Desplegado** (Vercel producción) | **M5A:** commit `143b2e4`, despliegue `dpl_HCYfvRS7LMyJcXt9mwk8ax9xLsMy` (READY). Comprobado en producción: `sw.js` sirve `VERSION = 'f5m5a'`, `src/proctex.js` se sirve y `/tools/armas.html` da 404 (el banco no se publica). https://maze-runner-laberinto.vercel.app. Anterior: **M4B**, commit `95cfc79`, despliegue `dpl_8upizSkxwKQLmM4mvvp6TgreQMfV` (READY), `sw.js` `VERSION = 'f4m4b'` comprobado en producción. https://maze-runner-laberinto.vercel.app. Anteriores: `8fe3f23` (M4A, `dpl_7NZT6Y4WDwVqYEk4p2AaFVm7E4sc`, `f4m4a`) y `a1e56f0` (`dpl_8gbwpbHLKVJaWkRnGHYKVdJpbhHa`, `f3m3`) |
-| **APK** | Generada para `143b2e4` (ejecución `48367222678`, correcta), Release `maze-runner-apk`. Antes, `95cfc79` (ejecución `48333250510`). |
+| **Desplegado** (Vercel producción) | **EXTRA:** commit `e5c43ef`, despliegue `dpl_8Q4aqvtniQVg6T9FQqRxNNWRT2d8` (READY). Comprobado en producción: `sw.js` sirve `VERSION = 'f5x1'`. https://maze-runner-laberinto.vercel.app. Anterior: **M5A:** commit `143b2e4`, despliegue `dpl_HCYfvRS7LMyJcXt9mwk8ax9xLsMy` (READY). Comprobado en producción: `sw.js` sirve `VERSION = 'f5m5a'`, `src/proctex.js` se sirve y `/tools/armas.html` da 404 (el banco no se publica). https://maze-runner-laberinto.vercel.app. Anterior: **M4B**, commit `95cfc79`, despliegue `dpl_8upizSkxwKQLmM4mvvp6TgreQMfV` (READY), `sw.js` `VERSION = 'f4m4b'` comprobado en producción. https://maze-runner-laberinto.vercel.app. Anteriores: `8fe3f23` (M4A, `dpl_7NZT6Y4WDwVqYEk4p2AaFVm7E4sc`, `f4m4a`) y `a1e56f0` (`dpl_8gbwpbHLKVJaWkRnGHYKVdJpbhHa`, `f3m3`) |
+| **APK** | Generada para `e5c43ef` (EXTRA, ejecución `48399264901`, correcta). Antes, `143b2e4` (ejecución `48367222678`, correcta), Release `maze-runner-apk`. Antes, `95cfc79` (ejecución `48333250510`). |
 
 ## 3. Compilación, pruebas y migraciones
 
