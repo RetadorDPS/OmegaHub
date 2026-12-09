@@ -12,6 +12,9 @@ const BASE = process.env.BASE || 'http://127.0.0.1:8010/index.html';
 const OUT = process.env.OUT || 'docs/m43';
 fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// M4B (P-M4-8): con tres clientes en SwiftShader cada uno va a 1-3 fps; en vez de
+// esperar un tiempo fijo de reloj, se espera a que pase (con tope) y luego se comprueba
+const until = async (fn, ms = 20000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await fn()) return true; await sleep(500); } return false; };
 let pass = 0, fail = 0;
 const t = (name, ok, info = '') => { console.log(`${ok ? '✅' : '❌'} ${name}${info ? ' — ' + info : ''}`); ok ? pass++ : fail++; };
 
@@ -145,6 +148,7 @@ try {
   });
   await ev(B, (it) => { const g = window.__maze.game, x = g.items.find((o) => o.cid === it.cid); x.x = it.x; x.y = it.y; g.player.x = it.x; g.player.y = it.y; }, item);
   await sleep(2500);
+  await until(async () => (await Promise.all([A, B].map((p) => ev(p, (cid) => window.__maze.game.items.find((o) => o.cid === cid)?.taken, item.cid)))).every(Boolean));
   const took = await Promise.all([A, B].map((p) => ev(p, (cid) => window.__maze.game.items.find((o) => o.cid === cid)?.taken, item.cid)));
   const bBat = await ev(B, () => window.__maze.game.player.inv.find((s) => s.type === 'battery')?.n || 0);
   t('El invitado recoge un objeto: desaparece para los dos y es suyo', took[0] && took[1] && bBat > 0, `A:${took[0]} B:${took[1]} baterías de B:${bBat}`);
@@ -200,6 +204,7 @@ try {
   // ---------------- el anfitrión se va: pausa
   await ev(A, () => { const c = window.__maze.game.coop; c.ch.send('bye', {}); c.ch.close(); });
   await sleep(6000);
+  await until(() => ev(B, () => !!window.__maze.game.coop.waitingHost && !document.getElementById('coopWait').classList.contains('hidden')), 30000);
   const waitB = await ev(B, () => ({ w: window.__maze.game.coop.waitingHost, banner: !document.getElementById('coopWait').classList.contains('hidden') }));
   t('Si el anfitrión se va, la partida del invitado se pausa con aviso', waitB.w && waitB.banner, JSON.stringify(waitB));
   await B.screenshot({ path: `${OUT}/anfitrion-desconectado.png` });

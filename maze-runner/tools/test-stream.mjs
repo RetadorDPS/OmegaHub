@@ -85,7 +85,9 @@ const res = await page.evaluate(async () => {
   out.inv1 = inv();
   const alive = sharedNow();
   const prim = new Set(['BoxGeometry', 'CylinderGeometry', 'DodecahedronGeometry', 'PlaneGeometry', 'SphereGeometry', 'CircleGeometry']);
-  const leaked = [...everIn].filter((x) => !alive.has(x) && !disposed.has(x) && !prim.has(x.type));
+  // M4B: las geometrías compartidas de la exploración (cono, anillo, polvo…) se crean una vez y no se liberan nunca
+  const exShared = new Set((await import('/src/discovery3d.js')).exSharedGeos());
+  const leaked = [...everIn].filter((x) => !alive.has(x) && !disposed.has(x) && !prim.has(x.type) && !exShared.has(x));
   out.leak = { seen: everIn.size, leaked: leaked.length, types: [...new Set(leaked.map((x) => x.type))] };
   out.slow = S.stats.slow;
   // lo que sigue cargado debe estar justificado: mismo piso y dentro del margen de liberación

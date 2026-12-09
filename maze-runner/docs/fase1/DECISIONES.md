@@ -397,7 +397,7 @@ Medido hoy con GL por software; las cifras de CPU son orientativas y las de llam
 **Limitaciones.**
 - Las salas tienen la forma de los pasillos que ya había (no son habitaciones cuadradas).
 - El número de secretos depende de la semilla (entre 12 y 17 en las semillas probadas).
-- Los guardianes son criaturas de la M3 con correa corta (no son especies nuevas).
+- Los guardianes son criaturas de la M3 con correa corta (no son especies nuevas). **No se añaden criaturas**: una de las que ya reparte la M3 en el sector, la más cercana, pasa a guardar la cámara o el raro, y siempre quedan al menos dos patrullando (relevo 2: antes se creaban 12 nuevas, y `test-oldsave` lo detectó).
 
 **Archivos afectados.**
 - Nuevos: `src/data/exploration.js`, `src/exploreworld.js`, `src/discovery.js`, `src/discovery3d.js` y `tools/test-explore.mjs`.

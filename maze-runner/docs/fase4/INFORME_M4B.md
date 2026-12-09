@@ -24,6 +24,7 @@ Lo que había antes de la M4B, y lo que se hizo con cada cosa:
 ## 2. Correcciones
 
 - **Trampas antiguas visibles desde lejos** (pedido explícito de la misión): corregido, ver §1.
+- **Guardianes que eran criaturas añadidas.** La primera versión creaba 12 criaturas nuevas como guardianes: una partida de la M3 cargaba con 102 criaturas en vez de 90. Lo detectó `test-oldsave` en la regresión. Ahora se reutilizan criaturas que ya existían (§5.2).
 - **Criaturas sumergidas que seguían sumergidas en seco.** Al salir del agua se borraba `ambush`, pero no `submerged`. Lo encontró la prueba nueva de `test-explore` en este cierre; corregido en `discovery._creatures`.
 - **Criaturas sumergidas sin efecto visual.** La regla existía, pero nada lo mostraba. Ahora la criatura se hunde 0,55 u en el agua y sale al atacar (`render3d._sink`, solo dibujo).
 - **Texto de una inscripción** que contradecía otra pista (`data/exploration.js` `LORE`): corregido.
@@ -80,7 +81,7 @@ Seis tipos. Todos funcionan de principio a fin en el juego real (`test-explore`:
 - Cada sala tiene una **cámara** (cofre especial) o un **alijo**. Dan materiales, recursos, monedas y, a veces, el raro del bioma.
 - **El botín es determinista** (semilla, dificultad e id): ni recargar ni descargar el sector lo cambian ni lo duplican.
 - **Dificultad:** `loot` de ×1,25 en Fácil a ×0,85 en Pesadilla, y probabilidad de raro de 0,9 a 0,5. **El Sello de los Primeros** es la recompensa exclusiva de Pesadilla, y `variants.sanitizeGear` lo retira en las demás dificultades.
-- **Guardianes.** En ruinas, cavernas y fortaleza, cámaras y raros tienen un guardián (una criatura de la M3 con correa corta). En Fácil duermen; en Pesadilla aguantan un 50 % más.
+- **Guardianes.** En ruinas, cavernas y fortaleza, cámaras y raros tienen un guardián. **No es una criatura nueva**: una de las que ya reparte la M3 en ese sector pasa a guardar, con correa corta, y siempre quedan al menos dos patrullando. Con la semilla de hoy son 9 de las 47 criaturas de la expansión. En Fácil duermen; en Pesadilla aguantan un 50 % más.
 
 ### 5.3 Otros puntos de interés
 
@@ -139,7 +140,7 @@ Se reutilizan las criaturas existentes; no hay especies nuevas.
 | Fortaleza | Guardianes y **correa corta** (22 u): defienden, no persiguen | Regla aplicada en el código, sin prueba propia |
 | Todos | **Actividad de día y de noche** (`dayNight.creatures` de la M4A): cambia el radio al que despiertan (bosque: ×0,8 de día y ×1,15 de noche) | ✅ |
 
-No se satura: no aparecen criaturas nuevas, solo se cambia el comportamiento de las que ya reparte la M3.
+No se satura: **el número de criaturas es el mismo que en la M4A** (47 en la expansión con la semilla de hoy; `test-oldsave` lo comprueba). Solo cambia el comportamiento de las que ya reparte la M3.
 
 ## 9. Mapa y descubrimiento
 

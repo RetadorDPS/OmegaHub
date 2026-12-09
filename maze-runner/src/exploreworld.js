@@ -264,11 +264,23 @@ class ExploreLayer {
     }
 
     /* --- 5. criaturas guardianas --- */
+    // No se crean criaturas nuevas: una de las que ya reparte la M3 en el sector
+    // (la más cercana) pasa a guardar el tesoro. Así el número de criaturas no
+    // cambia (partidas guardadas, «no saturar») y siempre quedan al menos dos
+    // patrullando. El guardián de plaza de la M3 no se toca.
     const sp = w.xspawns[s.id] || (w.xspawns[s.id] = []);
     const guardAt = (tx, ty, id, what) => {
+      void id;
+      const free = sp.filter((c) => !c.guardian && !c.guards && (c.floor ?? f) === f);
+      if (free.length <= 2) return;
       for (let a = 0; a < 8; a++) {
         const ang = a * Math.PI / 4 + rng.next() * 0.3, x = tx + Math.cos(ang) * 4.5, y = ty + Math.sin(ang) * 4.5;
-        if (physFree(x, y, 0.9) && bioFree(x, y, 1)) { sp.push({ id, x, y, floor: f, day: true, variant: null, guards: what, gx: tx, gy: ty }); return; }
+        if (physFree(x, y, 0.9) && bioFree(x, y, 1)) {
+          let c = free[0], bd = Infinity;
+          for (const q of free) { const d = Math.hypot(q.x - tx, q.y - ty); if (d < bd) { bd = d; c = q; } }
+          Object.assign(c, { x, y, day: true, guards: what, gx: tx, gy: ty });
+          return;
+        }
       }
     };
     // sólo donde el bioma lo pide (CREATURE_RULES): en el bosque acechan, no guardan
