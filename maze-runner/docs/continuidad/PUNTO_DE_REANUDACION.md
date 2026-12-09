@@ -6,11 +6,11 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha | 2026-12-09 (relevo 2) |
-| Misión activa | **Misión 5, parte A**: calidad del personaje, agarre de armas y animaciones. M4 cerrada y desplegada (`95cfc79`, `sw.js` `f4m4b`) |
-| Instrucciones | `misiones/M05_A_personaje_armas.md` (íntegra) y la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
-| Al terminar | Mensaje exacto: «MISIÓN 5 — PARTE A COMPLETADA Y VERIFICADA. Solicita la parte B: supervivencia, refugios, descanso, equilibrio táctico y mapa». **No empezar la parte B.** |
-| Último commit | el cierre de la M5A (ver `git log -3`) |
+| Fecha | 2026-12-09 (relevo 3) |
+| Misión activa | **EXTRA prioritaria: Expedición asistida, audio y cinemática** (`misiones/M05_EXTRA_expedicion_asistida.md`). Se publica en cuanto funcione. **Después**, la **M5B** (`misiones/M05_B_supervivencia_parkour_mapa.md`), ya recibida |
+| Al terminar la EXTRA | Informar brevemente: enlace, cómo activar la expedición y el diagnóstico, commit publicado y limitaciones. Seguir con la M5B sin esperar |
+| Al terminar la M5B | Mensaje exacto: «MISIÓN 5 COMPLETADA Y VERIFICADA. Puedes solicitar la misión 6: armas, armaduras, fabricación, herrería y evolución del equipamiento». No empezar la M6 |
+| Último commit | ver `git log -3` |
 
 ## Estado
 
@@ -22,7 +22,7 @@
 ## Siguiente acción exacta
 
 1. Hecho: el commit de cierre `143b2e4` está desplegado (`dpl_HCYfvRS7LMyJcXt9mwk8ax9xLsMy`, READY, `sw.js` `f5m5a` comprobado en producción) y su APK salió bien (ejecución `48367222678`).
-2. **Esperar a que el propietario pida la parte B** (supervivencia, refugios, descanso, equilibrio táctico y mapa). **No empezarla.**
+2. **EXTRA en curso:** empezar por el equipo autónomo (prioridad máxima), luego el panel de diagnóstico, el audio y la cinemática.
 
 **Pendiente del propietario** (no bloquea):
 - P-M4-6: confirmar la licencia del pack de naturaleza (guardar su `License.txt`) o mandar el sustituto propio por defecto;
