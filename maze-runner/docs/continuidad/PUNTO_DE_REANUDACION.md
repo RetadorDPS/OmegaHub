@@ -1,6 +1,6 @@
 # Punto exacto de reanudación
 
-> **EXTRA en curso (actualizado):** hecho el equipo de la expedición asistida — `src/squad.js` (4 roles, exploración por fronteras sobre la rejilla de navegación real, combate, rescate, noches/refugio/descanso, guardado propio `mazerunner.expedicion.v1`), `src/squadui.js` (botón en la portada, barra del equipo, órdenes, tecla O), ganchos en `game.js` (startRun/saveNow/damagePlayer/die/win), `render3d._syncMates` y minimapa. Prueba: `node tools/test-squad.mjs` (26/26). Hechos también el panel de diagnóstico (`src/diag.js`), el audio propio (`tools/gen-soft-audio.py`) y la cinemática aérea (tapas de muro, Ruinas Exteriores, vegetación; `test-cine` OK). **Siguiente:** regresión, sw.js, MazeRunner.html, despliegue, APK, informe breve. Después, M5B.
+> **EXTRA cerrada (relevo 3).** Regresión 32/32 tras dos correcciones de rendimiento (`docs/fase5/INFORME_EXTRA.md` §6.1); `sw.js` en `f5x1`; `MazeRunner.html` regenerado (5/5). **Siguiente:** desplegar el commit de cierre en Vercel, comprobar que se sirve `f5x1` y la APK, informar al propietario y seguir con la **M5B**. La M5B y el **anexo del minimapa** (`misiones/M05_B_ANEXO_minimapa.md`, se despliegan juntos) están en un worktree local `/tmp/m5b` (commits locales `bf2f4ee` y `0446f49` sobre `faf0f24`): hay que traerlos a la rama (cherry-pick sobre el cierre de la EXTRA) y verificarlos (`tools/test-parkour.mjs`, `tools/shots-parkour.mjs`, regresión completa). Si el worktree se perdió, se rehace desde `docs/fase5/AUDITORIA_M5B.md` y ADR-017.
 
 > **El documento más importante del relevo.** Se sobrescribe en cada punto de control y el historial queda en `checkpoints/M05.md`. Si lo que dice no coincide con `git log` o `git status`, manda el código: investiga antes de seguir.
 
@@ -15,6 +15,8 @@
 | Último commit | ver `git log -3` |
 
 ## Estado
+
+**EXTRA cerrada y verificada** (expedición asistida, diagnóstico, audio, cinemática). Informe: `docs/fase5/INFORME_EXTRA.md`.
 
 **M5A cerrada y verificada.**
 - Regresión 33/33; `test-grips` 19/19; `MazeRunner.html` regenerado (5/5); `sw.js` en `f5m5a`.

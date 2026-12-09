@@ -79,3 +79,12 @@ Cada misión se resume en pocas líneas. El detalle está en su informe.
   - P-M4-10: medido, sin cambios.
 - **Informe:** `docs/fase5/INFORME_M5A.md`.
 
+
+### Misión EXTRA: expedición asistida, diagnóstico, audio y cinemática (relevo 3)
+- **Expedición asistida** (`src/squad.js`, `src/squadui.js`): equipo autónomo de 4 (capitana, guerrero, arquera, explorador) que explora por fronteras sobre la navegación real, combate, te rescata, gestiona las noches y tiene **guardado propio** (no toca las 3 ranuras ni la clasificación). Órdenes con el botón «Órdenes» o la tecla O.
+- **Panel de diagnóstico** (`src/diag.js`): Pausa → «📊 Diagnóstico», `?diag=1` o F3.
+- **Audio propio** (`tools/gen-soft-audio.py`): ambiente del Área y efectos breves y suaves.
+- **Cinemática del título:** tapas de muro en la vista aérea, Ruinas Exteriores y vegetación alrededor de la cámara, plano «ruinas».
+- **Rendimiento:** la regresión encontró dos regresiones reales (streaming del título → partida y resolución dinámica que no se adaptaba con fotogramas muy lentos); corregidas (P-X-1).
+- **Pruebas:** `test-squad` (26) y regresión completa en verde (32/32).
+- **Informe:** `docs/fase5/INFORME_EXTRA.md`.

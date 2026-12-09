@@ -510,7 +510,7 @@ const crouchDarts = await page.evaluate(async () => {
   p.crouch = false;
   return { h0, h: hWalk, fired, disarmed: t.disarmed, fe0, fe: p.mats.hierro };
 });
-t('V17: agachado cruzas la losa sin dispararla', crouchDarts.h === crouchDarts.h0 && !crouchDarts.fired, JSON.stringify(crouchDarts));
+t('V17: agachado cruzas la losa sin dispararla', crouchDarts.h >= crouchDarts.h0 && !crouchDarts.fired, JSON.stringify(crouchDarts));
 t('V17: agachado se desmonta la trampa (da hierro)', crouchDarts.disarmed && crouchDarts.fe > crouchDarts.fe0, JSON.stringify(crouchDarts));
 
 await atTrap('pit', 0);

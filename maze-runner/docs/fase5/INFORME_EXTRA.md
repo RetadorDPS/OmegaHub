@@ -105,11 +105,35 @@ Mensajes cortos en burbuja sobre el compañero y en la barra («Región nueva: �
 
 | Prueba | Resultado |
 |---|---|
-| `test-squad` (nueva, 26 comprobaciones) **[auto]** | Ver §6.1 |
-| Regresión completa | Ver §6.1 |
+| `test-squad` (nueva, 26 comprobaciones) **[auto]** | 26/26 |
+| Regresión completa (32 pruebas) **[auto]** | 32/32 tras dos correcciones de rendimiento (§6.1) |
 
 ### 6.1 Resultados
-_(se completa al terminar la regresión)_
+Regresión en Chrome sin cabeza (SwiftShader, sin GPU) de este entorno. **[auto]**
+
+- **Primera vuelta (32 pruebas):**
+  - 26 pasan a la primera, entre ellas `test-sectors` (la Región 1 no cambia), `test-coop` (25/25), `test-expedition` (17/17), `test-loco` (49/49), `test-biomes` (120/120), `test-occlusion` y `test-stream`.
+  - `test-squad` (21/26) y las tres `test-oldsave` fallaron por causas del entorno de prueba, no del juego:
+    - `test-squad` se ejecutó mientras yo lanzaba otras pruebas en paralelo. Repetida sola: **26/26**.
+    - Los servidores de las versiones antiguas estaban arrancados en la carpeta equivocada. Bien arrancados: **3/3** (E2, M3 y M4 cargan, continúan y se vuelven a guardar en el formato nuevo).
+  - `test-gameplay` («Renderiza sin congelarse»: 3,9 FPS frente a un mínimo de 5) y `test-perf` (partida en 30,8 s frente a un límite de 30 s) **fallaron también solas**.
+- **Comparación con M5A (`cd4eb3a`) en la misma máquina:** 23,2 s y 5,8 FPS. Era una **regresión real del EXTRA**, con dos causas, ya corregidas:
+  1. La cinemática del título cargaba el streaming con el plano lejano de la vista aérea: hasta 70 bloques de las Ruinas Exteriores. Además, la primera actualización de la partida aún medía distancias desde la cámara del título.
+     - Ahora la cinemática limita la carga a 150 u alrededor del plano.
+     - En la partida, si la cámara está a más de 40 u del jugador (un corte), solo cuenta la distancia al jugador.
+  2. Con el título más pesado, cada fotograma pasaba de 250 ms en este entorno. La resolución dinámica descartaba esos fotogramas como si fueran una pausa, así que **nunca se adaptaba**.
+     - Ahora cuentan, con un tope de 250 ms. Solo se descartan los de más de 1,5 s (volver de otra pestaña) o con la página oculta.
+     - Esto también protege a un móvil débil real.
+- **Después de corregirlo:**
+
+  | Prueba | Resultado |
+  |---|---|
+  | `test-perf` | 9/9 (partida en 23,6 s) |
+  | `test-gameplay` | 64/64 (12,3 FPS) |
+  | `test-cine`, `test-m42-ui`, `test-stream`, `test-expansion`, `test-mobile`, `test-devtools`, `test-squad` | Pasan |
+
+- **Cambio en una prueba:** en `test-gameplay`, la comprobación V17 «agachado cruzas la losa» exigía vida exactamente 100. Con más FPS, en esa espera se completa una subida de nivel, que cura (100 → 150,7). La trampa no se disparó. Ahora exige «vida ≥ 100 y sin disparo», que es lo que la prueba quiere medir.
+- **Limitación:** con la misma resolución, el título sigue siendo un 15–20 % más pesado que en M5A, sobre todo por las tapas de los muros en la vista aérea. Solo afecta a la pantalla de título.
 
 ## 7. Limitaciones reales
 - **Nada probado en un móvil físico.** El rendimiento con cuatro compañeros solo se ha medido en Chrome sin cabeza.
