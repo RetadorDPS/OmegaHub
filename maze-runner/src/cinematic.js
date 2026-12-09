@@ -153,12 +153,27 @@ export function buildShots(w, segHit, mode = 'full', rand = Math.random) {
       }
     }
   }
+  // EXTRA 7) las Ruinas Exteriores: vuelo bajo sobre un sector de la
+  //    expansión cercano a la Región 1 (bioma distinto), con su luz
+  const xs = (w.sectors || []).filter((s) => s.floor === 0 && s.rect && s.def);
+  if (xs.length) {
+    const rx = R1.W / 2, rz = R1.H / 2, cOf = (s) => [s.rect.x0 + s.rect.w / 2, s.rect.y0 + s.rect.h / 2];
+    xs.sort((p, q) => Math.hypot(cOf(p)[0] - rx, cOf(p)[1] - rz) - Math.hypot(cOf(q)[0] - rx, cOf(q)[1] - rz));
+    const s = xs[Math.floor(rand() * Math.min(3, xs.length))];
+    const x0 = s.rect.x0, z0 = s.rect.y0, sw = s.rect.w, sh = s.rect.h;
+    const scx = x0 + sw / 2, scz = z0 + sh / 2;
+    let hMax = 0;
+    for (let z = Math.max(0, z0); z < Math.min(w.H, z0 + sh); z += 2) for (let x = Math.max(0, x0); x < Math.min(w.W, x0 + sw); x += 2) { const v = w.wallH[0][z * w.W + x]; if (w.grid[0][z * w.W + x] === T.WALL && v > hMax) hMax = v; }
+    const y = Math.min(top + 8, hMax / 16 + 12), R = Math.min(sw, sh) * 0.32, a0 = rand() * Math.PI * 2;
+    shots.push({ name: 'ruinas', dur: 13, atm: { dayFactor: 0.95, sunT: 0.55, rain: 0 }, sector: s.id,
+      at: (k) => { const a = a0 + k * 0.6; return { p: [scx + Math.cos(a) * R, y - k * 3, scz + Math.sin(a) * R], l: [scx, 1, scz] }; } });
+  }
   // 6) vista elevada de otro sector, con otra atmósfera (llovizna)
   const blocks = (w.blocks || []).filter((b) => !b.isGlade && !b.cliff);
   if (blocks.length) {
     const b = blocks[Math.floor(rand() * blocks.length)];
     const bx = b.x0 + b.w / 2, bz = b.y0 + b.h / 2, R = Math.min(b.w, b.h) * 0.45, a0 = rand() * Math.PI * 2;
-    shots.push({ name: 'sector', dur: 12, atm: { dayFactor: 0.62, sunT: 0.78, rain: 0.5 },
+    shots.push({ name: 'sector', dur: 12, atm: { dayFactor: 0.8, sunT: 0.72, rain: 0.15 },
       at: (k) => { const a = a0 + k * 0.5; return { p: [bx + Math.cos(a) * R, top + 14, bz + Math.sin(a) * R], l: [bx, 2, bz] }; } });
   }
   return validate(w, shots, segHit);

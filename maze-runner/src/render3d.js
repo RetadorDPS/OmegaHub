@@ -216,7 +216,7 @@ const DIRS = [
 ];
 const BASE = -0.3; // la base del muro baja del suelo: sin grietas de píxeles en la junta
 
-function buildWallGeoms(world, floor, rect = null) {
+function buildWallGeoms(world, floor, rect = null, caps = false) {
   const W = world.W, H = world.H;
   const RX0 = rect ? rect.x0 : 0, RY0 = rect ? rect.y0 : 0, RX1 = rect ? rect.x1 : W, RY1 = rect ? rect.y1 : H;
   const r1 = world.r1;
@@ -339,11 +339,13 @@ function buildWallGeoms(world, floor, rect = null) {
       let x = RX0;
       while (x < RX1) {
         const i = y * W + x;
-        if (!isWall(x, y) || inR1(x, y) || hOf(i) >= 8) { x++; continue; }
+        // EXTRA: en el mundo del título (vista aérea) también los colosales llevan tapa
+        if (!isWall(x, y) || (!caps && (inR1(x, y) || hOf(i) >= 8))) { x++; continue; }
         const bio = biome[i], h = hOf(i);
         let x1 = x + 1;
-        while (x1 < RX1 && isWall(x1, y) && !inR1(x1, y) && hOf(y * W + x1) === h && biome[y * W + x1] === bio && sameChunk(x, x1)) x1++;
-        get(bio, x, y).addFlatQuad(x, h, y, x1, y + 1, 1, 0.8, 0.78, 0.74);
+        while (x1 < RX1 && isWall(x1, y) && (caps || !inR1(x1, y)) && hOf(y * W + x1) === h && biome[y * W + x1] === bio && sameChunk(x, x1)) x1++;
+        const k = h >= 8 ? 0.62 : 0.8;
+        get(bio, x, y).addFlatQuad(x, h, y, x1, y + 1, 1, k, k * 0.97, k * 0.92);
         x = x1;
       }
     }
@@ -1604,7 +1606,7 @@ export class Renderer {
           grp.add(m);
         }
       }
-      for (const [, qb] of buildWallGeoms(world, f, r1)) {
+      for (const [, qb] of buildWallGeoms(world, f, r1, !!this._capsWanted && f === FL.SURFACE)) {
         const geo = qb.toGeometry(); if (!geo) continue;
         const m = new THREE.Mesh(geo, this.wallMat[qb.bio]);
         m.castShadow = true; m.receiveShadow = true;
@@ -2374,11 +2376,10 @@ export class Renderer {
       fotogramas). Devuelve la opacidad del fundido a negro (0..1). */
   renderAttract(a) {
     const w = a.world;
-    if (w !== this._builtWorld) { this._buildLevel(w); this._builtWorld = w; a.cine = null; }
+    if (w !== this._builtWorld) { this._capsWanted = true; try { this._buildLevel(w); } finally { this._capsWanted = false; } this._builtWorld = w; a.cine = null; }
     this._adaptResolution();
     if (this.floorGroups[0]) this.floorGroups[0].visible = true;
     if (this.floorGroups[1]) this.floorGroups[1].visible = false;
-    if (this.stream) for (const r of this.stream.roots) r.visible = false;
     const dt = Math.min(0.05, this._dt || 0.016);
     const mode = this.cineMode || 'full';
     if (!a.cine || a.cineMode !== mode) {
@@ -2411,6 +2412,18 @@ export class Renderer {
     p.x = cam.position.x; p.y = cam.position.z;
     if (Math.abs(cam.fov - this._baseFov) > 0.01) { cam.fov = this._baseFov; cam.updateProjectionMatrix(); }
     this.charGroup.visible = false;
+    // EXTRA: el mundo real también en el título — las Ruinas Exteriores se
+    // cargan alrededor de la cámara (y se sueltan al alejarse, como en la
+    // partida), con la vegetación de los muros y el vestido de los biomas.
+    // Al empezar la partida el mundo cambia y todo esto se libera.
+    if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf });
+    this.stream.update(a, dt);
+    floorUniforms.uWallMask.value = this.wallMasks?.[0] || null;
+    floorUniforms.uMaskSize.value.set(w.W, w.H);
+    windUniform.value = performance.now() * 0.001;
+    if (this.wallFlora) this.wallFlora.update(cam.position);
+    if (w.bio && this.bioDress?.world !== w) { this.bioDress?.dispose(); this.bioDress = new BiomeDress(w, this); }
+    this.bioDress?.update(cam.position, 0, null, a.dayFactor ?? 1, dt);
     this._updateAtmosphere(a);
     this._updateDoors();
     this._updateIntroProps(a);
