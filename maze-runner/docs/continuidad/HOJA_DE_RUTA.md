@@ -11,8 +11,8 @@ Las instrucciones completas solo existen para las misiones recibidas. Están en 
 | 1 | Auditoría técnica, arquitectura y plan de construcción | **Verificada** | `misiones/M01_auditoria_y_arquitectura.md` | `docs/fase1/AUDITORIA.md`, `DECISIONES.md`, `RECURSOS.md`, `PLAN_ENTREGA2.md` |
 | 2 | Dificultad, muerte, progresión y recompensas | **Verificada** | `misiones/M02_dificultad_muerte_progresion.md` | `docs/fase2/INFORME_E2.md` |
 | 3 | Expansión del mundo y arquitectura escalable de sectores | **Verificada** (commit `a1e56f0`, desplegada) | `misiones/M03_expansion_del_mundo.md` | `docs/fase3/INFORME_M3.md` |
-| 4A | Biomas, diversidad ambiental y construcción del mundo | **Código hecho; falta el cierre** (regresión final, bench, despliegue) | `misiones/M04_A_biomas.md` | `docs/fase4/INFORME_M4A.md` (en curso) |
-| 4B | Exploración, secretos, recursos y peligros ambientales | **Pendiente.** El texto ya se recibió. **No empieza hasta que el propietario lo pida tras cerrar la 4A** (orden explícita en M04_A §17). | `misiones/M04_B_exploracion.md` | — |
+| 4A | Biomas, diversidad ambiental y construcción del mundo | **Cerrada y verificada** (regresión completa, bench antes/después, informe). Ver el despliegue en `ESTADO_ACTUAL` | `misiones/M04_A_biomas.md` | `docs/fase4/INFORME_M4A.md` |
+| 4B | Exploración, secretos, recursos y peligros ambientales | **En ejecución.** El propietario la autorizó en el relevo 2 (mismo encargo que el cierre de la 4A). | `misiones/M04_B_exploracion.md` | — |
 | 5 | Supervivencia, refugios, descanso y equilibrio táctico | Pendiente. Cuando el propietario entregue el texto, guardarlo **íntegro** en `misiones/M05_*.md` antes de empezar | — | — |
 | 6 | Armas, armaduras y fabricación | Pendiente (sin instrucciones) | — | — |
 | 7 | Clases y habilidades | Pendiente (sin instrucciones) | — | — |

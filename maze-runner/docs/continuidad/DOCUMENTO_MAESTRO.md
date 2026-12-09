@@ -74,7 +74,7 @@ El diseño emocional está en `DISENO_EMOCIONAL.md`, en la raíz de `maze-runner
 | Cooperativo privado de hasta 3 jugadores (anfitrión con autoridad) | Implementado | `src/coop*.js` |
 | Audio: música adaptativa, ambientes, criaturas, oclusión | Implementado | `src/audio/` |
 | Perfiles gráficos Bajo, Medio, Alto, Ultra y Automático; oclusión por bloques | Implementado | `src/profiles.js`, `src/visibility.js` |
-| Biomas | **En curso (M4)**. Antes de la M4 solo eran 6 juegos de materiales (`world.js` `BIOME`). | `src/data/regions.js` `BIOMES`, M4 en curso |
+| Biomas | **Hecho (M4A).** Cinco biomas jugables en las Ruinas Exteriores (bosque, pantano, ruinas, fortaleza, cavernas), con material, vestido, partículas, luz, niebla y audio propios, de día y de noche. | `src/data/biomes.js`, `src/biomeworld.js`, `src/biome3d.js`; `docs/fase4/INFORME_M4A.md` |
 
 ## 5. Sistemas futuros [FUTURO: anunciados en la hoja de ruta, sin instrucciones detalladas]
 

@@ -36,5 +36,15 @@ Cada misión se resume en pocas líneas. El detalle está en su informe.
 - **Pruebas:** `test-sectors`, `test-stream`, `test-xnav`, `test-oldsave`…
 - **Informe:** `docs/fase3/INFORME_M3.md`.
 
-### Misión 4A: biomas (en ejecución)
+### Misión 4A: biomas (cerrada en el relevo 2)
+- **Arquitectura en tres capas (ADR-014):** catálogo de datos (`src/data/biomes.js`), capa lógica (`src/biomeworld.js`: agua, barro, caminos secos, accesorios, obstáculos e influencia) y render por bloques (`src/biome3d.js`).
+- **Cinco biomas jugables** en las Ruinas Exteriores (bosque, pantano, ruinas, fortaleza y cavernas), con material, vestido, partículas, luz, niebla y audio propios de día y de noche, y transiciones entre ellos.
+- **Sonido diurno:** entre 5 y 9 dB más bajo según el bioma, y ya no es la misma cama en todas partes.
+- **Región 1 idéntica; partidas antiguas compatibles.**
+- **Errores corregidos en el cierre:** P-M4-7 (prueba de expedición), P-M4-1 (cámara tras un salto), P-16 (archivo único con `file://`) y tres pruebas que medían con el reloj de pared (bowpad, biomes, perf).
+- **Rendimiento:** optimizado en el cierre (`floraLite`, `floraNear`, `bioTreeNear`). El bosque sigue por debajo de antes en «bajo» (9,2 frente a 12,2 fps con SwiftShader).
+- **Pruebas:** `test-biomes` (120 controles) y regresión completa en verde.
+- **Informe:** `docs/fase4/INFORME_M4A.md`.
+
+### Misión 4B: exploración, secretos, recursos y peligros (en ejecución)
 - Ver `PUNTO_DE_REANUDACION.md`.

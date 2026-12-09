@@ -59,6 +59,9 @@ const RANGE = 60;         // distancia (u) a la que existen los bloques
 // LOD: lo pequeño (hierba, trébol, guijarros, setas) sólo se dibuja cerca;
 // a lo lejos quedan helechos, plantas y rocas (lo que se distingue)
 const DETAIL = 26;
+// M4A (perfil «bajo», floraLite): las piezas pequeñas más caras se cambian por otras ligeras
+// (seta 844 triángulos, hierba rizada 440, trébol 353 → hierba corta 149, planta 48)
+const LITE = { Mushroom_Common: 'Plant_7', Grass_Wispy_Short: 'Grass_Common_Short', Clover_1: 'Grass_Common_Short' };
 const SMALL = new Set(['Grass_Common_Short', 'Grass_Wispy_Short', 'Clover_1', 'Pebble_Round_1', 'Pebble_Round_3', 'Mushroom_Common']);
 
 export function loadWallFlora() {
@@ -128,10 +131,12 @@ export function loadWallFlora() {
  * actualiza con update(cámara) cada fotograma.
  */
 export class WallFlora {
-  constructor(world, floor, parent, density = 1, range = RANGE) {
+  constructor(world, floor, parent, density = 1, range = RANGE, near = DETAIL, lite = false) {
     this.world = world; this.floor = floor; this.parent = parent;
     this.density = density;            // v20: del perfil gráfico (profiles.js)
     this.range = range;
+    this.near = near || DETAIL;        // M4A: alcance de lo pequeño según el perfil (floraNear)
+    this.lite = !!lite;                // M4A: piezas ligeras (floraLite)
     this.group = new THREE.Group();
     this.group.name = 'wallFlora';
     parent.add(this.group);
@@ -160,7 +165,7 @@ export class WallFlora {
         const key = iy * this.nx + ix;
         want.add(key);
         const ch = this.chunks.get(key);
-        if (ch) { const near = d < DETAIL; if (ch.userData.near !== near) { ch.userData.near = near; for (const m of ch.children) if (m.userData.small) m.visible = near; } }
+        if (ch) { const near = d < this.near; if (ch.userData.near !== near) { ch.userData.near = near; for (const m of ch.children) if (m.userData.small) m.visible = near; } }
         if (!this.chunks.has(key) && d < bestD) { bestD = d; best = [ix, iy, key]; }
       }
     }
@@ -178,8 +183,10 @@ export class WallFlora {
   }
 
   /** v20: cambia densidad/alcance (perfil gráfico): rehace los bloques. */
-  setDetail(density, range) {
-    if (density === this.density && range === this.range) return;
+  setDetail(density, range, near = DETAIL, lite = false) {
+    this.near = near || DETAIL;        // sólo cambia qué se ve: no hace falta rehacer
+    if (density === this.density && range === this.range && !!lite === this.lite) return;
+    this.lite = !!lite;
     this.density = density; this.range = range;
     for (const [, g] of this.chunks) { this.group.remove(g); for (const m of g.children) m.dispose?.(); }
     this.chunks.clear();
@@ -217,6 +224,7 @@ export class WallFlora {
             let tot = 0; for (const [, wt] of mix) tot += wt;
             let pick = rnd() * tot, name = mix[0][0];
             for (const [nm, wt] of mix) { pick -= wt; if (pick <= 0) { name = nm; break; } }
+            if (this.lite && LITE[name] && LIB.pieces[LITE[name]]) name = LITE[name];   // mismo consumo de azar
             const info = PIECE[name];
             // pegado al muro (0.05–0.45 u) y repartido a lo largo de la celda
             const along = rnd(), off = 0.05 + rnd() * rnd() * 0.4;

@@ -6,59 +6,57 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha y hora | 2026-12-09 (relevo: el agente anterior agotó su límite semanal) |
-| Misión activa | **Misión 4, parte A**: biomas. **Código terminado y probado; falta el cierre** (regresión final, bench, informe, despliegue) |
-| Instrucciones | `docs/continuidad/misiones/M04_A_biomas.md` y la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
-| Después | M4 parte B (`misiones/M04_B_exploracion.md`, texto ya recibido) **solo cuando el propietario la pida**. El propietario ha dicho que luego pasará la **Misión 5** |
-| Último commit | `ae72ce9` en `origin/claude/funny-edison-k3a4i4` (todo subido). **Sin desplegar**: producción sigue en `a1e56f0` (`sw.js` `f3m3`) |
+| Fecha y hora | 2026-12-09 (relevo 2) |
+| Misión activa | **Misión 4.** Parte A **cerrada y verificada**; falta desplegarla (si `ESTADO_ACTUAL` §2 aún dice `a1e56f0`, el despliegue de la 4A no se hizo). Parte B **en ejecución**, autorizada por el propietario |
+| Instrucciones | `misiones/M04_A_biomas.md`, `misiones/M04_B_exploracion.md` y la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
+| Después | El mensaje final exacto: «MISIÓN 4 COMPLETADA Y VERIFICADA (partes A y B). Listo para la MISIÓN 5: pásame el texto.» **No empezar la M5** hasta tener su texto, y guardarlo íntegro en `misiones/M05_*.md` |
+| Último commit | El de este punto de control: cierre de la M4A (antes `2b59146`) |
 
-## Relevo 2 (sesión del 2026-12-09, en curso)
+## Relevo 2 (sesión del 2026-12-09)
 
-Orden del propietario para este relevo: A) cerrar la M4A; B) corregir **todos** los errores de `ESTADO_ACTUAL` §4 (y los nuevos); C) **la M4B está autorizada**; D) al terminar, avisar con «MISIÓN 4 COMPLETADA Y VERIFICADA (partes A y B). Listo para la MISIÓN 5: pásame el texto.»
+Orden del propietario: A) cerrar la M4A; B) corregir **todos** los errores de `ESTADO_ACTUAL` §4 (y los nuevos); C) **la M4B está autorizada**; D) el mensaje final de arriba.
 
 Progreso:
-- [x] P-M4-7 arreglado (era la prueba, no el juego: ver `ESTADO_ACTUAL` §4).
-- [x] P-M4-1 arreglado (`render3d.render`: `stream.update` antes de `_updateCamera`). `test-loco` 49/49.
-- [ ] Regresión completa, bench, informe M4A y despliegue.
-- [x] P-16 arreglado (`tools/build-single.mjs` nuevo; `test-singlefile` 5/5). `MazeRunner.html` **aún no regenerado**: se regenera al cerrar la M4A (≈ 30 MB).
+- [x] P-M4-7 (era la prueba). P-M4-1 (`stream.update` antes de `_updateCamera`). P-16 (`tools/build-single.mjs`).
+- [x] P-M4-8: bowpad, biomes y perf esperaban con el reloj de pared; ahora en tiempo de juego.
+- [x] Regresión completa en verde (`docs/fase4/INFORME_M4A.md` §2.2).
+- [x] Bench antes/después en «medio» y en «bajo» (§2.3). Optimización `floraLite`, `floraNear`, `bioTreeNear`; queda P-M4-9 (bosque más caro que antes, mitigado).
+- [x] Informe de la 4A completo, sin marcadores. `MazeRunner.html` regenerado; `test-singlefile` 5/5.
+- [ ] **Desplegar la 4A** (ver «Próxima acción»).
 - [ ] P-03, P-M4-5 y P-M4-6: **preguntados al propietario**; esperar respuesta sin bloquear.
-- [ ] M4B.
+- [ ] M4B (ver abajo).
 
-Servidores para pruebas: `:8010` (actual), `:8020` (`/old` = `a1e56f0`, `/new` = actual), `:8021` (`/old` = `2920694`), `:8030` (raíz de `a1e56f0`; `BASE=http://localhost:8030/ node tools/test-expedition.mjs`).
+Servidores para pruebas: `:8010` (actual), `:8020` (`/old` = `a1e56f0`, `/new` = actual), `:8021` (`/old` = `2920694`), `:8030` (raíz de `a1e56f0`), `:8040` (worktree de la M4B).
+
+## La M4B, en un worktree local
+
+**Atención: solo está en este contenedor** hasta que se traiga a la rama.
+- Worktree: `/home/user/m4b` (rama local `m4b-local`, sale de `c901b95`). Commits `[WIP]` `8d7b8fb` y `1a87180`.
+- Código: `src/discovery.js`, `src/discovery3d.js`, `src/explore.js`, `src/exploreworld.js`, `src/explore3d.js`, `src/data/exploration.js` y cambios en `game.js`, `entities.js`, `player.js`, `minimap.js`, `camp.js`, `ui.js`, `stream3d.js`, `expansion.js`, `render3d.js`, `variants.js`, `index.html`, `styles.css`.
+- Pruebas: `tools/test-explore.mjs` 41/41 (con la parte en Node: determinismo con 5 semillas y Región 1 idéntica con y sin la capa). Capturas: `tools/shots-explore.mjs`.
+- Documentos: ADR-015 en `docs/fase1/DECISIONES.md` y `docs/fase4/NARRATIVA_M4B.md`.
+
+Si el contenedor se perdió antes de traerla, la M4B hay que rehacerla a partir de `misiones/M04_B_exploracion.md` y de estos documentos.
 
 ## Última tarea terminada
 
-Commits de la M4A, en orden:
+Cierre de la M4A: optimización de rendimiento, informe y archivo único.
 
-| Commit | Qué hace |
+| Cambio | Dónde |
 |---|---|
-| `218bc56` | ADR-014 |
-| `d3323d0` | Catálogo de biomas |
-| `231384c` | Capa lógica |
-| `2e7b13f` | Materiales 6–9 |
-| `568b251` | `biome3d` |
-| `b4ede0c` | Atmósfera y partículas |
-| `7db7a00` | Audio por bioma y arreglo del sonido diurno |
-| `6555b37` | `tools/test-biomes.mjs` y obstáculos que no aíslan rincones |
-| `a7796fb` | `test-oldsave` admite versiones que ya tienen la expansión |
-| `ae72ce9` | Criaturas: desatasco por falta de progreso y fin del bucle aparcar/despertar en Las Criptas |
+| `floraLite` («bajo» y «medio»): seta, hierba rizada y trébol de los muros → hierba corta y planta (de 844/440/353 a 149/48 triángulos), con el mismo consumo de azar | `src/wallflora3d.js` `LITE`, `src/profiles.js` |
+| `floraNear` («bajo» 14 u, «medio» 20 u; antes 26 u): alcance de lo pequeño de los muros | `src/wallflora3d.js`, `src/render3d.js` |
+| `bioTreeNear` («bajo» 22 u, «medio» 32 u): más lejos, árbol sencillo en vez del del paquete | `src/biome3d.js` (`putTree`, grupos `trees`/`far`) |
+| «bajo»: `bioDress` 0,55 → 0,45 y `bioNear` 26 → 20 | `src/profiles.js` |
+| `test-perf`: espera en tiempo de juego y solo falla si las geometrías crecen | `tools/test-perf.mjs` |
 
-- **Corrección.** El mensaje del commit `6555b37` dice «63 controles»; en realidad `test-biomes` tiene **120**.
-- **Regresión final, comenzada después de `ae72ce9`.** Pasan (rc = 0, 0 fallos): world, sectors, nav, slots, biomes (120/120), coop-slots, difficulty (56), runs-server (16), gameplay (64), mobile (12), m42-ui (37), audio (18) y bowpad (7).
-  - Después pasaron también **occlusion, stream, expansion, devtools y xnav** (0 atascadas, con `ae72ce9`).
-  - Después: `test-loco`, 1 fallo (P-M4-1, el conocido: 2/1600 fotogramas); `test-perf`, `test-ai`, `test-cine` y `test-escape` en verde.
-  - **`test-expedition` FALLA 7 casos (P-M4-7 en `ESTADO_ACTUAL` §4). Es lo primero que hay que resolver; NO desplegar hasta entonces.**
-  - `test-v19` (26) en verde; `test-oldsave` en verde contra `a1e56f0` (9/9) y contra `2920694` (9/9).
-  - `test-coop` en verde (25/25). **Regresión completa: 27 pruebas; 25 en verde; fallan `test-expedition` (P-M4-7, el primer asunto) y `test-loco` (P-M4-1, el antiguo).**
-  - En la regresión anterior, antes de los arreglos de criaturas, también pasaron occlusion, stream, expansion y devtools.
+Resultado en «bajo», con SwiftShader: bosque de día de 7,2 a 9,2 fps (antes de la M4A, 12,2); pantano de 8,5 a 10,6 (antes, 10,3).
 
 ## Tarea en ejecución
 
-Ninguna a medias en el código.
+Ninguna a medias en la rama.
 
-`docs/fase4/m4a/*.png` aparece como modificado porque `test-biomes` las reescribe en cada ejecución:
-- o se hace commit de las últimas;
-- o se descartan con `git checkout -- docs/fase4/m4a/`.
+`docs/fase4/m4a/*.png` aparece como modificado cada vez que se pasa `test-biomes`, porque las reescribe. Las del commit de cierre son las buenas: descartar con `git checkout -- docs/fase4/m4a/`.
 
 ## Diseño decidido (resumen de la ADR-014; léela entera)
 
@@ -95,46 +93,22 @@ ln -s $PWD /tmp/srvM3/new
 
 Repetir lo mismo con `2920694` (E2) en :8021.
 
-### 2. Regresión (ya ejecutada entera; repetir solo tras corregir P-M4-7 y P-M4-1)
-Pruebas pendientes:
-- `test-loco`, `test-perf` (occlusion, stream, expansion, devtools y xnav ya pasaron con `ae72ce9`);
-- `test-ai`, `test-cine`, `test-escape`, `test-expedition`, `test-v19`;
-- `test-oldsave http://localhost:8020` y `test-oldsave http://localhost:8021`;
-- `test-coop`, y **después** `git checkout -- docs/m43/`.
+### 2. Desplegar la 4A (si `ESTADO_ACTUAL` §2 aún dice `a1e56f0`)
+1. Desplegar en Vercel el commit de cierre de la 4A: proyecto `prj_w7kQAxMjScFA8B5HJA9yrAKBueob`, equipo `team_iCU3mbOauqXzl0ZGO0dkynZG`, `gitSource` con la rama `claude/funny-edison-k3a4i4` y el SHA completo, `target` production.
+2. Comprobar que `https://maze-runner-laberinto.vercel.app/sw.js` tiene `VERSION = 'f4m4a'`.
+3. Comprobar el APK en GitHub Actions.
+4. Anotar el despliegue en `ESTADO_ACTUAL` §2.
 
-### 3. Bench (misma escena antes y después; la noche ya es noche real)
-```bash
-BASE=http://localhost:8020/old/ NOADAPT=1 node tools/bench-scenes.mjs medio antes_m4a
-```
-```bash
-NOADAPT=1 node tools/bench-scenes.mjs medio despues_m4a
-```
+### 3. Traer la M4B a la rama
+1. Desde `/home/user/m4b`, llevar los commits de `m4b-local` a la rama (cherry-pick o parche) **sin** reescribir lo publicado.
+2. `sw.js` → `VERSION = 'f4m4b'`.
+3. `test-explore` en :8010; `test-sectors`, `test-oldsave` (:8020 y :8021) y `test-biomes` en verde.
+4. Capturas nuevas (`tools/shots-explore.mjs`) en `docs/fase4/m4b/`.
 
-Comparar los dos resultados en `_tmp/bench/`. Ojo con el bosque: el vestido llega a unos 155 000 triángulos a la vista. Si el perfil Bajo sufre, bajar `bioDress` o `bioRange` en `profiles.js`.
+### 4. Cerrar la M4B
+Regresión completa, bench, `docs/fase4/INFORME_M4B.md`, documentos de continuidad, `MazeRunner.html`, despliegue y el mensaje final exacto.
 
-### 4. Informe
-Rellenar los marcadores `[REGR]`, `[BENCH]` y `[CRITERIOS]` de `docs/fase4/INFORME_M4A.md` con resultados reales.
-
-### 5. Errores pendientes (el propietario exige arreglarlos aunque sean antiguos)
-Están en `ESTADO_ACTUAL.md` §4: P-16, P-M4-1 y P-03. Corregir lo que sea posible.
-
-### 6. Documentos
-Actualizar `ESTADO_ACTUAL`, `HOJA_DE_RUTA` (4A cerrada), `HISTORIAL_DE_MISIONES`, `DOCUMENTO_MAESTRO` (fila de biomas: hecho) y `checkpoints/M04.md`.
-
-### 7. Publicar
-1. Commit sin `[WIP]` y push.
-2. Desplegar en Vercel el commit verificado: proyecto `prj_w7kQAxMjScFA8B5HJA9yrAKBueob`, `gitSource` con la rama `claude/funny-edison-k3a4i4` y el SHA completo.
-3. Comprobar que `https://maze-runner-laberinto-retadordps-projects.vercel.app/sw.js` tiene `VERSION = 'f4m4a'`.
-4. Comprobar el APK en GitHub Actions.
-
-### 8. Cierre
-Enviar el mensaje de cierre de M04_A §17:
-
-«MISIÓN 4 — PARTE A COMPLETADA Y VERIFICADA. Solicita la parte B: secretos, exploración, recursos y peligros ambientales»
-
-**No empezar la parte B ni la Misión 5 sin que el propietario la entregue.**
-
-## Criterio para dar por terminada la parte A
+## Criterio para dar por terminada la parte A (cumplido: ver `docs/fase4/INFORME_M4A.md` §5)
 
 Los 12 criterios de M04_A §16 tienen que pasar con pruebas automatizadas y capturas:
 - los 5 biomas, jugables;
@@ -158,5 +132,5 @@ Después hay que escribir el informe `docs/fase4/INFORME_M4A.md`, actualizar `do
   - no cambiar el consumo de azar de `world.js` ni de `worldx.js` en lo que ya existe; lo nuevo usa flujos propios;
   - comprobar con `test-sectors` y `test-oldsave`.
 - **Rendimiento:**
-  - la vegetación y el agua del pantano son lo más caro;
-  - medir con `bench-scenes` y respetar `profiles.js` (Bajo nítido).
+  - el bosque es la escena más cara (P-M4-9); la M4B no debe añadir peso ahí sin medirlo;
+  - medir con `bench-scenes` (y `BD=1` para el desglose) y respetar `profiles.js` (Bajo nítido).

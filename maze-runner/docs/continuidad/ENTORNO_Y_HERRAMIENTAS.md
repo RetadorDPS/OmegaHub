@@ -24,7 +24,7 @@
 | Supabase del ranking antiguo | Ranking (obsoleto) | `ccapdpiqawpnqlyumgqh` | **Inaccesible** (P-03). |
 | GitHub Actions | APK | Release `maze-runner-apk` | `gh api "repos/RetadorDPS/OmegaHub/actions/runs?branch=claude/funny-edison-k3a4i4&per_page=3"` |
 
-**Variables de entorno:** el juego no necesita ninguna. Las pruebas de red (`test-coop`, `test-runs-server`, `test-difficulty`) usan la configuración pública de `src/config.js`.
+**Variables de entorno:** el juego no necesita ninguna. Las pruebas de red (`test-coop`, `test-runs-server`, `test-difficulty`) usan la configuración pública de `src/config.js`. **En los contenedores de Claude Code, Node solo sale a internet a través del proxy si se lanza con `NODE_USE_ENV_PROXY=1`** (por ejemplo, `NODE_USE_ENV_PROXY=1 node tools/test-runs-server.mjs`). Sin esa variable, `test-runs-server` no llega a Supabase y falla sin decir por qué.
 
 ## 3. Comandos
 
@@ -44,6 +44,7 @@ node tools/audit-world.mjs
 node tools/test-gameplay.mjs           # y el resto de test-*.mjs: lista completa en docs/CONTINUIDAD.md §7
 node tools/test-oldsave.mjs            # necesita la versión ANTERIOR servida en :8020 (git worktree)
 node tools/bench-scenes.mjs bajo       # medida por escena (NOADAPT=1 para comparar versiones)
+BD=1 NOADAPT=1 node tools/bench-scenes.mjs bajo   # y además, qué mallas dibujan más triángulos en cada escena
 
 # Después de test-coop: restaurar las capturas que reescribe
 git checkout -- docs/m43/*.png

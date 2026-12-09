@@ -181,6 +181,7 @@ export class BiomeDress {
     this.density = R.profile?.bioDress ?? 1;
     this.range = R.profile?.bioRange ?? 90;
     this.near = R.profile?.bioNear ?? 34;
+    this.treeNear = R.profile?.bioTreeNear ?? 0;   // 0 = árboles del paquete a cualquier distancia
     this.shadows = !!R.profile?.shadows;
     this.stats = { built: 0, freed: 0, buildMs: 0, maxMs: 0 };
     this.mats = materials(R.renderer);
@@ -194,9 +195,9 @@ export class BiomeDress {
     });
   }
 
-  setDetail(density, range, near) {
-    if (density === this.density && range === this.range) return;
-    this.density = density ?? 1; this.range = range ?? 90; this.near = near ?? 34;
+  setDetail(density, range, near, treeNear = 0) {
+    if (density === this.density && range === this.range && treeNear === this.treeNear) return;
+    this.density = density ?? 1; this.range = range ?? 90; this.near = near ?? 34; this.treeNear = treeNear || 0;
     this.clear();
   }
 
@@ -225,6 +226,7 @@ export class BiomeDress {
         const seen = !vis || vis.rectVisible(ix * CH, iy * CH, (ix + 1) * CH, (iy + 1) * CH);
         c2.g.visible = seen;
         if (c2.small) c2.small.visible = d < this.near;
+        if (c2.far) { const nearT = d < this.treeNear; c2.trees.visible = nearT; c2.far.visible = !nearT; }
       } else if (d < bestD && data.props.length) { bestD = d; best = [ix, iy, key, data]; }
     }
     for (const [key, ch] of this.chunks) {
@@ -268,7 +270,8 @@ export class BiomeDress {
   /* ---------------- construcción de un bloque */
   _build(f, ix, iy, data) {
     const P = prims(), Mt = this.mats, w = this.world, bio = this.bio;
-    const big = {}, small = {};
+    const big = {}, small = {}, far = {};
+    const lod = this.treeNear > 0;   // perfiles modestos: árbol sencillo de lejos (ver bioTreeNear)
     const acc = (set, name) => set[name] || (set[name] = new Acc(name === 'plant' || name === 'blade' || name === 'cloth'));
     const inst = new Map();     // pieza de naturaleza → [matrices, color]
     const put = (lib, name, m4, tint, isSmall) => {
@@ -277,6 +280,15 @@ export class BiomeDress {
       let e = inst.get(k);
       if (!e) inst.set(k, e = { lib, name, small: isSmall, list: [] });
       e.list.push([m4.clone(), tint]);
+      return true;
+    };
+    const putTree = (name, m4, tint, x, z, s, v, dead) => {
+      if (!this.nat?.[name]) return false;
+      const k = 't:' + name;
+      let e = inst.get(k);
+      if (!e) inst.set(k, e = { lib: this.nat, name, small: false, tree: lod, list: [] });
+      e.list.push([m4.clone(), tint]);
+      if (lod) this._fallbackTree(far, x, z, s, v, dead);
       return true;
     };
     // variedad limitada por bloque (menos llamadas de dibujo)
@@ -313,7 +325,7 @@ export class BiomeDress {
           const name = list[(salt + (v % 2)) % list.length];    // 2 variantes por bloque como mucho
           const h0 = this.nat?.[name]?.box.max.y || 10;
           const hgt = (isMaple ? 9 : 10.5) * s;
-          if (!put(this.nat, name, M(x, 0, z, pr.ry, hgt / h0, hgt / h0, hgt / h0), null, false)) this._fallbackTree(big, x, z, s, v, false);
+          if (!putTree(name, M(x, 0, z, pr.ry, hgt / h0, hgt / h0, hgt / h0), null, x, z, s, v, false)) this._fallbackTree(big, x, z, s, v, false);
           break;
         }
         case 'deadTree': {
@@ -321,7 +333,7 @@ export class BiomeDress {
           const name = list[(salt + (v % 2)) % list.length];
           const h0 = this.nat?.[name]?.box.max.y || 8;
           const hgt = 7.5 * s;
-          if (!put(this.nat, name, M(x, -0.25, z, pr.ry, hgt / h0, hgt / h0, hgt / h0, jit, -jit), [0.55, 0.52, 0.45], false)) this._fallbackTree(big, x, z, s, v, true);
+          if (!putTree(name, M(x, -0.25, z, pr.ry, hgt / h0, hgt / h0, hgt / h0, jit, -jit), [0.55, 0.52, 0.45], x, z, s, v, true)) this._fallbackTree(big, x, z, s, v, true);
           break;
         }
         case 'bush': {
@@ -548,6 +560,8 @@ export class BiomeDress {
     const g = new THREE.Group(); g.name = `bio:${f}:${ix}:${iy}`;
     const gBig = new THREE.Group(), gSmall = new THREE.Group();
     g.add(gBig, gSmall);
+    let gTrees = null, gFar = null;
+    if (lod && Object.keys(far).length) { gTrees = new THREE.Group(); gFar = new THREE.Group(); gFar.visible = false; g.add(gTrees, gFar); }
     const castK = new Set(['stone', 'wood', 'iron']);
     const mk = (set, parent, shadow) => {
       for (const [name, A] of Object.entries(set)) {
@@ -561,6 +575,7 @@ export class BiomeDress {
       }
     };
     mk(big, gBig, true); mk(small, gSmall, false);
+    if (gFar) mk(far, gFar, false);
     const tint = new THREE.Color();
     for (const e of inst.values()) {
       const parts = e.lib === this.nat ? e.lib[e.name] : e.lib[e.name].parts;
@@ -574,10 +589,10 @@ export class BiomeDress {
         im.castShadow = !e.small && this.shadows && (!leaf || this.R.profile?.leafShadows);
         im.receiveShadow = !leaf;
         im.userData.sharedGeo = true;
-        (e.small ? gSmall : gBig).add(im);
+        (e.small ? gSmall : e.tree && gTrees ? gTrees : gBig).add(im);
       }
     }
-    return { g, big: gBig, small: gSmall, data, f, ix, iy };
+    return { g, big: gBig, small: gSmall, trees: gTrees, far: gFar, data, f, ix, iy };
   }
 
   /** Árbol propio si no llegó el paquete de naturaleza (sin red). */

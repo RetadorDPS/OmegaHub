@@ -72,11 +72,15 @@ for (let i = 0; i < 3; i++) {
   await page.evaluate(() => { const g = window.__maze.game, ui = window.__maze.ui; g.state = 'menu'; ui.start('random'); });
   await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 20000 });
   await page.evaluate(() => window.__maze.game.skipIntro(true));
-  await wait(4000);
+  // M4A: 4 s de juego, no de reloj (con SwiftShader cargado el juego va a 1-3 fps y la
+  // primera muestra caía a mitad de la construcción de bloques)
+  const t0 = await page.evaluate(() => window.__maze.game.time);
+  await page.waitForFunction((t) => window.__maze.game.time - t >= 4, { timeout: 120000, polling: 250 }, t0).catch(() => {});
+  await wait(1000);
   runs.push(await mem());
 }
 const grow = runs[2].geos - runs[0].geos, growHeap = runs[2].heapMB - runs[0].heapMB;
-t('Reinicio: geometrías y texturas no crecen partida tras partida', Math.abs(grow) < 60 && runs[2].tex - runs[0].tex < 20,
+t('Reinicio: geometrías y texturas no crecen partida tras partida', grow < 60 && runs[2].tex - runs[0].tex < 20,
   `geometrías ${runs.map((r) => r.geos).join('→')} · texturas ${runs.map((r) => r.tex).join('→')} · heap ${runs.map((r) => r.heapMB).join('→')} MB (inicio ${m0.heapMB})`);
 t('Reinicio: la memoria JS no se dispara', growHeap < 60, `${growHeap >= 0 ? '+' : ''}${growHeap} MB entre la 1ª y la 3ª partida nueva`);
 

@@ -4,7 +4,7 @@
 >
 > **Un commit no puede contener su propio hash.** Por eso «último commit» es siempre el **anterior** al que trae este archivo. El HEAD real se consulta con `git log -1`.
 
-**Actualizado:** 2026-12-09 · Misión 4A, capa lógica de biomas integrada (sin render propio todavía).
+**Actualizado:** 2026-12-09 · **Misión 4A cerrada y verificada** (relevo 2). Despliegue de la 4A: ver §2. Siguiente: integrar la M4B.
 
 ## 1. Repositorio y rama
 
@@ -13,7 +13,7 @@
 | Repositorio | `RetadorDPS/OmegaHub` (monorepo; el juego está en `maze-runner/`) |
 | Rama activa | `claude/funny-edison-k3a4i4`. **Es la única que se usa.** Sin PR a `main`. |
 | Commit base de la misión 4 (punto de recuperación) | `a1e56f0`: cierre de la M3, verificado y desplegado |
-| Último commit antes de este punto de control | `ae72ce9` (M4A, todo subido). La lista de commits de la M4A está en `PUNTO_DE_REANUDACION.md` |
+| Último commit antes de este punto de control | `2b59146` (M4A). El commit que trae este archivo es el **cierre de la M4A** (optimización, informe y `MazeRunner.html` regenerado) |
 
 ## 2. Los cuatro estados del código (no confundirlos)
 
@@ -28,7 +28,7 @@
 ## 3. Compilación, pruebas y migraciones
 
 - **Compilación:** no hay; es un sitio estático. `MazeRunner.html` se genera con `tools/build-single.mjs` (arreglado, P-16).
-- **Pruebas:** la última batería completa pasó en `a1e56f0`, con 26 pruebas: world, sectors, nav, slots, coop-slots, coop, gameplay, expedition, v19, escape, difficulty, ai, loco, xnav, occlusion, stream, cine, m42-ui, mobile, bowpad, audio, oldsave, expansion, devtools, perf y bench.
+- **Pruebas:** regresión completa de la M4A en verde (27 pruebas más `test-biomes`; detalle en `docs/fase4/INFORME_M4A.md` §2.2). La batería anterior pasó en `a1e56f0`, con 26 pruebas: world, sectors, nav, slots, coop-slots, coop, gameplay, expedition, v19, escape, difficulty, ai, loco, xnav, occlusion, stream, cine, m42-ui, mobile, bowpad, audio, oldsave, expansion, devtools, perf y bench.
 - **Migraciones de Supabase pendientes:** ninguna.
 - **Dependencias nuevas:** ninguna desde la M3.
 
@@ -41,6 +41,8 @@
 | P-16 | `MazeRunner.html` no arrancaba con `file://`. | **Arreglado (relevo 2).** El empaquetador antiguo concatenaba una lista de módulos de 2025 sin three.js, modelos, texturas ni audio. El nuevo (`tools/build-single.mjs`) mete los 95 módulos ES tal cual (especificadores `mr:<ruta>` + importmap a URLs blob) y los 336 recursos en base64, y redirige `fetch`, `Image.src` y `Audio.src`. `test-singlefile` ampliada (escena 3D en una captura, ningún archivo local fuera del paquete): 5/5. Se regenera al cerrar cada parte. |
 | P-M4-7 | `test-expedition` fallaba 7 casos: la criatura del guion no percibía al jugador. | **Arreglado (relevo 2).** También fallaba en `a1e56f0` con la semilla de hoy (6 casos), así que **no es una regresión de la M4A**. Causa: el arnés elegía la primera criatura que no fuera Escupidor; hoy era un **Bruto** (vista de día 26 × 0,85 = 22 u) colocado a 24 u, que no podía verlo. La prueba ahora prefiere un Griever común y, en todo caso, coloca la criatura dentro del 80 % de su vista. 17/17 en verde. |
 | P-M4-1 | `test-loco`: 2–3 de 1600 fotogramas con la cámara tapada por un muro. | **Arreglado (relevo 2).** Los fotogramas malos eran siempre el primero tras un salto (teletransporte, escotilla, reaparición): `render3d.render()` calculaba la cámara **antes** de que `stream3d` construyera los bloques cercanos, y sus colisionadores aún no existían. Ahora `stream.update` va antes de `_updateCamera`. 0/1600 en 3 ejecuciones (antes, 3/1600 en las dos). |
+| P-M4-8 | `test-bowpad`, `test-biomes` y `test-perf` fallaban a veces con la máquina cargada. | **Arreglado (relevo 2).** Esperaban con el reloj de pared, y con SwiftShader el juego va a 1–3 fps. Ahora esperan en tiempo de juego (`game.time`). `test-perf` además usaba el valor absoluto del cambio de geometrías (fallaba si **bajaban**). |
+| P-M4-9 | Rendimiento del bosque: con SwiftShader, 9,2 fps en «bajo» frente a 12,2 antes de la M4A. | **Mitigado, no resuelto.** Primera medida: 7,2 fps. Optimizado con `floraLite`, `floraNear` y `bioTreeNear` (`profiles.js`). Sin medir en un móvil físico; la adaptación automática bajaría la resolución o el perfil. Siguiente paso, si hace falta: copa de árbol más barata o menos árboles por sala en «bajo». |
 | P-03 | El proyecto Supabase del ranking antiguo es inaccesible. | **Preguntar al propietario** si se retira el código del ranking antiguo (los rankings públicos están fuera de alcance) o si da acceso. |
 | P-M4-2 | Criaturas atascadas contra pilares sueltos de muro y bucle de aparcar/despertar en sectores grandes. | **Arreglado en `ae72ce9`** (`entities.js`, `expansion.js`). `test-xnav`: 0 atascadas en 2 ejecuciones. |
 | P-M4-3 | Obstáculos de bioma que aislaban rincones o quedaban pegados a puntos de interés. | **Arreglado en `6555b37`** (`biomeworld._keepsFlow` y `_clearNear`). |
@@ -52,4 +54,4 @@
 
 ## 5. Archivos modificados o nuevos sin commit
 
-Ninguno al cerrar este punto de control. Comprobar siempre con `git status`.
+Ninguno al cerrar este punto de control. La M4B está en un worktree aparte (`/home/user/m4b`, rama local `m4b-local`); ver `PUNTO_DE_REANUDACION.md`. Comprobar siempre con `git status`.

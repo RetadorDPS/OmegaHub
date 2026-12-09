@@ -19,6 +19,8 @@ export const PROFILES = {
     dprMax: 1.5,         // tope de densidad de píxeles de la pantalla
     shadows: 0,          // tamaño del mapa de sombras (0 = sin sombras)
     flora: 0.4,          // densidad de plantas en los muros
+    floraLite: true,     // M4A: piezas pequeñas ligeras en los muros (ver wallflora3d LITE)
+    floraNear: 14,       // M4A: hierba, trébol, setas y guijarros de los muros sólo hasta aquí (26 en alto)
     floraRange: 45,      // distancia (u) a la que existen
     nature: false,       // árboles/hierba de verdad en el Área (si no, procedurales)
     leafShadows: false,
@@ -29,16 +31,17 @@ export const PROFILES = {
     streamMargin: 24,    // u de margen sobre el plano lejano antes de construir
     streamMax: 70,       // bloques (48×48 u) como máximo en memoria
     // M4A: vestido de los biomas (src/biome3d.js)
-    bioDress: 0.55,      // densidad de lo pequeño (hojas, cascotes, juncos…); lo que choca, siempre
+    bioDress: 0.45,      // densidad de lo pequeño (hojas, cascotes, juncos…); lo que choca, siempre
     bioRange: 64,        // alcance (u) de lo grande: árboles, columnas, arcos, almenas
-    bioNear: 26,         // alcance de lo pequeño
+    bioNear: 20,         // alcance de lo pequeño
+    bioTreeNear: 22,     // más allá, árbol sencillo (tronco y copa en planos) en vez del del paquete
     bioParticles: 0.5,   // partículas del bioma (polen, luciérnagas, ceniza…) respecto al catálogo
   },
   medio: {
-    label: 'Medio', quality: 0.85, dprMax: 2, shadows: 1024, flora: 0.7, floraRange: 55,
+    label: 'Medio', quality: 0.85, dprMax: 2, shadows: 1024, flora: 0.7, floraRange: 55, floraNear: 20, floraLite: true,
     nature: 'auto', leafShadows: false, rain: 0.8, farMul: 1,
     streamMs: 3, streamNear: 120, streamMargin: 32, streamMax: 110,
-    bioDress: 0.8, bioRange: 80, bioNear: 32, bioParticles: 0.8,
+    bioDress: 0.8, bioRange: 80, bioNear: 32, bioTreeNear: 32, bioParticles: 0.8,
   },
   alto: {
     label: 'Alto', quality: 1, dprMax: 2, shadows: 2048, flora: 1, floraRange: 60,

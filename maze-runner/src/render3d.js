@@ -831,8 +831,8 @@ export class Renderer {
     if (prev !== name) {
       this.shadowsAuto = true;
       // la vegetación de los muros y del Área se rehace con la densidad nueva
-      if (this.wallFlora) this.wallFlora.setDetail(this.profile.flora, this.profile.floraRange);
-      if (this.bioDress) { this.bioDress.shadows = !!this.profile.shadows; this.bioDress.setDetail(this.profile.bioDress, this.profile.bioRange, this.profile.bioNear); }
+      if (this.wallFlora) this.wallFlora.setDetail(this.profile.flora, this.profile.floraRange, this.profile.floraNear, this.profile.floraLite);
+      if (this.bioDress) { this.bioDress.shadows = !!this.profile.shadows; this.bioDress.setDetail(this.profile.bioDress, this.profile.bioRange, this.profile.bioNear, this.profile.bioTreeNear); }
       if (this.profile.nature === true) { this._natureOn = true; this._setNature(true); }
       else if (this.profile.nature === false) { this._natureOn = false; this._setNature(false); }
       else if (this._natureOn === false) this._natureOn = null; // vuelve a probar
@@ -1589,7 +1589,7 @@ export class Renderer {
       this.wallMasks[f] = buildWallMask(world, f);
       if (f === FL.SURFACE) {
         this.wallFlora?.dispose();
-        this.wallFlora = new WallFlora(world, f, grp, this.profile.flora, this.profile.floraRange);
+        this.wallFlora = new WallFlora(world, f, grp, this.profile.flora, this.profile.floraRange, this.profile.floraNear, this.profile.floraLite);
         this.herd?.dispose();
         this.herd = new Herd(world, grp);
       }
