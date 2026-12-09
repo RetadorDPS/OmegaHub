@@ -12,6 +12,19 @@
 | Después | M4 parte B (`misiones/M04_B_exploracion.md`, texto ya recibido) **solo cuando el propietario la pida**. El propietario ha dicho que luego pasará la **Misión 5** |
 | Último commit | `ae72ce9` en `origin/claude/funny-edison-k3a4i4` (todo subido). **Sin desplegar**: producción sigue en `a1e56f0` (`sw.js` `f3m3`) |
 
+## Relevo 2 (sesión del 2026-12-09, en curso)
+
+Orden del propietario para este relevo: A) cerrar la M4A; B) corregir **todos** los errores de `ESTADO_ACTUAL` §4 (y los nuevos); C) **la M4B está autorizada**; D) al terminar, avisar con «MISIÓN 4 COMPLETADA Y VERIFICADA (partes A y B). Listo para la MISIÓN 5: pásame el texto.»
+
+Progreso:
+- [x] P-M4-7 arreglado (era la prueba, no el juego: ver `ESTADO_ACTUAL` §4).
+- [ ] P-M4-1 (`test-loco`, cámara tras un muro).
+- [ ] Regresión completa, bench, informe M4A y despliegue.
+- [ ] P-16 (`MazeRunner.html`). P-03, P-M4-5 y P-M4-6: **preguntados al propietario**; esperar respuesta sin bloquear.
+- [ ] M4B.
+
+Servidores para pruebas: `:8010` (actual), `:8020` (`/old` = `a1e56f0`, `/new` = actual), `:8021` (`/old` = `2920694`), `:8030` (raíz de `a1e56f0`; `BASE=http://localhost:8030/ node tools/test-expedition.mjs`).
+
 ## Última tarea terminada
 
 Commits de la M4A, en orden:

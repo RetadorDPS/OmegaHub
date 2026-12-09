@@ -28,7 +28,8 @@ const errors = [];
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('CONSOLE: ' + m.text()); });
 await page.setViewport({ width: 900, height: 420 });
-await page.goto(`http://localhost:8010/index.html?x=${Date.now()}`, { waitUntil: 'load' });
+const BASE = process.env.BASE || "http://localhost:8010/";
+await page.goto(`${BASE}index.html?x=${Date.now()}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Expedicion');
 await page.click('#btnStart');
@@ -156,18 +157,26 @@ const enc = await page.evaluate(() => {
   if (!c) return null;
   // una criatura de cuerpo a cuerpo de la Región 1: el Escupidor guarda las
   // distancias y no se deja alcanzar a puñetazos (con la semilla del día podía tocar)
-  const gv = g.grievers.find((x) => !x.dead && !x.sid && x.variant !== 'escupidor') || g.grievers.find((x) => !x.dead) || g.grievers[0];
+  // P-M4-7: la variante depende de la semilla del día. El Bruto (vista ×0,85)
+  // y el Pálido ven menos de día que la longitud del pasillo (24 u), así que se
+  // prefiere un Griever común y, en todo caso, se coloca dentro de su vista.
+  const alive = g.grievers.filter((x) => !x.dead && !x.sid);
+  const gv = alive.find((x) => x.variant === 'comun') || alive.find((x) => !['escupidor', 'palido'].includes(x.variant)) || alive[0] || g.grievers[0];
   g.isNight = false;
   for (const o of g.grievers) if (o !== gv) { o.dormant = true; }
   p.x = c.b.x; p.y = c.b.y; p.dir = Math.PI; p.health = 1e6; p.maxHealth = 1e6;
-  gv.wake(c.a.x, c.a.y, gv.maxHp || 110); gv.floor = 0; gv.active = true; gv.attackCd = 2.5;
+  const L0 = Math.hypot(c.a.x - c.b.x, c.a.y - c.b.y);
+  const seeR = (gv.variant === 'palido' ? 13 : 26) * (gv.senseMul || 1);
+  const k = Math.min(1, (0.8 * seeR) / L0);
+  const sx = c.b.x + (c.a.x - c.b.x) * k, sy = c.b.y + (c.a.y - c.b.y) * k;
+  gv.wake(sx, sy, gv.maxHp || 110); gv.floor = 0; gv.attackCd = 2.5;
   window.__gv = gv;
-  return { d: Math.hypot(c.a.x - c.b.x, c.a.y - c.b.y), kind: gv.variant || gv.kind };
+  return { d: Math.hypot(sx - c.b.x, sy - c.b.y), kind: gv.variant || gv.kind, seeR: +seeR.toFixed(1) };
 });
 let perceived = null;
 for (let i = 0; i < 40 && !perceived; i++) { await wait(250); const s = await page.evaluate(() => window.__gv.state); if (s === 1 || s === 3 || s === 4) perceived = s; }
 d = await D();
-t('8 percepción de la criatura (alerta/persecución) y el director la nota', perceived != null && ['tension', 'persecucion', 'combate', 'huida'].includes(d.phase) && d.vig > 0, `a ${enc?.d?.toFixed(0)} u · estado ${perceived} · ${JSON.stringify(d)}`);
+t('8 percepción de la criatura (alerta/persecución) y el director la nota', perceived != null && ['tension', 'persecucion', 'combate', 'huida'].includes(d.phase) && d.vig > 0, `${enc?.kind} a ${enc?.d?.toFixed(0)} u (vista ${enc?.seeR}) · estado ${perceived} · ${JSON.stringify(d)}`);
 await mark(8, 'percepción');
 
 // 9 · transición musical
