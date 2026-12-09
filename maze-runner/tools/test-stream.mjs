@@ -72,7 +72,16 @@ const res = await page.evaluate(async () => {
   out.peak = { loaded: Math.max(...out.sectors.map((x) => x.loaded || 0)), max: R.profile.streamMax };
   // vuelta a la Región 1 (spawn): todo debe liberarse
   p.floor = 0; p.x = w.spawn.x; p.y = w.spawn.y;
-  for (let i = 0; i < 700; i++) frames(1);
+  // lo del otro piso se suelta a los 8 s de juego (histéresis). El render usa
+  // el dt real entre fotogramas (tope 0,1 s), así que se cuenta tiempo de
+  // juego, no fotogramas: hasta 12 s de juego, o hasta que no quede nada sin justificar
+  const unjust = () => [...S.loaded.values()].filter((L) => L.cell.f !== p.floor || L.cell.d > S.stats.loadR + 48).length;
+  frames(120);
+  let gameT = 0;
+  // después, la propia carga dinámica con un dt explícito (sin dibujar)
+  while (unjust() > 0 && gameT < 12) { S.update(g, 0.25); gameT += 0.25; }
+  frames(20);
+  out.backGameT = +gameT.toFixed(1);
   out.inv1 = inv();
   const alive = sharedNow();
   const prim = new Set(['BoxGeometry', 'CylinderGeometry', 'DodecahedronGeometry', 'PlaneGeometry', 'SphereGeometry', 'CircleGeometry']);
@@ -106,7 +115,7 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); if (!c) fail++
 ok(res.start.loaded <= res.start.cells * 0.15, `al empezar (centro de la Región 1) casi nada de la expansión está cargado (${res.start.loaded} de ${res.start.cells} bloques)`);
 for (const s of res.sectors) ok(!s.error && s.inSector && s.meshes > 0, `${s.id}: ${s.loaded} bloques, ${s.meshes} mallas, ${s.frames} fotogramas, coste medio ${s.buildMs} ms/bloque · «${s.region}»`);
 ok(res.peak.loaded <= res.peak.max, `nunca más bloques que el tope del perfil (${res.peak.loaded} ≤ ${res.peak.max})`);
-ok(res.back.loaded < res.peak.loaded && res.unjustified === 0, `de vuelta en la Región 1 se libera lo lejano y el otro piso (${res.peak.loaded} bloques en el pico → ${res.back.loaded}, todos a la vista o a menos de ${res.stats.nearR + 48} u; ${res.unjustified} injustificados)`);
+ok(res.back.loaded < res.peak.loaded && res.unjustified === 0, `de vuelta en la Región 1 se libera lo lejano y el otro piso (${res.peak.loaded} bloques en el pico → ${res.back.loaded}, todos a la vista o a menos de ${res.stats.nearR + 48} u, tras ${res.backGameT} s de juego; ${res.unjustified} injustificados)`);
 ok(res.leak.leaked === 0, `memoria: de ${res.leak.seen} geometrías creadas por la carga dinámica, ${res.leak.leaked} sin liberar ni en uso (GPU: ${res.back.geos0} al empezar → ${res.back.geos} al volver; incluye otros sistemas)`);
 ok(errors.length === 0, `sin errores de página (${errors.length})${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 await browser.close();

@@ -191,8 +191,11 @@ export class SectorStream {
     const f = p.floor;
     for (let k = 0; k < 2; k++) this.roots[k].visible = k === f && !game.escape?.active;
     this.t -= dt;
+    // un salto (escotilla, reaparición, cambio de piso) no espera al siguiente
+    // repaso: lo cercano tiene que construirse ya
+    if (this._sf !== f || Math.hypot(p.x - (this._sx ?? p.x), p.y - (this._sy ?? p.y)) > 24) this.t = 0;
     if (this.t <= 0) {
-      this.t = 0.25;
+      this.t = 0.25; this._sx = p.x; this._sy = p.y; this._sf = f;
       // radio seguro (siempre cargado: nada asoma de golpe al doblar una
       // esquina) + lo que la oclusión ve más lejos, hasta el plano lejano
       const loadR = Math.max(70, this.R.camera.far + (prof.streamMargin ?? 32));
