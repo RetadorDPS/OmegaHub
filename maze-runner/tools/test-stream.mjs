@@ -103,7 +103,13 @@ if (SHOTS) {
       const g = window.__maze.game, R = g.renderer, w = g.world, s = w.sectorById.get(id), p = g.player;
       let best = null; const r = s.rect;
       for (let y = r.y0; y < r.y0 + r.h; y += 2) for (let x = r.x0; x < r.x0 + r.w; x += 2) { if (w.grid[0][y * w.W + x] !== 0) continue; const d = Math.hypot(x - s.center.x, y - s.center.y); if (!best || d < best.d) best = { x: x + 0.5, y: y + 0.5, d }; }
-      p.floor = 0; p.x = best.x; p.y = best.y; g.isNight = false;
+      p.floor = 0; p.x = best.x; p.y = best.y; g.isNight = false; g.cycleT = 250;
+      // mira hacia donde hay más vista y sitio detrás para la cámara (si no,
+      // la cámara de tercera persona se mete en el personaje contra un muro)
+      const free = (a) => { let d = 0; while (d < 60 && !w.circleBlocked(0, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 0.6)) d += 0.5; return d; };
+      let bestA = 0, bestS = -1;
+      for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2, sc = Math.min(free(a + Math.PI), 8) * 10 + free(a); if (sc > bestS) { bestS = sc; bestA = a; } }
+      p.dir = bestA; p.pitch = 0;
       R.setCameraMode('third');
       for (let i = 0; i < 200; i++) { R._dt = 1 / 60; R.render(g); }
     }, id);

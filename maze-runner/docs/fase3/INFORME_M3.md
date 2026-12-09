@@ -50,7 +50,12 @@ Todas se encontraron con las pruebas nuevas y se corrigieron antes de publicar:
    - **La vista parpadeaba en una esquina.** Al alternar entre ver y no ver al jugador, la criatura alternaba también entre el campo de flujo (que rodeaba el pilar por un lado) y la ruta A* (que lo rodeaba por el otro). Ahora, al perderte de vista, sigue **medio segundo** por el mismo camino.
    - **Ruta vieja.** El seguidor volvía a un punto viejo de la ruta cuando algo lo había sacado de ella. Ahora la recalcula si se aleja más de 5,4 u del tramo (`PathFollower`).
 6. **Pruebas antiguas que contaban «3 escotillas».** `test-world` y `test-gameplay` cuentan ahora solo las de la Región 1. Las 2 nuevas de la expansión se cuentan aparte.
-7. **Herramientas de desarrollo.** Se quitó la opción de «revelar el mapa». Cambiaba `seen`, y con él el porcentaje explorado guardado en la partida.
+7. **La carga dinámica tardaba en reaccionar a un salto** (escotilla, reaparición, cambio de piso): esperaba al siguiente repaso. Ahora repasa en el acto (`stream3d.js`).
+8. **Pruebas que dependían de la velocidad de SwiftShader o de la semilla del día.**
+   - `test-stream` comprobaba la liberación contando fotogramas, cuando lo que cuenta es el tiempo de juego. Ahora usa un `dt` explícito.
+   - `test-expedition` podía elegir un Escupidor para un combate a puñetazos. Fallaba igual con la versión anterior.
+   - `bench-scenes` puede medir otra versión servida aparte (`BASE=`), para comparar antes y después con la misma semilla, y añade dos escenas en las Ruinas.
+9. **Herramientas de desarrollo.** Se quitó la opción de «revelar el mapa». Cambiaba `seen`, y con él el porcentaje explorado guardado en la partida.
 
 ## 3. Arquitectura
 
@@ -107,7 +112,7 @@ Medido con `node tools/audit-world.mjs` sobre 8 semillas (1, 7, 42, 1234, 99991,
 | Escotillas | 3 | 5 (3 de la Región 1 + 2 nuevas) |
 | Portones y compuertas | — | 10 |
 | Altura de muros | 9–25 u | 0,9–25 u (los bajos son ruinas a media altura) |
-| Generación del mundo | 6–28 ms (mediana 8,6) | {{GEN}} |
+| Generación del mundo | 6–28 ms (mediana 8,6) | mediana 70,7 ms (40–115 ms); antes, mediana 8,5 ms (5–21 ms), medidas el mismo día con la máquina libre |
 | Memoria de la rejilla en CPU | 4,4 MB | **13,96 MB** (mediana) |
 
 **Comprobaciones de integridad del mundo** (`audit-world`, las 8 semillas):
@@ -173,7 +178,16 @@ Pruebas de las conexiones:
 
 Resultados de `test-stream`, perfil Medio (Chrome sin cabeza):
 
-{{STREAM}}
+| Medida | Resultado |
+|---|---|
+| Al empezar, en el centro de la Región 1 | 14–24 de 177 bloques de la expansión cargados (los que se ven por encima de los muros) |
+| En cada uno de los 12 sectores | 36–77 bloques y 322–748 mallas; coste medio 0,6–3,5 ms por bloque; todo lo cercano listo en ≤ 40 fotogramas |
+| Pico de bloques | 77, frente a un tope del perfil Medio de 160 |
+| De vuelta en la Región 1 | 77 → 25 bloques tras 7,8 s de juego; 0 bloques sin justificar (todos a la vista o dentro del margen) |
+| Fugas | 0 de 1 395 geometrías creadas por la carga dinámica quedan sin liberar ni en uso |
+| Errores de página | 0 |
+
+Arreglo hecho al medir: tras un salto (escotilla, reaparición, cambio de piso), la carga esperaba al siguiente repaso (0,25 s de juego) antes de construir lo cercano. Ahora repasa en el acto si el jugador se mueve más de 24 u o cambia de piso.
 
 ## 7. Criaturas en la expansión (criterio 7)
 
@@ -185,21 +199,60 @@ Resultados de `test-stream`, perfil Medio (Chrome sin cabeza):
 
 `test-xnav` (navegador, 12 sectores, de noche):
 
-{{XNAV}}
+| Comprobación | Resultado (dos ejecuciones) |
+|---|---|
+| Sectores con fauna probados | 12 |
+| Despiertan de noche | 49 criaturas |
+| Patrullan (se mueven) | 49/49 |
+| Caza forzada de 10 s | 36–37 llegan hasta el corredor; las otras 12–13 siguen en camino (rodeo largo o vuelta por la correa); **0 atascadas** |
+| Dentro de un muro | 0 |
+| Activas a la vez | máximo 14 (el tope) |
+| Al irse el corredor | ninguna le sigue más allá de la correa |
+| Errores de página | 0 |
+
+`test-nav` (Node, semillas 42, 7, 2026 y 1234):
+- Región 1: rutas idénticas a las de antes, 300/300 por semilla.
+- El Portón de la Brecha corta la ruta cerrado y la deja pasar abierto.
+- Expansión: sector↔sector 110/110, desde El Área 11/11, puntos al azar → centro 100 %.
 
 ## 8. Rendimiento: antes y después
 
 ### Escenas (`bench-scenes`, perfil Medio, Chrome sin cabeza con SwiftShader)
 
-{{BENCH}}
+Las dos versiones se midieron una detrás de otra, el mismo día (misma semilla) y con la adaptación dinámica desactivada (`NOADAPT=1`), para medir el coste real de cada una. La anterior se sirvió aparte, desde una copia de `2920694`.
+
+| Escena | Llamadas antes → después | Triángulos antes → después | Render CPU ms antes → después | Lógica ms antes → después | fps antes → después |
+|---|---|---|---|---|---|
+| Campamento (Área) | 351 → 351 | 132 732 → 132 726 | 9,43 → 8,40 | 1,57 → 1,46 | 6,5 → 6,7 |
+| Pasillo de día | 283 → 283 | 124 215 → 124 215 | 6,20 → 5,71 | 1,11 → 1,09 | 8,7 → 8,8 |
+| Pasillo de noche | 283 → 283 | 124 215 → 124 215 | 5,74 → 6,27 | 0,99 → 1,25 | 8,1 → 8,4 |
+| Túneles | 43 → 43 | 26 223 → 26 223 | 3,85 → 2,47 | 1,16 → 1,08 | 13,4 → 14,3 |
+| **Ruinas de día** (La Gran Plaza, nueva) | — → 123 | — → 106 905 | — → 6,39 | — → 1,73 | — → 8,7 |
+| **Ruinas de noche** (El Osario, nueva) | — → 83 | — → 128 579 | — → 5,20 | — → 1,26 | — → 8,7 |
+| Carga de la página / hasta jugar | 5 948 / 13 583 ms | | 6 522 / 11 342 ms | | |
+
+Lectura:
+
+- En la Región 1, las llamadas de dibujo y los triángulos son los mismos. El tiempo de render y de lógica varía ±1 ms entre ejecuciones (ruido de SwiftShader): **no hay regresión medible**.
+- En las Ruinas se dibuja menos que en el Laberinto (83–123 llamadas, frente a 283–351) con un número de triángulos parecido.
+- Las geometrías en memoria de la GPU varían entre ejecuciones (390–1 114) según cuántos bloques de la expansión estén cargados en ese momento. Que no se acumulan lo comprueban `test-stream` (0 fugas) y `test-perf` (geometrías 193 → 193 → 193 en tres partidas seguidas).
+- La memoria JS medida por escena oscila entre 95 y 177 MB en las dos versiones: depende de cuándo pasa el recolector. `test-perf` da la medida estable (abajo).
 
 ### Ciclo de vida (`test-perf`)
 
-{{PERF}}
+| Comprobación | Resultado |
+|---|---|
+| Carga | página 4 422 ms · título 5 966 ms · partida 14 066 ms (antes de la misión: 985 / 5 745 / 13 686 ms; la carga de la página varía mucho con el disco) |
+| Pausa | congela el tiempo y el audio; al reanudar sigue |
+| Cambio de pestaña | guarda al ocultarse; al volver sigue sin saltos |
+| Reinicio ×3 | geometrías 193 → 193 → 193 · texturas 142 → 142 → 142 · memoria JS 119 → 86 → 86 MB (−33 MB entre la 1.ª y la 3.ª partida) |
+| Persistencia | guardar → recargar → continuar: misma posición, semilla, día y nivel |
+| Ajustes | se guardan y se aplican |
+| Errores JS | 0 |
 
 ### Mundo (Node)
 
-Generación: {{GEN}}. Rejilla en CPU: 4,4 MB → 13,96 MB. Rejilla de rutas extendida: unos 3 bytes por celda de 6 u y piso (~0,1 MB).
+Generación: mediana 70,7 ms (40–115 ms); antes, mediana 8,5 ms (5–21 ms), medidas el mismo día con la máquina libre. Rejilla en CPU: 4,4 MB → 13,96 MB. Rejilla de rutas extendida: unos 3 bytes por celda de 6 u y piso (~0,1 MB).
 
 > Los fps de SwiftShader **no son los de un móvil**: es GL por software en CPU. Sirven para comparar antes y después en la misma máquina. Las llamadas de dibujo, los triángulos, las geometrías y la memoria sí son comparables.
 
@@ -219,22 +272,58 @@ Generación: {{GEN}}. Rejilla en CPU: 4,4 MB → 13,96 MB. Rejilla de rutas exte
 
 | Prueba | Qué comprueba | Resultado |
 |---|---|---|
-| `test-sectors` (Node) | En 8 semillas: catálogo válido, Región 1 idéntica a la huella, enlaces, alcance, bucles, criaturas, puntos de interés y superficie. | {{R:sectors}} |
-| `test-stream` | Carga y liberación por bloques, tope, coste y fugas de geometría. | {{R:stream}} |
-| `test-expansion` | Criaturas por sector, aparcado, guardián, nivel; portones, palancas, rejas, sentido único, escotillas, cofres, refugio; guardar y cargar por id; cooperativo por id. | {{R:expansion}} |
-| `test-oldsave` | Partida de la versión anterior real → mundo nuevo: posición, día, nivel, inventario, mapa visto reubicado; las Ruinas sin descubrir; se vuelve a guardar en el formato nuevo. | {{R:oldsave}} |
-| `test-devtools` | Panel solo con `?dev=1`; teletransporte a los 12 sectores; compuertas; validación del catálogo. | {{R:devtools}} |
+| `test-sectors` (Node) | En 8 semillas: catálogo válido, Región 1 idéntica a la huella, enlaces, alcance, bucles, criaturas, puntos de interés y superficie. | OK |
+| `test-stream` | Carga y liberación por bloques, tope, coste y fugas de geometría. | OK (tras el arreglo del salto, ver §6) |
+| `test-expansion` | Criaturas por sector, aparcado, guardián, nivel; portones, palancas, rejas, sentido único, escotillas, cofres, refugio; guardar y cargar por id; cooperativo por id. | OK |
+| `test-oldsave` | Partida de la versión anterior real → mundo nuevo: posición, día, nivel, inventario, mapa visto reubicado; las Ruinas sin descubrir; se vuelve a guardar en el formato nuevo. | OK |
+| `test-devtools` | Panel solo con `?dev=1`; teletransporte a los 12 sectores; compuertas; validación del catálogo. | OK |
 | `test-nav` (Node) | Rutas de la Región 1 idénticas a las de antes (300/300 × 4 semillas); el portón corta y deja pasar; expansión navegable (sector↔sector 110/110, desde El Área 11/11, puntos al azar → centro 100 %). | OK |
 | `test-xnav` | Patrullan, cazan sin atascarse, ninguna dentro de un muro, tope de 14, correa. | OK (ver §7) |
 | `audit-world` (Node) | Medidas del mundo y comprobaciones de bordes, vacío y muros invisibles. | OK |
 
 ### Regresión (todas las anteriores)
 
-{{REG}}
+Ejecutadas con el código final (Chrome sin cabeza, salvo las de Node). Los registros están en el contenedor de trabajo; las cifras clave están en este informe.
+
+| Prueba | Resultado |
+|---|---|
+| `test-world`, `test-slots` (Node) | OK |
+| `test-gameplay` (partida completa: combate, muerte, victoria, huida) | OK |
+| `test-occlusion` (la oclusión no cambia la imagen) | OK |
+| `test-difficulty` (las 4 dificultades, las 10 pruebas obligatorias de la E2, Supabase real) | OK |
+| `test-coop-slots` (el cooperativo no toca las 3 ranuras) | OK |
+| `test-coop` (4 navegadores contra Supabase real) | OK |
+| `test-v19`, `test-escape`, `test-cine` | OK |
+| `test-expedition` (expedición completa) | OK. Antes fallaba con la semilla del 9 de diciembre (ver abajo). |
+| `test-ai` (percepción, memoria y navegación de la Región 1) | OK |
+| `test-loco`, `test-m42-ui`, `test-mobile`, `test-audio`, `test-bowpad` | OK |
+| `test-perf` | OK |
+| `test-singlefile` / `MazeRunner.html` | No ejecutado: roto desde antes (P-16), no se regenera |
+
+**`test-expedition` con la semilla del día.** La partida usa una semilla basada en la fecha. Con la del 9 de diciembre, la primera criatura de la lista es un Escupidor, que guarda las distancias, y la prueba intentaba abatirla a puñetazos: 0 golpes en 15 s. **La versión anterior (`2920694`) falla exactamente igual** con esa semilla, así que es un fallo previo de la prueba, no del juego. Ahora la prueba elige una criatura de cuerpo a cuerpo de la Región 1, que es lo que pretende comprobar.
 
 ## 10. Los 18 criterios de aceptación
 
-{{CRIT}}
+| # | Criterio | Estado | Evidencia |
+|---|---|---|---|
+| 1 | Las misiones anteriores siguen funcionando | ✅ | Batería de regresión completa (§9) |
+| 2 | Superficie explorable ≈ ×3 | ✅ | ×3,33 (×3,28–×3,46), `audit-world` en 8 semillas |
+| 3 | Sectores nuevos accesibles y jugables | ✅ | 12 sectores; `test-sectors` (alcance), `test-expansion`, `test-devtools` (teletransporte a los 12) |
+| 4 | Las conexiones funcionan | ✅ | 20 enlaces de 9 tipos; `test-expansion`, `test-nav` (portón) |
+| 5 | Colisiones coherentes | ✅ | `audit-world`: sin muros invisibles; `test-xnav`: 0 criaturas dentro de muros; puntos de interés corregidos (§2) |
+| 6 | Sin caídas accidentales al vacío | ✅ | `audit-world`: 0 suelos nuevos junto al vacío, bordes cerrados salvo puertas selladas |
+| 7 | Los enemigos navegan correctamente | ✅ | `test-nav` y `test-xnav`: 0 atascadas, 49/49 patrullan; Región 1 con rutas idénticas |
+| 8 | El mapa reconoce las regiones nuevas | ✅ | `test-expansion` (capa del mapa), `test-oldsave` (mapa reubicado), nombres de región y sector en el HUD (capturas) |
+| 9 | Guardado y carga | ✅ | `test-expansion` (guardar → cargar), `test-perf` (recargar la página) |
+| 10 | Estados persistentes conservados | ✅ | Portones, cofres, secretos y vetas por id; `test-oldsave` con una partida real de la versión anterior |
+| 11 | La carga dinámica funciona | ✅ | `test-stream` (§6) |
+| 12 | Se liberan los recursos lejanos | ✅ | `test-stream`: 77 → 25 bloques, 0 sin justificar |
+| 13 | Sin crecimiento de memoria descontrolado | ✅ | 0 fugas de geometría; `test-perf`: memoria estable en 3 partidas |
+| 14 | Sin regresiones importantes de rendimiento | ✅ con reservas | Mismas llamadas y triángulos en la Región 1; las Ruinas dibujan menos. **Medido solo en SwiftShader, no en un móvil.** |
+| 15 | Las 4 dificultades siguen funcionando | ✅ | `test-difficulty` (Supabase real); las rejas y el nivel de las criaturas de las Ruinas dependen de la dificultad (`DANGER_GATES`) |
+| 16 | La arquitectura admite ≈ 100 sectores | ✅ con plan | Catálogo, guardado, cooperativo, render e IA por id y por bloques. La rejilla única necesitará paginarse (§3, ADR-013) |
+| 17 | Añadir sectores no obliga a rehacer sistemas centrales | ✅ | Se añaden datos en `regions.js` (§3) |
+| 18 | Sigue siendo visualmente atractivo | ✅ con reservas | Capturas `docs/fase3/stream-*.png`: mismos materiales, musgo, lianas y vegetación; Ruinas verdes. La valoración final es del propietario y en un móvil real |
 
 ## 11. Recursos externos
 
@@ -276,7 +365,7 @@ El historial completo está en los commits `M3 · …` de la rama.
 - **La rejilla única crece de forma lineal.** Ver §3: hará falta paginarla antes de llegar a ~100 sectores.
 - **El rectángulo sudeste de la L** ocupa memoria (~25 % de la rejilla nueva) sin contenido. Las regiones futuras pueden ocuparlo.
 - **Criaturas en rodeos largos.** En la prueba de caza forzada (10 s), 36–37 de 49 criaturas alcanzan al corredor. Ninguna se queda atascada: las demás siguen un rodeo largo por el laberinto o vuelven por la correa, que es lo que se busca.
-- **Generar el mundo tarda más:** de ~10 ms a {{GENSHORT}}, una sola vez al empezar o cargar la partida.
+- **Generar el mundo tarda más:** de ~10 ms a ~70 ms de mediana (máx. ~115 ms), una sola vez al empezar o cargar la partida.
 - **`MazeRunner.html` sigue roto** (P-16, anterior a la misión). Pendiente de decisión del propietario.
 - **Los biomas nuevos** (bosque, pantano, cavernas, fortaleza, zona abandonada) están reservados en el catálogo pero no implementados. Es el alcance de la Misión 4.
 

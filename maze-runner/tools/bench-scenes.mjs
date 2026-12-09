@@ -46,7 +46,7 @@ const scenes = {
   tuneles: () => { const g = window.__maze.game, p = g.player, w = g.world; g.isNight = false; const h = w.hatches[0]; p.floor = 1; const f = w.nearestFloor(1, h.x + 3, h.y + 3); p.x = f.x; p.y = f.y; p.dir = 0; p.health = 1e6; },
 };
 await page.evaluate(async () => {
-  const W = await import('/src/world.js');
+  const W = await import(new URL('src/world.js', location.href).href);
   const g = window.__maze.game, w = g.world;
   // pasillo largo y recto del laberinto (no del Área), mirando a lo largo
   window.__spot = () => {
@@ -57,9 +57,18 @@ await page.evaluate(async () => {
     }
   };
 });
+// M3: escenas dentro de Las Ruinas Exteriores (solo si la versión las tiene),
+// de día en La Gran Plaza y de noche en El Osario (criaturas despiertas)
+if (await page.evaluate(() => !!window.__maze.game.world.sectorById?.get('r02.s05'))) {
+  const at = (id, night) => `() => { const g = window.__maze.game, p = g.player, w = g.world, s = w.sectorById.get('${id}'); let b = null; const r = s.rect;
+    for (let y = r.y0; y < r.y0 + r.h; y += 2) for (let x = r.x0; x < r.x0 + r.w; x += 2) { if (w.grid[0][y * w.W + x] !== 0) continue; const d = Math.hypot(x - s.center.x, y - s.center.y); if (!b || d < b.d) b = { x: x + 0.5, y: y + 0.5, d }; }
+    g.isNight = ${night}; g.cycleT = ${night ? 0 : 250}; p.floor = 0; p.x = b.x; p.y = b.y; p.dir = 0; p.pitch = 0; p.health = 1e6; for (const o of g.grievers) o.attackCd = 99; }`;
+  scenes.ruinas_dia = at('r02.s05', false);
+  scenes.ruinas_noche = at('r02.s10', true);
+}
 const res = { label, tLoad, tPlay, scenes: {} };
 for (const [name, fn] of Object.entries(scenes)) {
-  await page.evaluate(`(${fn.toString()})()`);
+  await page.evaluate(`(${typeof fn === 'string' ? fn : fn.toString()})()`);
   await new Promise((r) => setTimeout(r, 2500));
   await page.evaluate(() => { Object.assign(window.__perf, { r: 0, rn: 0, u: 0, un: 0 }); });
   const f = await page.evaluate(() => new Promise((res) => { let n = 0; const t0 = performance.now(); let worst = 0, last = t0;
