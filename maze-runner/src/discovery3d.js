@@ -19,6 +19,7 @@ import * as THREE from '../vendor/three.module.js';
 import { DIL, DOOR_THICK } from './world.js';
 import { hashString } from './rng.js';
 import { buildRemains } from './explore3d.js';
+import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 
 /* ---------------------------------------------------------- materiales y geometrías */
 let MM = null;
@@ -189,10 +190,61 @@ function buildChestEx(p, gold) {
   return g;
 }
 
+/** Fusiona lo estático de una pieza: una malla por material (menos llamadas de dibujo).
+ *  No toca lo que se anima (lo que cuelga de `userData` de la pieza o tiene su propio
+ *  `userData`), lo oculto ni lo que no es malla. Las geometrías nuevas son de la pieza
+ *  y stream3d las libera al descargar el bloque. */
+export function mergeStatic(g) {
+  const keep = new Set();
+  const mark = (o) => o.traverse((c) => keep.add(c));
+  // cualquier nodo que guarde referencias a otros (lo que se anima o se oculta) los protege a ellos y a sí mismo
+  g.traverse((n) => {
+    let refs = false;
+    for (const v of Object.values(n.userData)) {
+      if (v?.isObject3D) { mark(v); refs = true; } else if (Array.isArray(v)) for (const e of v) if (e?.isObject3D) { mark(e); refs = true; }
+    }
+    if (refs && n !== g) mark(n);
+  });
+  // los grupos que se animan o se ocultan enteros (tapa, losas, mochila…) se fusionan por dentro
+  const inner = new Set();
+  g.traverse((n) => { for (const v of Object.values(n.userData)) for (const e of (Array.isArray(v) ? v : [v])) if (e?.isObject3D && !e.isMesh && e !== g && e.children.length) inner.add(e); });
+  for (const n of inner) mergeStatic(n);
+  const groups = new Map();
+  g.traverse((m) => {
+    if (m === g || !m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || keep.has(m) || !m.visible || Object.keys(m.userData).length) return;
+    for (let a = m.parent; a && a !== g; a = a.parent) if (!a.visible || keep.has(a)) return;
+    const geo = m.geometry, sig = Object.keys(geo.attributes).sort().join(',') + (geo.index ? ':i' : ':n');
+    const key = m.material.uuid + '|' + sig + '|' + (m.castShadow ? 1 : 0);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(m);
+  });
+  const rel = new THREE.Matrix4();
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const parts = list.map((m) => {
+      m.updateMatrix(); rel.copy(m.matrix);
+      for (let a = m.parent; a && a !== g; a = a.parent) { a.updateMatrix(); rel.premultiply(a.matrix); }
+      return m.geometry.clone().applyMatrix4(rel);
+    });
+    const merged = mergeGeometries(parts, false);
+    for (const q of parts) q.dispose();
+    if (!merged) continue;
+    const one = new THREE.Mesh(merged, list[0].material);
+    one.castShadow = list[0].castShadow; one.receiveShadow = list[0].receiveShadow;
+    for (const m of list) m.parent.remove(m);
+    g.add(one);
+  }
+  return g;
+}
+
 /** Pieza 3D de un punto de interés de la M4B (o de un peligro). */
 export function buildExProp(p, world) {
+  if (p.hz) return mergeStatic(buildHazard(p, world));
+  return mergeStatic(buildExPropRaw(p, world));
+}
+
+function buildExPropRaw(p, world) {
   const M = mats(), G = geos(), g = new THREE.Group(), seed = hashString(p.id);
-  if (p.hz) return buildHazard(p, world);
   switch (p.kind) {
     case 'resource': case 'rare': resLook(p.res, g, seed); break;
     case 'explorer': {
