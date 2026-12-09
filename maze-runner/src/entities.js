@@ -518,6 +518,10 @@ export class Griever {
         tx = this.lastX + (this.memVX || 0) * k; ty = this.lastY + (this.memVY || 0) * k;
         if (w.circleBlocked(this.floor, tx, ty, 0.4)) { tx = this.lastX; ty = this.lastY; }
         if (at(tx, ty, 2.2)) { this.state = SEARCH; this.alertTimer = 0; }
+        // M3: si acaba de perderte (una esquina que corta y devuelve la vista a
+        // cada paso), sigue medio segundo por el mismo camino que llevaba: si no,
+        // alterna entre dos rodeos distintos del mismo pilar y no avanza
+        else if (game.time - (this.lastSeenT ?? -9) < 0.5) flow = true;
       }
     } else if (this.state === ALERT) {
       // se para en seco y mira hacia el estímulo antes de decidir
@@ -652,6 +656,17 @@ export class Griever {
     const before = this.x + this.y;
     if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
     if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
+    if (sp > 0 && Math.abs(this.x + this.y - before) < 0.0005) {
+      // M3: si no se movió nada (p. ej. rozando la esquina de un pilar de las
+      // ruinas en línea recta), se desliza en perpendicular para rodearla;
+      // primero hacia el lado del objetivo. Solo actúa cuando antes se atascaba.
+      const qx = -dirY, qy = dirX, st = sp * dt;
+      const pref = Math.sign((tx - this.x) * qx + (ty - this.y) * qy) || 1;
+      for (const sg of [pref, -pref]) {
+        const ax = this.x + qx * sg * st, ay = this.y + qy * sg * st;
+        if (!w.circleBlocked(this.floor, ax, ay, this.rad)) { this.x = ax; this.y = ay; break; }
+      }
+    }
     if (sp > 0 && Math.abs(this.x + this.y - before) < 0.0005) {
       this.stuck += dt;
       if (this.stuck > 0.8) { this.pickWander(w); this.pf?.clear(); this.stuck = 0; }

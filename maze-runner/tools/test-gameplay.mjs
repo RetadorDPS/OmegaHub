@@ -49,7 +49,7 @@ const info = await page.evaluate(() => {
   const g = window.__maze.game;
   return {
     seed: g.seed, grievers: g.grievers.length, items: g.items.length,
-    doors: g.world.doors.length, hatches: g.world.hatches.length,
+    doors: g.world.doors.length, hatches: g.world.hatches.filter((h) => !h.x2).length, hatchesX: g.world.hatches.filter((h) => h.x2).length, // M3: las de la expansión aparte
     health: g.player.health, battery: g.player.battery,
   };
 });

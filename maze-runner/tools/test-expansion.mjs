@@ -157,6 +157,17 @@ const L = await page.evaluate(async () => {
     gatesOpen: gates.filter((x) => x.target).map((x) => x.link),
     chests: Object.keys(g.wx.state.chests).length, secrets: Object.keys(g.wx.state.secrets).length,
     seenSame: (() => { let a = 0; for (const v of g.minimap.seen[0]) if (v) a++; return a; })(),
+    savedById: Object.keys(snap.wx?.gates || {}).every((k) => gates.some((x) => x.id === k)),
+    // cooperativo: un portón movido por otro corredor llega por su id estable
+    remote: (() => {
+      const t = gates.find((x) => x.kind === 'door' && !x.target);
+      if (!t) return 'sin portón cerrado';
+      g.wx.remoteGate(t.id, 1);
+      const a = t.target === 1 && g.wx.state.gates[t.id] === 1;
+      g.wx.remoteGate('no-existe', 1);   // un id desconocido se ignora
+      g.wx.remoteGate(t.id, 0);
+      return a && t.target === 0;
+    })(),
   };
 });
 console.log(JSON.stringify(L, null, 1));
@@ -182,6 +193,8 @@ ok(R.mapOk === true, 'el mapa (pequeño y grande) se dibuja con la capa de la ex
 ok(R.snap.hasWx && R.snap.seenW > 0, `la partida guarda el estado de la expansión (${R.snap.gates} portones, ${R.snap.chests} cofres) y el ancho del mapa visto`);
 ok(L.grievers === R.creatures.total && L.expansionAfter === R.creatures.expansion, `al cargar no se duplican criaturas (${L.grievers})`);
 ok(L.gatesOpen.includes('r01-r02.brecha') && L.chests === R.snap.chests && L.secrets >= 1, `al cargar vuelven portones abiertos (${L.gatesOpen.join(', ')}), cofres y secretos`);
+ok(L.savedById, 'los portones se guardan por el id estable de su enlace (no por su posición en la lista)');
+ok(L.remote === true, `cooperativo: un portón movido por otro corredor se aplica por id (${L.remote})`);
 ok(errors.length === 0, `sin errores de página (${errors.length})${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 await browser.close();
 process.exit(fail ? 1 : 0);

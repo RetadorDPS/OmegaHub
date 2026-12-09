@@ -15,19 +15,99 @@
 
    Sin dependencias: se evaluaron yuka (MIT), recast-navigation (MIT) y
    rapier (Apache-2.0); ver docs/gameplay/AUDITORIA.md.
+
+   M3 (Fase 3): con la expansión, la rejilla de rutas cubre TODO el mundo.
+   · Región 1: exactamente como antes (w.lgrid/ldoorIdx, centros de celda,
+     vecinos por celdas pasables), así que sus rutas no cambian.
+   · Expansión (y las celdas del borde de la Región 1 que se abrieron para
+     enlazarla): el tipo de cada celda, su punto de paso («ancla») y si se
+     puede ir a la vecina se sacan de la rejilla FÍSICA, que es la verdad
+     (derrumbes, pasillos estrechos, escombros). Los portones de la
+     expansión (doorIdx ≥ 1000) bloquean igual que las puertas.
    ============================================================= */
 
 import { T, DIL, DOOR_PASS } from '../world.js';
 
+const ANC0 = (3 << 3) | 3;   // ancla por defecto: el centro de la celda lógica (DIL/2 = 3)
+
+/**
+ * Rejilla de rutas del mundo ampliado (ver cabecera). type: 0 muro, 1 suelo,
+ * 2 puerta/portón (door = índice para world.doorAt); anc: punto de paso
+ * dentro de la celda (x<<3 | y, en celdas físicas); edge: bit 1 = se puede
+ * ir a la celda del este, bit 2 = a la del sur.
+ */
+function buildExt(w) {
+  const R = w.r1, LW = Math.ceil(w.W / DIL), LH = Math.ceil(w.H / DIL), N = LW * LH;
+  const E = { lw: LW, lh: LH, type: [], door: [], anc: [], edge: [] };
+  const blockT = (t) => t === T.WALL || t === T.PROP || t === T.VOID;
+  const gateCells = w.r1Gate?.cells;
+  // orden de preferencia del ancla: el centro y alrededor
+  const OFF = [[3, 3], [2, 3], [3, 2], [2, 2], [4, 3], [3, 4], [4, 4], [2, 4], [4, 2], [1, 3], [3, 1], [5, 3], [3, 5], [1, 1], [5, 5], [1, 5], [5, 1]];
+  for (let f = 0; f < 2; f++) {
+    const g = w.grid[f], di = w.doorIdx[f];
+    const type = new Uint8Array(N), door = new Int32Array(N).fill(-1), anc = new Uint8Array(N).fill(ANC0), edge = new Uint8Array(N);
+    const phys = new Uint8Array(N);   // 1 = celda decidida por la rejilla física
+    const lg = w.lgrid[f], ld = w.ldoorIdx[f];
+    for (let ly = 0; ly < LH; ly++) for (let lx = 0; lx < LW; lx++) {
+      const i = ly * LW + lx;
+      let legacy = lx < R.lw && ly < R.lh;
+      if (legacy && gateCells) {
+        // borde de la Región 1 abierto para un enlace: se decide por lo físico
+        for (let yy = 0; yy < DIL && legacy; yy++) for (let xx = 0; xx < DIL; xx++) if (gateCells.has(f * 1e7 + (ly * DIL + yy) * w.W + lx * DIL + xx)) { legacy = false; break; }
+      }
+      if (legacy) {
+        const t = lg[ly * R.lw + lx];
+        type[i] = t === T.WALL || t === T.VOID ? 0 : t === T.DOOR ? 2 : 1;
+        if (t === T.DOOR) door[i] = ld[ly * R.lw + lx];
+        continue;
+      }
+      phys[i] = 1;
+      for (const [ox, oy] of OFF) {
+        const x = lx * DIL + ox, y = ly * DIL + oy;
+        if (x >= w.W || y >= w.H) continue;
+        const p = y * w.W + x, t = g[p];
+        if (blockT(t)) continue;
+        anc[i] = (ox << 3) | oy;
+        if (t === T.DOOR) { type[i] = 2; door[i] = di[p]; } else type[i] = 1;
+        break;
+      }
+    }
+    // tramo físico libre entre las anclas de dos celdas vecinas (en L: primero en x, luego en y)
+    const clear = (ax, ay, bx, by) => {
+      const sx = Math.sign(bx - ax), sy = Math.sign(by - ay);
+      let x = ax, y = ay;
+      for (;;) { if (blockT(g[y * w.W + x])) return false; if (x === bx) break; x += sx; }
+      for (;;) { if (blockT(g[y * w.W + x])) return false; if (y === by) break; y += sy; }
+      return true;
+    };
+    const ax = (i) => (i % LW) * DIL + (anc[i] >> 3), ay = (i) => ((i / LW) | 0) * DIL + (anc[i] & 7);
+    // bit abierto si alguna de las dos celdas está bloqueada (passable() ya
+    // impide entrar en ella; así se puede SALIR de una celda bloqueada, como
+    // antes) o si las dos son de la Región 1; si no, tramo físico libre en L.
+    const open = (i, j) => !type[i] || !type[j] || (!phys[i] && !phys[j]) ||
+      clear(ax(i), ay(i), ax(j), ay(j)) || clear(ax(i), ay(i), ax(i), ay(j)) && clear(ax(i), ay(j), ax(j), ay(j));
+    for (let ly = 0; ly < LH; ly++) for (let lx = 0; lx < LW; lx++) {
+      const i = ly * LW + lx;
+      if (lx + 1 < LW && open(i, i + 1)) edge[i] |= 1;
+      if (ly + 1 < LH && open(i, i + LW)) edge[i] |= 2;
+    }
+    E.type.push(type); E.door.push(door); E.anc.push(anc); E.edge.push(edge);
+  }
+  return E;
+}
+
 const NAV_BUDGET = 6;          // búsquedas A* por fotograma (todas las criaturas)
 
 export class Navigation {
-  constructor(world) {
+  constructor(world, opts = {}) {
     this.w = world;
     this.version = 0;
     this.budget = NAV_BUDGET;
     this.stats = { searches: 0, expanded: 0, failed: 0, deferred: 0 };
-    const N = world.lw * world.lh;
+    this.ext = world.r1 && world.xl && !opts.legacy ? buildExt(world) : null;   // legacy: solo la Región 1 (como antes de M3; lo usa test-nav)
+    this.LW = this.ext ? this.ext.lw : world.lw;
+    this.LH = this.ext ? this.ext.lh : world.lh;
+    const N = this.LW * this.LH;
     this.g = new Float32Array(N);
     this.came = new Int32Array(N);
     this.seen = new Int32Array(N);
@@ -43,6 +123,7 @@ export class Navigation {
     const w = this.w;
     let sig = (w.version || 0) * 8192;
     for (let i = 0; i < w.doors.length; i++) if (w.doors[i].open < DOOR_PASS) sig += 1 << (i % 13);
+    if (this.ext) { const gs = w.gates || []; for (let i = 0; i < gs.length; i++) if (gs[i].open < DOOR_PASS) sig += 3 << ((i * 2 + 1) % 13); }
     if (sig !== this.sig) { this.sig = sig; this.version++; }
   }
 
@@ -53,7 +134,14 @@ export class Navigation {
 
   /** ¿Se puede pasar por esta celda lógica? */
   passable(floor, lx, ly) {
-    const w = this.w;
+    const w = this.w, E = this.ext;
+    if (E) {
+      if (lx < 0 || ly < 0 || lx >= E.lw || ly >= E.lh) return false;
+      const i = ly * E.lw + lx, t = E.type[floor][i];
+      if (t === 0) return false;
+      if (t === 2) { const d = w.doorAt(E.door[floor][i]); return !(d && d.open < DOOR_PASS); }
+      return true;
+    }
     if (lx < 0 || ly < 0 || lx >= w.lw || ly >= w.lh) return false;
     const i = ly * w.lw + lx, t = w.lgrid[floor][i];
     if (t === T.WALL || t === T.VOID) return false;   // V19: las criaturas no pisan el vacío
@@ -71,7 +159,7 @@ export class Navigation {
    * fotograma (o.deferred = true en ese caso).
    */
   find(floor, x0, y0, x1, y1, o = {}) {
-    const w = this.w, LW = w.lw;
+    const LW = this.LW, E = this.ext, edge = E ? E.edge[floor] : null;
     const [sx, sy] = this.lcell(x0, y0), [tx, ty] = this.lcell(x1, y1);
     if (sx === tx && sy === ty) return [{ x: x1, y: y1 }];
     if (!this.passable(floor, tx, ty)) return null;
@@ -98,6 +186,8 @@ export class Navigation {
         const nx = cx + (k === 0 ? 1 : k === 1 ? -1 : 0), ny = cy + (k === 2 ? 1 : k === 3 ? -1 : 0);
         if (!this.passable(floor, nx, ny)) continue;
         const ni = ny * LW + nx;
+        // expansión: ¿se pasa de verdad de una celda a la otra? (bit 1 = este, 2 = sur)
+        if (edge && !(k === 0 ? edge[cur] & 1 : k === 1 ? edge[ni] & 1 : k === 2 ? edge[cur] & 2 : edge[ni] & 2)) continue;
         if (closed[ni] === s) continue;
         const ng = g[cur] + 1;
         if (seen[ni] !== s || ng < g[ni]) { seen[ni] = s; g[ni] = ng; came[ni] = cur; push(ni, ng + h(ni)); }
@@ -112,11 +202,20 @@ export class Navigation {
     const pts = [];
     for (let k = 0; k < cells.length - 1; k++) {
       const a = k ? cells[k - 1] : start, b = cells[k], c = cells[k + 1];
-      if (b - a === c - b) continue;
-      pts.push({ x: (b % LW) * DIL + DIL / 2, y: ((b / LW) | 0) * DIL + DIL / 2 });
+      if (b - a === c - b && !(E && E.anc[floor][b] !== ANC0)) continue;
+      pts.push(this.point(floor, b));
     }
     pts.push({ x: x1, y: y1 });
     return pts;
+  }
+
+  /** Punto de paso de una celda lógica: su centro (Región 1) o su ancla física. */
+  point(floor, i) {
+    const LW = this.LW, x = (i % LW) * DIL, y = ((i / LW) | 0) * DIL;
+    if (!this.ext) return { x: x + DIL / 2, y: y + DIL / 2 };
+    const a = this.ext.anc[floor][i];
+    if (a === ANC0) return { x: x + DIL / 2, y: y + DIL / 2 };   // el centro de siempre
+    return { x: x + (a >> 3) + 0.5, y: y + (a & 7) + 0.5 };
   }
 
   /** Distancia de camino (en celdas lógicas) o Infinity; para el oído. */
@@ -133,21 +232,37 @@ export class Navigation {
  * Seguidor de ruta de una criatura: guarda la ruta, la pide de nuevo si
  * cambia el destino, el mundo o se atasca, y devuelve la dirección a seguir.
  */
+function segDist(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy;
+  const t = l2 > 0 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / l2)) : 0;
+  return Math.hypot(px - ax - vx * t, py - ay - vy * t);
+}
+
 export class PathFollower {
   constructor() { this.path = null; this.i = 0; this.tx = NaN; this.ty = NaN; this.ver = -1; this.floor = -1; this.retryT = 0; }
 
-  clear() { this.path = null; this.i = 0; this.tx = NaN; }
+  clear() { this.path = null; this.i = 0; this.tx = NaN; this.from = null; }
 
   /** Dirección unitaria {x,y} hacia (tx,ty) por el laberinto, o null. */
   steer(nav, ent, tx, ty, dt) {
     const moved = Math.hypot(tx - this.tx, ty - this.ty) > DIL * 0.8;
     this.retryT -= dt;
-    if (!this.path || moved || this.ver !== nav.version || this.floor !== ent.floor) {
+    // M3: si algo (el campo de flujo cuando te ve, empujones, un deslizamiento)
+    // la sacó de la ruta, recalcula en vez de volver atrás a un punto viejo
+    let off = false;
+    if (this.path && this.retryT <= 0) {
+      const q = this.path[this.i], a = this.i > 0 ? this.path[this.i - 1] : this.from;
+      if (a && segDist(ent.x, ent.y, a.x, a.y, q.x, q.y) > DIL * 0.9) { off = true; this.retryT = 0.5; }
+    }
+    if (!this.path || moved || off || this.ver !== nav.version || this.floor !== ent.floor) {
       if (this.retryT > 0 && this.path === null && !moved) return null;
       const o = {};
       const p = nav.find(ent.floor, ent.x, ent.y, tx, ty, o);
-      if (!p) { this.path = null; this.retryT = o.deferred ? 0 : 1.5; if (!o.deferred) { this.tx = tx; this.ty = ty; } return null; }
-      this.path = p; this.i = 0; this.tx = tx; this.ty = ty; this.ver = nav.version; this.floor = ent.floor;
+      if (!p) {
+        if (off && o.deferred) { this.retryT = 0; }
+        else { this.path = null; this.retryT = o.deferred ? 0 : 1.5; if (!o.deferred) { this.tx = tx; this.ty = ty; } return null; }
+      } else { this.path = p; this.i = 0; this.from = { x: ent.x, y: ent.y }; }
+      this.tx = tx; this.ty = ty; this.ver = nav.version; this.floor = ent.floor;
     }
     while (this.i < this.path.length - 1) {
       const q = this.path[this.i];

@@ -154,7 +154,9 @@ await mark(7, 'sucesos');
 const enc = await page.evaluate(() => {
   const g = window.__maze.game, p = g.player, c = window.__corridor(5);
   if (!c) return null;
-  const gv = g.grievers.find((x) => !x.dead) || g.grievers[0];
+  // una criatura de cuerpo a cuerpo de la Región 1: el Escupidor guarda las
+  // distancias y no se deja alcanzar a puñetazos (con la semilla del día podía tocar)
+  const gv = g.grievers.find((x) => !x.dead && !x.sid && x.variant !== 'escupidor') || g.grievers.find((x) => !x.dead) || g.grievers[0];
   g.isNight = false;
   for (const o of g.grievers) if (o !== gv) { o.dormant = true; }
   p.x = c.b.x; p.y = c.b.y; p.dir = Math.PI; p.health = 1e6; p.maxHealth = 1e6;

@@ -75,7 +75,7 @@ export class Expansion {
   /** Portones tal como quedaron (abiertos/cerrados), de golpe. */
   applyGates() {
     for (const g of this.world?.gates || []) {
-      const v = this.state.gates[g.gi];
+      const v = this.state.gates[g.id];
       const open = v ? 1 : 0;
       g.target = open; g.open = open;
       if (g.kind === 'secret' && this.state.secrets[g.link]) { g.hidden = false; g.target = g.open = 1; }
@@ -84,16 +84,16 @@ export class Expansion {
 
   /** Cambia un portón (y lo cuenta al grupo en cooperativo). */
   setGate(g, open) {
-    g.target = open; this.state.gates[g.gi] = open;
+    g.target = open; this.state.gates[g.id] = open;
     if (g.kind === 'secret' && open) { g.hidden = false; this.state.secrets[g.link] = 1; }
-    this.game.coop?.sendGate?.(g.gi, open);
+    this.game.coop?.sendGate?.(g.id, open);
   }
 
-  /** Otro corredor del grupo movió un portón. */
-  remoteGate(i, open) {
-    const g = this.world?.gates?.[i];
+  /** Otro corredor del grupo movió un portón (por su id estable de enlace). */
+  remoteGate(id, open) {
+    const g = (this.world?.gates || []).find((x) => x.id === id);
     if (!g || g.kind === 'oneway') return;
-    g.target = open; this.state.gates[i] = open;
+    g.target = open; this.state.gates[g.id] = open;
     if (g.kind === 'secret' && open) { g.hidden = false; this.state.secrets[g.link] = 1; }
   }
 
@@ -216,10 +216,10 @@ export class Expansion {
         const from = g.fromSide === 'a' ? 'a' : 'b';
         if (d < 7 && side === from) g.target = 1;
         else if (d > 9 || side !== from && d > 4) g.target = 0;
-        if (side === from && d < 5 && !this.state.marks['ow_' + g.gi]) { this.state.marks['ow_' + g.gi] = 1; game.toast?.('↦ La reja cede hacia dentro… y no tiene tirador por el otro lado.', 3.2); }
+        if (side === from && d < 5 && !this.state.marks['ow_' + g.id]) { this.state.marks['ow_' + g.id] = 1; game.toast?.('↦ La reja cede hacia dentro… y no tiene tirador por el otro lado.', 3.2); }
       }
       // reja con nivel mínimo: se abre sola si tienes el nivel
-      if (g.kind === 'locked' && p.floor === FL.SURFACE && !this.state.gates[g.gi]) {
+      if (g.kind === 'locked' && p.floor === FL.SURFACE && !this.state.gates[g.id]) {
         const d = Math.hypot(g.x + DIL / 2 - p.x, g.y + DIL / 2 - p.y);
         if (d < 6) {
           const need = g.req?.level || 1;

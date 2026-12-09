@@ -326,7 +326,7 @@ export class Coop {
       case 'got': this.pending.delete(b.op); break;
       case 'bye': this._left(from); break;
       // M3: portones de las Ruinas Exteriores (palancas, atajos, rejas, pasajes): los ve igual todo el grupo
-      case 'xg': if (Number.isInteger(b.i) && b.i >= 0 && b.i < (g.world?.gates?.length || 0)) g.wx?.remoteGate(b.i, b.o ? 1 : 0); break;
+      case 'xg': if (typeof b.id === 'string' && b.id.length < 64) g.wx?.remoteGate(b.id, b.o ? 1 : 0); break;
       default: break;
     }
   }
@@ -355,7 +355,7 @@ export class Coop {
       seed: g.seed, df: g.difficulty, ct: r2(g.cycleT), dc: g.dayCount, tm: r2(g.time),
       rl: (g.reshuffleLog || []).map((r) => [r.sector, r.seed]), lv: live,
       gr: g.grievers.map((gr) => this._packG(gr, true)), dr: g.world.doors.map((d) => [r2(d.open), d.target]),
-      xg: (g.world.gates || []).map((x) => (x.target ? 1 : 0)),
+      xg: Object.fromEntries((g.world.gates || []).map((x) => [x.id, x.target ? 1 : 0])),
     });
   }
 
@@ -376,7 +376,7 @@ export class Coop {
       for (const it of g.items) if (it.cid != null) it.taken = !lv.has(it.cid);
     }
     if (Array.isArray(b.dr) && b.dr.length === g.world.doors.length) g.world.doors.forEach((d, i) => { d.open = num(b.dr[i][0], 0, 1); d.target = b.dr[i][1] ? 1 : 0; });
-    if (Array.isArray(b.xg) && b.xg.length === (g.world.gates || []).length) b.xg.forEach((o, i) => g.wx?.remoteGate(i, o ? 1 : 0));
+    if (b.xg && typeof b.xg === 'object' && !Array.isArray(b.xg)) for (const [id, o] of Object.entries(b.xg).slice(0, 64)) g.wx?.remoteGate(id, o ? 1 : 0);
     this._applyWorld({ g: b.gr, ct: b.ct, dc: b.dc }, true);
     this.on.toast?.('👥 Sincronizado con el anfitrión', 2);
   }
@@ -764,7 +764,7 @@ export class Coop {
   /* ------------------------------------------------ el Laberinto se mueve */
 
   /** M3: un portón de la expansión cambió (palanca, reja, pasaje secreto). */
-  sendGate(i, open) { if (this.active) this.ch.send('xg', { i, o: open ? 1 : 0 }); }
+  sendGate(id, open) { if (this.active) this.ch.send('xg', { id, o: open ? 1 : 0 }); }
 
   onReshuffle(sector, unseen) {
     if (this.host && sector) this.ch.send('rs', { s: sector, u: unseen ? 1 : 0, d: this.game.dayCount, sd: (this.game.reshuffleLog || []).slice(-1)[0]?.seed });

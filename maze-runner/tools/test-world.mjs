@@ -30,7 +30,10 @@ for (const seed of [1, 42, 20261105, 777777, 999999, 123456789]) {
   console.log(`\nSemilla ${seed}: ${w.W}x${w.H} · puertas=${w.doors.length} · escotillas=${w.hatches.length} · salida=(${w.exit.x},${w.exit.y}) sector ${w.exit.region}`);
 
   check(w.doors.length === 12, 'debería haber 12 puertas');
-  check(w.hatches.length === 3, 'debería haber 3 escotillas');
+  // M3: las escotillas de la expansión (x2) bajan a sus propios sectores
+  // subterráneos; las comprueba test-sectors.mjs. Aquí, las 3 de la Región 1.
+  const r1h = w.hatches.filter((h) => !h.x2);
+  check(r1h.length === 3, 'debería haber 3 escotillas en la Región 1');
   check(!w.isBlocked(FL.SURFACE, Math.floor(w.spawn.x), Math.floor(w.spawn.y)), 'spawn bloqueado');
 
   const reach = bfsReach(w, FL.SURFACE, w.spawn.x, w.spawn.y);
@@ -40,11 +43,11 @@ for (const seed of [1, 42, 20261105, 777777, 999999, 123456789]) {
   for (const h of w.hatches) if (reach[h.y * w.W + h.x]) hOK++;
   check(hOK >= 1, 'ninguna escotilla alcanzable en superficie');
 
-  if (w.hatches.length > 1) {
-    const r2 = bfsReach(w, FL.UNDER, w.hatches[0].x, w.hatches[0].y);
+  if (r1h.length > 1) {
+    const r2 = bfsReach(w, FL.UNDER, r1h[0].x, r1h[0].y);
     let ok = 0;
-    for (const h of w.hatches) if (r2[h.y * w.W + h.x]) ok++;
-    check(ok === w.hatches.length, `subsuelo: ${ok}/${w.hatches.length} escotillas conectadas entre sí`);
+    for (const h of r1h) if (r2[h.y * w.W + h.x]) ok++;
+    check(ok === r1h.length, `subsuelo: ${ok}/${r1h.length} escotillas conectadas entre sí`);
   }
 
   for (let s = 1; s <= 8; s++) {
