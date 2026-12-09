@@ -195,7 +195,8 @@ Ejecución completa al cerrar (Chrome con SwiftShader y Node, en el contenedor).
 
 **Compilación web y APK:**
 - no hay paso de compilación;
-- el despliegue en Vercel y la ejecución del flujo del APK se comprueban tras el commit de cierre (`ESTADO_ACTUAL.md`).
+- el commit de cierre `143b2e4` está desplegado en Vercel (`dpl_HCYfvRS7LMyJcXt9mwk8ax9xLsMy`, READY, `sw.js` `f5m5a` comprobado en producción);
+- el flujo del APK salió bien para ese commit (ejecución `48367222678`).
 
 **Límites:**
 - ninguna prueba es en un móvil físico;

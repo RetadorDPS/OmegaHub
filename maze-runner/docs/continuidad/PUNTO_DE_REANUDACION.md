@@ -21,7 +21,7 @@
 
 ## Siguiente acción exacta
 
-1. Comprobar en `ESTADO_ACTUAL.md` que el despliegue del commit de cierre está en READY, con `sw.js` en `f5m5a`, y que el APK de ese commit salió bien. Si falta algo, terminarlo.
+1. Hecho: el commit de cierre `143b2e4` está desplegado (`dpl_HCYfvRS7LMyJcXt9mwk8ax9xLsMy`, READY, `sw.js` `f5m5a` comprobado en producción) y su APK salió bien (ejecución `48367222678`).
 2. **Esperar a que el propietario pida la parte B** (supervivencia, refugios, descanso, equilibrio táctico y mapa). **No empezarla.**
 
 **Pendiente del propietario** (no bloquea):
