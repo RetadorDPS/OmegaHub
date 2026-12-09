@@ -46,6 +46,14 @@ node tools/test-oldsave.mjs            # necesita la versión ANTERIOR servida e
 node tools/bench-scenes.mjs bajo       # medida por escena (NOADAPT=1 para comparar versiones)
 BD=1 NOADAPT=1 node tools/bench-scenes.mjs bajo   # y además, qué mallas dibujan más triángulos en cada escena
 
+# M5A: agarre de armas
+node tools/test-grips.mjs              # 19 comprobaciones, 300 posturas + 71 de la Corredora (≈ 15 min con SwiftShader)
+# Banco de calibración interno: http://127.0.0.1:8010/tools/armas.html?w=machete&blade=hacha_doble&kind=player_f
+#   (no se publica: .vercelignore excluye tools/; parámetros en la cabecera de tools/armas.html)
+OUT=carpeta W=spear ST=atk ATK=0,1,2 PH=0.15,0.5 CAMS=left node tools/shots-armas.mjs   # capturas del banco con informe.json
+node tools/shots-juego-armas.mjs       # capturas en partida (3.ª y 1.ª persona)
+# Sin el pack de naturaleza (P-M4-6): http://127.0.0.1:8010/?natura=0
+
 # Después de test-coop: restaurar las capturas que reescribe
 git checkout -- docs/m43/*.png
 ```
@@ -54,6 +62,10 @@ La versión anterior para `test-oldsave` se prepara así:
 
 ```bash
 git worktree add /tmp/oldwt <commit> && cd /tmp/oldwt/maze-runner && python3 -m http.server 8020 --bind 127.0.0.1
+# La forma que usa la prueba (mismo origen para la versión vieja y la nueva):
+#   mkdir /tmp/srvX && ln -s /tmp/oldwt/maze-runner /tmp/srvX/old && ln -s <repo>/maze-runner /tmp/srvX/new
+#   (cd /tmp/srvX && python3 -m http.server 8020 --bind 127.0.0.1); node tools/test-oldsave.mjs http://localhost:8020
+# M5A probó contra tres: E2 2920694 (:8020), M3 a1e56f0 (:8021) y M4 95cfc79 (:8022).
 # al terminar:
 git worktree remove /tmp/oldwt
 ```

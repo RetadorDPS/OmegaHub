@@ -57,3 +57,25 @@ Cada misión se resume en pocas líneas. El detalle está en su informe.
 - **Rendimiento:** piezas fusionadas por material (`mergeStatic`); en «bajo», hasta −1,9 fps en las Ruinas Exteriores con SwiftShader; la Región 1 queda igual.
 - **Pruebas:** `test-explore` (45 controles) y regresión completa en verde.
 - **Informe:** `docs/fase4/INFORME_M4B.md`.
+
+### Misión 5A: calidad del personaje, agarre de armas y animaciones (relevo 2 y 3)
+- **Causa real del arma mal agarrada:** giro fijo igual para todas las armas sobre un ancla cuyo eje iba de los dedos a la muñeca; además, clips incompatibles (reposo agachado, estocada que giraba el tronco 90°), un apaño de cuaternión en el arco y diseños sin familia.
+- **Agarre por familias (ADR-016):**
+  - datos en `src/data/grips.js` (8 familias y ajustes por arma);
+  - lógica en `src/grips.js`: marco de la mano medido en sus huesos, IK de dos huesos, giro natural de la muñeca, mano secundaria, cierre de dedos y vainas;
+  - una capa del tren superior en `src/actor3d.js` que se mezcla con la marcha, la guardia y los golpes.
+- **Armas:**
+  - machete y espadas, con postura relajada y en guardia;
+  - hachas y martillo, con peso visual;
+  - hacha doble, a dos manos;
+  - lanza, con golpes propios y dos manos en guardia;
+  - arco, con tensado, suelta y vuelta de la cuerda en 1.ª y 3.ª persona;
+  - armas guardadas visibles.
+- **Herramientas:** banco de calibración interno `tools/armas.html` (no se publica) y `tools/test-grips.mjs` (19/19, 300 posturas más 71 de la Corredora).
+- **Preguntas heredadas** (`docs/fase5/PREGUNTAS_M5A.md`):
+  - P-03: documentado;
+  - P-M4-5: nombres cambiados;
+  - P-M4-6: sustituto propio con `?natura=0`, y corregidos los árboles negros sin el pack;
+  - P-M4-10: medido, sin cambios.
+- **Informe:** `docs/fase5/INFORME_M5A.md`.
+

@@ -4,14 +4,14 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -75,
-    "adelante": -0.09,
-    "fuera": -0.25
+    "hojaArriba": -69,
+    "adelante": -0.07,
+    "fuera": -0.35
    },
    "spear": {
     "hojaArriba": 9,
     "adelante": 0.98,
-    "fuera": -0.12
+    "fuera": -0.08
    },
    "bow": {
     "hojaArriba": 37,
@@ -20,8 +20,8 @@
    }
   },
   "muneca": {
-   "der": 12,
-   "izq": 4
+   "der": 17,
+   "izq": 1
   }
  },
  {
@@ -29,14 +29,14 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -71,
+    "hojaArriba": -67,
     "adelante": -0.26,
-    "fuera": -0.2
+    "fuera": -0.3
    },
    "spear": {
-    "hojaArriba": 12,
-    "adelante": 0.97,
-    "fuera": -0.1
+    "hojaArriba": 11,
+    "adelante": 0.98,
+    "fuera": -0.06
    },
    "bow": {
     "hojaArriba": 31,
@@ -45,44 +45,33 @@
    }
   },
   "muneca": {
-   "der": 46,
+   "der": 45,
    "izq": 27
   }
  },
  {
   "name": "spear_atk1_015_left",
-  "hits": [
-   {
-    "arma": "spear:LatheGeometry",
-    "cuerpo": "muslo der.",
-    "cm": 0.8
-   },
-   {
-    "arma": "spear:TorusGeometry",
-    "cuerpo": "muslo der.",
-    "cm": 1.5
-   }
-  ],
+  "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -32,
-    "adelante": -0.31,
-    "fuera": 0.8
+    "hojaArriba": -67,
+    "adelante": -0.21,
+    "fuera": -0.32
    },
    "spear": {
-    "hojaArriba": 10,
-    "adelante": 0.98,
-    "fuera": -0.11
+    "hojaArriba": 14,
+    "adelante": 0.97,
+    "fuera": -0.07
    },
    "bow": {
-    "hojaArriba": 23,
-    "adelante": -0.82,
-    "fuera": -0.41
+    "hojaArriba": 31,
+    "adelante": -0.04,
+    "fuera": -0.85
    }
   },
   "muneca": {
-   "der": 6,
-   "izq": 23
+   "der": 21,
+   "izq": 15
   }
  },
  {
@@ -90,24 +79,24 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -26,
-    "adelante": -0.84,
-    "fuera": -0.31
+    "hojaArriba": -67,
+    "adelante": -0.26,
+    "fuera": -0.3
    },
    "spear": {
     "hojaArriba": 13,
     "adelante": 0.97,
-    "fuera": -0.1
+    "fuera": -0.06
    },
    "bow": {
-    "hojaArriba": -19,
-    "adelante": 0.93,
-    "fuera": -0.17
+    "hojaArriba": 31,
+    "adelante": -0.2,
+    "fuera": -0.84
    }
   },
   "muneca": {
-   "der": 47,
-   "izq": 26
+   "der": 48,
+   "izq": 27
   }
  },
  {
@@ -115,9 +104,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -57,
-    "adelante": -0.24,
-    "fuera": 0.48
+    "hojaArriba": -53,
+    "adelante": -0.33,
+    "fuera": 0.5
    },
    "spear": {
     "hojaArriba": -2,
@@ -141,8 +130,8 @@
   "medidas": {
    "machete": {
     "hojaArriba": -26,
-    "adelante": -0.82,
-    "fuera": -0.36
+    "adelante": -0.78,
+    "fuera": -0.45
    },
    "spear": {
     "hojaArriba": 12,

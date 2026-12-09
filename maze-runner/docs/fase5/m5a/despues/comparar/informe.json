@@ -9,14 +9,14 @@
     "fuera": 0.2
    },
    "spear": {
-    "hojaArriba": 50,
-    "adelante": 0.57,
+    "hojaArriba": 52,
+    "adelante": 0.54,
     "fuera": -0.3
    },
    "bow": {
-    "hojaArriba": 33,
-    "adelante": 0.43,
-    "fuera": -0.72
+    "hojaArriba": 34,
+    "adelante": 0.41,
+    "fuera": -0.73
    }
   },
   "muneca": {
@@ -34,13 +34,13 @@
     "fuera": 0.2
    },
    "spear": {
-    "hojaArriba": 50,
-    "adelante": 0.57,
-    "fuera": -0.3
+    "hojaArriba": 49,
+    "adelante": 0.58,
+    "fuera": -0.29
    },
    "bow": {
     "hojaArriba": 33,
-    "adelante": 0.43,
+    "adelante": 0.44,
     "fuera": -0.72
    }
   },
@@ -59,8 +59,8 @@
     "fuera": 0.2
    },
    "spear": {
-    "hojaArriba": 51,
-    "adelante": 0.55,
+    "hojaArriba": 50,
+    "adelante": 0.56,
     "fuera": -0.3
    },
    "bow": {
@@ -229,9 +229,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -60,
-    "adelante": -0.41,
-    "fuera": -0.3
+    "hojaArriba": -56,
+    "adelante": -0.38,
+    "fuera": -0.4
    },
    "spear": {
     "hojaArriba": 64,
@@ -239,8 +239,8 @@
     "fuera": -0.1
    },
    "bow": {
-    "hojaArriba": 34,
-    "adelante": 0.41,
+    "hojaArriba": 33,
+    "adelante": 0.43,
     "fuera": -0.72
    }
   },
@@ -254,9 +254,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -60,
-    "adelante": -0.4,
-    "fuera": -0.3
+    "hojaArriba": -57,
+    "adelante": -0.37,
+    "fuera": -0.4
    },
    "spear": {
     "hojaArriba": 64,
@@ -265,7 +265,7 @@
    },
    "bow": {
     "hojaArriba": 33,
-    "adelante": 0.43,
+    "adelante": 0.42,
     "fuera": -0.72
    }
   },
@@ -279,9 +279,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -59,
-    "adelante": -0.41,
-    "fuera": -0.3
+    "hojaArriba": -56,
+    "adelante": -0.38,
+    "fuera": -0.4
    },
    "spear": {
     "hojaArriba": 64,
@@ -290,7 +290,7 @@
    },
    "bow": {
     "hojaArriba": 33,
-    "adelante": 0.43,
+    "adelante": 0.44,
     "fuera": -0.72
    }
   },
@@ -304,9 +304,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -55,
-    "adelante": -0.54,
-    "fuera": -0.2
+    "hojaArriba": -53,
+    "adelante": -0.52,
+    "fuera": -0.3
    },
    "spear": {
     "hojaArriba": 62,
@@ -329,9 +329,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -55,
-    "adelante": -0.54,
-    "fuera": -0.2
+    "hojaArriba": -53,
+    "adelante": -0.52,
+    "fuera": -0.3
    },
    "spear": {
     "hojaArriba": 62,
@@ -354,9 +354,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -55,
-    "adelante": -0.54,
-    "fuera": -0.2
+    "hojaArriba": -53,
+    "adelante": -0.52,
+    "fuera": -0.3
    },
    "spear": {
     "hojaArriba": 62,
@@ -379,14 +379,14 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -71,
-    "adelante": -0.26,
-    "fuera": -0.19
+    "hojaArriba": -67,
+    "adelante": -0.27,
+    "fuera": -0.29
    },
    "spear": {
     "hojaArriba": 11,
     "adelante": 0.98,
-    "fuera": -0.1
+    "fuera": -0.05
    },
    "bow": {
     "hojaArriba": 30,
@@ -396,7 +396,7 @@
   },
   "muneca": {
    "der": 11,
-   "izq": 18
+   "izq": 20
   }
  },
  {
@@ -404,14 +404,14 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -71,
-    "adelante": -0.26,
-    "fuera": -0.19
+    "hojaArriba": -67,
+    "adelante": -0.27,
+    "fuera": -0.29
    },
    "spear": {
     "hojaArriba": 11,
     "adelante": 0.98,
-    "fuera": -0.1
+    "fuera": -0.05
    },
    "bow": {
     "hojaArriba": 30,
@@ -421,7 +421,7 @@
   },
   "muneca": {
    "der": 11,
-   "izq": 18
+   "izq": 20
   }
  },
  {
@@ -429,14 +429,14 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -71,
-    "adelante": -0.26,
-    "fuera": -0.19
+    "hojaArriba": -67,
+    "adelante": -0.27,
+    "fuera": -0.29
    },
    "spear": {
     "hojaArriba": 11,
     "adelante": 0.98,
-    "fuera": -0.1
+    "fuera": -0.05
    },
    "bow": {
     "hojaArriba": 30,
@@ -446,7 +446,7 @@
   },
   "muneca": {
    "der": 11,
-   "izq": 18
+   "izq": 20
   }
  },
  {
@@ -454,14 +454,14 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -59,
-    "adelante": -0.41,
-    "fuera": -0.3
+    "hojaArriba": -57,
+    "adelante": -0.38,
+    "fuera": -0.4
    },
    "spear": {
-    "hojaArriba": 51,
-    "adelante": 0.55,
-    "fuera": -0.3
+    "hojaArriba": 49,
+    "adelante": 0.59,
+    "fuera": -0.29
    },
    "bow": {
     "hojaArriba": -40,
@@ -479,13 +479,13 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -60,
-    "adelante": -0.4,
-    "fuera": -0.3
+    "hojaArriba": -57,
+    "adelante": -0.37,
+    "fuera": -0.4
    },
    "spear": {
-    "hojaArriba": 50,
-    "adelante": 0.57,
+    "hojaArriba": 51,
+    "adelante": 0.54,
     "fuera": -0.3
    },
    "bow": {
@@ -504,14 +504,14 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -59,
-    "adelante": -0.42,
-    "fuera": -0.3
+    "hojaArriba": -57,
+    "adelante": -0.37,
+    "fuera": -0.4
    },
    "spear": {
     "hojaArriba": 50,
-    "adelante": 0.57,
-    "fuera": -0.3
+    "adelante": 0.58,
+    "fuera": -0.29
    },
    "bow": {
     "hojaArriba": -40,
@@ -529,9 +529,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -55,
-    "adelante": -0.54,
-    "fuera": -0.2
+    "hojaArriba": -53,
+    "adelante": -0.52,
+    "fuera": -0.3
    },
    "spear": {
     "hojaArriba": 48,
@@ -554,9 +554,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -55,
-    "adelante": -0.54,
-    "fuera": -0.2
+    "hojaArriba": -53,
+    "adelante": -0.52,
+    "fuera": -0.3
    },
    "spear": {
     "hojaArriba": 48,
@@ -579,9 +579,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -55,
-    "adelante": -0.54,
-    "fuera": -0.2
+    "hojaArriba": -53,
+    "adelante": -0.52,
+    "fuera": -0.3
    },
    "spear": {
     "hojaArriba": 48,
@@ -604,34 +604,9 @@
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -59,
-    "adelante": -0.17,
-    "fuera": -0.48
-   },
-   "spear": {
-    "hojaArriba": 49,
-    "adelante": 0.54,
-    "fuera": 0.38
-   },
-   "bow": {
-    "hojaArriba": 15,
-    "adelante": 0.96,
-    "fuera": 0.12
-   }
-  },
-  "muneca": {
-   "der": 19,
-   "izq": 29
-  }
- },
- {
-  "name": "bow_draw_025_game",
-  "hits": [],
-  "medidas": {
-   "machete": {
-    "hojaArriba": -60,
-    "adelante": -0.16,
-    "fuera": -0.48
+    "hojaArriba": -58,
+    "adelante": -0.08,
+    "fuera": -0.53
    },
    "spear": {
     "hojaArriba": 52,
@@ -650,18 +625,18 @@
   }
  },
  {
-  "name": "bow_draw_025_q34",
+  "name": "bow_draw_025_game",
   "hits": [],
   "medidas": {
    "machete": {
-    "hojaArriba": -60,
-    "adelante": -0.16,
-    "fuera": -0.48
+    "hojaArriba": -57,
+    "adelante": -0.09,
+    "fuera": -0.54
    },
    "spear": {
     "hojaArriba": 49,
     "adelante": 0.54,
-    "fuera": 0.37
+    "fuera": 0.38
    },
    "bow": {
     "hojaArriba": 15,
@@ -672,6 +647,31 @@
   "muneca": {
    "der": 19,
    "izq": 29
+  }
+ },
+ {
+  "name": "bow_draw_025_q34",
+  "hits": [],
+  "medidas": {
+   "machete": {
+    "hojaArriba": -57,
+    "adelante": -0.08,
+    "fuera": -0.53
+   },
+   "spear": {
+    "hojaArriba": 52,
+    "adelante": 0.53,
+    "fuera": 0.32
+   },
+   "bow": {
+    "hojaArriba": 14,
+    "adelante": 0.96,
+    "fuera": 0.11
+   }
+  },
+  "muneca": {
+   "der": 19,
+   "izq": 28
   }
  }
 ]
