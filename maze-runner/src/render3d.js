@@ -1087,7 +1087,7 @@ export class Renderer {
       const dist = Math.hypot(B.x - p.x, B.y - p.y);
       const show = B.floor === p.floor && dist < 120;
       m.g.visible = show && (dist < 6 || this._npcSeen(B.x, B.y));
-      m.tag.visible = show && !game.cinematic && dist > 1.5;
+      m.tag.visible = show && !game.cinematic && dist > 3;
       if (!show) continue;
       m.g.position.set(B.x, 0, B.y);
       m.g.rotation.y = -(B.body ?? B.dir) + Math.PI / 2;
@@ -2558,9 +2558,13 @@ export class Renderer {
 
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
+    // EXTRA: contadores del fotograma completo (la pasada de los brazos los reinicia)
+    const ri = this.renderer.info.render, fi = this.frameInfo || (this.frameInfo = { calls: 0, tris: 0 });
+    fi.calls = ri.calls; fi.tris = ri.triangles;
     if (this.mode === 'arms' && !game.intro) {
       this.viewmodel.update(game);
       this.viewmodel.render(this.renderer);
+      fi.calls += ri.calls; fi.tris += ri.triangles;
     }
   }
 }

@@ -20,6 +20,7 @@ import { MATS, MAT_ORDER } from './explore.js';
 import { RESOURCES } from './data/exploration.js';
 import { CoopUI } from './coopui.js';
 import { SquadUI } from './squadui.js';
+import { Diag } from './diag.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -594,6 +595,9 @@ export class UI {
     // EXTRA: expedición asistida (portada y mandos del equipo)
     this.squadUi = new SquadUI(this);
     this.squadUi.boot();
+    // EXTRA: panel de diagnóstico (Pausa → Diagnóstico, ?diag=1 o F3)
+    this.diag = new Diag(g);
+    this.diag.boot();
     this.el('btnRevive')?.addEventListener('click', () => { if (g.revive()) this.showPanel(null); });
     this.el('btnHelp').addEventListener('click', () => this.showPanel('panelHelp'));
     this.el('btnSettings')?.addEventListener('click', () => this.showPanel('panelSettings'));
