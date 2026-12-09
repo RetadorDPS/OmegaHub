@@ -82,6 +82,20 @@ for (const wk of WEAPONS) {
 }
 check(`sin brazos ni cuerpo atravesados y muñecas posibles (${poses} posturas)`, fails.length === 0, fails.slice(0, 6).join(' | ') || `peor contacto ${worst.cm} cm (${worst.where}); muñeca máx. ${bend.deg}° (${bend.where})`);
 
+// el otro cuerpo (Corredora, cooperativo): mismo sistema, medido en su esqueleto
+const femFails = [];
+for (const [w, blade] of [['machete', ''], ['machete', 'hacha_doble'], ['spear', ''], ['bow', '']]) {
+  await page.evaluate((w, blade) => window.bench.set({ kind: 'player_f', w, blade, bow: '' }), w, blade);
+  for (const o of [{ st: 'idle' }, { st: 'walk' }, { st: 'sprint' }, { st: 'ready' }, w === 'bow' ? { st: 'draw', ph: 1 } : { st: 'atk', atk: 0, ph: 0.5 }]) {
+    const r = await page.evaluate((o) => window.bench.pose({ ph: 0.25, atk: 0, ...o }), o);
+    const hits = r.hits.filter((h) => h.cm > TOL && !(o.st === 'draw' && /^bow:/.test(h.arma) && /pecho|cuello/.test(h.cuerpo)));
+    const main = w === 'bow' ? r.muneca.izq : r.muneca.der;
+    if (hits.length || main > WRIST) femFails.push(`${blade || w} ${o.st}: ${hits.map((h) => `${h.arma}→${h.cuerpo} ${h.cm}`).join(', ')} muñeca ${main}°`);
+  }
+}
+check('cuerpo de la Corredora (player_f): sin atravesar y muñecas posibles', femFails.length === 0, femFails.slice(0, 4).join(' | '));
+await page.evaluate(() => window.bench.set({ kind: 'player' }));
+
 // armas guardadas: con la lanza en la mano, el machete en la vaina y el arco a la espalda
 await page.evaluate(() => window.bench.set({ w: 'spear', blade: '', bow: '' }));
 const st = await page.evaluate(() => {

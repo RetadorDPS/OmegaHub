@@ -11,7 +11,7 @@ import { setCharacterBlade, setCharacterBow } from '../src/character3d.js';
 
 const Q = new URLSearchParams(location.search);
 const S = {
-  w: Q.get('w') || 'machete', blade: Q.get('blade') || '', bow: Q.get('bow') || '',
+  w: Q.get('w') || 'machete', kind: Q.get('kind') || 'player', blade: Q.get('blade') || '', bow: Q.get('bow') || '',
   st: Q.get('st') || 'walk', ph: +(Q.get('ph') ?? 0.25), atk: +(Q.get('atk') ?? 0),
   cam: Q.get('cam') || 'q34', bones: Q.get('bones') === '1', axes: Q.get('axes') === '1', clip: Q.get('clip') !== '0',
 };
@@ -68,7 +68,7 @@ function placeCamera() {
 function rebuild() {
   if (actor) { scene.remove(actor); actor = null; }
   for (const h of helpers) scene.remove(h); helpers.length = 0;
-  actor = buildActor('player', { makeWeapon });
+  actor = buildActor(S.kind, { makeWeapon });
   if (!actor) return;
   scene.add(actor);
   const u = actor.userData;
@@ -171,6 +171,15 @@ function pose() {
   renderer.render(scene, camera);
 }
 
+/** Coste por fotograma de animateActor (ms de media en n pasadas) con el estado actual. */
+window.bench.time = (n = 600) => {
+  const p = fakePlayer(), u = actor.userData;
+  u._t = undefined;
+  for (let i = 0; i < 30; i++) animateActor(actor, p, i / 60);
+  const t0 = performance.now();
+  for (let i = 0; i < n; i++) { p.gaitPhi = (i / 40) % 1; animateActor(actor, p, (30 + i) / 60); }
+  return (performance.now() - t0) / n;
+};
 window.bench.set = (o) => { Object.assign(S, o); rebuild(); return window.bench.report; };
 window.bench.pose = (o) => { Object.assign(S, o); pose(); return window.bench.report; };
 
@@ -204,7 +213,7 @@ function currentGripId() { const u = actor?.userData; const slot = S.w; return u
 function ui() {
   const b = document.getElementById('body');
   const sel = (key, opts) => `<label>${key}<select data-k="${key}">${opts.map((o) => `<option ${o === String(S[key]) ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
-  b.innerHTML = sel('w', ['fists', 'machete', 'spear', 'bow']) + sel('blade', ['', 'espada_chapa', 'espada_machete_area', 'espada_aguijon', 'espada_brann', 'espada_cruel', 'daga_corredor', 'hacha_area', 'martillo_forja', 'hacha_doble'])
+  b.innerHTML = sel('kind', ['player', 'player_f']) + sel('w', ['fists', 'machete', 'spear', 'bow']) + sel('blade', ['', 'espada_chapa', 'espada_machete_area', 'espada_aguijon', 'espada_brann', 'espada_cruel', 'daga_corredor', 'hacha_area', 'martillo_forja', 'hacha_doble'])
     + sel('st', ['idle', 'walk', 'jog', 'sprint', 'ready', 'atk', 'draw', 'block', 'tired'])
     + sel('cam', Object.keys(CAMS))
     + `<label>fase<input type=range min=0 max=1 step=0.01 value=${S.ph} data-k=ph></label>`
@@ -218,7 +227,7 @@ function ui() {
     const k = e.target.dataset.k; if (!k) return;
     const v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value;
     S[k] = v;
-    if (['w', 'blade', 'bones', 'axes'].includes(k)) rebuild(); else pose();
+    if (['w', 'kind', 'blade', 'bones', 'axes'].includes(k)) rebuild(); else pose();
     document.getElementById('out').textContent = JSON.stringify(window.bench.report, null, 1);
   };
   document.getElementById('apply').onclick = () => {
