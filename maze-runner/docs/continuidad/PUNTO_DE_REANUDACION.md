@@ -10,8 +10,8 @@
 | Misión activa | **Misión 4, parte A**: biomas, diversidad ambiental y construcción del mundo |
 | Instrucciones | `docs/continuidad/misiones/M04_A_biomas.md`, más la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
 | Parte B | El texto está recibido (`misiones/M04_B_exploracion.md`), pero **no se empieza** hasta que el propietario la pida tras cerrar la A |
-| Apartado exacto | §3–§5 **datos y lógica hechos**; falta la presentación (§4 visual, §6 atmósfera, §8 audio) |
-| Último commit | `231384c` (capa lógica). Sin desplegar: producción sigue en `a1e56f0` |
+| Apartado exacto | §4 visual, §6 atmósfera, §8 audio **hechos**; falta §15 pruebas (`tools/test-biomes.mjs`), medidas, informe y despliegue |
+| Último commit | `7db7a00` (audio por bioma). Sin desplegar: producción sigue en `a1e56f0` |
 
 ## Última tarea terminada
 
@@ -22,7 +22,12 @@
 
 ## Tarea en ejecución
 
-Ninguna a medias. **Los biomas nuevos todavía se ven con los materiales de reserva** (`wallMat[3]`/`floorMat[3]`) y sin accesorios 3D: eso es lo siguiente.
+Ninguna a medias. Hecho desde el punto anterior:
+- `2e7b13f` materiales de los tipos 6–9 (`textures.js` `biomeTexture`, `render3d` desde `TILES`);
+- `568b251` `src/biome3d.js` (vestido 3D por bloques; perfiles `bioDress`/`bioRange`/`bioNear`);
+- atmósfera mezclada (`render3d._biomeMix`) y `BiomeParticles` (perfil `bioParticles`);
+- `7db7a00` audio por bioma (`ambience._catalogMix`) y medida de sonoridad (`tools/audio-loudness.py`: día del laberinto −33,2 dB → −38…−42 dB).
+- Herramientas de trabajo (no versionadas, en `_tmp/`): `_tmp/shots.mjs etiqueta id[:n][:tipo]` (capturas por sector, `:n` noche, `:arch` mira a un arco…), `_tmp/biotest.html` + `_tmp/biotest.mjs` (piezas aisladas).
 
 ## Diseño decidido (resumen de la ADR-014; léela entera)
 
@@ -43,11 +48,11 @@ Ninguna a medias. **Los biomas nuevos todavía se ven con los materiales de rese
 
 ## Próxima acción exacta
 
-1. **Materiales de los tipos 6–9** en `render3d._buildMaterials` y `_loadRealTextures` (`apply`), leyendo `TILES[i].wall/floor/ceil` de `src/data/biomes.js`. Las texturas procedurales que nombra el catálogo (`wallSwamp`, `floorMud`, `wallCave`, `floorCave`, `wallFortress`, `floorFortress`, `wallMossDeep`, `floorForest`, `ceilRough`) se añaden en `src/textures.js`. Reutilizar `enhanceWall`/`enhanceFloor`.
-2. **`src/biome3d.js`**: dibuja `world.bio.chunk(f, ix, iy).props` por bloques de 32 celdas cerca de la cámara (patrón de `wallflora3d.js`), geometría fusionada por material (piedra, madera, planta con alfa —`textures/nat_leaves.png`, `nat_bush.png`—, hierro, brillo, tela, agua, haz de luz), árboles con `loadNature` (`nature.glb`), liberar al descargar, densidad y alcance por perfil (`profiles.js`), oclusión con `Visibility`. Llamarlo desde `render3d.render()`.
-3. **Atmósfera mezclada** con `world.bio.influence` + `BIOME_CATALOG[id].light/fog` de día y de noche; partículas por bioma con tope por perfil.
-4. **Audio:** `ambience._mix` guiado por el catálogo (`audio.day/night`, `rate`, `muffle`); bajar el viento diurno del laberinto (0,42 → ~0,12) y quitar el zumbido fuera de lo industrial.
-5. **Pruebas y cierre:** `tools/test-biomes.mjs`, regresión completa (incluida `test-oldsave` con `a1e56f0` servido en :8020), bench después, `docs/fase4/INFORME_M4A.md`, `sw.js` `VERSION = 'f4m4a'`, despliegue, APK, simulación de relevo y mensaje de cierre.
+1. **`tools/test-biomes.mjs`** (Node + Chrome): catálogo válido; determinismo de `biomeworld`; Región 1 sin obstáculos; caminos secos que conectan entradas y puntos de interés; obstáculos lejos de puntos de interés; en el juego, teletransporte a cada bioma de día y de noche con capturas, materiales 6–9 cargados, mallas del vestido, camas de audio esperadas, frenado en agua, liberación de bloques sin fugas, las 4 dificultades.
+   - Ojo: poner `g.isNight = true; g.cycleT = 0` da **amanecer** (no noche); buscar en `game.js` cómo fija la noche `bench-scenes.mjs`/`test-xnav.mjs`.
+2. Regresión completa (incluida `test-oldsave` con `a1e56f0` en :8020 y `test-coop`; después revertir `docs/m43/*.png`).
+3. `NOADAPT=1 node tools/bench-scenes.mjs medio despues_m4a` y comparar con `_tmp/bench/antes_m4.json`.
+4. `docs/fase4/INFORME_M4A.md`, `RECURSOS_Y_LICENCIAS` (sin recursos nuevos: se reutilizan nature.glb, foliage.glb y texturas ya licenciadas), `sw.js` `VERSION = 'f4m4a'`, despliegue, APK, simulación de relevo y mensaje de cierre.
 
 ## Criterio para dar por terminada la parte A
 
