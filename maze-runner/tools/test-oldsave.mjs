@@ -38,7 +38,7 @@ const before = await page.evaluate(() => {
   for (let i = 0; i < 30; i++) g.update(1 / 30);
   g.saveNow();
   let seen = 0; for (const v of g.minimap.seen[0]) if (v) seen++;
-  return { W: w.W, H: w.H, x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2) };
+  return { W: w.W, H: w.H, x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), r1: w.r1 ? [w.r1.W, w.r1.H] : null };
 });
 console.log('antes  ', JSON.stringify(before));
 
@@ -69,11 +69,17 @@ console.log('re-guardado', JSON.stringify(again));
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); if (!c) fail++; };
-ok(after.r1[0] === before.W && after.r1[1] === before.H, `la Región 1 conserva sus medidas (${before.W}×${before.H}); el mundo crece a ${after.W}×${after.H}`);
+// M4A: la versión anterior puede ser ya posterior a la expansión (M3, `a1e56f0`): entonces
+// el mundo no crece ni aparecen criaturas nuevas; todo debe quedar idéntico.
+const oldX = !!before.r1;
+console.log(oldX ? '(partida de una versión con expansión: el mundo debe quedar idéntico)' : '(partida de antes de la expansión: el mundo crece)');
+if (oldX) ok(after.W === before.W && after.H === before.H && after.r1[0] === before.r1[0] && after.r1[1] === before.r1[1], `mundo y Región 1 idénticos (${after.W}×${after.H}, R1 ${after.r1.join('×')})`);
+else ok(after.r1[0] === before.W && after.r1[1] === before.H, `la Región 1 conserva sus medidas (${before.W}×${before.H}); el mundo crece a ${after.W}×${after.H}`);
 ok(after.x === before.x && after.y === before.y && after.label === before.label, `el corredor reaparece en el mismo sitio (${after.label})`);
 ok(after.coins === before.coins && after.hierro === before.hierro && after.level === before.level && after.day === before.day && after.kills === before.kills, 'piezas, materiales, nivel, día y abatidos intactos');
 ok(after.items === before.items, `objetos del suelo intactos (${after.items})`);
-ok(after.grievers === before.grievers + after.expansion && after.expansion > 0, `Grievers de antes intactos (${before.grievers}) + ${after.expansion} nuevos al final`);
+if (oldX) ok(after.grievers === before.grievers && after.expansion > 0, `criaturas intactas (${after.grievers}, ${after.expansion} de la expansión)`);
+else ok(after.grievers === before.grievers + after.expansion && after.expansion > 0, `Grievers de antes intactos (${before.grievers}) + ${after.expansion} nuevos al final`);
 ok(after.seen === before.seen && Math.abs(after.pct - before.pct) < 0.01, `el mapa cartografiado se recoloca con el ancho nuevo (${before.seen} celdas vistas, ${after.pct}% del Laberinto)`);
 ok(after.wx && after.disc === 0, 'las Ruinas Exteriores empiezan sin descubrir');
 ok(again.ok && again.seenW === after.W && again.wx && again.grievers === after.grievers, 'se vuelve a guardar en el formato nuevo');
