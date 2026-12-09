@@ -35,7 +35,7 @@ Commits de la M4A, en orden:
   - Después: `test-loco`, 1 fallo (P-M4-1, el conocido: 2/1600 fotogramas); `test-perf`, `test-ai`, `test-cine` y `test-escape` en verde.
   - **`test-expedition` FALLA 7 casos (P-M4-7 en `ESTADO_ACTUAL` §4). Es lo primero que hay que resolver; NO desplegar hasta entonces.**
   - `test-v19` (26) en verde; `test-oldsave` en verde contra `a1e56f0` (9/9) y contra `2920694` (9/9).
-  - **Queda por ejecutar y anotar:** `test-coop`; después, `git checkout -- docs/m43/`.
+  - `test-coop` en verde (25/25). **Regresión completa: 27 pruebas; 25 en verde; fallan `test-expedition` (P-M4-7, el primer asunto) y `test-loco` (P-M4-1, el antiguo).**
   - En la regresión anterior, antes de los arreglos de criaturas, también pasaron occlusion, stream, expansion y devtools.
 
 ## Tarea en ejecución
@@ -81,7 +81,7 @@ ln -s $PWD /tmp/srvM3/new
 
 Repetir lo mismo con `2920694` (E2) en :8021.
 
-### 2. Terminar la regresión
+### 2. Regresión (ya ejecutada entera; repetir solo tras corregir P-M4-7 y P-M4-1)
 Pruebas pendientes:
 - `test-loco`, `test-perf` (occlusion, stream, expansion, devtools y xnav ya pasaron con `ae72ce9`);
 - `test-ai`, `test-cine`, `test-escape`, `test-expedition`, `test-v19`;
