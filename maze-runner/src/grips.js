@@ -339,7 +339,7 @@ export function applyGripLayer(g, u, p, id, slot, v, dt, k) {
   // guardia a la carga (wind), al golpe (act) y de vuelta a la guardia (rec)
   const mv = u.aph && cfg.attack?.moves?.[u.aph.anim];
   if (mv) {
-    const R = cfg.poses.ready, seq = [R, mv.wind, mv.act, R];
+    const R = cfg.poses.ready, seq = [R, mv.wind, mv.act, mv.rec || R];   // rec: dónde acaba (si no, la guardia)
     const i = u.aph.ph === 'wind' ? 0 : u.aph.ph === 'act' ? 1 : 2;
     const x = Math.min(1, Math.max(0, u.aph.u));
     const e = i === 1 ? 1 - (1 - x) * (1 - x) * (1 - x) : x * x * (3 - 2 * x);   // el golpe sale rápido

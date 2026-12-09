@@ -37,8 +37,9 @@
                  balanceo con la marcha (m), lift: subida con el paso (m) }
      attack      { layer, moves? }: cuánto se mantiene la postura durante un
                  golpe (0 = manda el clip de ataque; el arma sigue en la mano).
-                 moves[anim] = { wind, act } (posturas como las de poses): golpe
-                 propio de la familia, de la guardia a wind, a act y de vuelta
+                 moves[anim] = { wind, act, rec? } (posturas como las de poses):
+                 golpe propio de la familia, de la guardia a wind, a act y a rec
+                 (o de vuelta a la guardia)
      stow        dónde se lleva guardada (hueso y posición) cuando no se empuña
      draw        de dónde sale la mano al equiparla (desenvainar): { at, dir }
    Campos de un arma (WEAPON_GRIPS): family, y opcionalmente len (m),
@@ -61,7 +62,7 @@ export const GRIP_FAMILIES = {
       idle: { at: d(-0.07, -0.56, 0.1), dir: d(-0.2, -0.62, 0.76), pole: d(-0.6, -0.4, -0.7), swing: 0, lift: 0 },
       walk: { at: d(-0.08, -0.55, 0.08), dir: d(-0.22, -0.7, 0.68), pole: d(-0.6, -0.4, -0.7), swing: 0.1, lift: 0.015 },
       run: { at: d(-0.07, -0.47, 0.12), dir: d(-0.2, -0.42, 0.88), pole: d(-0.5, -0.5, -0.7), swing: 0.17, lift: 0.03 },
-      ready: { at: d(0.06, -0.3, 0.34), dir: d(0.12, 0.3, 0.95), up: d(0, 1, 0), pole: d(-0.7, -0.6, -0.1), swing: 0.02, lift: 0.01 },
+      ready: { at: d(-0.02, -0.3, 0.36), dir: d(0.12, 0.3, 0.95), up: d(0, 1, 0), pole: d(-0.7, -0.6, -0.1), swing: 0.02, lift: 0.01 },
       block: { at: d(0.12, -0.13, 0.3), dir: d(0.75, 0.55, 0.36), pole: d(-0.8, -0.4, 0.1), swing: 0, lift: 0 },
       tired: { at: d(-0.05, -0.55, 0.04), dir: d(-0.12, -0.92, 0.36), pole: d(-0.6, -0.3, -0.7), swing: 0.06, lift: 0.01 },
     },
@@ -82,7 +83,7 @@ export const GRIP_FAMILIES = {
       run: { at: d(-0.06, -0.5, 0.1), dir: d(-0.15, -0.62, 0.77), pole: d(-0.5, -0.5, -0.7), swing: 0.12, lift: 0.025 },
       ready: { at: d(-0.1, -0.22, 0.22), dir: d(-0.25, 0.8, 0.5), pole: d(-0.7, -0.6, -0.2), swing: 0.015, lift: 0.01 },
       block: { at: d(0.1, -0.14, 0.3), dir: d(0.8, 0.5, 0.3), pole: d(-0.8, -0.4, 0.1), swing: 0, lift: 0 },
-      tired: { at: d(-0.05, -0.56, 0.0), dir: d(-0.05, -0.98, 0.18), pole: d(-0.6, -0.3, -0.7), swing: 0.04, lift: 0.005 },
+      tired: { at: d(-0.08, -0.56, 0.02), dir: d(-0.15, -0.95, 0.25), pole: d(-0.6, -0.3, -0.7), swing: 0.04, lift: 0.005 },
     },
     attack: { layer: 0 },
     stow: { bone: 'pelvis', pos: d(0.22, 0.04, -0.05), dir: d(0.2, -0.85, -0.48) },
@@ -138,14 +139,16 @@ export const GRIP_FAMILIES = {
         thrust2: {
           wind: { at: d(-0.06, -0.24, -0.02), dir: d(0.1, 0.2, 0.97), pole: d(-0.7, -0.5, -0.4) },
           act: { at: d(-0.06, -0.26, 0.37), dir: d(0.1, 0.22, 0.97), pole: d(-0.8, -0.5, 0.1) },
+          rec: { at: d(-0.06, -0.3, 0.2), dir: d(0.12, 0.2, 0.97), pole: d(-0.7, -0.6, -0.2) },   // el clip sigue agachado
         },
         sweep: {
-          wind: { at: d(-0.18, -0.26, 0.14), dir: d(-0.7, 0.22, 0.68), pole: d(-0.7, -0.6, -0.3) },
+          wind: { at: d(-0.2, -0.2, 0.14), dir: d(-0.72, -0.15, 0.68), pole: d(-0.7, -0.6, -0.3) },   // punta baja a la derecha
           act: { at: d(0.04, -0.3, 0.34), dir: d(0.7, 0.2, 0.68), pole: d(-0.8, -0.5, 0.2) },
+          rec: { at: d(-0.04, -0.28, 0.24), dir: d(0.2, 0.25, 0.95), pole: d(-0.7, -0.6, -0.2) },
         },
       },
     },
-    stow: { bone: 'spine_03', pos: d(-0.02, -0.06, -0.24), dir: d(0.35, 0.92, 0.12) },
+    stow: { bone: 'spine_03', pos: d(0.02, -0.08, -0.25), dir: d(0.42, 0.9, 0.12) },
     draw: { at: d(0.05, -0.1, -0.15), dir: d(0.3, 0.9, -0.2) },                      // de la espalda
   },
 

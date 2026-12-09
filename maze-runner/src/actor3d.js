@@ -363,7 +363,10 @@ const ATK = {
   slashR: { wind: ['Sword_Regular_A', 0, 0.3], act: ['Sword_Regular_A', 0.3, 1], rec: ['Sword_Regular_A_Rec', 0, 0.75] },
   rise: { wind: ['Sword_Regular_B', 0, 0.3], act: ['Sword_Regular_B', 0.3, 1], rec: ['Sword_Regular_B_Rec', 0, 0.75] },
   chop: { wind: ['Sword_Attack', 0.04, 0.34], act: ['Sword_Attack', 0.34, 0.5], rec: ['Sword_Attack', 0.5, 0.86] },
-  thrust: { wind: ['Sword_Regular_C', 0.04, 0.3], act: ['Sword_Regular_C', 0.3, 0.42], rec: ['Sword_Regular_C', 0.42, 0.78] },
+  // M5A: la estocada de lanza toma las piernas y el giro del tronco del directo (el
+  // tronco mira al frente; Sword_Regular_C lo giraba 90° y el asta lo atravesaba);
+  // los brazos los pone la capa de agarre (src/data/grips.js polearm.attack.moves)
+  thrust: { wind: ['Punch_Cross', 0.04, 0.3], act: ['Punch_Cross', 0.3, 0.45], rec: ['Punch_Cross', 0.45, 0.88] },
   thrust2: { wind: ['Sword_Dash_RM', 0.0, 0.18], act: ['Sword_Dash_RM', 0.18, 0.36], rec: ['Sword_Dash_RM', 0.36, 0.86] },
   sweep: { wind: ['Sword_Regular_B', 0, 0.3], act: ['Sword_Regular_B', 0.3, 1], rec: ['Sword_Regular_B_Rec', 0, 0.75] },
   jab: { wind: ['Punch_Jab', 0, 0.16], act: ['Punch_Jab', 0.16, 0.3], rec: ['Punch_Jab', 0.3, 0.78] },
