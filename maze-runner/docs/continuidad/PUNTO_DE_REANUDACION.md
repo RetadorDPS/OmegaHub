@@ -18,9 +18,10 @@ Orden del propietario para este relevo: A) cerrar la M4A; B) corregir **todos** 
 
 Progreso:
 - [x] P-M4-7 arreglado (era la prueba, no el juego: ver `ESTADO_ACTUAL` §4).
-- [ ] P-M4-1 (`test-loco`, cámara tras un muro).
+- [x] P-M4-1 arreglado (`render3d.render`: `stream.update` antes de `_updateCamera`). `test-loco` 49/49.
 - [ ] Regresión completa, bench, informe M4A y despliegue.
-- [ ] P-16 (`MazeRunner.html`). P-03, P-M4-5 y P-M4-6: **preguntados al propietario**; esperar respuesta sin bloquear.
+- [x] P-16 arreglado (`tools/build-single.mjs` nuevo; `test-singlefile` 5/5). `MazeRunner.html` **aún no regenerado**: se regenera al cerrar la M4A (≈ 30 MB).
+- [ ] P-03, P-M4-5 y P-M4-6: **preguntados al propietario**; esperar respuesta sin bloquear.
 - [ ] M4B.
 
 Servidores para pruebas: `:8010` (actual), `:8020` (`/old` = `a1e56f0`, `/new` = actual), `:8021` (`/old` = `2920694`), `:8030` (raíz de `a1e56f0`; `BASE=http://localhost:8030/ node tools/test-expedition.mjs`).

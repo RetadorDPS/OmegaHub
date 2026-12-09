@@ -57,7 +57,7 @@ git worktree add /tmp/oldwt <commit> && cd /tmp/oldwt/maze-runner && python3 -m 
 git worktree remove /tmp/oldwt
 ```
 
-**No hay paso de compilación.** El sitio se sirve tal cual. `MazeRunner.html` se genera con `node tools/build-single.mjs`, pero **no se regenera** (P-16).
+**No hay paso de compilación.** El sitio se sirve tal cual. `MazeRunner.html` se genera con `node tools/build-single.mjs` (≈ 30 MB, todo embebido) y se prueba con `node tools/test-singlefile.mjs`. Solo se regenera al cerrar una misión o parte.
 
 ## 4. Despliegue (Vercel)
 

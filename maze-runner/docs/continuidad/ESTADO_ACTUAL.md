@@ -27,7 +27,7 @@
 
 ## 3. Compilación, pruebas y migraciones
 
-- **Compilación:** no hay; es un sitio estático. `MazeRunner.html` está roto (P-16) y **no se regenera**.
+- **Compilación:** no hay; es un sitio estático. `MazeRunner.html` se genera con `tools/build-single.mjs` (arreglado, P-16).
 - **Pruebas:** la última batería completa pasó en `a1e56f0`, con 26 pruebas: world, sectors, nav, slots, coop-slots, coop, gameplay, expedition, v19, escape, difficulty, ai, loco, xnav, occlusion, stream, cine, m42-ui, mobile, bowpad, audio, oldsave, expansion, devtools, perf y bench.
 - **Migraciones de Supabase pendientes:** ninguna.
 - **Dependencias nuevas:** ninguna desde la M3.
@@ -38,9 +38,9 @@
 
 | Id | Problema | Qué hacer |
 |---|---|---|
-| P-16 | `MazeRunner.html` (un solo archivo, `tools/build-single.mjs`) no arranca con `file://`. | **Arreglar.** Diagnosticar con `tools/test-singlefile.mjs`, probablemente imports de módulos o `fetch` de recursos bajo `file://`. La norma anterior «no regenerar» era para no publicar una versión rota; una vez arreglado y probado, se regenera. |
+| P-16 | `MazeRunner.html` no arrancaba con `file://`. | **Arreglado (relevo 2).** El empaquetador antiguo concatenaba una lista de módulos de 2025 sin three.js, modelos, texturas ni audio. El nuevo (`tools/build-single.mjs`) mete los 95 módulos ES tal cual (especificadores `mr:<ruta>` + importmap a URLs blob) y los 336 recursos en base64, y redirige `fetch`, `Image.src` y `Audio.src`. `test-singlefile` ampliada (escena 3D en una captura, ningún archivo local fuera del paquete): 5/5. Se regenera al cerrar cada parte. |
 | P-M4-7 | `test-expedition` fallaba 7 casos: la criatura del guion no percibía al jugador. | **Arreglado (relevo 2).** También fallaba en `a1e56f0` con la semilla de hoy (6 casos), así que **no es una regresión de la M4A**. Causa: el arnés elegía la primera criatura que no fuera Escupidor; hoy era un **Bruto** (vista de día 26 × 0,85 = 22 u) colocado a 24 u, que no podía verlo. La prueba ahora prefiere un Griever común y, en todo caso, coloca la criatura dentro del 80 % de su vista. 17/17 en verde. |
-| P-M4-1 | `test-loco`: 3 de 1600 fotogramas con la cámara tapada por un muro. Intermitente; ya pasaba en `a1e56f0`. | **Arreglar** la colisión de la cámara: ver los casos que imprime `test-loco`. |
+| P-M4-1 | `test-loco`: 2–3 de 1600 fotogramas con la cámara tapada por un muro. | **Arreglado (relevo 2).** Los fotogramas malos eran siempre el primero tras un salto (teletransporte, escotilla, reaparición): `render3d.render()` calculaba la cámara **antes** de que `stream3d` construyera los bloques cercanos, y sus colisionadores aún no existían. Ahora `stream.update` va antes de `_updateCamera`. 0/1600 en 3 ejecuciones (antes, 3/1600 en las dos). |
 | P-03 | El proyecto Supabase del ranking antiguo es inaccesible. | **Preguntar al propietario** si se retira el código del ranking antiguo (los rankings públicos están fuera de alcance) o si da acceso. |
 | P-M4-2 | Criaturas atascadas contra pilares sueltos de muro y bucle de aparcar/despertar en sectores grandes. | **Arreglado en `ae72ce9`** (`entities.js`, `expansion.js`). `test-xnav`: 0 atascadas en 2 ejecuciones. |
 | P-M4-3 | Obstáculos de bioma que aislaban rincones o quedaban pegados a puntos de interés. | **Arreglado en `6555b37`** (`biomeworld._keepsFlow` y `_clearNear`). |

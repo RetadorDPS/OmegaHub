@@ -155,7 +155,7 @@ El diseño emocional está en `DISENO_EMOCIONAL.md`, en la raíz de `maze-runner
 
 ## 11. Decisiones de producto pendientes del propietario
 
-- **P-16, `MazeRunner.html`.** El build de un solo archivo está roto. ¿Se retira o se rehace?
+- **P-16, `MazeRunner.html`.** Arreglado (relevo 2 de la M4): el empaquetador nuevo mete los módulos ES (importmap a URLs blob) y todos los recursos; arranca con `file://`.
 - **Próximas regiones.** Hay dos caminos:
   - usar el hueco libre al sureste de la rejilla;
   - paginar la rejilla, necesario a partir de unas 4 regiones.

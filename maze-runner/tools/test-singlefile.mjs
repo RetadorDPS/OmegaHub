@@ -21,8 +21,12 @@ const errors = [];
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::/.test(m.text())) errors.push('CONSOLE: ' + m.text()); });
 
-await page.goto(file, { waitUntil: 'domcontentloaded' });
-await wait(500);
+// cualquier archivo local que el juego pida y no esté embebido es un fallo
+const localMiss = [];
+page.on('requestfailed', (r) => { if (r.url().startsWith('file:')) localMiss.push(r.url().replace(/^.*maze-runner\//, '')); });
+page.on('request', (r) => { if (r.url().startsWith('file:') && !/MazeRunner\.html/.test(r.url())) localMiss.push('(sin embeber) ' + r.url().replace(/^.*maze-runner\//, '')); });
+await page.goto(file, { waitUntil: 'load', timeout: 120000 });
+await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 60000 }).catch(() => {});
 
 let fails = 0;
 const t = (n, ok, x = '') => { console.log(`${ok ? '✅' : '❌'} ${n} ${x}`); if (!ok) fails++; };
@@ -31,17 +35,27 @@ t('Arranca sin servidor (file://)', await page.evaluate(() => !!window.__maze &&
 
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.evaluate(() => { document.getElementById('inpName').value = 'ArchivoUnico'; });
 await page.click('#btnStart');
-await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 6000 }).catch(() => {});
-await wait(500);
+await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 30000 }).catch(() => {});
+await page.evaluate(() => window.__maze.game.skipIntro?.(true));
+await wait(8000);   // modelos, texturas y audio desde las URLs blob
 
 const st = await page.evaluate(() => {
-  const g = window.__maze.game;
-  const cv = document.getElementById('view');
-  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
-  let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * 0.3 + d[i + 1] * 0.6 + d[i + 2] * 0.1;
-  return { state: g.state, seed: g.seed, mean: +(s / (d.length / 4)).toFixed(1), grievers: g.grievers.length, items: g.items.length };
+  const g = window.__maze.game, R = g.renderer;
+  let meshes = 0; R?.scene?.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) meshes++; });
+  return { state: g.state, seed: g.seed, grievers: g.grievers.length, items: g.items.length, meshes,
+    embedded: window.__mrSingleFile?.files || 0, audioKeys: Object.keys(g.audio?.e?.manifest || g.audio?.e?.buffers || {}).length };
 });
-t('La partida corre y dibuja en pantalla', st.state === 'play' && st.mean > 5, JSON.stringify(st));
+// la imagen: se lee una captura (el lienzo es WebGL)
+const shot = await page.screenshot({ encoding: 'binary' });
+const sharp = (await import('sharp')).default;
+const { data, info } = await sharp(shot).raw().toBuffer({ resolveWithObject: true });
+let sum = 0, sum2 = 0; const n = info.width * info.height;
+for (let i = 0; i < data.length; i += info.channels) { const v = data[i] * 0.3 + data[i + 1] * 0.6 + data[i + 2] * 0.1; sum += v; sum2 += v * v; }
+const mean = sum / n, sd = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
+await sharp(shot).toFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '_tmp', 'singlefile.png')).catch(() => {});
+t('Recursos embebidos', st.embedded > 100, `${st.embedded} archivos`);
+t('La partida corre y dibuja la escena 3D', st.state === 'play' && st.meshes > 50 && mean > 5 && sd > 8, JSON.stringify({ ...st, mean: +mean.toFixed(1), sd: +sd.toFixed(1) }));
+t('Ningún archivo local pedido fuera del paquete', localMiss.length === 0, localMiss.slice(0, 5).join(', '));
 
 console.log(errors.length ? '\n❌ ERRORES: ' + errors.join(' | ') : '\n✅ 0 errores JS');
 await browser.close();

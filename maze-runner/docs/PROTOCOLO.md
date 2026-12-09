@@ -102,7 +102,7 @@ Servidor estático: `python3 -m http.server 8010 --bind 127.0.0.1` en `maze-runn
 
 Después de `test-coop` se restauran las capturas que reescribe: `git checkout -- docs/m43/*.png`.
 
-`MazeRunner.html` (build de un solo archivo) **no se regenera** mientras el propietario no decida sobre el problema P-16.
+`MazeRunner.html` (build de un solo archivo): se regenera con `node tools/build-single.mjs` y se comprueba con `node tools/test-singlefile.mjs`, **solo al cerrar una misión o parte** (pesa unos 30 MB: regenerarlo en cada commit llenaría el historial). P-16 quedó arreglado en el relevo 2 de la M4.
 
 ## 5. Cierre
 

@@ -1,118 +1,142 @@
-/* Empaqueta todo el juego en UN SOLO ARCHIVO HTML (sin servidor, sin internet).
+/* Empaqueta todo el juego en UN SOLO ARCHIVO HTML que se abre con doble clic
+   (file://), sin servidor y sin internet.
    Uso: node tools/build-single.mjs   ->  MazeRunner.html
-*/
+
+   P-16 (relevo 2 de la M4): el empaquetador antiguo concatenaba una lista fija
+   de módulos de 2025 y quitaba los `import`; desde que el juego usa three.js
+   (vendor/), modelos .glb, texturas y el banco de audio, aquello ya no
+   arrancaba. Este empaquetador no reescribe el juego:
+
+   1. Mete TODOS los módulos ES de src/ y vendor/ tal cual, salvo sus
+      especificadores relativos, que pasan a ser nombres «mr:<ruta>».
+   2. Mete los recursos (models/, textures/, audio/, icons/) en base64.
+   3. Un guion clásico de arranque convierte cada archivo en una URL blob:,
+      declara un importmap («mr:src/game.js» → blob:…) y redirige fetch,
+      Image.src, Audio/HTMLMediaElement.src y los cargadores de three.js a
+      esas URLs. Después importa «mr:src/main.js», el mismo arranque que la web.
+
+   Lo que depende de red (cooperativo, registro de corredores, fuentes de
+   Google) sigue intentándolo y, sin conexión, falla como en la web. */
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const rel = (abs) => path.relative(root, abs).split(path.sep).join('/');
 
-// Orden de dependencias (cada módulo sólo puede depender de los anteriores)
-const ORDER = [
-  'rng.js', 'config.js', 'gearstats.js', 'assets.js', 'storage.js', 'events.js', 'gait.js', 'locomotion.js',
-  'audio/catalog.js', 'audio/engine.js', 'audio/music.js', 'audio/ambience.js', 'audio/creatures.js', 'audio.js', 'soundcues.js', 'haptics.js', 'textures.js',
-  'world.js', 'ai/nav.js', 'ai/perception.js', 'rpg.js', 'entities.js', 'explore.js', 'player.js', 'combat.js', 'render.js', 'minimap.js', 'input.js',
-  'bloodfx.js', 'camp.js', 'progress.js', 'save.js', 'profiles.js', 'director.js', 'doorrun.js', 'sequence.js', 'companion.js', 'siege.js', 'escape.js', 'controls.js', 'ui.js', 'game.js',
-];
-
-const EXPORT_RE = /^export\s+(?:async\s+)?(?:function\*?|class|const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)/gm;
-// cualquier declaración SIN indentar (de verdad a nivel de módulo, no anidada
-// en una función/clase) comparte el mismo ámbito global tras concatenar, esté
-// o no exportada — hay que vigilarlas todas, no sólo las exportadas.
-const TOPLEVEL_RE = /^(?:export\s+)?(?:async\s+)?(?:function\*?|class|const|let|var)\s+([A-Za-z_$][A-Za-z0-9_$]*)/gm;
-const NS_IMPORT_RE = /^\s*import\s+\*\s+as\s+(\w+)\s+from\s+['"]\.\/([\w.-]+)\.js['"];?/gm;
-
-function exportsOf(code) {
-  const names = new Set();
-  for (const m of code.matchAll(EXPORT_RE)) names.add(m[1]);
-  return names;
-}
-
-function toplevelNamesOf(code) {
-  const names = new Set();
-  for (const m of code.matchAll(TOPLEVEL_RE)) names.add(m[1]);
-  return names;
-}
-
-function nsImportsOf(code) {
+function walk(dir, filter) {
   const out = [];
-  for (const m of code.matchAll(NS_IMPORT_RE)) out.push({ alias: m[1], file: `${m[2]}.js` });
-  return out;
+  for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const p = `${dir}/${e.name}`;
+    if (e.isDirectory()) out.push(...walk(p, filter));
+    else if (filter(p)) out.push(p);
+  }
+  return out.sort();
 }
 
-const strip = (code) => code
-  .split('\n')
-  .filter((l) => !/^\s*import\s.*from\s+['"]\.\.?\//.test(l))
-  .map((l) => l.replace(/^(\s*)export\s+(default\s+)?/, '$1'))
-  .join('\n');
+// 1) módulos: reescribe los especificadores relativos a «mr:<ruta normalizada>»
+const SPEC_RE = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+)\2/g;
+const jsFiles = [...walk('src', (p) => p.endsWith('.js')), ...walk('vendor', (p) => p.endsWith('.js'))];
+const modules = {};
+const missing = [];
+for (const f of jsFiles) {
+  const code = fs.readFileSync(path.join(root, f), 'utf8');
+  modules[f] = code.replace(SPEC_RE, (m, pre, q, spec) => {
+    const target = rel(path.resolve(path.join(root, path.dirname(f)), spec.replace(/\?.*$/, '')));
+    if (!jsFiles.includes(target)) missing.push(`${f} → ${spec}`);
+    return `${pre}${q}mr:${target}${q}`;
+  });
+}
+if (missing.length) throw new Error('Importaciones que no se encuentran:\n' + missing.join('\n'));
 
-// 1) lee todos los módulos y detecta exportaciones + imports de espacio de nombres (import * as X)
-const raw = {};
-const exportsByFile = {};
-const toplevelByFile = {};
-const nsAliases = new Map(); // alias -> file
-for (const f of ORDER) {
-  raw[f] = fs.readFileSync(path.join(root, 'src', f), 'utf8');
-  exportsByFile[f] = exportsOf(raw[f]);
-  toplevelByFile[f] = toplevelNamesOf(raw[f]);
-  for (const { alias, file } of nsImportsOf(raw[f])) nsAliases.set(alias, file);
+// 2) recursos binarios y de texto que el juego pide por URL relativa
+const MIME = { '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.json': 'application/json', '.ktx2': 'image/ktx2' };
+const assetFiles = ['models', 'textures', 'audio', 'icons']
+  .filter((d) => fs.existsSync(path.join(root, d)))
+  .flatMap((d) => walk(d, (p) => MIME[path.extname(p).toLowerCase()]));
+const assets = {};
+let assetBytes = 0;
+for (const f of assetFiles) {
+  const buf = fs.readFileSync(path.join(root, f));
+  assetBytes += buf.length;
+  assets[f] = [MIME[path.extname(f).toLowerCase()], buf.toString('base64')];
 }
 
-// 2) guarda de colisiones: dos módulos no pueden declarar el mismo nombre a nivel
-// de módulo (esté exportado o no: al concatenar comparten el mismo ámbito global)
-const ownerOf = new Map();
-for (const f of ORDER) {
-  for (const name of toplevelByFile[f]) {
-    if (ownerOf.has(name)) {
-      throw new Error(`Colisión de nombres al empaquetar: "${name}" se declara a nivel de módulo en ${ownerOf.get(name)} y también en ${f}. Renómbralo en uno de los dos archivos.`);
+// 3) arranque clásico: blobs, importmap, redirecciones y main.js
+const boot = `
+(function () {
+  'use strict';
+  var FS = JSON.parse(document.getElementById('mr-fs').textContent);
+  var URLS = Object.create(null), imports = {};
+  Object.keys(FS.js).forEach(function (p) {
+    var u = URL.createObjectURL(new Blob([FS.js[p]], { type: 'text/javascript' }));
+    imports['mr:' + p] = u;
+  });
+  Object.keys(FS.bin).forEach(function (p) {
+    var e = FS.bin[p], s = atob(e[1]), n = s.length, a = new Uint8Array(n);
+    for (var i = 0; i < n; i++) a[i] = s.charCodeAt(i);
+    URLS[p] = URL.createObjectURL(new Blob([a], { type: e[0] }));
+  });
+  FS = null;
+  // ruta relativa al documento, sin consulta (?v=…) ni ./ inicial
+  var base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
+  function map(u) {
+    if (typeof u !== 'string' && !(u instanceof URL)) return u;
+    var s = String(u);
+    if (/^(blob:|data:)/.test(s)) return s;
+    var abs;
+    try { abs = new URL(s, base).href; } catch (e) { return s; }
+    if (abs.indexOf(base) !== 0) return s;
+    var key = decodeURIComponent(abs.slice(base.length).replace(/[#?].*$/, ''));
+    return URLS[key] || s;
+  }
+  window.__mrSingleFile = { map: map, files: Object.keys(URLS).length };
+  var ofetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    if (input && typeof input === 'object' && !(input instanceof URL) && input.url) {
+      var m = map(input.url);
+      return m !== input.url ? ofetch(m, init) : ofetch(input, init);
     }
-    ownerOf.set(name, f);
+    return ofetch(map(input), init);
+  };
+  function hookSrc(proto) {
+    var d = Object.getOwnPropertyDescriptor(proto, 'src');
+    if (!d || !d.set) return;
+    Object.defineProperty(proto, 'src', { configurable: true, enumerable: d.enumerable,
+      get: function () { return d.get.call(this); },
+      set: function (v) { d.set.call(this, map(v)); } });
   }
-}
-for (const alias of nsAliases.keys()) {
-  if (ownerOf.has(alias)) {
-    throw new Error(`Colisión de nombres al empaquetar: el alias de espacio de nombres "${alias}" coincide con una exportación de ${ownerOf.get(alias)}.`);
-  }
-}
-
-// 3) concatena el cuerpo de cada módulo (sin imports/exports)
-let js = '';
-for (const f of ORDER) {
-  js += `\n/* ==================== ${f} ==================== */\n${strip(raw[f])}\n`;
-}
-
-// 4) sintetiza los alias de espacio de nombres (const Store = { ...exports de storage.js... })
-for (const [alias, file] of nsAliases) {
-  const names = [...(exportsByFile[file] || [])];
-  if (!names.length) throw new Error(`No se encontraron exportaciones en ${file} para el alias "${alias}".`);
-  js += `\nconst ${alias} = { ${names.join(', ')} };\n`;
-}
-
-// 5) arranque (equivalente a src/main.js)
-js += `
-/* ==================== boot ==================== */
-window.addEventListener('DOMContentLoaded', function () {
-  var game = new Game();
-  var ui = new UI(game);
-  window.__maze = { game: game, ui: ui };
-});
+  hookSrc(HTMLImageElement.prototype);
+  hookSrc(HTMLMediaElement.prototype);
+  var OAudio = window.Audio;
+  window.Audio = function (src) { var a = new OAudio(); if (src !== undefined) a.src = src; return a; };
+  window.Audio.prototype = OAudio.prototype;
+  var im = document.createElement('script');
+  im.type = 'importmap';
+  im.textContent = JSON.stringify({ imports: imports });
+  document.head.appendChild(im);
+  var ms = document.createElement('script');
+  ms.type = 'module';
+  ms.textContent = "import 'mr:src/main.js';";
+  document.body.appendChild(ms);
+})();
 `;
 
-// 6) inyecta CSS + JS en index.html; quita manifest/service worker (no aplican en file://)
+// 4) inyecta CSS y arranque en index.html; fuera manifiesto y service worker
 const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-
-html = html.replace(/<link rel="manifest"[^>]*>\n?/, '');
-// sin service worker en el archivo suelto (file:// no lo admite)
-html = html.replace(/  if \('serviceWorker' in navigator[\s\S]*?\n  \}\n/, '');
-html = html.replace(/<link rel="stylesheet" href="styles\.css">/, `<style>\n${css}\n</style>`);
-html = html.replace(
-  /<script type="module" src="src\/main\.js(\?v=[\w.]+)?"><\/script>/,
-  `<script>\n(function () {\n'use strict';\n${js}\n})();\n</script>`,
-);
+const swap = (re, to, what) => { if (!re.test(html)) throw new Error(`index.html: no se encontró ${what}`); html = html.replace(re, to); };
+swap(/<link rel="manifest"[^>]*>\n?/, '', 'el manifiesto');
+swap(/  if \('serviceWorker' in navigator[\s\S]*?\n  \}\n/, '', 'el registro del service worker');
+swap(/<link rel="stylesheet" href="styles\.css">/, () => `<style>\n${css}\n</style>`, 'la hoja de estilos');
+// el JSON va en un <script type="application/json">: «</» se escapa para no cerrar la etiqueta
+const fsJson = JSON.stringify({ js: modules, bin: assets }).replace(/<\//g, '<\\/');
+swap(/<script type="module" src="src\/main\.js(\?v=[\w.]+)?"><\/script>/,
+  () => `<script id="mr-fs" type="application/json">${fsJson}</script>\n<script>${boot}</script>`, 'el guion src/main.js');
 html = html.replace('<title>', '<title>▶ ');
 
 const out = path.join(root, 'MazeRunner.html');
 fs.writeFileSync(out, html);
-const kb = (fs.statSync(out).size / 1024).toFixed(0);
-console.log(`✅ ${out} (${kb} KB) — ábrelo con doble clic, no necesita servidor ni internet.`);
+const mb = (fs.statSync(out).size / 1048576).toFixed(1);
+console.log(`✅ ${rel(out)} (${mb} MB): ${jsFiles.length} módulos y ${assetFiles.length} recursos (${(assetBytes / 1048576).toFixed(1)} MB). Se abre con doble clic; no necesita servidor ni internet.`);

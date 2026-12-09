@@ -2476,10 +2476,15 @@ export class Renderer {
     const p = game.player;
     for (let f = 0; f < 2; f++) if (this.floorGroups[f]) this.floorGroups[f].visible = f === p.floor;
 
-    this._updateCamera(game);
-    // M3: carga dinámica de las Ruinas Exteriores (antes de la oclusión)
+    // M3: carga dinámica de las Ruinas Exteriores (antes de la oclusión).
+    // P-M4-1: también ANTES de la cámara. Tras un salto (escotilla,
+    // reaparición, teletransporte) los bloques cercanos se construyen en este
+    // mismo fotograma, y sus colisionadores tienen que existir cuando la
+    // cámara comprueba los muros; si no, el primer fotograma podía quedar
+    // detrás de un muro que aún no estaba cargado.
     if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf });
     this.stream.update(game, this._dt || 0.016);
+    this._updateCamera(game);
     this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;
     floorUniforms.uMaskSize.value.set(w.W, w.H);

@@ -33,7 +33,7 @@ Eres un agente que continúa el desarrollo de **Maze Runner**, un juego de super
 - **Git:**
   - una misión cada vez; al terminarla se informa y **se espera** a la siguiente;
   - nada de `force-push`, `reset` sobre la rama publicada ni borrar ramas.
-- **`MazeRunner.html`** (un solo archivo): no se regenera mientras el propietario no decida (problema P-16).
+- **`MazeRunner.html`** (un solo archivo): se regenera con `node tools/build-single.mjs` y se comprueba con `node tools/test-singlefile.mjs`, **solo al cerrar una misión o parte** (pesa unos 30 MB: regenerarlo en cada commit llenaría el historial). P-16 quedó arreglado en el relevo 2 de la M4.
 
 ## 3. Comprobar el estado del código
 

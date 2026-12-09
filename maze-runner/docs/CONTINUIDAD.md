@@ -31,7 +31,7 @@
 | Rama de trabajo | `claude/funny-edison-k3a4i4`. No hay PR a `main`. |
 | Web | Vercel, proyecto `maze-runner-laberinto` (`prj_w7kQAxMjScFA8B5HJA9yrAKBueob`) → https://maze-runner-laberinto.vercel.app. Sitio estático, sin compilación. |
 | APK | GitHub Actions `.github/workflows/maze-apk.yml` (Capacitor 6.2, `com.retador.mazerunner`) → Release `maze-runner-apk`. |
-| Un solo archivo | `MazeRunner.html`, generado por `tools/build-single.mjs`. **Roto: no arranca** (auditoría, P-16). No usarlo hasta que el propietario decida si se retira o se rehace. |
+| Un solo archivo | `MazeRunner.html`, generado por `tools/build-single.mjs`. Arranca con `file://` desde el relevo 2 de la M4 (P-16): módulos ES por importmap a URLs blob y recursos embebidos (≈ 30 MB). Prueba: `tools/test-singlefile.mjs`. |
 | Backend | Supabase. **Cooperativo:** RETADOR-STAGING (`lrgggrcxviseapzxydha`), esquema `coop`. **Ranking antiguo:** `ccapdpiqawpnqlyumgqh`, **inaccesible** (ver auditoría, P-03). |
 
 ## 2. Tecnología (comprobada en el código, no supuesta)
