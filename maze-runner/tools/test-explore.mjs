@@ -242,6 +242,22 @@ const R = await page.evaluate(async () => {
     out.actMul = { day, night };
     at(w.spawn.x, w.spawn.y, 0);
   }
+  // pistas de oído: junto a un secreto suenan de vez en cuando, nunca se acumulan
+  {
+    const a = g.audio, st = D.st;
+    const q = L.pois.find((x) => (x.kind === 'secret' || x.kind === 'blocked') && ['grieta', 'agua', 'vegetacion', 'escombro'].includes(x.how) && !st.done[x.secret]);
+    if (a && q) {
+      const on = near(q.floor, q.x, q.y) || { x: q.x, y: q.y };
+      at(on.x, on.y, q.floor);
+      const keep = { noise: a.noise, tone: a.tone }; let calls = 0;
+      a.noise = () => { calls++; }; a.tone = () => { calls += 1 / 3; };
+      D._cueT = 0;
+      for (let i = 0; i < 50; i++) D.update(0.4);      // 20 s de juego
+      Object.assign(a, keep);
+      out.cues = { how: q.how, cues: Math.round(calls * 10) / 10 };
+      at(w.spawn.x, w.spawn.y, 0);
+    }
+  }
 
   // ---------- 8) mapa: dibuja sin errores y muestra lo descubierto
   let mapErr = null;
@@ -287,6 +303,7 @@ ok(R.guards > 0 && R.facilSleeps === true && R.dificilAwake === true, 'guardiane
 ok(R.ambushFar && R.ambushNear, 'bosque: el acechador espera quieto (emboscada) y sale al acercarte', { far: R.ambushFar, near: R.ambushNear });
 ok(R.subWet && R.subDry !== false, 'pantano: en el agua la criatura queda sumergida; en seco, no', { wet: R.subWet, dry: R.subDry });
 ok(R.actMul && R.actMul.day > 0 && R.actMul.night > 0 && R.actMul.day !== R.actMul.night, 'actividad de criaturas distinta de día y de noche (radio de despertar)', R.actMul);
+if (R.cues) ok(R.cues.cues >= 1 && R.cues.cues <= 9, 'pistas de oído junto a un secreto: suenan, pero espaciadas (20 s de juego)', R.cues);
 ok(!R.mapErr, 'el mapa de exploración se dibuja', R.mapErr);
 
 // ---------- 9) guardado → carga (misma ruta que «Continuar»)
