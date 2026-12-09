@@ -225,7 +225,7 @@ const water = await page.evaluate(() => {
   }
   return { wet, dry };
 });
-const slowAt = async (pt) => { await page.evaluate((pt) => window.__bt.go(0, pt.x, pt.y, 0, false), pt); await wait(900); return page.evaluate(() => { const p = window.__maze.game.player; return { k: +(p._slowK ?? 1).toFixed(3), surf: window.__maze.game.world.bio.surfaceAt(p.floor, p.x, p.y) }; }); };
+const slowAt = async (pt) => { await page.evaluate((pt) => window.__bt.go(0, pt.x, pt.y, 0, false), pt); { const g0 = await page.evaluate(() => window.__maze.game.time); for (let i = 0; i < 40; i++) { await wait(200); if ((await page.evaluate(() => window.__maze.game.time)) - g0 > 1.2) break; } } return page.evaluate(() => { const p = window.__maze.game.player; return { k: +(p._slowK ?? 1).toFixed(3), surf: window.__maze.game.world.bio.surfaceAt(p.floor, p.x, p.y) }; }); };
 if (water.wet && water.dry) {
   const sw = await slowAt(water.wet), sd = await slowAt(water.dry);
   t('El agua frena al jugador y suena a agua', sw.k < 0.95 && sw.surf === 'water', JSON.stringify(sw));

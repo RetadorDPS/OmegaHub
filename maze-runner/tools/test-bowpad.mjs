@@ -30,9 +30,13 @@ await ev('pointerdown', r.x, r.y);
 // arrastra a la izquierda (lejos del borde derecho de la pantalla) más allá del tope
 for (let i = 1; i <= 8; i++) { await ev('pointermove', r.x - i * 20, r.y); await new Promise((q) => setTimeout(q, 16)); }
 await new Promise((q) => setTimeout(q, 300));
-const d0 = await dir(); await new Promise((q) => setTimeout(q, 1000)); const d1 = await dir();
-await new Promise((q) => setTimeout(q, 1000)); const d2 = await dir();
-const w1 = Math.abs(d1 - d0), w2 = Math.abs(d2 - d1);
+// M4A: velocidad por segundo de JUEGO (con SwiftShader el juego va a 1-3 fps y el
+// reloj de pared no sirve: medía 0,97 rad/s sólo porque pasaba poco tiempo de juego)
+const gst = () => page.evaluate(() => ({ d: window.__maze.game.player.dir, t: window.__maze.game.time }));
+const waitGame = async (s) => { const t0 = (await gst()).t; for (let i = 0; i < 200 && (await gst()).t - t0 < s; i++) await new Promise((q) => setTimeout(q, 100)); };
+const s0 = await gst(); await waitGame(1); const s1 = await gst(); await waitGame(1); const s2 = await gst();
+const d0 = s0.d, d1 = s1.d;
+const w1 = Math.abs(s1.d - s0.d) / Math.max(1e-3, s1.t - s0.t), w2 = Math.abs(s2.d - s1.d) / Math.max(1e-3, s2.t - s1.t);
 check(w1 > 1.2, 'Dedo quieto al tope: sigue girando', `${w1.toFixed(2)} rad/s`);
 check(w2 >= w1 * 0.98, 'Mantenido a tope el giro no se frena (acelera un poco)', `${w1.toFixed(2)} → ${w2.toFixed(2)} rad/s`);
 // el origen flotante ha seguido al dedo: con 30 px de vuelta ya para
