@@ -81,18 +81,18 @@
         <button id="btnFull" class="sysbtn" type="button" title="Pantalla completa">⛶</button>
         <button id="btnPause" class="sysbtn" type="button" title="Pausa">⏸</button>
       </div>
-      <button id="minimapWrap" type="button" title="Toca para abrir el mapa vivo">
-        <canvas id="minimap" width="200" height="200"></canvas>
+      <!-- M5B (anexo): el minimapa es la vista intermedia, semitransparente; tamaño, transparencia y alcance en Ajustes -->
+      <button id="minimapWrap" type="button" title="Toca: mapa completo (sin pausa) · dos dedos: alcance">
+        <canvas id="minimap" width="400" height="400"></canvas>
         <span class="mm-hint">MAPA ⤢</span>
       </button>
       <div id="fpsMeter" class="fps-meter hidden" aria-hidden="true">-- FPS</div>
     </div>
 
-    <!-- v15.2: mapa vivo (toca el minimapa): semitransparente, no bloquea -->
-    <div id="mapLive" aria-hidden="true">
-      <canvas id="mapLiveCv" width="440" height="440"></canvas>
-      <span class="ml-tag">toca el minimapa para cerrar</span>
-      <button id="mapLiveFull" type="button" title="Mapa completo">⤢</button>
+    <!-- M5B (anexo): mapa completo SIN pausa, semitransparente: se sigue caminando con el joystick -->
+    <div id="mapFull" aria-hidden="true">
+      <canvas id="mapFullCv" width="760" height="760"></canvas>
+      <div class="mf-bar"><span id="mapPct" class="mf-pct"></span><button id="mapFullClose" type="button" title="Cerrar el mapa">✕</button></div>
     </div>
 
     <div id="crosshair"></div>
@@ -276,6 +276,22 @@
             <span>Sacudidas de cámara (golpes, esquivas, giros) <b id="camShakeVal">100%</b></span>
             <input id="rngCamShake" type="range" min="0" max="1" step="0.1" value="1">
           </div>
+          <div class="field slider">
+            <span>Tamaño del minimapa <b id="mmSizeVal">100%</b></span>
+            <input id="rngMmSize" type="range" min="0.6" max="1.6" step="0.05" value="1">
+          </div>
+          <div class="field slider">
+            <span>Opacidad del minimapa (menos = más transparente) <b id="mmAlphaVal">80%</b></span>
+            <input id="rngMmAlpha" type="range" min="0.3" max="1" step="0.05" value="0.8">
+          </div>
+          <div class="field slider">
+            <span>Alcance del minimapa (también con dos dedos sobre él) <b id="mmZoomVal">34 m</b></span>
+            <input id="rngMmZoom" type="range" min="16" max="70" step="2" value="34">
+          </div>
+          <div class="field slider">
+            <span>Opacidad del mapa completo <b id="mapAlphaVal">72%</b></span>
+            <input id="rngMapAlpha" type="range" min="0.3" max="1" step="0.05" value="0.72">
+          </div>
           <p class="tiny-note">Los perfiles sólo cambian el coste visual (resolución, sombras, vegetación decorativa): muros, criaturas, objetos, puertas y avisos son los mismos en todos. El juego se entiende sin sonido activando «Indicadores visuales de sonidos importantes».</p>
         </details>
         <details class="adv" open>
@@ -443,24 +459,6 @@
       </div>
     </section>
 
-    <section id="panelMap" class="panel map-panel hidden" data-title="MAPA">
-      <div class="map-head">
-        <h2>MAPA DEL CORREDOR</h2>
-        <span id="mapPct" class="chip-mini">0% cartografiado</span>
-      </div>
-      <canvas id="mapBig" width="900" height="900"></canvas>
-      <div class="map-legend">
-        <span><i class="sw sw-floor"></i> lo que has visto</span>
-        <span><i class="sw sw-wall"></i> muro (a plumilla)</span>
-        <span><i class="sw sw-door"></i> puerta cerrada</span>
-        <span><i class="sw sw-hatch"></i> ◯ escotilla</span>
-        <span><i class="sw sw-exit"></i> ✶ salida</span>
-        <span>↟ flecha clavada · ┈ tu rastro</span>
-        <span>☩ restos · ⚠ trampa · ✓ tu tiza · <b style="color:#4f7fe0">E</b> rastro de Edda</span>
-      </div>
-      <p class="tiny-note">El mapa de Teo sólo se llena con lo que ves con tus ojos: de noche, sin linterna, apenas nada.</p>
-      <button class="ghost" data-resume type="button">Cerrar</button>
-    </section>
 
     <section id="panelLore" class="panel hidden">
       <h2>BITÁCORA DEL CORREDOR</h2>

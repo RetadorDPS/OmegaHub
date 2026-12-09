@@ -423,7 +423,7 @@ function baseTargets(u, p, out) {
 
 /** M5B: clip y momento (0–1; null = en bucle) de las acciones de movimiento.
     Clips de la biblioteca gratuita (CC0): Jump_*, NinjaJump_*, ClimbUp_1m_RM, Roll, Sitting_*. */
-function scriptPose(p, u) {
+export function scriptPose(p, u) {
   if (p.resting) {
     const t = p.resting.t || 0;
     return t < 1.2 ? { clip: 'Sitting_Enter', t: Math.min(0.98, t / 1.25) } : { clip: 'Sitting_Idle_Loop', t: null };

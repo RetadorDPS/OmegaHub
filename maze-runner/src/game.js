@@ -163,8 +163,7 @@ export class Game {
       threatArrow: document.querySelector('#threat .arrow'),
       threatLbl: document.querySelector('#threat .lbl'),
       minimapWrap: document.getElementById('minimapWrap'),
-      mapLive: document.getElementById('mapLive'),
-      mapLiveCv: document.getElementById('mapLiveCv'),
+      mapFull: document.getElementById('mapFull'),   // M5B (anexo): mapa completo sin pausa
       compass: document.getElementById('compass'),
       objective: document.getElementById('objective'),
       coinChip: document.getElementById('coinChip'),
@@ -326,6 +325,7 @@ export class Game {
     try { this.explore.generate(); } catch (e) { console.warn('explore.generate', e); }
     // M5B: cofres en alto, miradores, hogueras y marcas personales del mapa
     this.pk = new PkGame(this); this.pkTaken = {}; this.markers = [];
+    this._pkSettle();
     this.rain = 0; this.weather = { next: 140 + Math.random() * 200, until: 0, on: false, thunderT: 8 };
     this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false; this.outro = null;
     this.doorRun?.reset();
@@ -352,6 +352,7 @@ export class Game {
     if (resume) {
       try {
         restoreRun(this, resume);
+        this._pkSettle(true);   // M5B: partidas de antes: nada dentro de una estructura nueva
         this._afterRestore(resume);
         this.seq.afterLoad(!!resume.game?.seqKnown);
         this.hints = [];
@@ -397,11 +398,17 @@ export class Game {
   zonePressure(g) { return zonePressure(this, g); }
 
   /** v15.2: abre/cierra el mapa vivo semitransparente (no pausa). */
+  /** M5B (anexo): abre o cierra el mapa completo SIN pausar (semitransparente,
+      en el lado contrario al joystick: se sigue caminando). */
   setMapLive(on) {
-    this.mapLive = !!on;
-    this.hudEl.mapLive?.classList.toggle('on', this.mapLive);
-    this.hudEl.minimapWrap?.classList.toggle('live', this.mapLive);
-    if (this.mapLive) { this.mmT = 0; }
+    on = !!on && this.state === 'play' && !this.intro;
+    this.mapLive = on;
+    const el = this.hudEl.mapFull;
+    el?.classList.toggle('on', on);
+    el?.classList.toggle('lefty', this.input?.stickSide === 'right');
+    el?.setAttribute('aria-hidden', on ? 'false' : 'true');
+    this.hudEl.minimapWrap?.classList.toggle('live', on);
+    if (on) { this._mfT = 0; this.mapView?.open(); }
   }
 
   /** M5B: guardar en breve (marcas del mapa, cofres en alto): agrupa cambios seguidos. */
@@ -511,6 +518,13 @@ export class Game {
     const n = (v, d) => (typeof v === 'number' && isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
     this.camShake = n(s.camShake, 1);
     this.fxAmb = n(s.fxAmb, 1);
+    // M5B (anexo): minimapa y mapa completo ajustables
+    const num = (v, d, a, b) => (typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : d);
+    this.mmZoom = num(s.mmZoom, 34, 16, 70);
+    const rs = document.documentElement.style;
+    rs.setProperty('--mmK', String(num(s.mmSize, 1, 0.6, 1.6)));
+    rs.setProperty('--mmA', String(num(s.mmAlpha, 0.8, 0.3, 1)));
+    rs.setProperty('--mfA', String(num(s.mapAlpha, 0.72, 0.3, 1)));
     // M4.2: cinemática del menú (completa, reducida o desactivada)
     if (this.renderer) this.renderer.cineMode = ['full', 'reduced', 'off'].includes(s.cine) ? s.cine : 'full';
     const R = this.renderer;
@@ -1258,6 +1272,24 @@ export class Game {
     }
   }
 
+  /** M5B: nada aparece dentro de una estructura de la capa de parkour
+      (criaturas, objetos y, al cargar una partida de antes, el corredor). */
+  _pkSettle(withPlayer = false) {
+    const w = this.world, L = w?.pk; if (!L) return 0;
+    let n = 0;
+    const fix = (o, r) => {
+      if (!o || o.dead || o.taken) return;
+      const f = o.floor ?? 0;
+      if (!L.solidAt(f, o.x, o.y, r)) return;
+      const q = L.freeNear(f, o.x, o.y, r, (x, y) => !w.isBlocked(f, Math.floor(x), Math.floor(y), true));
+      if (q) { o.x = q.x; o.y = q.y; n++; }
+    };
+    for (const g of this.grievers) fix(g, g.rad || 0.9);
+    for (const it of this.items) fix(it, 0.35);
+    if (withPlayer && this.player && (this.player.z || 0) < 0.2) fix(this.player, this.player.radius || 0.3);
+    return n;
+  }
+
   /** M5B: daño por caída (ya calculado por la altura en moveset.js). */
   _fallDamage(n) {
     const p = this.player;
@@ -1567,10 +1599,9 @@ export class Game {
     this.hudEl.minimapWrap?.classList.toggle('panic', this.panic);
 
     this.mmT -= dt;
+    if (this.mapLive && (this._mfT = (this._mfT || 0) - dt) <= 0) { this._mfT = 0.2; this.mapView?.tick(); }   // M5B (anexo)
     if (this.mmT <= 0) {
-      this.mmT = 0.12; this.minimap.reveal(this); this.minimap.draw(this, { panic: this.panic });
-      // v15.2: mapa vivo, más amplio, mientras caminas
-      if (this.mapLive && this.hudEl.mapLiveCv) this.minimap.drawTo(this.hudEl.mapLiveCv, this, { radius: 34, labels: true, panic: this.panic });
+      this.mmT = 0.12; this.minimap.reveal(this); this.minimap.draw(this, { panic: this.panic, radius: this.mmZoom || 34, labels: true });
     }
 
     const region = w.regionAt(p.floor, p.x, p.y);

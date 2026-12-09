@@ -55,12 +55,26 @@ export class Minimap {
     const lit = p.flashOn && (p.battery ?? 1) > 0;
     const far = dark ? (lit ? 15 : 6) : 17;
     const near = dark ? 4.5 : 8;
-    const RAYS = 96;
+    // M5B (anexo): lo que el jugador VE de verdad se pinta en el mapa. Un cono
+    // frontal de largo alcance llega al final de un pasillo sin salida sin
+    // tener que recorrerlo. Lo limitan la niebla (una celda = 1 unidad del
+    // mundo), la noche sin linterna, los muros y las puertas secretas.
+    const den = game.renderer?._fogDen;
+    const fogCap = den > 0 ? 1.3 / den : 60;
+    const longR = Math.min(fogCap, f === FL.UNDER ? (lit ? 20 : 6) : game.isNight ? (lit ? 24 : 7) : 60);
+    const RAYS = 96, CONE = 90, CA = 0.75;
     const hid = game.wx?.hiddenDoorAt ? (ff, kk) => game.wx.hiddenDoorAt(ff, kk) : null;
-    for (let i = 0; i < RAYS; i++) {
-      const a = (i / RAYS) * Math.PI * 2;
-      let rel = a - p.dir; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
-      const range = Math.abs(rel) < 1.1 ? far : Math.abs(rel) < 1.6 ? (far + near) / 2 : near;
+    for (let i = 0; i < RAYS + CONE; i++) {
+      let a, range;
+      if (i < RAYS) {
+        a = (i / RAYS) * Math.PI * 2;
+        let rel = a - p.dir; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+        range = Math.abs(rel) < 1.1 ? far : Math.abs(rel) < 1.6 ? (far + near) / 2 : near;
+      } else {
+        if (longR <= far) break;
+        a = p.dir - CA + ((i - RAYS + 0.5) / CONE) * CA * 2;
+        range = longR;
+      }
       const rx = Math.cos(a) * 0.5, ry = Math.sin(a) * 0.5;
       let x = px, y = py;
       for (let s = 0, n = range * 2; s < n; s++) {

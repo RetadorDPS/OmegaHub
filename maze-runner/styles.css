@@ -197,10 +197,15 @@ html.force-land #fatal {
   all: unset;
   display: block; position: relative;
   pointer-events: auto; cursor: pointer;
-  width: var(--mm); height: var(--mm);
-  border: 2px solid rgba(90,58,24,.9); border-radius: 10px; overflow: hidden;
-  background: #d7c08c;
-  box-shadow: 0 6px 18px rgba(0,0,0,.5), 0 0 0 1px rgba(232,200,140,.35);
+  /* M5B (anexo): el minimapa es la vista intermedia de antes (más grande y semitransparente) */
+  --mmL: calc(clamp(132px, calc(40 * var(--vh)), 290px) * var(--mmK, 1));
+  width: var(--mmL); height: var(--mmL);
+  border: 2px solid rgba(90,58,24,.55); border-radius: 14px; overflow: hidden;
+  background: transparent; opacity: var(--mmA, .8);
+  box-shadow: 0 8px 26px rgba(0,0,0,.35);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 66%, rgba(0,0,0,.6) 100%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 66%, rgba(0,0,0,.6) 100%);
+  touch-action: none;
 }
 #minimapWrap:active { box-shadow: 0 0 0 2px var(--amber), 0 6px 18px rgba(0,0,0,.5); }
 #minimapWrap {
@@ -208,7 +213,7 @@ html.force-land #fatal {
   transition: transform .25s ease, box-shadow .25s ease;
 }
 #minimapWrap.panic {
-  transform: scale(1.7);
+  opacity: max(var(--mmA, .8), .9);
   box-shadow: 0 0 0 2px var(--red), 0 0 26px rgba(220,40,30,.6), 0 6px 18px rgba(0,0,0,.5);
   animation: mmPanic 1s infinite;
 }
@@ -632,16 +637,8 @@ details > div, details > label { margin-top: 6px; }
 .map-panel { width: min(calc(96 * var(--vw)), 820px); }
 .map-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .map-head h2 { margin: 0; }
-#mapBig {
-  width: min(100%, calc(62 * var(--vh))); height: auto; aspect-ratio: 1; display: block; margin: 8px auto 0;
-  border-radius: 6px; border: 3px solid #5a3a18; background: #d7c08c;
-  box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 0 40px rgba(60,30,8,.4);
-}
 /* M5B: mapa interactivo (src/mapview.js) */
 .map-vp { position: relative; width: min(100%, calc(62 * var(--vh))); margin: 8px auto 0; overflow: hidden; border-radius: 6px; touch-action: none; }
-.map-vp #mapBig { width: 100%; margin: 0; transform-origin: 0 0; cursor: grab; }
-.map-vp #mapBig:active { cursor: grabbing; }
-.map-vp.marking #mapBig { cursor: crosshair; }
 .map-tools { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .map-tools button { width: 38px; height: 38px; border-radius: 8px; border: 2px solid #5a3a18; background: rgba(243,226,186,.92); color: #3a2410; font: bold 18px Georgia, serif; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: pointer; }
 .map-tools button.on { background: #8b1a0c; color: #fff1d8; }
@@ -967,34 +964,27 @@ html.force-land .panel.talk.shop > .win-body { grid-template-columns: 1fr 1.25fr
 .slot-opt.cur { border-color: #f0b45a; background: rgba(240,180,90,.14); }
 .bag-w small { display: block; font-size: 9.5px; color: rgba(233,227,214,.6); font-weight: 400; }
 
-/* --- v15.2: mapa vivo semitransparente (no bloquea: los toques pasan) --- */
-#mapLive {
-  position: absolute; z-index: 4;
-  right: calc(var(--mm) + 24px + var(--safe-r));
-  top: calc(8px + var(--safe-t) + 14 * var(--vh));
-  width: min(calc(42 * var(--vh)), 300px); aspect-ratio: 1;
-  pointer-events: none; opacity: 0; visibility: hidden;
-  border-radius: 14px; overflow: hidden;
-  border: 2px solid rgba(90,58,24,.55);
-  box-shadow: 0 8px 26px rgba(0,0,0,.35);
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 62%, rgba(0,0,0,.55) 100%);
-  mask-image: radial-gradient(circle at 50% 50%, #000 62%, rgba(0,0,0,.55) 100%);
-  transition: opacity .2s ease, visibility .2s;
+/* --- M5B (anexo): mapa completo SIN pausa, semitransparente; se sigue caminando ---
+   Ocupa el lado contrario al joystick (los toques del joystick no llegan al mapa)
+   y queda por debajo de los botones táctiles (#touch, z 13). */
+#mapFull {
+  position: absolute; z-index: 5; pointer-events: none !important;
+  right: calc(10px + var(--safe-r)); top: 50%; transform: translateY(-50%);
+  width: min(calc(53vw - 16px), calc(88 * var(--vh))); aspect-ratio: 1;
+  opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility .18s;
 }
-#mapLive.on { opacity: 0.74; visibility: visible; }
-#mapLiveCv { width: 100%; height: 100%; display: block; }
-#mapLive .ml-tag {
-  position: absolute; left: 0; right: 0; bottom: 6px; text-align: center;
-  font-size: 9px; letter-spacing: 1px; color: rgba(60,30,8,.85); font-weight: 700;
-}
-#mapLiveFull {
-  all: unset; pointer-events: none; cursor: pointer;
-  position: absolute; top: 6px; left: 6px; width: 28px; height: 28px; border-radius: 8px;
-  display: grid; place-items: center; font-size: 15px;
-  background: rgba(60,30,8,.55); color: #ffe9c0;
-}
-#minimapWrap.live { box-shadow: 0 0 0 2px var(--amber), 0 6px 18px rgba(0,0,0,.5); }
-#mapLive.on #mapLiveFull { pointer-events: auto; }
+#mapFull.on { opacity: var(--mfA, .72); visibility: visible; }
+#mapFull.lefty { right: auto; left: calc(10px + var(--safe-l)); }
+#mapFull .map-vp { width: 100%; margin: 0; border-radius: 14px; border: 2px solid rgba(90,58,24,.6); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+#mapFull.on .map-vp, #mapFull.on .map-vp * { pointer-events: auto; }
+#mapFullCv { width: 100%; height: auto; aspect-ratio: 1; display: block; transform-origin: 0 0; cursor: grab; }
+#mapFullCv:active { cursor: grabbing; }
+.map-vp.marking #mapFullCv { cursor: crosshair; }
+.mf-bar { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 6px; }
+#mapFull.on .mf-bar, #mapFull.on .mf-bar * { pointer-events: auto; }
+.mf-pct { font-size: 10px; padding: 2px 7px; border-radius: 8px; background: rgba(40,26,12,.7); color: #f3e2ba; }
+#mapFullClose { all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+  font: bold 16px Georgia, serif; background: rgba(243,226,186,.92); color: #3a2410; border: 2px solid #5a3a18; }
 
 /* v19: indicadores visuales de sonidos importantes (accesibilidad) */
 #soundCues { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 6; }

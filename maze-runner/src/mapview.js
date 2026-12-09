@@ -12,8 +12,10 @@
    · Límites: de 24 u (detalle de un pasillo) a todo lo cartografiado.
    · «⌖» centra en el corredor; «📍» entra en modo marcar: un toque pone un
      marcador (se elige el tipo) y tocar uno existente lo quita.
-   · Los gestos se quedan en el lienzo del mapa (el panel pausa el juego,
-     y el lienzo no deja pasar los eventos al joystick ni a la cámara).
+   · Anexo (propietario): el mapa completo NO pausa. Va semitransparente en
+     el lado contrario al joystick: se sigue caminando con un dedo mientras
+     el otro mueve, acerca o marca el mapa (cada toque es un puntero propio).
+     Por defecto sigue al corredor (⌖); al arrastrarlo se queda donde lo dejas.
    · Marcadores: game.markers [{ id, f, x, y, k }] — se guardan en la
      partida (campo opcional `markers`) y se dibujan también en el minimapa.
      Pensados para el cooperativo (cada uno lleva su `by`), aunque hoy
@@ -27,6 +29,8 @@ export const MARKERS = {
   refugio: { ic: '⌂', name: 'Refugio', color: '#2f5a8a' },
   objetivo: { ic: '⚑', name: 'Objetivo', color: '#7a2f8a' },
   volver: { ic: '↺', name: 'Volver aquí', color: '#5a3a1a' },
+  cofre: { ic: '▣', name: 'Cofre o botín', color: '#9a5a12' },
+  duda: { ic: '?', name: 'Por explorar', color: '#3a6a8a' },
 };
 export const MAX_MARKERS = 40;
 const MIN_SIZE = 24;
@@ -45,7 +49,8 @@ export function sanitizeMarkers(a) {
 /** Dibuja los marcadores (mapa grande y minimapa). Tamaño estable en pantalla. */
 export function drawMarkers(ctx, game, toX, toY, cell, f, full, W, H) {
   const list = game.markers; if (!list?.length) return;
-  const s = full ? Math.max(13, Math.min(22, cell * 2.2)) : 11;
+  // tamaño estable en pantalla (los lienzos se dibujan a ~2× su tamaño en CSS)
+  const s = full ? Math.max(W * 0.03, Math.min(W * 0.05, cell * 2.4)) : W * 0.07;
   ctx.save();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const m of list) {
@@ -53,19 +58,23 @@ export function drawMarkers(ctx, game, toX, toY, cell, f, full, W, H) {
     let x = toX(m.x), y = toY(m.y);
     const out = x < 0 || y < 0 || x > W || y > H;
     if (out && full) continue;
-    if (out) { x = Math.max(6, Math.min(W - 6, x)); y = Math.max(6, Math.min(H - 6, y)); }   // minimapa: en el borde, como brújula
+    const e = s * 0.75;
+    if (out) { x = Math.max(e, Math.min(W - e, x)); y = Math.max(e, Math.min(H - e, y)); }   // minimapa: en el borde, como brújula
     const D = MARKERS[m.k];
-    ctx.fillStyle = 'rgba(255,244,214,0.92)';
+    ctx.globalAlpha = out ? 0.75 : 1;
+    ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = s * 0.35;
+    ctx.fillStyle = D.color;
     ctx.beginPath(); ctx.arc(x, y, s * 0.62, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = D.color; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = D.color; ctx.font = `bold ${s * 0.85}px Georgia, serif`;
-    ctx.fillText(D.ic, x, y + 0.5);
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = Math.max(2, s * 0.12); ctx.strokeStyle = '#fff4dc'; ctx.stroke();
+    ctx.fillStyle = '#fff8ea'; ctx.font = `bold ${s * 0.78}px Georgia, serif`;
+    ctx.fillText(D.ic, x, y + s * 0.03);
   }
   ctx.restore();
 }
 
 export class MapView {
-  /** ui: la UI; canvas: #mapBig. */
+  /** ui: la UI; canvas: #mapFullCv (mapa completo superpuesto). */
   constructor(ui, canvas) {
     this.ui = ui; this.cv = canvas; this.view = null; this.mode = null; this.pick = null;
     this.ptr = new Map(); this.g0 = null;
@@ -102,8 +111,18 @@ export class MapView {
   /** Vista al abrir: centrada en el corredor, con zoom medio (no todo de golpe). */
   open() {
     const g = this.game, p = g?.player; if (!p) return;
-    if (!this.view || this.view.f !== p.floor) this.view = { cx: p.x, cy: p.y, size: 140, f: p.floor };
+    if (!this.view || this.view.f !== p.floor) this.view = { cx: p.x, cy: p.y, size: 110, f: p.floor, follow: true };
+    if (this.view.follow) { this.view.cx = p.x; this.view.cy = p.y; }
     this._setMode(null);
+    this.render();
+  }
+
+  /** Mientras está abierto (el juego sigue): sigue al corredor y se redibuja. */
+  tick() {
+    const p = this.game?.player, v = this.view; if (!p || !v) return;
+    if (v.f !== p.floor) { this.view = null; this.open(); return; }
+    if (this.ptr.size || this.pick) return;            // no redibujar en mitad de un gesto o eligiendo marcador
+    if (v.follow) { v.cx = p.x; v.cy = p.y; }
     this.render();
   }
 
@@ -129,7 +148,7 @@ export class MapView {
     try { mm.draw(g, { labels: true, full: true, view: this.view }); } finally { mm.cv = oc; mm.ctx = ox; }
     cv.style.transform = '';
     const pct = Math.round(mm.percentExplored() * 100);
-    const el = this.ui.el?.('mapPct'); if (el) el.textContent = `${pct}% cartografiado · ${Math.round(this.view.size)} u`;
+    const el = this.ui.el?.('mapPct'); if (el) el.textContent = `${pct}% · ${Math.round(this.view.size)} m${this.view.follow ? ' · ⌖' : ''}`;
   }
 
   /* --- conversión pantalla ↔ mundo --- */
@@ -146,8 +165,8 @@ export class MapView {
     const p = this.game.player;
     if (t === 'in') { v.size /= 1.6; this.render(); }
     else if (t === 'out') { v.size *= 1.6; this.render(); }
-    else if (t === 'center') { v.cx = p.x; v.cy = p.y; this.render(); }
-    else if (t === 'all') { v.size = this._maxSize(); const b = this.game.minimap.bounds?.[p.floor]; if (b) { v.cx = (b.x0 + b.x1) / 2; v.cy = (b.y0 + b.y1) / 2; } this.render(); }
+    else if (t === 'center') { v.cx = p.x; v.cy = p.y; v.follow = true; this.render(); }
+    else if (t === 'all') { v.follow = false; v.size = this._maxSize(); const b = this.game.minimap.bounds?.[p.floor]; if (b) { v.cx = (b.x0 + b.x1) / 2; v.cy = (b.y0 + b.y1) / 2; } this.render(); }
     else if (t === 'mark') this._setMode(this.mode === 'mark' ? null : 'mark');
   }
   _setMode(m) {
@@ -202,7 +221,9 @@ export class MapView {
     const wx = v0.cx + (px0 - W / 2) / cell0, wy = v0.cy + (py0 - H / 2) / cell0;
     const size = v0.size / s, cell = Math.min(W, H) / size;
     const px1 = px0 + dx * k, py1 = py0 + dy * k;
-    this.view = { ...v0, size, cx: wx - (px1 - W / 2) / cell, cy: wy - (py1 - H / 2) / cell };
+    const pan = Math.abs(dx) + Math.abs(dy) > 6;
+    this.view = { ...v0, size, cx: wx - (px1 - W / 2) / cell, cy: wy - (py1 - H / 2) / cell, follow: v0.follow && !pan };
+    if (this.view.follow) { const p = this.game.player; this.view.cx = p.x; this.view.cy = p.y; }
     this.render();
     g0.moved = false;
   }
@@ -221,8 +242,7 @@ export class MapView {
     const before = this._toWorld(e.clientX, e.clientY);
     v.size *= Math.exp(Math.sign(e.deltaY) * 0.18);
     this._clamp();
-    const after = this._toWorld(e.clientX, e.clientY);
-    v.cx += before.x - after.x; v.cy += before.y - after.y;
+    if (!v.follow) { const after = this._toWorld(e.clientX, e.clientY); v.cx += before.x - after.x; v.cy += before.y - after.y; }
     clearTimeout(this._wt); this._wt = setTimeout(() => this.render(), 30);
   }
 

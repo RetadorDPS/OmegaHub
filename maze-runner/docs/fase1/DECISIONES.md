@@ -469,3 +469,29 @@ La M5A pide un agarre creíble para todas las familias, con configuración modul
 - Cambiados: `src/actor3d.js`, `src/viewmodel.js` y `src/character3d.js`.
 
 **Reversible.** Todo está en código y datos, sin estado guardado: revertir los commits M5A del agarre devuelve el encaje fijo anterior, y las partidas no cambian. Un arma que no figura en `WEAPON_GRIPS` usa la familia `blade1h`.
+
+## ADR-017: Parkour como capa de volúmenes sobre la rejilla 2D, con bloqueo según quién se mueve (Aceptada, Misión 5B)
+
+**Problema.** La M5B pide saltar, agacharse bajo techos bajos, superar muros bajos, trepar a plataformas, agarrarse a bordes y escalar, además de refugios y rutas alternativas que sirvan en una persecución. Todo con utilidad real en el mundo y sin cambiar el motor, la Región 1 ni las partidas guardadas. El mundo es una rejilla 2D de casillas (`T.WALL`, `T.FLOOR`…), con muros monumentales de 9–16 u y sin altura para el jugador.
+
+**Alternativas consideradas.**
+1. Física 3D completa (colisionadores de malla, gravedad para todo). *Descartada:* rehace el movimiento, la IA, la navegación y el guardado, y es cara en un móvil.
+2. Tallar los obstáculos en la rejilla (casillas nuevas). *Descartada:* cambia el consumo de azar y la rejilla de la Región 1 y de las partidas guardadas, y una casilla de 1 u no puede ser «bajo para un Griever común y alto para un Bruto».
+3. **Una capa de volúmenes (cajas con altura) encima de la rejilla, con su propio azar, que bloquea según quién se mueve.** *Elegida.*
+
+**Decisión.**
+- **Capa** (`src/parkour.js`, `buildParkourLayer`): cajas `{x0,y0,x1,y1,h}` de cuatro clases (`PK.LOW` saltable, `PK.PLAT` plataforma, `PK.CRAWL` paso bajo con techo, `PK.STONE` piedras del pantano) y caras escalables por lado (`climb`, máscara N/E/S/O). Plantillas por bioma (bosque, pantano, ruinas, cavernas, fortaleza) colocadas por fases: refugio con fogata, estructuras de 3 alturas con cofre y mirador, escondites tras un paso bajo y obstáculos de pasillo. Azar propio (`hash32(seed, …)`): la rejilla, el azar de la Región 1 y `test-sectors` no cambian. En la Región 1 sólo hay un campo de entrenamiento en el Área (torre-mirador, tronco y cobertizo), lejos de la fogata, la Caja, los puestos y las escotillas. Índice espacial por cubos de 8 u.
+- **Bloqueo según quién se mueve:** `world.circleBlocked` consulta `pk.blocked(f, x, y, r, world.pkCtx)` al final. El que se mueve pone su contexto alrededor de su paso: el jugador (`{who:'player', z, crouch}`: pasa por encima si su altura llega y por un paso bajo si va agachado), cada Griever (`{who:'griever', v}`: el común y el Acechador saltan lo bajo; el Bruto no salta ni repta; el Escupidor no repta) y, por defecto, todos los demás como un Griever común (sólo les bloquean las plataformas).
+- **Movimiento** (`src/moveset.js`, máquina de estados `ground → air → vault | mantle | hang → ledgeUp | climb`): altura `p.z` con gravedad, coyote y búfer de salto; `probe` decide la acción delante (superar ≤ 1,25 m, subir ≤ 1,35, agarrarse ≤ 2,35, escalar sólo caras marcadas); caídas por tramos (frenada, rodar con impulso, daño). El aguante paga cada acción; sin aguante te sueltas.
+- **Partida** (`src/pkgame.js`): cofres en alto (botín de la expansión, una vez), miradores (cartografían por rayos que se paran en los muros), descanso junto al fuego (nunca con una amenaza cerca), refugios en `expansion.refugeAt`, criaturas que se cansan si estás en alto fuera de su alcance y escondites.
+- **Dibujo** (`src/parkour3d.js`): cada sitio se construye cerca de la cámara (95 u) y se libera lejos (135 u), con geometrías fusionadas por material; las caras escalables llevan siempre asideros claros y cuerdas o enredaderas (lenguaje visual). La cámara choca con las estructuras.
+- **Guardado:** sólo campos opcionales (`pk`: cofres y miradores; `markers`: marcas del mapa). El estado del movimiento no se guarda. Al cargar una partida de antes, nada queda dentro de una estructura nueva (`_pkSettle`).
+
+**Ventajas.**
+- No se toca la rejilla ni el azar del mundo; la Región 1, las partidas guardadas, el cooperativo y la navegación siguen igual.
+- Las rutas de escape salen solas: un Bruto no cruza un tronco ni un paso bajo; el jugador sí.
+- Coste pequeño: construir la capa 10–50 ms una vez; una consulta, unos µs; dibujo sólo de lo cercano.
+
+**Inconvenientes.**
+- La navegación de las criaturas no conoce la capa: un Bruto que choca con un obstáculo de pasillo se atasca y acaba dándose la vuelta (vigilancia de progreso y `pickWander`); no busca un rodeo inteligente.
+- Las alturas son de la capa: los muros del laberinto no se escalan (decisión de diseño: protege las puertas, los guardianes y la progresión).

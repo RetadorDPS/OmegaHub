@@ -86,7 +86,7 @@ export class UI {
     this.game = game;
     game.ui = this; // V19: el panel de la secuencia se abre desde el juego
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelMap', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq', 'panelNew', 'panelSaves', 'panelCoop'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq', 'panelNew', 'panelSaves', 'panelCoop'];
     this.menuPanels = ['panelTitle', 'panelHelp', 'panelScores', 'panelNew', 'panelSaves', 'panelCoop'];
     this.seedMode = 'daily';
     this.difficulty = (() => { try { return localStorage.getItem('mazerunner.diff') || 'normal'; } catch { return 'normal'; } })();
@@ -335,10 +335,14 @@ export class UI {
     this._sumT = setTimeout(() => el.classList.add('hidden'), 6500);
   }
 
+  /** M5B (anexo): el mapa completo no pausa: se abre o cierra encima del juego. */
   openMap() {
+    const g = this.game;
+    if (g.state === 'paused' && !g.intro) this.resumeFromOverlay();
     this.renderBigMap();
-    this.pauseInto('panelMap');
+    g.setMapLive(!g.mapLive);
   }
+  closeMap() { this.game.setMapLive(false); }
 
   openLore() {
     this.renderLore();
@@ -347,10 +351,9 @@ export class UI {
 
   /** M5B: mapa interactivo (zoom con dos dedos o rueda, arrastre, centrar, marcas). */
   renderBigMap() {
-    const g = this.game, mm = g.minimap, big = this.el('mapBig');
-    if (!mm || !big) return;
-    if (!this.mapView) this.mapView = new MapView(this, big);
-    this.mapView.open();
+    const g = this.game, big = this.el('mapFullCv');
+    if (!g.minimap || !big) return;
+    if (!this.mapView) { this.mapView = new MapView(this, big); g.mapView = this.mapView; }
   }
 
   /** Diario ilustrado de Los Primeros: retrato a plumilla, capítulos que te
@@ -613,19 +616,40 @@ export class UI {
     this.el('btnPauseSettings')?.addEventListener('click', () => { this._settingsFromPause = true; this.showPanel('panelSettings'); });
     for (const b of document.querySelectorAll('[data-resume]')) b.addEventListener('click', () => this.resumeFromOverlay());
 
-    // v15.2: tocar el minimapa abre/cierra el mapa vivo semitransparente sin
-    // pausar (funciona aunque otro dedo esté en el joystick: pointerdown)
-    this.el('minimapWrap')?.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      const g = this.game;
-      if (g.state !== 'play' || g.intro) return;
-      g.setMapLive(!g.mapLive);
-    });
-    this.el('minimapWrap')?.addEventListener('click', (e) => e.preventDefault());
-    this.el('mapLiveFull')?.addEventListener('pointerdown', (e) => {
-      e.preventDefault(); e.stopPropagation();
-      this.game.setMapLive(false); this.openMap();
-    });
+    // M5B (anexo): el minimapa acepta varios toques a la vez y nunca pausa.
+    // Un toque corto abre/cierra el mapa completo (aunque otro dedo esté en el
+    // joystick: cada dedo es un puntero); dos dedos cambian su alcance.
+    const mmw = this.el('minimapWrap');
+    if (mmw) {
+      const P = new Map(); let pinch = null;
+      const d2 = () => { const a = [...P.values()]; return a.length > 1 ? Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) : 0; };
+      mmw.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        mmw.setPointerCapture?.(e.pointerId);
+        P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() });
+        if (P.size === 2) pinch = { d: d2(), z: this.game.mmZoom || 34 };
+      });
+      mmw.addEventListener('pointermove', (e) => {
+        const q = P.get(e.pointerId); if (!q) return;
+        q.x = e.clientX; q.y = e.clientY;
+        if (pinch && P.size >= 2 && pinch.d > 8) {
+          const g = this.game; g.mmZoom = Math.max(16, Math.min(70, pinch.z * pinch.d / Math.max(8, d2())));
+          g.mmT = 0; pinch.moved = true;
+        }
+      });
+      const up = (e, cancel) => {
+        const q = P.get(e.pointerId); P.delete(e.pointerId); if (!q) return;
+        if (pinch) { if (!P.size) { if (pinch.moved) { const z = Math.round(this.game.mmZoom); Store.saveSettings({ ...Store.getSettings(), mmZoom: z }); if (this.el('rngMmZoom')) { this.el('rngMmZoom').value = z; this.el('mmZoomVal').textContent = `${z} m`; } } pinch = null; } return; }
+        const g = this.game;
+        const tap = !cancel && performance.now() - q.t0 < 450 && Math.hypot(q.x - q.x0, q.y - q.y0) < 14;
+        if (tap && g.state === 'play' && !g.intro) { this.renderBigMap(); g.setMapLive(!g.mapLive); }
+      };
+      mmw.addEventListener('pointerup', (e) => up(e));
+      mmw.addEventListener('pointercancel', (e) => up(e, true));
+      mmw.addEventListener('click', (e) => e.preventDefault());
+    }
+    this.el('mapFullClose')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.setMapLive(false); });
+    this.renderBigMap();
     // v15: tocar el nombre del arma con el arco cambia de flecha
     this.el('weaponChip')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (this.game.player?.weapon === 'bow') this.game.cycleArrow(); });
     this.el('btnLore')?.addEventListener('click', () => this.openLore());
@@ -740,6 +764,9 @@ export class UI {
     if (this.el('chkGfxAdapt')) this.el('chkGfxAdapt').checked = s.gfxAdapt !== false;
     if (this.el('rngFxAmb')) { this.el('rngFxAmb').value = s.fxAmb ?? 1; this.el('fxAmbVal').textContent = pct(Number(s.fxAmb ?? 1)); }
     if (this.el('rngCamShake')) { this.el('rngCamShake').value = s.camShake ?? 1; this.el('camShakeVal').textContent = pct(Number(s.camShake ?? 1)); }
+    // M5B (anexo): minimapa y mapa completo
+    const MM = [['rngMmSize', 'mmSize', 1, pct], ['rngMmAlpha', 'mmAlpha', 0.8, pct], ['rngMmZoom', 'mmZoom', 34, (v) => `${Math.round(v)} m`], ['rngMapAlpha', 'mapAlpha', 0.72, pct]];
+    for (const [id, k, d, f] of MM) if (this.el(id)) { this.el(id).value = s[k] ?? d; this.el(id.replace('rng', '').replace(/^./, (c) => c.toLowerCase()) + 'Val').textContent = f(Number(s[k] ?? d)); }
     const NAMES = { bajo: 'Baja', medio: 'Media', alto: 'Alta', ultra: 'Ultra' };
     this.game.on.profile = (name, auto, lowered) => {
       if (this.el('gfxInfo')) this.el('gfxInfo').textContent = auto ? `Calidad automática: ahora ${NAMES[name] || name}${lowered ? ' (bajada porque el juego iba lento)' : ''}.` : `Calidad fija: ${NAMES[name] || name}.`;
@@ -767,10 +794,15 @@ export class UI {
         gfxAdapt: this.el('chkGfxAdapt') ? this.el('chkGfxAdapt').checked : true,
         fxAmb: parseFloat(this.el('rngFxAmb')?.value ?? '1'),
         camShake: parseFloat(this.el('rngCamShake')?.value ?? '1'),
+        mmSize: parseFloat(this.el('rngMmSize')?.value ?? '1'),
+        mmAlpha: parseFloat(this.el('rngMmAlpha')?.value ?? '0.8'),
+        mmZoom: parseFloat(this.el('rngMmZoom')?.value ?? '34'),
+        mapAlpha: parseFloat(this.el('rngMapAlpha')?.value ?? '0.72'),
         cine: this.el('selCine')?.value || 'full',
       };
       if (this.el('fxAmbVal')) this.el('fxAmbVal').textContent = pct(st.fxAmb);
       if (this.el('camShakeVal')) this.el('camShakeVal').textContent = pct(st.camShake);
+      for (const [id, k, , f] of MM) { const e = this.el(id.replace('rng', '').replace(/^./, (c) => c.toLowerCase()) + 'Val'); if (e) e.textContent = f(st[k]); }
       if (this.el('camDistVal')) this.el('camDistVal').textContent = camLbl(st.camDist);
       if (this.el('camHeightVal')) this.el('camHeightVal').textContent = hLbl(st.camHeight);
       for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
@@ -781,7 +813,7 @@ export class UI {
       this.el('bobVal').textContent = `${Math.round(st.bob * 100)}%`;
       this.game.applySettings(st);
     };
-    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'rngCamHeight', 'chkHaptics', 'chkFps', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'rngCamHeight', 'chkHaptics', 'chkFps', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', 'rngMmSize', 'rngMmAlpha', 'rngMmZoom', 'rngMapAlpha', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
     this.el('selQuality')?.addEventListener('change', apply);
     this.el('selCamAssist')?.addEventListener('change', apply);
     this.el('selCine')?.addEventListener('change', apply);
