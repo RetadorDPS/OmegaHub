@@ -34,7 +34,8 @@ Commits de la M4A, en orden:
   - Después pasaron también **occlusion, stream, expansion, devtools y xnav** (0 atascadas, con `ae72ce9`).
   - Después: `test-loco`, 1 fallo (P-M4-1, el conocido: 2/1600 fotogramas); `test-perf`, `test-ai`, `test-cine` y `test-escape` en verde.
   - **`test-expedition` FALLA 7 casos (P-M4-7 en `ESTADO_ACTUAL` §4). Es lo primero que hay que resolver; NO desplegar hasta entonces.**
-  - **Quedan por ejecutar y anotar:** v19, oldsave (2 pasadas) y coop.
+  - `test-v19` (26) en verde; `test-oldsave` en verde contra `a1e56f0` (9/9) y contra `2920694` (9/9).
+  - **Queda por ejecutar y anotar:** `test-coop`; después, `git checkout -- docs/m43/`.
   - En la regresión anterior, antes de los arreglos de criaturas, también pasaron occlusion, stream, expansion y devtools.
 
 ## Tarea en ejecución
