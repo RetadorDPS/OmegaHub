@@ -50,7 +50,7 @@ export const TILES = [
     floor: { proc: 'floorMud', nor: 'rock_nor', repeat: 0.5, normalK: 0.5, tint: 0xffffff, moss: 0.8 },
     ceil: { proc: 'ceilRough', base: [34, 40, 30], tint: [20, 26, 18] },
     atm: { fog: 0.02, horizon: [0.52, 0.58, 0.46], top: [0.30, 0.40, 0.42], hemiGround: 0x2a2e1c },
-    decor: { vine: 0.3, stain: 0.22, moss: 0.35, stainTint: [0.1, 0.13, 0.06] }, surface: 'dirt' },
+    decor: { vine: 0.12, stain: 0.22, moss: 0.35, stainTint: [0.1, 0.13, 0.06] }, surface: 'dirt' },
   { id: 7, name: 'Caverna', biome: 'cavernas',
     wall: { tex: 'rock_diff', nor: 'rock_nor', repeat: 0.35, normalK: 1.4, tint: 0x8a8274, moss: 0.05, proc: 'wallCave' },
     floor: { tex: 'rock_diff', nor: 'rock_nor', repeat: 0.45, normalK: 1.0, tint: 0x6e675d, moss: 0.05, proc: 'floorCave' },

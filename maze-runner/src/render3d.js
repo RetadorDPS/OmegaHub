@@ -47,6 +47,7 @@ import { buildStall, buildSeats } from './gear3d.js';
 import { buildShots, shotAt } from './cinematic.js';
 import { SectorStream } from './stream3d.js';
 import { TILES } from './data/biomes.js';
+import { BiomeDress } from './biome3d.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -830,6 +831,7 @@ export class Renderer {
       this.shadowsAuto = true;
       // la vegetación de los muros y del Área se rehace con la densidad nueva
       if (this.wallFlora) this.wallFlora.setDetail(this.profile.flora, this.profile.floraRange);
+      if (this.bioDress) { this.bioDress.shadows = !!this.profile.shadows; this.bioDress.setDetail(this.profile.bioDress, this.profile.bioRange, this.profile.bioNear); }
       if (this.profile.nature === true) { this._natureOn = true; this._setNature(true); }
       else if (this.profile.nature === false) { this._natureOn = false; this._setNature(false); }
       else if (this._natureOn === false) this._natureOn = null; // vuelve a probar
@@ -2426,6 +2428,9 @@ export class Renderer {
     floorUniforms.uMaskSize.value.set(w.W, w.H);
     windUniform.value = performance.now() * 0.001;
     if (this.wallFlora && p.floor === FL.SURFACE) this.wallFlora.update(this.camera.position);
+    // M4A: vestido de los biomas (los dos pisos)
+    if (w.bio && this.bioDress?.world !== w) { this.bioDress?.dispose(); this.bioDress = new BiomeDress(w, this); }
+    this.bioDress?.update(this.camera.position, p.floor, p.floor === FL.SURFACE && this._visOn ? this._vis : null, game.dayFactor ?? 1, this._dt || 0.016);
     if (this.herd && p.floor === FL.SURFACE) this.herd.update(this._dt || 0.016, p, this.camera.position, (x, y) => this._npcSeen(x, y));
     this._updateAtmosphere(game);
     this._updateDoors();
