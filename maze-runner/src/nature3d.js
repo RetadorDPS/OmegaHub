@@ -27,9 +27,21 @@ const TEX = {
   PalmTree_Trunk: ['nat_bark.jpg', 0xd8ccbc, false],
 };
 
+/** M5A (P-M4-6): el paquete de naturaleza (origen sin verificar, ver
+    docs/LICENCIAS.md) se puede apagar con ?natura=0 o localStorage
+    mr_natura = '0'; entonces el juego usa sus árboles y texturas propios. */
+export function natureEnabled() {
+  try {
+    const q = new URLSearchParams(location.search).get('natura');
+    if (q != null) return q !== '0';
+    return localStorage.getItem('mr_natura') !== '0';
+  } catch { return true; }
+}
+
 /** Carga el GLB y las texturas una sola vez: { name: [{geo, mat}], ... } */
 export function loadNature(renderer) {
   if (naturePromise) return naturePromise;
+  if (!natureEnabled()) return (naturePromise = Promise.reject(new Error('paquete de naturaleza apagado')));
   naturePromise = (async () => {
     const texLoader = new THREE.TextureLoader();
     const aniso = renderer ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 1;

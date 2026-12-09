@@ -10,29 +10,32 @@
 | Misión activa | **Misión 5, parte A**: calidad del personaje, agarre de armas y animaciones. M4 cerrada y desplegada (`95cfc79`, `sw.js` `f4m4b`) |
 | Instrucciones | `misiones/M05_A_personaje_armas.md` (íntegra) y la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
 | Al terminar | Mensaje exacto: «MISIÓN 5 — PARTE A COMPLETADA Y VERIFICADA. Solicita la parte B: supervivencia, refugios, descanso, equilibrio táctico y mapa». **No empezar la parte B.** |
-| Último commit | `204a5a5` ([WIP] giro natural de muñeca, hachas, golpes de lanza, armas guardadas, suelta del arco) y el de este punto de control |
+| Último commit | el de este punto de control (preguntas heredadas, sustituto de naturaleza, ADR-016) |
 
-## Qué hay hecho (en la rama, a medias)
+## Qué hay hecho
 
-- **Causa raíz** del arma mal agarrada (tercera persona): las armas colgaban de un ancla de la mano cuyo eje Y va de los dedos a la muñeca, con un giro fijo `rotY π` y `rotation.x = 0.5`; con el brazo colgando la hoja subía por el antebrazo. El arco tenía otro apaño de cuaternión (cruzaba el torso) y la lanza iba horizontal a la cintura. No hay clips de locomoción armada y el reposo armado usaba `Sword_Idle` (agachado).
-- **ADR-016 (por escribir en `docs/fase1/DECISIONES.md`): agarre por familias.**
-  - Datos: `src/data/grips.js` (`GRIP_FAMILIES`: blade1h, heavy1h, heavy2h, polearm, bow, dagger, shield, staff; `WEAPON_GRIPS` por arma; `gripFor(id)`, `validateGrips()`).
-  - Lógica: `src/grips.js` (marco de la mano medido en los huesos, zócalo del arma hijo de la mano, IK de dos huesos, cierre de dedos, capa de pose por estado con mezcla y transición de desenvainar, mano secundaria).
-  - Integración: `src/actor3d.js` (`buildActor`, `animateActor`, `bowPose`) y `src/character3d.js` (`setCharacterBlade`).
-- **Banco de calibración** (solo desarrollo): `tools/armas.html` + `tools/armas.js` (parámetros en la cabecera; detector de intersecciones por cápsulas). Capturas: `tools/shots-armas.mjs`.
-- **Capturas «antes»**: `docs/fase5/m5a/antes/` (27 + `informe.json`).
+- **Agarre por familias** (ADR-016 en `docs/fase1/DECISIONES.md`):
+  - datos: `src/data/grips.js`;
+  - lógica: `src/grips.js`;
+  - integración: `src/actor3d.js`, `src/viewmodel.js` y `src/character3d.js`.
+  - Prueba: `tools/test-grips.mjs` (19/19).
+  - Banco interno: `tools/armas.html`, que no se publica (`.vercelignore`).
+- **Preguntas heredadas:** `docs/fase5/PREGUNTAS_M5A.md`.
+  - P-03: documentado.
+  - P-M4-5: nombres cambiados.
+  - P-M4-6: sustituto propio (`src/proctex.js`, `?natura=0`), y corregidos los árboles negros sin el pack.
+  - P-M4-10: medido, sin cambios.
 
 ## Siguiente acción exacta
 
-Hecho desde el punto anterior (ver `checkpoints/M05.md`): giro natural de muñeca, hachas y martillos reales, mano secundaria del hacha doble, golpes de lanza propios, armas guardadas, suelta del arco, edición en vivo en el banco. El detector ya no marca contactos en reposo, marcha, carrera, guardia ni golpes de lanza.
+1. Capturas «después»:
+   - `node tools/shots-armas.mjs`, con salida en `docs/fase5/m5a/despues/`;
+   - `node tools/shots-juego-armas.mjs`, con salida en `docs/fase5/m5a/juego/`.
+2. Regresión completa:
+   - `oldsave` contra E2 (:8020), M3 (:8021) y M4 (:8022), servidos con `git worktree` en `/tmp/oldE2`, `/tmp/oldM3` y `/tmp/oldM4`, y `/tmp/srvXX/{old,new}`;
+   - además: `test-grips`, `test-singlefile` y el banco de rendimiento.
+3. `sw.js` a `f5m5a`, `MazeRunner.html`, `docs/fase5/INFORME_M5A.md`, y actualizar ESTADO_ACTUAL, HOJA_DE_RUTA, HISTORIAL y DOCUMENTO_MAESTRO.
+4. Desplegar en Vercel el commit verificado y comprobar `sw.js` y el APK.
+5. Mensaje final exacto (arriba). No empezar la parte B.
 
-1. Prueba automática `tools/test-grips.mjs` (datos válidos, contactos y muñeca por arma y estado, con el banco).
-2. Capturas «después» completas a `docs/fase5/m5a/despues/` (6 cámaras; machete, espadas, hachas, lanza, arco; fases de golpe y tensado).
-3. Primera persona (`viewmodel.js`/`fparms.js`), cooperativo, rendimiento (coste de la capa).
-4. P-03, P-M4-5, P-M4-6, P-M4-10; ADR-016; regresión; informe; cierre.
-
-Servidores para pruebas: `:8010` (repo).
-
-## Tarea en ejecución
-
-Ajuste fino de las poses de `src/data/grips.js` con el banco.
+Servidores para pruebas: `:8010` (el repositorio) y `:8020`, `:8021` y `:8022` (versiones anteriores para `oldsave`).

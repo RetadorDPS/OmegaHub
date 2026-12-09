@@ -19,7 +19,8 @@
      acumula (tools/test-biomes.mjs lo comprueba).
    ============================================================= */
 import * as THREE from '../vendor/three.module.js';
-import { loadNature } from './nature3d.js';
+import { loadNature, natureEnabled } from './nature3d.js';
+import { barkCanvas, leavesCanvas } from './proctex.js';
 import { loadWallFlora, windUniform } from './wallflora3d.js';
 import { TERRAIN, BIO_CHUNK } from './biomeworld.js';
 
@@ -107,8 +108,14 @@ function materials(renderer) {
   if (MATS) return MATS;
   const loader = new THREE.TextureLoader();
   const aniso = renderer ? Math.min(4, renderer.capabilities.getMaxAnisotropy()) : 1;
-  const tex = (file, srgb = true, rep = 1) => {
-    const t = loader.load(`textures/${file}`, undefined, undefined, () => console.warn('textura de bioma no disponible:', file));
+  // gen: textura propia si el archivo no llega (o si el paquete de naturaleza está apagado)
+  const tex = (file, srgb = true, rep = 1, gen = null) => {
+    let t;
+    if (gen && !natureEnabled()) t = new THREE.CanvasTexture(gen());
+    else t = loader.load(`textures/${file}`, undefined, undefined, () => {
+      console.warn('textura de bioma no disponible:', file);
+      if (gen) { t.image = gen(); t.needsUpdate = true; }
+    });
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; t.repeat.set(rep, rep);
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     return t;
@@ -125,8 +132,8 @@ function materials(renderer) {
   };
   const stone = new THREE.MeshLambertMaterial({ map: tex('rock_diff.jpg'), normalMap: tex('rock_nor.jpg', false), vertexColors: true });
   stone.normalScale.set(0.9, 0.9);
-  const wood = new THREE.MeshLambertMaterial({ map: tex('nat_bark.jpg'), vertexColors: true });
-  const plant = new THREE.MeshLambertMaterial({ map: tex('nat_leaves.png'), vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide });
+  const wood = new THREE.MeshLambertMaterial({ map: tex('nat_bark.jpg', true, 1, barkCanvas), vertexColors: true });
+  const plant = new THREE.MeshLambertMaterial({ map: tex('nat_leaves.png', true, 1, leavesCanvas), vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide });
   sway(plant, 0.12);
   const blade = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   sway(blade, 0.1);
@@ -325,7 +332,7 @@ export class BiomeDress {
           const name = list[(salt + (v % 2)) % list.length];    // 2 variantes por bloque como mucho
           const h0 = this.nat?.[name]?.box.max.y || 10;
           const hgt = (isMaple ? 9 : 10.5) * s;
-          if (!putTree(name, M(x, 0, z, pr.ry, hgt / h0, hgt / h0, hgt / h0), null, x, z, s, v, false)) this._fallbackTree(big, x, z, s, v, false);
+          if (!putTree(name, M(x, 0, z, pr.ry, hgt / h0, hgt / h0, hgt / h0), null, x, z, s, v, false)) this._fallbackTree(big, x, z, s, v, false, true);
           break;
         }
         case 'deadTree': {
@@ -333,7 +340,7 @@ export class BiomeDress {
           const name = list[(salt + (v % 2)) % list.length];
           const h0 = this.nat?.[name]?.box.max.y || 8;
           const hgt = 7.5 * s;
-          if (!putTree(name, M(x, -0.25, z, pr.ry, hgt / h0, hgt / h0, hgt / h0, jit, -jit), [0.55, 0.52, 0.45], x, z, s, v, true)) this._fallbackTree(big, x, z, s, v, true);
+          if (!putTree(name, M(x, -0.25, z, pr.ry, hgt / h0, hgt / h0, hgt / h0, jit, -jit), [0.55, 0.52, 0.45], x, z, s, v, true)) this._fallbackTree(big, x, z, s, v, true, true);
           break;
         }
         case 'bush': {
@@ -596,13 +603,25 @@ export class BiomeDress {
   }
 
   /** Árbol propio si no llegó el paquete de naturaleza (sin red). */
-  _fallbackTree(big, x, z, s, v, dead) {
+  // full: árbol completo de sustituto (sin paquete); sin él, la versión barata de lejos (LOD)
+  _fallbackTree(big, x, z, s, v, dead, full = false) {
     const P = prims();
     const W2 = big.wood || (big.wood = new Acc(false));
-    W2.add(P.cylT, M(x, 0, z, 0, 0.3 * s, (dead ? 6 : 5) * s, 0.3 * s), dead ? [0.42, 0.4, 0.36] : [0.5, 0.42, 0.32]);
+    const tr = (full ? 0.2 : 0.3) * s;
+    W2.add(P.cylT, M(x, 0, z, 0, tr, (dead ? 6 : 5) * s, tr), dead ? [0.42, 0.4, 0.36] : [0.5, 0.42, 0.32]);
+    if (full) {
+      // dos o tres ramas inclinadas (variación fija por árbol, sin gastar azar)
+      for (let j = 0; j < (dead ? 3 : 2); j++) {
+        const a = v * 2.39 + j * 2.1, h = (dead ? 3.2 : 2.6) * s + j * 0.7 * s;
+        W2.add(P.cylT, M(x + Math.cos(a) * 0.12 * s, h, z + Math.sin(a) * 0.12 * s, -a, 0.12 * s, 2.2 * s, 0.12 * s, 0.75, 0), dead ? [0.4, 0.38, 0.34] : [0.48, 0.4, 0.3]);
+      }
+    }
     if (dead) return;
     const L = big.plant || (big.plant = new Acc(true));
     for (let j = 0; j < 4; j++) L.add(P.plane, M(x, 3.2 * s, z, j * 0.785 + v, 4.2 * s, 4.6 * s, 1), [0.5, 0.65, 0.38], (y) => y * 0.5);
+    if (!full) return;
+    // copa más llena: un segundo piso más estrecho y algo girado, y otro tono
+    for (let j = 0; j < 3; j++) L.add(P.plane, M(x, 5.3 * s, z, j * 1.047 + v + 0.4, 3.0 * s, 3.4 * s, 1), [0.44, 0.6, 0.34], (y) => y * 0.5);
   }
 }
 

@@ -18,6 +18,8 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const ORIG = path.join(ROOT, '..', 'assets-originales');
 
 // ---------------------------------------------------------------- packs (no sonido)
+// M5A (P-M4-6): pista sin verificar dentro del .blend y sustituto propio ya preparado
+const PENDIENTE_NAT = 'PENDIENTE: aportado por el dueño del proyecto. Pista sin verificar: las rutas internas del .blend citan «_FreeModels\\Nature\\Ultimate Stylized Nature - May 2022». No se pudo comprobar autor ni licencia desde el entorno de los agentes. Sustituto propio listo: ?natura=0 (árboles y texturas generados por el juego). Confirmar antes de cualquier uso comercial.';
 const PENDIENTE = 'PENDIENTE: aportado por el dueño del proyecto; el repositorio no documenta autor ni licencia. Confirmar antes de cualquier uso comercial.';
 const Q = (pack, url) => ({ author: 'Quaternius', source: `${pack} (versión gratuita «Standard»)`, link: url, license: 'CC0 1.0', attribution: 'No obligatoria (se acredita igualmente)', restrictions: 'Ninguna' });
 const PACKS = [
@@ -39,7 +41,7 @@ const PACKS = [
   { match: /^textures\/(rock_|floor_stone_)/, author: 'Amal Kumar', source: 'Poly Haven · Rock Surface / Monastery Stone Floor (4K aportado por el dueño; coinciden con Poly Haven, comprobado en api.polyhaven.com)', link: 'https://polyhaven.com/a/rock_surface · https://polyhaven.com/a/monastery_stone_floor',
     license: 'CC0 1.0', attribution: 'No obligatoria', restrictions: 'Ninguna', changes: 'tools/make-textures.py: 4K → 1024 px sin costuras', orig: 'assets-originales/texturas-pbr/rock_surface/, monastery_stone_floor/' },
   { match: /^(models\/nature\.glb|textures\/nat_)/, author: 'Desconocido', source: 'Pack «AllModels.blend» de naturaleza estilizada aportado por el dueño del proyecto', link: '—',
-    license: 'Sin documentar', attribution: 'Desconocida', restrictions: PENDIENTE, changes: 'tools/make-models.py: árboles/arbustos seleccionados, texturas reducidas', orig: 'assets-originales/naturaleza/AllModels.blend.zip', pending: true },
+    license: 'Sin documentar', attribution: 'Desconocida', restrictions: PENDIENTE_NAT, changes: 'tools/make-models.py: árboles/arbustos seleccionados, texturas reducidas', orig: 'assets-originales/naturaleza/AllModels.blend.zip', pending: true },
   { match: /^models\/weapons\.glb$/, author: 'Desconocido', source: '20 armas y escudos low-poly aportados por el dueño del proyecto', link: '—',
     license: 'Sin documentar', attribution: 'Desconocida', restrictions: PENDIENTE, changes: 'tools/make-models.py: selección, colores planos, compresión', orig: 'assets-originales/modelos-armas/', pending: true },
   { match: /^vendor\/(three\.module|GLTFLoader|BufferGeometryUtils|SkeletonUtils)\.js$/, author: 'three.js authors', source: 'three.js r169 (núcleo y addons)', link: 'https://github.com/mrdoob/three.js',

@@ -1,0 +1,6 @@
+# M5A: lo que no forma parte del juego publicado en la web.
+# El banco de calibración de armas (tools/armas.html) es interno: se usa en
+# local con un servidor estático, nunca desde el despliegue de producción.
+tools/
+_tmp/
+node_modules/

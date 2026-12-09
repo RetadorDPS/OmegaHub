@@ -404,3 +404,68 @@ Medido hoy con GL por software; las cifras de CPU son orientativas y las de llam
 - Cambiados: `world.js`, `biomeworld.js`, `expansion.js`, `game.js`, `player.js`, `entities.js`, `stream3d.js`, `render3d.js`, `minimap.js`, `camp.js`, `ui.js`, `explore.js`, `variants.js`, `index.html` y `styles.css`.
 
 **Reversible.** `World.noExplore = true` (o `w.ex = null`) deja el mundo de la M4A. El estado `wx.state.ex` se ignora sin errores.
+
+## ADR-016: Agarre de armas por familia: datos, encaje calculado con la mano e IK sobre la animación (Aceptada, Misión 5A)
+
+**Problema.** En el personaje con esqueleto (tercera persona y cooperativo), el arma iba pegada al hueso de la mano con un giro fijo por arma.
+- Las muñecas quedaban rotas.
+- La hoja atravesaba el muslo al correr.
+- Las armas a dos manos solo tenían una mano.
+- La lanza clavaba por dentro del tronco.
+- El arco no tensaba la cuerda.
+- Las armas guardadas no se veían.
+
+La M5A pide un agarre creíble para todas las familias, con configuración modular, sin cambiar el motor ni el rendimiento en móvil, y con un calibrador interno.
+
+**Alternativas consideradas.**
+1. Un giro y un desplazamiento a mano por arma y por animación. *Descartada:* son decenas de números frágiles, y cada clip nuevo vuelve a romper la muñeca.
+2. Animaciones propias por arma hechas en Blender. *Descartada:* no hay presupuesto ni artista, pesan, y la mecánica tiene que ser nuestra.
+3. **Una capa procedural sobre los clips de UAL:** datos por familia, encaje calculado con los huesos de la mano e IK de dos huesos hacia una postura objetivo. *Elegida.*
+
+**Decisión.**
+- **Datos** (`src/data/grips.js`, la única fuente de verdad):
+  - **`GRIP_FAMILIES`**: `blade1h`, `dagger`, `heavy1h`, `heavy2h`, `polearm`, `staff`, `bow` y `shield`. `dagger` y `staff` heredan de otra familia con `base`. Cada familia define:
+    - la mano principal y la secundaria (`off`: distancia por el mango y estados en los que agarra);
+    - el encaje (`socket`) y el cierre de los dedos;
+    - el peso;
+    - las posturas por estado de marcha y combate (`idle`, `walk`, `run`, `ready`, `block`, `tired`);
+    - los golpes propios (`attack.moves`: `wind`, `act`, `rec`);
+    - la vaina (`stow`: hueso y postura).
+  - **`WEAPON_GRIPS`**: asigna cada arma a su familia y puede sobrescribir cualquier campo (largo, equilibrio, inclinación). `validateGrips()` comprueba la coherencia.
+- **Lógica** (`src/grips.js`, sin estado global):
+  - el marco de la mano sale de sus propios huesos: muñeca → nudillos, meñique → índice y normal de la palma;
+  - el mango cruza la palma y la hoja sale por el lado del pulgar;
+  - cuando la postura no fija el lomo, el giro de la hoja es el que deja la muñeca más recta (`naturalUp`), elegido con una IK predictiva de dos pasos que no escribe en los huesos;
+  - la IK de dos huesos (`twoBoneIK`) lleva el agarre a la postura con un codo de referencia;
+  - la mano secundaria se coloca sobre el mango (`applyOffHand`);
+  - los dedos se cierran sobre el mango;
+  - la vaina se mide desde la postura de reposo del hueso (`buildStow`, guardada en `userData.stowRest`), para que no dependa del fotograma en que se equipa.
+- **Animación** (`src/actor3d.js`):
+  - la capa se mezcla sobre el clip de UAL según la marcha y la guardia;
+  - durante un golpe propio, la capa manda del todo; la fase se calcula con `atkPhase` y se suaviza en `u._atkLayer`;
+  - la estocada usa el clip `Punch_Cross`, para que el tronco mire al frente;
+  - el arma se cuelga cada fotograma de su encaje si se empuña, de su vaina si se lleva (`p.weapons`), y si no, se oculta.
+  - Arco (`src/viewmodel.js`): `bowDraw` tensa la cuerda. Al soltar, la cuerda vuelve con una vibración amortiguada de 0,22 s. Lo mismo en primera persona.
+- **Herramientas:**
+  - `tools/armas.html`: banco de calibración interno, con 6 cámaras, cuerpo masculino y femenino, cualquier arma y estado, ajuste en vivo y copia de los datos;
+  - `tools/test-grips.mjs`: prueba automática de los datos, de 204 posturas (contacto mano–mango y doblez de muñeca), del cuerpo femenino, de las vainas, de la segunda mano y de la vuelta de la cuerda;
+  - `tools/shots-armas.mjs` y `tools/shots-juego-armas.mjs`: capturas en el banco y en partida.
+  - El banco no se publica: `.vercelignore` excluye `tools/`, y el APK ya lo excluía.
+
+**Ventajas.**
+- Un arma nueva es una línea en `WEAPON_GRIPS`; una familia nueva es un bloque de datos.
+- El agarre sobrevive a los clips nuevos.
+- No hay recursos nuevos ni dependencias.
+- No se toca la Región 1, el guardado ni el cooperativo: el arma visible ya se sincronizaba.
+- Coste medido en la CPU del contenedor (no es un móvil): `animateActor` pasa de unos 0,04 ms con los puños a 0,05–0,07 ms con arma, y unos 0,12 ms durante la estocada o el tensado del arco.
+
+**Limitaciones.**
+- Las posturas siguen siendo una aproximación a un clip pensado para otro gesto: con algunos clips de UAL la otra mano queda menos natural.
+- La comprobación de choques es por posturas probadas, no física. El peor contacto medido es de 0,6 cm, y la peor muñeca, 70° (hacha de área agotada).
+- No se ha probado en un móvil físico.
+
+**Archivos afectados.**
+- Nuevos: `src/data/grips.js`, `src/grips.js`, `tools/armas.html`, `tools/armas.js`, `tools/test-grips.mjs`, `tools/shots-armas.mjs`, `tools/shots-juego-armas.mjs` y `.vercelignore`.
+- Cambiados: `src/actor3d.js`, `src/viewmodel.js` y `src/character3d.js`.
+
+**Reversible.** Todo está en código y datos, sin estado guardado: revertir los commits M5A del agarre devuelve el encaje fijo anterior, y las partidas no cambian. Un arma que no figura en `WEAPON_GRIPS` usa la familia `blade1h`.
