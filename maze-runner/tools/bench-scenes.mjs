@@ -16,7 +16,8 @@ page.on('request', (r) => (/fonts\.(googleapis|gstatic)\.com/.test(r.url()) ? r.
 page.on('pageerror', (e) => console.log('ERR', e.message));
 await page.setViewport({ width: 900, height: 420 });
 const t0 = Date.now();
-await page.goto(`http://localhost:8010/index.html?x=${Date.now()}`, { waitUntil: 'load' });
+// BASE=http://localhost:8020/old/ mide otra versión servida aparte (antes/después con la misma semilla del día)
+await page.goto(`${process.env.BASE || 'http://localhost:8010/'}index.html?x=${Date.now()}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
 const tLoad = Date.now() - t0;
 if (profile) await page.evaluate((p) => { const s = document.getElementById('selQuality'); if (s && [...s.options].some((o) => o.value === p)) { s.value = p; s.dispatchEvent(new Event('change')); } }, profile);
