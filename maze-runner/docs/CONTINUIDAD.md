@@ -12,8 +12,11 @@
 > | `docs/fase1/PLAN_ENTREGA2.md` | Lista exacta de archivos y sistemas de la siguiente entrega |
 > | `docs/LICENCIAS.md` | Registro de licencias de **cada** archivo incluido |
 > | `docs/INFORME_*.md` | Informes de cada misión anterior (historia del proyecto) |
+> | `docs/PROTOCOLO.md` | **Protocolo de trabajo autónomo por misión** (auditoría previa, pruebas, medidas, cierre). Vinculante. |
+> | `docs/fase2/INFORME_E2.md` | Dificultad, muerte e integridad |
+> | `docs/fase3/INFORME_M3.md` | Misión 3: expansión del mundo y sectores (Las Ruinas Exteriores) |
 
-Última actualización: Fase 1 · Entrega 1 (auditoría), diciembre de 2026.
+Última actualización: Fase 3 · Misión 3 (expansión del mundo y arquitectura de sectores), diciembre de 2026.
 
 ---
 
@@ -66,12 +69,17 @@ maze-runner/
 | Sistema | Archivo(s) | Notas |
 |---|---|---|
 | Bucle, estado, reglas | `src/game.js` (1 750 líneas) | Orquestador. Muerte `die()`, resurrección `revive()`, `startRun()`, `update()`, `saveNow()`. |
-| Mundo / laberinto | `src/world.js` | 3×3 bloques: 8 sectores + El Área; rejilla lógica dilatada ×6 (`DIL`); 2 pisos; 390×378 celdas físicas. **`SECTOR_DEF` fijo.** |
-| Render 3D | `src/render3d.js` (2 370 líneas) + `*3d.js` | Construye todo el nivel al empezar; oclusión por bloques de 48 u (`visibility.js`). |
+| Mundo / laberinto | `src/world.js` | **Región 1** (la de siempre): 3×3 bloques, 8 sectores + El Área, rejilla lógica dilatada ×6 (`DIL`), 2 pisos. Su rectángulo es `w.r1`, **idéntico** al de antes (huella `tools/r1-golden.json`). M3: la rejilla total crece a ~726–750 × 594–630 para la expansión. |
+| Catálogo de regiones y sectores (M3) | `src/data/regions.js` (datos), `src/sectors.js` (consulta y `validateCatalog`) | Ids estables `rNN.sNN` y de enlace (`r01-r02.brecha`…). Regiones, biomas, sectores (peligro, fauna, botín, refugio, guardián), enlaces de 9 tipos. **Se añaden entradas; nunca se reordenan ni se reutilizan ids.** |
+| Generador de la expansión (M3) | `src/worldx.js` | Las Ruinas Exteriores (`r02`, 12 sectores, en L al este y al sur) con flujos de azar propios. Portones (`w.gates`, `doorIdx ≥ 1000`), puntos de interés (`w.pois`), criaturas (`w.xspawns`), `w.sectors`. `XGEN_VERSION`. |
+| Juego en la expansión (M3) | `src/expansion.js` (`game.wx`) | Descubrimiento de sectores, portones/palancas/rejas/grietas/sentido único, cofres, restos, vetas, refugios, criaturas por sector (aparcadas lejos), capa del mapa. |
+| Render 3D | `src/render3d.js` + `*3d.js` | La Región 1 se construye entera al empezar; oclusión por bloques de 48 u (`visibility.js`). **M3:** la expansión se carga y libera por bloques con `src/stream3d.js` (`SectorStream`, presupuesto por perfil: `streamNear`, `streamMs`, `streamMax` en `profiles.js`). |
+| Herramientas de desarrollo (M3) | `src/devtools.js` | Solo con `?dev=1`: sector actual, carga dinámica, criaturas, teletransporte, compuertas, validar catálogo. `window.__maze.dev`. |
 | Perfiles gráficos | `src/profiles.js` | Bajo / Medio / Alto / Ultra + Automático por GPU. |
 | Jugador y locomoción | `src/player.js`, `src/locomotion.js`, `src/gait.js` | |
 | Combate | `src/combat.js` | Combos por arma, esquiva, arco con tensión, flechas especiales. |
 | Criaturas | `src/entities.js` (Griever, 5 variantes), `src/griever3d.js`, `src/palido3d.js`, `src/animals3d.js` | |
+| Navegación de criaturas | `src/ai/nav.js` (A* sobre celdas de 6 u), campo de flujo en `world.js` | **M3:** cubre el mundo entero (`buildExt`): en la Región 1 usa la rejilla lógica de siempre (rutas idénticas, `test-nav`); en la expansión, tipo y paso por celda leídos de la rejilla física; los portones cuentan. `PathFollower` recalcula si algo saca a la criatura de su ruta. |
 | Dificultad (E2) | `src/data/difficulty.js` (datos), `src/rules.js` (reglas) | **Única fuente de verdad** de la dificultad: jugador, Grievers, progresión, zonas, muerte, recompensas. Ver `docs/fase2/INFORME_E2.md`. |
 | Muerte (E2) | `src/death.js` | Transacción: penalizadores registrados (`registerPenalty`), reaparición, mochila perdida. |
 | Variantes de equipo (E2) | `src/variants.js` | Capas con origen sobre la pieza (`player.gearVar`); `sanitizeGear` al cargar. |
@@ -98,9 +106,12 @@ maze-runner/
 | `mazerunner.scores.v1` | Ranking local | `storage.js` |
 | `mazerunner.graveyard` | E2: corredores muertos en Pesadilla (`runId`…, `pending` hasta que el servidor lo sabe) | `integrity.js` |
 | (dentro de cada ranura) | E2: `runId`, `runCreated`, `saveSeq`, `lock`; o una **lápida** `{ tombstone: true, … }` en la ranura y en su `.prev` | `save.js` |
+| (dentro de cada ranura) | M3: `wx` (estado de la expansión por **id estable**: `disc`, `gates` por id de enlace, `chests`/`remains`/`mats` por id de punto de interés, `kills` por id de criatura, `secrets`, `marks`) y `seenW` (ancho del mapa visto; al cargar se reubica por filas). Opcionales: una partida sin ellos carga igual. | `save.js`, `expansion.js` |
 | `mazerunner.coop.*` | Cooperativo: llave, sesión, preferencias, `ops.<sala>`, `save.<sala>` | `coop.js` |
 
 **Regla de oro.** Una partida guardada se restaura **regenerando el mundo con la misma semilla** y aplicando encima lo guardado (`restoreRun`). Por eso **cualquier cambio en el orden de generación o en el consumo del RNG de `world.js` / `spawnEntities()` cambia el mapa de las partidas existentes.** Lo nuevo usa siempre RNG propio (ver ADR-004).
+
+**M3:** las criaturas de la expansión se **añaden al final** de `game.grievers`, después de las de la Región 1, para no mover índices. Comprobación obligatoria tras tocar el mundo: `node tools/test-sectors.mjs` (Región 1 idéntica) y `node tools/test-oldsave.mjs` (una partida de la versión anterior sigue igual).
 
 ## 6. Puntos de recuperación (Git)
 
@@ -108,6 +119,8 @@ maze-runner/
 |---|---|
 | `75a7dff` | Antes de la Fase 1: M4.3 cooperativo + rendimiento móvil (publicado). |
 | Commit de esta entrega | Auditoría y documentación, más 3 correcciones (cooperativo/ranuras, audio del APK, WebSocket). |
+| `2920694` | E2 publicada (dificultad, muerte, integridad). **Punto de recuperación anterior a la Misión 3.** |
+| Commits `M3 · …` | Misión 3: catálogo y generador, carga dinámica, juego en la expansión, herramientas de desarrollo, pruebas y documentación. |
 
 Para volver atrás sin perder historia: `git revert <commit>`. No se reescribe el historial de la rama.
 
@@ -127,6 +140,16 @@ node tools/test-audio.mjs        # audio
 node tools/test-bowpad.mjs       # joystick del arco
 node tools/test-coop.mjs         # cooperativo con 4 navegadores contra Supabase real
 node tools/test-occlusion.mjs    # la oclusión no cambia la imagen
+node tools/test-world.mjs        # M3: generación (Node), Región 1
+node tools/test-sectors.mjs      # M3: catálogo, Región 1 IDÉNTICA, enlaces, alcance, bucles, superficie (Node)
+node tools/test-stream.mjs       # M3: carga/liberación por bloques, coste, fugas de geometría
+node tools/test-expansion.mjs    # M3: criaturas por sector, mecanismos, cofres, refugio, guardado
+node tools/test-oldsave.mjs      # M3: partida de la versión anterior (servida en :8020) en el mundo nuevo
+node tools/test-devtools.mjs     # M3: panel ?dev=1
+node tools/test-nav.mjs          # M3: rutas A* — Región 1 idéntica, portones, expansión navegable (Node)
+node tools/test-xnav.mjs         # M3: criaturas de la expansión patrullan, cazan sin atascarse, correa, tope
+node tools/audit-world.mjs [world.js] # M3: medidas del mundo (dimensiones, superficie, bordes, vacío)
+node tools/test-perf.mjs         # carga, memoria, pausa, pestaña, reinicio, persistencia
 node tools/bench-scenes.mjs bajo # medida de llamadas/triángulos/memoria por escena
 ```
 
@@ -144,7 +167,15 @@ node tools/bench-scenes.mjs bajo # medida de llamadas/triángulos/memoria por es
 
 ## 9. Orden de las siguientes misiones
 
-El detalle está en `docs/fase1/AUDITORIA.md` §7 y en `docs/fase1/PLAN_ENTREGA2.md`.
+**Fase 3 (en curso, por misiones del propietario).**
+
+- **Misión 3 hecha:** expansión del mundo y arquitectura de sectores (`docs/fase3/INFORME_M3.md`, ADR-013).
+  - Cubre buena parte de los antiguos E4 (sectores declarativos) y E5 (regiones), con una rejilla continua y carga por bloques en lugar de transición entre regiones.
+- **Siguiente, según el propietario:** Misión 4, «Biomas, diversidad ambiental y exploración». **No se empieza sin sus instrucciones.**
+  - El catálogo ya reserva los biomas futuros (`future: true`).
+  - Las dos puertas selladas (`r02-r03.hierro` y `r02-r04.bajada`) apuntan a las regiones `r03` y `r04`.
+
+El plan original de la Fase 1 sigue como referencia. Su detalle está en `docs/fase1/AUDITORIA.md` §7 y en `docs/fase1/PLAN_ENTREGA2.md`.
 
 1. **E2: Dificultad y muerte.** Política de muerte por dificultad (datos), dificultad bloqueada por partida, punto de regreso a la base. Requiere el perfil separado de la expedición, al menos en su forma mínima.
 2. **E3: Persistencia v3.** Perfil del personaje separado de la expedición; IndexedDB con respaldo en `localStorage`; migración desde el formato 2.

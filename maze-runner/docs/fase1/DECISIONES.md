@@ -241,3 +241,72 @@ Medido hoy con GL por software; las cifras de CPU son orientativas y las de llam
 
   Ningún resultado se declara sin haberlo ejecutado.
 - Un commit por sistema o corrección, con mensaje descriptivo. Sin reescribir el historial.
+
+## ADR-013: La expansión es una rejilla continua con carga dinámica por bloques (Aceptada, Misión 3 · Fase 3)
+
+**Sustituye en parte a ADR-002**: la parte de «una sola región cargada a la vez» y el «cambio de región por puertas con pantalla de transición». **Se mantiene** de ADR-002:
+
+- la Región 1 idéntica;
+- los ids estables `rNN.sNN`;
+- los sectores agrupados en regiones;
+- la meta de ~100 sectores.
+
+**Contexto.**
+
+- La Misión 3 pedía:
+  - triplicar la superficie explorable;
+  - sectores modulares con ids estables;
+  - topología rica: un solo sentido, cerrados, secretos, verticales, sellados y bucles;
+  - carga dinámica pensada para el móvil;
+  - **sin** cambiar las dimensiones ni la estructura del laberinto existente;
+  - **sin** perder las partidas.
+- Medimos dos caminos:
+  1. Una región por vez con transición, como ADR-002. Obliga a reescribir el ciclo de vida del render, de la IA, del audio y del cooperativo alrededor de un «cambio de mundo», y a guardar varias regiones a la vez.
+  2. Una sola rejilla ampliada en la que la Región 1 ocupa la esquina de siempre y la expansión se añade al este y al sur, en forma de L. El render se construye por bloques.
+- Con el segundo:
+  - la Región 1 se dibuja como siempre;
+  - la expansión, que es lo nuevo, se carga por bloques de 48 u según la distancia y la visibilidad;
+  - la rejilla de CPU pasa de 4,4 MB a 13,9 MB (medido en Node, 8 semillas);
+  - generar el mundo pasa de ~10 ms a ~50–130 ms.
+
+  Ambas cifras caben en el presupuesto de un móvil, y no hay pantallas de carga.
+
+**Decisión.**
+
+- **Una sola rejilla** de unas 726–750 × 594–630 celdas físicas, según la semilla.
+  - `w.r1` es el rectángulo de la Región 1.
+  - Generación, RNG, celdas, objetos y Grievers de la Región 1: **idénticos**, comprobado con `tools/r1-golden.json` en 8 semillas.
+  - Lo nuevo (`src/worldx.js`) usa flujos de azar propios: `streamRng(seed, 'link:'+id)`, etc.
+- **Catálogo declarativo** en `src/data/regions.js`: regiones, sectores, biomas y enlaces, con ids estables. `src/sectors.js` lo consulta y lo valida (`validateCatalog`).
+  - **Enlaces**: `open`, `door` (palanca), `shortcut`, `secret`, `collapsed`, `locked` (nivel), `oneway`, `vertical` (escotilla) y `sealed` (regiones futuras).
+  - Los números de sector 0..8 son de la Región 1; el 255 es «fuera».
+- **Render**: la Región 1 se construye al empezar. La expansión, por bloques, con `SectorStream` (`src/stream3d.js`):
+  - un radio cercano del perfil (`streamNear`);
+  - más allá, solo los bloques visibles para la oclusión;
+  - liberación con histéresis;
+  - presupuesto de ms por fotograma (`streamMs`);
+  - un tope de bloques (`streamMax`).
+- **Criaturas de la expansión**: se añaden **al final** de `game.grievers`, así que los índices de siempre, el cooperativo y la pareja del Pálido no cambian.
+  - Se aparcan (no piensan) fuera de `PARK_R` y despiertan cerca de su sector.
+  - Los sistemas de la Región 1 las ignoran (`g.sid`).
+- **Guardado**:
+  - `wx` (estado de la expansión por **id estable**: portones por id de enlace; cofres, restos y vetas por id de punto de interés; bajas por id de criatura);
+  - `seenW` (ancho del mapa visto, para reubicarlo si cambia el ancho).
+
+  Las partidas antiguas, sin esos campos, cargan en el mundo ampliado con todo su progreso (`tools/test-oldsave.mjs`).
+- **Cooperativo**: mensaje `xg` y campo `xg` del `init`, ambos por id de enlace. Los cofres son por cliente, como los restos de la Región 1.
+- **Versión del generador**: `XGEN_VERSION` (`w.xgenVersion`). Si cambia el generador de una región existente, sube su versión. Las regiones nuevas (biomas de la Misión 4) se **añaden** al catálogo; no se reordenan las existentes.
+
+**Consecuencias.**
+
+- Crecer mucho más (≈ 100 sectores) en una sola rejilla subiría la memoria de forma lineal: unos 30 bytes por celda física con los dos pisos.
+  - Cuando la rejilla pase de ~1,5 M celdas, se divide en **páginas de rejilla** (misma API `typeAt`, `circleBlocked`…) o se recupera la transición de ADR-002 entre grupos de regiones.
+  - El render por bloques ya no depende de esa decisión.
+- `seen` del mapa crece con la rejilla (2 × W × H bytes). Se guarda reubicado por filas cuando cambia el ancho.
+- El rectángulo sudeste de la L queda vacío, porque es roca. Ocupa memoria pero no se dibuja.
+- **Navegación de criaturas.** El A* de `src/ai/nav.js` cubría solo la rejilla lógica de la Región 1. En la expansión, las criaturas se quedaban sin ruta. Ahora tiene una rejilla extendida (`buildExt`) que cubre el mundo entero:
+  - en la Región 1 reutiliza la rejilla lógica de siempre, así que las rutas son idénticas (300/300 en 4 semillas, `tools/test-nav.mjs`);
+  - en la expansión lee de la rejilla física el tipo de cada celda de 6 u, su punto de paso y si se puede ir a la vecina;
+  - los portones entran en la firma de la caché de rutas.
+
+  Al pasar al catálogo de ~100 sectores, esta rejilla crece igual que la física (unos 3 bytes por celda de 6 u y piso).
