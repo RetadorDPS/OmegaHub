@@ -34,6 +34,9 @@ export function surfaceAt(game, x, y, floor) {
   if (game.rain > 0.45 && r < 0.22 * game.rain) return 'water';
   const t = w.typeAt(floor, cx, cy);
   if (t === T.DOOR || t === T.HATCH_DOWN || t === T.HATCH_UP) return 'metal';
+  // M4A: agua, barro y pasarelas del pantano y las cavernas; suelos de los biomas nuevos
+  const bs = w.bio?.surfaceAt(floor, x, y);
+  if (bs) return bs === 'grass' ? (r < 0.62 ? 'grass' : 'dirt') : bs === 'gravel' ? (r < 0.55 ? 'gravel' : 'stone') : bs;
   const b = w.biomeAt(floor, x, y);
   if (b === BIOME.GLADE) {
     // tablones junto a las chozas y la fogata: madera; resto hierba/tierra

@@ -16,6 +16,7 @@
 
 import { makeRng } from './rng.js';
 import { expandWorld, GATE_BASE } from './worldx.js';
+import { buildBiomeLayer } from './biomeworld.js';
 import { sectorName, isLegacy } from './sectors.js';
 
 export const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT: 5, PROP: 6, VOID: 7 };
@@ -28,7 +29,7 @@ export const CLIFF_DEPTH = 70;
 export const FL = { SURFACE: 0, UNDER: 1 };
 // M3: 5 = ruinas verdes (suelo de pradera y muro de ruinas; ver src/data/regions.js BIOMES)
 export const BIOME = { GLADE: 0, A: 1, B: 2, C: 3, CRUEL: 4, GREEN: 5 };
-export const BIOME_NAME = ['El Área', 'Clásico', 'Industrial', 'Ruinas', 'CRUEL', 'Ruinas verdes'];
+export const BIOME_NAME = ['El Área', 'Clásico', 'Industrial', 'Ruinas', 'CRUEL', 'Ruinas verdes', 'Pantano', 'Cavernas', 'Fortaleza', 'Bosque'];
 
 /** Celdas físicas por celda lógica — pasillos de 6 unidades de ancho:
     con muros de 9–16 unidades de alto, 3 de ancho se sentía un cañón
@@ -72,6 +73,8 @@ export class World {
     if (!World.legacyOnly) expandWorld(this, { T, FL, DIL, HEIGHTS });
     else { this.r1 = { x0: 0, y0: 0, x1: this.W, y1: this.H, W: this.W, H: this.H, lw: this.lw, lh: this.lh }; this.gates = []; this.sectors = []; this.pois = []; this.xspawns = {}; this.sectorByN = new Map(); this.sectorById = new Map(); }
     this.buildCellLists();
+    // M4A: capa de biomas (terreno, accesorios, obstáculos; azar propio, ADR-014)
+    this.bio = World.legacyOnly || World.noBiomes ? null : buildBiomeLayer(this, { T, FL });
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */
@@ -816,6 +819,8 @@ export class World {
         if (ddx * ddx + ddy * ddy < r * r) return true;
       }
     }
+    // M4A: árboles, columnas, estatuas… de la capa de biomas (nunca en la Región 1)
+    if (this.bio && this.bio.blocked(floor, x, y, r)) return true;
     return false;
   }
 

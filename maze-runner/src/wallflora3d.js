@@ -46,9 +46,14 @@ const MIX = {
   // M3: Ruinas verdes (Jardín Ahogado, Arcos Rotos): helechos y hierba alta sobre la piedra
   [BIOME.GREEN]: [['Fern_1', 6], ['Plant_1', 3], ['Grass_Wispy_Short', 4], ['Clover_1', 3], ['Mushroom_Common', 1], ['Rock_Medium_1', 1]],
 };
-const DENSITY = { [BIOME.A]: 0.55, [BIOME.B]: 0.3, [BIOME.C]: 0.45, [BIOME.CRUEL]: 0.12, [BIOME.GREEN]: 0.75 };
+// M4A: pantano (6), cavernas (7), fortaleza (8) y bosque profundo (9)
+MIX[6] = [['Grass_Wispy_Short', 6], ['Plant_1', 3], ['Fern_1', 2], ['Mushroom_Common', 2], ['Clover_1', 1]];
+MIX[7] = [['Pebble_Round_1', 4], ['Pebble_Round_3', 3], ['Rock_Medium_2', 2], ['Rock_Medium_3', 1], ['Mushroom_Common', 1]];
+MIX[8] = [['Pebble_Round_1', 3], ['Rock_Medium_2', 1], ['Pebble_Round_3', 2], ['Grass_Common_Short', 1]];
+MIX[9] = [['Fern_1', 7], ['Plant_1', 3], ['Plant_7', 3], ['Clover_1', 3], ['Grass_Wispy_Short', 3], ['Mushroom_Common', 2]];
+const DENSITY = { [BIOME.A]: 0.55, [BIOME.B]: 0.3, [BIOME.C]: 0.45, [BIOME.CRUEL]: 0.12, [BIOME.GREEN]: 0.75, 6: 0.7, 7: 0.35, 8: 0.16, 9: 0.9 };
 // tinte por sector: verdes apagados y húmedos (nada de colores de juguete)
-const TINT = { [BIOME.A]: 0x9cab84, [BIOME.B]: 0x8f948e, [BIOME.C]: 0xb8ad86, [BIOME.CRUEL]: 0x8a9096, [BIOME.GREEN]: 0x8fae7a };
+const TINT = { [BIOME.A]: 0x9cab84, [BIOME.B]: 0x8f948e, [BIOME.C]: 0xb8ad86, [BIOME.CRUEL]: 0x8a9096, [BIOME.GREEN]: 0x8fae7a, 6: 0x7f8c62, 7: 0x8a8478, 8: 0x8e8e8a, 9: 0x86a870 };
 const CH = 32;            // celdas por bloque
 const RANGE = 60;         // distancia (u) a la que existen los bloques
 // LOD: lo pequeño (hierba, trébol, guijarros, setas) sólo se dibuja cerca;

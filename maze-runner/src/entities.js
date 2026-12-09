@@ -590,6 +590,16 @@ export class Griever {
     }
     const len = Math.hypot(dirX, dirY) || 1;
     dirX /= len; dirY /= len;
+    // M4A: rodea árboles, columnas y estatuas de los biomas (no están en la ruta A*)
+    if (!stop && w.bio) {
+      const b = w.bio.blockerAhead(this.floor, this.x, this.y, dirX, dirY, this.rad, 2.4);
+      if (b) {
+        const bx = b.x - this.x, by = b.y - this.y;
+        const sg = (bx * -dirY + by * dirX) > 0 ? -1 : 1;         // hacia el lado libre
+        const px = -dirY * sg, py = dirX * sg;
+        dirX = dirX * 0.45 + px * 1.1; dirY = dirY * 0.45 + py * 1.1;
+      }
+    }
 
     for (const o of game.grievers) {
       if (o === this || o.floor !== this.floor || !o.active) continue;

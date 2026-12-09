@@ -46,6 +46,7 @@ import { CHARS } from './coop.js';
 import { buildStall, buildSeats } from './gear3d.js';
 import { buildShots, shotAt } from './cinematic.js';
 import { SectorStream } from './stream3d.js';
+import { TILES } from './data/biomes.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -53,15 +54,8 @@ function normAng(a) { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI)
 const UVS = 0.5; // 1 baldosa de textura cada 2 unidades: piedras más grandes, menos repetición
 
 // atmósfera por bioma (colores en sRGB perceptual; se convierten al usarlos)
-const ATM = [
-  { fog: 0.0085, horizon: [0.74, 0.81, 0.83], top: [0.30, 0.52, 0.82], hemiGround: 0x4a4230 },
-  { fog: 0.013, horizon: [0.64, 0.68, 0.68], top: [0.31, 0.46, 0.68], hemiGround: 0x3a3426 },
-  { fog: 0.016, horizon: [0.56, 0.60, 0.64], top: [0.27, 0.38, 0.56], hemiGround: 0x30323a },
-  { fog: 0.011, horizon: [0.82, 0.74, 0.60], top: [0.42, 0.56, 0.76], hemiGround: 0x5a4a32 },
-  { fog: 0.03, horizon: [0.05, 0.018, 0.016], top: [0.03, 0.012, 0.012], hemiGround: 0x1a0c0a },
-  // M3: Ruinas verdes (Jardín Ahogado, Arcos Rotos): aire húmedo y verdoso
-  { fog: 0.012, horizon: [0.68, 0.76, 0.66], top: [0.33, 0.50, 0.66], hemiGround: 0x3e4a2c },
-];
+// M4A: la atmósfera de cada tipo de suelo sale del catálogo (src/data/biomes.js)
+const ATM = TILES.map((t) => t.atm);
 const NIGHT_HORIZON = [0.05, 0.065, 0.11];
 const NIGHT_TOP = [0.012, 0.02, 0.055];
 const DUSK = [0.95, 0.58, 0.32];

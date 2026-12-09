@@ -13,6 +13,7 @@
      deshilachan al final. Abundan en El Área y las Ruinas.
    ============================================================= */
 
+import { TILES } from './data/biomes.js';
 import * as THREE from '../vendor/three.module.js';
 import { T } from './world.js';
 import { makeRng } from './rng.js';
@@ -24,6 +25,11 @@ const VINE = [0.28, 0.08, 0.0, 0.16, 0, 0.42];   // M3: [5] = Ruinas verdes
 const STAIN = [0.07, 0.1, 0.12, 0.1, 0.05, 0.08];
 const MOSS = [0.22, 0.14, 0.02, 0.2, 0.0, 0.34];
 const STAIN_TINT = [[0.13, 0.16, 0.1], [0.14, 0.15, 0.12], [0.36, 0.16, 0.06], [0.16, 0.14, 0.09], [0.1, 0.1, 0.11], [0.12, 0.17, 0.09]];
+// M4A: los tipos de suelo nuevos (6..9) toman sus valores del catálogo
+for (const t of TILES) if (t.id >= VINE.length) {
+  VINE[t.id] = t.decor.vine; STAIN[t.id] = t.decor.stain; MOSS[t.id] = t.decor.moss;
+  STAIN_TINT[t.id] = t.decor.stainTint || [0.12, 0.15, 0.09];
+}
 
 function canvasTex(w, h, draw, wrap = true) {
   const c = document.createElement('canvas');
