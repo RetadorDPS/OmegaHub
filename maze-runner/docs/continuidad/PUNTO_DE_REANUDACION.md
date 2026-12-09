@@ -7,10 +7,10 @@
 | Campo | Valor |
 |---|---|
 | Fecha y hora | 2026-12-09 (relevo 2) |
-| Misión activa | **Misión 4.** Parte A **cerrada, verificada y desplegada** (`8fe3f23`, `dpl_7NZT6Y4WDwVqYEk4p2AaFVm7E4sc`, `sw.js` `f4m4a`, APK correcta). Parte B **cerrada y verificada** (regresión final en verde, informe completo, `MazeRunner.html` regenerado); despliegue en curso |
+| Misión activa | **Misión 4.** Parte A **cerrada, verificada y desplegada** (`8fe3f23`, `dpl_7NZT6Y4WDwVqYEk4p2AaFVm7E4sc`, `sw.js` `f4m4a`, APK correcta). Parte B **cerrada, verificada y desplegada** (`95cfc79`, `dpl_8upizSkxwKQLmM4mvvp6TgreQMfV`, `sw.js` `f4m4b`, APK correcta: ejecución `48333250510`). **Esperando el texto de la M5** |
 | Instrucciones | `misiones/M04_A_biomas.md`, `misiones/M04_B_exploracion.md` y la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
 | Después | El mensaje final exacto: «MISIÓN 4 COMPLETADA Y VERIFICADA (partes A y B). Listo para la MISIÓN 5: pásame el texto.» **No empezar la M5** hasta tener su texto, y guardarlo íntegro en `misiones/M05_*.md` |
-| Último commit | el cierre de la M4B (ver `git log`); la M4A desplegada es `8fe3f23` |
+| Último commit | `95cfc79` (cierre de la M4B, desplegado) y el de este punto de control (solo documentos) |
 
 ## Relevo 2 (sesión del 2026-12-09)
 
@@ -24,7 +24,7 @@ Progreso:
 - [x] Informe de la 4A completo, sin marcadores. `MazeRunner.html` regenerado; `test-singlefile` 5/5.
 - [x] **4A desplegada**: `8fe3f23` en producción, `sw.js` `f4m4a` comprobado, APK correcta (ejecución `48296185913`).
 - [ ] P-03, P-M4-5 y P-M4-6: **preguntados al propietario**; esperar respuesta sin bloquear.
-- [x] M4B cerrada: regresión final en verde, `INFORME_M4B.md` completo, `test-singlefile` 5/5. Falta el despliegue y el mensaje final.
+- [x] M4B cerrada: regresión final en verde, `INFORME_M4B.md` completo, `test-singlefile` 5/5. Desplegada (`95cfc79`) y mensaje final enviado.
 
 Servidores para pruebas: `:8010` (actual), `:8020` (`/old` = `a1e56f0`, `/new` = actual), `:8021` (`/old` = `2920694`), `:8030` (raíz de `a1e56f0`), `:8040` (worktree de la M4B).
 
@@ -38,7 +38,8 @@ Traída del worktree con cherry-pick (`7d54938`, `ea74002`) y subida. El worktre
 - **Hecho:** primera regresión con arreglos (guardianes reutilizados, `test-stream`, `test-coop`), bench M4A/M4B y fusión de piezas por material (`mergeStatic`).
 - **Hecho:** regresión final. Tres fallos con una causa común: la M4B alarga la generación del mundo (P-M4-10). `test-m42-ui` y `test-audio` ahora esperan al juego; `test-gameplay` era ruido de la medida (5 a 10 fps en las dos versiones). Repetidas: 37/37, 18/18, 64/64. Inicio de partida medido en Chrome, M4A frente a M4B: dentro del ruido.
 - **Hecho:** 6 capturas en «bajo» (`docs/fase4/m4b/bajo/`), informe sin marcadores, `MazeRunner.html` regenerado (5/5).
-- **Siguiente:** desplegar el commit de cierre, comprobar `sw.js` `f4m4b` y la APK, anotarlo y enviar el mensaje final.
+- **Hecho:** despliegue de producción `dpl_8upizSkxwKQLmM4mvvp6TgreQMfV` (READY) con `95cfc79`; `sw.js` de producción con `f4m4b`; APK correcta (`48333250510`). Mensaje final enviado.
+- **Siguiente:** nada hasta que llegue el texto de la M5; guardarlo íntegro en `misiones/M05_*.md` antes de empezar. P-03, P-M4-5 y P-M4-6 siguen esperando respuesta del propietario.
 
 ## Última tarea terminada
 

@@ -4,7 +4,7 @@
 >
 > **Un commit no puede contener su propio hash.** Por eso «último commit» es siempre el **anterior** al que trae este archivo. El HEAD real se consulta con `git log -1`.
 
-**Actualizado:** 2026-12-09 · **Misión 4 (partes A y B) cerrada y verificada** (relevo 2). La 4A está desplegada (`8fe3f23`); la 4B, ver la fila «Desplegado». Siguiente: esperar el texto de la M5.
+**Actualizado:** 2026-12-09 · **Misión 4 (partes A y B) cerrada y verificada** (relevo 2). Desplegada en producción (`95cfc79`). Siguiente: esperar el texto de la M5.
 
 ## 1. Repositorio y rama
 
@@ -13,7 +13,7 @@
 | Repositorio | `RetadorDPS/OmegaHub` (monorepo; el juego está en `maze-runner/`) |
 | Rama activa | `claude/funny-edison-k3a4i4`. **Es la única que se usa.** Sin PR a `main`. |
 | Commit base de la misión 4 (punto de recuperación) | `a1e56f0`: cierre de la M3, verificado y desplegado |
-| Último commit antes de este punto de control | el cierre de la M4B (ver `git log`); la M4A es `8fe3f23` |
+| Último commit antes de este punto de control | `95cfc79`: cierre de la M4B, **desplegado** |
 
 ## 2. Los cuatro estados del código (no confundirlos)
 
@@ -22,8 +22,8 @@
 | **Local** (contenedor del agente) | Lo que muestre `git status`. Si hay algo sin commit, se describe en `PUNTO_DE_REANUDACION.md`. |
 | **En Git** (commits locales) | `git log`. |
 | **Remoto** (GitHub, rama de trabajo) | Lo que tiene `origin/claude/funny-edison-k3a4i4`. **Solo esto lo puede recuperar otro agente.** |
-| **Desplegado** (Vercel producción) | **M4A:** commit `8fe3f23`, despliegue `dpl_7NZT6Y4WDwVqYEk4p2AaFVm7E4sc` (READY), `sw.js` `VERSION = 'f4m4a'` comprobado en producción. https://maze-runner-laberinto.vercel.app. Anterior: `a1e56f0` (`dpl_8gbwpbHLKVJaWkRnGHYKVdJpbhHa`, `f3m3`) |
-| **APK** | Generada para `8fe3f23` (ejecución `48296185913`, correcta), Release `maze-runner-apk`. |
+| **Desplegado** (Vercel producción) | **M4B:** commit `95cfc79`, despliegue `dpl_8upizSkxwKQLmM4mvvp6TgreQMfV` (READY), `sw.js` `VERSION = 'f4m4b'` comprobado en producción. https://maze-runner-laberinto.vercel.app. Anteriores: `8fe3f23` (M4A, `dpl_7NZT6Y4WDwVqYEk4p2AaFVm7E4sc`, `f4m4a`) y `a1e56f0` (`dpl_8gbwpbHLKVJaWkRnGHYKVdJpbhHa`, `f3m3`) |
+| **APK** | Generada para `95cfc79` (ejecución `48333250510`, correcta), Release `maze-runner-apk`. |
 
 ## 3. Compilación, pruebas y migraciones
 
