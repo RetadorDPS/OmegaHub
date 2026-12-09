@@ -4,7 +4,7 @@
 >
 > **Un commit no puede contener su propio hash.** Por eso «último commit» es siempre el **anterior** al que trae este archivo. El HEAD real se consulta con `git log -1`.
 
-**Actualizado:** 2026-12-09 · **Misión 4A cerrada y verificada** (relevo 2). Despliegue de la 4A: ver §2. Siguiente: integrar la M4B.
+**Actualizado:** 2026-12-09 · **Misión 4A cerrada y verificada** (relevo 2). Desplegada en producción (`8fe3f23`). Siguiente: integrar la M4B.
 
 ## 1. Repositorio y rama
 
@@ -13,7 +13,7 @@
 | Repositorio | `RetadorDPS/OmegaHub` (monorepo; el juego está en `maze-runner/`) |
 | Rama activa | `claude/funny-edison-k3a4i4`. **Es la única que se usa.** Sin PR a `main`. |
 | Commit base de la misión 4 (punto de recuperación) | `a1e56f0`: cierre de la M3, verificado y desplegado |
-| Último commit antes de este punto de control | `2b59146` (M4A). El commit que trae este archivo es el **cierre de la M4A** (optimización, informe y `MazeRunner.html` regenerado) |
+| Último commit antes de este punto de control | `8fe3f23`: cierre de la M4A, **desplegado** |
 
 ## 2. Los cuatro estados del código (no confundirlos)
 
@@ -22,8 +22,8 @@
 | **Local** (contenedor del agente) | Lo que muestre `git status`. Si hay algo sin commit, se describe en `PUNTO_DE_REANUDACION.md`. |
 | **En Git** (commits locales) | `git log`. |
 | **Remoto** (GitHub, rama de trabajo) | Lo que tiene `origin/claude/funny-edison-k3a4i4`. **Solo esto lo puede recuperar otro agente.** |
-| **Desplegado** (Vercel producción) | Commit `a1e56f0`, despliegue `dpl_8gbwpbHLKVJaWkRnGHYKVdJpbhHa`, `sw.js` `VERSION = 'f3m3'`. https://maze-runner-laberinto.vercel.app |
-| **APK** | Generada para `a1e56f0`: GitHub Actions correcto, Release `maze-runner-apk`. |
+| **Desplegado** (Vercel producción) | **M4A:** commit `8fe3f23`, despliegue `dpl_7NZT6Y4WDwVqYEk4p2AaFVm7E4sc` (READY), `sw.js` `VERSION = 'f4m4a'` comprobado en producción. https://maze-runner-laberinto.vercel.app. Anterior: `a1e56f0` (`dpl_8gbwpbHLKVJaWkRnGHYKVdJpbhHa`, `f3m3`) |
+| **APK** | Generada para `8fe3f23` (ejecución `48296185913`, correcta), Release `maze-runner-apk`. |
 
 ## 3. Compilación, pruebas y migraciones
 

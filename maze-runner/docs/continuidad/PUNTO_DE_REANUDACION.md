@@ -7,10 +7,10 @@
 | Campo | Valor |
 |---|---|
 | Fecha y hora | 2026-12-09 (relevo 2) |
-| Misión activa | **Misión 4.** Parte A **cerrada y verificada**; falta desplegarla (si `ESTADO_ACTUAL` §2 aún dice `a1e56f0`, el despliegue de la 4A no se hizo). Parte B **en ejecución**, autorizada por el propietario |
+| Misión activa | **Misión 4.** Parte A **cerrada, verificada y desplegada** (`8fe3f23`, `dpl_7NZT6Y4WDwVqYEk4p2AaFVm7E4sc`, `sw.js` `f4m4a`, APK correcta). Parte B **en ejecución**, autorizada por el propietario |
 | Instrucciones | `misiones/M04_A_biomas.md`, `misiones/M04_B_exploracion.md` y la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
 | Después | El mensaje final exacto: «MISIÓN 4 COMPLETADA Y VERIFICADA (partes A y B). Listo para la MISIÓN 5: pásame el texto.» **No empezar la M5** hasta tener su texto, y guardarlo íntegro en `misiones/M05_*.md` |
-| Último commit | El de este punto de control: cierre de la M4A (antes `2b59146`) |
+| Último commit | `8fe3f23` (cierre de la M4A, desplegado) y el de este punto de control (solo documentos) |
 
 ## Relevo 2 (sesión del 2026-12-09)
 
@@ -22,7 +22,7 @@ Progreso:
 - [x] Regresión completa en verde (`docs/fase4/INFORME_M4A.md` §2.2).
 - [x] Bench antes/después en «medio» y en «bajo» (§2.3). Optimización `floraLite`, `floraNear`, `bioTreeNear`; queda P-M4-9 (bosque más caro que antes, mitigado).
 - [x] Informe de la 4A completo, sin marcadores. `MazeRunner.html` regenerado; `test-singlefile` 5/5.
-- [ ] **Desplegar la 4A** (ver «Próxima acción»).
+- [x] **4A desplegada**: `8fe3f23` en producción, `sw.js` `f4m4a` comprobado, APK correcta (ejecución `48296185913`).
 - [ ] P-03, P-M4-5 y P-M4-6: **preguntados al propietario**; esperar respuesta sin bloquear.
 - [ ] M4B (ver abajo).
 
@@ -93,11 +93,8 @@ ln -s $PWD /tmp/srvM3/new
 
 Repetir lo mismo con `2920694` (E2) en :8021.
 
-### 2. Desplegar la 4A (si `ESTADO_ACTUAL` §2 aún dice `a1e56f0`)
-1. Desplegar en Vercel el commit de cierre de la 4A: proyecto `prj_w7kQAxMjScFA8B5HJA9yrAKBueob`, equipo `team_iCU3mbOauqXzl0ZGO0dkynZG`, `gitSource` con la rama `claude/funny-edison-k3a4i4` y el SHA completo, `target` production.
-2. Comprobar que `https://maze-runner-laberinto.vercel.app/sw.js` tiene `VERSION = 'f4m4a'`.
-3. Comprobar el APK en GitHub Actions.
-4. Anotar el despliegue en `ESTADO_ACTUAL` §2.
+### 2. La 4A ya está desplegada
+No hay que hacer nada. Para la M4B se despliega igual: `create_deployment` con el proyecto `prj_w7kQAxMjScFA8B5HJA9yrAKBueob`, el equipo `team_iCU3mbOauqXzl0ZGO0dkynZG`, `gitSource` (rama `claude/funny-edison-k3a4i4` y SHA completo) y `target` production. Para comprobar `sw.js`, usar la herramienta `web_fetch_vercel_url`: el proxy del contenedor bloquea el acceso directo a `vercel.app`.
 
 ### 3. Traer la M4B a la rama
 1. Desde `/home/user/m4b`, llevar los commits de `m4b-local` a la rama (cherry-pick o parche) **sin** reescribir lo publicado.
