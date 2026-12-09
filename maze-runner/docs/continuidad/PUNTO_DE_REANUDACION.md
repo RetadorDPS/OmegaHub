@@ -10,7 +10,7 @@
 | Misión activa | **Misión 5, parte A**: calidad del personaje, agarre de armas y animaciones. M4 cerrada y desplegada (`95cfc79`, `sw.js` `f4m4b`) |
 | Instrucciones | `misiones/M05_A_personaje_armas.md` (íntegra) y la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
 | Al terminar | Mensaje exacto: «MISIÓN 5 — PARTE A COMPLETADA Y VERIFICADA. Solicita la parte B: supervivencia, refugios, descanso, equilibrio táctico y mapa». **No empezar la parte B.** |
-| Último commit | el de este punto de control (`[WIP] M5A · Sistema de agarre…`) |
+| Último commit | `204a5a5` ([WIP] giro natural de muñeca, hachas, golpes de lanza, armas guardadas, suelta del arco) y el de este punto de control |
 
 ## Qué hay hecho (en la rama, a medias)
 
@@ -24,10 +24,12 @@
 
 ## Siguiente acción exacta
 
-1. Quedan dos contactos del detector: pomo del machete contra el antebrazo derecho (≈ 4 cm; puede ser falso positivo por la exclusión cerca de la mano) y regatón de la lanza en reposo contra el muslo derecho (≈ 3–4 cm). Lanza y arco en guardia ya limpios.
-2. Repetir `tools/shots-armas.mjs` con fases de ataque (`PH=0.2,0.5,0.8`) y las 6 cámaras; añadir hacha (familias pesadas) al banco.
-3. Arco: tensado, suelta y vuelta de la cuerda; mano secundaria en ataques a dos manos.
-4. Primera persona, cooperativo, rendimiento, P-03, P-M4-5, P-M4-6, P-M4-10, ADR-016, prueba automática, regresión, informe `docs/fase5/INFORME_M5A.md`, cierre.
+Hecho desde el punto anterior (ver `checkpoints/M05.md`): giro natural de muñeca, hachas y martillos reales, mano secundaria del hacha doble, golpes de lanza propios, armas guardadas, suelta del arco, edición en vivo en el banco. El detector ya no marca contactos en reposo, marcha, carrera, guardia ni golpes de lanza.
+
+1. Prueba automática `tools/test-grips.mjs` (datos válidos, contactos y muñeca por arma y estado, con el banco).
+2. Capturas «después» completas a `docs/fase5/m5a/despues/` (6 cámaras; machete, espadas, hachas, lanza, arco; fases de golpe y tensado).
+3. Primera persona (`viewmodel.js`/`fparms.js`), cooperativo, rendimiento (coste de la capa).
+4. P-03, P-M4-5, P-M4-6, P-M4-10; ADR-016; regresión; informe; cierre.
 
 Servidores para pruebas: `:8010` (repo).
 
