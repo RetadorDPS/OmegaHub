@@ -12,6 +12,7 @@
      sobre el mundo ya generado.
    ============================================================= */
 import { SECTORS, REGIONS, LINKS, LINK_TYPES, BIOMES, POI_KINDS } from './data/regions.js';
+import { validateBiomes } from './data/biomes.js';
 
 const BY_N = new Map();
 const BY_ID = new Map();
@@ -43,7 +44,7 @@ export function linksOf(id) { return LINKS.filter((l) => l.a === id || l.b === i
 
 /** Comprobaciones estáticas del catálogo. Devuelve una lista de errores (vacía = bien). */
 export function validateCatalog() {
-  const errs = [];
+  const errs = [...validateBiomes()];
   const ns = new Set();
   for (const [id, s] of Object.entries(SECTORS)) {
     if (!/^r\d\d\.s\d\d$/.test(id)) errs.push(`id con formato inválido: ${id}`);
@@ -56,6 +57,7 @@ export function validateCatalog() {
     if (s.n <= 8) errs.push(`${id}: los números 0..8 son de la R1`);
     if (s.biome && !BIOMES[s.biome]) errs.push(`${id}: bioma desconocido ${s.biome}`);
     if (s.biome && BIOMES[s.biome]?.future) errs.push(`${id}: bioma ${s.biome} aún sin contenido`);
+    if (s.legacyBiome && !BIOMES[s.legacyBiome]) errs.push(`${id}: bioma heredado desconocido ${s.legacyBiome}`);
     if (!(s.danger >= 1 && s.danger <= 5)) errs.push(`${id}: danger debe ir de 1 a 5`);
     if (s.wallH != null && !(s.wallH > 0 && s.wallH <= 25)) errs.push(`${id}: wallH fuera de 0..25 u (la oclusión asume ≤ 25)`);
     if (s.floor === 'under') {

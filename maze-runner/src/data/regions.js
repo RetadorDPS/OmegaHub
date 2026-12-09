@@ -17,6 +17,13 @@
 
    Sólo datos: sin three.js ni DOM (también va en el archivo único).
    ============================================================= */
+import { BIOME_CATALOG, TILE } from './biomes.js';
+
+/** Vista de compatibilidad de un bioma del catálogo M4 (ADR-014). */
+function fromCatalog(id, tile, ambience) {
+  const b = BIOME_CATALOG[id];
+  return { id, name: b.name, tile, fog: 1, light: 1, tint: '#ffffff', ambience, creatures: b.creatures, resources: b.resources, hazards: b.hazards };
+}
 
 /** Biomas preparados para crecer (Misión 4 les dará contenido propio).
     `tile` es el índice de materiales/alturas que ya existe en el motor
@@ -32,11 +39,13 @@ export const BIOMES = {
   // muro de las ruinas). M4 le dará vegetación, luz y sonido propios.
   jardin:    { id: 'jardin',    name: 'Ruinas verdes',     tile: 5, fog: 1.12, light: 0.9,  tint: '#e6ffe0', ambience: 'maze',    creatures: ['acechador', 'comun'],             resources: ['cuero', 'comida'],      hazards: ['maleza'] },
   cripta:    { id: 'cripta',    name: 'Cripta',            tile: 4, fog: 1.3,  light: 0.5,  tint: '#d8d0ff', ambience: 'under',   creatures: ['acechador', 'escupidor'],         resources: ['circuito', 'hierro'],   hazards: ['oscuridad'] },
-  // Preparados para la Misión 4 (sin sectores todavía):
-  bosque:    { id: 'bosque',    name: 'Bosque',            tile: 5, future: true },
-  pantano:   { id: 'pantano',   name: 'Pantano',           tile: 5, future: true },
-  cavernas:  { id: 'cavernas',  name: 'Cavernas',          tile: 4, future: true },
-  fortaleza: { id: 'fortaleza', name: 'Fortaleza',         tile: 2, future: true },
+  // M4A (ADR-014): los cuatro biomas nuevos tienen ya contenido. Su definición
+  // completa está en src/data/biomes.js (BIOME_CATALOG); aquí sólo la vista
+  // que leen el generador y el juego (casilla, criaturas, recursos…).
+  bosque:    fromCatalog('bosque', TILE.BOSQUE, 'glade'),
+  pantano:   fromCatalog('pantano', TILE.PANTANO, 'maze'),
+  cavernas:  fromCatalog('cavernas', TILE.CAVERNA, 'under'),
+  fortaleza: fromCatalog('fortaleza', TILE.FORTALEZA, 'maze'),
   abandonada:{ id: 'abandonada',name: 'Zona abandonada',   tile: 3, future: true },
 };
 
@@ -75,6 +84,10 @@ export const REGIONS = {
    guardian  criatura única de élite que no reaparece
    load      reglas de carga: prioridad al precargar (0..2)
    ambience  clave de ambiente sonoro (audio.js)
+   legacyBiome (M4A) bioma que tenía en la M3: de él siguen saliendo las vetas
+             y la variedad de sus criaturas (las partidas guardadas no ven
+             cambiar nada de lo que ya existía). El aspecto, el sonido y el
+             vestido son los del `biome` nuevo.
    ------------------------------------------------------------------- */
 const R1 = (n, name, extra = {}) => ({ n, region: 'r01', name, floor: 'surface', legacy: true, ...extra });
 
@@ -90,17 +103,17 @@ export const SECTORS = {
   'r01.s08': R1(8, 'Sector 8', { danger: 3 }),
 
   'r02.s01': { n: 9,  region: 'r02', name: 'La Brecha',          slot: { band: 'east', c: 0, r: 1 }, arch: 'patios',   biome: 'ruinas',    danger: 1, wallH: 14, fauna: [2, 3, 0.2], loot: { chests: 1, remains: 1, mats: 2 }, refuge: true,  landmark: 'Portón de la Brecha', load: { priority: 2 } },
-  'r02.s02': { n: 10, region: 'r02', name: 'Los Contrafuertes',  slot: { band: 'east', c: 0, r: 0 }, arch: 'avenidas', biome: 'clasico',   danger: 2, wallH: 22, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 1, mats: 2 } },
+  'r02.s02': { n: 10, region: 'r02', name: 'Los Contrafuertes',  slot: { band: 'east', c: 0, r: 0 }, arch: 'avenidas', biome: 'bosque', legacyBiome: 'clasico',  danger: 2, wallH: 22, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 1, mats: 2 } },
   'r02.s03': { n: 11, region: 'r02', name: 'El Foso Seco',       slot: { band: 'east', c: 0, r: 2 }, arch: 'derrumbe', biome: 'ruinas',    danger: 2, wallH: 12, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 2, mats: 2 } },
-  'r02.s04': { n: 12, region: 'r02', name: 'Las Grietas',        slot: { band: 'east', c: 1, r: 0 }, arch: 'grietas',  biome: 'industrial',danger: 3, wallH: 18, fauna: [3, 5, 0.35], loot: { chests: 2, remains: 1, mats: 3 } },
+  'r02.s04': { n: 12, region: 'r02', name: 'Las Grietas',        slot: { band: 'east', c: 1, r: 0 }, arch: 'grietas',  biome: 'fortaleza', legacyBiome: 'industrial',danger: 3, wallH: 18, fauna: [3, 5, 0.35], loot: { chests: 2, remains: 1, mats: 3 } },
   'r02.s05': { n: 13, region: 'r02', name: 'La Gran Plaza',      slot: { band: 'east', c: 1, r: 1, rh: 2 }, arch: 'plaza', biome: 'ruinas', danger: 3, wallH: 20, fauna: [4, 6, 0.3], loot: { chests: 2, remains: 2, mats: 3 }, landmark: 'El Obelisco', guardian: { variant: 'bruto', name: 'El Guardián de la Plaza' } },
-  'r02.s06': { n: 14, region: 'r02', name: 'La Torre Caída',     slot: { band: 'east', c: 2, r: 0 }, arch: 'derrumbe', biome: 'ruinas',    danger: 4, wallH: 11, fauna: [4, 5, 0.35], loot: { chests: 2, remains: 1, mats: 3 }, landmark: 'La Torre', tower: true },
-  'r02.s07': { n: 15, region: 'r02', name: 'Las Salas Hundidas', slot: { band: 'east', c: 2, r: 1 }, arch: 'salas',    biome: 'industrial',danger: 4, wallH: 16, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 2 }, refuge: true },
-  'r02.s08': { n: 16, region: 'r02', name: 'El Jardín Ahogado',  slot: { band: 'east', c: 2, r: 2 }, arch: 'patios',   biome: 'jardin',    danger: 4, wallH: 13, fauna: [4, 5, 0.4], loot: { chests: 2, remains: 2, mats: 3 } },
-  'r02.s09': { n: 17, region: 'r02', name: 'El Acueducto',       slot: { band: 'south', c: 2, r: 0 }, arch: 'avenidas', biome: 'clasico',  danger: 2, wallH: 24, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 1, mats: 2 } },
+  'r02.s06': { n: 14, region: 'r02', name: 'La Torre Caída',     slot: { band: 'east', c: 2, r: 0 }, arch: 'derrumbe', biome: 'fortaleza', legacyBiome: 'ruinas', danger: 4, wallH: 11, fauna: [4, 5, 0.35], loot: { chests: 2, remains: 1, mats: 3 }, landmark: 'La Torre', tower: true },
+  'r02.s07': { n: 15, region: 'r02', name: 'Las Salas Hundidas', slot: { band: 'east', c: 2, r: 1 }, arch: 'salas',    biome: 'fortaleza', legacyBiome: 'industrial', danger: 4, wallH: 16, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 2 }, refuge: true },
+  'r02.s08': { n: 16, region: 'r02', name: 'El Jardín Ahogado',  slot: { band: 'east', c: 2, r: 2 }, arch: 'patios',   biome: 'pantano', legacyBiome: 'jardin', danger: 4, wallH: 13, fauna: [4, 5, 0.4], loot: { chests: 2, remains: 2, mats: 3 } },
+  'r02.s09': { n: 17, region: 'r02', name: 'El Acueducto',       slot: { band: 'south', c: 2, r: 0 }, arch: 'avenidas', biome: 'pantano', legacyBiome: 'clasico', danger: 2, wallH: 24, fauna: [3, 4, 0.25], loot: { chests: 1, remains: 1, mats: 2 } },
   'r02.s10': { n: 18, region: 'r02', name: 'El Osario',          slot: { band: 'south', c: 1, r: 0 }, arch: 'salas',    biome: 'ruinas',   danger: 2, wallH: 15, fauna: [2, 4, 0.2], loot: { chests: 1, remains: 4, mats: 1 }, landmark: 'Los Huesos' },
-  'r02.s11': { n: 19, region: 'r02', name: 'Los Arcos Rotos',    slot: { band: 'south', c: 0, r: 0 }, arch: 'derrumbe', biome: 'jardin',   danger: 3, wallH: 12, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 3 } },
-  'r02.s12': { n: 20, region: 'r02', name: 'Las Criptas',        floor: 'under', under: ['r02.s07', 'r02.s08'], arch: 'cripta', biome: 'cripta', danger: 4, wallH: 3.4, fauna: [3, 4, 1], loot: { chests: 2, remains: 2, mats: 2 } },
+  'r02.s11': { n: 19, region: 'r02', name: 'Los Arcos Rotos',    slot: { band: 'south', c: 0, r: 0 }, arch: 'derrumbe', biome: 'bosque', legacyBiome: 'jardin', danger: 3, wallH: 12, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 3 } },
+  'r02.s12': { n: 20, region: 'r02', name: 'Las Criptas',        floor: 'under', under: ['r02.s07', 'r02.s08'], arch: 'cripta', biome: 'cavernas', legacyBiome: 'cripta', danger: 4, wallH: 3.4, fauna: [3, 4, 1], loot: { chests: 2, remains: 2, mats: 2 } },
 };
 
 /* ---------------------------------------------------------------- enlaces

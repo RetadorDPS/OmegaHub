@@ -106,7 +106,7 @@ export class Expansion {
     const have = new Set(game.grievers.filter((g) => g.cid).map((g) => g.cid));
     let n = 0;
     for (const s of w.sectors) {
-      const def = s.def, bio = BIOMES[def.biome] || {};
+      const def = s.def, bio = BIOMES[def.legacyBiome || def.biome] || {}; // M4A: variedad de la M3
       const pool = (bio.creatures || ['comun']).filter((v) => VARIANTS[v]);
       for (const sp of w.xspawns[s.id] || []) {
         if (have.has(sp.id)) continue;

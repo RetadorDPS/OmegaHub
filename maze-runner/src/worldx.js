@@ -861,7 +861,8 @@ function placePois(w, P, X, s, links, gates, rng, li, f) {
   // cofres: preferentemente al fondo de un callejón o en una sala
   for (let k = 0; k < (lo.chests || 0); k++) { const c = pick(dead.length && rng.chance(0.7) ? dead : cells, 18); if (c) add('chest', c.x, c.y, { tier: Math.min(3, Math.ceil(def.danger / 2)) }); }
   for (let k = 0; k < (lo.remains || 0); k++) { const c = pick(dead.length && rng.chance(0.6) ? dead : cells, 14); if (c) { const rx = c.x + (rng.next() - 0.5) * 2, ry = c.y + (rng.next() - 0.5) * 2; const ok = physFree(rx, ry, 0.3); add('remains', ok ? rx : c.x, ok ? ry : c.y, { rot: rng.next() * 6.28 }); } }
-  const bio = BIOMES[def.biome] || {};
+  // M4A: las vetas siguen saliendo del bioma que el sector tenía en la M3
+  const bio = BIOMES[def.legacyBiome || def.biome] || {};
   const mats = (bio.resources || ['hierro']).filter((m) => ['hierro', 'cuero', 'circuito', 'aguijon'].includes(m));
   for (let k = 0; k < (lo.mats || 0); k++) { const c = pick(cells, 12); if (c) add('mat', c.x, c.y, { mat: mats.length ? mats[rng.int(mats.length)] : 'hierro', amount: 1 + rng.int(2) }); }
   if (def.refuge) {
