@@ -2,7 +2,8 @@
 import * as THREE from '../vendor/three.module.js';
 import { loadActors, onActorsLoaded, buildActor, animateActor } from '../src/actor3d.js';
 import { makeWeapon, bowDraw } from '../src/viewmodel.js';
-import { wristBend } from '../src/grips.js';
+import { wristBend, updateSocket, offSocketCfg, buildStow } from '../src/grips.js';
+import { WEAPON_GRIPS, gripFor, clearGripCache } from '../src/data/grips.js';
 import { loadWeaponModels } from '../src/weapons3d.js';
 import { MOVES } from '../src/combat.js';
 import { STRIDE } from '../src/gait.js';
@@ -35,14 +36,14 @@ const grid = new THREE.GridHelper(6, 12, 0x6a7a6a, 0x505a50); grid.position.y = 
 let actor = null, skel = null;
 const helpers = [];
 const markers = new THREE.Group(); scene.add(markers);
-window.bench = { ready: false, state: S, report: null };
+window.bench = { ready: false, state: S, report: null, actor: () => actor };
 
 /** Jugador de mentira con lo que animateActor lee. */
 function fakePlayer() {
   const st = S.st;
   const v = { idle: 0, ready: 0, block: 0, draw: 0, tired: 1.2, walk: 1.4, jog: 3.4, sprint: 6.3, atk: 0 }[st] ?? 0;
   const p = {
-    weapon: S.w === 'axe' ? 'machete' : S.w, weapons: ['machete', 'spear', 'bow'], bladeId: S.blade || null, bowId: S.bow || null,
+    weapon: S.w, weapons: ['machete', 'spear', 'bow'], bladeId: S.blade || null, bowId: S.bow || null,
     speedNow: v, vx: 0, moving: v > 0, running: v > 4, body: 0, dir: 0, pitch: 0, health: 100, armor: {},
     hasBackpack: false, stance: st === 'ready' || st === 'block' || st === 'atk', moveRel: 0,
     gaitPhi: S.ph, draw: st === 'draw' ? Math.max(0.05, S.ph) : 0, tired: st === 'tired', blocking: st === 'block',
@@ -173,25 +174,58 @@ function pose() {
 window.bench.set = (o) => { Object.assign(S, o); rebuild(); return window.bench.report; };
 window.bench.pose = (o) => { Object.assign(S, o); pose(); return window.bench.report; };
 
+/* ---------------- edición en vivo de src/data/grips.js (no se guarda: se copia el JSON) */
+const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+function deepAssign(dst, src) {
+  for (const [k, v] of Object.entries(src)) dst[k] = isObj(v) ? deepAssign(isObj(dst[k]) ? dst[k] : {}, v) : v;
+  return dst;
+}
+/** Ajusta un arma o familia en caliente: bench.tune('machete', {socket:{tilt:0.3}, poses:{idle:{dir:[0,-1,0.5]}}}). */
+window.bench.tune = (id, patch) => {
+  WEAPON_GRIPS[id] = deepAssign(WEAPON_GRIPS[id] || { family: 'blade1h' }, patch);
+  clearGripCache();
+  const u = actor?.userData;
+  if (u) for (const [slot, gid] of Object.entries(u.gripIds)) {
+    const g = gripFor(gid), fr = (h) => (h === 'l' ? u.armL.frame : u.armR.frame);
+    updateSocket(u.sockets[slot], fr(g.hand), g);
+    if (u.offSockets[slot]) updateSocket(u.offSockets[slot], fr(g.hand === 'l' ? 'r' : 'l'), offSocketCfg(g));
+    if (g.stow) u.stows[slot] = buildStow(u.root, g, u.stows[slot]);
+  }
+  pose();
+  return window.bench.report;
+};
+const round = (k, v) => (typeof v === 'number' ? +v.toFixed(3) : v);
+/** JSON de los datos propios de un arma (para pegarlo en src/data/grips.js). */
+window.bench.dump = (id) => JSON.stringify(WEAPON_GRIPS[id] || {}, round);
+window.bench.full = (id) => JSON.stringify(gripFor(id), round);
+function currentGripId() { const u = actor?.userData; const slot = S.w; return u?.gripIds?.[slot] || slot; }
+
 /* ---------------- interfaz */
 function ui() {
   const b = document.getElementById('body');
   const sel = (key, opts) => `<label>${key}<select data-k="${key}">${opts.map((o) => `<option ${o === String(S[key]) ? 'selected' : ''}>${o}</option>`).join('')}</select></label>`;
-  b.innerHTML = sel('w', ['fists', 'machete', 'spear', 'bow'])
+  b.innerHTML = sel('w', ['fists', 'machete', 'spear', 'bow']) + sel('blade', ['', 'espada_chapa', 'espada_machete_area', 'espada_aguijon', 'espada_brann', 'espada_cruel', 'daga_corredor', 'hacha_area', 'martillo_forja', 'hacha_doble'])
     + sel('st', ['idle', 'walk', 'jog', 'sprint', 'ready', 'atk', 'draw', 'block', 'tired'])
     + sel('cam', Object.keys(CAMS))
     + `<label>fase<input type=range min=0 max=1 step=0.01 value=${S.ph} data-k=ph></label>`
     + `<label>golpe<input type=range min=0 max=2 step=1 value=${S.atk} data-k=atk></label>`
     + `<label>huesos<input type=checkbox ${S.bones ? 'checked' : ''} data-k=bones></label>`
     + `<label>ejes de las manos<input type=checkbox ${S.axes ? 'checked' : ''} data-k=axes></label>`
+    + `<label>ajuste (JSON, se suma a grips.js)<textarea id=tune rows=4 style="width:100%;font:11px monospace" placeholder='{"socket":{"tilt":0.3}}'></textarea></label>`
+    + `<button id=apply>aplicar</button> <button id=copy>copiar datos del arma</button>`
     + `<div id=out></div>`;
   b.oninput = (e) => {
     const k = e.target.dataset.k; if (!k) return;
     const v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value;
     S[k] = v;
-    if (['w', 'bones', 'axes'].includes(k)) rebuild(); else pose();
+    if (['w', 'blade', 'bones', 'axes'].includes(k)) rebuild(); else pose();
     document.getElementById('out').textContent = JSON.stringify(window.bench.report, null, 1);
   };
+  document.getElementById('apply').onclick = () => {
+    try { window.bench.tune(currentGripId(), JSON.parse(document.getElementById('tune').value || '{}')); document.getElementById('out').textContent = JSON.stringify(window.bench.report, null, 1); }
+    catch (e) { document.getElementById('out').textContent = 'JSON no válido: ' + e.message; }
+  };
+  document.getElementById('copy').onclick = () => { const t = window.bench.full(currentGripId()); navigator.clipboard?.writeText(t); document.getElementById('out').textContent = t; };
   document.getElementById('head').onclick = () => document.getElementById('ui').classList.toggle('min');
 }
 

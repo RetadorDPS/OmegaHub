@@ -18,8 +18,10 @@
 
    Campos de una familia
      hand        mano principal ('r' | 'l')
-     off         mano secundaria: { at } = distancia (m) del 2.º agarre por el
-                 mango, hacia la punta (+) o hacia el pomo (−); null = una mano
+     off         mano secundaria: { at, tilt?, states? }: distancia (m) del 2.º
+                 agarre por el mango, hacia la punta (+) o hacia el pomo (−);
+                 inclinación del mango en esa palma (rad); estados en los que
+                 agarra (sin states: siempre). null = una mano
      socket      { tilt, roll, along, palm }: inclinación de la hoja hacia los
                  dedos (rad), giro del filo alrededor del mango (rad), punto de
                  agarre desde la muñeca hacia los nudillos (m) y separación de
@@ -30,10 +32,13 @@
      poses       por estado: idle, walk, run, ready (guardia), block, tired
                  (agotado). Cada una: { at: [x,y,z] punto de agarre desde el
                  hombro, dir: [x,y,z] hacia dónde apunta el arma, up: [x,y,z]
-                 hacia dónde mira el filo (opcional), pole: codo, swing:
+                 hacia dónde mira el lomo (opcional: sin él, el giro que deja la
+                 muñeca más recta), pole: codo, swing:
                  balanceo con la marcha (m), lift: subida con el paso (m) }
-     attack      { layer }: cuánto se mantiene la postura durante un golpe
-                 (0 = manda el clip de ataque; el arma sigue en la mano)
+     attack      { layer, moves? }: cuánto se mantiene la postura durante un
+                 golpe (0 = manda el clip de ataque; el arma sigue en la mano).
+                 moves[anim] = { wind, act } (posturas como las de poses): golpe
+                 propio de la familia, de la guardia a wind, a act y de vuelta
      stow        dónde se lleva guardada (hueso y posición) cuando no se empuña
      draw        de dónde sale la mano al equiparla (desenvainar): { at, dir }
    Campos de un arma (WEAPON_GRIPS): family, y opcionalmente len (m),
@@ -50,7 +55,7 @@ export const GRIP_FAMILIES = {
      hacia fuera. En guardia: hoja al frente a la altura del pecho. */
   blade1h: {
     hand: 'r', off: null,
-    socket: { tilt: 0.17, roll: 0, along: 0.083, palm: 0.027 },
+    socket: { tilt: 0.4, roll: 0, along: 0.083, palm: 0.027 },
     curl: 1, weight: 0.25,
     poses: {
       idle: { at: d(-0.07, -0.56, 0.1), dir: d(-0.2, -0.62, 0.76), pole: d(-0.6, -0.4, -0.7), swing: 0, lift: 0 },
@@ -61,7 +66,7 @@ export const GRIP_FAMILIES = {
       tired: { at: d(-0.05, -0.55, 0.04), dir: d(-0.12, -0.92, 0.36), pole: d(-0.6, -0.3, -0.7), swing: 0.06, lift: 0.01 },
     },
     attack: { layer: 0 },
-    stow: { bone: 'pelvis', pos: d(0.17, 0.02, 0.0), dir: d(0.12, -0.9, -0.42) },   // vaina en la cadera izquierda
+    stow: { bone: 'pelvis', pos: d(0.22, 0.04, -0.05), dir: d(0.2, -0.8, -0.56) },   // vaina en la cadera izquierda
     draw: { at: d(0.3, -0.48, 0.12), dir: d(0.2, -0.75, -0.6) },                       // desenvainar: de la cadera izquierda
   },
 
@@ -69,25 +74,26 @@ export const GRIP_FAMILIES = {
      cabeza por delante y menos balanceo. */
   heavy1h: {
     hand: 'r', off: null,
-    socket: { tilt: 0.12, roll: 0, along: 0.08, palm: 0.029 },
+    socket: { tilt: 0.4, roll: 0, along: 0.08, palm: 0.029 },
     curl: 1, weight: 0.65,
     poses: {
       idle: { at: d(-0.06, -0.58, 0.06), dir: d(-0.12, -0.85, 0.5), pole: d(-0.6, -0.3, -0.7), swing: 0, lift: 0 },
       walk: { at: d(-0.07, -0.58, 0.05), dir: d(-0.12, -0.88, 0.45), pole: d(-0.6, -0.3, -0.7), swing: 0.06, lift: 0.01 },
       run: { at: d(-0.06, -0.5, 0.1), dir: d(-0.15, -0.62, 0.77), pole: d(-0.5, -0.5, -0.7), swing: 0.12, lift: 0.025 },
-      ready: { at: d(0.02, -0.25, 0.3), dir: d(0.05, 0.75, 0.66), pole: d(-0.7, -0.6, -0.2), swing: 0.015, lift: 0.01 },
+      ready: { at: d(-0.1, -0.22, 0.22), dir: d(-0.25, 0.8, 0.5), pole: d(-0.7, -0.6, -0.2), swing: 0.015, lift: 0.01 },
       block: { at: d(0.1, -0.14, 0.3), dir: d(0.8, 0.5, 0.3), pole: d(-0.8, -0.4, 0.1), swing: 0, lift: 0 },
       tired: { at: d(-0.05, -0.56, 0.0), dir: d(-0.05, -0.98, 0.18), pole: d(-0.6, -0.3, -0.7), swing: 0.04, lift: 0.005 },
     },
     attack: { layer: 0 },
-    stow: { bone: 'pelvis', pos: d(0.18, 0.04, -0.03), dir: d(0.15, -0.95, -0.2) },
+    stow: { bone: 'pelvis', pos: d(0.22, 0.04, -0.05), dir: d(0.2, -0.85, -0.48) },
     draw: { at: d(0.28, -0.5, 0.08), dir: d(0.25, -0.9, -0.3) },
   },
 
   /* Armas pesadas a dos manos (hachas dobles, martillos grandes, mandobles):
-     la izquierda agarra el mango más abajo y el arma se lleva cruzada. */
+     la derecha cerca del extremo del mango y la izquierda 32 cm más arriba,
+     hacia la cabeza; el arma se lleva cruzada delante del cuerpo. */
   heavy2h: {
-    hand: 'r', off: { at: -0.3 },
+    hand: 'r', off: { at: 0.32 },
     socket: { tilt: 0.05, roll: 0, along: 0.08, palm: 0.029 },
     curl: 1, weight: 0.9,
     poses: {
@@ -99,7 +105,7 @@ export const GRIP_FAMILIES = {
       tired: { at: d(0.05, -0.55, 0.18), dir: d(0.3, -0.6, 0.74), pole: d(-0.6, -0.5, -0.5), swing: 0.02, lift: 0.005 },
     },
     attack: { layer: 0 },
-    stow: { bone: 'spine_03', pos: d(0, 0.05, -0.2), dir: d(-0.55, 0.8, -0.1) },
+    stow: { bone: 'spine_03', pos: d(0, 0.05, -0.22), dir: d(-0.55, 0.78, 0.22) },
   },
 
   /* Lanzas y armas de asta: la derecha atrás (el pulgar hacia la punta) y
@@ -107,41 +113,61 @@ export const GRIP_FAMILIES = {
      punta arriba y adelante (no barre el suelo ni las piernas); en guardia,
      casi horizontal hacia delante. */
   polearm: {
-    hand: 'r', off: { at: 0.45, states: ['ready', 'block'] },
-    socket: { tilt: 0.0, roll: 0, along: 0.08, palm: 0.028 },
+    hand: 'r', off: { at: 0.45, tilt: 0.55, states: ['ready', 'block'] },
+    socket: { tilt: 0.4, roll: 0, along: 0.08, palm: 0.028 },
     curl: 1, weight: 0.5,
     poses: {
-      // explorando: a un lado, con la punta arriba y adelante y el regatón detrás
-      idle: { at: d(-0.05, -0.5, 0.05), dir: d(-0.06, 0.88, 0.47), pole: d(-0.6, -0.5, -0.6), swing: 0, lift: 0 },
-      walk: { at: d(-0.05, -0.5, 0.05), dir: d(-0.06, 0.86, 0.5), pole: d(-0.6, -0.5, -0.6), swing: 0.05, lift: 0.012 },
-      run: { at: d(-0.05, -0.46, 0.1), dir: d(-0.05, 0.7, 0.71), pole: d(-0.6, -0.5, -0.6), swing: 0.08, lift: 0.025 },
+      // explorando: a un lado, codo doblado y antebrazo adelante (muñeca recta),
+      // la punta arriba y adelante y el regatón detrás y hacia fuera (lejos del muslo)
+      idle: { at: d(-0.09, -0.34, 0.18), dir: d(0.1, 0.9, 0.42), pole: d(-0.6, -0.5, -0.6), swing: 0, lift: 0 },
+      walk: { at: d(-0.09, -0.35, 0.17), dir: d(0.1, 0.88, 0.46), pole: d(-0.6, -0.5, -0.6), swing: 0.05, lift: 0.012 },
+      run: { at: d(-0.08, -0.33, 0.2), dir: d(0.08, 0.72, 0.69), pole: d(-0.6, -0.5, -0.6), swing: 0.08, lift: 0.025 },
       ready: { at: d(-0.04, -0.42, 0.16), dir: d(0.13, 0.1, 0.98), pole: d(-0.7, -0.6, -0.2), swing: 0.015, lift: 0.01 },
       block: { at: d(0.12, -0.25, 0.25), dir: d(0.97, 0.22, 0.1), pole: d(-0.8, -0.4, 0.1), swing: 0, lift: 0 },
       tired: { at: d(-0.02, -0.58, 0.08), dir: d(0.1, 0.25, 0.96), pole: d(-0.6, -0.4, -0.6), swing: 0.02, lift: 0.005 },
     },
-    attack: { layer: 0.35 },
-    stow: { bone: 'spine_03', pos: d(-0.02, 0.0, -0.17), dir: d(0.35, 0.92, -0.1) },
+    // la biblioteca no trae golpes de lanza: estocada y barrido propios
+    // (el clip pone las piernas y el tronco; los brazos, estas posturas)
+    attack: {
+      layer: 0.35,
+      moves: {
+        thrust: {
+          wind: { at: d(-0.07, -0.26, -0.04), dir: d(0.1, 0.2, 0.97), pole: d(-0.7, -0.5, -0.4) },
+          act: { at: d(-0.06, -0.28, 0.36), dir: d(0.1, 0.2, 0.97), pole: d(-0.8, -0.5, 0.1) },
+        },
+        thrust2: {
+          wind: { at: d(-0.06, -0.24, -0.02), dir: d(0.1, 0.2, 0.97), pole: d(-0.7, -0.5, -0.4) },
+          act: { at: d(-0.06, -0.26, 0.37), dir: d(0.1, 0.22, 0.97), pole: d(-0.8, -0.5, 0.1) },
+        },
+        sweep: {
+          wind: { at: d(-0.18, -0.26, 0.14), dir: d(-0.7, 0.22, 0.68), pole: d(-0.7, -0.6, -0.3) },
+          act: { at: d(0.04, -0.3, 0.34), dir: d(0.7, 0.2, 0.68), pole: d(-0.8, -0.5, 0.2) },
+        },
+      },
+    },
+    stow: { bone: 'spine_03', pos: d(-0.02, -0.06, -0.24), dir: d(0.35, 0.92, 0.12) },
     draw: { at: d(0.05, -0.1, -0.15), dir: d(0.3, 0.9, -0.2) },                      // de la espalda
   },
 
   /* Arco: se sujeta con la izquierda por la empuñadura. Explorando: brazo
-     bajado, el arco en vertical al costado y fuera del cuerpo, la cuerda
-     hacia atrás; ni el arco ni la cuerda tocan el tronco ni las piernas.
+     bajado y el arco al costado, fuera del cuerpo, inclinado como lo lleva un
+     cazador (pala de arriba adelante, la de abajo atrás): así la muñeca no se
+     dobla; ni el arco ni la cuerda tocan el tronco ni las piernas.
      Al tensar manda bowPose (src/actor3d.js: IK de los dos brazos). */
   bow: {
     hand: 'l', off: null,
     socket: { tilt: 0.0, roll: 0, along: 0.08, palm: 0.028, kind: 'bow' },
     curl: 0.85, weight: 0.2,
     poses: {
-      idle: { at: d(0.12, -0.5, 0.1), dir: d(0.05, -0.25, 0.97), up: d(0.05, 0.96, 0.25), pole: d(0.7, -0.4, -0.6), swing: 0, lift: 0 },
-      walk: { at: d(0.13, -0.5, 0.09), dir: d(0.05, -0.28, 0.96), up: d(0.05, 0.95, 0.28), pole: d(0.7, -0.4, -0.6), swing: 0.08, lift: 0.012 },
-      run: { at: d(0.12, -0.44, 0.13), dir: d(0.05, -0.2, 0.98), up: d(0.05, 0.97, 0.2), pole: d(0.6, -0.5, -0.6), swing: 0.13, lift: 0.025 },
+      idle: { at: d(0.12, -0.5, 0.1), dir: d(0.05, -0.65, 0.76), up: d(0.05, 0.76, 0.65), pole: d(0.7, -0.4, -0.6), swing: 0, lift: 0 },
+      walk: { at: d(0.13, -0.5, 0.09), dir: d(0.05, -0.65, 0.76), up: d(0.05, 0.76, 0.65), pole: d(0.7, -0.4, -0.6), swing: 0.08, lift: 0.012 },
+      run: { at: d(0.12, -0.44, 0.13), dir: d(0.05, -0.5, 0.86), up: d(0.05, 0.86, 0.5), pole: d(0.6, -0.5, -0.6), swing: 0.13, lift: 0.025 },
       ready: { at: d(0.06, -0.2, 0.36), dir: d(-0.1, -0.15, 0.98), up: d(0.5, 0.84, 0.1), pole: d(0.7, -0.5, -0.3), swing: 0.02, lift: 0.01 },
       block: { at: d(0.06, -0.2, 0.36), dir: d(-0.1, -0.15, 0.98), up: d(0.5, 0.84, 0.1), pole: d(0.7, -0.5, -0.3), swing: 0, lift: 0 },
       tired: { at: d(0.11, -0.56, 0.06), dir: d(0.04, -0.75, 0.66), up: d(0.04, 0.66, 0.75), pole: d(0.7, -0.3, -0.6), swing: 0.05, lift: 0.005 },
     },
     attack: { layer: 0 },
-    stow: { bone: 'spine_03', pos: d(0.0, 0.02, -0.2), dir: d(0.0, -0.3, -0.95), up: d(-0.6, 0.8, 0) },
+    stow: { bone: 'spine_03', pos: d(0.0, 0.02, -0.21), dir: d(0.8, 0.6, 0.0), up: d(-0.6, 0.8, 0) },   // cruzado y plano a la espalda
     draw: { at: d(-0.05, -0.05, -0.12), dir: d(0.0, -0.6, 0.8) },                     // del hombro
   },
 
@@ -170,9 +196,14 @@ export const WEAPON_GRIPS = {
   // hojas del diseñador (src/designs/espadas.js)
   espada_chapa: { family: 'blade1h', len: 0.62, balance: 0.28 },
   espada_machete_area: { family: 'blade1h', len: 0.6, balance: 0.3 },
-  espada_aguijon: { family: 'blade1h', len: 0.66, balance: 0.27, socket: { tilt: 0.22 } },
-  espada_brann: { family: 'blade1h', len: 0.86, balance: 0.24, weight: 0.4, socket: { tilt: 0.2 } },
-  espada_cruel: { family: 'blade1h', len: 0.9, balance: 0.24, weight: 0.4, socket: { tilt: 0.2 } },
+  espada_aguijon: { family: 'blade1h', len: 0.66, balance: 0.27, socket: { tilt: 0.44 } },
+  espada_brann: { family: 'blade1h', len: 0.86, balance: 0.24, weight: 0.4, socket: { tilt: 0.42 } },
+  espada_cruel: { family: 'blade1h', len: 0.9, balance: 0.24, weight: 0.4, socket: { tilt: 0.42 } },
+  // diseños de gearstats con modelo de weapons.glb (se llevan en la mano del machete)
+  daga_corredor: { family: 'dagger', len: 0.48, balance: 0.35 },
+  hacha_area: { family: 'heavy1h', len: 0.72, balance: 0.78, weight: 0.55 },
+  martillo_forja: { family: 'heavy1h', len: 0.8, balance: 0.8, weight: 0.7 },
+  hacha_doble: { family: 'heavy2h', len: 1.05, balance: 0.8 },
   spear: { family: 'polearm', len: 2.1, balance: 0.35 },
   bow: { family: 'bow', len: 1.12 },
   // modelos del paquete (models/weapons.glb), aún no se empuñan en el juego

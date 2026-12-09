@@ -348,6 +348,22 @@ export function bowDraw(weaponGroup, draw, handWorld = null) {
     const k = Math.min(1, draw * 4);
     at.lerp(rest, 1 - k);
   }
+  // M5A: al soltar, la cuerda vuelve al reposo pasándose hacia delante y
+  // vibra un instante (amortiguada, ~0,2 s). Sólo visual: el disparo ya salió.
+  const R = b.userData.release || (b.userData.release = { last: 0, t0: -1, amp: 0 });
+  if (draw > 0.02) { R.last = draw; R.t0 = -1; } else {
+    if (R.last >= 0.15) { R.t0 = performance.now(); R.amp = R.last; }
+    R.last = 0;
+    if (R.t0 >= 0) {
+      const t = (performance.now() - R.t0) / 1000;
+      if (t < 0.22) {
+        const rest = setBowDraw(b, 0);
+        rest.z -= 0.05 * R.amp * Math.exp(-t / 0.05) * Math.cos(t * 2 * Math.PI / 0.032);
+        return setBowDraw(b, 0, rest);
+      }
+      R.t0 = -1;
+    }
+  }
   return setBowDraw(b, draw, at);
 }
 
@@ -1196,6 +1212,7 @@ export class Viewmodel {
     this.sW.step(P, q, dt, 22);
     w.position.copy(this.sW.p); w.quaternion.copy(this.sW.q);
     const nockLocal = setBowDraw(w.userData.bowGroup, draw);
+    bowDraw(w, draw);   // M5A: lleva la cuenta de la suelta; al soltar, la cuerda vibra (la mano va al reposo)
     // mano izquierda en la empuñadura
     this._gripTransform(w, GRIPS.bow.L, this._p2, this._tmpQ2);
     this.armL.solve(this._p2, this._tmpQ2);

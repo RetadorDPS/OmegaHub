@@ -37,7 +37,7 @@ import { atkPhase, DODGE } from './combat.js';
 import { attachArmor, syncArmor, dressCharacter, gearMats } from './gear3d.js';
 import { bodyMaterials, buildQuiver } from './body3d.js';
 import { gripFor } from './data/grips.js';
-import { handFrame, buildSocket, updateSocket, fingerRig, curlFingers, applyGripLayer, applyOffHand, placeGrip } from './grips.js';
+import { handFrame, buildSocket, updateSocket, offSocketCfg, buildStow, fingerRig, curlFingers, applyGripLayer, applyOffHand, placeGrip } from './grips.js';
 
 /* ------------------------------------------------------------ carga */
 
@@ -211,7 +211,7 @@ export function buildActor(kind, opts = {}) {
   // M5A: cada arma cuelga de un ENCAJE medido con los huesos de su mano
   // (src/grips.js): el mango cruza la palma y la hoja sale por el pulgar.
   // Sin giros fijos por arma; las posturas salen de src/data/grips.js.
-  const weapons = {}, sockets = {}, offSockets = {}, gripIds = {};
+  const weapons = {}, sockets = {}, offSockets = {}, gripIds = {}, stows = {};
   let frames = null, fingers = null;
   if (isPlayer && opts.makeWeapon) {
     frames = { r: handFrame(root, 'r'), l: handFrame(root, 'l') };
@@ -222,7 +222,9 @@ export function buildActor(kind, opts = {}) {
       gripIds[k] = k;
       const sock = buildSocket(frames[cfg.hand], cfg);
       sockets[k] = sock;
-      if (cfg.off) offSockets[k] = buildSocket(frames[cfg.hand === 'l' ? 'r' : 'l'], { ...cfg, socket: { ...cfg.socket, tilt: 0 } });
+      // encaje de la otra mano: las de asta lo usan siempre; el del machete,
+      // cuando la hoja equipada es de dos manos (hacha doble)
+      if (cfg.off || k === 'machete') offSockets[k] = buildSocket(frames[cfg.hand === 'l' ? 'r' : 'l'], offSocketCfg(cfg));
       const outer = new THREE.Group();
       outer.userData.socketed = true;
       const w = opts.makeWeapon(k);
@@ -240,12 +242,16 @@ export function buildActor(kind, opts = {}) {
       sock.add(outer);
       outer.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       weapons[k] = outer;
+      stows[k] = buildStow(root, cfg);           // vaina / espalda (src/data/grips.js stow)
     }
     // al cambiar de hoja (setCharacterBlade) se vuelve a medir su encaje
     weapons.machete.userData.onBlade = (bladeId) => {
       const id = bladeId || 'machete';
       gripIds.machete = id;
-      updateSocket(sockets.machete, frames.r, gripFor(id));
+      const cfg = gripFor(id);
+      updateSocket(sockets.machete, frames.r, cfg);
+      updateSocket(offSockets.machete, frames.l, offSocketCfg(cfg));
+      if (cfg.stow) stows.machete = buildStow(root, cfg, stows.machete);
     };
   }
 
@@ -275,7 +281,7 @@ export function buildActor(kind, opts = {}) {
     touched: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'upperarm_l', 'lowerarm_l', 'hand_l',
       'upperarm_r', 'lowerarm_r', 'hand_r'].concat(fingers ? [...fingers.r, ...fingers.l].map((f) => f.b.name) : [])
       .map((n) => ({ b: B(n), q: B(n).quaternion.clone(), p: B(n).position.clone() })),
-    hips, spine, head: headA, chest: spine, armL, armR, legL, legR, bag, weapons, quiver, sockets, offSockets, gripIds, fingers,
+    hips, spine, head: headA, chest: spine, armL, armR, legL, legR, bag, weapons, quiver, sockets, offSockets, gripIds, stows, fingers,
     hairMat: meshes.hair[0]?.material || null, sleeves: [], outfit: { torso: [], arms: [], legs: [] },
     phi: Math.random(), autoT: Math.random() * 10, base: new Map(), over: { atk: 0, hit: 0, dodge: 0 },
     atkClip: null, dodgeClip: null, yaw: 0,
@@ -466,6 +472,7 @@ export function animateActor(g, p, t) {
 
   // ---- golpe en curso
   const aph = !u.look && p.atk ? atkPhase(p) : null;
+  u.aph = aph;                     // la capa de agarre lo lee (golpes propios de cada familia)
   const seg = aph && ATK[aph.anim] ? ATK[aph.anim][aph.ph] : null;
   if (seg) {
     u.atkClip = seg[0]; u.act(seg[0]);
@@ -553,7 +560,14 @@ export function animateActor(g, p, t) {
   if (u.quiver) u.quiver.visible = !!(p.weapons && p.weapons.includes('bow'));
 
   if (u.look) { npcExtras(g, u, p, t); return; }
-  for (const [k, w] of Object.entries(u.weapons)) w.visible = p.weapon === k;
+  // el arma empuñada va en su encaje de la mano; las demás que lleva, en su
+  // vaina o a la espalda (M5A). Sin encajes (otros personajes): sólo la activa.
+  for (const [k, w] of Object.entries(u.weapons)) {
+    const active = p.weapon === k;
+    const home = active ? u.sockets?.[k] : (p.weapons?.includes(k) ? u.stows?.[k] : null);
+    if (home && w.parent !== home) home.add(w);
+    w.visible = active || !!home;
+  }
 
   // ---- M5A: agarre y capa del tren superior (src/grips.js)
   const slot = u.weapons[p.weapon] ? p.weapon : null;
@@ -561,7 +575,12 @@ export function animateActor(g, p, t) {
     const id = u.gripIds[slot] || slot;
     const cfg = gripFor(id);
     const aim = slot === 'bow' ? Math.min(1, (p.draw || 0) * 3) : 0;
-    const atkK = 1 - u.over.atk * (1 - (cfg.attack?.layer || 0));
+    // golpes con postura propia (src/data/grips.js attack.moves): manda la
+    // capa de agarre; si no, el clip de ataque con la capa a `layer`
+    const ownMove = !!(aph && cfg.attack?.moves?.[aph.anim]);
+    const layerT = ownMove ? 1 : (cfg.attack?.layer || 0);
+    u._atkLayer = (u._atkLayer ?? layerT) + (layerT - (u._atkLayer ?? layerT)) * Math.min(1, dt * 12);
+    const atkK = 1 - u.over.atk * (1 - u._atkLayer);
     const k = atkK * (1 - u.over.dodge) * (1 - 0.6 * u.over.hit) * (1 - aim);
     applyGripLayer(g, u, p, id, slot, v, dt, k);
     if (slot === 'bow') bowPose(g, u, p);
