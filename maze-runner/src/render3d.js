@@ -893,8 +893,11 @@ export class Renderer {
     const dt = this._lastT ? now - this._lastT : 16;
     this._lastT = now;
     this._dt = Math.min(0.1, dt / 1000);
-    if (dt <= 0 || dt > 250) return;
-    this._fpsAcc += dt; this._fpsN++;
+    // EXTRA (corrección): un fotograma lento de verdad (> 250 ms) también
+    // cuenta, con tope, para que un equipo muy lento baje la resolución; sólo
+    // se descarta una pausa larga (volver de otra pestaña) o la página oculta
+    if (dt <= 0 || dt > 1500 || document.hidden) return;
+    this._fpsAcc += Math.min(dt, 250); this._fpsN++;
     if (this._fpsAcc < 2500) return;
     const fps = (1000 * this._fpsN) / this._fpsAcc;
     this._fpsAcc = 0; this._fpsN = 0;
@@ -2417,7 +2420,7 @@ export class Renderer {
     // partida), con la vegetación de los muros y el vestido de los biomas.
     // Al empezar la partida el mundo cambia y todo esto se libera.
     if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf });
-    this.stream.update(a, dt);
+    this.stream.update(a, dt, { maxR: 150 });   // ligero: sólo alrededor del plano
     floorUniforms.uWallMask.value = this.wallMasks?.[0] || null;
     floorUniforms.uMaskSize.value.set(w.W, w.H);
     windUniform.value = performance.now() * 0.001;

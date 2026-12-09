@@ -184,7 +184,8 @@ export class SectorStream {
   dispose() { this.clear(); for (const r of this.roots) this.R.scene.remove(r); }
 
   /** Cada fotograma: decide qué hace falta, construye dentro del presupuesto y anima portones/accesorios. */
-  update(game, dt) {
+  /** opts.maxR: tope del radio de carga (la cinemática del título lo usa). */
+  update(game, dt, opts = null) {
     const w = game.world;
     if (w !== this.world) this.setWorld(w);
     if (!this.cells.length) return;
@@ -199,7 +200,7 @@ export class SectorStream {
       this.t = 0.25; this._sx = p.x; this._sy = p.y; this._sf = f;
       // radio seguro (siempre cargado: nada asoma de golpe al doblar una
       // esquina) + lo que la oclusión ve más lejos, hasta el plano lejano
-      const loadR = Math.max(70, this.R.camera.far + (prof.streamMargin ?? 32));
+      const loadR = Math.min(opts?.maxR ?? Infinity, Math.max(70, this.R.camera.far + (prof.streamMargin ?? 32)));
       const nearR = Math.min(loadR, prof.streamNear ?? 120);
       const freeR = loadR + 48;
       const R = this.R, vis = R.occlusion && R._visOn && R._visFloor === f && R._visLast ? R._visLast : null;
@@ -209,7 +210,11 @@ export class SectorStream {
       // distancia al jugador (la cámara va suavizada y llega tarde tras un salto
       // de escotilla o un teletransporte de prueba) y a la cámara: la menor
       const d1 = (c, x, z) => Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.y0 - z, 0, z - c.y1));
-      const dist = (c) => Math.min(d1(c, p.x, p.y), d1(c, cam.x, cam.z));
+      // EXTRA (corrección): si la cámara está lejos del jugador es un corte de
+      // plano (la del título al empezar la partida, una cinemática): no se
+      // carga nada alrededor de una cámara que está a punto de saltar
+      const camNear = Math.hypot(cam.x - p.x, cam.z - p.y) < 40;
+      const dist = camNear ? (c) => Math.min(d1(c, p.x, p.y), d1(c, cam.x, cam.z)) : (c) => d1(c, p.x, p.y);
       for (const c of this.cells) {
         const d = dist(c);
         c.d = d;
