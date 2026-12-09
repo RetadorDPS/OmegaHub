@@ -2,7 +2,7 @@
    Pone al jugador a unos pasos de cada tipo de pieza, mirándola, y guarda
    docs/fase4/m4b/<nombre>.png. No es una prueba: sirve para revisar a ojo
    que las pistas se ven (sutiles) y que nada flota ni atraviesa un muro.
-   Uso: node tools/shots-explore.mjs [solo=nombre,…]   (servidor en :8010; BASE=…) */
+   Uso: [PROFILE=bajo] [OUT=carpeta] node tools/shots-explore.mjs [solo=nombre,…]   (servidor en :8010; BASE=…) */
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 const BASE = process.env.BASE || 'http://localhost:8010/';
@@ -21,6 +21,9 @@ await page.setViewport({ width: 960, height: 540 });
 await page.goto(`${BASE}index.html?x=${Date.now()}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
 await page.evaluate(() => { try { localStorage.clear(); } catch { /* */ } });
+// PROFILE=bajo|medio|alto|ultra: perfil fijo, sin adaptación automática (para comprobar la nitidez en «bajo»)
+if (process.env.PROFILE) await page.evaluate((pr) => { const s = document.getElementById('selQuality'); if (s) { s.value = pr; s.dispatchEvent(new Event('change')); }
+  const c = document.getElementById('chkGfxAdapt'); if (c) { c.checked = false; c.dispatchEvent(new Event('input')); } }, process.env.PROFILE);
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Capturas'); await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 20000 });
 await page.evaluate(() => { const g = window.__maze.game; g.skipIntro(true); g.renderer.setCameraMode('arms'); g.player.health = g.player.maxHealth = 1e6;
