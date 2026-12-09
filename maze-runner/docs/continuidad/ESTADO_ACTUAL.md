@@ -4,7 +4,7 @@
 >
 > **Un commit no puede contener su propio hash.** Por eso «último commit» es siempre el **anterior** al que trae este archivo. El HEAD real se consulta con `git log -1`.
 
-**Actualizado:** 2026-12-09 · **Misión 4 (partes A y B) cerrada y verificada** (relevo 2). Desplegada en producción (`95cfc79`). Siguiente: esperar el texto de la M5.
+**Actualizado:** 2026-12-09 · **Misión 5, parte A, cerrada y verificada** (relevos 2 y 3): agarre de armas y animaciones. Regresión 33/33. Siguiente: esperar a que el propietario pida la parte B. **No empezarla.**
 
 ## 1. Repositorio y rama
 
@@ -12,8 +12,8 @@
 |---|---|
 | Repositorio | `RetadorDPS/OmegaHub` (monorepo; el juego está en `maze-runner/`) |
 | Rama activa | `claude/funny-edison-k3a4i4`. **Es la única que se usa.** Sin PR a `main`. |
-| Commit base de la misión 4 (punto de recuperación) | `a1e56f0`: cierre de la M3, verificado y desplegado |
-| Último commit antes de este punto de control | `95cfc79`: cierre de la M4B, **desplegado** |
+| Commit base de la misión 5A (punto de recuperación) | `95cfc79`: cierre de la M4B, verificado y desplegado |
+| Último commit antes de este punto de control | `23b981b` ([WIP] M5A). El commit de cierre de la M5A es el que trae este archivo (ver `git log`) |
 
 ## 2. Los cuatro estados del código (no confundirlos)
 
@@ -28,9 +28,10 @@
 ## 3. Compilación, pruebas y migraciones
 
 - **Compilación:** no hay; es un sitio estático. `MazeRunner.html` se genera con `tools/build-single.mjs` (arreglado, P-16).
-- **Pruebas:** regresión completa de la M4B en verde: 27 pruebas, más `test-oldsave` contra dos versiones y `test-singlefile` 5/5 (detalle en `docs/fase4/INFORME_M4B.md` §13.3). Regresión de la M4A en verde (27 pruebas más `test-biomes`; detalle en `docs/fase4/INFORME_M4A.md` §2.2). La batería anterior pasó en `a1e56f0`, con 26 pruebas: world, sectors, nav, slots, coop-slots, coop, gameplay, expedition, v19, escape, difficulty, ai, loco, xnav, occlusion, stream, cine, m42-ui, mobile, bowpad, audio, oldsave, expansion, devtools, perf y bench.
+- **Pruebas:** **regresión completa de la M5A en verde: 33 de 33.** Incluye la nueva `test-grips` (19/19), `test-singlefile` 5/5 y `test-oldsave` contra E2, M3 y M4 (detalle en `docs/fase5/INFORME_M5A.md` §10). Antes, la regresión completa de la M4B en verde: 27 pruebas, más `test-oldsave` contra dos versiones y `test-singlefile` 5/5 (detalle en `docs/fase4/INFORME_M4B.md` §13.3). Regresión de la M4A en verde (27 pruebas más `test-biomes`; detalle en `docs/fase4/INFORME_M4A.md` §2.2). La batería anterior pasó en `a1e56f0`, con 26 pruebas: world, sectors, nav, slots, coop-slots, coop, gameplay, expedition, v19, escape, difficulty, ai, loco, xnav, occlusion, stream, cine, m42-ui, mobile, bowpad, audio, oldsave, expansion, devtools, perf y bench.
 - **Migraciones de Supabase pendientes:** ninguna.
 - **Dependencias nuevas:** ninguna desde la M3.
+- **No se publica:** `.vercelignore` (M5A) excluye `tools/` (el banco de calibración) y `_tmp/` del despliegue web.
 
 ## 4. Problemas conocidos
 

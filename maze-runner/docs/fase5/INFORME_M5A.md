@@ -173,7 +173,33 @@ Comprueba:
 
 ## 10. Regresión
 
-(Se completa al cerrar, en el §10 de este informe.)
+Ejecución completa al cerrar (Chrome con SwiftShader y Node, en el contenedor). **33 de 33 en verde.**
+
+| Prueba | Resultado | Qué cubre de la lista de la misión |
+|---|---|---|
+| world, sectors, nav | OK (8 semillas: **Región 1 idéntica**) | mundo y Región 1 |
+| slots, coop-slots | 22/22 y 7/7 | guardado en las 3 ranuras y aislamiento del cooperativo |
+| explore, biomes | 45/45 y 120/120 | exploración y biomas |
+| difficulty | 56/56 | las cuatro dificultades |
+| runs-server | 16/16 | registro de partidas en Supabase (servidor real) |
+| gameplay, mobile, m42-ui, bowpad | 64 controles sin errores, 12, 37/37 y 7/7 | movimiento, combate, daño, inventario, equipamiento, arco y control táctil |
+| audio | OK | sonido |
+| occlusion, stream, expansion, devtools, xnav | OK | render, carga por bloques y navegación |
+| loco | 49 controles OK | locomoción y **cámara** (0 fotogramas tapados) |
+| perf | 9 controles OK | ciclo de vida de geometrías |
+| ai, cine, escape, expedition, v19 | 28, OK, 18, 17 y 26 | criaturas, cinemáticas y finales |
+| **grips** (nueva) | 19/19 | agarre de armas (§9) |
+| singlefile | 5/5 | **`MazeRunner.html`** regenerado: 29,7 MB, 102 módulos y 336 recursos; arranca con `file://` |
+| oldsave contra E2 (`2920694`), M3 (`a1e56f0`) y M4 (`95cfc79`) | OK las tres | **partidas anteriores**: se juega y guarda con la versión vieja y se continúa con la nueva |
+| coop | 25/25 | **cooperativo existente** (clientes independientes en el mismo contenedor, no en dispositivos distintos) |
+
+**Compilación web y APK:**
+- no hay paso de compilación;
+- el despliegue en Vercel y la ejecución del flujo del APK se comprueban tras el commit de cierre (`ESTADO_ACTUAL.md`).
+
+**Límites:**
+- ninguna prueba es en un móvil físico;
+- `test-coop` usa varios navegadores en una sola máquina.
 
 ## 11. Referencias consultadas
 
