@@ -22,6 +22,7 @@
 import { dmgMul } from './variants.js';
 import { G_RADIUS, Flare } from './entities.js';
 import { BOWS, ARROWS, SWORDS, DEFAULT_BLADE, BLADE_BASE_DMG } from './gearstats.js';
+import { handsBusy, isAir } from './moveset.js';
 
 /** v15: características del arco equipado (diseños del otro Claude).
     stats.dmg (35..70) → daño a tensión máxima ×1,5; drawTime; range → velocidad. */
@@ -140,12 +141,15 @@ export class Combat {
   /** Llamado cada frame desde Game.update con el dt de simulación. */
   update(dt) {
     const g = this.game, p = g.player, inp = g.input, w = g.world;
-    const pressed = inp.consume('attack');
-    const held = inp.attackHeld;
+    // M5B: trepando, colgado o saltando un obstáculo el arma va guardada; sentado, también
+    const busy = handsBusy(p) || !!p.resting;
+    const pressed = inp.consume('attack') && !busy;
+    const held = inp.attackHeld && !busy;
+    if (busy) { p.atk = null; p.draw = 0; }
 
     // ---- esquiva
     if (p.dodgeCd > 0) p.dodgeCd -= dt;
-    if (inp.consume('dodge')) this.tryDodge();
+    if (inp.consume('dodge') && !busy && !isAir(p)) this.tryDodge();
     if (p.dodge) {
       const d = p.dodge;
       d.t += dt;
@@ -349,6 +353,7 @@ export class Combat {
       const dx = gr.x - p.x, dy = gr.y - p.y;
       const d = Math.hypot(dx, dy);
       if (d > m.reach + (gr.rad || G_RADIUS) + 0.5) continue;
+      if ((p.z || 0) > 1.6) continue;   // M5B: desde lo alto la hoja no llega (el arco sí)
       const cos = (dx * fx + dy * fy) / (d || 1);
       const ang = Math.acos(Math.max(-1, Math.min(1, cos)));
       if (d > 1.2 && ang > m.arc) continue;
@@ -384,6 +389,12 @@ export class Combat {
       }
     }
     const killed = gr.takeHit(dmg, p.x, p.y, g.world, stagger, knock);
+    if (gr.cracked) {
+      // M5B: la coraza cede tras varios golpes: unos segundos para golpear de frente
+      g.audio.clank?.(); g.hitStop = Math.max(g.hitStop, 0.09);
+      this.sparkBurst(gr.x, gr.y, 1.8, gr.floor, 22, 0xffb060);
+      g.toast('💥 ¡La coraza se agrieta! Ahora, de frente', 1.6);
+    }
     if (gr.lastBlock) {
       // v16: la coraza del Bruto desvía el golpe (chispas, sin sangre)
       g.audio.clank?.();

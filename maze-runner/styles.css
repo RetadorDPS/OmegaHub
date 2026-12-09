@@ -361,7 +361,7 @@ html.force-land #fatal {
   position: absolute;
   right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--safe-b));
   display: grid; grid-template-columns: repeat(3, var(--btn)) calc(var(--btn) * 1.3);
-  grid-template-areas: "back cam orbit crouch" "flash act run atk" "flare weap dodge atk";
+  grid-template-areas: ". . . crouch" "back cam orbit jump" "flash act run atk" "flare weap dodge atk";
   justify-items: center; align-items: center;
   gap: clamp(8px, calc(1.4 * var(--vh)), 14px);
 }
@@ -376,6 +376,12 @@ html.force-land #fatal {
 #btnWeapon { grid-area: weap; }
 #btnDodge { grid-area: dodge; }
 #btnQ3 { grid-area: crouch; }
+#btnJump { grid-area: jump; }
+/* M5B: saltar / acción contextual (el icono cambia: saltar, superar, trepar, escalar) */
+.tbtn.jump { border-color: rgba(170,230,170,.6); background: radial-gradient(circle at 35% 28%, rgba(70,130,80,.95), rgba(14,32,18,.92)); }
+.tbtn.jump .lb { color: #cdeccd; }
+.tbtn.jump.ctx { border-color: rgba(255,212,137,.9); box-shadow: 0 0 12px rgba(255,212,137,.35); }
+.tbtn.jump.ctx .lb { color: #ffe2a6; }
 .qslot.on { border-color: rgba(150,220,160,.8); background: radial-gradient(circle at 35% 28%, rgba(60,110,70,.95), rgba(12,30,16,.92)); }
 /* ✕ cancelar disparo: aparece sobre AGACHAR mientras tensas el arco; arrastra
    el pulgar desde ATACAR hasta aquí y suelta para no disparar */
@@ -631,6 +637,20 @@ details > div, details > label { margin-top: 6px; }
   border-radius: 6px; border: 3px solid #5a3a18; background: #d7c08c;
   box-shadow: 0 10px 30px rgba(0,0,0,.6), inset 0 0 40px rgba(60,30,8,.4);
 }
+/* M5B: mapa interactivo (src/mapview.js) */
+.map-vp { position: relative; width: min(100%, calc(62 * var(--vh))); margin: 8px auto 0; overflow: hidden; border-radius: 6px; touch-action: none; }
+.map-vp #mapBig { width: 100%; margin: 0; transform-origin: 0 0; cursor: grab; }
+.map-vp #mapBig:active { cursor: grabbing; }
+.map-vp.marking #mapBig { cursor: crosshair; }
+.map-tools { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.map-tools button { width: 38px; height: 38px; border-radius: 8px; border: 2px solid #5a3a18; background: rgba(243,226,186,.92); color: #3a2410; font: bold 18px Georgia, serif; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: pointer; }
+.map-tools button.on { background: #8b1a0c; color: #fff1d8; }
+.map-pick { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; max-width: 94%; padding: 6px; border-radius: 10px; background: rgba(40,26,12,.88); }
+.map-pick.hidden { display: none; }
+.map-pick button { min-height: 34px; padding: 4px 9px; border-radius: 7px; border: 1px solid #b48a52; background: #f3e2ba; color: #3a2410; font: 12px Georgia, serif; cursor: pointer; }
+.map-pick button b { margin-right: 4px; font-size: 14px; }
+.map-hint { position: absolute; right: 8px; bottom: 8px; max-width: 60%; padding: 3px 8px; border-radius: 6px; background: rgba(40,26,12,.72); color: #f3e2ba; font-size: 11px; pointer-events: none; }
+.map-hint:empty { display: none; }
 .map-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 10px 0; font-size: 11px; color: var(--dim); }
 .map-legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .sw-floor { background: #f0e2bd; } .sw-wall { background: repeating-linear-gradient(45deg, #3a2614 0 1px, #d7c08c 1px 4px); border: 1px solid #3a2614; } .sw-door { background: #8c1d10; }
@@ -1124,7 +1144,7 @@ html.force-land.short .t-quote { display: none; }
 #touch.prof-compact #buttons { gap: clamp(5px, calc(1 * var(--vh)), 10px); }
 #touch.lefty:not(.custom) #buttons { right: auto; left: calc(12px + var(--safe-l));
   grid-template-columns: calc(var(--btn) * 1.3) repeat(3, var(--btn));
-  grid-template-areas: "crouch orbit cam back" "atk run act flash" "atk dodge weap flare"; }
+  grid-template-areas: "crouch . . ." "jump orbit cam back" "atk run act flash" "atk dodge weap flare"; }
 #touch.lefty:not(.custom) #stickHint { left: auto; right: calc(4% + var(--safe-r)); }
 #touch.custom #buttons { position: absolute; inset: 0; display: block; pointer-events: none; }
 #touch.custom #buttons > .tbtn, #touch.custom #btnCancelAim { position: absolute; }

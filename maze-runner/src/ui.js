@@ -21,6 +21,7 @@ import { RESOURCES } from './data/exploration.js';
 import { CoopUI } from './coopui.js';
 import { SquadUI } from './squadui.js';
 import { Diag } from './diag.js';
+import { MapView } from './mapview.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -344,15 +345,12 @@ export class UI {
     this.pauseInto('panelLore');
   }
 
+  /** M5B: mapa interactivo (zoom con dos dedos o rueda, arrastre, centrar, marcas). */
   renderBigMap() {
     const g = this.game, mm = g.minimap, big = this.el('mapBig');
     if (!mm || !big) return;
-    const origCv = mm.cv, origCtx = mm.ctx;
-    mm.cv = big; mm.ctx = big.getContext('2d');
-    mm.draw(g, { labels: true, full: true });
-    mm.cv = origCv; mm.ctx = origCtx;
-    const pct = Math.round(mm.percentExplored() * 100);
-    this.el('mapPct').textContent = `${pct}% cartografiado`;
+    if (!this.mapView) this.mapView = new MapView(this, big);
+    this.mapView.open();
   }
 
   /** Diario ilustrado de Los Primeros: retrato a plumilla, capítulos que te

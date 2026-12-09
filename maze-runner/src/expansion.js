@@ -268,7 +268,7 @@ export class Expansion {
 
   refugeAt(f, x, y, extra = 0) {
     for (const q of this.world.pois || []) if (q.kind === 'refuge' && q.floor === f && Math.hypot(q.x - x, q.y - y) < (q.r || 5) + extra) return q;
-    return null;
+    return this.world.pk?.refugeAt(f, x, y, extra) || null;   // M5B: fogatas de corredores de la capa de parkour
   }
 
   /** Texto de ayuda para el botón de acción (o ''). */

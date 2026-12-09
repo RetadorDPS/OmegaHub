@@ -20,7 +20,7 @@ import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, commitDeath, writeTombstone, getActiveSlot, snapshot } from './save.js';
 import { Squad, writeExpedition } from './squad.js';
 // E2: dificultad, muerte, variantes e integridad (docs/fase2/INFORME_E2.md)
-import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
+import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, chaseSlotFree, huntSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
 import { applyDeath, recoverPack, respawnAtCamp } from './death.js';
 import { sanitizeGear } from './variants.js';
 import { newRunId, isUuid, diffLock, registerRun, checkpoint, bury, flushDeaths } from './integrity.js';
@@ -47,6 +47,8 @@ import { Combat } from './combat.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
 import { Progress } from './progress.js';
 import { Explore } from './explore.js';
+import { PkGame } from './pkgame.js';
+import { canStand, contextHint, isLocked } from './moveset.js';
 import { Discovery } from './discovery.js';
 import { dailySeed, randomSeed, seedLabel, makeRng } from './rng.js';
 import * as Store from './storage.js';
@@ -91,6 +93,8 @@ const INTRO_LINES = [
   [6.8, 'Luz.'],
 ];
 
+/** M5B: icono y texto del botón SALTAR según la acción posible. */
+const JUMP_LABELS = { jump: ['⤒', 'SALTAR'], vault: ['⤳', 'SUPERAR'], mantle: ['⤴', 'TREPAR'], hang: ['✋', 'AGARRAR'], climb: ['🧗', 'ESCALAR'], up: ['⤴', 'SUBIR'], drop: ['⤓', 'SOLTAR'] };
 const CAM_NAMES = {
   arms: '🎥 Primera persona (brazos)',
   third: '🎥 Tercera persona',
@@ -112,6 +116,7 @@ export class Game {
       btnAttack: document.getElementById('btnAttack'),
       btnBag: document.getElementById('btnBag'),
       btnDodge: document.getElementById('btnDodge'),
+      btnJump: document.getElementById('btnJump'),
       btnCancelAim: document.getElementById('btnCancelAim'),
     });
     this.combat = new Combat(this);
@@ -168,6 +173,9 @@ export class Game {
       atkLb: document.getElementById('btnAttackLb'),
       weapIc: document.getElementById('btnWeaponIc'),
       btnDodge: document.getElementById('btnDodge'),
+      btnJump: document.getElementById('btnJump'),
+      jumpIc: document.getElementById('btnJumpIc'),
+      jumpLb: document.getElementById('btnJumpLb'),
     };
 
     this.state = 'menu';
@@ -316,6 +324,8 @@ export class Game {
     // v17: restos de los Caídos, trampas, escarabajos, tiza y el rastro de Edda
     this.explore = new Explore(this);
     try { this.explore.generate(); } catch (e) { console.warn('explore.generate', e); }
+    // M5B: cofres en alto, miradores, hogueras y marcas personales del mapa
+    this.pk = new PkGame(this); this.pkTaken = {}; this.markers = [];
     this.rain = 0; this.weather = { next: 140 + Math.random() * 200, until: 0, on: false, thunderT: 8 };
     this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false; this.outro = null;
     this.doorRun?.reset();
@@ -382,6 +392,8 @@ export class Game {
 
   /** E2: reglas de la dificultad que consultan los Grievers. */
   attackSlotFree(g) { return attackSlotFree(this, g); }
+  chaseSlotFree(g) { return chaseSlotFree(this, g); }   // M5B
+  huntSlotFree(g) { return huntSlotFree(this, g); }
   zonePressure(g) { return zonePressure(this, g); }
 
   /** v15.2: abre/cierra el mapa vivo semitransparente (no pausa). */
@@ -390,6 +402,12 @@ export class Game {
     this.hudEl.mapLive?.classList.toggle('on', this.mapLive);
     this.hudEl.minimapWrap?.classList.toggle('live', this.mapLive);
     if (this.mapLive) { this.mmT = 0; }
+  }
+
+  /** M5B: guardar en breve (marcas del mapa, cofres en alto): agrupa cambios seguidos. */
+  saveSoon() {
+    clearTimeout(this._saveSoonT);
+    this._saveSoonT = setTimeout(() => { try { this.saveNow(); } catch (e) { console.warn('saveSoon', e); } }, 500);
   }
 
   /** v15.2: guarda la partida (silencioso). */
@@ -895,6 +913,7 @@ export class Game {
       this.on.talk?.(this.camp.talk(this, v));
       return;
     }
+    if (this.pk?.interact()) return;    // M5B: cofres en alto, descansar junto al fuego
     if (this.explore?.interact()) return;
     if (this.disc?.interact()) return; // M4B: secretos, recursos, restos, altares…
     if (this.wx?.interact()) return;   // M3: cofres, palancas, grietas… de las Ruinas Exteriores
@@ -922,6 +941,37 @@ export class Game {
     const dirX = Math.cos(p.dir), dirY = Math.sin(p.dir);
     this.flares.push(new Flare(p.x + dirX * 0.4, p.y + dirY * 0.4, p.floor, dirX * 7, dirY * 7));
     this.audio.flare();
+  }
+
+  /** M5B: piedra-señuelo. Vuela hasta 16 u hacia donde miras (se para en los
+      muros) y al caer hace un ruido que las criaturas van a investigar.
+      Piedras sueltas hay en todas partes: sólo hay que esperar a recoger otra. */
+  throwStone() {
+    const p = this.player, w = this.world;
+    if (!p || p.health <= 0 || p.resting || isLocked(p)) return;
+    if ((this._stoneCd || 0) > this.time) { this.toast('🪨 Buscando otra piedra…', 0.9); return; }
+    this._stoneCd = this.time + 3.5;
+    const a = p.dir, dx = Math.cos(a), dy = Math.sin(a);
+    let x = p.x, y = p.y, d = 0;
+    for (; d < 16; d += 0.4) {
+      const nx = x + dx * 0.4, ny = y + dy * 0.4;
+      if (w.isBlocked(p.floor, Math.floor(nx), Math.floor(ny), true)) break;
+      x = nx; y = ny;
+    }
+    (this.stones || (this.stones = [])).push({ x, y, floor: p.floor, t: 0.18 + d * 0.035, hitWall: d < 16 });
+    this.audio.play?.('player.cloth', { x: p.x, y: p.y, z: 1, floor: p.floor, noOcc: true });
+    if (!this._stoneTip) { this._stoneTip = true; this.toast('🪨 Al caer, la piedra hace ruido: los Grievers van a mirar allí', 3); }
+  }
+  _updateStones(dt) {
+    const L = this.stones; if (!L?.length) return;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const s = L[i]; s.t -= dt;
+      if (s.t > 0) continue;
+      L.splice(i, 1);
+      this.noise?.add(s.x, s.y, 26, 'stone', true);
+      this.audio.thunk?.(s.x, s.y, 'stone');
+      this.combat?.sparkBurst?.(s.x, s.y, 0.2, s.floor, 6, 0xb0a490);
+    }
   }
 
   /* ---------------------------------------------------------- combate */
@@ -993,6 +1043,8 @@ export class Game {
       que no te esté persiguiendo no te ve (esconderse). */
   toggleCrouch() {
     const p = this.player;
+    if (p.crouch && !canStand(p, this)) { this.toast('🧎 No cabes de pie: sal de debajo primero', 1.4); return; }   // M5B: techo bajo
+    if (isLocked(p)) return;
     p.crouch = !p.crouch;
     if (p.crouch) p.runToggleWas = this.input.runToggle;
     this.input.runToggle = false;
@@ -1166,6 +1218,10 @@ export class Game {
     const p = this.player;
     if (p.health <= 0) return;
     if (p.graceT > 0) return;   // E2: invulnerable tras el Último aliento (Pesadilla)
+    // M5B: caída (sin armadura ni suero ni equipo: es el suelo); un golpe te suelta de la pared
+    if (src === 'fall') return this._fallDamage(n);
+    if (p.mv && (p.mv.st === 'hang' || p.mv.st === 'climb')) { p.mv.st = 'air'; p.vz = 0; p.mv.peak = p.z || 0; this.toast('¡Te han hecho soltarte!', 1.2); }
+    if (p.resting) this.pk?.stopRest();
     if (this.squad?.active) { n = this.squad.onPlayerHit(n, src); if (n <= 0) return; }   // EXTRA: el equipo te cubre
     // v13: la armadura absorbe parte del golpe; el suero de Mara, la mitad
     const red = armorReduction(p);
@@ -1200,6 +1256,18 @@ export class Game {
       const line = FLASHBACKS[(Math.random() * FLASHBACKS.length) | 0];
       this.toast(`⚡ ${line}…`, 2.6);
     }
+  }
+
+  /** M5B: daño por caída (ya calculado por la altura en moveset.js). */
+  _fallDamage(n) {
+    const p = this.player;
+    if (!tryLastBreath(this, n)) p.health = Math.max(0, p.health - n);
+    p.hurtT = 6; p.regenT = 0; p.hitT = 0.3; p.atk = null; p.draw = 0;
+    this.damageFlash = Math.min(1, 0.4 + n / 40);
+    this.audio.hurt();
+    this.camKick = { x: 0, y: 0.06, t: 0.35, roll: 0 };
+    this.on.hurt?.(n, Math.PI);
+    if (p.health > 0 && n >= 12 && !this._fallTip) { this._fallTip = true; this.toast('🦴 Mala caída. Corriendo al caer ruedas y te duele la mitad', 3); }
   }
 
   _endPayload() {
@@ -1366,7 +1434,7 @@ export class Game {
     p.pitch = Math.max(-0.6, Math.min(0.6, p.pitch + inp.consumeLookY()));
     inp.pollKeyboard();
     const skip = inp.consume('skip') || inp.consume('use');
-    for (const k of ['flash', 'flare', 'camToggle', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext', 'crouch', 'cancelAim', 'arrowNext']) inp.consume(k);
+    for (const k of ['flash', 'flare', 'camToggle', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext', 'crouch', 'cancelAim', 'arrowNext', 'jump']) inp.consume(k);
     if (skip) this.skipIntro(false);
 
     it.t += dt;
@@ -1402,6 +1470,7 @@ export class Game {
     if (inp.consume('crouch')) this.toggleCrouch();
     if (inp.consume('arrowNext')) this.cycleArrow();
     if (inp.consume('chalk')) this.explore?.chalk();
+    if (inp.consume('stone')) this.throwStone();   // M5B
     if (inp.consume('camToggle')) {
       const mode = this.renderer.toggleCameraMode?.();
       if (mode) this.toast(CAM_NAMES[mode] || '🎥 Cámara', 1.6);
@@ -1471,6 +1540,8 @@ export class Game {
     }
     this.updateSpits(dt);
     this.explore?.update(dt);
+    this.pk?.update(dt);
+    this._updateStones(dt);
     this.wx?.update(dt);
     this.disc?.update(dt);
 
@@ -1779,6 +1850,17 @@ export class Game {
       }
     }
     this.hudEl.btnDodge?.classList.toggle('cooldown', pl.dodgeCd > 0 || pl.stamina < 12);
+    // M5B: el botón SALTAR dice qué hará (saltar, superar, trepar, agarrarse, escalar, subir, soltarse)
+    if (this.hudEl.jumpIc && (this._jmpT = (this._jmpT || 0) - 1) <= 0) {
+      this._jmpT = 6;
+      const k = contextHint(pl, this);
+      if (k !== this._jmpK) {
+        this._jmpK = k;
+        const L = JUMP_LABELS[k] || JUMP_LABELS.jump;
+        this.hudEl.jumpIc.textContent = L[0]; this.hudEl.jumpLb.textContent = L[1];
+        this.hudEl.btnJump?.classList.toggle('ctx', k !== 'jump');
+      }
+    }
     if (this.hudT > 0) return;
     this.hudT = 0.1;
 
@@ -1867,7 +1949,7 @@ export class Game {
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT || this.nearSeqPanel()) hint = `Pulsa ⚡ para usar el panel del Agujero (secuencia ${this.seq.knownCount()}/6)`;
-    else hint = this.companion?.hint(p) || this.explore?.hint(p) || this.disc?.hint() || this.wx?.hint() || '';
+    else hint = this.companion?.hint(p) || this.pk?.hint() || this.explore?.hint(p) || this.disc?.hint() || this.wx?.hint() || '';
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }
 
     if (e.threat) {

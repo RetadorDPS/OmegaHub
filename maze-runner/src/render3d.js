@@ -49,6 +49,8 @@ import { SectorStream } from './stream3d.js';
 import { TILES, TILE, BIOME_CATALOG } from './data/biomes.js';
 const TILE_CAVE = TILE.CAVERNA;
 import { BiomeDress, BiomeParticles } from './biome3d.js';
+import { Parkour3D } from './parkour3d.js';
+import { handsBusy } from './moveset.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -1008,7 +1010,7 @@ export class Renderer {
       vm.bubble.visible = !!key && !game.cinematic;
       if (key && !game.cinematic) {
         const ar = vm.bubble.material.map.userData.ar;
-        const h = text ? 0.62 + Math.min(1, dist / 24) * 0.5 : 0.24;
+        const h = text ? 0.36 + Math.min(1, dist / 24) * 0.26 : 0.2;   // M5B: etiquetas más pequeñas
         vm.bubble.scale.set(h * ar, h, 1);
         const top = v.pose === 'sit' ? 1.55 : 2.1;
         vm.bubble.position.set(v.x, top + (vm.def.look.hat ? 0.18 : 0) + h * 0.5, v.y);
@@ -1057,7 +1059,7 @@ export class Renderer {
     cm.bubble.visible = !!key && !game.cinematic;
     if (cm.bubble.visible) {
       const ar = cm.bubble.material.map.userData.ar;
-      const h = text ? 0.62 + Math.min(1, dist / 24) * 0.5 : 0.24;
+      const h = text ? 0.36 + Math.min(1, dist / 24) * 0.26 : 0.2;   // M5B: etiquetas más pequeñas
       cm.bubble.scale.set(h * ar, h, 1);
       cm.bubble.position.set(c.x, (down ? 0.9 : 2.1) + h * 0.5, c.y);
       // V22: si Ilan corre pegado a la cámara, su cartel taparía la pantalla
@@ -1988,7 +1990,8 @@ export class Renderer {
     const localCeil = p.floor === FL.UNDER ? (w.ceilH[p.floor][cy * w.W + cx] || 54) / 16 : 999;
     const targetEye = Math.min(EYE_H, localCeil - 0.18);
     this._eyeY = this._eyeY == null ? targetEye : this._eyeY + (targetEye - this._eyeY) * 0.12;
-    const eyeH = this._eyeY + (p.fallY || 0);   // V19: caída al abismo
+    const pz = p.z || 0;                          // M5B: altura sobre el suelo (saltos, plataformas, escalada)
+    const eyeH = this._eyeY + (p.fallY || 0) + pz;   // V19: caída al abismo
 
     // fluidez: leve alabeo al girar (doblar esquinas), FOV que se abre al
     // correr, retroceso al golpear/recibir y sacudida al esquivar
@@ -2028,7 +2031,7 @@ export class Renderer {
     }
 
     this.charGroup.visible = true;
-    this.charGroup.position.set(p.x, p.fallY || 0, p.y);
+    this.charGroup.position.set(p.x, (p.fallY || 0) + pz, p.y);
     this.charGroup.rotation.y = -(p.body ?? p.dir) + Math.PI / 2;   // M4.1: el cuerpo, no la cámara
     this._animateCharacter(p);
 
@@ -2050,8 +2053,8 @@ export class Renderer {
     const ox = bx * ca - bz * sa, oz = bx * sa + bz * ca;
     const wantX = p.x + ox * camDist * Math.cos(p.pitch * 0.5);
     const wantZ = p.y + oz * camDist * Math.cos(p.pitch * 0.5);
-    const wantY = Math.max(0.35, camHeight - (front ? p.pitch * 0.8 : p.pitch * 2.2));
-    const originY = Math.min(1.2, ceilMargin);
+    const wantY = Math.max(0.35, camHeight - (front ? p.pitch * 0.8 : p.pitch * 2.2)) + pz;
+    const originY = Math.min(1.2 + pz, ceilMargin);
     this._camFwd.set(wantX - p.x, wantY - originY, wantZ - p.y);
     const dist = this._camFwd.length();
     this._camFwd.normalize();
@@ -2085,7 +2088,7 @@ export class Renderer {
     // mira al personaje (de frente/lado) o por delante de él (detrás)
     const lead = front ? 0.2 : 2;
     const lx = p.x + dirX * lead - this.camera.position.x;
-    const ly = (front ? 1.45 : eyeH) - this.camera.position.y;
+    const ly = (front ? 1.45 + pz : eyeH) - this.camera.position.y;
     const lz = p.y + dirZ * lead - this.camera.position.z;
     this.camera.rotation.order = 'YXZ';
     this.camera.rotation.y = Math.atan2(lx, lz) + Math.PI + kx;
@@ -2100,7 +2103,7 @@ export class Renderer {
     const ak = this._aimK;
     if (ak > 0.002) {
       const cp = Math.cos(p.pitch), spp = Math.sin(p.pitch);
-      const hx = p.x, hy = Math.min(1.58, ceilMargin - 0.1), hz = p.y;
+      const hx = p.x, hy = Math.min(1.58 + pz, ceilMargin - 0.1), hz = p.y;
       const rx = -dirZ, rz = dirX;                    // derecha del corredor
       // extra M4.2: cámara al hombro que se adapta a la inclinación: mirando
       // arriba se acerca y sube (antes se hundía en el suelo y el cuerpo
@@ -2550,6 +2553,9 @@ export class Renderer {
     floorUniforms.uMaskSize.value.set(w.W, w.H);
     windUniform.value = performance.now() * 0.001;
     if (this.wallFlora && p.floor === FL.SURFACE) this.wallFlora.update(this.camera.position);
+    // M5B: capa de parkour (obstáculos, plataformas, cofres en alto, miradores, refugios)
+    if (this._pkLayer !== (w.pk || null)) { this._pkLayer = w.pk || null; (this.pk3d || (this.pk3d = new Parkour3D(this))).setWorld(w, this.scene); }
+    this.pk3d?.update(game, this._dt || 0.016, this.camera);
     // M4A: vestido de los biomas (los dos pisos)
     if (w.bio && this.bioDress?.world !== w) { this.bioDress?.dispose(); this.bioDress = new BiomeDress(w, this); }
     this.bioDress?.update(this.camera.position, p.floor, p.floor === FL.SURFACE && this._visOn ? this._vis : null, game.dayFactor ?? 1, this._dt || 0.016);
@@ -2577,7 +2583,8 @@ export class Renderer {
     // EXTRA: contadores del fotograma completo (la pasada de los brazos los reinicia)
     const ri = this.renderer.info.render, fi = this.frameInfo || (this.frameInfo = { calls: 0, tris: 0 });
     fi.calls = ri.calls; fi.tris = ri.triangles;
-    if (this.mode === 'arms' && !game.intro) {
+    // M5B: trepando, colgado o sentado no se ven los brazos con el arma
+    if (this.mode === 'arms' && !game.intro && !handsBusy(game.player) && !game.player?.resting) {
       this.viewmodel.update(game);
       this.viewmodel.render(this.renderer);
       fi.calls += ri.calls; fi.tris += ri.triangles;

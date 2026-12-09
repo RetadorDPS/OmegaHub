@@ -129,7 +129,7 @@ const PAL_SENSE = {
 export const VARIANTS = {
   comun: { name: 'Griever', hp: 1, dmg: 1, spd: 1, sense: 1, xp: 1, scale: 1, rad: 1 },
   acechador: { name: 'Acechador', hp: 0.55, dmg: 0.8, spd: 1.22, sense: 1.2, xp: 0.95, scale: 0.74, rad: 0.78 },
-  bruto: { name: 'Bruto', hp: 1.9, dmg: 1.3, spd: 0.8, sense: 0.85, xp: 1.9, scale: 1.3, rad: 1.15 },
+  bruto: { name: 'Bruto', hp: 1.55, dmg: 1.3, spd: 0.8, sense: 0.85, xp: 1.9, scale: 1.3, rad: 1.15 },
   escupidor: { name: 'Escupidor', hp: 0.8, dmg: 0.9, spd: 0.95, sense: 1.12, xp: 1.3, scale: 0.95, rad: 0.95 },
   palido: { name: 'Pálido', hp: 0.45, dmg: 1, spd: 1, sense: 1, xp: 0.9, scale: 1, rad: 0.8 },
 };
@@ -210,13 +210,22 @@ export class Griever {
     if (!this.active) return false;
     this.lastBlock = false;
     const recov = this.atk && this.atk.phase === 'recover';
-    if (recov) dmg *= 1.35;
-    if (this.variant === 'bruto' && !recov && this.fx !== undefined) {
-      // coraza frontal: por delante el golpe resbala en el metal
+    const bruto = this.variant === 'bruto';
+    // M5B: tras su embestida el Bruto queda muy expuesto (×1,6; el resto ×1,35)
+    if (recov) dmg *= bruto ? 1.6 : 1.35;
+    this.cracked = false;
+    if (bruto && !recov && this.fx !== undefined) {
+      // coraza frontal: por delante el golpe resbala en el metal… pero se
+      // agrieta: tras 4 golpes desviados queda abierta 3,5 s (M5B)
       const bx = fromX - this.x, by = fromY - this.y, bl = Math.hypot(bx, by) || 1;
       if ((bx * this.fx + by * this.fy) / bl > 0.4) {
-        dmg *= 0.35; stagger *= 0.3; knock *= 0.25; this.lastBlock = true;
-      } else knock *= 0.6;
+        if (this.crackT > 0) { stagger *= 0.6; knock *= 0.4; }
+        else {
+          dmg *= 0.55; stagger *= 0.3; knock *= 0.25; this.lastBlock = true;
+          this.blocks = (this.blocks || 0) + 1;
+          if (this.blocks >= 4) { this.blocks = 0; this.crackT = 3.5; this.cracked = true; }
+        }
+      } else { knock *= 0.6; if ((bx * this.fx + by * this.fy) / bl < -0.25) dmg *= 1.25; }   // M5B: espalda, su punto débil
     } else if (this.variant === 'acechador') { knock *= 1.4; stagger *= 1.2; }
     // E2: defensa y aguante al dolor según la dificultad (src/data/difficulty.js)
     dmg /= this.defMul || 1; stagger /= this.resil || 1;
@@ -298,7 +307,9 @@ export class Griever {
           const dd = Math.hypot(p.x - hx, p.y - hy);
           if (dd < 14 && this.floor === p.floor) game.camKick = { x: 0.01, y: 0.05 * (1 - dd / 14), t: 0.35, roll: 0.02 };
         }
-        if (dHit < K.hitR * (a.kind === 'slam' ? 1 : this.V.scale ** 0.5) && (K.aoe || facing > 0.2) && this.floor === p.floor) {
+        // M5B: altura a la que llega el golpe (zarpazo, pisotón, salto): en alto estás a salvo del cuerpo a cuerpo
+        const zReach = a.kind === 'leap' ? 2.2 : a.kind === 'slam' ? 1.1 : 1.45 * Math.min(1.25, this.V.scale || 1);
+        if (dHit < K.hitR * (a.kind === 'slam' ? 1 : this.V.scale ** 0.5) && (K.aoe || facing > 0.2) && this.floor === p.floor && (p.z || 0) < zReach) {
           a.hit = true;
           if (game.combat?.invulnerable) {
             game.onDodged?.(this);
@@ -340,12 +351,21 @@ export class Griever {
     game.audio.creature?.(this, 'spit');
   }
 
+  /** M5B: la capa de parkour bloquea según la criatura (el Bruto no salta ni repta). */
   update(dt, game) {
+    const w = game.world; if (!w?.pk) return this._update(dt, game);
+    const prev = w.pkCtx, c = this._pkc || (this._pkc = { who: 'griever', v: 'comun' });
+    c.v = this.variant; w.pkCtx = c;
+    try { return this._update(dt, game); } finally { w.pkCtx = prev; }
+  }
+
+  _update(dt, game) {
     const p = game.player, w = game.world;
     this.animT += dt;
     if (!this.atk && this.jumpH) this.jumpH = Math.max(0, this.jumpH - dt * 6);
     if (this.dead) { this.deadT += dt; return; }
     if (this.dormant) return;
+    if (this.crackT > 0) this.crackT -= dt;
     if (this.hitT > 0) this.hitT -= dt;
     if (this.attackCd > 0) this.attackCd -= dt;
     // v15: efectos de flechas especiales
@@ -394,7 +414,17 @@ export class Griever {
     const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1);
 
     // en la sala segura no te persiguen: te pierden y se dan la vuelta
-    const pSafe = inSafeRoom(w, this.floor, p.x, p.y);
+    // M5B: también en un refugio (fogata de corredores), en alto fuera de su alcance
+    // un buen rato (se cansan y se van) o agachado en un escondite donde no caben
+    const pz = p.z || 0;
+    if (pz > 1.5 && d < 8 && this.state === CHASE && this.variant !== 'escupidor') this.highT = (this.highT || 0) + dt;
+    else if (this.highT) this.highT = Math.max(0, this.highT - dt * 0.5);
+    if (this.highT > (this.variant === 'bruto' ? 3 : 6)) { this.highT = 0; this.giveUpT = 22; }
+    if (this.giveUpT > 0) { this.giveUpT -= dt; if (pz < 1.2) this.giveUpT = 0; }
+    const hide = p.crouch && w.pk ? w.pk.hideAt(this.floor, p.x, p.y) : null;
+    const pSafe = inSafeRoom(w, this.floor, p.x, p.y) || !!game.wx?.refugeAt?.(this.floor, p.x, p.y)
+      || this.giveUpT > 0 || (!!hide && (this.variant === 'bruto' || this.variant === 'escupidor'));
+    if (hide && !pSafe && this.state !== CHASE) seeR *= 0.5;
     // v19: el Pálido no soporta la luz: la linterna en la cara (a oscuras)
     // le obliga a recular unos segundos; luego vuelve, más cauto
     if (pal && p.flashOn && dark && d < 11 && !(this.fleeT > 0)) {
@@ -453,7 +483,10 @@ export class Griever {
     const hears = !!(per.heard && per.heard.exact);
     if (sees || hears) { this.lastSeenT = game.time; this.memX = p.x; this.memY = p.y; this.memVX = p.vx || 0; this.memVY = p.vy || 0; }
 
-    if ((sees || hears) && !pSafe) {
+    // M5B: límite de perseguidores: los que sobran te siguen el rastro sin lanzarse
+    const chaseFull = (sees || hears) && !pSafe && this.state !== CHASE && game.chaseSlotFree && !game.chaseSlotFree(this);
+    if (chaseFull) { this.state = SEARCH; this.lastX = p.x; this.lastY = p.y; this.alertTimer = 0; }
+    else if ((sees || hears) && !pSafe) {
       if (this.state !== CHASE && game.isNight && sees && !(this.callCd > 0)) {
         // v15.2: chillido de caza — avisa a los que estén cerca
         this.callCd = 25;
@@ -493,8 +526,10 @@ export class Griever {
       } else if (game.isNight && this.floor === FL.SURFACE && !pSafe && d < 90 && (this.state === PATROL || this.state === RETURN)) {
         // v15.1: de noche cazan — te huelen y van acercándose a donde estás
         this.huntT = (this.huntT ?? 4 + Math.random() * 6) - dt;
-        if (this.huntT <= 0) {
+        if (this.huntT <= 0 && game.huntSlotFree && !game.huntSlotFree(this)) this.huntT = 5 + Math.random() * 5;   // M5B: ya hay bastantes cazando
+        else if (this.huntT <= 0) {
           this.huntT = 7 + Math.random() * 7;
+          this.hunting = game.time + 16;
           // v17: si un escarabajo te vio de día, saben dónde buscarte
           const err = Math.min(14, d * 0.18) * (game.explore?.watchedT > 0 ? 0.3 : 1);
           if (game.explore?.watchedT > 0) this.huntT *= 0.6;

@@ -21,6 +21,7 @@
    ============================================================= */
 
 import { T, DIL, FL } from './world.js';
+import { drawMarkers } from './mapview.js';
 
 
 export class Minimap {
@@ -200,8 +201,10 @@ export class Minimap {
       let x0 = b ? b.x0 : p.x - 45, y0 = b ? b.y0 : p.y - 45, x1 = b ? b.x1 : p.x + 45, y1 = b ? b.y1 : p.y + 45;
       if (gl && f === FL.SURFACE) { x0 = Math.min(x0, gl.x0); y0 = Math.min(y0, gl.y0); x1 = Math.max(x1, gl.x0 + gl.w); y1 = Math.max(y1, gl.y0 + gl.h); }
       x0 -= 12; y0 -= 12; x1 += 12; y1 += 12;
-      const size = Math.min(Math.max(w.W, w.H), Math.max(90, x1 - x0, y1 - y0));
-      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      let size = Math.min(Math.max(w.W, w.H), Math.max(90, x1 - x0, y1 - y0));
+      let cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      // M5B: vista con zoom y desplazamiento (src/mapview.js)
+      if (opts.view) { size = opts.view.size; cx = opts.view.cx; cy = opts.view.cy; }
       cell = Math.min(W, H) / size;
       wx0 = cx - size / 2 - (W / cell - size) / 2;
       wy0 = cy - size / 2 - (H / cell - size) / 2;
@@ -462,6 +465,15 @@ export class Minimap {
       ctx.fillStyle = '#5a2a0e'; ctx.font = `bold 11px Georgia, serif`; ctx.textAlign = 'center';
       ctx.fillText('N', rx, ry - rr - 4);
     }
+
+    // M5B: fogatas de corredores ya vistas y marcas personales
+    for (const q of w.pk?.refuges || []) {
+      if (q.f !== f || !seen[Math.floor(q.y) * WW + Math.floor(q.x)]) continue;
+      const qx = toX(q.x), qy = toY(q.y); if (qx < -10 || qy < -10 || qx > W + 10 || qy > H + 10) continue;
+      ctx.save(); ctx.font = `${full ? 15 : 10}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔥', qx, qy); ctx.restore();
+    }
+    drawMarkers(ctx, game, toX, toY, cell, f, full, W, H);
+    this.frame = { wx0, wy0, cell, f };
 
     // jugador: flecha de tinta roja con halo de papel (tamaño mínimo fijo)
     const pxx = toX(p.x), pyy = toY(p.y);

@@ -38,6 +38,7 @@ import { attachArmor, syncArmor, dressCharacter, gearMats } from './gear3d.js';
 import { bodyMaterials, buildQuiver } from './body3d.js';
 import { gripFor } from './data/grips.js';
 import { handFrame, buildSocket, updateSocket, offSocketCfg, buildStow, fingerRig, curlFingers, applyGripLayer, applyOffHand, placeGrip } from './grips.js';
+import { moveAnim, handsBusy } from './moveset.js';
 
 /* ------------------------------------------------------------ carga */
 
@@ -403,6 +404,10 @@ function baseTargets(u, p, out) {
     out.set(talking ? 'Idle_Talking_Loop' : look.prop === 'hammer' ? 'Idle_FoldArms_Loop' : 'Idle_Loop', 1);
     return 'auto';
   }
+  // M5B: saltos, superar, trepar, colgarse, escalar, caer y sentarse junto al fuego
+  const sc = scriptPose(p, u);
+  u.script = sc;
+  if (sc) { out.set(sc.clip, 1); return 'script'; }
   if (p.crouch) { out.set(v > 0.05 ? 'Crouch_Fwd_Loop' : 'Crouch_Idle_Loop', 1); return v > 0.05 ? 'loco' : 'auto'; }
   if (v > 0.05) {
     const wJ = sstep(2.3, 3.2, v), wS = sstep(4.7, 6.3, v);
@@ -414,6 +419,31 @@ function baseTargets(u, p, out) {
   const armed = (p.weapon === 'machete' || p.weapon === 'spear') && !(p.draw > 0) && p.stance;
   out.set(armed ? 'Sword_Idle' : 'Idle_Loop', 1);
   return 'auto';
+}
+
+/** M5B: clip y momento (0–1; null = en bucle) de las acciones de movimiento.
+    Clips de la biblioteca gratuita (CC0): Jump_*, NinjaJump_*, ClimbUp_1m_RM, Roll, Sitting_*. */
+function scriptPose(p, u) {
+  if (p.resting) {
+    const t = p.resting.t || 0;
+    return t < 1.2 ? { clip: 'Sitting_Enter', t: Math.min(0.98, t / 1.25) } : { clip: 'Sitting_Idle_Loop', t: null };
+  }
+  if (p.standT > 0 && !p.moving) return { clip: 'Sitting_Exit', t: Math.min(0.97, 0.2 + 0.8 * (1 - p.standT / 0.6)) };
+  const mv = p.mv; if (!mv) return null;
+  const ma = moveAnim(p); if (!ma) return null;
+  const k = mv.dur ? Math.min(1, mv.t / mv.dur) : 0;
+  switch (ma) {
+    case 'jumpUp': return { clip: 'Jump_Start', t: Math.min(0.97, 0.42 + mv.t * 0.9) };
+    case 'fall': return mv.t < 0.12 && !mv.jumped ? null : { clip: 'Jump_Loop', t: null };
+    case 'vault': return { clip: 'NinjaJump_Start', t: 0.15 + 0.8 * k };
+    case 'mantle': return { clip: 'ClimbUp_1m_RM', t: 0.1 + 0.88 * k };
+    case 'ledgeUp': return { clip: 'ClimbUp_1m_RM', t: 0.25 + 0.73 * Math.min(1, mv.t / 0.95) };
+    case 'hang': return { clip: 'ClimbUp_1m_RM', t: 0.06 };
+    case 'climb': return { clip: 'ClimbUp_1m_RM', t: 0.04 + 0.22 * (0.5 + 0.5 * Math.sin((p.z || 0) * 5.5)) };
+    case 'roll': return { clip: 'Roll', t: 0.08 + 0.85 * (1 - mv.landT / (mv.landDur || 0.24)) };
+    case 'land': case 'landHard': return { clip: 'Jump_Land', t: Math.min(0.97, 0.05 + 0.9 * (1 - mv.landT / (mv.landDur || 0.2))) };
+  }
+  return null;
 }
 
 const _targets = new Map();
@@ -453,6 +483,7 @@ function applyMixer(u, dt, mode, v, first) {
     if (n === u.atkClip) a.time = u.atkT * D;
     else if (n === u.dodgeClip) a.time = u.dodgeT * D;
     else if (n === 'Hit_Chest') a.time = u.hitT * D;
+    else if (u.script && n === u.script.clip && u.script.t != null) a.time = Math.min(D - 0.02, u.script.t * D);
     else if (STRIDE[n]) a.time = u.phi * D;
     else if (n === 'Death01') { u.deathT = Math.min(D - 0.02, (u.deathT || 0) + dt); a.time = u.deathT; }
     else a.time = u.autoT % D;
@@ -567,15 +598,17 @@ export function animateActor(g, p, t) {
   if (u.look) { npcExtras(g, u, p, t); return; }
   // el arma empuñada va en su encaje de la mano; las demás que lleva, en su
   // vaina o a la espalda (M5A). Sin encajes (otros personajes): sólo la activa.
+  // M5B: trepando, colgado, superando un obstáculo o sentado, el arma va a su vaina
+  const stowAll = handsBusy(p) || !!p.resting;
   for (const [k, w] of Object.entries(u.weapons)) {
-    const active = p.weapon === k;
+    const active = p.weapon === k && !stowAll;
     const home = active ? u.sockets?.[k] : (p.weapons?.includes(k) ? u.stows?.[k] : null);
     if (home && w.parent !== home) home.add(w);
     w.visible = active || !!home;
   }
 
   // ---- M5A: agarre y capa del tren superior (src/grips.js)
-  const slot = u.weapons[p.weapon] ? p.weapon : null;
+  const slot = u.weapons[p.weapon] && !stowAll ? p.weapon : null;
   if (slot) {
     const id = u.gripIds[slot] || slot;
     const cfg = gripFor(id);

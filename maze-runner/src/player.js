@@ -11,6 +11,7 @@
 import { FL, T } from './world.js';
 import { strideAt } from './gait.js';
 import { LOCO, gaitFromPush, walkSpeed, turnToward, clampMods } from './locomotion.js';
+import { initMove, stepMoveset, stepVertical, isAir, isLocked, canStand, MOVE } from './moveset.js';
 
 // v15: velocidades de persona real (1 u ≈ 1 m). M4.1: los valores viven en
 // src/locomotion.js (LOCO); estos nombres se conservan por compatibilidad.
@@ -96,6 +97,10 @@ export class Player {
     this.regenT = 0;
     this.radius = 0.34;    // pasillo de 3u de ancho => sobra espacio de sobra
     this.assist = true;    // asistencia de movimiento, ajustable en opciones
+    // M5B: altura (salto, plataformas) y acciones contextuales (src/moveset.js)
+    this.z = 0; this.vz = 0;
+    initMove(this);
+    this.resting = null;   // sentado junto al fuego (src/pkgame.js)
   }
 
 
@@ -105,8 +110,18 @@ export class Player {
     if (['off', 'soft', 'full'].includes(s.camAssist)) this.camAssist = s.camAssist;
   }
 
+  /** M5B: la capa de parkour sabe que quien se mueve es el jugador (altura, agachado). */
   update(dt, input, game) {
     const w = this.world;
+    const prev = w.pkCtx;
+    w.pkCtx = this._pkCtx || (this._pkCtx = { who: 'player', z: 0, crouch: false });
+    try { this._update(dt, input, game); }
+    finally { w.pkCtx = prev; }
+  }
+
+  _update(dt, input, game) {
+    const w = this.world;
+    const pc = this._pkCtx; pc.z = this.z || 0; pc.crouch = !!this.crouch;
 
     // V19 — caída al vacío del Acantilado: sin control, el cuerpo sigue su
     // inercia y se precipita; al cabo de ~1,3 s, muerte (cuentan las
@@ -148,6 +163,9 @@ export class Player {
     // v15.2: con el arco tensado se puede mirar casi en vertical (sin topes)
     const pMax = this.weapon === 'bow' && this.draw > 0 ? 1.38 : 0.8; // extra M4.2: casi vertical
     this.pitch = Math.max(-pMax, Math.min(pMax, this.pitch + input.consumeLookY()));
+    // M5B: sentado junto al fuego, el cuerpo no se mueve (src/pkgame.js)
+    if (this.resting && game.pk?.updateRest(dt, input)) { this.moving = false; this.locoState = 'sit'; this._dirSeen = this.dir; return; }
+    if (this.standT > 0) this.standT -= dt;
 
     // --- lo que pide el joystick: marcha (por zonas) y rumbo ---
     const mx = input.moveX || 0, my = input.moveY || 0;
@@ -176,6 +194,17 @@ export class Player {
     const stance = !third || this.stanceT > 0;
     this.stance = stance;
 
+    // M5B: salto y acciones contextuales; una acción con las dos manos
+    // (saltar un obstáculo, trepar, colgarse, escalar) se queda con el cuerpo
+    if (stepMoveset(this, dt, input, game, { third, moveAng })) {
+      pc.z = this.z || 0;
+      this.locoState = this.mv.st; this.gaitZone = 0; this.gait = 0;
+      this.blocked = false; this.blockT = 0;
+      this._dirSeen = this.dir;
+      return;
+    }
+    const air = isAir(this);
+
     // --- resistencia: agotamiento y vuelta a correr ---
     const S = LOCO.stamina, mods = clampMods({ ...(this.stamMods || {}), regen: ((this.stamMods && this.stamMods.regen) || 1) * (this.dMods?.staminaRegen ?? game.diffK?.stamRegen ?? 1) });
     const sMax = this.maxStamina || 100, frac = this.stamina / sMax;
@@ -186,7 +215,7 @@ export class Player {
     }
     // tras agotarse: hasta el 25 % y aflojando el dedo (o hasta el 40 %)
     if (this.exhausted && (frac >= S.rearmFull || (frac >= S.recover && zone <= 1))) { this.exhausted = false; this._fatCap = null; }
-    if (zone > 0 && this.crouch && zone >= 2) this.crouch = false;   // trotar o correr te levanta
+    if (zone > 0 && this.crouch && zone >= 2 && canStand(this, game)) this.crouch = false;   // trotar o correr te levanta (si hay sitio)
     let gz = zone;
     if (this.exhausted && gz > 1) gz = 1;
     if (this.crouch || this.draw > 0 || this.atk) gz = Math.min(gz, 1);
@@ -208,10 +237,12 @@ export class Player {
     if (this.draw > 0) speed *= 0.55;
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;
+    if (this.mv?.landT > 0) speed *= this.mv.landK;    // M5B: aterrizaje
     if (this.stuckT > 0) { this.stuckT -= dt; speed *= 0.08; }
     // M4A: el agua somera y el barro frenan (las pasarelas y los caminos secos no)
     // M4B: los peligros de exploración (fango, zarzas…) también frenan
-    const slow = (w.bio ? w.bio.slowAt(this.floor, this.x, this.y) : 1) * (game?.disc?.slowAt?.() ?? 1);
+    // M5B: encima de una piedra o una pasarela, el barro no frena
+    const slow = (this.z || 0) > 0.2 ? 1 : (w.bio ? w.bio.slowAt(this.floor, this.x, this.y) : 1) * (game?.disc?.slowAt?.() ?? 1);
     this._slowK = (this._slowK ?? 1) + (slow - (this._slowK ?? 1)) * Math.min(1, dt * 6);
     speed *= this._slowK;
     this.ambling = gz === 1 && speed < 1.6;
@@ -256,7 +287,8 @@ export class Player {
     // v19.1 (Misión 2): aceleración y frenada (~0,2 s), independientes de los FPS
     const want = Math.hypot(vx, vy), have = Math.hypot(this.vx, this.vy);
     const rate = want > have + 0.05 ? ACCEL_RATE : DECEL_RATE;
-    const k = 1 - Math.exp(-rate * dt);
+    // M5B: en el aire se conserva el impulso (control reducido)
+    const k = 1 - Math.exp(-rate * (air ? MOVE.airControl : 1) * dt);
     const pvx = this.vx, pvy = this.vy;
     this.vx += (vx - this.vx) * k; this.vy += (vy - this.vy) * k;
     if (!this.moving && Math.hypot(this.vx, this.vy) < 0.05) { this.vx = 0; this.vy = 0; }
@@ -264,6 +296,9 @@ export class Player {
     // M4.1: desplazamiento con la velocidad media del paso (antes la del
     // final): a 30 FPS el arranque y el gasto ya no salen mayores que a 120
     this.moveWithAssist((pvx + this.vx) * 0.5 * dt, (pvy + this.vy) * 0.5 * dt, w, dt);
+    // M5B: gravedad, suelo bajo los pies (plataformas), aterrizajes y caídas
+    stepVertical(this, dt, game);
+    pc.z = this.z || 0;
     // velocidad real (lo que de verdad se ha desplazado): la usan la zancada,
     // las pisadas, el esqueleto y la resistencia
     const real = dt > 0 ? Math.hypot(this.x - x0, this.y - y0) / dt : 0;
@@ -290,8 +325,8 @@ export class Player {
     // --- resistencia (por segundo de simulación) ---
     // trotar/correr gasta en proporción a lo que avanzas; si apenas avanzas
     // (muro, giro en seco) se pasa de gastar a recuperar de forma continua
-    const regen = (this.speedNow > 0.3 ? S.regenWalk : S.regenIdle) * mods.regen;
-    const drain = this.sprinting ? S.drainSprint : this.running ? S.drainTrot : 0;
+    const regen = air ? 0 : (this.speedNow > 0.3 ? S.regenWalk : S.regenIdle) * mods.regen;
+    const drain = air ? 0 : this.sprinting ? S.drainSprint : this.running ? S.drainTrot : 0;
     if (drain > 0) {
       const f = Math.max(0, Math.min(1, (eff - 0.15) / 0.25));
       this.stamina += (-drain * mods.drain * eff * f + regen * (1 - f)) * dt;

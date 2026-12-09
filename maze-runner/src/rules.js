@@ -76,6 +76,31 @@ export function attackSlotFree(game, g) {
   return true;
 }
 
+/** M5B: ¿puede este Griever lanzarse a perseguirte? Como mucho maxAttackers + 2
+    persiguiéndote a la vez (4/5/5/6 según la dificultad); el resto te sigue
+    el rastro (búsqueda) a su ritmo. Así un tercer día no es un tren de
+    Grievers detrás de ti sin escapatoria. */
+export function chaseSlotFree(game, g) {
+  const max = (D_OF(game).enemy.maxAttackers || 3) + 2;
+  let n = 0;
+  for (const o of game.grievers || []) {
+    if (o === g || o.dead || !o.active || o.floor !== g.floor || o.state !== 1) continue;
+    if (++n >= max) return false;
+  }
+  return true;
+}
+
+/** M5B: cazadores nocturnos (te huelen desde lejos): como mucho 2 + maxAttackers/2 a la vez. */
+export function huntSlotFree(game, g) {
+  const max = 2 + Math.floor((D_OF(game).enemy.maxAttackers || 3) / 2);
+  let n = 0;
+  for (const o of game.grievers || []) {
+    if (o === g || o.dead || !o.active || o.floor !== g.floor || !(o.hunting > game.time)) continue;
+    if (++n >= max) return false;
+  }
+  return true;
+}
+
 /** Nivel mínimo de la zona donde está (x, y, floor) en esta dificultad, o 0. */
 export function zoneRequirement(game, x, y, floor) {
   const G = D_OF(game).gates; if (!G || !game.world) return 0;

@@ -12,6 +12,7 @@
 
 import { Griever, Item } from './entities.js';
 import { applyLevel, levelFromXp } from './rpg.js';
+import { sanitizeMarkers } from './mapview.js';
 
 /* M4.2: tres ranuras independientes. Cada ranura es una clave propia y
    guarda una copia «.prev» antes de cada escritura: si una escritura se
@@ -222,7 +223,7 @@ function unpackSeen(str, arr) {
 
 /* ---------------------------------------------------- guardar */
 
-const PLAYER_SKIP = ['world', 'atk', 'dodge', 'draw', 'moving', 'running', 'sprinting', 'gait', 'hitT', 'hurtT',
+const PLAYER_SKIP = ['world', 'mv', '_pkCtx', 'resting', 'vz', 'standT', 'atk', 'dodge', 'draw', 'moving', 'running', 'sprinting', 'gait', 'hitT', 'hurtT',
   'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted', 'fall', 'fallY',
   // M4.1: estado de locomoción del instante (se recalcula al cargar)
   'body', 'inRef', '_dirSeen', '_refAng', 'moveAng', 'moveRel', 'stance', 'stanceT', 'blockT', 'blocked', '_fatCap',
@@ -256,6 +257,9 @@ export function snapshot(game, version) {
     items, grievers, camp,
     progress: game.progress ? plain(game.progress, ['game']) : null,
     explore: game.explore ? plainVal(game.explore.save()) : null,
+    // M5B: cofres en alto saqueados, miradores vistos y marcas personales del mapa (opcionales)
+    pk: game.pk ? plainVal(game.pk.save()) : null,
+    markers: Array.isArray(game.markers) ? plainVal(game.markers) : null,
     companion: game.companion ? game.companion.save() : null,
     siege: game.siege ? game.siege.save() : null,
     escape: game.escape ? game.escape.save() : null,
@@ -360,6 +364,9 @@ export function restoreRun(game, d) {
     if (d.explore) game.explore.load(d.explore);
     else if (d.game?.reshuffleLog?.length) game.explore.generate();
   }
+  // M5B: campos opcionales (las partidas de antes no los traen)
+  if (game.pk) game.pk.load(d.pk || null);
+  game.markers = sanitizeMarkers(d.markers);
   if (d.companion && game.companion) game.companion.load(d.companion);
   if (d.siege && game.siege) game.siege.load(d.siege);
   if (game.escape) game.escape.load(d.escape);

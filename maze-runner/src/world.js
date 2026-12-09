@@ -18,6 +18,7 @@ import { makeRng } from './rng.js';
 import { expandWorld, GATE_BASE } from './worldx.js';
 import { buildBiomeLayer } from './biomeworld.js';
 import { buildExploreLayer } from './exploreworld.js';
+import { buildParkourLayer } from './parkour.js';
 import { sectorName, isLegacy } from './sectors.js';
 
 export const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT: 5, PROP: 6, VOID: 7 };
@@ -82,6 +83,10 @@ export class World {
     this.bio = World.legacyOnly || World.noBiomes ? null : buildBiomeLayer(this, { T, FL });
     // M4B: recursos, restos, peligros y guardianes (evitan los obstáculos de los biomas)
     this.ex?.populate();
+    // M5B: volumen para el parkour (obstáculos, plataformas, pasos bajos,
+    // refugios y escondites). Azar propio; no toca la rejilla (ADR-017).
+    this.pkCtx = null;
+    this.pk = World.legacyOnly || World.noParkour ? null : buildParkourLayer(this, { T, FL });
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */
@@ -828,6 +833,8 @@ export class World {
     }
     // M4A: árboles, columnas, estatuas… de la capa de biomas (nunca en la Región 1)
     if (this.bio && this.bio.blocked(floor, x, y, r)) return true;
+    // M5B: la capa de parkour depende de quién se mueve (this.pkCtx)
+    if (this.pk && this.pk.blocked(floor, x, y, r, this.pkCtx)) return true;
     return false;
   }
 

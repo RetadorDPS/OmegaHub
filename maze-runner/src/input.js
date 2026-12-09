@@ -26,6 +26,7 @@ export const QUICK_ACTIONS = {
   map: { ic: '🗺', lb: 'MAPA', key: 'map', name: 'Mapa de Teo', hint: 'abrir el pergamino' },
   bag: { ic: '🎒', lb: 'MOCHILA', key: 'bag', name: 'Mochila', hint: 'abrir la mochila' },
   chalk: { ic: '✏', lb: 'TIZA', key: 'chalk', name: 'Tiza', hint: 'marca el muro con una flecha al Área' },
+  stone: { ic: '🪨', lb: 'PIEDRA', key: 'stone', name: 'Lanzar piedra', hint: 'el ruido los atrae lejos de ti' },   // M5B
 };
 export const DEFAULT_SLOTS = ['medkit', 'cam', 'battery', 'crouch'];
 export function sanitizeSlots(a) {
@@ -44,7 +45,7 @@ export class Input {
     this.press = {
       flash: false, flare: false, use: false, lookBack: false, camToggle: false,
       attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
-      crouch: false, cancelAim: false, arrowNext: false, chalk: false,
+      crouch: false, cancelAim: false, arrowNext: false, chalk: false, jump: false, stone: false,
     };
     this.attackHeld = false;   // ATACAR mantenido (arco: tensar; armas: golpes seguidos)
     this._holdSrc = new Set();
@@ -197,12 +198,14 @@ export class Input {
       this.keys.add(e.code);
       if (e.code === 'KeyF') this.press.flash = true;
       if (e.code === 'KeyG') this.press.flare = true;
-      if (e.code === 'KeyE' || e.code === 'Space') this.press.use = true;
+      if (e.code === 'KeyE') this.press.use = true;
+      if (e.code === 'Space') { this.press.jump = true; e.preventDefault(); }   // M5B: saltar / acción contextual
       if (e.code === 'KeyQ') this.press.lookBack = true;
       if (e.code === 'KeyC' || e.code === 'ControlLeft') this.press.crouch = true;
       if (e.code === 'KeyZ') this.press.cancelAim = true;
       if (e.code === 'KeyY') this.press.arrowNext = true;
       if (e.code === 'KeyH') this.press.chalk = true;
+      if (e.code === 'KeyK') this.press.stone = true;   // M5B: piedra-señuelo
       if (e.code === 'KeyV') this.press.camToggle = true;
       if (e.code === 'KeyR') { this.press.attack = true; this._hold('kR', true); }
       if (e.code === 'KeyX' || e.code === 'AltLeft') { this.press.dodge = true; e.preventDefault(); }
@@ -261,6 +264,7 @@ export class Input {
     bind(this.els.btnFlare, 'flare', false);
     bind(this.els.btnAction, 'use', false);
     bind(this.els.btnDodge, 'dodge', false);
+    bind(this.els.btnJump, 'jump', false);   // M5B
     // accesos rápidos: toque = acción; mantener ~0,5 s = cambiar qué hacen
     (this.els.slots || []).forEach((el, i) => {
       if (!el) return;

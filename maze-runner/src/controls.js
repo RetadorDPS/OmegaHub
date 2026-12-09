@@ -15,8 +15,8 @@
 
 import * as Store from './storage.js';
 
-export const CTL_IDS = ['btnQ0', 'btnQ1', 'btnQ2', 'btnQ3', 'btnAction', 'btnFlash', 'btnFlare', 'btnRun', 'btnWeapon', 'btnDodge', 'btnAttack', 'stickHint'];
-const NAMES = { btnQ0: 'Acceso rápido 1', btnQ1: 'Acceso rápido 2', btnQ2: 'Acceso rápido 3', btnQ3: 'Acceso rápido 4', btnAction: 'Usar', btnFlash: 'Linterna', btnFlare: 'Bengala', btnRun: 'Correr', btnWeapon: 'Arma', btnDodge: 'Esquivar', btnAttack: 'Atacar', stickHint: 'Zona del joystick' };
+export const CTL_IDS = ['btnQ0', 'btnQ1', 'btnQ2', 'btnQ3', 'btnAction', 'btnFlash', 'btnFlare', 'btnRun', 'btnWeapon', 'btnDodge', 'btnJump', 'btnAttack', 'stickHint'];
+const NAMES = { btnQ0: 'Acceso rápido 1', btnQ1: 'Acceso rápido 2', btnQ2: 'Acceso rápido 3', btnQ3: 'Acceso rápido 4', btnAction: 'Usar', btnFlash: 'Linterna', btnFlare: 'Bengala', btnRun: 'Correr', btnWeapon: 'Arma', btnDodge: 'Esquivar', btnJump: 'Saltar / trepar', btnAttack: 'Atacar', stickHint: 'Zona del joystick' };
 const MARGIN = 8;        // px libres hasta el borde (además del área segura del móvil)
 const MIN_TOUCH = 40;    // ningún botón por debajo de 40 px de diámetro
 export const CTL_DEFAULT = { v: 1, profile: 'standard', hand: 'right', stick: { size: 1, sens: 1 }, btn: {} };
@@ -99,6 +99,8 @@ export class ControlsEditor {
     if (!W || !H) return;
     const ins = safeInsets();
     const base = this.btnBase();
+    // M5B: un diseño personalizado de antes no tiene SALTAR: se coloca encima de ATACAR
+    if (!cfg.btn.btnJump && cfg.btn.btnAttack) { const a = cfg.btn.btnAttack; cfg.btn.btnJump = { x: a.x, y: Math.max(0.1, a.y - (base * 1.45) / H), s: 1, o: a.o ?? 1 }; }
     for (const id of CTL_IDS) {
       const e = this.el(id), b = cfg.btn[id];
       if (!e || !b) continue;

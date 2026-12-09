@@ -287,6 +287,20 @@ export class Sfx {
   }
   win() { this.music.sting('victory'); if (!this.e.ready) [392, 523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.5, 'triangle', 0.16, null, i * 0.14)); }
   lose() { this.game?.events?.emit('player.defeat', {}); this.play('player.defeat', this._pos()); this.music.sting('defeat'); if (!this.e.ready) [330, 262, 220, 165].forEach((f, i) => this.tone(f, 0.6, 'sawtooth', 0.14, null, i * 0.20)); }
+  /** M5B: saltos, aterrizajes, superar, trepar, colgarse y escalar (muestras del catálogo; si faltan, ruido). */
+  moveFx(kind) {
+    const o = this._pos(), n = (f, v) => () => this.noise(0.12, f, v, 1, f * 0.4);
+    switch (kind) {
+      case 'jump': this.play('player.jump', o, n(700, 0.05)); this.play('player.cloth', o); break;
+      case 'land': this.play('player.land', o, n(260, 0.08)); break;
+      case 'landHard': this.play('player.landHeavy', o, n(160, 0.14)); this.play('player.grunt', o); break;
+      case 'roll': this.play('player.cloth', o, n(500, 0.06)); this.play('player.land', o); break;
+      case 'vault': this.play('player.cloth', o, n(600, 0.05)); this.play('player.effort', o); break;
+      case 'mantle': case 'ledgeUp': this.play('player.effort', o, n(420, 0.05)); this.play('player.cloth', o); break;
+      case 'hang': this.play('player.grunt', o, n(380, 0.05)); this.play('player.cloth', o); break;
+      case 'climb': this.play('player.cloth', o, n(520, 0.04)); break;
+    }
+  }
   click() { this.play('ui.click', {}, () => this.tone(520, 0.05, 'square', 0.08)); }
   swing(heavy) {
     const w = this.game?.player?.weapon;
