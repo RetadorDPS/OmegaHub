@@ -91,7 +91,39 @@ Nunca se cargan todos los biomas a la vez.
 
 ### 2.1 `tools/test-biomes.mjs` (nueva)
 
-[TEST_BIOMES]
+`node tools/test-biomes.mjs` (servidor en :8010; `--node` para hacer solo la parte 1). **Resultado: 120 de 120 correctos.**
+
+**Parte 1, en Node, con 4 semillas:**
+- el catálogo es válido;
+- los 5 biomas están asignados a sectores;
+- la capa es determinista;
+- la capa no altera la rejilla, las regiones ni el consumo de azar del mundo;
+- ningún obstáculo en la Región 1, junto a un punto de interés ni fuera del suelo;
+- **los obstáculos no aíslan ninguna celda libre**: BFS con el radio del jugador en las dos plantas;
+- en los sectores con agua, hay camino seco hasta todas las entradas y puntos de interés. El agua ocupa entre el 25 y el 30 % del pantano y en torno al 5 % de las cavernas.
+
+**Parte 2, en Chrome:**
+
+*En cada bioma, de día y de noche (la noche es real: `cycleT ≥ DAY_LEN`, `dayFactor` 0,18):*
+- el jugador está en el bioma;
+- el material propio de muro y suelo está cargado;
+- el vestido 3D está construido;
+- salen las partículas del catálogo;
+- las camas de audio y los sonidos puntuales son los del bioma.
+
+*Resto de comprobaciones:*
+- en el agua, el frenado es ×0,82 y los pasos suenan a agua; en seco no hay frenado;
+- en el borde entre ruinas y fortaleza pesan los dos biomas, y la niebla y el audio se mezclan;
+- al volver a El Área se liberan los bloques (194 liberados; quedan 4);
+- una segunda vuelta por los 5 biomas no hace crecer la geometría (531 → 519 geometrías; 202 → 203 texturas);
+- en las 4 dificultades (fácil, normal, difícil y pesadilla), una partida nueva tiene los biomas activos;
+- no hay errores de JavaScript.
+
+**Defecto que encontró la prueba y quedó corregido (`6555b37`).** Antes de corregirlo:
+- entre 1 y 8 celdas libres por semilla quedaban aisladas por obstáculos, en rincones sin salida tapados por una columna o un árbol;
+- en 3 semillas había un obstáculo a menos de 2,6 u de un punto de interés.
+
+Ahora `biomeworld._keepsFlow` comprueba la conectividad local y `_clearNear` mide la distancia desde la posición final del obstáculo. La densidad se compensa: con la semilla 1 había 2167 obstáculos antes y hay 2007 ahora.
 
 ### 2.2 Regresión completa
 

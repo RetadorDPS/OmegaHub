@@ -48,7 +48,7 @@ Ninguna a medias. Hecho desde el punto anterior:
 
 ## Próxima acción exacta
 
-`tools/test-biomes.mjs` ya existe y pasa (63 controles). Queda:
+`tools/test-biomes.mjs` ya existe y pasa (120 controles). Queda:
 1. Regresión completa: `bash /tmp/claude-0/s/113050612357/scratchpad/regr.sh` (si el scratchpad se ha perdido, ejecutar a mano la lista de `docs/CONTINUIDAD.md` §7; `test-oldsave` necesita `a1e56f0` servido en :8020 con `old/` y `new/`, ver la cabecera del test; después de `test-coop`, `git checkout -- docs/m43/`). Resultados en `_tmp/m4/regr/summary.txt`.
 2. Bench con las mismas escenas antes y después (la escena de noche ya es noche real):
    - `BASE=http://localhost:8020/old/ NOADAPT=1 node tools/bench-scenes.mjs medio antes_m4a`;
