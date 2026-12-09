@@ -1,5 +1,7 @@
 # Punto exacto de reanudación
 
+> **EXTRA en curso (actualizado):** hecho el equipo de la expedición asistida — `src/squad.js` (4 roles, exploración por fronteras sobre la rejilla de navegación real, combate, rescate, noches/refugio/descanso, guardado propio `mazerunner.expedicion.v1`), `src/squadui.js` (botón en la portada, barra del equipo, órdenes, tecla O), ganchos en `game.js` (startRun/saveNow/damagePlayer/die/win), `render3d._syncMates` y minimapa. Prueba: `node tools/test-squad.mjs` (26/26). **Siguiente:** panel de diagnóstico, audio (música del Área y efectos), cinemática aérea, regresión, sw.js, MazeRunner.html, despliegue, APK, informe breve. Después, M5B.
+
 > **El documento más importante del relevo.** Se sobrescribe en cada punto de control y el historial queda en `checkpoints/M05.md`. Si lo que dice no coincide con `git log` o `git status`, manda el código: investiga antes de seguir.
 
 ## Punto de control

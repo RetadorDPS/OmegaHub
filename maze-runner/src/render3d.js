@@ -1064,7 +1064,9 @@ export class Renderer {
       jugador (con su arma, armadura y animaciones), con el nombre encima.
       Fuera de cámara ni se anima ni se dibuja. */
   _syncMates(game) {
-    const mates = game.coop?.active ? game.coop.mates() : [];
+    // EXTRA: el equipo de la expedición asistida se dibuja igual que los compañeros
+    const mates = game.coop?.active ? game.coop.mates() : (game.squad?.mates() || []);
+    const charOf = (r) => r.def ? { kind: r.def.kind, look: r.def.look, name: r.def.role, color: r.def.color } : CHARS[r.ch] || CHARS.rastreador;
     if (!this.mateModels) this.mateModels = new Map();
     const seen = new Set(), p = game.player, now = performance.now() * 0.001;
     for (const r of mates) {
@@ -1073,7 +1075,7 @@ export class Renderer {
       let m = this.mateModels.get(r.id);
       if (m && m.ch !== r.ch) { this.scene.remove(m.g, m.tag); m.tag.material.map?.dispose(); m.tag.material.dispose(); this.mateModels.delete(r.id); m = null; }
       if (!m) {
-        const C = CHARS[r.ch] || CHARS.rastreador;
+        const C = charOf(r);
         const g = buildActor(C.kind, { makeWeapon, look: C.look });
         if (!g) continue;                       // modelos aún cargando
         const tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: true }));
@@ -1090,25 +1092,54 @@ export class Renderer {
       m.g.position.set(B.x, 0, B.y);
       m.g.rotation.y = -(B.body ?? B.dir) + Math.PI / 2;
       if (m.g.visible) this._animBody(m.g, B, now);
-      const C = CHARS[r.ch] || CHARS.rastreador;
+      const C = charOf(r);
       const hp = Math.round(100 * B.health / (B.maxHealth || 100));
-      const key = `${r.name}|${hp > 0 ? Math.ceil(hp / 10) : 'x'}`;
+      const say = r.sayT > 0 ? r.say : '';
+      const key = `${r.name}|${hp > 0 ? Math.ceil(hp / 10) : 'x'}|${say}`;
       if (key !== m.key) {
         m.key = key;
         m.tag.material.map?.dispose();
-        m.tag.material.map = this._bubbleTex(hp > 0 ? '' : '¡Caído!', `${r.name} · ${C.name}${hp > 0 && hp < 100 ? ` · ${hp}%` : ''}`, hp > 0 ? C.color : '#ff6b5e');
+        m.tag.material.map = this._bubbleTex(hp > 0 ? say : '¡Caído!', `${r.name} · ${C.name}${hp > 0 && hp < 100 ? ` · ${hp}%` : ''}`, hp > 0 ? C.color : '#ff6b5e');
         m.tag.material.needsUpdate = true;
       }
-      const ar = m.tag.material.map.userData.ar, h = 0.24 + Math.min(1, dist / 30) * 0.2;
+      // EXTRA (y M5B: etiquetas más discretas): más pequeñas de cerca
+      const ar = m.tag.material.map.userData.ar, h = (say ? 0.3 : 0.17) + Math.min(1, dist / 30) * 0.16;
       m.tag.scale.set(h * ar, h, 1);
       m.tag.position.set(B.x, 2.15 + h * 0.5, B.y);
     }
+    this._syncTracers(game);
     for (const [id, m] of this.mateModels) {
       if (seen.has(id)) continue;
       this.scene.remove(m.g, m.tag);
       m.tag.material.map?.dispose(); m.tag.material.dispose();
       this.mateModels.delete(id);
     }
+  }
+
+  /** EXTRA: flechas de la arquera del equipo (un trazo breve). */
+  _syncTracers(game) {
+    const list = game.squad?.active ? game.squad.tracers : null;
+    if (!this._tracers) {
+      if (!list?.length) return;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 6), 3).setUsage(THREE.DynamicDrawUsage));
+      const mat = new THREE.LineBasicMaterial({ color: 0xfff1c8, transparent: true, opacity: 0.85, depthWrite: false });
+      this._tracers = new THREE.LineSegments(geo, mat);
+      this._tracers.frustumCulled = false;
+      this.scene.add(this._tracers);
+    }
+    const T = this._tracers, pos = T.geometry.attributes.position.array, pf = game.player.floor;
+    let n = 0;
+    for (const t of list || []) {
+      if (n >= 8 || t.floor !== pf) continue;
+      const k = 1 - t.t / 0.22, dx = t.x1 - t.x0, dy = t.y1 - t.y0;
+      const a = Math.max(0, k - 0.35), b = Math.min(1, k + 0.05);
+      pos.set([t.x0 + dx * a, 1.35, t.y0 + dy * a, t.x0 + dx * b, 1.3, t.y0 + dy * b], n * 6);
+      n++;
+    }
+    T.geometry.setDrawRange(0, n * 2);
+    T.geometry.attributes.position.needsUpdate = true;
+    T.visible = n > 0;
   }
 
   /** ¿Cae (x, y) dentro de lo que ve la cámara? (para no animar a quien no se ve) */

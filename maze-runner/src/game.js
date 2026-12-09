@@ -17,10 +17,11 @@
 import { World, T, FL, BIOME } from './world.js';
 import { Expansion } from './expansion.js';
 import { Player } from './player.js';
-import { saveRun, clearRun, restoreRun, commitDeath, writeTombstone, getActiveSlot } from './save.js';
+import { saveRun, clearRun, restoreRun, commitDeath, writeTombstone, getActiveSlot, snapshot } from './save.js';
+import { Squad, writeExpedition } from './squad.js';
 // E2: dificultad, muerte, variantes e integridad (docs/fase2/INFORME_E2.md)
 import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
-import { applyDeath, recoverPack } from './death.js';
+import { applyDeath, recoverPack, respawnAtCamp } from './death.js';
 import { sanitizeGear } from './variants.js';
 import { newRunId, isUuid, diffLock, registerRun, checkpoint, bury, flushDeaths } from './integrity.js';
 export const GAME_VERSION = 'v24.0';
@@ -249,6 +250,7 @@ export class Game {
     this.audio.setEnabled(opts.sound !== false);
     const resume = opts.resume || null;   // v15.2: continuar partida guardada
     this._coopRun = !!opts.coop;          // M4.3: partida cooperativa (guardado aparte)
+    this._expRun = !!opts.expedition && !opts.coop;   // EXTRA: expedición asistida (guardado aparte)
     this.runName = ((resume && resume.runName) || opts.name || 'Corredor').slice(0, 16);
     this.quality = this.renderer.quality || opts.quality || 1;
     this._resizeRenderer();
@@ -271,6 +273,7 @@ export class Game {
     if (resume) seed = resume.seed;
     this.seed = seed >>> 0;
     if (resume) opts.difficulty = resume.difficulty;
+    if (this._expRun) opts.difficulty = 'normal';   // EXTRA: la expedición no usa las dificultades
 
     // v15.2: dificultad elegida al empezar (o la de la partida guardada)
     this.difficulty = diffOf(opts.difficulty).id;
@@ -319,6 +322,7 @@ export class Game {
     this.seq.reset();
     this.companion = new Companion(this); // V19: Ilan, el corredor que puede caer
     this.siege = new Siege(this);          // V19: la noche del asedio del Área
+    this.squad = this._expRun ? new Squad(this) : null;   // EXTRA: el equipo de la expedición
     this.holeOpen = false;
     if (this.world) this.world.escapeAlarm = false;
     this.escape = new Escape(this);        // V22: la Huida por los túneles de CRUEL
@@ -344,6 +348,7 @@ export class Game {
         this.intro = null;
         this.on.intro?.(false);
         this.minimap?.reveal(this);
+        if (this.squad) { this.squad.load(resume.squad || null); if (!this.squad.active) this.squad.start(); }
         this.toast(`💾 Partida continuada — día ${(this.dayCount || 0) + 1} · nivel ${this.player.level || 1} · ${this.diffK.name}`, 4);
       } catch (e) {
         console.warn('No se pudo restaurar la partida', e);
@@ -352,7 +357,7 @@ export class Game {
     }
     this.runLock = diffLock(this.runId, this.difficulty, this.runCreated);
     // E2: registro del corredor en el servidor (sin bloquear: funciona sin red)
-    if (!this._coopRun) { registerRun(this); flushDeaths(); }
+    if (!this._coopRun && !this._expRun) { registerRun(this); flushDeaths(); }
   }
 
   /** E2: tras cargar una partida: identidad, variantes válidas y estadísticas. */
@@ -391,9 +396,22 @@ export class Game {
   saveNow() {
     // M4.3: en cooperativo NUNCA se escribe en las ranuras individuales
     if (this.coop?.active || this._coopRun) return this.coop?.saveLocal?.() || false;
+    if (this._expRun) return this.saveExpedition();
     const ok = saveRun(this, GAME_VERSION);
     if (ok) checkpoint(this); // E2: Pesadilla: punto de control en el servidor
     return ok;
+  }
+
+  /** EXTRA: guardado de la expedición (clave propia; nunca las ranuras). */
+  saveExpedition(force = false) {
+    if (!this.player || !this.world || this.outro) return false;
+    if (!force && (this.intro || !(this.state === 'play' || this.state === 'paused'))) return false;
+    try {
+      const s = snapshot(this, GAME_VERSION);
+      s.expedition = 1; s.slot = 0;
+      s.squad = this.squad?.save() || null;
+      return writeExpedition(s);
+    } catch (e) { console.warn('saveExpedition', e); return false; }
   }
 
   /** Salta la subida en la Caja: completa (tests) o hasta el momento en
@@ -409,13 +427,14 @@ export class Game {
     this.intro = null;
     this.on.intro?.(false);
     this.minimap?.reveal(this);
+    if (this.squad && !this.squad.active) { this.squad.start(); return; }
     this.toast(`☀ BIENVENIDO AL ÁREA — explora, equípate en las chozas y vuelve antes de que se cierren las puertas · semilla ${seedLabel(this.seed)}`, 6);
   }
 
   quit() {
     this.setMapLive(false);
     if (this.coop?.active) { this.saveNow(); this.coop.stopGame(); }
-    if ((this.state === 'play' || this.state === 'paused') && this.player?.health > 0) { if (this.saveNow()) checkpoint(this, true); }
+    if ((this.state === 'play' || this.state === 'paused') && this.player?.health > 0) { if (this.saveNow() && !this._expRun) checkpoint(this, true); }
     this.state = 'menu';
     this.intro = null;
     this.on.intro?.(false);
@@ -1147,6 +1166,7 @@ export class Game {
     const p = this.player;
     if (p.health <= 0) return;
     if (p.graceT > 0) return;   // E2: invulnerable tras el Último aliento (Pesadilla)
+    if (this.squad?.active) { n = this.squad.onPlayerHit(n, src); if (n <= 0) return; }   // EXTRA: el equipo te cubre
     // v13: la armadura absorbe parte del golpe; el suero de Mara, la mitad
     const red = armorReduction(p);
     n *= 1 - red;
@@ -1192,12 +1212,13 @@ export class Game {
     if (this.state !== 'play') return;
     this.state = 'win';
     this.events.emit('game.end', { win: true });
-    if (!this._coopRun) clearRun(); // Fase 1 · E1: el cooperativo no toca las ranuras
+    if (!this._coopRun && !this._expRun) clearRun(); // Fase 1 · E1: el cooperativo no toca las ranuras
     this.input.enabled = false;
     this.audio.win();
     const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
-    Store.addScore(entry);
-    if (this.cfg && this.cfg.url && this.cfg.key) Store.sbSubmit(this.cfg, entry);
+    // EXTRA: la expedición asistida no entra en la clasificación
+    if (!this._expRun) { Store.addScore(entry); if (this.cfg && this.cfg.url && this.cfg.key) Store.sbSubmit(this.cfg, entry); }
+    else this.saveExpedition(true);
     // v14: escena de salida antes del epílogo (V22: según cómo fue la Huida)
     this.outro = { t: 0, start: performance.now(), line: -1, ended: false, lines: this._outroLines() };
     this.on.outro?.(true);
@@ -1216,7 +1237,7 @@ export class Game {
     // muerte ya no evita las pérdidas. En cooperativo nunca se tocan las
     // ranuras individuales (Fase 1 · E1).
     const payload = this._endPayload();
-    const report = applyDeath(this);
+    const report = this._expRun ? this._expeditionDefeat() : applyDeath(this);
     this.lastDeath = report;
     let canRevive = !report.permadeath;
     if (report.permadeath) {
@@ -1224,11 +1245,23 @@ export class Game {
       else this._buryRun(report);
     } else if (this._coopRun) {
       this.coop?.saveLocal?.(true);
+    } else if (this._expRun) {
+      this.saveExpedition(true);
     } else if (!commitDeath(this, GAME_VERSION)) {
       // sin espacio para guardar: la partida sigue en memoria; se avisa
       this.toast('⚠ No se pudo guardar tras morir (almacenamiento lleno). No cierres el juego.', 5);
     } else checkpoint(this, true);
     this.on.end?.('dead', { ...payload, canRevive, permadeath: report.permadeath, death: report, difficulty: this.difficulty, revivesLeft: canRevive ? Infinity : 0 });
+  }
+
+  /** EXTRA: derrota de la expedición (barrido total). Sin penalizaciones de
+      dificultad: despiertas en el Área con el equipo. */
+  _expeditionDefeat() {
+    const p = this.player;
+    respawnAtCamp(this, 0.7);
+    this.squad?.regroupAt?.(p);
+    this.progress?.addDiary?.(`✚ El equipo de la expedición cayó entero el día ${(this.dayCount || 0) + 1}. Os despertáis junto a la fogata.`);
+    return { difficulty: 'normal', permadeath: false, lost: [], kept: ['todo tu equipo'], day: (this.dayCount || 0) + 1, level: p.level || 1, expedition: true };
   }
 
   /** E2: Pesadilla — el corredor muere para siempre. Primero el cementerio
@@ -1253,7 +1286,8 @@ export class Game {
     this.damageFlash = 0;
     const lost = r.lost.length ? ` Perdiste: ${r.lost.slice(0, 3).join(', ')}${r.lost.length > 3 ? '…' : ''}.` : '';
     const pack = r.pack ? ' Tu mochila sigue donde caíste (🎒 en el mapa).' : '';
-    this.toast(`✚ Despiertas junto a la fogata. Los Medicuras te arrastraron de vuelta.${lost}${pack}`, 6);
+    if (r.expedition) this.toast('✚ Despiertas junto a la fogata con todo el equipo. La expedición sigue.', 5);
+    else this.toast(`✚ Despiertas junto a la fogata. Los Medicuras te arrastraron de vuelta.${lost}${pack}`, 6);
     if (r.injury) setTimeout(() => this.toast(`${r.injury}: menos vida máxima, aguante y daño.`, 4), 2500);
     this.lastDeath = null;
     this.saveNow();
@@ -1397,6 +1431,7 @@ export class Game {
     this.updateCycle(dt);
     this.doorRun?.update(dt);
     this.companion?.update(dt);
+    this.squad?.update(dt);
     this.siege?.update(dt);
     this.escape?.update(dt);
     this._eliteT = (this._eliteT || 0) - dt;
@@ -1481,7 +1516,11 @@ export class Game {
       if (this.heartT <= 0) { this.audio.heart(); this.heartT = 0.7 + p.health / 60; }
     }
 
-    if (p.health <= 0) this.die();
+    if (p.health <= 0) {
+      // EXTRA: con el equipo en pie no mueres: te rescatan (sólo el barrido total es derrota)
+      if (this.squad?.active && !this.squad.wiped()) this.squad.rescueFromDeath();
+      else this.die();
+    }
   }
 
   updateCycle(dt) {

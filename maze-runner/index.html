@@ -51,6 +51,12 @@
       </div>
       <!-- M4.2: hueco reservado para los compañeros del cooperativo (M4.3) -->
       <div id="coopBar" class="coop-bar hidden" aria-label="Compañeros"></div>
+      <!-- EXTRA: equipo de la expedición asistida -->
+      <div id="squadBar" class="squad-bar hidden" aria-label="Equipo de la expedición">
+        <div class="sq-head"><span id="squadStatus" class="sq-status">Explorando</span><button id="squadOrders" class="sq-btn" type="button" title="Órdenes al equipo (O)">🧭 Órdenes</button></div>
+        <div id="squadList" class="coop-bar"></div>
+        <div id="squadCmds" class="sq-cmds hidden"></div>
+      </div>
     </div>
 
     <div class="hud-tc">
@@ -145,6 +151,7 @@
           <button id="btnNewGame" class="t-play" type="button"><b>▶</b> NUEVA PARTIDA</button>
           <div class="t-grid">
             <button id="btnLoadGame" class="t-item" type="button"><b>💾</b> Cargar partida</button>
+            <button id="btnExpedition" class="t-item t-exp" type="button"><b>🧭</b> Expedición asistida <small id="expInfo" class="soon">equipo de 4 que te guía</small></button>
             <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo <small class="soon">2–3 amigos</small></button>
             <button id="btnSettings" class="t-item" type="button"><b>⚙</b> Ajustes</button>
             <button id="btnControls" class="t-item" type="button"><b>🎮</b> Personalizar controles</button>

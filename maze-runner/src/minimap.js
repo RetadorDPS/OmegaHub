@@ -475,6 +475,16 @@ export class Minimap {
       const B = r.body;
       if (B.floor === f) others.push({ x: B.x, y: B.y, a: B.body ?? B.dir ?? 0, col: game.coop.charColor?.(r.ch) || '#2f5f8a', tag: (r.name || '?')[0].toUpperCase(), dead: B.health <= 0 });
     }
+    // EXTRA: el equipo de la expedición (y el destino de la capitana)
+    for (const r of game.squad?.mates() || []) {
+      const B = r.body;
+      if (B.floor === f) others.push({ x: B.x, y: B.y, a: B.body ?? B.dir ?? 0, col: r.def.color, tag: r.name[0], dead: r.down });
+    }
+    const sg = game.squad?.active && game.squad.goal;
+    if (sg && sg.floor === f) {
+      const gx = toX(sg.x), gy = toY(sg.y);
+      if (gx > 0 && gy > 0 && gx < W && gy < H) { ctx.save(); ctx.strokeStyle = '#f3c75e'; ctx.lineWidth = 2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(gx, gy, Math.max(5, cell * 2), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+    }
     for (const o of others) {
       let ox = toX(o.x), oy = toY(o.y);
       // fuera del recuadro: se queda en el borde apuntando hacia él

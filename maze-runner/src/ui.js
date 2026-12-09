@@ -19,6 +19,7 @@ import { ARMOR, ARMOR_SLOTS, armorReduction, COIN, VENDORS, QUESTS } from './cam
 import { MATS, MAT_ORDER } from './explore.js';
 import { RESOURCES } from './data/exploration.js';
 import { CoopUI } from './coopui.js';
+import { SquadUI } from './squadui.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -400,7 +401,7 @@ export class UI {
   /* ---------------------------------------------------------- paneles */
 
   showPanel(name) {
-    if (name === 'panelTitle') this.refreshContinue?.();
+    if (name === 'panelTitle') { this.refreshContinue?.(); this.squadUi?.refreshTitle(); }
     if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
     const inMenu = this.menuPanels.includes(name) || (name === 'panelSettings' && !this._settingsFromPause);
@@ -590,6 +591,9 @@ export class UI {
     // M4.3: sala cooperativa (y enlace de invitación si se abrió uno)
     this.coop = new CoopUI(this);
     this.coop.boot();
+    // EXTRA: expedición asistida (portada y mandos del equipo)
+    this.squadUi = new SquadUI(this);
+    this.squadUi.boot();
     this.el('btnRevive')?.addEventListener('click', () => { if (g.revive()) this.showPanel(null); });
     this.el('btnHelp').addEventListener('click', () => this.showPanel('panelHelp'));
     this.el('btnSettings')?.addEventListener('click', () => this.showPanel('panelSettings'));

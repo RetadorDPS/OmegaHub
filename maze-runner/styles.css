@@ -1224,3 +1224,17 @@ html.force-land.short .t-quote { display: none; }
 .death-rep .warn { color: #ffb38a; }
 .death-rep.perma { border-color: rgba(255,110,90,.55); color: #ffc2b5; text-align: center; }
 .vtag { display: block; font-size: 10px; font-weight: 600; letter-spacing: .3px; }
+
+/* ============================ EXTRA: expedición asistida ============================ */
+.squad-bar { margin-top: 4px; display: flex; flex-direction: column; gap: 3px; max-width: 236px; pointer-events: auto; }
+.squad-bar .sq-head { display: flex; align-items: center; gap: 6px; }
+.squad-bar .sq-status { flex: 1; font-size: 10.5px; color: #f3dfae; background: rgba(10,12,14,.55); border: 1px solid rgba(243,199,94,.25); border-radius: 6px; padding: 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.squad-bar .sq-btn { font: inherit; font-size: 11px; color: #ffe9b8; background: rgba(40,30,12,.75); border: 1px solid rgba(243,199,94,.5); border-radius: 7px; padding: 4px 8px; cursor: pointer; touch-action: manipulation; }
+.squad-bar .sq-btn.on { background: rgba(243,199,94,.85); color: #1a1408; }
+.squad-bar .coop-bar .cm { background: rgba(10,12,14,.45); border-radius: 5px; padding: 1px 5px; }
+.squad-bar .sq-cmds { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 2px; }
+.squad-bar .sq-cmds button { font: inherit; font-size: 11px; text-align: left; color: #f4ead2; background: rgba(14,16,18,.82); border: 1px solid rgba(255,255,255,.16); border-radius: 7px; padding: 6px 7px; min-height: 32px; cursor: pointer; touch-action: manipulation; }
+.squad-bar .sq-cmds button b { margin-right: 4px; }
+.squad-bar .sq-cmds button:active { background: rgba(243,199,94,.35); }
+.squad-bar .sq-cmds button.dim { opacity: .5; }
+.t-item.t-exp { border-color: rgba(243,199,94,.55); }
