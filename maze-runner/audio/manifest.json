@@ -77,6 +77,12 @@
 "bytes": 298466,
 "pad": 0.12
 },
+"music/area_ambient": {
+"dur": 144.039,
+"loop": true,
+"bytes": 1728828,
+"src": "generado: tools/gen-soft-audio.py"
+},
 "music/camp": {
 "dur": 103.079,
 "loop": true,
@@ -136,6 +142,12 @@
 "loop": false,
 "bytes": 109011,
 "src": "sting_piano.mp3"
+},
+"music/sting_discovery_soft": {
+"dur": 4.049,
+"loop": false,
+"bytes": 40796,
+"src": "generado: tools/gen-soft-audio.py"
 },
 "music/sting_night": {
 "dur": 12.042,
@@ -371,6 +383,18 @@
 "dur": 0.302,
 "loop": false,
 "bytes": 2969
+},
+"sfx/coin_soft_1": {
+"dur": 0.888,
+"loop": false,
+"bytes": 7358,
+"src": "generado: tools/gen-soft-audio.py"
+},
+"sfx/coin_soft_2": {
+"dur": 0.888,
+"loop": false,
+"bytes": 7358,
+"src": "generado: tools/gen-soft-audio.py"
 },
 "sfx/coins_1": {
 "dur": 0.726,
@@ -1182,6 +1206,12 @@
 "loop": false,
 "bytes": 5268
 },
+"sfx/levelup_soft": {
+"dur": 2.534,
+"loop": false,
+"bytes": 20524,
+"src": "generado: tools/gen-soft-audio.py"
+},
 "sfx/lock": {
 "dur": 0.667,
 "loop": false,
@@ -1222,6 +1252,24 @@
 "loop": false,
 "bytes": 3178
 },
+"sfx/pickup_soft_1": {
+"dur": 0.549,
+"loop": false,
+"bytes": 4641,
+"src": "generado: tools/gen-soft-audio.py"
+},
+"sfx/pickup_soft_2": {
+"dur": 0.549,
+"loop": false,
+"bytes": 4641,
+"src": "generado: tools/gen-soft-audio.py"
+},
+"sfx/pickup_soft_3": {
+"dur": 0.549,
+"loop": false,
+"bytes": 4641,
+"src": "generado: tools/gen-soft-audio.py"
+},
 "sfx/pot": {
 "dur": 1.34,
 "loop": false,
@@ -1231,6 +1279,30 @@
 "dur": 5.0,
 "loop": false,
 "bytes": 40586
+},
+"sfx/resource_soft_1": {
+"dur": 0.601,
+"loop": false,
+"bytes": 5059,
+"src": "generado: tools/gen-soft-audio.py"
+},
+"sfx/resource_soft_2": {
+"dur": 0.601,
+"loop": false,
+"bytes": 5059,
+"src": "generado: tools/gen-soft-audio.py"
+},
+"sfx/reward_soft_1": {
+"dur": 1.489,
+"loop": false,
+"bytes": 12164,
+"src": "generado: tools/gen-soft-audio.py"
+},
+"sfx/reward_soft_2": {
+"dur": 1.489,
+"loop": false,
+"bytes": 12164,
+"src": "generado: tools/gen-soft-audio.py"
 },
 "sfx/smith_hammer": {
 "dur": 0.5,

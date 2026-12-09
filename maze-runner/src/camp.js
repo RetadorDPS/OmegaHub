@@ -492,7 +492,7 @@ export class Camp {
       this._questReward(game, v.id);
       game.progress?.addDiary(`${q.icon} Misión cumplida para ${v.name}: ${q.name}.`);
       game.progress?.discover('quest_' + v.id, `${q.icon} Le has devuelto a ${v.name} algo que creía perdido para siempre.`, 60);
-      game.audio?.win?.();
+      game.audio?.levelUp?.();
       v.speak('Gracias, corredor.', 3);
     } else if (st.state === 'active') {
       lines.push(`«${fmt(q.remind)}»`);
@@ -512,7 +512,7 @@ export class Camp {
       game.progress?.addDiary('🔵 Le has llevado a Brann la chapa de Edda. Por fin puede tachar su nombre del Muro.');
       game.progress?.gainXp(80, 'Edda vuelve a casa');
       game.progress?.discover('eddaHome', '🔵 Brann ha tachado el nombre de su hermano en el Muro. Ahora descansa.', 40);
-      game.audio?.win?.();
+      game.audio?.levelUp?.();
       v.speak('Por Edda.', 3);
       return;
     }

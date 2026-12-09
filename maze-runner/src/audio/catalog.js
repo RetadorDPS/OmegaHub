@@ -43,7 +43,11 @@ export const SOUNDS = {
   'player.grunt': sndDef('grunt', { vol: 0.5, max: 1, cd: 400 }),
   'player.defeat': sndDef('defeat', { vol: 0.95, max: 1, pri: 3, pr: 0 }),
   'player.dodge': sndDef('dodge', { vol: 0.7, max: 2 }),
-  'player.pickup': sndDef('pickup', { vol: 0.6, max: 2, cd: 60 }),
+  // EXTRA: recoger / recursos / recompensas / subir de nivel: breves y suaves (tools/gen-soft-audio.py)
+  'player.pickup': sndDef('pickup_soft', { vol: 0.55, max: 2, cd: 60, pr: 0.3 }),
+  'player.resource': sndDef('resource_soft', { vol: 0.5, max: 2, cd: 80, pr: 0.4 }),
+  'ui.reward': sndDef('reward_soft', { cat: 'ui', vol: 0.5, max: 1, cd: 250, pr: 0 }),
+  'ui.levelup': sndDef('levelup_soft', { cat: 'ui', vol: 0.55, max: 1, cd: 1500, pr: 0 }),
   'player.coins': sndDef('coins', { vol: 0.6, max: 2, cd: 60 }),
   'player.equip': sndDef('equip', { vol: 0.6, max: 1, cd: 80 }),
   'player.equipArmor': sndDef('equip_armor', { vol: 0.7, max: 1 }),
@@ -112,7 +116,7 @@ export const SOUNDS = {
   'ui.open': sndDef('ui_open', { cat: 'ui', vol: 0.5, max: 1, load: 'core' }),
   'ui.close': sndDef('ui_close', { cat: 'ui', vol: 0.5, max: 1, load: 'core' }),
   'ui.page': sndDef('ui_page', { cat: 'ui', vol: 0.5, max: 1, load: 'core' }),
-  'ui.coin': sndDef('ui_coin', { cat: 'ui', vol: 0.55, max: 2, load: 'core' }),
+  'ui.coin': sndDef('coin_soft', { cat: 'ui', vol: 0.45, max: 2, load: 'core', pr: 0.3 }),
   'ui.buy': sndDef('ui_buy', { cat: 'ui', vol: 0.6, max: 1, load: 'core' }),
   'ui.equip': sndDef('ui_equip', { cat: 'ui', vol: 0.55, max: 1, load: 'core' }),
   'ui.chalk': sndDef('ui_chalk', { cat: 'player', vol: 0.5, max: 1, load: 'core' }),
@@ -166,7 +170,7 @@ export const BEDS = {
 /** Estados de música → pista (audio/music/*.mp3). */
 export const MUSIC = {
   menu: { file: 'menu', vol: 0.8 },
-  camp: { file: 'camp', vol: 0.75 },
+  camp: { file: 'area_ambient', vol: 0.85 },   // EXTRA: pieza ambiental original del Área
   explore_day: { file: 'explore_day', vol: 0.55, rest: true },
   explore_myst: { file: 'explore_myst', vol: 0.55, rest: true },
   discovery: { file: 'explore_day', vol: 0.6 },
@@ -177,10 +181,10 @@ export const MUSIC = {
   chase: { file: 'chase', vol: 0.75 },
   flee: { file: 'chase', vol: 0.65 },
   combat: { file: 'combat', vol: 0.75 },
-  return: { file: 'camp', vol: 0.6 },
+  return: { file: 'area_ambient', vol: 0.7 },
   silence: { file: null, vol: 0 },
 };
 
 export const STINGS = {
-  victory: 'sting_victory', defeat: 'sting_defeat', discovery: 'sting_discovery', danger: 'sting_danger', night: 'sting_night',
+  victory: 'sting_victory', defeat: 'sting_defeat', discovery: 'sting_discovery_soft', danger: 'sting_danger', night: 'sting_night',
 };

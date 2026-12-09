@@ -311,7 +311,7 @@ export class Discovery {
     const rng = this._rng(q, 'g' + this.day);
     let n = Math.max(1, Math.round((q.amount || 1) * this.diff.loot + (rng.next() < 0.3 ? 1 : 0) * (R.rarity === 'comun' ? 1 : 0)));
     p.mats[q.res] = (p.mats[q.res] || 0) + n;
-    game.audio?.pickup?.();
+    game.audio?.resource?.();
     game.toast?.(`${R.icon} +${n} ${R.name}${q.kind === 'rare' ? ' · RARO' : ''} (vuelve a crecer en unos días)`, 2.4);
     game.progress?.gainXp?.(q.kind === 'rare' ? 18 : 3, 'recolección');
     if (q.kind === 'rare') game.progress?.discover('ex_rare_' + q.res, `✧ ${R.name}: ${R.origin}.`, 25);
@@ -330,7 +330,7 @@ export class Discovery {
     p.coins = (p.coins || 0) + coins; got.push(`⚙${coins}`);
     if (rng.next() < 0.45 && game.addToBag('medkit')) got.push('✚');
     if (rng.next() < 0.5 && game.addToBag('food')) got.push('●');
-    game.audio?.pickup?.();
+    game.audio?.resource?.();
     game.toast?.(`🎒 ${label}: ${got.join(' · ')}`, 3);
     game.progress?.gainXp?.(8 + tier * 4, label);
   }

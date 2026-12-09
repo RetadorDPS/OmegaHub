@@ -49,6 +49,7 @@ const PACKS = [
   { match: /^vendor\/meshopt_decoder\.module\.js$/, author: 'Arseny Kapoulkine', source: 'meshoptimizer (decodificador)', link: 'https://github.com/zeux/meshoptimizer',
     license: 'MIT', attribution: 'Obligatorio conservar el aviso (cabecera del archivo)', restrictions: 'Mantener el aviso MIT', changes: 'Ninguno', orig: '—' },
   { match: /^icons\//, author: 'Proyecto (propio)', source: 'Icono de la aplicación', link: '—', license: 'Propio', attribution: '—', restrictions: 'Ninguna', changes: '—', orig: '—' },
+  { match: /^audio\/(music\/(area_ambient|sting_discovery_soft)|sfx\/(pickup_soft|resource_soft|coin_soft|reward_soft|levelup_soft)(_\d+)?)\.mp3$/, author: 'Proyecto (propio)', source: 'Generado por código (numpy + ffmpeg) en tools/gen-soft-audio.py · EXTRA', link: '—', license: 'Propio', attribution: '—', restrictions: 'Ninguna', changes: 'Síntesis aditiva, reverberación sintética, MP3', orig: '—' },
   { match: /^audio\/manifest\.json$/, author: 'Proyecto (propio)', source: 'Índice generado por tools/make-audio.py', link: '—', license: 'Propio', attribution: '—', restrictions: 'Ninguna', changes: '—', orig: '—' },
 ];
 const REMOTE = [

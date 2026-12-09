@@ -91,7 +91,8 @@ export class Sfx {
     const ev = game.events;
     if (!ev || this._attached) return;
     this._attached = true;
-    ev.on('world.discovery', () => { this.music.sting('discovery'); });
+    // EXTRA: el golpe de descubrimiento es breve y como mucho uno cada 40 s
+    ev.on('world.discovery', () => { const n = performance.now(); if (n - (this._discT || -1e9) > 40000) { this._discT = n; this.music.sting('discovery'); } });
     ev.on('time.night', () => this.music.sting('night'));
   }
 
@@ -266,8 +267,13 @@ export class Sfx {
     g?.events?.emit('world.doors', { closing });
   }
 
-  pickup() { this.play('player.pickup', this._pos(), () => { this.tone(660, 0.10, 'triangle', 0.16); this.tone(990, 0.12, 'triangle', 0.12, null, 0.07); }); this.game?.events?.emit('player.pickup', {}); }
-  code() { [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.16, 'triangle', 0.14, null, i * 0.09)); this.play('player.interact', this._pos()); }
+  pickup() { this.play('player.pickup', this._pos(), () => { this.tone(880, 0.08, 'sine', 0.06); }); this.game?.events?.emit('player.pickup', {}); }
+  /** EXTRA: hallazgo / código / recompensa: dos notas suaves y breves (antes, un arpegio agudo). */
+  code() { this.reward(); }
+  reward() { this.play('ui.reward', {}, () => { this.tone(880, 0.25, 'sine', 0.05); this.tone(1318, 0.3, 'sine', 0.04, null, 0.08); }); }
+  /** EXTRA: subir de nivel / rango: un acorde breve (antes, la fanfarria de victoria de 7,6 s). */
+  levelUp() { this.play('ui.levelup', {}, () => [440, 554, 659].forEach((f, i) => this.tone(f, 0.5, 'sine', 0.05, null, i * 0.07))); }
+  resource() { this.play('player.resource', this._pos(), () => this.tone(262, 0.12, 'sine', 0.06)); this.game?.events?.emit('player.pickup', {}); }
   hurt() {
     this.play('player.hurt', this._pos(), () => { this.noise(0.35, 900, 0.22, 0.6, 120); this.tone(140, 0.32, 'sawtooth', 0.14, 60); });
     this.e.duckMusic?.(0.55, 0.8);
