@@ -6,22 +6,23 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha y hora | 2026-12-09 08:05 UTC |
+| Fecha y hora | 2026-12-09 07:30 UTC |
 | Misión activa | **Misión 4, parte A**: biomas, diversidad ambiental y construcción del mundo |
 | Instrucciones | `docs/continuidad/misiones/M04_A_biomas.md`, más la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
 | Parte B | El texto está recibido (`misiones/M04_B_exploracion.md`), pero **no se empieza** hasta que el propietario la pida tras cerrar la A |
-| Apartado exacto | §1 verificación previa **en curso**: regresión base lanzada (`_tmp/m4/base.sh`; world, sectors, nav, slots, gameplay, difficulty y stream en verde). Diseño decidido: **ADR-014** en `docs/fase1/DECISIONES.md`. Siguiente: §3, catálogo `src/data/biomes.js` |
-| Último commit verificado y desplegado | `a1e56f0` (cierre de la M3) |
+| Apartado exacto | §3–§5 **datos y lógica hechos**; falta la presentación (§4 visual, §6 atmósfera, §8 audio) |
+| Último commit | `231384c` (capa lógica). Sin desplegar: producción sigue en `a1e56f0` |
 
 ## Última tarea terminada
 
-Sistema permanente de continuidad:
-- `CLAUDE.md` en la raíz del monorepo y en `maze-runner/`;
-- `docs/continuidad/` (este directorio) con los textos íntegros de todas las misiones recibidas, sacados del historial de la conversación.
+- `d3323d0`: catálogo `src/data/biomes.js` (`TILES` 0–9, `DRESS_KINDS`, `BIOME_CATALOG` con todos los campos de §3) y reparto de los 5 biomas en `r02` (`regions.js`, con `legacyBiome`).
+- `231384c`: `src/biomeworld.js` (terreno agua/barro/camino seco, accesorios por bloque, obstáculos, influencia) enganchado en `world.js` (`this.bio`, `circleBlocked`), `player.js` (frena en agua y barro), `audio.js` (superficie de los pasos), `entities.js` (las criaturas rodean obstáculos con `bio.blockerAhead`), `render3d.js` (`ATM` desde `TILES`), `walldecor.js` y `wallflora3d.js` (tipos 6–9).
+- Pruebas en `231384c`: sectors (R1 idéntica, 8 semillas), world, nav, slots, xnav, gameplay, audio, stream y expansion **OK**. `test-loco` 1 fallo previo (P-M4-1).
+- Medida de la capa (semilla 20261209): construir 84 ms; los 920 bloques 313 ms (se calculan solo al pedirlos); 34 555 accesorios; 2092 obstáculos.
 
 ## Tarea en ejecución
 
-Ninguna a medias. El trabajo de la M4A empieza en el siguiente paso.
+Ninguna a medias. **Los biomas nuevos todavía se ven con los materiales de reserva** (`wallMat[3]`/`floorMat[3]`) y sin accesorios 3D: eso es lo siguiente.
 
 ## Diseño decidido (resumen de la ADR-014; léela entera)
 
@@ -42,32 +43,11 @@ Ninguna a medias. El trabajo de la M4A empieza en el siguiente paso.
 
 ## Próxima acción exacta
 
-1. **§1 Verificación previa (M04_A):**
-   1. Servidor:
-      ```bash
-      cd maze-runner && python3 -m http.server 8010 --bind 127.0.0.1 &
-      ```
-   2. Regresión base. Dura unos 20 minutos.
-      - Node: `test-world`, `test-sectors`, `test-nav`, `test-slots`.
-      - Con navegador: `test-gameplay`, `test-difficulty`, `test-stream`, `test-expansion`, `test-xnav`, `test-perf`, `test-audio`.
-
-      Anota los fallos previos en `checkpoints/M04.md`.
-   3. Medida base de rendimiento:
-      ```bash
-      NOADAPT=1 node tools/bench-scenes.mjs medio antes_m4
-      ```
-      El resultado queda en `_tmp/bench/antes_m4.json`.
-2. **Auditoría de lo que ya existe sobre biomas.** Revisa estas piezas antes de diseñar nada:
-   - `src/world.js` `BIOME` (6 juegos de materiales);
-   - `src/data/regions.js` `BIOMES` (`pradera`, `clasico`, `ruinas`, `industrial`, `jardin`, `cripta` y futuros);
-   - `src/render3d.js` (`floorMat`, `wallMat`, `ceilMat` por `bio`);
-   - `src/nature3d.js` y `src/wallflora3d.js` (vegetación);
-   - `src/audio/ambience.js` (ambientes; el **sonido diurno es desagradable y demasiado alto**: arreglarlo es criterio de aceptación);
-   - `src/textures.js`.
-3. **Diseño.** Escribe la ADR-014, «Biomas declarativos», en `docs/fase1/DECISIONES.md`:
-   - catálogo `src/data/biomes.js`, con una entrada por bioma y todos los campos de M04_A §3;
-   - asignación de los 5 biomas a los sectores de `r02`, sin cambiar la Región 1 ni el consumo de azar;
-   - transiciones en el borde entre sectores.
+1. **Materiales de los tipos 6–9** en `render3d._buildMaterials` y `_loadRealTextures` (`apply`), leyendo `TILES[i].wall/floor/ceil` de `src/data/biomes.js`. Las texturas procedurales que nombra el catálogo (`wallSwamp`, `floorMud`, `wallCave`, `floorCave`, `wallFortress`, `floorFortress`, `wallMossDeep`, `floorForest`, `ceilRough`) se añaden en `src/textures.js`. Reutilizar `enhanceWall`/`enhanceFloor`.
+2. **`src/biome3d.js`**: dibuja `world.bio.chunk(f, ix, iy).props` por bloques de 32 celdas cerca de la cámara (patrón de `wallflora3d.js`), geometría fusionada por material (piedra, madera, planta con alfa —`textures/nat_leaves.png`, `nat_bush.png`—, hierro, brillo, tela, agua, haz de luz), árboles con `loadNature` (`nature.glb`), liberar al descargar, densidad y alcance por perfil (`profiles.js`), oclusión con `Visibility`. Llamarlo desde `render3d.render()`.
+3. **Atmósfera mezclada** con `world.bio.influence` + `BIOME_CATALOG[id].light/fog` de día y de noche; partículas por bioma con tope por perfil.
+4. **Audio:** `ambience._mix` guiado por el catálogo (`audio.day/night`, `rate`, `muffle`); bajar el viento diurno del laberinto (0,42 → ~0,12) y quitar el zumbido fuera de lo industrial.
+5. **Pruebas y cierre:** `tools/test-biomes.mjs`, regresión completa (incluida `test-oldsave` con `a1e56f0` servido en :8020), bench después, `docs/fase4/INFORME_M4A.md`, `sw.js` `VERSION = 'f4m4a'`, despliegue, APK, simulación de relevo y mensaje de cierre.
 
 ## Criterio para dar por terminada la parte A
 
