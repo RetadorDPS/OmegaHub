@@ -76,7 +76,7 @@ const R = await page.evaluate(() => {
     const route = (x) => { g.nav.budget = 99; const r = g.nav.find(x.floor, x.x, x.y, p.x, p.y, { force: true, maxNodes: 30000 }); return r ? r.length : 0; };
     // atascada = ni llegó ni avanzó: en 10 s recorrió menos de 15 u (una que da
     // un rodeo largo por el laberinto o a la que la correa hace volver NO lo está)
-    const stuck = chase.filter((x) => !x.parked && !x.dead && (minD.get(x) ?? 1e9) >= 4 && (trav.get(x) || 0) < 15).map((x) => ({ id: x.cid, trav: +(trav.get(x) || 0).toFixed(1), d0: +d0.get(x).toFixed(0), min: +(minD.get(x) ?? -1).toFixed(0), route: route(x), st: x.state, parked: !!x.parked, pf: x.pf?.path ? x.pf.path.length : null, pos: [+x.x.toFixed(1), +x.y.toFixed(1)] }));
+    const stuck = chase.filter((x) => !x.parked && !x.dead && (minD.get(x) ?? 1e9) >= 4 && (trav.get(x) || 0) < 15).map((x) => ({ id: x.cid, trav: +(trav.get(x) || 0).toFixed(1), d0: +d0.get(x).toFixed(0), min: +(minD.get(x) ?? -1).toFixed(0), route: route(x), st: x.state, parked: !!x.parked, pf: x.pf?.path ? x.pf.path.length : null, pos: [+x.x.toFixed(1), +x.y.toFixed(1)], f: x.floor, pf0: p.floor, dorm: !!x.dormant, act: x.active }));
     const noRoute = chase.filter((x) => !route(x) && (minD.get(x) ?? 1e9) >= 4).length;
     const progressing = chase.filter((x) => (minD.get(x) ?? 1e9) >= 4 && (trav.get(x) || 0) >= 15).length;
     if (stuck.length) (out.stuck ||= []).push(...stuck);

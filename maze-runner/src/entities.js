@@ -590,6 +590,9 @@ export class Griever {
     }
     const len = Math.hypot(dirX, dirY) || 1;
     dirX /= len; dirY /= len;
+    // M4A: desatasco por falta de progreso (pilares sueltos, esquinas): sigue un
+    // rato la dirección libre que más le acerca a su objetivo
+    if (!stop && this.unstickT > 0) { this.unstickT -= dt; dirX = this.unstickX; dirY = this.unstickY; }
     // M4A: rodea árboles, columnas y estatuas de los biomas (no están en la ruta A*)
     if (!stop && w.bio) {
       const b = w.bio.blockerAhead(this.floor, this.x, this.y, dirX, dirY, this.rad, 2.4);
@@ -676,6 +679,26 @@ export class Griever {
         const ax = this.x + qx * sg * st, ay = this.y + qy * sg * st;
         if (!w.circleBlocked(this.floor, ax, ay, this.rad)) { this.x = ax; this.y = ay; break; }
       }
+    }
+    // M4A: vigilancia de progreso: si en 1,5 s apenas avanza queriendo moverse,
+    // busca entre 12 direcciones libres (1,6 u) la mejor hacia el objetivo
+    this.pgT = (this.pgT ?? 0) + dt;
+    if (this.pgT >= 1.5) {
+      const moved = Math.hypot(this.x - (this.pgX ?? this.x), this.y - (this.pgY ?? this.y));
+      if (sp > 0 && moved < 0.6 && !(this.unstickT > 0) && Math.hypot(tx - this.x, ty - this.y) > 2.2) {
+        const gx = tx - this.x, gy = ty - this.y, gl = Math.hypot(gx, gy) || 1;
+        let best = null, bs = -Infinity;
+        for (let k = 0; k < 12; k++) {
+          const a = (k / 12) * Math.PI * 2, cx = Math.cos(a), cy = Math.sin(a);
+          let free = true;
+          for (const r of [0.6, 1.1, 1.6]) if (w.circleBlocked(this.floor, this.x + cx * r, this.y + cy * r, this.rad)) { free = false; break; }
+          if (!free) continue;
+          const sc = (cx * gx + cy * gy) / gl - (cx * dirX + cy * dirY) * 0.35;   // hacia el objetivo, distinta de la que falla
+          if (sc > bs) { bs = sc; best = [cx, cy]; }
+        }
+        if (best) { this.unstickT = 0.9; this.unstickX = best[0]; this.unstickY = best[1]; this.pf?.clear(); }
+      }
+      this.pgT = 0; this.pgX = this.x; this.pgY = this.y;
     }
     if (sp > 0 && Math.abs(this.x + this.y - before) < 0.0005) {
       this.stuck += dt;

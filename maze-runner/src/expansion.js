@@ -184,7 +184,10 @@ export class Expansion {
         active++;
         continue;
       }
-      if (near.has(g.sid) && (night || g.dayActive || g.guardian)) cand.push([dp, g]);
+      // M4A: solo si está claramente dentro del radio de aparcamiento; si no, en un
+      // sector muy grande (Las Criptas) se despertaba y aparcaba cada 0,5 s sin
+      // llegar a moverse y ocupaba una plaza de MAX_ACTIVE
+      if (near.has(g.sid) && dp < PARK_R * 0.85 && (night || g.dayActive || g.guardian)) cand.push([dp, g]);
     }
     cand.sort((a, b) => a[0] - b[0]);
     for (const [, g] of cand) {
