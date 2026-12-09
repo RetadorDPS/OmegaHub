@@ -46,11 +46,11 @@ export const TILES = [
   { id: 5, name: 'Ruinas verdes',  biome: 'bosque',    atm: { fog: 0.012, horizon: [0.68, 0.76, 0.66], top: [0.33, 0.50, 0.66], hemiGround: 0x3e4a2c }, decor: { vine: 0.42, stain: 0.08, moss: 0.34 } },
   // ---- M4 ----
   { id: 6, name: 'Pantano', biome: 'pantano',
-    wall: { tex: 'wall_stone_moss_diff', nor: 'wall_stone_nor', repeat: 0.5, normalK: 1.1, tint: 0x8f9a7a, moss: 1.5, proc: 'wallSwamp' },
+    wall: { tex: 'wall_stone_moss_diff', nor: 'wall_stone_nor', repeat: 0.5, normalK: 1.1, tint: 0x8f9a7a, moss: 0.75, proc: 'wallSwamp' },
     floor: { proc: 'floorMud', nor: 'rock_nor', repeat: 0.5, normalK: 0.5, tint: 0xffffff, moss: 0.8 },
     ceil: { proc: 'ceilRough', base: [34, 40, 30], tint: [20, 26, 18] },
     atm: { fog: 0.02, horizon: [0.52, 0.58, 0.46], top: [0.30, 0.40, 0.42], hemiGround: 0x2a2e1c },
-    decor: { vine: 0.5, stain: 0.22, moss: 0.5, stainTint: [0.1, 0.13, 0.06] }, surface: 'dirt' },
+    decor: { vine: 0.3, stain: 0.22, moss: 0.35, stainTint: [0.1, 0.13, 0.06] }, surface: 'dirt' },
   { id: 7, name: 'Caverna', biome: 'cavernas',
     wall: { tex: 'rock_diff', nor: 'rock_nor', repeat: 0.35, normalK: 1.4, tint: 0x8a8274, moss: 0.05, proc: 'wallCave' },
     floor: { tex: 'rock_diff', nor: 'rock_nor', repeat: 0.45, normalK: 1.0, tint: 0x6e675d, moss: 0.05, proc: 'floorCave' },

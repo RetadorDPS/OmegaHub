@@ -271,7 +271,10 @@ const floorCruel = () => pixTex((x, y, u, v, n) => {
 /* ============================== TECHOS ============================== */
 
 function ceilTex(base, tint, kind) {
-  return () => pixTex((x, y, u, v, n) => {
+  return () => pixTex(ceilTexFn(base, tint, kind));
+}
+function ceilTexFn(base, tint, kind) {
+  return ((x, y, u, v, n) => {
     let [r, g, bl] = base;
     const t = 0.75 + n.n1 * 0.42 + (n.g - 0.5) * 0.26;
     r *= t; g *= t; bl *= t;
@@ -288,6 +291,110 @@ function ceilTex(base, tint, kind) {
     r = lerp(r, tint[0], 0.25); g = lerp(g, tint[1], 0.25); bl = lerp(bl, tint[2], 0.25);
     return [r, g, bl];
   });
+}
+
+/* ===================== M4A: BIOMAS NUEVOS (6..9) =====================
+   Procedurales de reserva (las fotos de textures/ las sustituyen al cargar)
+   y los dos suelos que no tienen foto: el barro del pantano y la hojarasca
+   del bosque. 128 px salvo esos dos (se ven de cerca). */
+const BIO_TEX = {
+  // piedra hinchada de humedad, verdín y marca de agua en la base
+  wallSwamp: [128, (x, y, u, v, n) => {
+    const b = brickMask(u, v, 0.25, 0.14, 0.016);
+    let r = 78, g = 82, bl = 66;
+    const t = 0.8 + b.id * 0.3 + n.n1 * 0.22; r *= t; g *= t; bl *= t;
+    if (b.mortar) { r *= 0.4; g *= 0.42; bl *= 0.38; }
+    const slime = smooth(0.35, 0.7, n.n2 * (0.4 + v * 1.0));
+    r = lerp(r, 46, slime * 0.8); g = lerp(g, 74, slime * 0.8); bl = lerp(bl, 34, slime * 0.8);
+    const tide = smooth(0.8, 0.9, v) * (0.7 + n.n3 * 0.3);
+    r *= 1 - tide * 0.45; g *= 1 - tide * 0.4; bl *= 1 - tide * 0.4;
+    return [r, g, bl];
+  }],
+  // barro mojado con charcos que brillan, ramitas y hojas podridas
+  floorMud: [256, (x, y, u, v, n) => {
+    let r = 62, g = 54, bl = 40;
+    const t = 0.78 + n.n1 * 0.4 + (n.g - 0.5) * 0.16; r *= t; g *= t; bl *= t;
+    const wet = smooth(0.55, 0.75, n.n2);
+    r = lerp(r, 34, wet * 0.75); g = lerp(g, 36, wet * 0.75); bl = lerp(bl, 30, wet * 0.75);
+    const sheen = smooth(0.72, 0.9, n.n2) * smooth(0.4, 0.8, n.n3) * 0.35;
+    r = lerp(r, 92, sheen); g = lerp(g, 100, sheen); bl = lerp(bl, 96, sheen);
+    const leaf = smooth(0.8, 0.95, n.n4) * (n.g > 0.4 ? 1 : 0.5);
+    r = lerp(r, 70, leaf * 0.6); g = lerp(g, 60, leaf * 0.6); bl = lerp(bl, 28, leaf * 0.6);
+    const algae = smooth(0.6, 0.85, n.n3) * (1 - wet) * 0.5;
+    r = lerp(r, 50, algae); g = lerp(g, 70, algae); bl = lerp(bl, 30, algae);
+    return [r, g, bl];
+  }],
+  // roca viva estratificada
+  wallCave: [128, (x, y, u, v, n) => {
+    const strata = Math.sin((v * 22 + n.n1 * 4.5) * Math.PI) * 0.5 + 0.5;
+    let r = 92, g = 86, bl = 78;
+    const t = 0.7 + strata * 0.22 + n.n2 * 0.3 + (n.g - 0.5) * 0.14; r *= t; g *= t; bl *= t;
+    const crack = smooth(0.03, 0, Math.abs(n.n3 - 0.5)) * 0.6;
+    r *= 1 - crack; g *= 1 - crack; bl *= 1 - crack;
+    const min = smooth(0.85, 0.97, n.n4);
+    r = lerp(r, 120, min * 0.4); g = lerp(g, 124, min * 0.4); bl = lerp(bl, 130, min * 0.4);
+    return [r, g, bl];
+  }],
+  floorCave: [128, (x, y, u, v, n) => {
+    let r = 70, g = 66, bl = 60;
+    const t = 0.72 + n.n1 * 0.36 + (n.g - 0.5) * 0.3; r *= t; g *= t; bl *= t;
+    const grit = smooth(0.7, 0.95, n.n3);
+    r = lerp(r, 110, grit * 0.4); g = lerp(g, 104, grit * 0.4); bl = lerp(bl, 96, grit * 0.4);
+    const damp = smooth(0.6, 0.85, n.n2) * 0.4; r *= 1 - damp; g *= 1 - damp; bl *= 1 - damp * 0.9;
+    return [r, g, bl];
+  }],
+  // sillares grandes y regulares, fríos, con hollín
+  wallFortress: [128, (x, y, u, v, n) => {
+    const b = brickMask(u, v, 0.5, 0.2, 0.01);
+    let r = 104, g = 104, bl = 106;
+    const t = 0.8 + b.id * 0.22 + n.n1 * 0.2 + (n.g - 0.5) * 0.08; r *= t; g *= t; bl *= t;
+    if (b.mortar) { r *= 0.48; g *= 0.48; bl *= 0.5; }
+    r *= b.ao * 0.3 + 0.7; g *= b.ao * 0.3 + 0.7; bl *= b.ao * 0.3 + 0.7;
+    const soot = smooth(0.5, 0.9, n.n2 * (1.2 - v * 0.6)) * 0.4;
+    r *= 1 - soot; g *= 1 - soot; bl *= 1 - soot * 0.95;
+    return [r, g, bl];
+  }],
+  floorFortress: [128, (x, y, u, v, n) => {
+    const b = brickMask(u, v, 0.5, 0.25, 0.012);
+    let r = 92, g = 90, bl = 88;
+    const t = 0.8 + b.id * 0.26 + n.n1 * 0.22 + (n.g - 0.5) * 0.18; r *= t; g *= t; bl *= t;
+    if (b.mortar) { r *= 0.45; g *= 0.45; bl *= 0.45; }
+    const wear = smooth(0.55, 0.9, n.n4) * 0.2; r *= 1 + wear; g *= 1 + wear; bl *= 1 + wear;
+    return [r, g, bl];
+  }],
+  // piedra casi cubierta de musgo espeso
+  wallMossDeep: [128, (x, y, u, v, n) => {
+    const b = brickMask(u, v, 0.25, 0.125, 0.014);
+    let r = 88, g = 86, bl = 72;
+    const t = 0.8 + b.id * 0.3 + n.n1 * 0.2; r *= t; g *= t; bl *= t;
+    if (b.mortar) { r *= 0.4; g *= 0.4; bl *= 0.4; }
+    const moss = smooth(0.25, 0.6, n.n2 * (0.7 + v * 0.6));
+    r = lerp(r, 50, moss * 0.9); g = lerp(g, 104, moss * 0.9); bl = lerp(bl, 38, moss * 0.9);
+    return [r, g, bl];
+  }],
+  // hojarasca, tierra oscura y musgo
+  floorForest: [256, (x, y, u, v, n) => {
+    let r = 70, g = 58, bl = 38;
+    const t = 0.75 + n.n1 * 0.42 + (n.g - 0.5) * 0.3; r *= t; g *= t; bl *= t;
+    const moss = smooth(0.55, 0.8, n.n2);
+    r = lerp(r, 58, moss * 0.7); g = lerp(g, 86, moss * 0.7); bl = lerp(bl, 36, moss * 0.7);
+    const leaf = smooth(0.62, 0.8, n.n3) * (0.6 + n.g * 0.4);
+    const hue = n.n4;
+    r = lerp(r, 120 + hue * 40, leaf * 0.55); g = lerp(g, 74 + hue * 30, leaf * 0.55); bl = lerp(bl, 34, leaf * 0.55);
+    const dark = smooth(0.7, 0.95, 1 - n.n1) * 0.35; r *= 1 - dark; g *= 1 - dark; bl *= 1 - dark;
+    return [r, g, bl];
+  }],
+};
+const bioCache = new Map();
+/** Textura procedural de los biomas nuevos (se genera la primera vez que se pide). */
+export function biomeTexture(name, ceil) {
+  const key = ceil ? 'ceil:' + ceil.base.join(',') : name;
+  if (bioCache.has(key)) return bioCache.get(key);
+  let t = null;
+  if (ceil) t = finish(pixTex(ceilTexFn(ceil.base, ceil.tint, 'rough'), 128));
+  else if (BIO_TEX[name]) t = finish(pixTex(BIO_TEX[name][1], BIO_TEX[name][0]));
+  bioCache.set(key, t);
+  return t;
 }
 
 /* ============================== SPRITES ============================== */

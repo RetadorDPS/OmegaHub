@@ -20,7 +20,7 @@
 
 import * as THREE from '../vendor/three.module.js';
 import { T, FL, DIL, DOOR_THICK, CLIFF_DEPTH } from './world.js';
-import { buildTextures, buildSprites } from './textures.js';
+import { buildTextures, buildSprites, biomeTexture } from './textures.js';
 import { ITEM_DEFS, SAFE_R } from './entities.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { loadNature, buildNature } from './nature3d.js';
@@ -557,6 +557,17 @@ export class Renderer {
     this.floorMat[5] = this.floorMat[5] || this.floorMat[0];
     this.wallMat[5] = this.wallMat[5] || this.wallMat[3];
     this.ceilMat[5] = this.ceilMat[5] || this.ceilMat[3];
+    // M4A: pantano (6), caverna (7), fortaleza (8) y bosque profundo (9),
+    // descritos en src/data/biomes.js (TILES). La procedural queda de reserva.
+    for (const t of TILES) {
+      if (t.id < 6 || !t.wall) continue;
+      const tw = biomeTexture(t.wall.proc), tf = biomeTexture(t.floor.proc), tc = biomeTexture(null, t.ceil);
+      this.wallMat[t.id] = tw ? mat(tw) : this.wallMat[3];
+      this.floorMat[t.id] = tf ? mat(tf) : this.floorMat[3];
+      this.ceilMat[t.id] = tc ? mat(tc) : this.ceilMat[3];
+      if (tw) enhanceWall(this.wallMat[t.id], t.wall.moss ?? 0.5);
+      if (tf) enhanceFloor(this.floorMat[t.id], t.floor.moss ?? 0.3);
+    }
     this._loadRealTextures();
   }
 
@@ -581,11 +592,13 @@ export class Renderer {
     };
     const apply = async (mat, diff, nor, repeat, normalK, tint) => {
       try {
-        const [d, n] = await Promise.all([load(diff, true), load(nor, false)]);
+        // M4A: sin `diff` se queda la procedural y sólo se añade el relieve
+        const [d, n] = await Promise.all([diff ? load(diff, true) : null, load(nor, false)]);
         // repeat por textura (no por material): se clona sólo si cambia
         const rep = (t) => { const c = t.repeat.x === repeat ? t : t.clone(); c.repeat.set(repeat, repeat); return c; };
-        const old = mat.map;
-        mat.map = rep(d); mat.normalMap = rep(n);
+        const old = d ? mat.map : null;
+        if (d) mat.map = rep(d);
+        mat.normalMap = rep(n);
         mat.normalScale.set(normalK, normalK);
         if (tint) mat.color.setHex(tint);
         mat.needsUpdate = true;
@@ -598,6 +611,13 @@ export class Renderer {
     apply(this.wallMat[3], 'wall_stone_diff', 'wall_stone_nor', 0.5, 1.0, 0xe4dccf);        // Ruinas: mampostería seca
     apply(this.floorMat[1], 'floor_stone_diff', 'floor_stone_nor', 0.6, 0.9, 0x9c958c);     // Clásico: losas
     apply(this.floorMat[3], 'rock_diff', 'rock_nor', 0.5, 0.8, 0xa49a8c);             // Ruinas: roca polvorienta
+    // M4A: biomas nuevos según el catálogo (tex = foto; sin tex, procedural + relieve)
+    for (const t of TILES) {
+      if (t.id < 6 || !t.wall) continue;
+      for (const [m, sp] of [[this.wallMat[t.id], t.wall], [this.floorMat[t.id], t.floor]]) {
+        if (sp?.nor && m) apply(m, sp.tex || null, sp.nor, sp.repeat ?? 0.5, sp.normalK ?? 1, sp.tex ? sp.tint : null);
+      }
+    }
   }
 
   _buildLights() {
