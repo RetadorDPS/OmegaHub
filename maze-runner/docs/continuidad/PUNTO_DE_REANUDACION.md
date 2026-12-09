@@ -35,7 +35,9 @@ Traída del worktree con cherry-pick (`7d54938`, `ea74002`) y subida. El worktre
 - Pruebas: `tools/test-explore.mjs` **45/45** (añadidas en este relevo: emboscada, sumergidas, actividad de día/noche y pistas de oído sin acumulación). La prueba de sumergidas encontró un fallo real (no se borraba `submerged` al salir del agua), ya corregido.
 - Capturas: 32 en `docs/fase4/m4b/` (`tools/shots-explore.mjs`).
 - Documentos: ADR-015 en `docs/fase1/DECISIONES.md` y `docs/fase4/NARRATIVA_M4B.md`.
-- **En curso:** regresión completa de la M4B (`regr.sh m4b`; resultados en el informe cuando termine), después bench, `INFORME_M4B.md`, archivo único, despliegue y mensaje final.
+- **Hecho:** primera regresión con arreglos (guardianes reutilizados, `test-stream`, `test-coop`), bench M4A/M4B y fusión de piezas por material (`mergeStatic`).
+- **En curso (regresión final, `regr.sh m4b_final`):** fallaron `test-gameplay` (fps), `test-m42-ui` y `test-audio`. Causa común: la generación del mundo tarda más con la M4B (ver `checkpoints/M04.md`). Arreglado en las pruebas (esperan al juego); falta medir el inicio de partida en Chrome, M4A (`:8050`, worktree `/tmp/m4a` de `8fe3f23`) frente a M4B, con `tools/_starttime.mjs` (temporal, no se sube).
+- **Después:** capturas en «bajo», marcadores `[REGR]`, `[BENCH]` y `[CRITERIOS]` de `INFORME_M4B.md`, archivo único, documentos, despliegue y mensaje final.
 
 ## Última tarea terminada
 
