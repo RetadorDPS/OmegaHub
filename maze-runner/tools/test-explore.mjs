@@ -48,6 +48,7 @@ const R = await page.evaluate(async () => {
   const out = {};
   const tick = (n) => { for (let i = 0; i < n; i++) g.update(1 / 30); };
   const at = (x, y, f) => { p.floor = f; p.x = x; p.y = y; p.vx = p.vy = 0; };
+  const isNightSet = (v) => { g.isNight = v; };
   // casilla libre más cercana a (x, y) dentro de r (para ponerse delante de algo)
   const near = (f, x, y, r = 2.4) => {
     let best = null;
@@ -201,6 +202,46 @@ const R = await page.evaluate(async () => {
   g.difficulty = 'facil'; out.facilSleeps = guards.length ? D.guardSleeps(guards[0]) : null;
   g.difficulty = 'dificil'; out.dificilAwake = guards.length ? !D.guardSleeps(guards[0]) : null;
   g.difficulty = 'normal';
+  // emboscada (bosque) y sumergidas (pantano): se prueba la regla con una criatura prestada
+  {
+    const secBy = (bio) => [...w.sectorById.values()].filter((s) => s.def?.biome === bio);
+    const cr = g.grievers.find((x) => x.sid && x.active && !x.guards);
+    if (cr) {
+      const keep = { sid: cr.sid, x: cr.x, y: cr.y, floor: cr.floor, variant: cr.variant, state: cr.state, ambush: cr.ambush, submerged: cr.submerged };
+      const sb = secBy('bosque')[0];
+      cr.sid = sb.id; cr.floor = sb.floor || 0; cr.x = sb.center.x + 0.5; cr.y = sb.center.y + 0.5; cr.variant = 'acechador'; cr.state = 0;
+      p.floor = cr.floor; p.x = cr.x + 20; p.y = cr.y; isNightSet(false);
+      D._creatures(); out.ambushFar = cr.ambush === true;
+      p.x = cr.x + 3; D._creatures(); out.ambushNear = cr.ambush === false;
+      // pantano: sobre agua (terreno 1) queda sumergida; en seco, no
+      let wet = null, dry = null;
+      for (const sp of secBy('pantano')) {
+        const r = sp.rect, f = sp.floor || 0;
+        for (let y = r.y0; y < r.y0 + r.h && !(wet && dry); y++) for (let x = r.x0; x < r.x0 + r.w; x++) {
+          if (w.regionAt(f, x, y) !== sp.n || w.grid[f][y * w.W + x] !== 0) continue;
+          const t = w.bio?.terrainAt?.(f, x + 0.5, y + 0.5);
+          if (t === 1 && !wet) wet = { sp, x: x + 0.5, y: y + 0.5, f };
+          if (t === 0 && !dry) dry = { sp, x: x + 0.5, y: y + 0.5, f };
+        }
+        if (wet && dry) break;
+      }
+      if (wet) {
+        cr.sid = wet.sp.id; cr.floor = wet.f; cr.x = wet.x; cr.y = wet.y; cr.variant = 'comun'; cr.state = 0;
+        p.floor = wet.f; p.x = wet.x + 20; p.y = wet.y; D._creatures(); out.subWet = cr.submerged === true;
+        if (dry) { cr.x = dry.x; cr.y = dry.y; p.x = dry.x + 20; p.y = dry.y; D._creatures(); out.subDry = cr.submerged === false; }
+      }
+      Object.assign(cr, keep);
+      cr.ambush = false; cr.submerged = false;
+    }
+    // actividad de día y de noche por bioma (radio de despertar de la expansión)
+    const sb = secBy('bosque')[0];
+    p.floor = sb.floor || 0; p.x = sb.center.x + 0.5; p.y = sb.center.y + 0.5;
+    isNightSet(false); D._creatures(); const day = D.actMul;
+    isNightSet(true); D._creatures(); const night = D.actMul;
+    isNightSet(false); D._creatures();
+    out.actMul = { day, night };
+    at(w.spawn.x, w.spawn.y, 0);
+  }
 
   // ---------- 8) mapa: dibuja sin errores y muestra lo descubierto
   let mapErr = null;
@@ -243,6 +284,9 @@ ok(R.trapNotLethalNormal && R.trapKnown, `trampa (${R.trapKind}): en Normal no r
 ok(R.nightmare45 >= 1 && R.nightmare10 === 0, 'Pesadilla: un peligro no mata de un golpe con más del 40 % de vida (con menos, sí)', { a: R.nightmare45, b: R.nightmare10 });
 if (R.gasVis !== undefined) ok(R.gasVis, 'el gas se ve (niebla)');
 ok(R.guards > 0 && R.facilSleeps === true && R.dificilAwake === true, 'guardianes: duermen en Fácil, despiertos en Difícil', R.guards);
+ok(R.ambushFar && R.ambushNear, 'bosque: el acechador espera quieto (emboscada) y sale al acercarte', { far: R.ambushFar, near: R.ambushNear });
+ok(R.subWet && R.subDry !== false, 'pantano: en el agua la criatura queda sumergida; en seco, no', { wet: R.subWet, dry: R.subDry });
+ok(R.actMul && R.actMul.day > 0 && R.actMul.night > 0 && R.actMul.day !== R.actMul.night, 'actividad de criaturas distinta de día y de noche (radio de despertar)', R.actMul);
 ok(!R.mapErr, 'el mapa de exploración se dibuja', R.mapErr);
 
 // ---------- 9) guardado → carga (misma ruta que «Continuar»)

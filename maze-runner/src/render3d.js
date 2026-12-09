@@ -1725,11 +1725,13 @@ export class Renderer {
         // esquelético: fuera de cámara ni se anima ni se dibuja
         const cd = Math.hypot(gv.x - this.camera.position.x, gv.y - this.camera.position.z);
         m.update(gv, now, this._dt || 0.016, this._npcSeen(gv.x, gv.y), cd);
+        this._sink(gv, m);
         continue;
       }
       m.update(gv, now, this._dt || 0.016);
       // el Acorazado (misión de Brann) es enorme; cada tipo tiene su tamaño
       m.root.scale.setScalar(gv.elite ? 1.4 : (gv.V?.scale || 1));
+      this._sink(gv, m);
     }
     for (const [key, m] of this.gModels) {
       if (!gSeen.has(key) || !(game.grievers || []).includes(key)) { this.scene.remove(m.root); m.dispose(); this.gModels.delete(key); }
@@ -2470,6 +2472,14 @@ export class Renderer {
   }
 
   /* ---------------------------------------------------------- bucle */
+
+  /** M4B: criatura sumergida en el agua del pantano (emboscada): se hunde poco a poco
+   *  y sale al atacar. Sólo cambia el dibujo. */
+  _sink(gv, m) {
+    const want = gv.submerged ? 0.55 * (gv.V?.scale || 1) : 0;
+    gv._sink = (gv._sink || 0) + (want - (gv._sink || 0)) * Math.min(1, (this._dt || 0.016) * 3);
+    if (gv._sink > 0.005) m.root.position.y -= gv._sink;
+  }
 
   render(game) {
     const w = game.world;

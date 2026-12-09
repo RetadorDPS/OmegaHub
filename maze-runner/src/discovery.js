@@ -541,7 +541,7 @@ export class Discovery {
         g.ambush = g.state === 0 && d > r;
         g.ambushR = r;
         g.submerged = !!(R.submerged && g.ambush);
-      } else if (g.ambush) g.ambush = false;
+      } else if (g.ambush || g.submerged) { g.ambush = false; g.submerged = false; }
     }
     // multiplicador de actividad de día y de noche (catálogo de biomas)
     const sid = game.world.sectorByN?.get?.(game.world.regionAt(p.floor, p.x, p.y))?.def?.biome;
