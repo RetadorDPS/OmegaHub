@@ -46,5 +46,14 @@ Cada misión se resume en pocas líneas. El detalle está en su informe.
 - **Pruebas:** `test-biomes` (120 controles) y regresión completa en verde.
 - **Informe:** `docs/fase4/INFORME_M4A.md`.
 
-### Misión 4B: exploración, secretos, recursos y peligros (en ejecución)
-- Ver `PUNTO_DE_REANUDACION.md`.
+### Misión 4B: exploración, secretos, recursos y peligros (cerrada en el relevo 2)
+- **Arquitectura en cuatro capas (ADR-015):** datos (`src/data/exploration.js`: 19 recursos, 7 peligros, 6 tipos de secreto, reglas por bioma y por dificultad), lógica determinista sin three.js (`src/exploreworld.js`, en dos fases y con flujos de azar propios), estado y reglas (`src/discovery.js`, estado en `wx.state.ex`) y presentación por bloques (`src/discovery3d.js`).
+- **Salas secretas** en los pasillos sin salida que ya existían, cerradas con los portones de la M3 (`kind:'hidden'`): 6 mecanismos (grieta, vegetación, agua, combinación, piedra, escombro), cada uno con pista. Cámaras del tesoro con botín determinista que no se saquea dos veces.
+- **Recursos** en el inventario de siempre (`p.mats`): se recogen, vuelven a crecer, se usan, se refinan y se venden. Un raro por bioma.
+- **Peligros ambientales** por bioma (zarzas, fango, gas, techo inestable, losas, saeteras, roca mojada), con la regla del 40 % en Pesadilla. Las trampas antiguas ya no se distinguen desde lejos.
+- **Criaturas por bioma:** guardianes (criaturas de la M3 reutilizadas, sin añadir ninguna), emboscadas en el bosque, sumergidas en el pantano y actividad distinta de día y de noche.
+- **Mapa:** lo descubierto se añade sin saturar; los muros secretos se pintan como muro.
+- **Región 1 idéntica; partidas de la M3 y la E2 compatibles** (la regresión detectó y se corrigió que los guardianes eran 12 criaturas añadidas).
+- **Rendimiento:** piezas fusionadas por material (`mergeStatic`); en «bajo», hasta −1,9 fps en las Ruinas Exteriores con SwiftShader; la Región 1 queda igual.
+- **Pruebas:** `test-explore` (45 controles) y regresión completa en verde.
+- **Informe:** `docs/fase4/INFORME_M4B.md`.

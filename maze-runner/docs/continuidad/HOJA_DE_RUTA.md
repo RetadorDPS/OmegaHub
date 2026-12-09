@@ -12,7 +12,7 @@ Las instrucciones completas solo existen para las misiones recibidas. Están en 
 | 2 | Dificultad, muerte, progresión y recompensas | **Verificada** | `misiones/M02_dificultad_muerte_progresion.md` | `docs/fase2/INFORME_E2.md` |
 | 3 | Expansión del mundo y arquitectura escalable de sectores | **Verificada** (commit `a1e56f0`, desplegada) | `misiones/M03_expansion_del_mundo.md` | `docs/fase3/INFORME_M3.md` |
 | 4A | Biomas, diversidad ambiental y construcción del mundo | **Cerrada y verificada** (regresión completa, bench antes/después, informe). Ver el despliegue en `ESTADO_ACTUAL` | `misiones/M04_A_biomas.md` | `docs/fase4/INFORME_M4A.md` |
-| 4B | Exploración, secretos, recursos y peligros ambientales | **En ejecución.** El propietario la autorizó en el relevo 2 (mismo encargo que el cierre de la 4A). | `misiones/M04_B_exploracion.md` | — |
+| 4B | Exploración, secretos, recursos y peligros ambientales | **Cerrada y verificada** (relevo 2: regresión completa, bench frente a la 4A, informe). Ver el despliegue en `ESTADO_ACTUAL` | `misiones/M04_B_exploracion.md` | `docs/fase4/INFORME_M4B.md` |
 | 5 | Supervivencia, refugios, descanso y equilibrio táctico | Pendiente. Cuando el propietario entregue el texto, guardarlo **íntegro** en `misiones/M05_*.md` antes de empezar | — | — |
 | 6 | Armas, armaduras y fabricación | Pendiente (sin instrucciones) | — | — |
 | 7 | Clases y habilidades | Pendiente (sin instrucciones) | — | — |
@@ -25,6 +25,7 @@ Las instrucciones completas solo existen para las misiones recibidas. Están en 
 
 - **4A:** «MISIÓN 4 — PARTE A COMPLETADA Y VERIFICADA. Solicita la parte B: secretos, exploración, recursos y peligros ambientales».
 - **4B:** «MISIÓN 4 COMPLETADA Y VERIFICADA. Puedes solicitar la misión 5: Supervivencia, refugios, descanso y equilibrio táctico».
+- **Relevo 2 (encargo vigente, sustituye a los dos anteriores):** «MISIÓN 4 COMPLETADA Y VERIFICADA (partes A y B). Listo para la MISIÓN 5: pásame el texto.»
 
 ## Antes de la Fase 1
 

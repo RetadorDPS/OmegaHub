@@ -75,6 +75,7 @@ El diseño emocional está en `DISENO_EMOCIONAL.md`, en la raíz de `maze-runner
 | Audio: música adaptativa, ambientes, criaturas, oclusión | Implementado | `src/audio/` |
 | Perfiles gráficos Bajo, Medio, Alto, Ultra y Automático; oclusión por bloques | Implementado | `src/profiles.js`, `src/visibility.js` |
 | Biomas | **Hecho (M4A).** Cinco biomas jugables en las Ruinas Exteriores (bosque, pantano, ruinas, fortaleza, cavernas), con material, vestido, partículas, luz, niebla y audio propios, de día y de noche. | `src/data/biomes.js`, `src/biomeworld.js`, `src/biome3d.js`; `docs/fase4/INFORME_M4A.md` |
+| Exploración de las Ruinas Exteriores: salas secretas, cámaras del tesoro, recursos, peligros ambientales y criaturas por bioma | **Hecho (M4B).** Seis mecanismos de secreto con pista, 19 recursos en el inventario de siempre (recoger, usar, refinar, vender), 7 peligros por bioma, guardianes, emboscadas y criaturas sumergidas; determinista por semilla y guardado por id estable. | `src/data/exploration.js`, `src/exploreworld.js`, `src/discovery.js`, `src/discovery3d.js`; `docs/fase4/INFORME_M4B.md` |
 
 ## 5. Sistemas futuros [FUTURO: anunciados en la hoja de ruta, sin instrucciones detalladas]
 
