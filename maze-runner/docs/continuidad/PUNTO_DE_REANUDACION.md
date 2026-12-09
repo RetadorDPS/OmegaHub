@@ -28,15 +28,14 @@ Progreso:
 
 Servidores para pruebas: `:8010` (actual), `:8020` (`/old` = `a1e56f0`, `/new` = actual), `:8021` (`/old` = `2920694`), `:8030` (raíz de `a1e56f0`), `:8040` (worktree de la M4B).
 
-## La M4B, en un worktree local
+## La M4B, ya en la rama
 
-**Atención: solo está en este contenedor** hasta que se traiga a la rama.
-- Worktree: `/home/user/m4b` (rama local `m4b-local`, sale de `c901b95`). Commits `[WIP]` `8d7b8fb` y `1a87180`.
-- Código: `src/discovery.js`, `src/discovery3d.js`, `src/explore.js`, `src/exploreworld.js`, `src/explore3d.js`, `src/data/exploration.js` y cambios en `game.js`, `entities.js`, `player.js`, `minimap.js`, `camp.js`, `ui.js`, `stream3d.js`, `expansion.js`, `render3d.js`, `variants.js`, `index.html`, `styles.css`.
-- Pruebas: `tools/test-explore.mjs` 41/41 (con la parte en Node: determinismo con 5 semillas y Región 1 idéntica con y sin la capa). Capturas: `tools/shots-explore.mjs`.
+Traída del worktree con cherry-pick (`7d54938`, `ea74002`) y subida. El worktree `/home/user/m4b` ya no hace falta.
+- Código: `src/data/exploration.js`, `src/exploreworld.js`, `src/discovery.js`, `src/discovery3d.js` y cambios en `world.js`, `biomeworld.js`, `game.js`, `entities.js`, `player.js`, `minimap.js`, `camp.js`, `ui.js`, `stream3d.js`, `expansion.js`, `render3d.js`, `explore.js`, `explore3d.js`, `variants.js`, `index.html`, `styles.css`. `sw.js` → `f4m4b`.
+- Pruebas: `tools/test-explore.mjs` **45/45** (añadidas en este relevo: emboscada, sumergidas, actividad de día/noche y pistas de oído sin acumulación). La prueba de sumergidas encontró un fallo real (no se borraba `submerged` al salir del agua), ya corregido.
+- Capturas: 32 en `docs/fase4/m4b/` (`tools/shots-explore.mjs`).
 - Documentos: ADR-015 en `docs/fase1/DECISIONES.md` y `docs/fase4/NARRATIVA_M4B.md`.
-
-Si el contenedor se perdió antes de traerla, la M4B hay que rehacerla a partir de `misiones/M04_B_exploracion.md` y de estos documentos.
+- **En curso:** regresión completa de la M4B (`regr.sh m4b`; resultados en el informe cuando termine), después bench, `INFORME_M4B.md`, archivo único, despliegue y mensaje final.
 
 ## Última tarea terminada
 
@@ -96,7 +95,7 @@ Repetir lo mismo con `2920694` (E2) en :8021.
 ### 2. La 4A ya está desplegada
 No hay que hacer nada. Para la M4B se despliega igual: `create_deployment` con el proyecto `prj_w7kQAxMjScFA8B5HJA9yrAKBueob`, el equipo `team_iCU3mbOauqXzl0ZGO0dkynZG`, `gitSource` (rama `claude/funny-edison-k3a4i4` y SHA completo) y `target` production. Para comprobar `sw.js`, usar la herramienta `web_fetch_vercel_url`: el proxy del contenedor bloquea el acceso directo a `vercel.app`.
 
-### 3. Traer la M4B a la rama
+### 3. Traer la M4B a la rama (hecho)
 1. Desde `/home/user/m4b`, llevar los commits de `m4b-local` a la rama (cherry-pick o parche) **sin** reescribir lo publicado.
 2. `sw.js` → `VERSION = 'f4m4b'`.
 3. `test-explore` en :8010; `test-sectors`, `test-oldsave` (:8020 y :8021) y `test-biomes` en verde.
