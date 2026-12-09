@@ -1,5 +1,7 @@
 # Maze Runner: documento central de continuidad
 
+> **Entrada para agentes nuevos:** `CLAUDE.md` → `docs/continuidad/PUNTO_DE_REANUDACION.md` → `docs/continuidad/EMPEZAR_AQUI.md` (índice con una fuente de verdad por tema). Este archivo es el **mapa técnico** (módulos, datos persistentes, pruebas).
+>
 > **Lee esto antes de tocar el proyecto.** Resume qué hay, dónde está, qué no se puede romper y en qué orden se construye lo siguiente. Si una entrega cambia algo de lo que se dice aquí, actualiza este archivo en el mismo commit.
 >
 > Documentos relacionados:
@@ -166,6 +168,8 @@ node tools/bench-scenes.mjs bajo # medida de llamadas/triángulos/memoria por es
 - Commits organizados y recuperables; no inventar resultados; distinguir siempre entre prueba automática, clientes independientes y dispositivo físico.
 
 ## 9. Orden de las siguientes misiones
+
+> El estado de cada misión está en `docs/continuidad/HOJA_DE_RUTA.md` (fuente de verdad); esta sección conserva el plan histórico.
 
 **Fase 3 (en curso, por misiones del propietario).**
 

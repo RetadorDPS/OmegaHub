@@ -1,0 +1,71 @@
+# Maze Runner: puerta de entrada para agentes
+
+Eres un agente que continúa el desarrollo de **Maze Runner**, un juego de supervivencia y exploración en un laberinto monumental. Se juega en el navegador y como APK, y está pensado primero para móvil.
+
+**No empieces desde cero, no rehagas sistemas que ya funcionan y no confíes en tu memoria: la memoria del proyecto es este repositorio.**
+
+## 1. Lee en este orden (≈ 15 min)
+
+1. `docs/continuidad/PUNTO_DE_REANUDACION.md`: **dónde se quedó el trabajo y la próxima acción exacta.** Es lo más importante.
+2. `docs/continuidad/EMPEZAR_AQUI.md`: el protocolo de relevo (13 pasos) y el índice de documentos, con **una sola fuente de verdad por tema**.
+3. `docs/continuidad/ESTADO_ACTUAL.md`: rama, commits, despliegue, pruebas y problemas conocidos.
+4. La misión activa, **completa**: `docs/continuidad/misiones/` (el nombre está en el punto de reanudación).
+5. Según lo que vayas a tocar:
+   - `docs/CONTINUIDAD.md`: mapa técnico, módulos y datos que no se pueden romper;
+   - `docs/PROTOCOLO.md`: cómo se ejecuta una misión;
+   - `docs/fase1/DECISIONES.md`: las decisiones de arquitectura (ADR), que son vinculantes.
+6. Solo si hace falta: `docs/continuidad/DOCUMENTO_MAESTRO.md` (visión) y `docs/continuidad/HOJA_DE_RUTA.md` (las 10 misiones).
+
+## 2. Normas que no se negocian (resumen; el detalle está en `docs/PROTOCOLO.md` §0)
+
+- **Dinero:**
+  - 0 € de presupuesto;
+  - sin servicios ni APIs de pago;
+  - sin dependencias innecesarias.
+- **Qué se conserva:**
+  - no reconstruir el juego ni cambiar el motor (three.js r169 vendorizado, JS con módulos ES y sin bundler);
+  - **la Región 1 no cambia**: mismas dimensiones, misma estructura y mismo consumo de azar (`node tools/test-sectors.mjs`);
+  - **las partidas guardadas se protegen**: los campos nuevos son opcionales y cada versión carga las anteriores (`node tools/test-oldsave.mjs`);
+  - los datos del cooperativo nunca tocan las 3 ranuras individuales.
+- **Secretos:** nunca subir `service_role`, tokens ni contraseñas.
+- **Fuera de alcance:** chat, voz, PvP, rankings, clanes y emparejamiento público.
+- **Honestidad:** no inventar resultados. Distinguir siempre entre prueba automática, clientes independientes y dispositivo físico. Hasta hoy, nada se ha probado en un móvil físico desde el entorno de los agentes.
+- **Git:**
+  - una misión cada vez; al terminarla se informa y **se espera** a la siguiente;
+  - nada de `force-push`, `reset` sobre la rama publicada ni borrar ramas.
+- **`MazeRunner.html`** (un solo archivo): no se regenera mientras el propietario no decida (problema P-16).
+
+## 3. Comprobar el estado del código
+
+```bash
+cd maze-runner && git status --short && git log --oneline -5
+git branch --show-current                          # debe ser claude/funny-edison-k3a4i4
+node tools/test-world.mjs && node tools/test-sectors.mjs && node tools/test-nav.mjs   # Node, ~1 min
+python3 -m http.server 8010 --bind 127.0.0.1 &      # para las pruebas con navegador (tools/test-*.mjs)
+```
+
+Los comandos completos están en `docs/continuidad/ENTORNO_Y_HERRAMIENTAS.md`.
+
+## 4. Cómo trabajar
+
+- **Rama:** `claude/funny-edison-k3a4i4`. Se empuja con `git push -u origin claude/funny-edison-k3a4i4`, con hasta 4 reintentos y espera creciente. Sin PR.
+- **Commits pequeños**, con el prefijo de la misión (`M4A · …`). Un trabajo a medias se guarda igualmente con el prefijo `[WIP]` y se dice en el punto de reanudación.
+- **Puntos de control.** Después de cada unidad de trabajo, actualiza `docs/continuidad/PUNTO_DE_REANUDACION.md` y añade una línea en `docs/continuidad/checkpoints/<misión>.md`. Después, commit y empuje. La sesión puede cortarse sin aviso.
+- **Idioma:** informes y documentos en español.
+
+## 5. Qué puedes hacer sin preguntar, y cuándo hay que consultar
+
+**Autorizado:**
+- investigar, implementar, probar, corregir y optimizar;
+- tomar decisiones técnicas reversibles;
+- desplegar en Vercel el commit verificado (proyecto `maze-runner-laberinto`).
+
+**Consulta al propietario solo si hay:**
+- una decisión de producto que no esté definida;
+- un bloqueo importante;
+- riesgo para los datos;
+- un cambio irreversible;
+- necesidad de dinero, credenciales o permisos;
+- una contradicción grave.
+
+Si hay que consultar a ChatGPT, prepara un mensaje independiente que incluya el contexto, las alternativas y una recomendación.

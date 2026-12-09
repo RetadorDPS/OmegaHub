@@ -66,6 +66,7 @@ Valen en todos los pasos. Vienen de las restricciones permanentes del propietari
   - el contenido nuevo (regiones, sectores, biomas, criaturas, objetos…) se declara en `src/data/`, con un id estable (`r02.s04`, `r02-r02.s04-s06`…);
   - ese id no se reutiliza nunca;
   - el cooperativo y el guardado se refieren a todo por id.
+- **Puntos de control (misión transversal, obligatorio).** Tras cada unidad de trabajo: actualizar `docs/continuidad/PUNTO_DE_REANUDACION.md` (próxima acción exacta), añadir una línea en `docs/continuidad/checkpoints/<misión>.md`, commit (con `[WIP]` si está a medias) y **empuje**. La sesión puede cortarse sin aviso; solo lo empujado se puede recuperar.
 - **Cambios pequeños y recuperables.** Un commit por sistema, con un mensaje que explica el porqué. Se empuja con frecuencia: el contenedor de trabajo es efímero.
 - **Compatibilidad del guardado.** Los campos nuevos de la partida son opcionales. Al cargar una partida sin ellos, se crean con su valor por defecto. Nunca se cambia el significado de un campo existente.
 - **Cooperativo (ADR-008).**
