@@ -4,7 +4,7 @@
 >
 > **Un commit no puede contener su propio hash.** Por eso «último commit» es siempre el **anterior** al que trae este archivo. El HEAD real se consulta con `git log -1`.
 
-**Actualizado:** 2026-12-09 · **Misión 4A cerrada y verificada** (relevo 2). Desplegada en producción (`8fe3f23`). Siguiente: integrar la M4B.
+**Actualizado:** 2026-12-09 · **Misión 4 (partes A y B) cerrada y verificada** (relevo 2). La 4A está desplegada (`8fe3f23`); la 4B, ver la fila «Desplegado». Siguiente: esperar el texto de la M5.
 
 ## 1. Repositorio y rama
 
@@ -13,7 +13,7 @@
 | Repositorio | `RetadorDPS/OmegaHub` (monorepo; el juego está en `maze-runner/`) |
 | Rama activa | `claude/funny-edison-k3a4i4`. **Es la única que se usa.** Sin PR a `main`. |
 | Commit base de la misión 4 (punto de recuperación) | `a1e56f0`: cierre de la M3, verificado y desplegado |
-| Último commit antes de este punto de control | `8fe3f23`: cierre de la M4A, **desplegado** |
+| Último commit antes de este punto de control | el cierre de la M4B (ver `git log`); la M4A es `8fe3f23` |
 
 ## 2. Los cuatro estados del código (no confundirlos)
 
@@ -28,7 +28,7 @@
 ## 3. Compilación, pruebas y migraciones
 
 - **Compilación:** no hay; es un sitio estático. `MazeRunner.html` se genera con `tools/build-single.mjs` (arreglado, P-16).
-- **Pruebas:** regresión completa de la M4A en verde (27 pruebas más `test-biomes`; detalle en `docs/fase4/INFORME_M4A.md` §2.2). La batería anterior pasó en `a1e56f0`, con 26 pruebas: world, sectors, nav, slots, coop-slots, coop, gameplay, expedition, v19, escape, difficulty, ai, loco, xnav, occlusion, stream, cine, m42-ui, mobile, bowpad, audio, oldsave, expansion, devtools, perf y bench.
+- **Pruebas:** regresión completa de la M4B en verde: 27 pruebas, más `test-oldsave` contra dos versiones y `test-singlefile` 5/5 (detalle en `docs/fase4/INFORME_M4B.md` §13.3). Regresión de la M4A en verde (27 pruebas más `test-biomes`; detalle en `docs/fase4/INFORME_M4A.md` §2.2). La batería anterior pasó en `a1e56f0`, con 26 pruebas: world, sectors, nav, slots, coop-slots, coop, gameplay, expedition, v19, escape, difficulty, ai, loco, xnav, occlusion, stream, cine, m42-ui, mobile, bowpad, audio, oldsave, expansion, devtools, perf y bench.
 - **Migraciones de Supabase pendientes:** ninguna.
 - **Dependencias nuevas:** ninguna desde la M3.
 
@@ -49,9 +49,10 @@
 | P-M4-4 | `tools/bench-scenes.mjs`: la escena «noche» era en realidad el amanecer (`cycleT = 0`). | **Arreglado** (`cycleT = 630`). Las medidas antiguas de «noche» no son comparables. |
 | P-M4-5 | Nombres de sector de la M3 que no casan con su bioma nuevo (p. ej. «Las Grietas» es fortaleza). | Decisión de producto: proponer al propietario nombres nuevos. Son cadenas visibles; el id `r02.sNN` no cambia, así que las partidas no se rompen. |
 | P-M4-6 | Licencia de `models/nature.glb`, `nat_bark` y `nat_leaves` sin documentar. | Preguntar al propietario el origen. Si no se confirma, sustituir por `_fallbackTree` o por un pack CC0. |
+| P-M4-10 | La M4B alarga la generación del mundo: en Chrome, de 150–207 ms a 400–480 ms (se construyen al empezar los accesorios de bioma de unos 300 bloques). | **Medido y mitigado** (−12 % de bloques, mundo idéntico). El inicio completo de partida queda dentro del ruido (3,2–4,0 s frente a 3,1–3,8 s). Sin medir en un móvil físico. Siguiente paso, si se nota: que la colocación consulte solo los obstáculos sin construir los accesorios. |
 | — | La semilla del mundo es la fecha: algunas pruebas cambian de un día a otro. | Conocido. Las pruebas eligen criaturas y lugares de forma robusta. |
 | — | Nada se ha probado en un móvil físico desde el entorno de los agentes. | Limitación permanente del entorno. |
 
 ## 5. Archivos modificados o nuevos sin commit
 
-Ninguno al cerrar este punto de control. La M4B está en un worktree aparte (`/home/user/m4b`, rama local `m4b-local`); ver `PUNTO_DE_REANUDACION.md`. Comprobar siempre con `git status`.
+Ninguno al cerrar este punto de control. La M4B ya está en la rama; el worktree `/home/user/m4b` ya no se usa. Comprobar siempre con `git status`.

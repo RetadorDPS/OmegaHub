@@ -223,17 +223,112 @@ Pendiente heredado (P-M4-6): `models/nature.glb`, `nat_bark` y `nat_leaves` sigu
 | ![](m4b/peligro_fango.png) fango | ![](m4b/peligro_gas.png) gas | ![](m4b/peligro_derrumbe.png) techo inestable |
 | ![](m4b/raro_bosque.png) ámbar (bosque) | ![](m4b/raro_cavernas.png) lumita (cavernas) | ![](m4b/recurso_pantano.png) recurso del pantano |
 
+Con el perfil «bajo» fijo (`PROFILE=bajo OUT=docs/fase4/m4b/bajo`), para comprobar la nitidez: 6 capturas en `docs/fase4/m4b/bajo/`.
+
+| | | |
+|---|---|---|
+| ![](m4b/bajo/secreto_vegetacion.png) vegetación | ![](m4b/bajo/camara.png) cámara | ![](m4b/bajo/peligro_gas.png) gas |
+| ![](m4b/bajo/recurso_bosque.png) recurso del bosque | ![](m4b/bajo/raro_cavernas.png) lumita | ![](m4b/bajo/peligro_saeteras.png) saeteras |
+
 ### 13.3 Regresión completa
 
-[REGR]
+Ejecutada en este entorno el 9 de diciembre de 2026. Todo son **pruebas automáticas** (Node, o Chrome con SwiftShader); `test-coop` usa además dos y tres clientes reales contra Supabase. Nada se ha probado en un móvil físico.
+
+**Primera pasada completa** (CONTINUIDAD §7, más `test-biomes` y `test-explore`):
+
+| Prueba | Resultado | Prueba | Resultado |
+|---|---|---|---|
+| `test-world` | ✅ | `test-occlusion` | ✅ |
+| `test-sectors` (Región 1 idéntica) | ✅ | `test-stream` | ❌ → ✅ (ver abajo) |
+| `test-nav` | ✅ | `test-expansion` | ✅ |
+| `test-slots` | ✅ | `test-devtools` | ✅ |
+| `test-explore` | ✅ | `test-xnav` | ✅ |
+| `test-biomes` | ✅ 120/120 | `test-loco` | ✅ 49/49 |
+| `test-coop-slots` | ✅ 7/7 | `test-perf` | ✅ 9/9 |
+| `test-difficulty` | ✅ 56/56 | `test-ai` | ✅ 28/28 |
+| `test-runs-server` | ✅ 16/16 | `test-cine` | ✅ |
+| `test-gameplay` | ❌ 63/64 → ✅ 64/64 | `test-escape` | ✅ 18/18 |
+| `test-mobile` | ✅ 12/12 | `test-expedition` | ✅ 17/17 |
+| `test-m42-ui` | ✅ | `test-v19` | ✅ 26/26 |
+| `test-audio` | ✅ 18/18 | `test-oldsave` contra `2920694` (E2) | ✅ |
+| `test-bowpad` | ✅ 7/7 | `test-oldsave` contra `a1e56f0` (M3) | ❌ → ✅ (ver abajo) |
+| | | `test-coop` | ❌ 24/25 → ✅ 25/25 |
+
+**Lo que falló y cómo se resolvió:**
+- **`test-oldsave` contra la M3: un fallo real de la M4B.** Los guardianes eran 12 criaturas **añadidas**, y una partida de la M3 cargaba con 102 criaturas en vez de 90. Ahora los guardianes son criaturas que ya existían (§5.2). Repetida: ✅ («criaturas intactas: 90, 47 de la expansión»).
+- **`test-stream`: no era una fuga.** Marcaba 3 geometrías «sin liberar» (cono, anillo y nube de polvo). Son las geometrías compartidas de la exploración, que se crean una sola vez a propósito, igual que las primitivas de la M3; la prueba solo excluía estas últimas. Ahora excluye también las de la exploración. Repetida: ✅, con 0 sin liberar.
+- **`test-gameplay` («renderiza sin congelarse»):** 4,8 fps frente a un umbral de 5, mientras se ejecutaba a la vez otra prueba con Chrome. Repetida sin nada más en marcha: 5,5 fps, 64/64.
+- **`test-coop` (24/25), un caso distinto en cada pasada.** «El invitado recoge un objeto» en la primera y «si el anfitrión se va, el invitado se pausa» en la segunda. Las dos comprobaciones esperaban un tiempo fijo de reloj (2,5 s y 6 s) con tres clientes en SwiftShader a 1–3 fps. Ahora esperan a que ocurra, con un tope (la condición que se comprueba es la misma). Repetida dos veces: 25/25.
+
+**Después de los arreglos** se repitieron las pruebas que tocan: `test-sectors`, `test-explore` (45/45), `test-oldsave` contra las dos versiones, `test-stream`, `test-xnav`, `test-expansion`, `test-gameplay` (64/64) y `test-coop` (25/25 dos veces), todas en verde.
+
+
+**Pasada final** (sobre el código de cierre, con la fusión de piezas y los guardianes reutilizados): 29 ejecuciones (27 pruebas, `test-oldsave` contra dos versiones). 26 en verde a la primera, entre ellas `test-sectors`, `test-explore` 45/45, `test-biomes` 120/120, `test-oldsave` contra M3 y E2, `test-stream`, `test-loco` 49/49, `test-perf` 9/9, `test-expedition` 17/17 y `test-coop` 25/25. Tres fallos con una causa común:
+- **La M4B alarga la generación del mundo.** Para colocar cada punto se pregunta a la capa de biomas si el sitio está libre, y eso construye al empezar los accesorios de unos 320 de sus 920 bloques (antes se construían durante el juego, al acercarse). Medido en Chrome: de 150–207 ms a 400–480 ms. El inicio de partida completo (del botón a jugar) queda dentro del ruido: 3,1–3,8 s en la M4A y 3,2–4,0 s en la M4B, con los mismos fps al empezar. Se recortó un 12 % de esos bloques sin cambiar el mundo (comprobado con la huella de 12 semillas).
+- **`test-m42-ui`** miraba el estado 600 ms después de pulsar «Empezar» y la partida aún se estaba generando. Ahora espera a que empiece, con tope. Repetida: 37/37.
+- **`test-audio`** («la música de combate se mantiene y luego se calma»): la retención de 6 s se cuenta desde que empezó la música de combate, y bajo carga se consumía entre un paso y otro de la prueba. Ahora la prueba cuenta desde que termina la caza. Repetida: 18/18.
+- **`test-gameplay`** («renderiza sin congelarse», umbral 5 fps): 4,0 fps. Repetida: 64/64 con 5,1 fps. La medida oscila entre 5 y 10 fps de una ejecución a otra en las dos versiones (M4A: 5,8 y 10,3; M4B: 9,5 y 9,0), así que no es una regresión.
 
 ## 14. Rendimiento y memoria
 
-[BENCH]
+Medido igual que en la parte A (`tools/bench-scenes.mjs`, Chrome con SwiftShader, **render por CPU sin GPU**, `NOADAPT=1`). Compara la M4B con el cierre de la M4A en las mismas escenas. Sirve para comparar versiones, no para predecir los fps de un teléfono. Entre pasadas, las medidas oscilan alrededor de ±1 fps.
+
+| Escena | Medio M4A | Medio M4B | Bajo M4A | Bajo M4B |
+|---|---|---|---|---|
+| campamento | 4 fps · 132 764 tri · 355 llam. | 3,9 fps · 132 764 tri · 355 llam. | 7,8 fps · 132 726 tri · 351 llam. | 8,1 fps · 132 726 tri · 351 llam. |
+| pasillo día | 5,3 fps · 104 591 tri · 290 llam. | 5,6 fps · 104 591 tri · 290 llam. | 11,9 fps · 78 095 tri · 282 llam. | 11,3 fps · 78 095 tri · 282 llam. |
+| pasillo noche | 4,9 fps · 100 769 tri · 164 llam. | 5,4 fps · 100 769 tri · 164 llam. | 12,7 fps · 63 353 tri · 128 llam. | 11,5 fps · 63 353 tri · 128 llam. |
+| túneles | 6,8 fps · 26 223 tri · 43 llam. | 7,8 fps · 26 223 tri · 43 llam. | 18,1 fps · 26 223 tri · 43 llam. | 17,5 fps · 26 223 tri · 43 llam. |
+| ruinas día | 4,7 fps · 94 350 tri · 161 llam. | 4,8 fps · 104 374 tri · 178 llam. | 11,8 fps · 59 438 tri · 125 llam. | 10,1 fps · 67 480 tri · 142 llam. |
+| ruinas noche | 5,7 fps · 87 485 tri · 98 llam. | 4,4 fps · 79 381 tri · 88 llam. | 13,1 fps · 54 516 tri · 73 llam. | 13,4 fps · 54 636 tri · 75 llam. |
+| bosque día | 3,7 fps · 147 719 tri · 186 llam. | 3,6 fps · 155 193 tri · 213 llam. | 9,2 fps · 105 136 tri · 164 llam. | 7,9 fps · 107 612 tri · 180 llam. |
+| bosque noche | 3,7 fps · 163 863 tri · 218 llam. | 3,7 fps · 172 457 tri · 246 llam. | 8 fps · 111 240 tri · 176 llam. | 7,9 fps · 113 716 tri · 192 llam. |
+| pantano día | 4,7 fps · 122 503 tri · 112 llam. | 4,1 fps · 133 849 tri · 136 llam. | 10,6 fps · 94 478 tri · 104 llam. | 10,7 fps · 98 726 tri · 116 llam. |
+| fortaleza día | 5,9 fps · 54 335 tri · 107 llam. | 5,3 fps · 63 147 tri · 139 llam. | 13,7 fps · 36 037 tri · 89 llam. | 12,6 fps · 45 339 tri · 120 llam. |
+| cavernas | 6,5 fps · 41 317 tri · 70 llam. | 6,5 fps · 39 525 tri · 71 llam. | 15,9 fps · 38 037 tri · 62 llam. | 14 fps · 38 213 tri · 67 llam. |
+
+**Lectura:**
+- **Región 1** (campamento, pasillo y túneles): mismos triángulos y llamadas que la M4A, porque la M4B no pone nada allí. Las diferencias de fps son ruido de la medida.
+- **Ruinas Exteriores:** según lo que haya a la vista, entre −9 % y +26 % de triángulos y entre −10 y +32 llamadas por escena. En «bajo», los fps quedan hasta 1,9 por debajo (cavernas 15,9 → 14; ruinas de día 11,8 → 10,1; bosque de día 9,2 → 7,9). El pantano y las ruinas de noche quedan igual. En «medio», la diferencia más grande es en las ruinas de noche (5,7 → 4,4).
+- **Optimización hecha en el cierre.** La primera medida de la M4B daba, en «bajo», 231 llamadas en el bosque y 143 en la fortaleza (frente a 164 y 89 en la M4A): cada pieza era un conjunto de mallas sueltas (una zarza, por ejemplo, eran 32). Con `discovery3d.mergeStatic`, lo estático de cada pieza queda en una malla por material, y lo que se anima (tapas, losas, mochilas) se fusiona por dentro. Resultado: bosque 231 → 180 y fortaleza 143 → 120. La imagen no cambia (comparada captura a captura).
+- **Carga:** unos 10 s hasta el menú, como antes. **Memoria JS:** el máximo por escena queda en 171–175 MB, frente a 163–177 MB en la M4A.
+
+**Memoria y carga dinámica:**
+- las piezas de la M4B se construyen por bloques desde `stream3d`, igual que los cofres de la M3, y se liberan con su bloque;
+- `test-stream`: de las más de 1 800 geometrías creadas al recorrer los 12 sectores, ninguna queda sin liberar ni en uso;
+- `test-perf`: no crecen ni las geometrías ni la memoria entre partidas;
+- nada de la exploración está activo fuera de los bloques cargados; las criaturas siguen el despertar por sectores de la M3.
+
+**Sin medir en un móvil físico.**
 
 ## 15. Pruebas integrales de la Misión 4 (§14 de la misión)
 
-[CRITERIOS]
+«Automática» quiere decir Node o Chrome con SwiftShader en este entorno. **Nada se ha comprobado en un móvil físico.**
+
+| # | Prueba | Estado | Cómo se comprobó |
+|---|---|---|---|
+| 1 | Funcionamiento de las misiones anteriores | ✅ | Regresión completa (§13.3), con la Región 1 idéntica (`test-sectors`) y las partidas de M3 y E2 cargando (`test-oldsave`). |
+| 2 | Existencia real de los cinco biomas | ✅ | `test-biomes` (120/120): se entra en cada bioma, de día y de noche. |
+| 3 | Diferenciación visual | ✅ | Material, vestido y partículas propios por bioma (`test-biomes`); capturas de `INFORME_M4A` §3 y de §13.2. |
+| 4 | Transiciones ambientales | ✅ | `test-biomes`: niebla y audio mezclados en el borde entre ruinas y fortaleza. |
+| 5 | Audio propio | ✅ | `test-biomes` (camas y sonidos por bioma) y `test-audio` (18/18). |
+| 6 | Mejora del sonido diurno | ✅ | Entre 5 y 9 dB menos de día según el bioma, medido sobre los archivos reales (`INFORME_M4A` §1.3). Es una medida, no una escucha en un teléfono. |
+| 7 | Secretos funcionales | ✅ | `test-explore`: los 6 tipos, cada uno con pista, mecanismo, apertura, paso y guardado, en el juego real. |
+| 8 | Cámaras del tesoro | ✅ | `test-explore`: dan recompensa, no se saquean dos veces y el botín es determinista; no se alcanzan a través del muro. |
+| 9 | Recolección de recursos | ✅ | `test-explore`: se recoge una vez, con pista, y vuelve a crecer. Recursos y raros en los 5 biomas. |
+| 10 | Integración con inventario | ✅ | `test-explore`: los recursos van a `p.mats` (la mochila de siempre); usar (cura), refinar (mineral → hierro) y vender a Brann. |
+| 11 | Descubrimientos en el mapa | ✅ | `test-explore`: el mapa se dibuja, pinta los muros secretos como muro y el minimapa no ve las salas. |
+| 12 | Persistencia | ✅ | `test-explore`: guardar → cargar conserva secretos abiertos y cerrados y recursos tomados. `test-oldsave` contra M3 y E2. |
+| 13 | Protección contra duplicación | ✅ | `test-explore`: el tesoro no se saquea dos veces, el recurso no se recoge dos veces y el botín no cambia al recargar (determinista). |
+| 14 | Colisiones | ✅ | `test-explore`: nada dentro de un muro, los secretos cerrados son infranqueables y, abiertos, se pasan. `test-biomes`: los obstáculos no aíslan celdas. `test-gameplay`, `test-loco`. |
+| 15 | Peligros ambientales | ✅ | `test-explore`: frenan, la trampa no remata en Normal y queda aprendida, la regla del 40 % en Pesadilla y el gas se ve. |
+| 16 | Ciclo de día y noche | ✅ | `test-biomes` (luz, niebla, partículas y audio por franja) y `test-explore` (actividad de criaturas distinta de día y de noche). |
+| 17 | Cuatro dificultades | ✅ | `test-biomes` (biomas activos en las 4), `test-difficulty` (56/56) y `test-explore` (guardianes según dificultad, regla de Pesadilla, botín por dificultad). |
+| 18 | Ausencia de acumulación de sonidos | ✅ | `test-explore`: las pistas de oído suenan espaciadas (6 en 20 s). `test-audio`: límites de voces. |
+| 19 | Control de memoria | ✅ | `test-perf` (no crecen geometrías ni memoria entre partidas) y `test-stream` (0 geometrías sin liberar). Memoria JS máxima por escena: 171–175 MB (M4A: 163–177 MB). |
+| 20 | Nitidez en calidad gráfica baja | ✅ | 6 capturas con el perfil «bajo» fijo y sin adaptación automática (`docs/fase4/m4b/bajo/`: secreto, cámara, recurso, raro, gas y saeteras). Se distinguen todas las piezas y el texto del HUD; «bajo» no baja la resolución por debajo de la nativa (tope de densidad 1,5). La vegetación tiene menos detalle de textura. Revisado en las capturas, no en un teléfono. |
+| 21 | Rendimiento | ✅ con coste medido | Bench M4A/M4B (§14): la Región 1 queda igual; en las Ruinas Exteriores, hasta −1,9 fps en «bajo» con SwiftShader, después de fusionar las piezas. Generar el mundo tarda 250–300 ms más en Chrome; el inicio de partida completo queda dentro del ruido (3,2–4,0 s frente a 3,1–3,8 s). Sin medir en un móvil físico. |
+| 22 | Capacidad de añadir nuevos biomas | ✅ | Por diseño, comprobado en el código: un bioma nuevo es una entrada en `BIOME_CATALOG` y otra en `BIOME_EXPLORE`; `validateBiomes` y `validateExplore` comprueban su coherencia. No hay una prueba que añada un bioma de verdad. |
 
 ## 16. Limitaciones conocidas
 
@@ -243,6 +338,7 @@ Pendiente heredado (P-M4-6): `models/nature.glb`, `nat_bark` y `nat_leaves` sigu
 - **Sin especies nuevas.** Guardianes, emboscadores y sumergidas son criaturas de la M3 con reglas nuevas. Las especies, animaciones y jefes nuevos quedan para más adelante, como pide la misión.
 - **Fortaleza.** La correa corta de los defensores está aplicada en el código, pero no tiene prueba propia.
 - **Trampas antiguas.** El fundido de lejos se ve en el juego, pero no tiene prueba automática específica.
+- **Inicio de partida.** Generar el mundo tarda 250–300 ms más en Chrome que en la M4A, porque se construyen al empezar los accesorios de bioma de unos 300 bloques (antes, al jugar). El inicio completo queda dentro del ruido de la medida, pero en un teléfono lento se notará más. Si hiciera falta, la fase 2 de la capa podría consultar solo los obstáculos sin construir los accesorios.
 - **Encuadre de una captura.** En la captura `simbolo.png`, un pilar tapa media imagen.
 - **Recursos.** Hoy se usan, se refinan y se venden. La fabricación y las mejoras son de misiones futuras (cada recurso lo indica en `future`).
 - **Pendientes del propietario:** P-03, P-M4-5 y P-M4-6 (`ESTADO_ACTUAL` §4).
