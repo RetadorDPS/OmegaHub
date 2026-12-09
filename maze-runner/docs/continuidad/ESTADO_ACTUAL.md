@@ -13,7 +13,7 @@
 | Repositorio | `RetadorDPS/OmegaHub` (monorepo; el juego está en `maze-runner/`) |
 | Rama activa | `claude/funny-edison-k3a4i4`. **Es la única que se usa.** Sin PR a `main`. |
 | Commit base de la misión 4 (punto de recuperación) | `a1e56f0`: cierre de la M3, verificado y desplegado |
-| Último commit antes de este punto de control | `231384c` (M4A · capa lógica de biomas). Commits de la M4A: `e163fe2`, `218bc56`, `d3323d0`, `231384c` |
+| Último commit antes de este punto de control | `ae72ce9` (M4A, todo subido). La lista de commits de la M4A está en `PUNTO_DE_REANUDACION.md` |
 
 ## 2. Los cuatro estados del código (no confundirlos)
 
@@ -34,13 +34,20 @@
 
 ## 4. Problemas conocidos
 
-| Id | Problema | Estado |
+> **Orden del propietario (2026-12-09).** «Los errores son errores; si están desde hace tiempo, se arreglan también.» Cada problema de esta tabla se debe **corregir**, no solo anotar. Solo se deja abierto si depende de algo que únicamente el propietario puede dar (credenciales, una decisión de producto), y en ese caso se le pregunta.
+
+| Id | Problema | Qué hacer |
 |---|---|---|
-| P-16 | `MazeRunner.html` (un solo archivo) no arranca | Pendiente de decisión del propietario |
-| P-M4-1 | `test-loco`: 3 de 1600 fotogramas con la cámara tapada. Falla igual con el código de `e163fe2` (= `a1e56f0`), así que es previo a la M4 e intermitente | Observado; no lo causan los biomas |
-| P-03 | El proyecto Supabase del ranking antiguo es inaccesible | Pendiente del propietario |
-| — | La semilla del mundo es la fecha: algunas pruebas cambian de un día a otro | Conocido. Las pruebas eligen criaturas o lugares de forma robusta. |
-| — | Sin pruebas en un móvil físico desde el entorno de los agentes | Limitación permanente del entorno |
+| P-16 | `MazeRunner.html` (un solo archivo, `tools/build-single.mjs`) no arranca con `file://`. | **Arreglar.** Diagnosticar con `tools/test-singlefile.mjs`, probablemente imports de módulos o `fetch` de recursos bajo `file://`. La norma anterior «no regenerar» era para no publicar una versión rota; una vez arreglado y probado, se regenera. |
+| P-M4-1 | `test-loco`: 3 de 1600 fotogramas con la cámara tapada por un muro. Intermitente; ya pasaba en `a1e56f0`. | **Arreglar** la colisión de la cámara: ver los casos que imprime `test-loco`. |
+| P-03 | El proyecto Supabase del ranking antiguo es inaccesible. | **Preguntar al propietario** si se retira el código del ranking antiguo (los rankings públicos están fuera de alcance) o si da acceso. |
+| P-M4-2 | Criaturas atascadas contra pilares sueltos de muro y bucle de aparcar/despertar en sectores grandes. | **Arreglado en `ae72ce9`** (`entities.js`, `expansion.js`). `test-xnav`: 0 atascadas en 2 ejecuciones. |
+| P-M4-3 | Obstáculos de bioma que aislaban rincones o quedaban pegados a puntos de interés. | **Arreglado en `6555b37`** (`biomeworld._keepsFlow` y `_clearNear`). |
+| P-M4-4 | `tools/bench-scenes.mjs`: la escena «noche» era en realidad el amanecer (`cycleT = 0`). | **Arreglado** (`cycleT = 630`). Las medidas antiguas de «noche» no son comparables. |
+| P-M4-5 | Nombres de sector de la M3 que no casan con su bioma nuevo (p. ej. «Las Grietas» es fortaleza). | Decisión de producto: proponer al propietario nombres nuevos. Son cadenas visibles; el id `r02.sNN` no cambia, así que las partidas no se rompen. |
+| P-M4-6 | Licencia de `models/nature.glb`, `nat_bark` y `nat_leaves` sin documentar. | Preguntar al propietario el origen. Si no se confirma, sustituir por `_fallbackTree` o por un pack CC0. |
+| — | La semilla del mundo es la fecha: algunas pruebas cambian de un día a otro. | Conocido. Las pruebas eligen criaturas y lugares de forma robusta. |
+| — | Nada se ha probado en un móvil físico desde el entorno de los agentes. | Limitación permanente del entorno. |
 
 ## 5. Archivos modificados o nuevos sin commit
 

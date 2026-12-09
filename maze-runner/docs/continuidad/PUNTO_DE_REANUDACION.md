@@ -6,28 +6,41 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha y hora | 2026-12-09 07:30 UTC |
-| Misión activa | **Misión 4, parte A**: biomas, diversidad ambiental y construcción del mundo |
-| Instrucciones | `docs/continuidad/misiones/M04_A_biomas.md`, más la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
-| Parte B | El texto está recibido (`misiones/M04_B_exploracion.md`), pero **no se empieza** hasta que el propietario la pida tras cerrar la A |
-| Apartado exacto | §4 visual, §6 atmósfera, §8 audio **hechos**; falta §15 pruebas (`tools/test-biomes.mjs`), medidas, informe y despliegue |
-| Último commit | `6555b37` + [WIP] de cierre (informe con marcadores, `sw.js` f4m4a, bench con escenas por bioma). Sin desplegar: producción sigue en `a1e56f0` |
+| Fecha y hora | 2026-12-09 (relevo: el agente anterior agotó su límite semanal) |
+| Misión activa | **Misión 4, parte A**: biomas. **Código terminado y probado; falta el cierre** (regresión final, bench, informe, despliegue) |
+| Instrucciones | `docs/continuidad/misiones/M04_A_biomas.md` y la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
+| Después | M4 parte B (`misiones/M04_B_exploracion.md`, texto ya recibido) **solo cuando el propietario la pida**. El propietario ha dicho que luego pasará la **Misión 5** |
+| Último commit | `ae72ce9` en `origin/claude/funny-edison-k3a4i4` (todo subido). **Sin desplegar**: producción sigue en `a1e56f0` (`sw.js` `f3m3`) |
 
 ## Última tarea terminada
 
-- `d3323d0`: catálogo `src/data/biomes.js` (`TILES` 0–9, `DRESS_KINDS`, `BIOME_CATALOG` con todos los campos de §3) y reparto de los 5 biomas en `r02` (`regions.js`, con `legacyBiome`).
-- `231384c`: `src/biomeworld.js` (terreno agua/barro/camino seco, accesorios por bloque, obstáculos, influencia) enganchado en `world.js` (`this.bio`, `circleBlocked`), `player.js` (frena en agua y barro), `audio.js` (superficie de los pasos), `entities.js` (las criaturas rodean obstáculos con `bio.blockerAhead`), `render3d.js` (`ATM` desde `TILES`), `walldecor.js` y `wallflora3d.js` (tipos 6–9).
-- Pruebas en `231384c`: sectors (R1 idéntica, 8 semillas), world, nav, slots, xnav, gameplay, audio, stream y expansion **OK**. `test-loco` 1 fallo previo (P-M4-1).
-- Medida de la capa (semilla 20261209): construir 84 ms; los 920 bloques 313 ms (se calculan solo al pedirlos); 34 555 accesorios; 2092 obstáculos.
+Commits de la M4A, en orden:
+
+| Commit | Qué hace |
+|---|---|
+| `218bc56` | ADR-014 |
+| `d3323d0` | Catálogo de biomas |
+| `231384c` | Capa lógica |
+| `2e7b13f` | Materiales 6–9 |
+| `568b251` | `biome3d` |
+| `b4ede0c` | Atmósfera y partículas |
+| `7db7a00` | Audio por bioma y arreglo del sonido diurno |
+| `6555b37` | `tools/test-biomes.mjs` y obstáculos que no aíslan rincones |
+| `a7796fb` | `test-oldsave` admite versiones que ya tienen la expansión |
+| `ae72ce9` | Criaturas: desatasco por falta de progreso y fin del bucle aparcar/despertar en Las Criptas |
+
+- **Corrección.** El mensaje del commit `6555b37` dice «63 controles»; en realidad `test-biomes` tiene **120**.
+- **Regresión final, comenzada después de `ae72ce9`.** Pasan (rc = 0, 0 fallos): world, sectors, nav, slots, biomes (120/120), coop-slots, difficulty (56), runs-server (16), gameplay (64), mobile (12), m42-ui (37), audio (18) y bowpad (7).
+  - **Quedan por ejecutar y anotar:** occlusion, stream, expansion, devtools, xnav, loco, perf, ai, cine, escape, expedition, v19, oldsave (2 pasadas) y coop.
+  - En la regresión anterior, antes de los arreglos de criaturas, también pasaron occlusion, stream, expansion y devtools.
 
 ## Tarea en ejecución
 
-Ninguna a medias. Hecho desde el punto anterior:
-- `2e7b13f` materiales de los tipos 6–9 (`textures.js` `biomeTexture`, `render3d` desde `TILES`);
-- `568b251` `src/biome3d.js` (vestido 3D por bloques; perfiles `bioDress`/`bioRange`/`bioNear`);
-- atmósfera mezclada (`render3d._biomeMix`) y `BiomeParticles` (perfil `bioParticles`);
-- `7db7a00` audio por bioma (`ambience._catalogMix`) y medida de sonoridad (`tools/audio-loudness.py`: día del laberinto −33,2 dB → −38…−42 dB).
-- Herramientas de trabajo (no versionadas, en `_tmp/`): `_tmp/shots.mjs etiqueta id[:n][:tipo]` (capturas por sector, `:n` noche, `:arch` mira a un arco…), `_tmp/biotest.html` + `_tmp/biotest.mjs` (piezas aisladas).
+Ninguna a medias en el código.
+
+`docs/fase4/m4a/*.png` aparece como modificado porque `test-biomes` las reescribe en cada ejecución:
+- o se hace commit de las últimas;
+- o se descartan con `git checkout -- docs/fase4/m4a/`.
 
 ## Diseño decidido (resumen de la ADR-014; léela entera)
 
@@ -46,15 +59,62 @@ Ninguna a medias. Hecho desde el punto anterior:
 - **Atmósfera y audio:** se mezclan según la influencia del bioma.
 - **Sonido diurno:** el viento del laberinto, a 0,42, más las ráfagas y el zumbido forman una cama grave constante y demasiado alta. Se baja y se sustituye por las capas de cada bioma.
 
-## Próxima acción exacta
+## Próxima acción exacta (para el siguiente agente)
 
-`tools/test-biomes.mjs` ya existe y pasa (120 controles). Queda:
-1. Regresión completa: `bash /tmp/claude-0/s/113050612357/scratchpad/regr.sh` (si el scratchpad se ha perdido, ejecutar a mano la lista de `docs/CONTINUIDAD.md` §7; `test-oldsave` necesita `a1e56f0` servido en :8020 con `old/` y `new/`, ver la cabecera del test; después de `test-coop`, `git checkout -- docs/m43/`). Resultados en `_tmp/m4/regr/summary.txt`.
-2. Bench con las mismas escenas antes y después (la escena de noche ya es noche real):
-   - `BASE=http://localhost:8020/old/ NOADAPT=1 node tools/bench-scenes.mjs medio antes_m4a`;
-   - `NOADAPT=1 node tools/bench-scenes.mjs medio despues_m4a`.
-3. Rellenar los marcadores `[TEST_BIOMES]`, `[REGR]`, `[BENCH]` y `[CRITERIOS]` de `docs/fase4/INFORME_M4A.md`. Actualizar `DOCUMENTO_MAESTRO`, `ESTADO_ACTUAL`, `HISTORIAL_DE_MISIONES` y `checkpoints/M04.md`.
-4. Commit, push, despliegue en Vercel, comprobar `sw.js` (`f4m4a`) en producción y el APK; simulación de relevo; mensaje de cierre. **No empezar la parte B.**
+### 1. Levantar el entorno
+```bash
+cd maze-runner && python3 -m http.server 8010 --bind 127.0.0.1 &
+```
+
+Versiones anteriores para `test-oldsave`:
+```bash
+git worktree add --detach /tmp/oldM3 a1e56f0
+mkdir -p /tmp/srvM3
+ln -s /tmp/oldM3/maze-runner /tmp/srvM3/old
+ln -s $PWD /tmp/srvM3/new
+(cd /tmp/srvM3 && python3 -m http.server 8020 --bind 127.0.0.1 &)
+```
+
+Repetir lo mismo con `2920694` (E2) en :8021.
+
+### 2. Terminar la regresión
+Pruebas pendientes:
+- `test-occlusion` (~10 min), `test-stream`, `test-expansion`, `test-devtools`, `test-xnav`, `test-loco`, `test-perf`;
+- `test-ai`, `test-cine`, `test-escape`, `test-expedition`, `test-v19`;
+- `test-oldsave http://localhost:8020` y `test-oldsave http://localhost:8021`;
+- `test-coop`, y **después** `git checkout -- docs/m43/`.
+
+### 3. Bench (misma escena antes y después; la noche ya es noche real)
+```bash
+BASE=http://localhost:8020/old/ NOADAPT=1 node tools/bench-scenes.mjs medio antes_m4a
+```
+```bash
+NOADAPT=1 node tools/bench-scenes.mjs medio despues_m4a
+```
+
+Comparar los dos resultados en `_tmp/bench/`. Ojo con el bosque: el vestido llega a unos 155 000 triángulos a la vista. Si el perfil Bajo sufre, bajar `bioDress` o `bioRange` en `profiles.js`.
+
+### 4. Informe
+Rellenar los marcadores `[REGR]`, `[BENCH]` y `[CRITERIOS]` de `docs/fase4/INFORME_M4A.md` con resultados reales.
+
+### 5. Errores pendientes (el propietario exige arreglarlos aunque sean antiguos)
+Están en `ESTADO_ACTUAL.md` §4: P-16, P-M4-1 y P-03. Corregir lo que sea posible.
+
+### 6. Documentos
+Actualizar `ESTADO_ACTUAL`, `HOJA_DE_RUTA` (4A cerrada), `HISTORIAL_DE_MISIONES`, `DOCUMENTO_MAESTRO` (fila de biomas: hecho) y `checkpoints/M04.md`.
+
+### 7. Publicar
+1. Commit sin `[WIP]` y push.
+2. Desplegar en Vercel el commit verificado: proyecto `prj_w7kQAxMjScFA8B5HJA9yrAKBueob`, `gitSource` con la rama `claude/funny-edison-k3a4i4` y el SHA completo.
+3. Comprobar que `https://maze-runner-laberinto-retadordps-projects.vercel.app/sw.js` tiene `VERSION = 'f4m4a'`.
+4. Comprobar el APK en GitHub Actions.
+
+### 8. Cierre
+Enviar el mensaje de cierre de M04_A §17:
+
+«MISIÓN 4 — PARTE A COMPLETADA Y VERIFICADA. Solicita la parte B: secretos, exploración, recursos y peligros ambientales»
+
+**No empezar la parte B ni la Misión 5 sin que el propietario la entregue.**
 
 ## Criterio para dar por terminada la parte A
 
