@@ -11,7 +11,7 @@
 | Instrucciones | `docs/continuidad/misiones/M04_A_biomas.md`, más la transversal `misiones/TRANSVERSAL_continuidad_y_relevo.md` |
 | Parte B | El texto está recibido (`misiones/M04_B_exploracion.md`), pero **no se empieza** hasta que el propietario la pida tras cerrar la A |
 | Apartado exacto | §4 visual, §6 atmósfera, §8 audio **hechos**; falta §15 pruebas (`tools/test-biomes.mjs`), medidas, informe y despliegue |
-| Último commit | `7db7a00` (audio por bioma). Sin desplegar: producción sigue en `a1e56f0` |
+| Último commit | `6555b37` + [WIP] de cierre (informe con marcadores, `sw.js` f4m4a, bench con escenas por bioma). Sin desplegar: producción sigue en `a1e56f0` |
 
 ## Última tarea terminada
 
@@ -48,11 +48,13 @@ Ninguna a medias. Hecho desde el punto anterior:
 
 ## Próxima acción exacta
 
-1. **`tools/test-biomes.mjs`** (Node + Chrome): catálogo válido; determinismo de `biomeworld`; Región 1 sin obstáculos; caminos secos que conectan entradas y puntos de interés; obstáculos lejos de puntos de interés; en el juego, teletransporte a cada bioma de día y de noche con capturas, materiales 6–9 cargados, mallas del vestido, camas de audio esperadas, frenado en agua, liberación de bloques sin fugas, las 4 dificultades.
-   - Ojo: poner `g.isNight = true; g.cycleT = 0` da **amanecer** (no noche); buscar en `game.js` cómo fija la noche `bench-scenes.mjs`/`test-xnav.mjs`.
-2. Regresión completa (incluida `test-oldsave` con `a1e56f0` en :8020 y `test-coop`; después revertir `docs/m43/*.png`).
-3. `NOADAPT=1 node tools/bench-scenes.mjs medio despues_m4a` y comparar con `_tmp/bench/antes_m4.json`.
-4. `docs/fase4/INFORME_M4A.md`, `RECURSOS_Y_LICENCIAS` (sin recursos nuevos: se reutilizan nature.glb, foliage.glb y texturas ya licenciadas), `sw.js` `VERSION = 'f4m4a'`, despliegue, APK, simulación de relevo y mensaje de cierre.
+`tools/test-biomes.mjs` ya existe y pasa (63 controles). Queda:
+1. Regresión completa: `bash /tmp/claude-0/s/113050612357/scratchpad/regr.sh` (si el scratchpad se ha perdido, ejecutar a mano la lista de `docs/CONTINUIDAD.md` §7; `test-oldsave` necesita `a1e56f0` servido en :8020 con `old/` y `new/`, ver la cabecera del test; después de `test-coop`, `git checkout -- docs/m43/`). Resultados en `_tmp/m4/regr/summary.txt`.
+2. Bench con las mismas escenas antes y después (la escena de noche ya es noche real):
+   - `BASE=http://localhost:8020/old/ NOADAPT=1 node tools/bench-scenes.mjs medio antes_m4a`;
+   - `NOADAPT=1 node tools/bench-scenes.mjs medio despues_m4a`.
+3. Rellenar los marcadores `[TEST_BIOMES]`, `[REGR]`, `[BENCH]` y `[CRITERIOS]` de `docs/fase4/INFORME_M4A.md`. Actualizar `DOCUMENTO_MAESTRO`, `ESTADO_ACTUAL`, `HISTORIAL_DE_MISIONES` y `checkpoints/M04.md`.
+4. Commit, push, despliegue en Vercel, comprobar `sw.js` (`f4m4a`) en producción y el APK; simulación de relevo; mensaje de cierre. **No empezar la parte B.**
 
 ## Criterio para dar por terminada la parte A
 

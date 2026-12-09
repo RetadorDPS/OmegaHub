@@ -42,7 +42,7 @@ await page.evaluate(() => {
 const scenes = {
   campamento: () => { const g = window.__maze.game, p = g.player, c = g.camp; g.isNight = false; g.cycleT = 200; p.floor = 0; p.x = c.fire.x + 9; p.y = c.fire.y + 4; p.dir = Math.atan2(c.fire.y - p.y, c.fire.x - p.x); p.pitch = 0; },
   pasillo_dia: () => { const g = window.__maze.game, p = g.player, w = g.world; g.isNight = false; g.cycleT = 250; p.floor = 0; const s = window.__spot(); p.x = s.x; p.y = s.y; p.dir = s.dir; p.pitch = 0; },
-  pasillo_noche: () => { const g = window.__maze.game, p = g.player; g.isNight = true; g.cycleT = 0; p.floor = 0; const s = window.__spot(); p.x = s.x; p.y = s.y; p.dir = s.dir; p.pitch = 0; g.wakeGrieversForNight(); for (const o of g.grievers) o.attackCd = 99; p.health = 1e6; },
+  pasillo_noche: () => { const g = window.__maze.game, p = g.player; g.isNight = true; g.cycleT = 630; p.floor = 0; const s = window.__spot(); p.x = s.x; p.y = s.y; p.dir = s.dir; p.pitch = 0; g.wakeGrieversForNight(); for (const o of g.grievers) o.attackCd = 99; p.health = 1e6; },
   tuneles: () => { const g = window.__maze.game, p = g.player, w = g.world; g.isNight = false; const h = w.hatches[0]; p.floor = 1; const f = w.nearestFloor(1, h.x + 3, h.y + 3); p.x = f.x; p.y = f.y; p.dir = 0; p.health = 1e6; },
 };
 await page.evaluate(async () => {
@@ -60,11 +60,18 @@ await page.evaluate(async () => {
 // M3: escenas dentro de Las Ruinas Exteriores (solo si la versión las tiene),
 // de día en La Gran Plaza y de noche en El Osario (criaturas despiertas)
 if (await page.evaluate(() => !!window.__maze.game.world.sectorById?.get('r02.s05'))) {
-  const at = (id, night) => `() => { const g = window.__maze.game, p = g.player, w = g.world, s = w.sectorById.get('${id}'); let b = null; const r = s.rect;
-    for (let y = r.y0; y < r.y0 + r.h; y += 2) for (let x = r.x0; x < r.x0 + r.w; x += 2) { if (w.grid[0][y * w.W + x] !== 0) continue; const d = Math.hypot(x - s.center.x, y - s.center.y); if (!b || d < b.d) b = { x: x + 0.5, y: y + 0.5, d }; }
-    g.isNight = ${night}; g.cycleT = ${night ? 0 : 250}; p.floor = 0; p.x = b.x; p.y = b.y; p.dir = 0; p.pitch = 0; p.health = 1e6; for (const o of g.grievers) o.attackCd = 99; }`;
+  // (M4A) noche real: cycleT ≥ DAY_LEN (600); antes se usaba 0, que es el amanecer
+  const at = (id, night) => `() => { const g = window.__maze.game, p = g.player, w = g.world, s = w.sectorById.get('${id}'); let b = null; const r = s.rect, f = s.floor || 0;
+    for (let y = r.y0; y < r.y0 + r.h; y += 2) for (let x = r.x0; x < r.x0 + r.w; x += 2) { if (w.grid[f][y * w.W + x] !== 0 || w.regionAt(f, x, y) !== s.n || w.circleBlocked(f, x + 0.5, y + 0.5, 0.5)) continue; const d = Math.hypot(x - s.center.x, y - s.center.y); if (!b || d < b.d) b = { x: x + 0.5, y: y + 0.5, d }; }
+    g.isNight = ${night}; g.cycleT = ${night ? 630 : 250}; p.floor = f; p.x = b.x; p.y = b.y; p.dir = 0; p.pitch = 0; p.health = 1e6; for (const o of g.grievers) o.attackCd = 99; }`;
   scenes.ruinas_dia = at('r02.s05', false);
   scenes.ruinas_noche = at('r02.s10', true);
+  // M4A: una escena por bioma (los mismos sectores existen en la versión anterior)
+  scenes.bosque_dia = at('r02.s02', false);
+  scenes.bosque_noche = at('r02.s02', true);
+  scenes.pantano_dia = at('r02.s08', false);
+  scenes.fortaleza_dia = at('r02.s04', false);
+  scenes.cavernas = at('r02.s12', false);
 }
 const res = { label, tLoad, tPlay, scenes: {} };
 for (const [name, fn] of Object.entries(scenes)) {
