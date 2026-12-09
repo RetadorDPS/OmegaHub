@@ -32,24 +32,25 @@ export const PROFILES = {
     bioDress: 0.55,      // densidad de lo pequeño (hojas, cascotes, juncos…); lo que choca, siempre
     bioRange: 64,        // alcance (u) de lo grande: árboles, columnas, arcos, almenas
     bioNear: 26,         // alcance de lo pequeño
+    bioParticles: 0.5,   // partículas del bioma (polen, luciérnagas, ceniza…) respecto al catálogo
   },
   medio: {
     label: 'Medio', quality: 0.85, dprMax: 2, shadows: 1024, flora: 0.7, floraRange: 55,
     nature: 'auto', leafShadows: false, rain: 0.8, farMul: 1,
     streamMs: 3, streamNear: 120, streamMargin: 32, streamMax: 110,
-    bioDress: 0.8, bioRange: 80, bioNear: 32,
+    bioDress: 0.8, bioRange: 80, bioNear: 32, bioParticles: 0.8,
   },
   alto: {
     label: 'Alto', quality: 1, dprMax: 2, shadows: 2048, flora: 1, floraRange: 60,
     nature: 'auto', leafShadows: true, rain: 1, farMul: 1,
     streamMs: 4, streamNear: 144, streamMargin: 40, streamMax: 160,
-    bioDress: 1, bioRange: 96, bioNear: 40,
+    bioDress: 1, bioRange: 96, bioNear: 40, bioParticles: 1,
   },
   ultra: {
     label: 'Ultra', quality: 1, dprMax: 3, shadows: 4096, flora: 1, floraRange: 80,
     nature: true, leafShadows: true, rain: 1, farMul: 1.1,
     streamMs: 5, streamNear: 168, streamMargin: 48, streamMax: 220,
-    bioDress: 1, bioRange: 128, bioNear: 52,
+    bioDress: 1, bioRange: 128, bioNear: 52, bioParticles: 1.25,
   },
 };
 

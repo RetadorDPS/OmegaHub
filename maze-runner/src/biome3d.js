@@ -598,3 +598,83 @@ export function dressKindsOf(world, f, ix, iy) {
   return out;
 }
 
+
+/* ---------------------------------------------------------- partículas */
+// aspecto y movimiento de cada clase de partícula del catálogo
+const PK = {
+  pollen:    { col: [1.0, 0.95, 0.7], size: 0.07, add: false, op: 0.55, rise: 0.05, drift: 0.25, glow: 0 },
+  fireflies: { col: [0.75, 1.0, 0.35], size: 0.12, add: true, op: 0.95, rise: 0.0, drift: 0.5, glow: 1 },
+  midges:    { col: [0.12, 0.12, 0.1], size: 0.045, add: false, op: 0.7, rise: 0.0, drift: 1.4, glow: 0, swarm: 1 },
+  dust:      { col: [0.9, 0.85, 0.75], size: 0.05, add: false, op: 0.35, rise: -0.02, drift: 0.12, glow: 0 },
+  ash:       { col: [0.55, 0.55, 0.55], size: 0.06, add: false, op: 0.5, rise: -0.18, drift: 0.3, glow: 0 },
+  embers:    { col: [1.0, 0.45, 0.12], size: 0.08, add: true, op: 0.9, rise: 0.45, drift: 0.35, glow: 1 },
+};
+const PR = 18;          // radio (u) de la nube alrededor de la cámara
+
+/** Una nube de partículas del bioma donde está el corredor (de día/de noche). */
+export class BiomeParticles {
+  constructor(scene, max = 100) {
+    this.max = max;
+    this.pos = new Float32Array(max * 3); this.vel = new Float32Array(max * 3); this.ph = new Float32Array(max);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    g.setDrawRange(0, 0);
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const x = c.getContext('2d'), gr = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.4, 'rgba(255,255,255,0.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+    this.mat = new THREE.PointsMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, size: 0.08, sizeAttenuation: true });
+    this.pts = new THREE.Points(g, this.mat);
+    this.pts.frustumCulled = false; this.pts.name = 'biomeParticles'; this.pts.renderOrder = 6;
+    scene.add(this.pts);
+    this.kind = null; this.n = 0; this.fade = 0;
+  }
+  setMax(max) { this.cap = Math.min(this.max, max); }
+  /** kind/n del catálogo; mul = densidad del perfil y de «efectos ambientales». */
+  update(dt, cam, spec, mul, w, f) {
+    const want = spec && PK[spec.kind] ? spec.kind : null;
+    if (want !== this.kind) {
+      // cambia de clase: se apaga y vuelve a nacer con la nueva
+      this.fade -= dt * 1.5;
+      if (this.fade <= 0 || !this.kind) { this.kind = want; this.fade = 0; if (want) this._spawnAll(cam, PK[want]); }
+    } else if (want) this.fade = Math.min(1, this.fade + dt * 0.8);
+    const K = this.kind ? PK[this.kind] : null;
+    const n = K ? Math.min(this.cap ?? this.max, Math.round((spec?.n || 0) * mul)) : 0;
+    this.n = n;
+    this.pts.geometry.setDrawRange(0, n);
+    this.pts.visible = n > 0 && this.fade > 0.01;
+    if (!this.pts.visible) return;
+    const m = this.mat;
+    m.color.setRGB(K.col[0], K.col[1], K.col[2]);
+    m.size = K.size; m.opacity = K.op * this.fade;
+    const blend = K.add ? THREE.AdditiveBlending : THREE.NormalBlending;
+    if (m.blending !== blend) { m.blending = blend; m.needsUpdate = true; }
+    const t = performance.now() * 0.001, P = this.pos, V = this.vel;
+    for (let i = 0; i < n; i++) {
+      const j = i * 3;
+      let x = P[j], y = P[j + 1], z = P[j + 2];
+      const ph = this.ph[i];
+      x += (V[j] + Math.sin(t * 0.7 + ph) * K.drift) * dt;
+      z += (V[j + 2] + Math.cos(t * 0.6 + ph * 1.3) * K.drift) * dt;
+      y += (K.rise + Math.sin(t * 1.3 + ph) * 0.12 * K.drift) * dt;
+      if (K.swarm) { x += Math.sin(t * 9 + ph * 7) * 0.03; z += Math.cos(t * 8 + ph * 5) * 0.03; }
+      // fuera de la nube (o dentro de un muro): renace al otro lado
+      const dx = x - cam.x, dz = z - cam.z;
+      if (dx * dx + dz * dz > PR * PR || y < 0.1 || y > 7 || (w && w.isBlocked?.(f, Math.floor(x), Math.floor(z)))) {
+        this._spawn(i, cam, K);
+        continue;
+      }
+      P[j] = x; P[j + 1] = y; P[j + 2] = z;
+    }
+    this.pts.geometry.attributes.position.needsUpdate = true;
+  }
+  _spawnAll(cam, K) { for (let i = 0; i < this.max; i++) this._spawn(i, cam, K); }
+  _spawn(i, cam, K) {
+    const j = i * 3, a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * PR * 0.95;
+    this.pos[j] = cam.x + Math.cos(a) * r; this.pos[j + 2] = cam.z + Math.sin(a) * r;
+    this.pos[j + 1] = K && K.rise > 0.2 ? 0.3 + Math.random() * 1.5 : 0.4 + Math.random() * (K?.swarm ? 2 : 4.5);
+    this.vel[j] = (Math.random() - 0.5) * 0.2; this.vel[j + 2] = (Math.random() - 0.5) * 0.2;
+    this.ph[i] = Math.random() * 100;
+  }
+  dispose() { this.pts.parent?.remove(this.pts); this.pts.geometry.dispose(); this.mat.map.dispose(); this.mat.dispose(); }
+}

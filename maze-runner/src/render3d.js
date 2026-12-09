@@ -46,8 +46,9 @@ import { CHARS } from './coop.js';
 import { buildStall, buildSeats } from './gear3d.js';
 import { buildShots, shotAt } from './cinematic.js';
 import { SectorStream } from './stream3d.js';
-import { TILES } from './data/biomes.js';
-import { BiomeDress } from './biome3d.js';
+import { TILES, TILE, BIOME_CATALOG } from './data/biomes.js';
+const TILE_CAVE = TILE.CAVERNA;
+import { BiomeDress, BiomeParticles } from './biome3d.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -2139,13 +2140,67 @@ export class Renderer {
 
   _setSRGB(color, rgb) { color.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace); }
 
+  /** M4A: mezcla de la atmósfera según la influencia de los biomas cercanos. */
+  _biomeMix(w, f, x, y, tile, under, dayK) {
+    const own = under ? (tile === TILE_CAVE ? ATM[TILE_CAVE] : ATM[4]) : ATM[tile] || ATM[3];
+    const out = this._bioMix || (this._bioMix = { atm: { fog: 0, horizon: [0, 0, 0], top: [0, 0, 0], hemiGround: 0 }, fog: 1, sun: 1, hemi: 1, tint: [1, 1, 1], fogTint: [1, 1, 1] });
+    const A = out.atm;
+    A.fog = own.fog; A.hemiGround = own.hemiGround;
+    for (let i = 0; i < 3; i++) { A.horizon[i] = own.horizon[i]; A.top[i] = own.top[i]; out.tint[i] = 1; out.fogTint[i] = 1; }
+    out.fog = 1; out.sun = 1; out.hemi = 1;
+    const inf = w.bio && !(under && tile !== TILE_CAVE) ? w.bio.influence(f, x, y) : [];
+    if (!inf.length) return out;
+    let tw = 0;
+    const accum = (B, wt, atm) => {
+      const L = B.light ? (dayK > 0.5 ? B.light.day : B.light.night) : null;
+      const Fg = B.fog;
+      const fm = Fg ? Fg.night + (Fg.day - Fg.night) * dayK : 1;
+      return { L, fm, Fg, wt, atm };
+    };
+    const parts = [];
+    for (const { id, w: wt } of inf) {
+      const B = BIOME_CATALOG[id];
+      if (!B) continue;
+      const rep = TILES[Math.max(...B.tiles)]?.atm;
+      parts.push(accum(B, wt, parts.length ? rep : null));
+    }
+    // luz y niebla de cada bioma, con su peso; el color de los vecinos se mezcla con el propio
+    let fog = 0, sun = 0, hemi = 0; const tint = [0, 0, 0], fogTint = [0, 0, 0];
+    for (const pt of parts) {
+      tw += pt.wt;
+      fog += pt.fm * pt.wt;
+      sun += (pt.L?.sun ?? 1) * pt.wt; hemi += (pt.L?.hemi ?? 1) * pt.wt;
+      for (let i = 0; i < 3; i++) { tint[i] += (pt.L?.tint?.[i] ?? 1) * pt.wt; fogTint[i] += (pt.Fg?.tint?.[i] ?? 1) * pt.wt; }
+    }
+    if (tw > 0) {
+      out.fog = fog / tw; out.sun = sun / tw; out.hemi = hemi / tw;
+      for (let i = 0; i < 3; i++) { out.tint[i] = tint[i] / tw; out.fogTint[i] = fogTint[i] / tw; }
+    }
+    // bajo tierra el sol no cuenta: sólo la luz ambiente
+    if (under) { out.sun = 1; }
+    let cw = 1;
+    for (const pt of parts) {
+      if (!pt.atm || under) continue;
+      const k = pt.wt;
+      A.fog += pt.atm.fog * k;
+      for (let i = 0; i < 3; i++) { A.horizon[i] += pt.atm.horizon[i] * k; A.top[i] += pt.atm.top[i] * k; }
+      cw += k;
+    }
+    A.fog /= cw;
+    for (let i = 0; i < 3; i++) { A.horizon[i] /= cw; A.top[i] /= cw; }
+    return out;
+  }
+
   _updateAtmosphere(game) {
     const p = game.player, w = game.world, f = p.floor;
     const under = f === FL.UNDER;
     const bio = w.biomeAt(f, p.x, p.y);
-    const a = ATM[under ? 4 : bio];
     const day = under ? 0 : (game.dayFactor ?? 1);
     const dayK = Math.max(0, Math.min(1, (day - 0.18) / 0.82));
+    // M4A: atmósfera mezclada con los biomas vecinos (transición sin cortes) y
+    // ajustes de luz y niebla de cada bioma de día y de noche (src/data/biomes.js)
+    const bm = this._biomeMix(w, f, p.x, p.y, bio, under, dayK);
+    const a = bm.atm;
     const sunT = game.sunT ?? 0;
     const adaptMul = 1 + 1.6 * Math.max(0, Math.min(1, game.darkAdapt || 0));
 
@@ -2161,6 +2216,7 @@ export class Renderer {
       horizon = mix3(NIGHT_HORIZON, horizon, dayK);
       top = mix3(NIGHT_TOP, top, dayK);
     }
+    horizon = [horizon[0] * bm.fogTint[0], horizon[1] * bm.fogTint[1], horizon[2] * bm.fogTint[2]];
     // transición suave al cambiar de bioma
     const lerpK = Math.min(1, this._dt * 2.5);
     for (let i = 0; i < 3; i++) this._fogCol[i] += (horizon[i] - this._fogCol[i]) * lerpK;
@@ -2169,7 +2225,7 @@ export class Renderer {
     if (rain > 0) { horizon = mix3(horizon, [0.36, 0.39, 0.42].map((c) => c * (0.25 + 0.75 * dayK)), rain * 0.7); top = mix3(top, [0.3, 0.33, 0.37].map((c) => c * (0.2 + 0.8 * dayK)), rain * 0.75); }
     // v20: el director cierra un pelo la niebla en la inquietud y la abre en el
     // Área (fogMul 0,92..1,06); nunca la cierra en una persecución
-    const targetDen = a.fog * (under ? 1 : 1 + 0.7 * (1 - dayK)) * (1 + 1.4 * rain) * (game.director?.fx.fogMul ?? 1);
+    const targetDen = a.fog * bm.fog * (under ? 1 : 1 + 0.7 * (1 - dayK)) * (1 + 1.4 * rain) * (game.director?.fx.fogMul ?? 1);
     this._fogDen += (targetDen - this._fogDen) * lerpK;
     this._setSRGB(this.fogObj.color, this._fogCol);
     this.fogObj.density = this._fogDen;
@@ -2209,11 +2265,12 @@ export class Renderer {
     this.sun.position.set(tx + lx * 150, ly * 150, tz + lz * 150);
     const sunCol = mix3([1, 0.95, 0.86], [1, 0.62, 0.36], smooth(0.75, 1, sunT));
     this._setSRGB(this.sun.color, mix3(sunCol, [0.55, 0.68, 1], moonK));
-    this.sun.intensity = under ? 0 : (5.2 * dayK + 1.25 * moonK) * introK * (1 - 0.65 * rain);
+    this.sun.intensity = under ? 0 : (5.2 * dayK + 1.25 * moonK) * introK * (1 - 0.65 * rain) * bm.sun;
 
     this._setSRGB(this.hemi.color, mix3([0.34, 0.42, 0.62], top.map((c) => Math.min(1, c * 1.4 + 0.25)), dayK));
     this.hemi.groundColor.setHex(a.hemiGround);
-    this.hemi.intensity = (under ? 0.9 : 0.75 + 1.65 * dayK) * adaptMul * introK + (under ? 0 : (game.flashSky || 0) * 4 * (0.25 + 0.75 * this.fxAmb)); // v20: destellos según «Efectos ambientales»
+    this.hemi.color.r *= bm.tint[0]; this.hemi.color.g *= bm.tint[1]; this.hemi.color.b *= bm.tint[2];
+    this.hemi.intensity = (under ? 0.9 : 0.75 + 1.65 * dayK) * bm.hemi * adaptMul * introK + (under ? 0 : (game.flashSky || 0) * 4 * (0.25 + 0.75 * this.fxAmb)); // v20: destellos según «Efectos ambientales»
 
     const flashOn = p.flashOn && p.battery > 0 && !game.intro;
     this._aimFlash(p);
@@ -2431,6 +2488,13 @@ export class Renderer {
     // M4A: vestido de los biomas (los dos pisos)
     if (w.bio && this.bioDress?.world !== w) { this.bioDress?.dispose(); this.bioDress = new BiomeDress(w, this); }
     this.bioDress?.update(this.camera.position, p.floor, p.floor === FL.SURFACE && this._visOn ? this._vis : null, game.dayFactor ?? 1, this._dt || 0.016);
+    if (!this.bioParts) this.bioParts = new BiomeParticles(this.scene, 140);
+    {
+      const tile = w.biomeAt(p.floor, p.x, p.y), B = BIOME_CATALOG[TILES[tile]?.biome];
+      const under = p.floor === FL.UNDER, dayK = under ? 1 : (game.dayFactor ?? 1);
+      const spec = !B?.particles || (under && tile !== TILE_CAVE) || w.regionAt(p.floor, p.x, p.y) === 0 || game.intro ? null : dayK > 0.45 ? B.particles.day : B.particles.night;
+      this.bioParts.update(this._dt || 0.016, this.camera.position, spec, (this.profile.bioParticles ?? 1) * (0.35 + 0.65 * this.fxAmb), w, p.floor);
+    }
     if (this.herd && p.floor === FL.SURFACE) this.herd.update(this._dt || 0.016, p, this.camera.position, (x, y) => this._npcSeen(x, y));
     this._updateAtmosphere(game);
     this._updateDoors();
