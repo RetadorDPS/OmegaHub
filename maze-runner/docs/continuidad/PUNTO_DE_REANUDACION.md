@@ -31,7 +31,8 @@ Commits de la M4A, en orden:
 
 - **Corrección.** El mensaje del commit `6555b37` dice «63 controles»; en realidad `test-biomes` tiene **120**.
 - **Regresión final, comenzada después de `ae72ce9`.** Pasan (rc = 0, 0 fallos): world, sectors, nav, slots, biomes (120/120), coop-slots, difficulty (56), runs-server (16), gameplay (64), mobile (12), m42-ui (37), audio (18) y bowpad (7).
-  - **Quedan por ejecutar y anotar:** occlusion, stream, expansion, devtools, xnav, loco, perf, ai, cine, escape, expedition, v19, oldsave (2 pasadas) y coop.
+  - Después pasaron también **occlusion, stream, expansion, devtools y xnav** (0 atascadas, con `ae72ce9`).
+  - **Quedan por ejecutar y anotar:** loco, perf, ai, cine, escape, expedition, v19, oldsave (2 pasadas) y coop.
   - En la regresión anterior, antes de los arreglos de criaturas, también pasaron occlusion, stream, expansion y devtools.
 
 ## Tarea en ejecución
@@ -79,7 +80,7 @@ Repetir lo mismo con `2920694` (E2) en :8021.
 
 ### 2. Terminar la regresión
 Pruebas pendientes:
-- `test-occlusion` (~10 min), `test-stream`, `test-expansion`, `test-devtools`, `test-xnav`, `test-loco`, `test-perf`;
+- `test-loco`, `test-perf` (occlusion, stream, expansion, devtools y xnav ya pasaron con `ae72ce9`);
 - `test-ai`, `test-cine`, `test-escape`, `test-expedition`, `test-v19`;
 - `test-oldsave http://localhost:8020` y `test-oldsave http://localhost:8021`;
 - `test-coop`, y **después** `git checkout -- docs/m43/`.
