@@ -178,6 +178,7 @@ await page.evaluate(() => {
         liveBeds: Object.keys(amb.beds || {}),
         inf: w.bio.influence(p.floor, p.x, p.y).map((q) => q.id + ':' + q.w.toFixed(2)),
         calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures,
+        held: { stream: R.stream?.loaded?.size ?? 0, dress: R.bioDress?.chunks?.size ?? 0, flora: R.wallFlora?.chunks?.size ?? 0, pk: R.pk3d?.built?.size ?? 0, ex: R.exploreView?.built?.size ?? null, scene: (() => { let n = 0; R.scene.traverse(() => n++); return n; })() },
         heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
       };
     },
@@ -254,12 +255,25 @@ if (edge) {
 } else t('Hay un borde entre biomas en La Gran Plaza', false);
 
 // liberación: volver a El Área y comprobar bloques liberados; segunda vuelta sin crecer la memoria
-const home = async () => { await page.evaluate(() => { const g = window.__maze.game, s = g.world.spawn; window.__bt.go(0, s.x, s.y, 0, false); }); await wait(4000); return page.evaluate(() => window.__bt.state()); };
+// la carga dinámica suelta los bloques lejanos en sus repasos del bucle de
+// juego: los de otro piso a los 8 s de juego y los que no se ven a los 4 s. Con
+// SwiftShader 4 s de reloj pueden ser 2 de juego, así que se esperan 12 s de
+// JUEGO y después a que se estabilice (bloques cargados y geometrías iguales en
+// 3 lecturas seguidas), con un tope de 60 s de reloj
+const home = async () => {
+  await page.evaluate(() => { const g = window.__maze.game, s = g.world.spawn; window.__bt.go(0, s.x, s.y, 0, false); });
+  const g0 = await page.evaluate(() => window.__maze.game.time);
+  for (let i = 0; i < 120; i++) { await wait(250); if ((await page.evaluate(() => window.__maze.game.time)) - g0 >= 12) break; }
+  const snap = () => page.evaluate(() => { const R = window.__maze.game.renderer; return (R.stream?.loaded?.size ?? 0) + ':' + R.renderer.info.memory.geometries; });
+  let last = await snap(), same = 0;
+  for (let i = 0; i < 26 && same < 3; i++) { await wait(1000); const s = await snap(); same = s === last ? same + 1 : 0; last = s; }
+  return page.evaluate(() => window.__bt.state());
+};
 const back1 = await home();
 t('Al volver a El Área se liberan los bloques lejanos', back1.dress.freed > 0 && back1.dress.chunks <= base.dress.chunks + 4, `liberados ${back1.dress.freed}; bloques ${back1.dress.chunks} (al empezar ${base.dress.chunks})`);
 for (const [bio, id] of Object.entries(SECT)) { const sp = await page.evaluate((id) => window.__bt.spot(id, 3), id); await page.evaluate((s) => window.__bt.go(s.f, s.x, s.y, s.dir, false), sp); await wait(3000); }
 const back2 = await home();
-t('Segunda vuelta por los 5 biomas sin fugas de geometría', back2.geos <= back1.geos + 12, `geometrías ${back1.geos} → ${back2.geos}; texturas ${back1.tex} → ${back2.tex}; montón ${back1.heap} → ${back2.heap} MB`);
+t('Segunda vuelta por los 5 biomas sin fugas de geometría', back2.geos <= back1.geos + 12, `geometrías ${back1.geos} → ${back2.geos}; texturas ${back1.tex} → ${back2.tex}; montón ${back1.heap} → ${back2.heap} MB; retenido ${JSON.stringify(back1.held)} → ${JSON.stringify(back2.held)}`);
 results.memoria = { inicio: base, vuelta1: back1, vuelta2: back2 };
 
 // las 4 dificultades: partida nueva, pantano y fortaleza, sin errores
