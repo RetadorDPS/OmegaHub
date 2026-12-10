@@ -1,5 +1,11 @@
 # Punto exacto de reanudación
 
+> **[2026-12-10] MISIÓN 6B, PARTE 2, EN EJECUCIÓN.** Encargo completo (1–45 + directriz final) en `misiones/M06_B2_botin_equipamiento_guardianes.md`.
+> - Hay **dos entregas publicadas**: (1) botín, equipamiento, progresión y primer guardián (bloques I–III); (2) fabricación, herrería, mejoras, online, rendimiento y cierre (bloques IV–VII).
+> - Auditoría: `docs/fase6/AUDITORIA_M6B2.md`, con el plan U2–U6 de la entrega 1.
+> - **Próxima acción:** U2, botín físico (`src/lootdrop.js`), etapas territoriales (`src/data/territory.js`) y `tools/test-loot.mjs`.
+> - Mensaje final exacto, sólo al terminar las dos entregas: «MISIÓN 6B COMPLETADA, VERIFICADA Y PUBLICADA. Solicita la misión 6C: ecosistemas avanzados, nuevas criaturas, inteligencia animal, encuentros especiales y expansión de la vida del laberinto». **No empezar la 6C.**
+
 > **[2026-12-10] MISIÓN 6B, PARTE 1: COMPLETADA, VERIFICADA Y PUBLICADA.**
 > - Publicación 2: commit `414fde1`, despliegue `dpl_3Dg22o7XRW28wGRj4i6beNNYnkDL`, sw `f6m6b2`, APK correcta.
 > - Informe: `docs/fase6/INFORME_M6B1.md`. Auditoría de contenido: `docs/fase6/AUDITORIA_CONTENIDO_M6B1.md`.
