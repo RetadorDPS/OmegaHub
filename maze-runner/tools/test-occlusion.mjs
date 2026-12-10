@@ -36,7 +36,12 @@ await page.evaluate(async () => {
     const p = g.player;
     const floor = k % 5 === 4 ? 1 : 0;
     let x, y;
-    for (let t = 0; t < 500; t++) { x = 3 + rnd() * (w.W - 6); y = 3 + rnd() * (w.H - 6); if (w.grid[floor][Math.floor(y) * w.W + Math.floor(x)] !== W.T.WALL) break; }
+    // sitio legal: a más de 0,45 u de cualquier muro (el radio del jugador es 0,34;
+    // pegada a un muro, la cámara lo recortaría con su plano cercano y se vería
+    // a través, cosa que en el juego no puede pasar)
+    const wallAt = (px, py) => w.grid[floor][Math.floor(py) * w.W + Math.floor(px)] === W.T.WALL;
+    const R0 = 0.45;
+    for (let t = 0; t < 500; t++) { x = 3 + rnd() * (w.W - 6); y = 3 + rnd() * (w.H - 6); if (!wallAt(x, y) && !wallAt(x - R0, y - R0) && !wallAt(x + R0, y - R0) && !wallAt(x - R0, y + R0) && !wallAt(x + R0, y + R0) && !wallAt(x - R0, y) && !wallAt(x + R0, y) && !wallAt(x, y - R0) && !wallAt(x, y + R0)) break; }
     p.floor = floor; p.x = x; p.y = y; p.dir = rnd() * Math.PI * 2; p.pitch = (rnd() - 0.4) * 0.6;
     g.isNight = k % 3 === 1;
     R.setCameraMode(k % 2 ? 'third' : 'arms');
