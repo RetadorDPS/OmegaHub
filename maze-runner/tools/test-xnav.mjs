@@ -3,7 +3,7 @@
    Para cada sector con fauna, de noche y con el corredor en su centro:
    · ninguna criatura activa está nunca dentro de un muro (círculo 0,3);
    · las que cazan se acercan al corredor (no se quedan clavadas);
-   · nunca hay más de MAX_ACTIVE (14) activas a la vez;
+   · nunca hay más de MAX_ACTIVE (16 plazas, M6B-1) activas a la vez;
    · cuando el corredor se va lejos, ninguna le sigue indefinidamente: o
      vuelve a su sector (correa) o se aparca.
    Uso: node tools/test-xnav.mjs   (servidor en :8010) */
@@ -25,7 +25,16 @@ await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout:
 await page.evaluate(() => { const g = window.__maze.game; g.skipIntro(true); g.player.health = 1e6; });
 await new Promise((r) => setTimeout(r, 1000));
 
-const R = await page.evaluate(() => {
+const R = await page.evaluate(async () => {
+  // M6B-1: las especies que descansan, duermen, pastan, huyen, guardan o no se
+  // mueven (bejín) tienen su propia prueba (test-species); aquí patrullan y cazan
+  // las de antes y las especies depredadoras de noche
+  const SP = await import('/src/data/species.js');
+  const hunts = (x) => {
+    if (!x.spec) return true;
+    const P = SP.profileOf(x.spec, true), S = SP.SPECIES[x.spec];
+    return !S.sessile && P.beh.includes('depredador') && !P.beh.some((b) => b === 'territorial' || b === 'guardian' || b === 'presa');
+  };
   const g = window.__maze.game, w = g.world, p = g.player, X = g.wx;
   const tick = (n) => { for (let i = 0; i < n; i++) { p.health = 1e6; p.stamina = 100; g.update(1 / 30); } };
   const at = (x, y, f) => { p.floor = f; p.x = x; p.y = y; p.vx = p.vy = 0; };
@@ -57,11 +66,11 @@ const R = await page.evaluate(() => {
     // 1) 10 s de juego normal con el corredor quieto: patrullan (se mueven) y,
     //    si le perciben, cazan
     for (let k = 0; k < 300; k++) { tick(1); frames++; scan(); for (const x of mine()) if (x.state === 1) sawChase++; }
-    const act = [...pos0.keys()];
+    const act = [...pos0.keys()].filter(hunts);
     const moved = act.filter((x) => (path.get(x) || 0) > 3).length;
     const hunted = new Set(act.filter((x) => x.state === 1)).size;
     // 2) caza forzada (como si le hubieran visto): ¿llegan hasta él por el laberinto?
-    const chase = mine();
+    const chase = mine().filter(hunts);
     const d0 = new Map(chase.map((x) => [x, Math.hypot(x.x - p.x, x.y - p.y)]));
     const minD = new Map(), trav = new Map(), lastP = new Map(chase.map((x) => [x, [x.x, x.y]]));
     for (const x of chase) { x.state = 1; x.alertTimer = 30; x.aware = 1; x.lastX = p.x; x.lastY = p.y; }
@@ -105,7 +114,7 @@ ok(sum('moved') >= sum('active') * 0.8, `patrullan: se mueven ${sum('moved')}/${
 console.log('atascadas:', JSON.stringify(R.stuck || []));
 ok(sum('stuck') <= Math.max(1, Math.floor((sum('chase') - sum('noRoute')) * 0.05)), `en caza ninguna se queda atascada: ${sum('reached')} llegan hasta el corredor y ${sum('progressing')} siguen en camino (rodeos largos o vuelta por la correa) de ${sum('chase') - sum('noRoute')} con camino · atascadas ${sum('stuck')} (sin camino por portones cerrados: ${sum('noRoute')})${R.stuck?.length ? ' · ' + JSON.stringify(R.stuck.slice(0, 6)) : ''}`);
 ok(sum('reached') >= (sum('chase') - sum('noRoute')) * 0.5, `más de la mitad llega en 10 s: ${sum('reached')}/${sum('chase') - sum('noRoute')}`);
-ok(R.maxActive <= 14, `nunca más de 14 activas (máximo ${R.maxActive})`);
+ok(R.maxActive <= 16, `nunca más de 16 plazas activas (MAX_ACTIVE; las pequeñas, dormidas o de piedra cuentan media) — máximo ${R.maxActive}`);
 ok(R.followFar.length === 0, `al irse el corredor, ninguna le sigue más allá de la correa${R.followFar.length ? ' (' + R.followFar.join(',') + ')' : ''}`);
 ok(errors.length === 0, `sin errores de página (${errors.length})${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 await browser.close();

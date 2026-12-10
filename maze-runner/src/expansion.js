@@ -186,7 +186,7 @@ export class Expansion {
       if (d < ACT_R * (game.disc?.actMul ?? 1)) near.add(s.id); // M4B: actividad de día/noche por bioma
     }
     let active = 0;
-    const cand = [];
+    const cand = [], live = [];
     for (const g of game.grievers) {
       if (!g.sid) continue;
       const s = w.sectorById.get(g.sid);
@@ -213,13 +213,24 @@ export class Expansion {
         if ((g.guards ? outG < 3 : out < 2)) g.leashed = false;
         // refugio: no entran
         if (this.refugeAt(g.floor, g.x, g.y, 1.5)) { g.state = 0; g.target = { x: g.home.x, y: g.home.y }; }
-        active += g.spec && (SPECIES[g.spec].critter || g.sleeping || g.stone) ? 0.5 : 1;
+        const wgt = g.spec && (SPECIES[g.spec].critter || g.sleeping || g.stone) ? 0.5 : 1;
+        active += wgt; live.push([dp, g, wgt]);
         continue;
       }
       // M4A: solo si está claramente dentro del radio de aparcamiento; si no, en un
       // sector muy grande (Las Criptas) se despertaba y aparcaba cada 0,5 s sin
       // llegar a moverse y ocupaba una plaza de MAX_ACTIVE
       if (near.has(g.sid) && dp < PARK_R * 0.85 && (night || g.dayActive || g.guardian)) cand.push([dp, g]);
+    }
+    // M6B-1: una dormida o de piedra entra con media plaza y, al despertar, ocupa
+    // una entera: si así se pasa del tope, se aparcan las más lejanas que no cazan
+    if (active > MAX_ACTIVE) {
+      live.sort((a, b) => b[0] - a[0]);
+      for (const [dp, g, wgt] of live) {
+        if (active <= MAX_ACTIVE) break;
+        if (g.state === 1 && dp < 60) continue;
+        this._park(g); active -= wgt;
+      }
     }
     cand.sort((a, b) => a[0] - b[0]);
     for (const [, g] of cand) {
