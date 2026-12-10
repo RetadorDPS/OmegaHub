@@ -88,3 +88,21 @@ Cada misión se resume en pocas líneas. El detalle está en su informe.
 - **Rendimiento:** la regresión encontró dos regresiones reales (streaming del título → partida y resolución dinámica que no se adaptaba con fotogramas muy lentos); corregidas (P-X-1).
 - **Pruebas:** `test-squad` (26) y regresión completa en verde (32/32).
 - **Informe:** `docs/fase5/INFORME_EXTRA.md`.
+
+### Misión 5B: supervivencia, parkour y mapa interactivo, con el anexo del minimapa (relevo 3)
+- **Movimiento contextual** (`src/moveset.js`): salto, aterrizaje, caídas, agacharse, pasar por debajo, superar, trepar, agarre al borde y escalada de caras con asideros, con aguante y animaciones propias.
+- **Capa de parkour en el mundo** (`src/parkour.js`, `src/parkour3d.js`, `src/pkgame.js`): obstáculos, plataformas, pasos bajos, miradores, cofres en alto y refugios por bioma. La Región 1 no cambia. Los muros del laberinto no se escalan.
+- **Supervivencia:** aguante revisado, persecuciones con tope, Bruto, refugios, descanso junto a la hoguera y etiquetas.
+- **Mapa interactivo y anexo del minimapa:**
+  - el minimapa del HUD es el intermedio, con tamaño, transparencia y alcance ajustables;
+  - mapa completo superpuesto sin pausa (se sigue caminando), con zoom, arrastre, centrado y marcadores;
+  - se pinta lo que se ve (cono de visión largo);
+  - multitáctil.
+- **Errores corregidos al verificar:**
+  - cofres que se reabrían el día 0;
+  - cámara por encima de los techos bajos;
+  - el mapa completo tapaba el minimapa;
+  - un fotograma de 0 ms se contaba como 16 ms (antiguo).
+  - Pruebas que fallaban con el mundo del 10-12 (también en la EXTRA): `test-occlusion`, `test-biomes` y `test-explore`.
+- **Pruebas:** `test-parkour` (46/46) y la regresión completa en verde. `MazeRunner.html` 5/5.
+- **Informe:** `docs/fase5/INFORME_M5B.md`.

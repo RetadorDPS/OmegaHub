@@ -143,8 +143,39 @@ Cubre los puntos 1–25, 28 y 29 de §34, más el anexo del minimapa. Los valore
 - **Mapa superpuesto** (`mapa.png`).
 - Revisadas a ojo: las posturas encajan con la estructura y las caras escalables tienen asideros.
 
-### 3.3 Regresión integral
-_(se completa al terminar)_
+### 3.3 Regresión integral **[auto]**
+La semilla del mundo es la fecha: el 10-12-2026 salió un mundo que destapó fallos que ya existían antes de la M5B. Los comprobé contra la versión anterior (EXTRA, `e5c43ef`, servida aparte con el mundo del mismo día): allí fallaban igual `test-biomes`, `test-occlusion` (los mismos 5 casos) y `test-explore`. Todos se han corregido (ver §2) y la batería completa está en verde:
+
+| Prueba | Resultado |
+|---|---|
+| `test-world`, `test-sectors` (Región 1 intacta), `test-nav`, `test-slots` | OK |
+| `test-parkour` (nueva) | 46/46 |
+| `test-explore` | 45/45 (la prueba ahora despierta la criatura que toma prestada) |
+| `test-biomes` | OK. La prueba ahora espera a que la carga dinámica suelte los bloques: 12 s de juego y lecturas estables. Antes medía a los 4 s de reloj, solo 2,2 s de juego con SwiftShader. Segunda vuelta: 501 → 497 geometrías, escena idéntica |
+| `test-occlusion` | OK: 60 casos, peor diferencia 0,059 % de píxeles; −61 % de llamadas de dibujo y −36 % de triángulos |
+| `test-coop-slots`, `test-difficulty` (4 dificultades), `test-runs-server` | OK |
+| `test-gameplay` | 64/64 |
+| `test-mobile`, `test-m42-ui`, `test-audio`, `test-bowpad` | OK |
+| `test-stream`, `test-expansion`, `test-devtools`, `test-xnav` | OK |
+| `test-loco` | 49/49 |
+| `test-perf` | 9/9 (carga de la partida en 25,1 s con SwiftShader; geometrías estables partida tras partida: 566 → 566 → 566) |
+| `test-ai`, `test-cine`, `test-escape`, `test-expedition`, `test-v19`, `test-grips` | OK |
+| `test-squad` | 26/26. Los refugios de parkour también cuentan como refugio, y la prueba ahora busca un sitio fuera de ellos para comprobar que fuera no se descansa |
+| `test-oldsave` contra E2, M3 y M4 | OK las tres. El cono de visión largo pinta 2 casillas más al cargar; la prueba ahora exige que no se pierda ninguna casilla vista, en vez de una cifra exacta |
+| `test-coop` | 25/25 |
+| `test-singlefile` (`MazeRunner.html`, 32,5 MB) | 5/5 |
+
+Tras el arreglo del fotograma de 0 ms en `render3d.js` repetí las pruebas de cámara y dibujo: parkour, loco, gameplay, perf, mobile, stream, xnav, v19 y occlusion, todas en verde.
+
+**Los 32 puntos de §34:**
+- 1–25, 28 y 29: `test-parkour` y las capturas;
+- 26: `test-oldsave` ×3;
+- 27: `test-coop`, `test-coop-slots` y `test-squad`;
+- 30: despliegue en Vercel;
+- 31: `test-singlefile`;
+- 32: la APK de GitHub Actions.
+
+Los resultados del 30 y el 32 se anotan en `ESTADO_ACTUAL.md` §2.
 
 ## 4. Limitaciones reales
 - **Nada probado en un móvil físico.** El multitáctil y los gestos se probaron con eventos táctiles simulados (CDP) en Chrome sin cabeza.
