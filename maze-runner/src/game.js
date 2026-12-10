@@ -25,6 +25,7 @@ import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, chaseSl
 import { applyDeath, recoverPack, respawnAtCamp } from './death.js';
 import { sanitizeGear } from './variants.js';
 import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear, grantTestArsenal } from './inventory.js';
+import { toggleLamp, lampTick } from './lightsources.js';   // M6A (complemento): farol
 import { armorMods, shieldStats } from './gearcalc.js';
 import { newRunId, isUuid, diffLock, registerRun, checkpoint, bury, flushDeaths } from './integrity.js';
 export const GAME_VERSION = 'v24.0';
@@ -98,10 +99,6 @@ const INTRO_LINES = [
 
 /** M5B: icono y texto del botón SALTAR según la acción posible. */
 const JUMP_LABELS = { jump: ['⤒', 'SALTAR'], vault: ['⤳', 'SUPERAR'], mantle: ['⤴', 'TREPAR'], hang: ['✋', 'AGARRAR'], climb: ['🧗', 'ESCALAR'], up: ['⤴', 'SUBIR'], drop: ['⤓', 'SOLTAR'] };
-const CAM_NAMES = {
-  arms: '🎥 Primera persona (brazos)',
-  third: '🎥 Tercera persona',
-};
 
 export class Game {
   constructor() {
@@ -412,6 +409,9 @@ export class Game {
     }
   }
 
+  /** M6A (complemento): farol de cintura (luz de área, manos libres). */
+  toggleLamp() { return toggleLamp(this); }
+
   /** E2: atajo para otros módulos (asedio): reliquia según dificultad. */
   grantRelic(kind, n = 1) { return grantRelic(this, kind, n); }
 
@@ -518,6 +518,7 @@ export class Game {
     this.soundCues = !!s.soundCues;
     // v19.1: distancia de cámara (3ª persona) y vibración
     if (this.renderer) this.renderer.camDistMul = typeof s.camDist === 'number' && isFinite(s.camDist) ? Math.max(0.75, Math.min(1.3, s.camDist)) : 1;
+    this.lampRange = typeof s.lampRange === 'number' && isFinite(s.lampRange) ? s.lampRange : 1;   // M6A: alcance del farol
     if (this.renderer) this.renderer.camHeightMul = typeof s.camHeight === 'number' && isFinite(s.camHeight) ? Math.max(0.8, Math.min(1.25, s.camHeight)) : 1;
     if (this.haptics) this.haptics.enabled = s.haptics !== false;
     this.showFps = s.showFps !== false;
@@ -1522,7 +1523,7 @@ export class Game {
     p.pitch = Math.max(-0.6, Math.min(0.6, p.pitch + inp.consumeLookY()));
     inp.pollKeyboard();
     const skip = inp.consume('skip') || inp.consume('use');
-    for (const k of ['flash', 'flare', 'camToggle', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext', 'crouch', 'cancelAim', 'arrowNext', 'jump']) inp.consume(k);
+    for (const k of ['flash', 'flare', 'lamp', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext', 'crouch', 'cancelAim', 'arrowNext', 'jump']) inp.consume(k);
     if (skip) this.skipIntro(false);
 
     it.t += dt;
@@ -1559,10 +1560,7 @@ export class Game {
     if (inp.consume('arrowNext')) this.cycleArrow();
     if (inp.consume('chalk')) this.explore?.chalk();
     if (inp.consume('stone')) this.throwStone();   // M5B
-    if (inp.consume('camToggle')) {
-      const mode = this.renderer.toggleCameraMode?.();
-      if (mode) this.toast(CAM_NAMES[mode] || '🎥 Cámara', 1.6);
-    }
+    if (inp.consume('lamp')) this.toggleLamp();   // M6A (complemento): farol de cintura
     if (inp.consume('camOrbit')) {
       const v = this.renderer.cycleOrbit?.();
       if (v) this.toast(v, 1.4);
@@ -1575,6 +1573,7 @@ export class Game {
     const _px = p.x, _py = p.y;
     this.syncGear();
     if (p.shieldUpT > 0) p.shieldUpT = Math.max(0, p.shieldUpT - dt);
+    lampTick(this, dt);   // M6A (complemento): consumo del farol
     p.update(dt, inp, this);
     // velocidad suavizada (el Escupidor apunta a donde vas a estar)
     if (dt > 0) { const k = Math.min(1, dt * 6); p.vx = (p.vx || 0) + ((p.x - _px) / dt - (p.vx || 0)) * k; p.vy = (p.vy || 0) + ((p.y - _py) / dt - (p.vy || 0)) * k; }
@@ -1596,7 +1595,7 @@ export class Game {
     this._eliteT = (this._eliteT || 0) - dt;
     if (this._eliteT <= 0) { this._eliteT = 2; this.updateElite(); }
 
-    const dark = !p.flashOn || p.battery <= 0;
+    const dark = !(p.flashOn || p.lampOn) || p.battery <= 0;
     this.darkAdapt = Math.max(0, Math.min(1, this.darkAdapt + (dark ? dt / 3.5 : -dt / 1.2)));
     if (this.darkAdapt >= 0.97 && !this.adaptMsg) { this.adaptMsg = true; this.toast('👁 Tus ojos se adaptan a la oscuridad', 2.6); }
     if (!dark) this.adaptMsg = false;
@@ -1911,7 +1910,7 @@ export class Game {
       const txt = n === null ? '' : String(n);
       if (cnt.textContent !== txt) cnt.textContent = txt;
       el.classList.toggle('empty', n === 0);
-      el.classList.toggle('on', id === 'crouch' && p.crouch);
+      el.classList.toggle('on', (id === 'crouch' && p.crouch) || (id === 'lamp' && !!p.lampOn && p.battery > 0));
     });
   }
 
@@ -2003,7 +2002,7 @@ export class Game {
     this.input.setTired?.(!!p.exhausted);
     if (e.barBattery) e.barBattery.style.width = `${Math.max(0, p.battery)}%`;
     e.vbBattery?.classList.toggle('low', p.battery < 15);
-    e.vbBattery?.classList.toggle('on', !!p.flashOn && p.battery > 0);
+    e.vbBattery?.classList.toggle('on', !!(p.flashOn || p.lampOn) && p.battery > 0);
     this.updateSlots();
     if (e.flareCount) e.flareCount.textContent = `x${p.flares}`;
 

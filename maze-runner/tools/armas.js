@@ -1,7 +1,7 @@
 /* M5A · Banco de armas (herramienta de desarrollo; ver armas.html). */
 import * as THREE from '../vendor/three.module.js';
 import { loadActors, onActorsLoaded, buildActor, animateActor } from '../src/actor3d.js';
-import { makeWeapon, bowDraw } from '../src/viewmodel.js';
+import { makeWeapon, bowDraw } from '../src/weaponmodels.js';
 import { wristBend, updateSocket, offSocketCfg, buildStow } from '../src/grips.js';
 import { WEAPON_GRIPS, gripFor, clearGripCache } from '../src/data/grips.js';
 import { loadWeaponModels } from '../src/weapons3d.js';

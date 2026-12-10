@@ -55,7 +55,9 @@ const info = await page.evaluate(() => {
 });
 t('Mundo generado con entidades', info.grievers > 10 && info.items > 20 && info.doors === 12 && info.hatches === 3, JSON.stringify(info));
 
-// FPS
+// FPS (M6A: tras 1,5 s de calentamiento; el primer segundo después de la
+// intro compila los sombreadores de lo que aparece y no mide el ritmo real)
+await page.evaluate(() => new Promise((res) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 < 1500 ? requestAnimationFrame(tick) : res()); requestAnimationFrame(tick); }));
 const fps = await page.evaluate(() => new Promise((res) => {
   let n = 0; const t0 = performance.now();
   const tick = () => { n++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else res(n / ((performance.now() - t0) / 1000)); };
@@ -617,9 +619,12 @@ const pack = await page.evaluate(async () => {
   const ok = c.buy(g, 'brann', 'hacha_area');
   const bought = { blade: p.bladeId, weapon: p.weapon, hierro: p.mats.hierro, paid: c0 - p.coins, expect };
   await new Promise((res) => setTimeout(res, 400));
-  const vmBlade = r.viewmodel.weapons.machete.userData.bladeId;
+  // M6A: la 1.ª persona ya no existe; se mira el arma del personaje (3.ª persona)
+  let act = null; r.charGroup.traverse((o) => { if (o.userData?.actor && o.userData.weapons) act = o.userData; });
+  const W = act?.weapons || r.charGroup.userData.weapons || {};
+  let vmBlade = null; W.machete?.traverse((o) => { if (o.userData?.bladeId) vmBlade = o.userData.bladeId; });
   let rack = 0; r.scene.traverse((o) => { if (o.userData?.packDeco) rack++; });
-  return { nat, instances: tris, procHidden, back, natureOn: prev, lack, ok, ...bought, vmBlade, spear: (() => { let f = false; r.viewmodel.weapons.spear.traverse((o) => { if (o.userData?.forgedSpear) f = true; }); return f; })(), rack };
+  return { nat, instances: tris, procHidden, back, natureOn: prev, lack, ok, ...bought, vmBlade, spear: (() => { let f = false; W.spear?.traverse((o) => { if (o.userData?.forgedSpear) f = true; }); return f; })(), rack };
 });
 t('V17.2: el Área tiene árboles, arbustos y hierba de verdad (y vuelve a los simples si no da)', pack.nat > 10 && pack.instances > 150 && pack.procHidden && pack.back, JSON.stringify({ nat: pack.nat, inst: pack.instances, hid: pack.procHidden, back: pack.back, on: pack.natureOn }));
 t('V17.2/M4.2b: lanza forjada detallada y los puestos usan los modelos nuevos', pack.spear && pack.rack >= 2, JSON.stringify({ spear: pack.spear, rack: pack.rack }));

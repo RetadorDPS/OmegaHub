@@ -410,20 +410,22 @@ const fp = await page.evaluate(() => {
   inv.equipNew(g, inv.makeInstance(p, 'espada_peregrino', { rar: 'raro' }));
   inv.equipNew(g, inv.makeInstance(p, 'escudo_cometa', { rar: 'epico' }));
   p.weapon = 'machete'; g.syncGear(true);
-  g.renderer.mode = 'arms';
+  g.renderer.setCameraMode('third'); g.renderer.orbit = 1;   // M6A: de lado, para ver el escudo
   p.shieldUpT = 5;
   // para la captura: nada delante, sin sangre en pantalla
   for (const o of g.grievers) if (o.floor === 0) { o.sleep(); o.x += 400; }
   p.x = g.world.spawn.x; p.y = g.world.spawn.y; p.health = p.maxHealth; p.hitT = 0;
   g.bloodFx?.clear?.(); p.dir = 0.4; p.pitch = 0;
   g.state = 'play'; g.update(0.05); g.renderer.render?.(g);
-  const vm = g.renderer.viewmodel;
-  return { shield: !!vm.shield, vis: !!vm.shield?.visible };
+  let act = null; g.renderer.charGroup.traverse((o) => { if (o.userData?.actor && o.userData.actions) act = o.userData; });
+  const sh = act?.shield;
+  return { shield: !!sh?.children.length, vis: !!sh?.visible, enMano: sh?.parent === act?.sockets?.shield, fp: 'viewmodel' in g.renderer };
 });
-t('Escudo en primera persona', fp.shield && fp.vis, JSON.stringify(fp));
+t('Escudo en el antebrazo (3.ª persona; la 1.ª persona ya no existe)', fp.shield && fp.vis && fp.enMano && !fp.fp, JSON.stringify(fp));
 await page.evaluate(() => { window.__maze.game.state = 'play'; });
 await new Promise((r) => setTimeout(r, 1200));
-await page.screenshot({ path: 'docs/fase6/m6a_escudo_1p.png' });
+await page.screenshot({ path: 'docs/fase6/m6a_escudo_3p.png' });
+await page.evaluate(() => { window.__maze.game.renderer.orbit = 0; });
 await page.evaluate(() => window.__maze.game.pause());
 
 // expedición asistida: arsenal de prueba (guardado aparte)

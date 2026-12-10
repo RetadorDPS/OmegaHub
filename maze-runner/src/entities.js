@@ -409,9 +409,13 @@ export class Griever {
     const dark = game.isNight || this.floor === FL.UNDER;
     const sMul = this.senseMul || 1;
     let seeR = S.see * underBoost * sMul;
-    if (p.crouch && !p.flashOn && this.state !== CHASE) seeR *= p.moving ? 0.5 : (dark ? 0.18 : 0.35);
+    // M6A (complemento): el farol encendido también te delata (algo menos que
+    // el haz); la reacción propia de cada criatura a la luz llega en la 6C
+    const lit = p.flashOn || p.lampOn;
+    if (p.crouch && !lit && this.state !== CHASE) seeR *= p.moving ? 0.5 : (dark ? 0.18 : 0.35);
     else if (p.flashOn && dark) seeR *= 1.2;
-    p.hidden = p.crouch && !p.flashOn && !p.moving && seeR < 6;
+    else if (p.lampOn && dark) seeR *= 1.12;
+    p.hidden = p.crouch && !lit && !p.moving && seeR < 6;
     // la lluvia tapa tus pasos (v13)
     const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1) * (p.gearMods?.noise ?? 1);   // M6A: armadura pesada, más ruido
 

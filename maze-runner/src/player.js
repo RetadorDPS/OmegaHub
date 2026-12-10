@@ -88,6 +88,8 @@ export class Player {
     this.hitT = 0;         // reacción al recibir un golpe
     this.hitDir = 0;
     this.flashOn = true;
+    this.lampOn = false;   // M6A (complemento): farol de cintura (luz de área)
+    this.lampId = 'farol';   // qué farol llevas (src/data/lights.js; la 6B añade mejores)
     this.running = false;
     this.sprinting = false; this.gait = 0; this.exhausted = false;
     this.moving = false;
@@ -145,7 +147,9 @@ export class Player {
     // distintas. Si alguien coloca al corredor desde fuera (cargar partida,
     // teletransporte, Huida, pruebas), el cuerpo se alinea con la cámara.
     if (this.body == null || this.dir !== this._dirSeen) { this.body = this.dir; this.inRef = this.dir; }
-    const third = !game.intro && (game.renderer?.mode ?? 'third') === 'third';
+    // M6A (complemento): la cámara jugable es siempre la tercera persona;
+    // solo la subida en la Caja (intro) mira desde los ojos
+    const third = !game.intro;
 
     // --- mirada (cámara) ---
     let look = 0;
@@ -190,7 +194,7 @@ export class Player {
     this.moveAng = this.moving ? moveAng : null;
 
     // guardia: apuntando o peleando el cuerpo mira a la cámara y se puede
-    // ir de lado o hacia atrás; en primera persona siempre es así
+    // ir de lado o hacia atrás (en la Caja, la mirada manda)
     if (this.atk || this.draw > 0) this.stanceT = LOCO.stance.hold;
     else if (this.stanceT > 0) this.stanceT -= dt;
     if (!this.atk && !(this.stanceT > 0)) this.atkDir = null;   // acabó la guardia: se olvida el golpe

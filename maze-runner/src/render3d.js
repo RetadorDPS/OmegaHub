@@ -33,7 +33,11 @@ import { buildEscape } from './escape3d.js';
 import { atkPhase } from './combat.js';
 import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade, setCharacterShield } from './character3d.js';
 import { loadActors, onActorsLoaded, buildActor, animateActor } from './actor3d.js';
-import { Viewmodel, makeWeapon, makeArrow, makeDesignArrow, bowDraw, wearBucket } from './viewmodel.js';
+import { makeWeapon, makeArrow, makeDesignArrow, bowDraw, wearBucket } from './weaponmodels.js';
+import { LightRig } from './lightrig.js';                                       // M6A (complemento)
+import { attachLantern, setLanternGlow, swingLantern } from './designs/lantern.js';
+import { lampDef, lampRangeMul, isDark } from './lightsources.js';
+import { LIGHT_DEFS, LIGHT_PRIORITY } from './data/lights.js';
 import { buildWallDecor, wallDecorMaterials } from './walldecor.js';
 import { Visibility, VIS_CHUNK } from './visibility.js';
 import { PROFILES, PROFILE_ORDER, profileFromQuality } from './profiles.js';
@@ -50,7 +54,6 @@ import { TILES, TILE, BIOME_CATALOG } from './data/biomes.js';
 const TILE_CAVE = TILE.CAVERNA;
 import { BiomeDress, BiomeParticles } from './biome3d.js';
 import { Parkour3D } from './parkour3d.js';
-import { handsBusy } from './moveset.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -438,12 +441,18 @@ export class Renderer {
 
     this._buildMaterials();
     this._buildLights();
+    // M6A (complemento): luces locales de compañeros y objetos luminosos
+    this.lightRig = new LightRig(this.scene);
+    if (this.profileName) this.lightRig.setProfile(this.profileName);
+    this._lampK = 0;
 
-    this.mode = 'arms'; // 'arms' | 'third' (v15: se quitó la 1ª persona sin manos)
+    // M6A (complemento): la cámara jugable es SOLO la tercera persona. La 1ª
+    // persona (brazos) se retiró por decisión del propietario; quedan las
+    // cámaras especiales (subida en la Caja, cinemática, título).
+    this.mode = 'third';
     this.charGroup = this._buildCharacter();
     this.charGroup.visible = false;
     this.scene.add(this.charGroup);
-    this.viewmodel = new Viewmodel();
     // M6A: las armas son procedurales (src/designs/arsenal.js): ya no se
     // espera a models/weapons.glb, cuya licencia está sin confirmar
     // v13: Los Primeros (cuatro supervivientes con ropa, cara y oficio propios)
@@ -790,7 +799,7 @@ export class Renderer {
     }
     const T = this.wTrail;
     const ph = p.atk ? atkPhase(p) : null;
-    const live = this.mode === 'third' && ph && (ph.ph === 'act' || (ph.ph === 'rec' && ph.u < 0.25) || (ph.ph === 'wind' && ph.u > 0.85));
+    const live = ph && (ph.ph === 'act' || (ph.ph === 'rec' && ph.u < 0.25) || (ph.ph === 'wind' && ph.u > 0.85));
     if (live && weaponTrailPoints(this.charGroup, p.weapon, T.tip, T.base)) {
       T.samples.push({ tip: T.tip.clone(), base: T.base.clone(), age: 0 });
       if (T.samples.length > T.N) T.samples.shift();
@@ -813,15 +822,15 @@ export class Renderer {
     T.mesh.visible = n > 1;
   }
 
-  /** Coloca la linterna: en 1ª persona sale de los ojos; en 3ª, del pecho del
-      personaje. Siempre apunta hacia donde mira el corredor (un poco por encima
-      del horizonte para alumbrar el pasillo, no los pies). */
+  /** Coloca la linterna en el pecho del personaje. Siempre apunta hacia donde
+      mira el corredor (un poco por encima del horizonte para alumbrar el
+      pasillo, no los pies). */
   _aimFlash(p) {
-    const third = this.mode === 'third';
-    const eye = third ? 1.32 : this.camera.position.y - 0.12;
-    const px = third ? p.x + Math.cos(p.dir) * 0.25 : this.camera.position.x;
-    const pz = third ? p.y + Math.sin(p.dir) * 0.25 : this.camera.position.z;
-    const pitch = (third ? p.pitch * 0.5 : p.pitch) + 0.06;
+    const pz0 = (p.z || 0) + (p.fallY || 0);
+    const eye = 1.32 + pz0;
+    const px = p.x + Math.cos(p.dir) * 0.25;
+    const pz = p.y + Math.sin(p.dir) * 0.25;
+    const pitch = p.pitch * 0.5 + 0.06;
     const cp = Math.cos(pitch);
     this.flash.position.set(px, eye, pz);
     this.flashTarget.position.set(px + Math.cos(p.dir) * cp * 10, eye + Math.sin(pitch) * 10, pz + Math.sin(p.dir) * cp * 10);
@@ -836,6 +845,7 @@ export class Renderer {
     const prev = this.profileName;
     this._profileSet = true;
     this.profileName = name; this.profile = PROFILES[name];
+    this.lightRig?.setProfile(name);   // M6A: luces extra según el perfil
     this.profileAuto = !!auto; this.adaptive = adaptive !== false;
     this.quality = this.profile.quality;
     this.farMul = this.profile.farMul;
@@ -867,7 +877,6 @@ export class Renderer {
     this.camera.fov = Math.max(50, Math.min(92, vFov * 180 / Math.PI));
     this._baseFov = this.camera.fov;
     this.camera.updateProjectionMatrix();
-    this.viewmodel.setAspect(aspect);
     this._applyShadows();
   }
 
@@ -1245,6 +1254,66 @@ export class Renderer {
     return lines;
   }
 
+  /** M6A (complemento): farol de cintura del jugador y de los compañeros.
+      · La luz del jugador es la PointLight de relleno de la linterna de
+        siempre (`flashFill`): con el farol encendido se vuelve cálida, amplia
+        y sale del farol; apagado vuelve a ser el relleno del haz. El farol
+        no añade ninguna luz dinámica.
+      · Los compañeros piden luz a LightRig (pocas luces según el perfil; el
+        resto, halo en el suelo y el farol brillando). */
+  _updateCarriedLights(game) {
+    const p = game.player, dt = this._dt ?? 0.016, now = performance.now() * 0.001;
+    const flick = (d, seed) => 1 - d.flicker * (0.5 + 0.5 * Math.sin(now * 11.3 + seed) * Math.sin(now * 7.1 + seed * 2.3));
+    // --- jugador
+    const lt = this.charGroup.visible ? attachLantern(this.charGroup) : this.charGroup.userData.lanternObj;
+    const d = lampDef(p);
+    const on = !!p.lampOn && p.battery > 0 && !game.intro;
+    this._lampK += ((on ? 1 : 0) - this._lampK) * Math.min(1, dt * 5);   // encendido y apagado suaves
+    const low = p.battery < 12 ? 0.6 + 0.4 * Math.abs(Math.sin(now * 13)) : 1;
+    const fF = this.flashFill, k = this._lampK;
+    if (lt) {
+      lt.visible = !game.intro;
+      setLanternGlow(lt, on, flick(d, 0.7));
+      // balanceo: acelera, frena o gira → el farol oscila un poco
+      const sp = p.speedNow || 0, ds = sp - (this._lampSp ?? sp);
+      this._lampSp = sp;
+      swingLantern(lt, dt > 0 ? ds / dt : 0, dt);
+    }
+    if (k > 0.01) {
+      // posición: el farol (o la cadera si aún no está montado), un poco por
+      // encima para alumbrar suelo y muros por igual
+      if (lt) { lt.updateWorldMatrix(true, false); fF.position.setFromMatrixPosition(lt.matrixWorld); fF.position.y += 0.12; }
+      else fF.position.set(p.x, 1.0 + (p.z || 0), p.y);
+      const rng = d.range * lampRangeMul(game);
+      fF.color.setHex(d.color);
+      fF.distance = rng * (0.6 + 0.4 * k);
+      fF.decay = d.decay;
+      fF.intensity = Math.max(d.intensity * k * low * flick(d, 0.7), this._flashFillI || 0);
+    } else {
+      fF.color.setHex(0xffe8c4); fF.distance = 7; fF.decay = 1.6;
+      fF.intensity = this._flashFillI || 0;
+    }
+    // --- compañeros (expedición asistida y cooperativo)
+    const src = this._lightSrc || (this._lightSrc = []);
+    src.length = 0;
+    if (this.mateModels && !game.intro) {
+      const fd = LIGHT_DEFS.farol;
+      const mates = game.coop?.active ? game.coop.mates() : (game.squad?.mates() || []);
+      for (const r of mates) {
+        const m = this.mateModels.get(r.id), B = r.body;
+        if (!m || !B || !(B.health > 0)) continue;
+        const mlt = attachLantern(m.g);
+        const mOn = B.floor === p.floor && isDark(game, B.floor);
+        if (mlt) setLanternGlow(mlt, mOn, flick(fd, String(r.id).length));
+        if (!mOn) continue;
+        let x = B.x, y = 1.0, z = B.y;
+        if (mlt && m.g.visible) { mlt.updateWorldMatrix(true, false); x = mlt.matrixWorld.elements[12]; y = mlt.matrixWorld.elements[13] + 0.12; z = mlt.matrixWorld.elements[14]; }
+        src.push({ key: 'mate:' + r.id, x, y, z, ground: 0, floor: B.floor, color: fd.color, intensity: fd.intensity * 0.8, range: fd.range * 0.85, decay: fd.decay, prio: LIGHT_PRIORITY.mate });
+      }
+    }
+    this.lightRig.update(src, this.camera.position, p.floor, dt);
+  }
+
   _updateRain(game) {
     const amt = game.player?.floor === FL.SURFACE ? (game.rain || 0) : 0;
     this.rain.visible = amt > 0.01;
@@ -1541,24 +1610,20 @@ export class Renderer {
     }
   }
 
-  setCameraMode(mode) {
-    this.mode = ['arms', 'third'].includes(mode) ? mode : 'arms';
-    if (this.mode !== 'third') this.orbit = 0;
+  /** M6A (complemento): solo existe la tercera persona. Se conserva la
+      función para quien la llame con el modo antiguo ('arms'): siempre deja
+      la tercera persona y reinicia la cámara detrás del corredor. */
+  setCameraMode() {
+    this.mode = 'third';
     this._camPos = null;
-    this.charGroup.visible = this.mode === 'third';
+    this._camD = undefined;
+    this.charGroup.visible = true;
   }
 
   /** Vista alrededor del personaje: detrás → lado → frente → otro lado. */
   cycleOrbit() {
-    if (this.mode !== 'third') { this.setCameraMode('third'); this.orbit = 1; }
-    else this.orbit = (this.orbit + 1) % 4;
+    this.orbit = ((this.orbit || 0) + 1) % 4;
     return ['🎥 Vista: detrás', '🎥 Vista: de lado', '🎥 Vista: de frente', '🎥 Vista: otro lado'][this.orbit];
-  }
-
-  toggleCameraMode() {
-    const order = ['arms', 'third'];
-    this.setCameraMode(order[(order.indexOf(this.mode) + 1) % order.length]);
-    return this.mode;
   }
 
   /* ---------------------------------------------------------- nivel */
@@ -2027,22 +2092,9 @@ export class Renderer {
     if (p.dodge) { const k = Math.sin(Math.min(1, p.dodge.t / 0.32) * Math.PI) * sh; dodgeY = -0.22 * k; dodgeR = (p.dodge.side || 0) * 0.07 * k; }
     const baseFov = this._baseFov || this.camera.fov;
     this._baseFov = baseFov;
-    const bowZoom = p.weapon === 'bow' && this.mode !== 'third' ? 12 * (p.draw || 0) : 0;
-    const fov = baseFov + this._fovKick - bowZoom;
+    const fov = baseFov + this._fovKick;
     if (Math.abs(this.camera.fov - fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
 
-    if (this.mode !== 'third') {
-      this.camera.position.set(p.x, eyeH + bob + dodgeY, p.y);
-      // -π/2 extra: con sólo -p.dir la vista quedaba 90° girada respecto a
-      // la dirección real de movimiento (medido en vivo)
-      this.camera.rotation.order = 'YXZ';
-      this.camera.rotation.y = -p.dir - Math.PI / 2 + kx;
-      this.camera.rotation.x = p.pitch + ky;
-      this.camera.rotation.z = this._roll + kr + dodgeR;
-      this.charGroup.visible = false;
-      if (this.wTrail) this.wTrail.mesh.visible = false;
-      return;
-    }
 
     this.charGroup.visible = true;
     this.charGroup.position.set(p.x, (p.fallY || 0) + pz, p.y);
@@ -2338,7 +2390,7 @@ export class Renderer {
     this._aimFlash(p);
     const low = p.battery < 12 ? 0.55 + 0.45 * Math.abs(Math.sin(performance.now() * 0.013)) : 1;
     this.flash.intensity = flashOn ? 62 * low : 0;
-    this.flashFill.intensity = flashOn ? 1.6 * low : 0;
+    this._flashFillI = flashOn ? 1.6 * low : 0;   // M6A: lo aplica _updateCarriedLights (farol o relleno)
 
     // fogata: se enciende al atardecer (y hace de luz roja en la intro)
     const fl = this.fireLight;
@@ -2592,20 +2644,15 @@ export class Renderer {
     this._syncNpc(game);
     this._syncCompanion(game);
     this._syncMates(game);
+    this._updateCarriedLights(game);   // M6A (complemento): farol del jugador y de los compañeros
     this._syncEscape(game);
     this._updateUnderLamps(game);
     this._updateRain(game);
 
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
-    // EXTRA: contadores del fotograma completo (la pasada de los brazos los reinicia)
+    // EXTRA: contadores del fotograma completo
     const ri = this.renderer.info.render, fi = this.frameInfo || (this.frameInfo = { calls: 0, tris: 0 });
     fi.calls = ri.calls; fi.tris = ri.triangles;
-    // M5B: trepando, colgado o sentado no se ven los brazos con el arma
-    if (this.mode === 'arms' && !game.intro && !handsBusy(game.player) && !game.player?.resting) {
-      this.viewmodel.update(game);
-      this.viewmodel.render(this.renderer);
-      fi.calls += ri.calls; fi.tris += ri.triangles;
-    }
   }
 }

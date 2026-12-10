@@ -47,7 +47,7 @@ await page.evaluate(async () => {
     // entre caso y caso el bucle del juego sigue: sin caída ni salto pendientes
     p.fall = null; p.fallY = 0; p.z = 0; p.vz = 0; p.health = 1e6;
     g.isNight = k % 3 === 1;
-    R.setCameraMode(k % 2 ? 'third' : 'arms');
+    R.setCameraMode('third'); R.orbit = k % 4 === 1 ? 1 : 0;   // M6A: solo 3.ª persona (detrás o de lado)
     R.occlusion = true;
     for (let i = 0; i < 90; i++) { fake += 16.7; R.render(g); }   // asienta cámara, niebla y bloques
     R.render(g); const a = grab(); const ia = { c: R.renderer.info.render.calls, t: R.renderer.info.render.triangles };

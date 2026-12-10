@@ -18,7 +18,7 @@ export const QUICK_ACTIONS = {
   food: { ic: '🍖', lb: 'RACIÓN', key: 'useFood', item: 'food', name: 'Ración', hint: 'resistencia al máximo' },
   crouch: { ic: '🧎', lb: 'AGACHAR', key: 'crouch', name: 'Agacharse', hint: 'sigilo y esconderse' },
   lookBack: { ic: '↩', lb: 'ATRÁS', key: 'lookBack', name: 'Mirar atrás', hint: 'ver quién te sigue' },
-  cam: { ic: '🎥', lb: 'CÁMARA', key: 'camToggle', name: 'Cámara', hint: 'tercera persona / brazos' },
+  lamp: { ic: '🏮', lb: 'FAROL', key: 'lamp', name: 'Farol', hint: 'luz cálida alrededor (enciende o apaga)' },   // M6A (complemento)
   orbit: { ic: '🔄', lb: 'VISTA', key: 'camOrbit', name: 'Girar vista', hint: 'ver al corredor de lado' },
   arrow: { ic: '➶', lb: 'FLECHA', key: 'arrowNext', name: 'Tipo de flecha', hint: 'común, hueso, veneno…' },
   weapon: { ic: '⚔', lb: 'ARMA', key: 'weaponNext', name: 'Cambiar arma', hint: 'siguiente arma' },
@@ -28,10 +28,13 @@ export const QUICK_ACTIONS = {
   chalk: { ic: '✏', lb: 'TIZA', key: 'chalk', name: 'Tiza', hint: 'marca el muro con una flecha al Área' },
   stone: { ic: '🪨', lb: 'PIEDRA', key: 'stone', name: 'Lanzar piedra', hint: 'el ruido los atrae lejos de ti' },   // M5B
 };
-export const DEFAULT_SLOTS = ['medkit', 'cam', 'battery', 'crouch'];
+export const DEFAULT_SLOTS = ['medkit', 'lamp', 'battery', 'crouch'];
+// M6A (complemento): la cámara en primera persona ya no existe; el acceso
+// rápido «cam» de las configuraciones guardadas pasa a ser el farol
+const RENAMED = { cam: 'lamp' };
 export function sanitizeSlots(a) {
   const out = DEFAULT_SLOTS.slice();
-  if (Array.isArray(a)) for (let i = 0; i < 4; i++) if (QUICK_ACTIONS[a[i]]) out[i] = a[i];
+  if (Array.isArray(a)) for (let i = 0; i < 4; i++) { const k = RENAMED[a[i]] || a[i]; if (QUICK_ACTIONS[k]) out[i] = k; }
   return out;
 }
 
@@ -43,7 +46,7 @@ export class Input {
     this.run = false;
     this.lookX = 0; this.lookY = 0;
     this.press = {
-      flash: false, flare: false, use: false, lookBack: false, camToggle: false,
+      flash: false, flare: false, use: false, lookBack: false, lamp: false,
       attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
       crouch: false, cancelAim: false, arrowNext: false, chalk: false, jump: false, stone: false,
     };
@@ -206,7 +209,7 @@ export class Input {
       if (e.code === 'KeyY') this.press.arrowNext = true;
       if (e.code === 'KeyH') this.press.chalk = true;
       if (e.code === 'KeyK') this.press.stone = true;   // M5B: piedra-señuelo
-      if (e.code === 'KeyV') this.press.camToggle = true;
+      if (e.code === 'KeyV') this.press.lamp = true;   // M6A: farol (antes, cambiar de cámara)
       if (e.code === 'KeyR') { this.press.attack = true; this._hold('kR', true); }
       if (e.code === 'KeyX' || e.code === 'AltLeft') { this.press.dodge = true; e.preventDefault(); }
       if (e.code === 'KeyB') this.press.camOrbit = true;

@@ -39,7 +39,7 @@ await page.evaluate(() => {
   const g = window.__maze.game;
   window.__realUpdate = g.update;
   g.update = function () {};                 // la simulación la llevamos nosotros
-  g.renderer.setCameraMode('arms');
+  g.renderer.setCameraMode('third');
   const H = window.__pk = {};
   H.reset = (x, y, dir, f = 0) => {
     const p = g.player;
@@ -246,7 +246,7 @@ const anim = await page.evaluate(async () => {
   g.renderer.setCameraMode('third'); g.renderer.render(g);
   let parentName = null;
   if (act) { const wpn = act.weapons?.machete; parentName = wpn?.parent === act.sockets?.machete ? 'mano' : wpn?.parent === act.stows?.machete ? 'vaina' : String(wpn?.parent?.name); }
-  g.renderer.setCameraMode('arms');
+  g.renderer.setCameraMode('third');
   return { have: need.filter((n) => names.includes(n)).length, need: need.length, clips: clips.join('>'), st, atkDuring, parentName };
 });
 t('11. Transiciones: clips de salto, superar, trepar, rodar y sentarse cargados', anim.have === anim.need, JSON.stringify(anim));

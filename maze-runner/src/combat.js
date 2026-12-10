@@ -375,9 +375,8 @@ export class Combat {
     p.stamina = Math.max(0, p.stamina - m.cost * (heldStats(p)?.stamina ?? 1));
     // M4.1: en tercera persona el golpe va hacia donde empujas el joystick
     // o, si no lo tocas, hacia donde mira el cuerpo (corres hacia la cámara
-    // y golpeas lo que tienes delante). En primera persona, hacia la mira.
-    const third = (g.renderer?.mode ?? 'third') === 'third';
-    p.atkDir = !third || p.body == null ? p.dir : p.moving && p.moveAng != null ? p.moveAng : p.body;
+    // y golpeas lo que tienes delante). M6A: solo hay tercera persona.
+    p.atkDir = p.body == null ? p.dir : p.moving && p.moveAng != null ? p.moveAng : p.body;
     p.atk = { move: m, i, t: 0, hitDone: false, queued: false, weapon: p.weapon, list, id: (p.atkId = (p.atkId || 0) + 1) };
     p.attackT = 0;
   }

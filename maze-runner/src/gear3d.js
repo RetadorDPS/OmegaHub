@@ -3,8 +3,7 @@
 
    · Armaduras que se VEN al equiparlas: casco de chatarra remachado,
      chaleco de cuero con cordones, peto de caparazón de Griever con
-     hombreras, y brazales de cuero con correas (también en los brazos
-     de primera persona).
+     hombreras, y brazales de cuero con correas.
    · Vestuario de Los Primeros: sombrero vaquero y guardapolvo de Silas,
      bata de Mara con gafas y moño, delantal de herrero de Brann, chaleco
      y pañuelo de Teo… barbas, bigotes, bolsas y lo que llevan en la mano.
@@ -299,27 +298,6 @@ export function syncArmor(pieces, armor) {
   const want = new Set(Object.values(armor || {}).filter(Boolean));
   for (const id of want) if (!pieces.built[id]) pieces.built[id] = buildArmorPieces(pieces.u, id);
   for (const [id, list] of Object.entries(pieces.built)) { const on = want.has(id); for (const o of list) o.visible = on; }
-}
-
-/* ============================================================ armadura en 1ª persona */
-
-/** Geometrías para el viewmodel (antebrazo en un eje Y de 0 a 1). */
-export function fpArmorParts() {
-  const M = gearMats();
-  const bracer = new THREE.Group();
-  const tube = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.12, 1, 18, 1, true).translate(0, 0.5, 0), M.leather);
-  bracer.add(tube);
-  for (const y of [0.12, 0.5, 0.88]) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.08 - y * 0.1, 0.09, 6, 20).rotateX(Math.PI / 2), M.strap);
-    ring.position.y = y; bracer.add(ring);
-    const b = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.12, 0.12), M.buckle);
-    b.position.set(0.9, y, 0.45); bracer.add(b);
-  }
-  const cop = new THREE.Group(); // codera de caparazón (con el peto)
-  cop.add(new THREE.Mesh(new THREE.SphereGeometry(0.062, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), M.chitin));
-  const sp = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.05, 6), M.spike); sp.position.y = 0.065; cop.add(sp);
-  const cuff = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 18, 1, true).translate(0, 0.5, 0), M.leatherDark); // manga de cuero del chaleco
-  return { bracer, cop, cuff };
 }
 
 /* ============================================================ vestuario de los Primeros */
