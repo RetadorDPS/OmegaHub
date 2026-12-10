@@ -38,7 +38,7 @@ const ANC0 = (3 << 3) | 3;   // ancla por defecto: el centro de la celda lógica
  */
 function buildExt(w) {
   const R = w.r1, LW = Math.ceil(w.W / DIL), LH = Math.ceil(w.H / DIL), N = LW * LH;
-  const E = { lw: LW, lh: LH, type: [], door: [], anc: [], edge: [] };
+  const E = { lw: LW, lh: LH, type: [], door: [], anc: [], edge: [], phys: [] };
   const blockT = (t) => t === T.WALL || t === T.PROP || t === T.VOID;
   const gateCells = w.r1Gate?.cells;
   // orden de preferencia del ancla: el centro y alrededor
@@ -91,7 +91,7 @@ function buildExt(w) {
       if (lx + 1 < LW && open(i, i + 1)) edge[i] |= 1;
       if (ly + 1 < LH && open(i, i + LW)) edge[i] |= 2;
     }
-    E.type.push(type); E.door.push(door); E.anc.push(anc); E.edge.push(edge);
+    E.type.push(type); E.door.push(door); E.anc.push(anc); E.edge.push(edge); E.phys.push(phys);
   }
   return E;
 }
@@ -156,7 +156,9 @@ export class Navigation {
    * Ruta de (x0,y0) a (x1,y1). Devuelve una lista de puntos (centros de
    * celdas lógicas, el último es el destino exacto), [] si ya está en la
    * misma celda, o null si no hay camino / no queda presupuesto este
-   * fotograma (o.deferred = true en ese caso).
+   * fotograma (o.deferred = true en ese caso). o.raw: no fundir los tramos
+   * rectos (un punto por celda; lo usa la escuadra para «tirar de la cuerda»
+   * con el radio de su cuerpo).
    */
   find(floor, x0, y0, x1, y1, o = {}) {
     const LW = this.LW, E = this.ext, edge = E ? E.edge[floor] : null;
@@ -202,7 +204,7 @@ export class Navigation {
     const pts = [];
     for (let k = 0; k < cells.length - 1; k++) {
       const a = k ? cells[k - 1] : start, b = cells[k], c = cells[k + 1];
-      if (b - a === c - b && !(E && E.anc[floor][b] !== ANC0)) continue;
+      if (!o.raw && b - a === c - b && !(E && E.anc[floor][b] !== ANC0)) continue;
       pts.push(this.point(floor, b));
     }
     pts.push({ x: x1, y: y1 });
@@ -214,7 +216,12 @@ export class Navigation {
     const LW = this.LW, x = (i % LW) * DIL, y = ((i / LW) | 0) * DIL;
     if (!this.ext) return { x: x + DIL / 2, y: y + DIL / 2 };
     const a = this.ext.anc[floor][i];
-    if (a === ANC0) return { x: x + DIL / 2, y: y + DIL / 2 };   // el centro de siempre
+    // el centro de siempre sólo en las celdas lógicas (Región 1). En una celda
+    // física el ancla (3,3) también se codifica ANC0, pero es una BALDOSA: su
+    // centro es +0.5. Antes se devolvía la esquina y el punto de paso quedaba
+    // en la junta con la fila de al lado, pegado a un muro (la escuadra se
+    // atascaba al reagruparse; fallo de M5B visto en test-squad)
+    if (a === ANC0 && !this.ext.phys[floor][i]) return { x: x + DIL / 2, y: y + DIL / 2 };
     return { x: x + (a >> 3) + 0.5, y: y + (a & 7) + 0.5 };
   }
 

@@ -61,6 +61,11 @@ export function squadGear(gear = {}) {
 const THINK = 0.3;           // s entre decisiones de cada miembro
 const BRAIN = 0.5;           // s entre decisiones del cerebro
 const R = 0.32;              // radio de colisión de los miembros
+/* Colisión con la capa de parkour como persona (parkour.js: 'npc'): cruzan
+   vallas y piedras, sólo las plataformas los frenan. Antes usaban el contexto
+   por defecto (Griever común) y se atascaban contra obstáculos que el jugador
+   salta (fallo de M5B que hacía intermitente «Reagrupaos» en test-squad). */
+const PK_CTX = { who: 'npc' };
 const LEAD_MAX = 20;         // la capitana no se aleja más de esto del jugador (m)
 const LEAD_BACK = 34;        // más lejos: vuelve a por él
 const REVIVE_S = 3;          // s para levantar a un compañero caído
@@ -136,21 +141,48 @@ class Member {
     if (dToGoal <= stopAt) { this.halt(dt); return true; }
     let gx = tx, gy = ty;
     this.routeT -= dt;
+    // atasco: si en 1.2 s apenas avanza, se deja el atajo recto y se pide ruta
+    this.stuckT += dt; this.directOffT = Math.max(0, (this.directOffT || 0) - dt);
+    if (this.stuckT >= 1.2) {
+      if (Math.hypot(B.x - this.lastX, B.y - this.lastY) < 0.35) { this.directOffT = 3; this.route = null; this.routeT = 0; }
+      this.stuckT = 0; this.lastX = B.x; this.lastY = B.y;
+    }
     const far = !this.routeTo || Math.hypot(this.routeTo.x - tx, this.routeTo.y - ty) > DIL;
     if (this.routeT <= 0 || far) {
       this.routeT = 0.8 + Math.random() * 0.4;
-      const los = w.hasLineOfSight(B.floor, B.x, B.y, tx, ty, 40);
-      if (los && dToGoal < 30) this.route = null;
+      // atajo recto sólo si cabe el CUERPO por todo el tramo (la línea de
+      // visión no ve árboles, columnas ni obstáculos, ni el radio en esquinas)
+      const direct = !this.directOffT && dToGoal < 30 && w.hasLineOfSight(B.floor, B.x, B.y, tx, ty, 40) && this._bodyClear(tx, ty);
+      if (direct) this.route = null;
       else {
-        const p = g.nav?.find(B.floor, B.x, B.y, tx, ty, { maxNodes: 6000, force: far });
-        if (p) { this.route = p; this.routeTo = { x: tx, y: ty }; }
+        const nv = g.nav, o = { maxNodes: 6000, force: far || this.directOffT > 0, raw: true };
+        const p = nv?.find(B.floor, B.x, B.y, tx, ty, o);
+        if (p) {
+          // si el primer punto no se alcanza en recto (esquina dentro de la
+          // celda), antes se pasa por el ancla de la celda en la que está
+          if (p.length && !this._bodyClear(p[0].x, p[0].y)) {
+            const [lx, ly] = nv.lcell(B.x, B.y), a = nv.point(B.floor, ly * nv.LW + lx);
+            if (Math.hypot(a.x - B.x, a.y - B.y) > 0.3) p.unshift(a);
+          }
+          this.route = p; this.routeTo = { x: tx, y: ty };
+        } else if (o.deferred) this.routeT = 0.15;   // sin presupuesto: se reintenta pronto (se conserva la ruta)
         else if (far) { this.route = null; this.routeTo = { x: tx, y: ty }; }
       }
     }
     while (this.route && this.route.length > 1 && Math.hypot(this.route[0].x - B.x, this.route[0].y - B.y) < 1.1) this.route.shift();
+    // tirar de la cuerda: salta al siguiente punto si el cuerpo cabe en recto
+    if (this.route && this.route.length > 1 && this._bodyClear(this.route[1].x, this.route[1].y)) this.route.shift();
     if (this.route && this.route.length) { gx = this.route[0].x; gy = this.route[0].y; }
     this._step(gx, gy, speed, dt);
     return false;
+  }
+
+  /** ¿Cabe el cuerpo (radio R) en todo el tramo recto hasta (tx, ty)? */
+  _bodyClear(tx, ty) {
+    const w = this.squad.game.world, B = this.body;
+    const dx = tx - B.x, dy = ty - B.y, n = Math.ceil(Math.hypot(dx, dy) / 0.35);
+    for (let k = 1; k <= n; k++) if (w.circleBlocked(B.floor, B.x + dx * k / n, B.y + dy * k / n, R)) return false;
+    return true;
   }
 
   _step(gx, gy, speed, dt) {
@@ -349,8 +381,12 @@ export class Squad {
     for (let i = this.tracers.length - 1; i >= 0; i--) if ((this.tracers[i].t -= dt) <= 0) this.tracers.splice(i, 1);
     this.brainT -= dt;
     if (this.brainT <= 0) { this.brainT = BRAIN; this._brain(); }
-    for (const m of this.members) this._updateMember(m, dt, p);
-    this._separate(dt);
+    const w = g.world, prevCtx = w.pkCtx;
+    w.pkCtx = PK_CTX;
+    try {
+      for (const m of this.members) this._updateMember(m, dt, p);
+      this._separate(dt);
+    } finally { w.pkCtx = prevCtx; }
     if (this.mode === 'rest' && this.restBoost) this._restTick(dt);
   }
 
@@ -895,15 +931,16 @@ export class Squad {
     this.known = new Set(Array.isArray(d.known) ? d.known : []);
     if (d.stats) Object.assign(this.stats, d.stats);
     this.tabu = Array.isArray(d.tabu) ? d.tabu.map(([x, y, floor]) => ({ x, y, floor, t: 0 })) : [];
-    const p = this.game.player, w = this.game.world;
-    (d.m || []).forEach((s, i) => {
+    const p = this.game.player, w = this.game.world, prevCtx = w.pkCtx;
+    w.pkCtx = PK_CTX;   // mismo contexto de colisión que al moverse
+    try { (d.m || []).forEach((s, i) => {
       const m = this.members[i]; if (!m || !s) return;
       const ok = Number.isFinite(s.x) && Number.isFinite(s.y) && !w.circleBlocked(s.f | 0, s.x, s.y, R);
       const at = ok ? s : this._spotNear(p, i) || p;
       m.place(at.x, at.y, ok ? s.f | 0 : p.floor);
       m.body.health = Math.max(1, Math.min(m.body.maxHealth, s.hp || m.body.maxHealth));
       m.down = false;
-    });
+    }); } finally { w.pkCtx = prevCtx; }
   }
 }
 

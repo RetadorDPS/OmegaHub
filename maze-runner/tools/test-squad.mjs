@@ -237,8 +237,14 @@ const r8 = await page.evaluate(() => {
 });
 t('Guardado propio de la expedición (con el equipo)', r8.ok && r8.has && r8.squad && r8.members === 4);
 t('Las ranuras individuales y la clasificación no cambian', JSON.stringify(r8.slots) === JSON.stringify(before), Object.keys(r8.slots).join(',') || 'sin ranuras');
-// cargar: portada → Expedición asistida → Continuar
-await page.evaluate(() => { const g = window.__maze.game; g.state = 'play'; g.quit(); });
+// cargar: portada → Expedición asistida → Continuar.
+// El estado se lee JUSTO al cargar (antes de que corra ningún fotograma: con el
+// juego en marcha el equipo se mueve y la comparación era intermitente)
+await page.evaluate(() => {
+  const g = window.__maze.game, proto = Object.getPrototypeOf(g.squad), orig = proto.load;
+  proto.load = function (d) { orig.call(this, d); window.__sqLoaded = { pos: this.members.map((m) => [Math.round(m.x), Math.round(m.y)]), regions: this.regions.size }; };
+  g.state = 'play'; g.quit();
+});
 await page.evaluate(() => new Promise((r) => setTimeout(r, 300)));
 await page.evaluate(() => document.getElementById('btnExpedition').click());
 await page.waitForFunction(() => !document.getElementById('confirm').classList.contains('hidden'), { timeout: 5000 });
@@ -246,7 +252,8 @@ await page.evaluate(() => document.getElementById('cfYes').click());
 await page.waitForFunction(() => window.__maze.game.state === 'play' && window.__maze.game.squad?.active, { timeout: 20000 });
 const r8b = await page.evaluate(() => {
   const g = window.__maze.game, s = g.squad;
-  return { exp: g._expRun, pos: s.members.map((m) => [Math.round(m.x), Math.round(m.y)]), regions: s.regions.size, intro: !!g.intro };
+  const L = window.__sqLoaded || {};
+  return { exp: g._expRun, pos: L.pos, regions: L.regions, intro: !!g.intro };
 });
 t('Continuar la expedición: equipo y exploración restaurados', r8b.exp && !r8b.intro && JSON.stringify(r8b.pos) === JSON.stringify(r8.pos) && r8b.regions === r8.regions, `regiones ${r8b.regions}`);
 // partida normal: sin equipo
