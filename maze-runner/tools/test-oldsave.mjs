@@ -57,7 +57,9 @@ const after = await page.evaluate((cells) => {
   // lo visto cae en el mismo sitio: cada celda vista de antes sigue vista en su (x, y)
   let lost = 0; for (let i = 0; i < cells.length; i += 2) if (!g.minimap.seen[0][cells[i + 1] * w.W + cells[i]]) lost++;
   const xs = g.grievers.filter((x) => x.sid).length;
-  return { W: w.W, H: w.H, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, expansion: xs, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
+  // M6B-1: las especies se añaden al final de la lista (los índices de antes no cambian)
+  const nSpec = g.grievers.filter((x) => x.spec).length, firstSpec = g.grievers.findIndex((x) => x.spec);
+  return { nSpec, firstSpec, W: w.W, H: w.H, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, expansion: xs, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
 }, cellsBefore);
 console.log('después', JSON.stringify(after));
 // 3) y se vuelve a guardar con el formato nuevo y a cargar
@@ -81,7 +83,7 @@ else ok(after.r1[0] === before.W && after.r1[1] === before.H, `la Región 1 cons
 ok(after.x === before.x && after.y === before.y && after.label === before.label, `el corredor reaparece en el mismo sitio (${after.label})`);
 ok(after.coins === before.coins && after.hierro === before.hierro && after.level === before.level && after.day === before.day && after.kills === before.kills, 'piezas, materiales, nivel, día y abatidos intactos');
 ok(after.items === before.items, `objetos del suelo intactos (${after.items})`);
-if (oldX) ok(after.grievers === before.grievers && after.expansion > 0, `criaturas intactas (${after.grievers}, ${after.expansion} de la expansión)`);
+if (oldX) ok(after.grievers - after.nSpec === before.grievers && after.expansion > 0 && (after.nSpec === 0 || after.firstSpec === before.grievers), `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.nSpec} especies nuevas añadidas al final desde el índice ${after.firstSpec})`);
 else ok(after.grievers === before.grievers + after.expansion && after.expansion > 0, `Grievers de antes intactos (${before.grievers}) + ${after.expansion} nuevos al final`);
 // M5B: al cargar, la vista larga puede añadir lo que se ve desde ahí (unas pocas celdas): no se pierde nada
 ok(after.lost === 0 && after.seen >= before.seen && after.seen - before.seen < 400 && after.pct >= before.pct - 0.01, `el mapa cartografiado se recoloca con el ancho nuevo (${before.seen} celdas vistas → ${after.seen}, ninguna perdida; ${after.pct}% del Laberinto)`);
