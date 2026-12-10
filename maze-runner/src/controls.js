@@ -15,13 +15,15 @@
 
 import * as Store from './storage.js';
 
-export const CTL_IDS = ['btnQ0', 'btnQ1', 'btnQ2', 'btnQ3', 'btnAction', 'btnFlash', 'btnFlare', 'btnRun', 'btnWeapon', 'btnDodge', 'btnJump', 'btnAttack', 'stickHint'];
-const NAMES = { btnQ0: 'Acceso rápido 1', btnQ1: 'Acceso rápido 2', btnQ2: 'Acceso rápido 3', btnQ3: 'Acceso rápido 4', btnAction: 'Usar', btnFlash: 'Linterna', btnFlare: 'Bengala', btnRun: 'Correr', btnWeapon: 'Arma', btnDodge: 'Esquivar', btnJump: 'Saltar / trepar', btnAttack: 'Atacar', stickHint: 'Zona del joystick' };
+// M6B-1: la bengala pasa al menú «más» (btnMore ocupa su sitio en el editor)
+export const CTL_IDS = ['btnQ0', 'btnQ1', 'btnQ2', 'btnQ3', 'btnAction', 'btnFlash', 'btnMore', 'btnRun', 'btnWeapon', 'btnDodge', 'btnJump', 'btnAttack', 'stickHint'];
+const NAMES = { btnQ0: 'Acceso rápido 1', btnQ1: 'Acceso rápido 2', btnQ2: 'Acceso rápido 3', btnQ3: 'Acceso rápido 4', btnAction: 'Usar', btnFlash: 'Linterna', btnMore: 'Más acciones', btnRun: 'Correr', btnWeapon: 'Arma', btnDodge: 'Esquivar', btnJump: 'Saltar / trepar', btnAttack: 'Atacar', stickHint: 'Zona del joystick' };
 const MARGIN = 8;        // px libres hasta el borde (además del área segura del móvil)
 const MIN_TOUCH = 40;    // ningún botón por debajo de 40 px de diámetro
 export const CTL_DEFAULT = { v: 1, profile: 'standard', hand: 'right', stick: { size: 1, sens: 1 }, btn: {} };
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const sanitizeOld = (b) => (b && Number.isFinite(+b.x) && Number.isFinite(+b.y) ? { x: clamp(+b.x, 0, 1), y: clamp(+b.y, 0, 1), s: clamp(+b.s || 1, 0.75, 1.5), o: clamp(+b.o || 1, 0.3, 1) } : null);
 
 /** Normaliza lo guardado (tolerante a datos viejos o manipulados). */
 export function sanitizeCtl(c) {
@@ -30,6 +32,7 @@ export function sanitizeCtl(c) {
   if (['standard', 'compact', 'custom'].includes(c.profile)) o.profile = c.profile;
   if (c.hand === 'left') o.hand = 'left';
   if (c.stick) { o.stick.size = clamp(+c.stick.size || 1, 0.8, 1.4); o.stick.sens = clamp(+c.stick.sens || 1, 0.7, 1.5); }
+  if (c.btn?.btnFlare || c._flare) o._flare = c.btn?.btnFlare || c._flare;   // M6B-1: sitio de la antigua bengala (→ «MÁS»)
   for (const id of CTL_IDS) {
     const b = c.btn?.[id];
     if (!b) continue;
@@ -101,6 +104,11 @@ export class ControlsEditor {
     const base = this.btnBase();
     // M5B: un diseño personalizado de antes no tiene SALTAR: se coloca encima de ATACAR
     if (!cfg.btn.btnJump && cfg.btn.btnAttack) { const a = cfg.btn.btnAttack; cfg.btn.btnJump = { x: a.x, y: Math.max(0.1, a.y - (base * 1.45) / H), s: 1, o: a.o ?? 1 }; }
+    // M6B-1: un diseño de antes no tiene «MÁS»: va donde estaba la bengala (o junto a ATACAR)
+    if (!cfg.btn.btnMore && cfg.btn.btnAttack) {
+      const f = sanitizeOld(cfg._flare), a = cfg.btn.btnAttack;
+      cfg.btn.btnMore = f || { x: clamp(a.x + (cfg.hand === 'left' ? 1 : -1) * (base * 1.2) / W, 0, 1), y: Math.max(0.1, a.y - (base * 1.45) / H), s: 0.9, o: a.o ?? 1 };
+    }
     for (const id of CTL_IDS) {
       const e = this.el(id), b = cfg.btn[id];
       if (!e || !b) continue;
@@ -120,7 +128,7 @@ export class ControlsEditor {
       const cy = clamp(b.y * H, ins.t + MARGIN + h / 2, H - ins.b - MARGIN - h / 2);
       e.style.left = (cx - w / 2) + 'px';
       e.style.top = (cy - h / 2) + 'px';
-      if (id === 'btnQ3' && ca) { ca.style.left = (cx - ca.offsetWidth / 2 || cx - w / 2) + 'px'; ca.style.top = (cy - h / 2) + 'px'; }
+      if (id === 'btnMore' && ca) { ca.style.left = (cx - ca.offsetWidth / 2 || cx - w / 2) + 'px'; ca.style.top = (cy - h / 2) + 'px'; }
     }
     if (inp) {
       const sh = cfg.btn.stickHint;
@@ -219,7 +227,10 @@ export class ControlsEditor {
   }
 
   _sync() {
-    const c = this.cfg;
+    const c = this.cfg, st = Store.getSettings();
+    if (this.el('ceCamSens')) { this.el('ceCamSens').value = st.sens ?? 1; this.el('ceCamSensV').textContent = Number(st.sens ?? 1).toFixed(1); }
+    if (this.el('ceAimSens')) { this.el('ceAimSens').value = st.aimSens ?? 0.55; this.el('ceAimSensV').textContent = Number(st.aimSens ?? 0.55).toFixed(2); }
+    if (this.el('ceBowLock')) this.el('ceBowLock').checked = st.bowTapLock !== false;
     for (const b of document.querySelectorAll('#ceProfiles .chip')) b.classList.toggle('on', b.dataset.prof === c.profile);
     for (const b of document.querySelectorAll('#ceHand .chip')) b.classList.toggle('on', b.dataset.hand === c.hand);
     this.el('ceStickSz').value = c.stick.size; this.el('ceStickSzV').textContent = `${Math.round(c.stick.size * 100)}%`;
@@ -302,6 +313,19 @@ export class ControlsEditor {
       if (!this.sel) return;
       this.cfg.btn[this.sel].o = +e.target.value; this.apply(this.cfg); this.select(this.sel);
     });
+    // M6B-1: sensibilidades de cámara y de apuntado y el arco bloqueado, aquí mismo
+    // (se guardan al momento en los ajustes, como en «Ajustes»)
+    const setSt = (patch) => {
+      const st = { ...Store.getSettings(), ...patch };
+      Store.saveSettings(st);
+      this.game.input.applySettings(patch);
+      if (this.el('rngSens')) { this.el('rngSens').value = st.sens; this.el('sensVal').textContent = Number(st.sens).toFixed(1); }
+      if (this.el('rngAimSens')) { this.el('rngAimSens').value = st.aimSens; this.el('aimSensVal').textContent = Number(st.aimSens).toFixed(2); }
+      this._sync();
+    };
+    this.el('ceCamSens')?.addEventListener('input', (e) => setSt({ sens: +e.target.value }));
+    this.el('ceAimSens')?.addEventListener('input', (e) => setSt({ aimSens: +e.target.value }));
+    this.el('ceBowLock')?.addEventListener('change', (e) => setSt({ bowTapLock: !!e.target.checked }));
     this.el('cePreview').addEventListener('click', () => { this.select(null); this.box.classList.add('preview'); this.el('ceBack').classList.remove('hidden'); });
     this.el('ceBack').addEventListener('click', () => { this.box.classList.remove('preview'); this.el('ceBack').classList.add('hidden'); });
     this.el('ceReset').addEventListener('click', async () => {

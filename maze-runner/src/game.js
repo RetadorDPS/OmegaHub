@@ -59,6 +59,8 @@ import { dailySeed, randomSeed, seedLabel, makeRng } from './rng.js';
 import * as Store from './storage.js';
 import { PROFILES, resolveProfile } from './profiles.js';
 import { Director } from './director.js';
+import { TouchUI, setIcon, weaponIcon } from './touchui.js';
+import { icon } from './icons.js';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 export const DAY_LEN = 600;
@@ -99,7 +101,8 @@ const INTRO_LINES = [
 ];
 
 /** M5B: icono y texto del botón SALTAR según la acción posible. */
-const JUMP_LABELS = { jump: ['⤒', 'SALTAR'], vault: ['⤳', 'SUPERAR'], mantle: ['⤴', 'TREPAR'], hang: ['✋', 'AGARRAR'], climb: ['🧗', 'ESCALAR'], up: ['⤴', 'SUBIR'], drop: ['⤓', 'SOLTAR'] };
+// M6B-1: iconos SVG de src/icons.js (antes, emojis)
+const JUMP_LABELS = { jump: ['jump', 'SALTAR'], vault: ['vault', 'SUPERAR'], mantle: ['mantle', 'TREPAR'], hang: ['hang', 'AGARRAR'], climb: ['climb', 'ESCALAR'], up: ['mantle', 'SUBIR'], drop: ['drop', 'SOLTAR'] };
 
 export class Game {
   constructor() {
@@ -130,6 +133,7 @@ export class Game {
     this.cues = new SoundCues(this);
     this.noise = new NoiseField(this);
     this.director = new Director(this); // v20: director de experiencia (sólo presentación)
+    this.touchUi = new TouchUI(this);   // M6B-1: iconos, menú «más» y controles según el contexto
     this.doorRun = new DoorRun(this); // V19: cuenta atrás de las puertas (sólo aviso)
     this.seq = new Sequence(this);    // V19: la secuencia de sectores (clave del Agujero)
     this.haptics = new Haptics(this);
@@ -1936,7 +1940,7 @@ export class Game {
       if (!a) return;
       if (el.dataset.act !== id) {
         el.dataset.act = id;
-        el.querySelector('.ic').textContent = a.ic;
+        el.querySelector('.ic').innerHTML = icon(a.svg || 'info');
         el.querySelector('.lb').textContent = a.lb;
         el.title = `${a.name} — mantén pulsado para cambiarlo`;
       }
@@ -1971,9 +1975,9 @@ export class Game {
       if (this._atkMode !== pl.weapon) {
         this._atkMode = pl.weapon;
         const wp = WEAPONS[pl.weapon] || WEAPONS.fists;
-        if (this.hudEl.atkIc) this.hudEl.atkIc.textContent = bow ? '🏹' : (pl.weapon === 'fists' ? '👊' : '⚔');
+        setIcon(this.hudEl.atkIc, weaponIcon(pl.weapon));
         if (this.hudEl.atkLb) this.hudEl.atkLb.textContent = bow ? 'TENSAR' : 'ATACAR';
-        if (this.hudEl.weapIc) this.hudEl.weapIc.textContent = wp.icon;
+        setIcon(this.hudEl.weapIc, weaponIcon(pl.weapon)); void wp;
       }
     }
     this.hudEl.btnDodge?.classList.toggle('cooldown', pl.dodgeCd > 0 || pl.stamina < 12);
@@ -1984,12 +1988,17 @@ export class Game {
       if (k !== this._jmpK) {
         this._jmpK = k;
         const L = JUMP_LABELS[k] || JUMP_LABELS.jump;
-        this.hudEl.jumpIc.textContent = L[0]; this.hudEl.jumpLb.textContent = L[1];
+        setIcon(this.hudEl.jumpIc, L[0]); this.hudEl.jumpLb.textContent = L[1];
         this.hudEl.btnJump?.classList.toggle('ctx', k !== 'jump');
       }
     }
+    // M6B-1: arco con tensado bloqueado: se suelta si cambias de arma o te pones a trepar
+    if (this.input.bowLock && (pl.weapon !== 'bow' || pl.arrows <= 0 || pl.drawCancel || pl.resting || this.state !== 'play')) this.input.setBowLock(false);
+    atkB?.classList.toggle('locked', !!this.input.bowLock);
+    if (this.input.bowLock && !this._lockTip) { this._lockTip = true; this.toast('Arco tensado: apunta con la cámara (lado derecho) y muévete a la vez · toca ATACAR para disparar · ✕ para destensar', 4); }
     if (this.hudT > 0) return;
     this.hudT = 0.1;
+    this.touchUi?.update();
 
     const p = this.player, w = this.world, e = this.hudEl;
     const total = DAY_LEN + NIGHT_LEN;

@@ -13,20 +13,20 @@ import { gaitFromPush } from './locomotion.js';
 export const STICK_R = 56;
 
 export const QUICK_ACTIONS = {
-  medkit: { ic: '✚', lb: 'BOTIQUÍN', key: 'useMed', item: 'medkit', name: 'Botiquín', hint: '+40 de vida' },
-  battery: { ic: '🔋', lb: 'BATERÍA', key: 'useBat', item: 'battery', name: 'Batería', hint: 'recarga la linterna' },
-  food: { ic: '🍖', lb: 'RACIÓN', key: 'useFood', item: 'food', name: 'Ración', hint: 'resistencia al máximo' },
-  crouch: { ic: '🧎', lb: 'AGACHAR', key: 'crouch', name: 'Agacharse', hint: 'sigilo y esconderse' },
-  lookBack: { ic: '↩', lb: 'ATRÁS', key: 'lookBack', name: 'Mirar atrás', hint: 'ver quién te sigue' },
-  lamp: { ic: '🏮', lb: 'FAROL', key: 'lamp', name: 'Farol', hint: 'luz cálida alrededor (enciende o apaga)' },   // M6A (complemento)
-  orbit: { ic: '🔄', lb: 'VISTA', key: 'camOrbit', name: 'Girar vista', hint: 'ver al corredor de lado' },
-  arrow: { ic: '➶', lb: 'FLECHA', key: 'arrowNext', name: 'Tipo de flecha', hint: 'común, hueso, veneno…' },
-  weapon: { ic: '⚔', lb: 'ARMA', key: 'weaponNext', name: 'Cambiar arma', hint: 'siguiente arma' },
-  flare: { ic: '🔥', lb: 'BENGALA', key: 'flare', name: 'Bengala', hint: 'lanzar fuego' },
-  map: { ic: '🗺', lb: 'MAPA', key: 'map', name: 'Mapa de Teo', hint: 'abrir el pergamino' },
-  bag: { ic: '🎒', lb: 'MOCHILA', key: 'bag', name: 'Mochila', hint: 'abrir la mochila' },
-  chalk: { ic: '✏', lb: 'TIZA', key: 'chalk', name: 'Tiza', hint: 'marca el muro con una flecha al Área' },
-  stone: { ic: '🪨', lb: 'PIEDRA', key: 'stone', name: 'Lanzar piedra', hint: 'el ruido los atrae lejos de ti' },   // M5B
+  medkit: { ic: '✚', svg: 'medkit', lb: 'BOTIQUÍN', key: 'useMed', item: 'medkit', name: 'Botiquín', hint: '+40 de vida' },
+  battery: { ic: '🔋', svg: 'battery', lb: 'BATERÍA', key: 'useBat', item: 'battery', name: 'Batería', hint: 'recarga la linterna' },
+  food: { ic: '🍖', svg: 'food', lb: 'RACIÓN', key: 'useFood', item: 'food', name: 'Ración', hint: 'resistencia al máximo' },
+  crouch: { ic: '🧎', svg: 'crouch', lb: 'AGACHAR', key: 'crouch', name: 'Agacharse', hint: 'sigilo y esconderse' },
+  lookBack: { ic: '↩', svg: 'back', lb: 'ATRÁS', key: 'lookBack', name: 'Mirar atrás', hint: 'ver quién te sigue' },
+  lamp: { ic: '🏮', svg: 'lamp', lb: 'FAROL', key: 'lamp', name: 'Farol', hint: 'luz cálida alrededor (enciende o apaga)' },   // M6A (complemento)
+  orbit: { ic: '🔄', svg: 'orbit', lb: 'VISTA', key: 'camOrbit', name: 'Girar vista', hint: 'ver al corredor de lado' },
+  arrow: { ic: '➶', svg: 'arrow', lb: 'FLECHA', key: 'arrowNext', name: 'Tipo de flecha', hint: 'común, hueso, veneno…' },
+  weapon: { ic: '⚔', svg: 'sword', lb: 'ARMA', key: 'weaponNext', name: 'Cambiar arma', hint: 'siguiente arma' },
+  flare: { ic: '🔥', svg: 'flare', lb: 'BENGALA', key: 'flare', name: 'Bengala', hint: 'lanzar fuego' },
+  map: { ic: '🗺', svg: 'map', lb: 'MAPA', key: 'map', name: 'Mapa de Teo', hint: 'abrir el pergamino' },
+  bag: { ic: '🎒', svg: 'bag', lb: 'MOCHILA', key: 'bag', name: 'Mochila', hint: 'abrir la mochila' },
+  chalk: { ic: '✏', svg: 'chalk', lb: 'TIZA', key: 'chalk', name: 'Tiza', hint: 'marca el muro con una flecha al Área' },
+  stone: { ic: '🪨', svg: 'stone', lb: 'PIEDRA', key: 'stone', name: 'Lanzar piedra', hint: 'el ruido los atrae lejos de ti' },   // M5B
 };
 export const DEFAULT_SLOTS = ['medkit', 'lamp', 'battery', 'crouch'];
 // M6A (complemento): la cámara en primera persona ya no existe; el acceso
@@ -66,6 +66,8 @@ export class Input {
     this.accel = true;        // aceleración: arrastres lentos = precisos, rápidos = giran más
     this.aiming = false;      // lo pone el juego mientras el arco está tensado
     this.aimPad = false;      // ATACAR funciona como joystick de apuntar (arco equipado)
+    this.bowLock = false;     // M6B-1: arco tensado sin mantener el dedo (toque corto en ATACAR)
+    this.tapLock = true;      // M6B-1: ajuste «toque corto deja el arco tensado»
     this.padVec = { x: 0, y: 0 }; // extra M4.2: giro continuo (fuera del anillo del joystick)
 
     this.runToggle = false;
@@ -89,6 +91,7 @@ export class Input {
     if (typeof s.aimSens === 'number') this.aimSens = Math.max(0.2, Math.min(1.5, s.aimSens));
     if (typeof s.smooth === 'number') this.response = 1 - 0.75 * Math.max(0, Math.min(0.9, s.smooth));
     if (typeof s.accel === 'boolean') this.accel = s.accel;
+    if (typeof s.bowTapLock === 'boolean') this.tapLock = s.bowTapLock;
     if (s.slots) this.slots = sanitizeSlots(s.slots);
     if (s.ctl && typeof s.ctl === 'object') {
       const st = s.ctl.stick || {};
@@ -294,6 +297,7 @@ export class Input {
       at.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation();
         at.setPointerCapture?.(e.pointerId);
+        this._atT0 = e.timeStamp || performance.now(); this._atMoved = 0; this._atWasLocked = this.bowLock;
         this.press.attack = true; this._hold('btn', true); at.classList.add('held');
         this._padPrev = { x: e.clientX, y: e.clientY }; this._padOverCancel = false;
         this._padO = { x: e.clientX, y: e.clientY }; this.padVec.x = this.padVec.y = 0;
@@ -304,6 +308,7 @@ export class Input {
         if (!this._padPrev || !this.aimPad || !this._holdSrc.has('btn')) return;
         e.preventDefault(); e.stopPropagation();
         let dx = e.clientX - this._padPrev.x, dy = e.clientY - this._padPrev.y;
+        this._atMoved += Math.abs(dx) + Math.abs(dy);
         // con #app girado (horizontal forzado) los ejes de pantalla se cruzan
         if (document.documentElement.classList.contains('force-land')) { const t = dx; dx = dy; dy = -t; }
         this._padPrev = { x: e.clientX, y: e.clientY };
@@ -337,8 +342,17 @@ export class Input {
           if (over !== this._padOverCancel) { this._padOverCancel = over; cx.classList.toggle('hot', over); }
         }
       }, { passive: false });
-      const up = () => {
-        if (this._padOverCancel) this.press.cancelAim = true;
+      const up = (e) => {
+        const mine = this._holdSrc.has('btn');
+        // M6B-1: con el arco, un toque corto deja el arco TENSADO (bloqueado):
+        // los dos pulgares quedan libres para andar y apuntar con la cámara
+        // (zona derecha, en cualquier dirección). Otro toque dispara; ✕ cancela.
+        if (!mine) { /* ya soltado (p. ej. _releaseAll) */ }
+        else if (this.aimPad && !this._atWasLocked && !this._padOverCancel && this.tapLock
+          && ((e?.timeStamp || performance.now()) - (this._atT0 || 0)) < 350 && (this._atMoved || 0) < 14) this.setBowLock(true);
+        else if (this._atWasLocked) this.setBowLock(false);
+        if (this._padOverCancel) { this.press.cancelAim = true; this.setBowLock(false); }
+        this._atWasLocked = false;
         this._padOverCancel = false; this._padPrev = null; this._padO = null;
         this.padVec.x = this.padVec.y = 0; at.classList.remove('turning');
         at.style.removeProperty('--padx'); at.style.removeProperty('--pady');
@@ -351,6 +365,22 @@ export class Input {
       at.addEventListener('contextmenu', (e) => e.preventDefault());
     }
     bind(this.els.btnBag, 'bag', false);
+    // ✕ con el arco bloqueado: se puede tocar directamente
+    const ca = this.els.btnCancelAim;
+    if (ca) ca.addEventListener('pointerdown', (e) => {
+      if (!this.bowLock) return;
+      e.preventDefault(); e.stopPropagation();
+      this.press.cancelAim = true; this.setBowLock(false);
+    }, { passive: false });
+  }
+
+  /** M6B-1: arco tensado y bloqueado (sin mantener el dedo en ATACAR). */
+  setBowLock(on) {
+    on = !!on;
+    if (this.bowLock === on) return;
+    this.bowLock = on;
+    this._hold('lock', on);
+    this.els.btnCancelAim?.classList.toggle('tap', on);
   }
 
   _up(e) {
@@ -368,7 +398,8 @@ export class Input {
   }
 
   _releaseAll() {
-    this._holdSrc.clear(); this.attackHeld = false;
+    this._holdSrc.clear(); this.attackHeld = false; this.bowLock = false;
+    this.els.btnCancelAim?.classList.remove('tap');
     this.stickId = null; this.lookId = null; this.lookPrev = null;
     this.moveX = 0; this.moveY = 0; this.stickPush = 0; this.stickZone = 0;
     if (this.els.stick) { this.els.stick.style.display = 'none'; this._stickClass(0); }

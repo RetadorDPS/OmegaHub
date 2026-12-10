@@ -21,8 +21,8 @@
   - interfaz: `src/squadui.js` (HUD por escuadra, hoja de órdenes con selector de escuadra, panel «Escuadra»), `src/icons.js` (iconos SVG propios), mapa y minimapa (posición en directo o última conocida), elegir un punto en el mapa.
 - **U4 hecha (mapa):** `#mapFull` es ahora una capa a pantalla completa por encima de todo (`z-index` 60, fuera de `#app`), con lienzo rectangular a la resolución real, límites del arrastre sobre lo cartografiado, pellizco, un dedo para desplazar y herramientas acercar, alejar, centrar, ajustar a todo, regiones (nombres y % visto), escuadras (lista con «ir»), marcar y cerrar. Al abrirse suelta joystick y cámara (`input._releaseAll`) y oculta `#touch`; Escape cierra. `test-parkour` adaptado (46/46): el mapa semitransparente del anexo M5B queda sustituido por el §11 de la misión.
 - test-squad 26/26 y test-crew 23/23 repetidos sin fallos (el fallo de «Reagrupaos» de una pasada anterior no se reprodujo: se vigila).
+- **U5 hecha (controles):** iconos SVG en todos los botones (`data-ico`, `src/touchui.js`), rejilla de 3 filas con ATACAR en la 3.ª columna (separado del borde), menú «más» (`#moreMenu`: bengala, farol, mirar atrás, agacharse, piedra, tiza, flecha, mapa, mochila, escuadra, controles), clases de contexto `ctx-*` en `#touch`, arco con **tensado bloqueado** (toque corto < 350 ms; otro toque dispara; ✕ destensa; `input.bowLock`, ajuste `bowTapLock`), sensibilidades de cámara y apuntado en el editor, `btnMore` sustituye a `btnFlare` en el editor (los diseños personalizados viejos lo reciben donde estaba la bengala). Prueba nueva `tools/test-controls6b.mjs` (17/17); `test-mobile` adaptado (bengala desde «más»).
 - Unidades pendientes:
-  - U5: controles (EN CURSO: `src/icons.js` con iconos de controles e `index.html` con `btnMore` y `#moreMenu`; falta el JS, el CSS y el arco con tensado bloqueado);
   - U6: publicación 1;
   - U7: auditoría de contenido y sistema de criaturas;
   - U8: especies y población;
@@ -30,7 +30,7 @@
 
 ## Siguiente acción exacta
 
-U5: controles. Plan: iconos SVG en todos los botones (`data-ico`), rejilla de 3 filas con ATACAR separado del borde, menú «más» (bengala, farol, mirar atrás, agacharse, piedra, tiza, flecha, mapa, mochila, escuadra, controles), contexto (trepar, arco, interacción), arco: toque corto = tensado bloqueado (otro toque dispara, ✕ cancela) para mover y apuntar con los dos pulgares; sensibilidades de cámara y apuntado en el editor. Ver la auditoría, §3.
+U6: publicación 1. Regresión completa (incluidas las 4 dificultades), subir `VERSION` de `sw.js` (ahora `f6m6a` → `f6m6b1`), etiqueta de versión, `node tools/build-single.mjs` + `test-singlefile`, commit, despliegue en Vercel (producción), comprobar `sw.js` en producción y la APK (GitHub Actions), informe breve. Después, U7 (criaturas).
 
 **Servidores para pruebas:**
 - `:8010`: el repositorio;

@@ -64,10 +64,13 @@ const f1 = await page.evaluate(() => window.__maze.game.player.flashOn);
 t('Botón de linterna', f0 !== f1, `${f0} -> ${f1}`);
 
 const fl0 = await page.evaluate(() => window.__maze.game.player.flares);
-await page.tap('#btnFlare');
+// M6B-1: la bengala está en el menú «más» (y en los accesos rápidos)
+await page.tap('#btnMore');
+await wait(200);
+await page.tap('#moreMenu [data-more="flare"]');
 await wait(200);
 const fl1 = await page.evaluate(() => ({ flares: window.__maze.game.player.flares, activas: window.__maze.game.flares.length }));
-t('Botón de bengala', fl1.flares === fl0 - 1 && fl1.activas >= 1, JSON.stringify(fl1));
+t('Bengala desde el menú «más»', fl1.flares === fl0 - 1 && fl1.activas >= 1, JSON.stringify(fl1));
 
 // accesos rápidos: tocar = usar (botiquín sin abrir la mochila); mantener = elegir
 await page.evaluate(() => { const g = window.__maze.game; g.input.applySettings({ slots: ['medkit', 'cam', 'battery', 'crouch'] }); g.player.health = 40; g.player.inv.push({ type: 'medkit', n: 1 }); });

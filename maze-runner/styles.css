@@ -365,37 +365,44 @@ html.force-land #fatal {
 #buttons {
   position: absolute;
   right: calc(12px + var(--safe-r)); bottom: calc(12px + var(--safe-b));
-  display: grid; grid-template-columns: repeat(3, var(--btn)) calc(var(--btn) * 1.3);
-  grid-template-areas: ". . . crouch" "back cam orbit jump" "flash act run atk" "flare weap dodge atk";
+  /* M6B-1: tres filas (antes cuatro) y ATACAR en la 3.ª columna, separado del
+     borde derecho: el joystick de apuntar tiene sitio a los dos lados y la
+     zona libre de cámara (encima) es mayor */
+  display: grid; grid-template-columns: calc(var(--btn) * .86) var(--btn) calc(var(--btn) * 1.3) calc(var(--btn) * .86);
+  grid-template-areas: "q0 q1 q2 q3" "flash act jump more" "run dodge atk weap";
   justify-items: center; align-items: center;
-  gap: clamp(8px, calc(1.4 * var(--vh)), 14px);
+  gap: clamp(6px, calc(1.2 * var(--vh)), 12px);
 }
-#btnQ0 { grid-area: back; }
-#btnQ1 { grid-area: cam; }
+#btnQ0 { grid-area: q0; }
+#btnQ1 { grid-area: q1; }
+#btnQ2 { grid-area: q2; }
+#btnQ3 { grid-area: q3; }
 #btnAction { grid-area: act; }
 #btnFlash { grid-area: flash; }
-#btnFlare { grid-area: flare; }
+#btnFlare { display: none; }   /* M6B-1: la bengala vive en el menú «más» y en los accesos rápidos */
 #btnRun { grid-area: run; }
 #btnAttack { grid-area: atk; }
-#btnQ2 { grid-area: orbit; }
 #btnWeapon { grid-area: weap; }
 #btnDodge { grid-area: dodge; }
-#btnQ3 { grid-area: crouch; }
 #btnJump { grid-area: jump; }
+#btnMore { grid-area: more; }
 /* M5B: saltar / acción contextual (el icono cambia: saltar, superar, trepar, escalar) */
 .tbtn.jump { border-color: rgba(170,230,170,.6); background: radial-gradient(circle at 35% 28%, rgba(70,130,80,.95), rgba(14,32,18,.92)); }
 .tbtn.jump .lb { color: #cdeccd; }
 .tbtn.jump.ctx { border-color: rgba(255,212,137,.9); box-shadow: 0 0 12px rgba(255,212,137,.35); }
 .tbtn.jump.ctx .lb { color: #ffe2a6; }
 .qslot.on { border-color: rgba(150,220,160,.8); background: radial-gradient(circle at 35% 28%, rgba(60,110,70,.95), rgba(12,30,16,.92)); }
-/* ✕ cancelar disparo: aparece sobre AGACHAR mientras tensas el arco; arrastra
-   el pulgar desde ATACAR hasta aquí y suelta para no disparar */
-#btnCancelAim { grid-area: crouch; z-index: 2; width: calc(var(--btn) * 1.05); height: calc(var(--btn) * 1.05);
+/* ✕ cancelar disparo: aparece en el hueco de «MÁS» mientras tensas el arco;
+   arrastra el pulgar desde ATACAR hasta aquí y suelta para no disparar.
+   M6B-1: con el arco bloqueado (toque corto) también se puede tocar */
+#btnCancelAim { grid-area: more; z-index: 2; width: calc(var(--btn) * .95); height: calc(var(--btn) * .95);
   border-radius: 50%; display: none; align-items: center; justify-content: center; pointer-events: none;
-  border: 2px dashed rgba(255,120,100,.75); background: rgba(40,8,6,.72); color: #ffb3a6; font-size: 26px; font-weight: 700;
+  border: 2px dashed rgba(255,120,100,.75); background: rgba(40,8,6,.72); color: #ffb3a6;
   transition: transform .1s, background .1s; }
-#buttons.aiming #btnCancelAim { display: flex; }
-#buttons.aiming #btnQ3 { visibility: hidden; }
+#btnCancelAim svg { width: 46%; height: 46%; }
+#btnCancelAim.tap { pointer-events: auto; border-style: solid; }
+#buttons.aiming #btnCancelAim, #btnCancelAim.tap { display: flex; }
+#buttons.aiming #btnMore, #touch:has(#btnCancelAim.tap) #btnMore { visibility: hidden; }
 #btnCancelAim.hot { transform: scale(1.18); background: rgba(160,30,20,.9); color: #fff; border-style: solid; }
 .tbtn.dodge { border-color: rgba(140,200,255,.6); background: radial-gradient(circle at 35% 28%, rgba(70,110,150,.95), rgba(14,24,36,.92)); }
 .tbtn.dodge .lb { color: #bfe0ff; }
@@ -444,7 +451,7 @@ html.force-land #fatal {
 }
 .tbtn.atk .ic { font-size: calc(var(--btn) * 0.46); }
 .tbtn.atk .lb { color: #ffb3a8; }
-.tbtn.small { width: calc(var(--btn) * 0.68); height: calc(var(--btn) * 0.68); }
+.tbtn.small { width: max(36px, calc(var(--btn) * 0.72)); height: max(36px, calc(var(--btn) * 0.72)); }   /* M6B-1: nunca por debajo de 36 px */
 .tbtn.small .ic { font-size: calc(var(--btn) * 0.68 * 0.4); }
 .tbtn.back, .tbtn.cam { border-color: rgba(233,227,214,.35); }
 .tbtn {
@@ -1150,8 +1157,8 @@ html.force-land.short .t-quote { display: none; }
 #touch.prof-compact { --btn: clamp(42px, calc(10.5 * var(--vh)), 60px); }
 #touch.prof-compact #buttons { gap: clamp(5px, calc(1 * var(--vh)), 10px); }
 #touch.lefty:not(.custom) #buttons { right: auto; left: calc(12px + var(--safe-l));
-  grid-template-columns: calc(var(--btn) * 1.3) repeat(3, var(--btn));
-  grid-template-areas: "crouch . . ." "jump orbit cam back" "atk run act flash" "atk dodge weap flare"; }
+  grid-template-columns: calc(var(--btn) * .86) calc(var(--btn) * 1.3) var(--btn) calc(var(--btn) * .86);
+  grid-template-areas: "q3 q2 q1 q0" "more jump act flash" "weap atk dodge run"; }
 #touch.lefty:not(.custom) #stickHint { left: auto; right: calc(4% + var(--safe-r)); }
 #touch.custom #buttons { position: absolute; inset: 0; display: block; pointer-events: none; }
 #touch.custom #buttons > .tbtn, #touch.custom #btnCancelAim { position: absolute; }
@@ -1345,3 +1352,42 @@ html.force-land.short .t-quote { display: none; }
   #mapFull .map-tools button[data-mv="close"] { margin-bottom: 0; }
   #mapFull .map-hint { right: 116px; }
 }
+
+/* ---------- M6B-1: iconos SVG, menú «más», arco bloqueado y contexto ---------- */
+.tbtn .ic { display: flex; align-items: center; justify-content: center; }
+.tbtn .ic svg { width: calc(var(--btn) * .36); height: calc(var(--btn) * .36); }
+.tbtn.atk .ic svg { width: calc(var(--btn) * .5); height: calc(var(--btn) * .5); }
+.tbtn.small .ic svg, .tbtn.weap .ic svg { width: calc(var(--btn) * .3); height: calc(var(--btn) * .3); }
+.tbtn.small .lb { font-size: 7px; letter-spacing: .4px; }
+.tbtn.more { width: calc(var(--btn) * .78); height: calc(var(--btn) * .78); border-color: rgba(233,227,214,.35); }
+.tbtn.more.on { border-color: #ffd489; background: radial-gradient(circle at 35% 28%, rgba(232,163,60,.45), rgba(60,40,10,.92)); }
+#moreMenu { position: absolute; z-index: 16; pointer-events: auto;
+  right: calc(12px + var(--safe-r) + var(--btn) * .5); bottom: calc(12px + var(--safe-b) + var(--btn) * 2.5);
+  display: grid; grid-template-columns: repeat(4, minmax(64px, 1fr)); gap: 6px; padding: 8px;
+  max-width: min(360px, calc(100vw - 24px)); background: rgba(12,11,9,.92); border: 1px solid rgba(232,207,156,.35);
+  border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.6); }
+#touch.lefty:not(.custom) #moreMenu { right: auto; left: calc(12px + var(--safe-l) + var(--btn) * .5); }
+#moreMenu.hidden { display: none; }
+#moreMenu button { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 54px; padding: 6px 4px;
+  background: rgba(40,38,34,.9); border: 1px solid rgba(232,207,156,.22); border-radius: 8px; color: #efe4cc; font: inherit; cursor: pointer; position: relative; }
+#moreMenu button svg { width: 22px; height: 22px; }
+#moreMenu button b { font-size: 10px; font-weight: 600; letter-spacing: .02em; }
+#moreMenu button i { position: absolute; top: 3px; right: 5px; font-style: normal; font-size: 10px; color: var(--amber); }
+#moreMenu button.on { border-color: rgba(150,220,160,.8); background: rgba(40,80,48,.9); }
+#moreMenu button.off { opacity: .38; }
+#moreMenu button:active { transform: scale(.94); }
+@media (max-height: 430px) { #moreMenu { grid-template-columns: repeat(6, minmax(58px, 1fr)); max-width: min(460px, calc(100vw - 24px)); bottom: calc(10px + var(--safe-b) + var(--btn) * 2.2); }
+  #moreMenu button { min-height: 46px; } }
+/* arco tensado y bloqueado: anillo fijo y aviso visual */
+.tbtn.atk.locked { border-color: #ffd489; box-shadow: 0 0 0 3px rgba(255,212,137,.35), 0 6px 16px rgba(0,0,0,.55); }
+/* contexto: lo que no sirve se atenúa; lo que sirve se resalta */
+#touch.ctx-climb #btnAttack, #touch.ctx-climb #btnWeapon, #touch.ctx-climb #btnDodge, #touch.ctx-climb #btnRun { opacity: calc(var(--op, 1) * .3); }
+#touch.ctx-rest .tbtn:not(#btnAction):not(#btnJump):not(#btnMore) { opacity: calc(var(--op, 1) * .3); }
+#touch.ctx-use #btnAction { box-shadow: 0 0 0 3px rgba(120,220,235,.35), 0 0 14px rgba(120,220,235,.35); }
+#touch:not(.ctx-use) #btnAction { opacity: calc(var(--op, 1) * .7); }
+#touch.ctx-dark #btnFlash { border-color: #ffd489; box-shadow: 0 0 12px rgba(255,212,137,.4); }
+#touch.ctx-combat .tbtn.dodge:not(.cooldown) { box-shadow: 0 0 0 3px rgba(140,200,255,.3), 0 6px 16px rgba(0,0,0,.55); }
+#touch.ctx-crouch .qslot[data-act="crouch"] { border-color: rgba(150,220,160,.8); }
+#touch.editing #moreMenu { display: none; }
+.ce-chk { display: flex; align-items: center; gap: 6px; flex: 1 1 200px; font-size: 11px; color: #efe4cc; }
+.ce-chk input { width: 20px; height: 20px; }
