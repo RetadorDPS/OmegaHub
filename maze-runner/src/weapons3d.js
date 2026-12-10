@@ -1,6 +1,7 @@
 /* =============================================================
    Maze Runner — Armas y escudos low-poly (v17.2)
 
+   (M6A: ya no se carga models/weapons.glb; ver abajo)
    models/weapons.glb (ver tools/make-models.py): hachas, martillos,
    dagas, lanza, escudos… Los .blend originales no guardan el color en
    un nodo que el exportador entienda, así que los colores salen de los
@@ -12,100 +13,48 @@
    ============================================================= */
 
 import * as THREE from '../vendor/three.module.js';
-import { GLTFLoader } from '../vendor/GLTFLoader.js';
-import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
+import { buildArsenal, buildShield } from './designs/arsenal.js';
 
-// Kd de los .mtl originales (lineales)
-const KD = {
-  Black: [0.025, 0.02, 0.018], DarkBrown: [0.073, 0.056, 0.052], DarkSteel: [0.213, 0.213, 0.179],
-  DarkWood: [0.13, 0.058, 0.029], Gold: [0.457, 0.374, 0.127], LightGold: [0.6, 0.48, 0.16],
-  LightRed: [0.432, 0.104, 0.098], LightSteel: [0.37, 0.393, 0.432], LightWood: [0.191, 0.084, 0.041],
-  Red: [0.352, 0.034, 0.049], Steel: [0.301, 0.322, 0.352], White: [0.64, 0.64, 0.64],
-  LightBlue: [0.1, 0.24, 0.3], Green: [0.02, 0.29, 0.03],
+/* M6A: models/weapons.glb tiene la licencia SIN CONFIRMAR (docs/LICENCIAS.md),
+   así que el juego ya no lo carga: los mismos nombres devuelven los modelos
+   procedurales propios de src/designs/arsenal.js. La API se conserva. */
+const NAME_TO_ID = {
+  Axe_Small: 'hacha_area', Axe: 'hacha_barbada', Axe_Double: 'hacha_doble', Hammer_Small: 'martillo_forja',
+  Hammer_Double: 'martillo_asedio', Dagger: 'daga_hueso', Dagger_2: 'daga_corredor', Spear: 'lanza_hoja',
 };
-const METAL = { Steel: 1, LightSteel: 1, DarkSteel: 1, Gold: 1, LightGold: 1 };
+const SHIELD_OF = { Shield_Round: 'rodela_cuero', Shield_Round_2: 'escudo_tablas', Shield_Heater: 'escudo_cometa', Shield_Heater_2: 'escudo_cometa' };
 
-/* Cómo se empuña cada arma: largo total (m), punto de agarre (fracción desde
-   abajo), giro para que el filo mire a +Z. */
-export const GRIP = {
-  Axe_Small: { len: 0.72, grip: 0.12, rotY: -Math.PI / 2 },
-  Axe: { len: 0.95, grip: 0.12, rotY: -Math.PI / 2 },
-  Axe_Double: { len: 1.05, grip: 0.12, rotY: -Math.PI / 2 },
-  Hammer_Small: { len: 0.8, grip: 0.12, rotY: -Math.PI / 2 },
-  Hammer_Double: { len: 0.95, grip: 0.12, rotY: -Math.PI / 2 },
-  Dagger: { len: 0.42, grip: 0.12, rotY: -Math.PI / 2 },
-  Dagger_2: { len: 0.48, grip: 0.12, rotY: -Math.PI / 2 },
-  Spear: { len: 2.3, grip: 0.38, rotY: 0 },
-  Shield_Round: { len: 0.62 }, Shield_Round_2: { len: 0.62 },
-  Shield_Heater: { len: 0.72 }, Shield_Heater_2: { len: 0.72 },
-};
+export function weaponsReady() { return true; }
+export function onWeaponsLoaded(cb) { try { cb(); } catch (e) { console.warn(e); } }
+export function loadWeaponModels() { return Promise.resolve({}); }
 
-const LIB = {};
-let promise = null;
-const listeners = [];
-
-export function weaponsReady() { return !!LIB._ready; }
-export function onWeaponsLoaded(cb) { if (LIB._ready) cb(); else listeners.push(cb); }
-
-export function loadWeaponModels() {
-  if (promise) return promise;
-  promise = (async () => {
-    const mats = new Map();
-    const mat = (name) => {
-      const key = (name || '').replace(/\.\d+$/, '');
-      if (!mats.has(key)) {
-        const kd = KD[key] || [0.3, 0.3, 0.3];
-        const m = new THREE.MeshStandardMaterial({
-          color: new THREE.Color().setRGB(kd[0], kd[1], kd[2], THREE.LinearSRGBColorSpace),
-          metalness: METAL[key] ? 0.75 : 0.0, roughness: METAL[key] ? 0.38 : 0.82, flatShading: true,
-        });
-        m.name = key;
-        mats.set(key, m);
-      }
-      return mats.get(key);
-    };
-    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/weapons.glb');
-    for (const node of gltf.scene.children) {
-      node.traverse((o) => { if (o.isMesh) { o.material = mat(o.material?.name); o.castShadow = true; } });
-      LIB[node.name] = node;
-    }
-    LIB._ready = true;
-    for (const cb of listeners.splice(0)) { try { cb(); } catch (e) { console.warn(e); } }
-    return LIB;
-  })();
-  return promise;
+function spearProp() {
+  // asta sencilla con moharra (sólo decorado)
+  const g = new THREE.Group();
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a6438, roughness: 0.75, flatShading: true });
+  const iron = new THREE.MeshStandardMaterial({ color: 0x9aa1a6, metalness: 0.7, roughness: 0.35, flatShading: true });
+  const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.02, 2.0, 8), wood); sh.position.y = 0.6; g.add(sh);
+  const hd = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.3, 4), iron); hd.position.y = 1.75; g.add(hd);
+  return g;
 }
 
-/** Copia empuñable del arma (o null si aún no ha cargado / no existe). */
+/** Copia empuñable del arma (hoja +Y, filo +Z, agarre en el origen) o null. */
 export function weaponModel(name) {
-  const src = LIB[name];
-  if (!src) return null;
-  const g = GRIP[name] || { len: 0.8, grip: 0.1, rotY: 0 };
-  const inner = src.clone(true);
-  inner.position.set(0, 0, 0);
-  inner.rotation.set(0, g.rotY || 0, 0);
-  inner.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(inner);
-  const h = box.max.y - box.min.y;
-  const s = g.len / Math.max(1e-3, h);
-  inner.scale.setScalar(s);
-  // agarre en el origen: el mango ya pasa por x=z=0; y a la fracción indicada
-  inner.position.set(0, -(box.min.y + h * (g.grip ?? 0.5)) * s, 0);
-  const out = new THREE.Group();
-  out.add(inner);
-  out.userData.weapon = name;
+  const id = NAME_TO_ID[name];
+  if (name === 'Spear') return spearProp();
+  const m = id && buildArsenal(THREE, id);
+  if (!m) return null;
+  const out = new THREE.Group(); out.add(m); out.userData.weapon = name;
   return out;
 }
 
 /** Escudo o arma "tal cual" (centrado, para decorados), de alto `len` m. */
 export function propModel(name, len) {
-  const src = LIB[name];
-  if (!src) return null;
-  const inner = src.clone(true);
-  inner.position.set(0, 0, 0); inner.rotation.set(0, 0, 0); inner.scale.setScalar(1);
+  const inner = SHIELD_OF[name] ? buildShield(THREE, SHIELD_OF[name]) : weaponModel(name);
+  if (!inner) return null;
   inner.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(inner);
-  const s = (len || GRIP[name]?.len || 1) / Math.max(1e-3, box.max.y - box.min.y);
+  const s = (len || 1) / Math.max(1e-3, box.max.y - box.min.y);
   inner.scale.setScalar(s);
   const c = box.getCenter(new THREE.Vector3());
   inner.position.set(-c.x * s, -box.min.y * s, -c.z * s);
@@ -116,7 +65,7 @@ export function propModel(name, len) {
 /** v17.2: decorado de los puestos con modelos del pack (coordenadas locales
     del puesto: +Z = lado del vendedor, −Z = clientes, mesa a 0,86 m). */
 export function decorateStall(g, id) {
-  if (!LIB._ready || g.userData.packDeco) return;
+  if (g.userData.packDeco) return;
   const add = (o, x, y, z, rx = 0, ry = 0, rz = 0) => {
     if (!o) return;
     o.position.set(x, y, z); o.rotation.set(rx, ry, rz, 'YXZ');

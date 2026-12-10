@@ -633,11 +633,11 @@ export function animateCharacter(g, p, t) {
 }
 
 /** v15: cambia la hoja del arma de filo (diseños de src/designs/espadas.js). */
-export function setCharacterBlade(g, makeWeapon, bladeId) {
+export function setCharacterBlade(g, makeWeapon, bladeId, wear = 0) {
   const outer = g.userData.weapons?.machete;
   if (!outer) return null;
   for (const c of [...outer.children]) outer.remove(c);
-  const w = makeWeapon('machete', { bladeId });
+  const w = makeWeapon('machete', { bladeId, wear });
   // M5A: en el personaje con esqueleto el arma cuelga del encaje de la mano
   // (src/grips.js) y no lleva giro propio; el cuerpo procedural, sí
   if (outer.userData.socketed) outer.userData.onBlade?.(bladeId); else w.rotation.x = 0.5;
@@ -651,12 +651,24 @@ export function setCharacterBlade(g, makeWeapon, bladeId) {
   return w;
 }
 
+/** M6A: cambia el escudo del antebrazo izquierdo (null = sin escudo). */
+export function setCharacterShield(g, makeWeapon, shieldId, wear = 0) {
+  const outer = g.userData.shield;
+  if (!outer) return null;
+  for (const c of [...outer.children]) outer.remove(c);
+  if (!shieldId) return null;
+  const w = makeWeapon('shield', { shieldId, wear });
+  outer.add(w);
+  w.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return w;
+}
+
 /** v15: cambia el arco que lleva el personaje (diseños de src/designs). */
-export function setCharacterBow(g, makeWeapon, bowId) {
+export function setCharacterBow(g, makeWeapon, bowId, wear = 0) {
   const outer = g.userData.weapons?.bow;
   if (!outer) return null;
   const old = outer.userData.inner;
-  const w = makeWeapon('bow', { bowId });
+  const w = makeWeapon('bow', { bowId, wear });
   if (old) outer.remove(old);
   outer.add(w);
   outer.userData.inner = w;

@@ -24,8 +24,42 @@ import { mergeAll } from './griever3d.js';
 import { atkPhase } from './combat.js';
 import { fpArmorParts } from './gear3d.js';
 import { BOWS, ARROWS, SWORD_MODELS, buildDesign } from './designs.js';
-import { weaponModel } from './weapons3d.js';
 import { FPArms } from './fparms.js';
+import { buildShield, SPEAR_LOOKS, spearMetal } from './designs/arsenal.js';
+import { WEAPON_DEFS } from './data/items.js';
+
+/* M6A: desgaste visible y ligero. Material oscurecido y mate por tramos
+   (gastada / rota), compartido: ninguna textura por ejemplar. */
+const WORN = new Map();
+export const wearBucket = (inst) => (!inst || !(inst.durMax > 0) ? 0 : inst.dur <= 0 ? 2 : inst.dur / inst.durMax < 0.35 ? 1 : 0);
+export function applyWear(obj, bucket) {
+  if (!bucket || !obj) return obj;
+  obj.traverse((o) => {
+    if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.color) return;
+    const k = o.material.uuid + '|' + bucket;
+    let m = WORN.get(k);
+    if (!m) {
+      m = o.material.clone();
+      m.color.multiplyScalar(bucket === 2 ? 0.55 : 0.78);
+      if (typeof m.roughness === 'number') m.roughness = Math.min(1, m.roughness + 0.22 * bucket);
+      if (typeof m.metalness === 'number') m.metalness *= bucket === 2 ? 0.45 : 0.75;
+      WORN.set(k, m);
+    }
+    o.material = m;
+  });
+  return obj;
+}
+// M6A: arcos únicos sobre un diseño de siempre, con otro acabado
+const TINTS = new Map();
+function tintObject(obj, hex) {
+  obj.traverse((o) => {
+    if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.color) return;
+    const k = o.material.uuid + '|t' + hex;
+    let m = TINTS.get(k);
+    if (!m) { m = o.material.clone(); m.color.lerp(new THREE.Color(hex), 0.55); TINTS.set(k, m); }
+    o.material = m;
+  });
+}
 
 /* ------------------------------------------------------------ materiales */
 
@@ -206,7 +240,7 @@ function spearheadGeometry(L = 0.36, W = 0.05) {
 /** Lanza (agarre trasero en el origen, punta hacia -Z, ~2,35 m): asta de
     fresno, dos empuñaduras de cuero en espiral, cubo con remaches, atadura
     de cuero crudo, moharra de acero y regatón de hierro. */
-function buildSpear(M) {
+function buildSpear(M, look = null) {
   const g = new THREE.Group();
   const iron = new THREE.MeshStandardMaterial({ color: 0x5d5a55, metalness: 0.7, roughness: 0.45 });
   // asta algo más gruesa en el centro (como un asta torneada a mano)
@@ -239,11 +273,16 @@ function buildSpear(M) {
     r.position.z = -1.3 - i * 0.013; r.rotation.x = 0.25 * (i % 2 ? 1 : -1);
     g.add(r);
   }
-  // moharra
-  const head = new THREE.Mesh(spearheadGeometry(), M.steel);
+  // moharra (M6A: las variantes cambian su forma y su metal; el asta, no)
+  const hl = look?.len || 0.36, hw = look?.w || 0.05;
+  const head = new THREE.Mesh(spearheadGeometry(hl, hw), look ? spearMetal(THREE, look.metal) : M.steel);
   head.position.z = -1.49; g.add(head);
-  const edge = new THREE.Mesh(spearheadGeometry(0.36, 0.052), M.edge);   // filo pulido, asomando por los lados
+  const edge = new THREE.Mesh(spearheadGeometry(hl, hw * 1.04), M.edge);   // filo pulido, asomando por los lados
   edge.scale.set(1, 0.35, 1); edge.position.z = -1.49; g.add(edge);
+  if (look?.glow) {
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.004, hl * 0.8), new THREE.MeshBasicMaterial({ color: look.glow }));
+    gl.position.set(0, 0.012, -1.49 - hl * 0.4); g.add(gl);
+  }
   // regatón
   const butt = new THREE.Mesh(new THREE.ConeGeometry(0.023, 0.07, 10).rotateX(Math.PI / 2), iron);
   butt.position.z = 0.63; g.add(butt);
@@ -409,14 +448,26 @@ export function makeWeapon(kind, opts = {}) {
   const M = mats();
   const g = new THREE.Group();
   if (kind === 'bow' && opts.bowId) {
-    const db = buildDesignBow(opts.bowId);
-    if (db) { g.add(db); g.userData.bowGroup = db; g.userData.bowId = opts.bowId; return g; }
+    const U = WEAPON_DEFS[opts.bowId];
+    const db = buildDesignBow(U?.bowBase || opts.bowId);
+    if (db) {
+      if (U?.bowBase) tintObject(db, 0x2c3440);
+      applyWear(db, opts.wear);
+      g.add(db); g.userData.bowGroup = db; g.userData.bowId = opts.bowId; return g;
+    }
+  }
+  if (kind === 'shield') {
+    const sh = buildShield(THREE, opts.shieldId);
+    if (sh) { applyWear(sh, opts.wear); g.add(sh); g.userData.shieldId = opts.shieldId; }
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    return g;
   }
   if (kind === 'machete' && opts.bladeId) {
     // hojas del diseñador: hoja +Y y filo +Z → hoja −Z y filo −Y (como el machete de serie)
     const b = buildDesign(THREE, SWORD_MODELS[opts.bladeId]);
     if (b) {
       b.rotation.order = 'ZYX'; b.rotation.set(-Math.PI / 2, 0, Math.PI);
+      applyWear(b, opts.wear);
       g.add(b); g.userData.bladeId = opts.bladeId;
       return g;
     }
@@ -437,7 +488,7 @@ export function makeWeapon(kind, opts = {}) {
     g.add(blade, edge, guard, handle, pommel);
   } else if (kind === 'spear') {
     // extra M4.2: lanza de verdad (antes: el modelo del pack, finísimo — "un palillo")
-    g.add(buildSpear(M));
+    g.add(applyWear(buildSpear(M, SPEAR_LOOKS[opts.spearId] || null), opts.wear));
   } else if (kind === 'bow') {
     const bow = buildBow(M);
     g.add(bow);
@@ -1136,17 +1187,33 @@ export class Viewmodel {
   /** v15: cambia el modelo de arco/flecha si el corredor equipa otro. */
   /** v15: cambia la hoja del arma de filo (src/designs/espadas.js). */
   _syncBladeModel(p) {
-    const id = p.bladeId || null;
+    const wb = wearBucket(p.gear?.on?.blade);
+    const id = (p.bladeId || '') + '|' + wb;
+    this._syncSpearModel(p);
     if (id === (this._bladeId ?? null)) return;
     this._bladeId = id;
     const old = this.weapons.machete;
-    const nw = makeWeapon('machete', { bladeId: id });
+    const nw = makeWeapon('machete', { bladeId: p.bladeId || null, wear: wb });
     // en la vista de brazos la hoja se acorta un poco (perspectiva cercana)
     if (nw.userData.bladeId) nw.children[0]?.scale.multiplyScalar(0.72);
     nw.visible = old.visible;
     nw.position.copy(old.position); nw.quaternion.copy(old.quaternion); nw.scale.copy(old.scale);
     old.parent?.add(nw); old.parent?.remove(old);
     this.weapons.machete = nw;
+  }
+
+  /** M6A: la lanza equipada (variantes de moharra) y su desgaste. */
+  _syncSpearModel(p) {
+    const wb = wearBucket(p.gear?.on?.spear);
+    const id = (p.spearId || '') + '|' + wb;
+    if (id === (this._spearId ?? '|0')) return;
+    this._spearId = id;
+    const old = this.weapons.spear;
+    const nw = makeWeapon('spear', { spearId: p.spearId, wear: wb });
+    nw.visible = old.visible;
+    nw.position.copy(old.position); nw.quaternion.copy(old.quaternion); nw.scale.copy(old.scale);
+    old.parent?.add(nw); old.parent?.remove(old);
+    this.weapons.spear = nw;
   }
 
   /** v17.2: al llegar los modelos del pack, rehace la hoja y la lanza. */
@@ -1161,11 +1228,12 @@ export class Viewmodel {
   }
 
   _syncBowModel(p) {
-    const id = p.bowId || null;
+    const wb = wearBucket(p.gear?.on?.bow);
+    const id = p.bowId ? p.bowId + '|' + wb : null;
     if (id !== this._bowId) {
       this._bowId = id;
       const old = this.weapons.bow;
-      const nw = makeWeapon('bow', { bowId: id });
+      const nw = makeWeapon('bow', { bowId: p.bowId || null, wear: wb });
       nw.visible = old.visible;
       this.root.remove(old);
       this.root.add(nw);

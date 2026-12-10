@@ -21,24 +21,41 @@
 
 import { dmgMul } from './variants.js';
 import { G_RADIUS, Flare } from './entities.js';
-import { BOWS, ARROWS, SWORDS, DEFAULT_BLADE, BLADE_BASE_DMG } from './gearstats.js';
+import { BOWS, ARROWS } from './gearstats.js';
 import { handsBusy, isAir } from './moveset.js';
+import { weaponStats, bowMods } from './gearcalc.js';
+import { wear } from './inventory.js';
+import { WEAPON_DEFS } from './data/items.js';
+
+// M6A: arcos únicos hechos sobre un diseño de siempre (Arco del Vigía…)
+const WEAPON_BOWS = Object.fromEntries(Object.values(WEAPON_DEFS).filter((d) => d.bowBase).map((d) => [d.id, { base: d.bowBase, stats: d.stats }]));
 
 /** v15: características del arco equipado (diseños del otro Claude).
     stats.dmg (35..70) → daño a tensión máxima ×1,5; drawTime; range → velocidad. */
 /** v15: multiplicadores de la hoja equipada (el Machete del Área = ×1). */
+// M6A: el cálculo vive en src/gearcalc.js (rareza, afijos, variante,
+// desgaste y familia); esto queda por compatibilidad
 export function bladeStats(p) {
-  const d = SWORDS[p.bladeId] || SWORDS[DEFAULT_BLADE];
-  if (!d) return { dmg: 1, speed: 1, reach: 1 };
-  // E2: variante de la pieza (Templada, de Pesadilla…) — src/variants.js
-  return { dmg: d.stats.dmg / BLADE_BASE_DMG * dmgMul(p, 'blade', p.runDiff), speed: d.stats.speed / 1.15, reach: d.stats.reach / 2.35 };
+  const w = weaponStats(p, 'blade');
+  return { dmg: w.dmg, speed: w.speed, reach: w.reach };
+}
+
+/** M6A: estadísticas del arma del tipo que se empuña ('machete' | 'spear'), o null. */
+export function heldStats(p, weapon = p.weapon) {
+  return weapon === 'machete' ? weaponStats(p, 'blade') : weapon === 'spear' ? weaponStats(p, 'spear') : null;
+}
+
+/** M6A: juego de golpes del arma empuñada (las hojas, el de su familia). */
+export function movesFor(p, weapon = p.weapon) {
+  if (weapon === 'machete') return MOVES[weaponStats(p, 'blade').moves] || MOVES.machete;
+  return MOVES[weapon] || MOVES.fists;
 }
 
 export function bowStats(p) {
-  const d = BOWS[p.bowId];
+  const d = BOWS[p.bowId] || (WEAPON_BOWS[p.bowId] && BOWS[WEAPON_BOWS[p.bowId].base]);
   if (!d) return { drawTime: BOW.drawTime, dmgMax: BOW.dmgMax, speedMax: BOW.speedMax };
-  const st = d.stats;
-  return { drawTime: st.drawTime, dmgMax: st.dmg * 1.5 * dmgMul(p, 'bow', p.runDiff), speedMax: BOW.speedMax * Math.sqrt(st.range / 52) };
+  const st = WEAPON_BOWS[p.bowId]?.stats || d.stats, M = bowMods(p);
+  return { drawTime: st.drawTime * M.draw, dmgMax: st.dmg * 1.5 * dmgMul(p, 'bow', p.runDiff) * M.dmg, speedMax: BOW.speedMax * Math.sqrt(st.range / 52), crit: M.crit, critMul: M.critMul, assist: M.assist };
 }
 
 export const MOVES = {
@@ -51,6 +68,55 @@ export const MOVES = {
     { anim: 'slashR', wind: 0.13, act: 0.11, rec: 0.26, dmg: 30, reach: 2.8, arc: 1.15, lunge: 0.4, stagger: 0.25, cost: 7 },
     { anim: 'rise', wind: 0.11, act: 0.11, rec: 0.28, dmg: 32, reach: 2.8, arc: 1.15, lunge: 0.4, stagger: 0.25, cost: 7 },
     { anim: 'chop', wind: 0.24, act: 0.1, rec: 0.42, dmg: 55, reach: 2.9, arc: 0.6, lunge: 0.6, stagger: 0.75, cost: 11 },
+  ],
+  /* M6A: identidad por familia (data/items.js FAMILIES.moves). Mismas
+     animaciones (nombres de actor3d/viewmodel), otro ritmo, alcance y arco. */
+  // daga y cuchillo: rapidísima, corta, barata; remata con una puñalada
+  daga: [
+    { anim: 'slashR', wind: 0.08, act: 0.08, rec: 0.17, dmg: 26, reach: 1.95, arc: 0.95, lunge: 0.3, stagger: 0.1, cost: 4 },
+    { anim: 'rise', wind: 0.07, act: 0.08, rec: 0.18, dmg: 26, reach: 1.95, arc: 0.95, lunge: 0.3, stagger: 0.1, cost: 4 },
+    { anim: 'slashR', wind: 0.09, act: 0.08, rec: 0.2, dmg: 30, reach: 2.0, arc: 0.9, lunge: 0.35, stagger: 0.15, cost: 4 },
+    { anim: 'thrust', wind: 0.12, act: 0.09, rec: 0.3, dmg: 44, reach: 2.1, arc: 0.4, lunge: 0.55, stagger: 0.4, cost: 6 },
+  ],
+  // espadas: equilibradas; el remate es una estocada con alcance
+  espada: [
+    { anim: 'slashR', wind: 0.12, act: 0.11, rec: 0.25, dmg: 31, reach: 2.6, arc: 1.1, lunge: 0.4, stagger: 0.25, cost: 7 },
+    { anim: 'rise', wind: 0.11, act: 0.11, rec: 0.27, dmg: 33, reach: 2.6, arc: 1.1, lunge: 0.4, stagger: 0.28, cost: 7 },
+    { anim: 'thrust', wind: 0.18, act: 0.1, rec: 0.36, dmg: 52, reach: 3.0, arc: 0.45, lunge: 0.75, stagger: 0.65, cost: 10 },
+  ],
+  // espada pesada: barridos anchos y lentos, golpea a varios
+  pesada: [
+    { anim: 'sweep', wind: 0.28, act: 0.14, rec: 0.42, dmg: 40, reach: 2.9, arc: 1.5, lunge: 0.3, stagger: 0.55, cost: 11 },
+    { anim: 'rise', wind: 0.24, act: 0.13, rec: 0.44, dmg: 42, reach: 2.9, arc: 1.3, lunge: 0.35, stagger: 0.6, cost: 11 },
+    { anim: 'chop', wind: 0.38, act: 0.12, rec: 0.58, dmg: 72, reach: 3.0, arc: 0.7, lunge: 0.6, stagger: 1.2, cost: 15 },
+  ],
+  // hacha ligera: golpes secos, recuperación lenta, remate devastador
+  hacha: [
+    { anim: 'slashR', wind: 0.17, act: 0.1, rec: 0.36, dmg: 34, reach: 2.3, arc: 0.95, lunge: 0.4, stagger: 0.4, cost: 8 },
+    { anim: 'chop', wind: 0.2, act: 0.1, rec: 0.42, dmg: 38, reach: 2.3, arc: 0.6, lunge: 0.45, stagger: 0.5, cost: 8 },
+    { anim: 'chop', wind: 0.3, act: 0.1, rec: 0.55, dmg: 64, reach: 2.4, arc: 0.6, lunge: 0.6, stagger: 0.95, cost: 12 },
+  ],
+  // hacha de guerra (dos manos): sólo dos golpes, enormes
+  hacha_guerra: [
+    { anim: 'sweep', wind: 0.3, act: 0.14, rec: 0.48, dmg: 50, reach: 2.85, arc: 1.45, lunge: 0.3, stagger: 0.7, cost: 13 },
+    { anim: 'chop', wind: 0.42, act: 0.12, rec: 0.62, dmg: 84, reach: 2.95, arc: 0.6, lunge: 0.6, stagger: 1.3, cost: 17 },
+  ],
+  // maza: golpes cortos y pesados que atraviesan corazas (pen/crack en la familia)
+  maza: [
+    { anim: 'chop', wind: 0.19, act: 0.1, rec: 0.34, dmg: 34, reach: 2.3, arc: 0.7, lunge: 0.4, stagger: 0.5, cost: 8 },
+    { anim: 'rise', wind: 0.17, act: 0.1, rec: 0.36, dmg: 34, reach: 2.3, arc: 0.8, lunge: 0.4, stagger: 0.5, cost: 8 },
+    { anim: 'chop', wind: 0.28, act: 0.1, rec: 0.5, dmg: 58, reach: 2.35, arc: 0.6, lunge: 0.55, stagger: 1.0, cost: 12 },
+  ],
+  // martillo: dos golpes lentísimos que derriban
+  martillo: [
+    { anim: 'chop', wind: 0.3, act: 0.11, rec: 0.46, dmg: 46, reach: 2.4, arc: 0.7, lunge: 0.45, stagger: 0.9, cost: 12 },
+    { anim: 'chop', wind: 0.44, act: 0.12, rec: 0.62, dmg: 80, reach: 2.45, arc: 0.6, lunge: 0.6, stagger: 1.5, cost: 17 },
+  ],
+  // bastón: poco daño, mucho control y alcance
+  baston: [
+    { anim: 'sweep', wind: 0.14, act: 0.12, rec: 0.28, dmg: 22, reach: 2.9, arc: 1.4, lunge: 0.25, stagger: 0.5, cost: 5 },
+    { anim: 'thrust', wind: 0.13, act: 0.1, rec: 0.28, dmg: 24, reach: 3.2, arc: 0.4, lunge: 0.45, stagger: 0.55, cost: 5 },
+    { anim: 'sweep', wind: 0.22, act: 0.14, rec: 0.4, dmg: 34, reach: 2.9, arc: 1.5, lunge: 0.3, stagger: 1.05, cost: 8 },
   ],
   spear: [
     { anim: 'thrust', wind: 0.17, act: 0.1, rec: 0.3, dmg: 42, reach: 3.9, arc: 0.34, lunge: 0.5, stagger: 0.4, cost: 8 },
@@ -204,7 +270,7 @@ export class Combat {
     const g = this.game, p = g.player, w = g.world;
     this.aimTarget = null;
     if (p.assist === false) return;
-    let best = null, bestA = BOW.assistCone;
+    let best = null, bestA = BOW.assistCone * (p.weapon === 'bow' ? (bowStats(p).assist || 1) : 1);
     for (const gr of g.grievers) {
       if (!gr.active || gr.dead || gr.floor !== p.floor) continue;
       const dx = gr.x - p.x, dy = gr.y - p.y, d = Math.hypot(dx, dy);
@@ -289,7 +355,7 @@ export class Combat {
     const dx = fx * fwd - fy * str, dy = fy * fwd + fx * str;
     p.dodge = { t: 0, dx, dy, side: str };
     p.dodgeCd = DODGE.cd;
-    p.stamina = Math.max(0, p.stamina - DODGE.cost);
+    p.stamina = Math.max(0, p.stamina - DODGE.cost * (p.gearMods?.dodge ?? 1));   // M6A: peso del equipo
     p.atk = null; p.draw = 0;
     g.audio.dodge?.();
   }
@@ -301,17 +367,18 @@ export class Combat {
 
   startMove(i) {
     const g = this.game, p = g.player;
-    const list = MOVES[p.weapon] || MOVES.fists;
+    const list = movesFor(p);
     i = Math.min(i, list.length - 1);
     const m = list[i];
     if (p.stamina < 3) { g.toast('Sin resistencia…', 1); return; }
-    p.stamina = Math.max(0, p.stamina - m.cost);
+    // M6A: el coste depende de la familia (daga barata, martillo caro) y de los afijos
+    p.stamina = Math.max(0, p.stamina - m.cost * (heldStats(p)?.stamina ?? 1));
     // M4.1: en tercera persona el golpe va hacia donde empujas el joystick
     // o, si no lo tocas, hacia donde mira el cuerpo (corres hacia la cámara
     // y golpeas lo que tienes delante). En primera persona, hacia la mira.
     const third = (g.renderer?.mode ?? 'third') === 'third';
     p.atkDir = !third || p.body == null ? p.dir : p.moving && p.moveAng != null ? p.moveAng : p.body;
-    p.atk = { move: m, i, t: 0, hitDone: false, queued: false, weapon: p.weapon, id: (p.atkId = (p.atkId || 0) + 1) };
+    p.atk = { move: m, i, t: 0, hitDone: false, queued: false, weapon: p.weapon, list, id: (p.atkId = (p.atkId || 0) + 1) };
     p.attackT = 0;
   }
 
@@ -319,15 +386,15 @@ export class Combat {
     const g = this.game, p = g.player, w = g.world;
     const a = p.atk, m = a.move;
     if (a.weapon !== p.weapon) { p.atk = null; return; }
-    a.t += dt * (a.weapon === 'machete' ? bladeStats(p).speed : 1);
+    a.t += dt * (heldStats(p, a.weapon)?.speed ?? 1);
     // embestida durante el impacto: el cuerpo acompaña al arma
     if (a.t > m.wind && a.t < m.wind + m.act) {
       const sp = m.lunge / m.act;
       const ad = p.atkDir ?? p.dir;
       shove(p, w, Math.cos(ad) * sp * dt, Math.sin(ad) * sp * dt);
     }
-    if (!a.hitDone && a.t >= m.wind + m.act * 0.35) { a.hitDone = true; this.resolveHit(m, a.i); }
-    const list = MOVES[a.weapon];
+    if (!a.hitDone && a.t >= m.wind + m.act * 0.35) { a.hitDone = true; this.resolveHit(m, a.i, a.list); }
+    const list = a.list || movesFor(p, a.weapon);
     const end = m.wind + m.act + m.rec;
     // encadenar: el siguiente golpe arranca durante la recuperación
     if (a.queued && a.t >= m.wind + m.act + m.rec * 0.3 && a.i < list.length - 1) {
@@ -341,11 +408,27 @@ export class Combat {
     }
   }
 
-  resolveHit(m0, idx) {
+  /** M6A: ¿pasillo estrecho a los lados del golpe? (las armas largas barren menos) */
+  _narrow(p, ad) {
+    const w = this.game.world, px = -Math.sin(ad), py = Math.cos(ad);
+    const side = (k) => w.isBlocked(p.floor, Math.floor(p.x + px * k), Math.floor(p.y + py * k));
+    return (side(1.15) || side(0.8)) && (side(-1.15) || side(-0.8));
+  }
+
+  resolveHit(m0, idx, list0) {
     const g = this.game, p = g.player, w = g.world;
-    // las hojas (src/designs/espadas.js) cambian el alcance del machete
-    const m = p.weapon === 'machete' ? { ...m0, reach: m0.reach * bladeStats(p).reach } : m0;
+    // M6A: alcance, daño, crítico y penetración del arma empuñada (src/gearcalc.js)
+    const S = heldStats(p);
+    let m = S ? { ...m0, reach: m0.reach * S.reach } : m0;
     const ad = p.atkDir ?? p.dir;
+    // armas largas en un pasillo estrecho: el barrido choca con los muros
+    let cramped = false;
+    if (S && S.narrow < 1 && m.arc > 0.9 && this._narrow(p, ad)) {
+      cramped = true;
+      m = { ...m, arc: m.arc * S.narrow, dmg: m.dmg * (0.5 + 0.5 * S.narrow) };
+      if (!(this._narrowMsgT > g.time)) { this._narrowMsgT = g.time + 12; g.toast('↔ Pasillo estrecho: el arma choca con los muros. Golpea de punta', 1.8); }
+      this.sparkBurst(p.x + Math.cos(ad) * 0.8, p.y + Math.sin(ad) * 0.8, 1.2, p.floor, 6, 0xffd890);
+    }
     const fx = Math.cos(ad), fy = Math.sin(ad);
     const hits = [];
     for (const gr of g.grievers) {
@@ -363,20 +446,27 @@ export class Combat {
     g.explore?.meleeHit(m.reach, m.arc); // v17: escarabajos de CRUEL en los muros
     if (!hits.length) { g.audio.swing(); return; }
     hits.sort((a, b) => a.d - b.d);
-    const wide = m.arc > 0.9;
+    const wide = m.arc > 0.9 && !cramped;
     const targets = wide ? hits.slice(0, 3) : hits.slice(0, 1);
-    const finisher = idx === (MOVES[p.weapon] || MOVES.fists).length - 1;
+    const finisher = idx === (list0 || movesFor(p)).length - 1;
+    let crit = false;
     for (const { gr } of targets) {
-      const up = (p.weapon === 'machete' ? bladeStats(p).dmg * (p.upgrades?.edge ? 1.3 : 1) : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
-      const dmg = m.dmg * up * (p.upgrades?.temper ? 1.15 : 1) * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
-      this.damageGriever(gr, dmg, m.stagger, finisher ? 1.6 : 1);
+      const up = (S ? S.dmg : 1) * (p.weapon === 'machete' && p.upgrades?.edge ? 1.3 : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
+      let dmg = m.dmg * up * (p.upgrades?.temper ? 1.15 : 1) * (p.running ? 1.1 : 1) * (0.92 + Math.random() * 0.16);
+      if (finisher && S) dmg *= S.finisher;
+      const c = S && Math.random() < S.crit;
+      if (c) { dmg *= S.critMul; crit = true; }
+      this.damageGriever(gr, dmg, m.stagger * (S?.stagger ?? 1), finisher ? 1.6 : 1, S ? { pen: S.pen, crack: S.crack, back: S.back } : null);
     }
+    // M6A: el arma se gasta con cada golpe que acierta
+    if (S) wear(g, p.weapon === 'spear' ? 'spear' : 'blade', 0.5 * targets.length);
+    if (crit) { g.hitMarker = 0.32; this.sparkBurst(targets[0].gr.x, targets[0].gr.y, 1.4, p.floor, 10, 0xfff0a0); if (!(this._critMsgT > g.time)) { this._critMsgT = g.time + 5; g.toast('✦ ¡Golpe crítico!', 1); } }
     g.audio.swing();
-    g.hitStop = finisher ? 0.085 : 0.05;
+    g.hitStop = finisher || crit ? 0.085 : 0.05;
     g.camKick = { x: (Math.random() - 0.5) * 0.02, y: finisher ? -0.035 : -0.018, t: 0.16 };
   }
 
-  damageGriever(gr, dmg, stagger, knock = 1) {
+  damageGriever(gr, dmg, stagger, knock = 1, hitOpts = null) {
     const g = this.game, p = g.player;
     // v15.2: el nivel del corredor sube el daño; por la espalda (o mientras
     // huye herido) el Griever no se protege: ×1.5 y se tambalea más
@@ -384,11 +474,12 @@ export class Combat {
     if (gr.fx !== undefined) {
       const bx = p.x - gr.x, by = p.y - gr.y, bl = Math.hypot(bx, by) || 1;
       if ((bx * gr.fx + by * gr.fy) / bl < -0.25 || gr.fleeT > 0) {
-        dmg *= 1.5; stagger += 0.25;
-        if (!(this._backMsgT > g.time)) { this._backMsgT = g.time + 6; g.toast('🎯 ¡Por la espalda! ×1.5', 1.2); }
+        const bk = hitOpts?.back || 1.5;
+        dmg *= bk; stagger += 0.25;
+        if (!(this._backMsgT > g.time)) { this._backMsgT = g.time + 6; g.toast(`🎯 ¡Por la espalda! ×${String(Math.round(bk * 10) / 10).replace('.', ',')}`, 1.2); }
       }
     }
-    const killed = gr.takeHit(dmg, p.x, p.y, g.world, stagger, knock);
+    const killed = gr.takeHit(dmg, p.x, p.y, g.world, stagger, knock, hitOpts);
     if (gr.cracked) {
       // M5B: la coraza cede tras varios golpes: unos segundos para golpear de frente
       g.audio.clank?.(); g.hitStop = Math.max(g.hitStop, 0.09);
@@ -449,7 +540,11 @@ export class Combat {
     const a = new Arrow(L.x, L.y, L.h, L.vx, L.vy, L.vh, p.floor, draw);
     a.shots = worn ? 2 : 1;
     a.type = type;
-    a.dmgMax = bowStats(p).dmgMax + (ARROWS[type]?.stats.dmg || 0);
+    const BS = bowStats(p);
+    a.dmgMax = BS.dmgMax + (ARROWS[type]?.stats.dmg || 0);
+    // M6A: crítico del arco (se decide al soltar) y desgaste por disparo
+    a.crit = BS.crit && Math.random() < BS.crit ? BS.critMul : 0;
+    wear(g, 'bow', 0.5);
     this.arrows.push(a);
     if (type === 'flecha_silbadora') g.audio.whistle?.();
     p.shotT = 0;
@@ -556,7 +651,8 @@ export class Combat {
           if (!gr.active || gr.floor !== a.floor) continue;
           const sc = gr.V?.scale || 1, jh = gr.jumpH || 0;
           if (Math.hypot(gr.x - a.x, gr.y - a.y) < 1.25 * sc && a.h > 0.2 * sc + jh && a.h < 2.5 * sc + jh) {
-            const dmg = Math.max(5, (BOW.dmgMin + ((a.dmgMax ?? BOW.dmgMax) - BOW.dmgMin) * a.power)) * (g.player.upgrades?.bone ? 1.25 : 1);
+            const dmg = Math.max(5, (BOW.dmgMin + ((a.dmgMax ?? BOW.dmgMax) - BOW.dmgMin) * a.power)) * (g.player.upgrades?.bone ? 1.25 : 1) * (a.crit || 1);
+            if (a.crit) { g.hitMarker = 0.32; if (!(this._critMsgT > g.time)) { this._critMsgT = g.time + 5; g.toast('✦ ¡Flecha crítica!', 1); } }
             const eff = ARROWS[a.type]?.stats.effect;
             this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0), 0.6);
             g.audio.arrowFlesh?.(a.x, a.y);

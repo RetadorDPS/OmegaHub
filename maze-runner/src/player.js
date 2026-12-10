@@ -76,6 +76,9 @@ export class Player {
     this.arrowsWorn = 0;   // v15: flechas ya disparadas una vez (les queda 1 uso)
     this.bladeId = null;            // v15: hoja del arma de filo (src/designs/espadas.js)
     this.bowId = null;              // v15: modelo de arco (src/designs/arcos.js)
+    this.spearId = null;            // M6A: lanza (src/data/items.js; null = la tosca de siempre)
+    this.shieldId = null;           // M6A: escudo en la mano izquierda
+    this.gear = null;               // M6A: ejemplares (src/inventory.js)
     this.arrowType = 'flecha_comun';// flecha seleccionada
     this.ammo = {};                 // flechas especiales {id: n} (las comunes son .arrows)
     this.crouch = false;   // v15: agachado (más lento, silencioso, esconderse)
@@ -234,6 +237,7 @@ export class Player {
       speed = Math.max(speed, Math.min(asked, this._fatCap));
     }
     if (this.crouch) speed = Math.min(speed, SP.crouch);
+    speed *= this.gearMods?.speed ?? 1;   // M6A: peso del equipo (src/gearcalc.js armorMods)
     if (this.draw > 0) speed *= 0.55;
     else if (this.atk) speed *= 0.6;
     if (this.hitT > 0) speed *= 0.5;

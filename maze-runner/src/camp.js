@@ -19,6 +19,7 @@
    Sin three.js: sólo datos y lógica (también va en el archivo único).
    ============================================================= */
 
+import { armorReduction as gcArmorReduction } from './gearcalc.js';
 import { armorMul, canApply, applyVariant, variantTag } from './variants.js';
 import { FL } from './world.js';
 import { MATS, matsText } from './explore.js';
@@ -58,16 +59,9 @@ function gearShop(tiers) {
   return out;
 }
 
-/** Reducción total de daño de lo que lleva puesto (tope 70 %). */
-export function armorReduction(p) {
-  let r = 0;
-  // E2: cada pieza con su variante (Templada, de Pesadilla) — src/variants.js
-  for (const [slot, id] of Object.entries(p.armor || {})) if (id && ARMOR[id]) r += ARMOR[id].red * armorMul(p, slot, p.runDiff);
-  if (p.upgrades?.rivets) r += 0.05; // v17: remaches de la forja de Brann
-  // E2: eficacia de la armadura según la dificultad y penalizaciones (src/rules.js)
-  r *= p.dMods?.armor ?? 1;
-  return Math.min(0.7, r);
-}
+/** Reducción total de daño de lo que lleva puesto (tope 70 %).
+    M6A: el cálculo vive en src/gearcalc.js (rareza, afijos, desgaste). */
+export function armorReduction(p) { return gcArmorReduction(p); }
 
 /* ---------------------------------------------------------- los personajes */
 

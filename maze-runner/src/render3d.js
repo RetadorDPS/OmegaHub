@@ -24,16 +24,16 @@ import { buildTextures, buildSprites, biomeTexture } from './textures.js';
 import { ITEM_DEFS, SAFE_R } from './entities.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { loadNature, buildNature } from './nature3d.js';
-import { loadWeaponModels, onWeaponsLoaded, decorateStall } from './weapons3d.js';
+import { onWeaponsLoaded, decorateStall } from './weapons3d.js';
 import { GrieverModel } from './griever3d.js';
 import { PalidoModel, loadPalido } from './palido3d.js';
 import { ExploreView } from './explore3d.js';
 import { buildCliff } from './cliff3d.js';
 import { buildEscape } from './escape3d.js';
 import { atkPhase } from './combat.js';
-import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade } from './character3d.js';
+import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade, setCharacterShield } from './character3d.js';
 import { loadActors, onActorsLoaded, buildActor, animateActor } from './actor3d.js';
-import { Viewmodel, makeWeapon, makeArrow, makeDesignArrow, bowDraw } from './viewmodel.js';
+import { Viewmodel, makeWeapon, makeArrow, makeDesignArrow, bowDraw, wearBucket } from './viewmodel.js';
 import { buildWallDecor, wallDecorMaterials } from './walldecor.js';
 import { Visibility, VIS_CHUNK } from './visibility.js';
 import { PROFILES, PROFILE_ORDER, profileFromQuality } from './profiles.js';
@@ -444,14 +444,8 @@ export class Renderer {
     this.charGroup.visible = false;
     this.scene.add(this.charGroup);
     this.viewmodel = new Viewmodel();
-    // v17.2: armas del pack (hacha, martillo, daga, lanza, escudos)
-    loadWeaponModels().catch((e) => console.warn('armas del pack no disponibles:', e?.message || e));
-    onWeaponsLoaded(() => {
-      this.viewmodel.refreshPackModels();
-      this._charBladeId = Symbol('rehacer');
-      const outer = this.charGroup?.userData.weapons?.spear;
-      if (outer) { for (const c of [...outer.children]) outer.remove(c); outer.add(makeWeapon('spear')); }
-    });
+    // M6A: las armas son procedurales (src/designs/arsenal.js): ya no se
+    // espera a models/weapons.glb, cuya licencia está sin confirmar
     // v13: Los Primeros (cuatro supervivientes con ropa, cara y oficio propios)
     this.vendorModels = new Map();
     for (const def of VENDORS) {
@@ -702,7 +696,7 @@ export class Renderer {
       this.scene.remove(old);
       this.scene.add(g);
       this.charGroup = g;
-      this._charBowId = Symbol('rehacer'); this._charBladeId = Symbol('rehacer');
+      this._charBowId = Symbol('rehacer'); this._charBladeId = Symbol('rehacer'); this._charShieldId = Symbol('rehacer'); this._charSpearId = Symbol('rehacer');
       for (const [vm, a] of npcs) {
         a.visible = vm.g.visible;
         this.scene.remove(vm.g);
@@ -719,13 +713,28 @@ export class Renderer {
   }
 
   _animateCharacter(p) {
-    if ((p.bowId || null) !== (this._charBowId ?? null)) {
-      this._charBowId = p.bowId || null;
-      setCharacterBow(this.charGroup, makeWeapon, this._charBowId);
+    // M6A: la clave lleva el tramo de desgaste (gastada/rota se ve más oscura)
+    const on = p.gear?.on || {};
+    const bowK = p.bowId ? p.bowId + '|' + wearBucket(on.bow) : null;
+    if (bowK !== (this._charBowId ?? null)) {
+      this._charBowId = bowK;
+      setCharacterBow(this.charGroup, makeWeapon, p.bowId || null, wearBucket(on.bow));
     }
-    if ((p.bladeId || null) !== (this._charBladeId ?? null)) {
-      this._charBladeId = p.bladeId || null;
-      setCharacterBlade(this.charGroup, makeWeapon, this._charBladeId);
+    const bladeK = p.bladeId ? p.bladeId + '|' + wearBucket(on.blade) : null;
+    if (bladeK !== (this._charBladeId ?? null)) {
+      this._charBladeId = bladeK;
+      setCharacterBlade(this.charGroup, makeWeapon, p.bladeId || null, wearBucket(on.blade));
+    }
+    const shK = p.shieldId ? p.shieldId + '|' + wearBucket(on.shield) : null;
+    if (shK !== (this._charShieldId ?? null)) {
+      this._charShieldId = shK;
+      setCharacterShield(this.charGroup, makeWeapon, p.shieldId || null, wearBucket(on.shield));
+    }
+    const spK = (p.spearId || '') + '|' + wearBucket(on.spear);
+    if (spK !== (this._charSpearId ?? '|0')) {
+      this._charSpearId = spK;
+      const outer = this.charGroup?.userData.weapons?.spear;
+      if (outer) { for (const c of [...outer.children]) outer.remove(c); outer.add(makeWeapon('spear', { spearId: p.spearId, wear: wearBucket(on.spear) })); }
     }
     this._animBody(this.charGroup, p, performance.now() * 0.001);
     if (p.weapon === 'bow') this._charBowString(p);

@@ -23,6 +23,8 @@ import { Squad, writeExpedition } from './squad.js';
 import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, chaseSlotFree, huntSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
 import { applyDeath, recoverPack, respawnAtCamp } from './death.js';
 import { sanitizeGear } from './variants.js';
+import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear } from './inventory.js';
+import { armorMods, shieldStats } from './gearcalc.js';
 import { newRunId, isUuid, diffLock, registerRun, checkpoint, bury, flushDeaths } from './integrity.js';
 export const GAME_VERSION = 'v24.0';
 import { diffOf, scaleGriever, applyLevel } from './rpg.js';
@@ -383,9 +385,28 @@ export class Game {
     if (p.injury && typeof p.injury !== 'object') p.injury = null;
     const removed = sanitizeGear(this);
     if (removed) console.warn(`E2: ${removed} variante(s) de otra dificultad retiradas al cargar`);
+    // M6A: ejemplares (las partidas de antes no los traen: se crean de lo que llevas)
+    ensureGear(p);
+    sanitizeInstances(this);
+    this.syncGear(true);
     for (const k of Object.keys(p.mats || {})) if (!(p.mats[k] >= 0)) p.mats[k] = 0;
     if (!(p.coins >= 0)) p.coins = 0;
     refreshPlayerStats(this);
+  }
+
+  /** M6A: concilia los ejemplares con lo que llevas y recalcula lo que el
+      peso del equipo cambia (velocidad, aguante, esquiva, ruido, aplomo). */
+  syncGear(force = false) {
+    const p = this.player;
+    if (!p) return;
+    const ch = reconcile(this);
+    if (ch || force || p._gearVer !== p.gear.ver) {
+      p._gearVer = p.gear.ver;
+      const M = armorMods(p);
+      p.gearMods = M;
+      p.stamMods = { regen: M.regen, drain: M.drain };
+      this.on.gear?.();
+    }
   }
 
   /** E2: atajo para otros módulos (asedio): reliquia según dificultad. */
@@ -1237,9 +1258,33 @@ export class Game {
     if (p.mv && (p.mv.st === 'hang' || p.mv.st === 'climb')) { p.mv.st = 'air'; p.vz = 0; p.mv.peak = p.z || 0; this.toast('¡Te han hecho soltarte!', 1.2); }
     if (p.resting) this.pk?.stopRest();
     if (this.squad?.active) { n = this.squad.onPlayerHit(n, src); if (n <= 0) return; }   // EXTRA: el equipo te cubre
+    // M6A: el escudo para de frente (si llevas un arma de una mano o los puños),
+    // a cambio de aguante; agotado, la guardia se rompe
+    const sh = src && typeof src === 'object' ? shieldStats(p) : null;
+    if (sh?.usable && !p.atk && !p.dodge && !(p.draw > 0) && p.stamina > 1) {
+      const ax = src.x - p.x, ay = src.y - p.y, al = Math.hypot(ax, ay) || 1, face = p.body ?? p.dir;
+      if ((ax * Math.cos(face) + ay * Math.sin(face)) / al > 0.3) {
+        const guard = !p.moving;   // quieto, cubierto del todo
+        const cost = n * sh.cost * (guard ? 0.75 : 1);
+        const k = Math.min(1, p.stamina / cost);
+        const stop = n * Math.min(0.92, sh.block * (guard ? 1.15 : 1)) * k;
+        n -= stop; force *= 1 - 0.6 * k;
+        p.stamina = Math.max(0, p.stamina - cost);
+        wear(this, 'shield', 0.6 + stop / 20);
+        this.audio.clank?.();
+        this.combat.sparkBurst(p.x + ax / al * 0.6, p.y + ay / al * 0.6, 1.2, p.floor, 10, 0xffe0a0);
+        this.stats && (this.stats.blocks = (this.stats.blocks || 0) + 1);
+        p.blocks = (p.blocks || 0) + 1;
+        if (k < 1) { p.hitT = 0.6; this.toast('🛡 ¡Guardia rota! Te has quedado sin aguante', 1.4); }
+        else if (!(this._blockMsgT > this.time)) { this._blockMsgT = this.time + 8; this.toast('🛡 Bloqueado', 0.8); }
+        if (n < 0.5) return;
+      }
+    }
     // v13: la armadura absorbe parte del golpe; el suero de Mara, la mitad
     const red = armorReduction(p);
+    wearArmor(this, n);
     n *= 1 - red;
+    force *= 1 - (p.gearMods?.poise || 0);   // M6A: la armadura pesada da aplomo
     if (p.serum > 0 && src) { n *= 0.5; p.serum--; if (!p.serum) this.toast('💉 El suero de Mara se ha agotado', 2); }
     if (red > 0 && n > 4) this.audio.thunk?.();
     if (!tryLastBreath(this, n)) p.health = Math.max(0, p.health - n);
@@ -1517,6 +1562,7 @@ export class Game {
     inp.aiming = p.weapon === 'bow' && p.draw > 0;
     inp.padTurn(this.realDt || dt);
     const _px = p.x, _py = p.y;
+    this.syncGear();
     p.update(dt, inp, this);
     // velocidad suavizada (el Escupidor apunta a donde vas a estar)
     if (dt > 0) { const k = Math.min(1, dt * 6); p.vx = (p.vx || 0) + ((p.x - _px) / dt - (p.vx || 0)) * k; p.vy = (p.vy || 0) + ((p.y - _py) / dt - (p.vy || 0)) * k; }

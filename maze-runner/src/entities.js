@@ -206,8 +206,10 @@ export class Griever {
       Un golpe fuerte (stagger >= 0.4) interrumpe su ataque. Durante la
       recuperación tras embestir es vulnerable (+35% de daño).
       Devuelve true si el golpe lo mató. */
-  takeHit(dmg, fromX, fromY, world, stagger = 0.3, knock = 1) {
+  takeHit(dmg, fromX, fromY, world, stagger = 0.3, knock = 1, hitOpts = null) {
     if (!this.active) return false;
+    // M6A: penetración (mazas, martillos) y golpes que cuentan contra la coraza
+    const pen = hitOpts?.pen || 0, crack = hitOpts?.crack || 1;
     this.lastBlock = false;
     const recov = this.atk && this.atk.phase === 'recover';
     const bruto = this.variant === 'bruto';
@@ -221,14 +223,14 @@ export class Griever {
       if ((bx * this.fx + by * this.fy) / bl > 0.4) {
         if (this.crackT > 0) { stagger *= 0.6; knock *= 0.4; }
         else {
-          dmg *= 0.55; stagger *= 0.3; knock *= 0.25; this.lastBlock = true;
-          this.blocks = (this.blocks || 0) + 1;
+          dmg *= 0.55 + 0.75 * pen; stagger *= 0.3 + pen; knock *= 0.25; this.lastBlock = true;
+          this.blocks = (this.blocks || 0) + crack;
           if (this.blocks >= 4) { this.blocks = 0; this.crackT = 3.5; this.cracked = true; }
         }
       } else { knock *= 0.6; if ((bx * this.fx + by * this.fy) / bl < -0.25) dmg *= 1.25; }   // M5B: espalda, su punto débil
     } else if (this.variant === 'acechador') { knock *= 1.4; stagger *= 1.2; }
     // E2: defensa y aguante al dolor según la dificultad (src/data/difficulty.js)
-    dmg /= this.defMul || 1; stagger /= this.resil || 1;
+    dmg /= 1 + ((this.defMul || 1) - 1) * (1 - pen); stagger /= this.resil || 1;
     this.hp -= dmg;
     this.hitT = 0.25;
     if (!this.atk || stagger >= 0.4) {

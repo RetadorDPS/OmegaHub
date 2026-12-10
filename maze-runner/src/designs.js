@@ -27,12 +27,16 @@ import CHEST_LIST from './designs/petos.js';
 import BOOT_LIST from './designs/botas.js';
 import GLOVE_LIST from './designs/guantes.js';
 import PANTS_LIST from './designs/pantalones.js';
+import ARSENAL_LIST from './designs/arsenal.js';
 import { SWORD_DATA } from './gearstats.js';
 import { weaponModel } from './weapons3d.js';
 
 export const BOWS = Object.fromEntries(BOW_LIST.map((d) => [d.id, d]));
 export const ARROWS = Object.fromEntries(ARROW_LIST.map((d) => [d.id, d]));
 export const SWORD_MODELS = Object.fromEntries(SWORD_LIST.map((d) => [d.id, d]));
+// M6A: arsenal procedural propio (src/designs/arsenal.js), también para las 4
+// armas que antes salían de models/weapons.glb (licencia sin confirmar)
+for (const d of ARSENAL_LIST) SWORD_MODELS[d.id] = d;
 // v17.2: armas del pack low-poly (models/weapons.glb). Hasta que carga el GLB
 // build() falla → buildDesign devuelve null y se ve el machete de serie.
 for (const d of SWORD_DATA) {

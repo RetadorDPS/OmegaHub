@@ -301,8 +301,8 @@ function stateWeights(p, v, out) {
 }
 
 /** Estado por personaje (reutilizado; sin reservas por fotograma). */
-function gripState(u) {
-  return u.grip || (u.grip = {
+function gripState(u, key = 'grip') {
+  return u[key] || (u[key] = {
     w: 0, at: V(), dir: V().set(0, -0.7, 0.7), up: V(), hasUp: 0, pole: V().set(-0.6, -0.4, -0.7),
     sw: 0, init: false, weights: {}, id: null, equip: 1,
   });
@@ -316,11 +316,11 @@ const _tgt = { at: V(), dir: V(), up: V(), pole: V() };
  * k: peso global de la capa (0..1: lo reduce un golpe, una esquiva…).
  * Devuelve el estado (para la herramienta de calibración).
  */
-export function applyGripLayer(g, u, p, id, slot, v, dt, k) {
+export function applyGripLayer(g, u, p, id, slot, v, dt, k, stKey = 'grip') {
   const cfg = gripFor(id);
   const arm = cfg.hand === 'l' ? u.armL : u.armR;
   const socket = u.sockets?.[slot];
-  const S = gripState(u);
+  const S = gripState(u, stKey);   // M6A: el escudo lleva su propio estado (otra mano)
   if (!socket) return S;
   const W = stateWeights(p, v, S.weights);
   // postura objetivo: mezcla de las de cada estado

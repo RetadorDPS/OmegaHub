@@ -245,6 +245,17 @@ export function buildActor(kind, opts = {}) {
       weapons[k] = outer;
       stows[k] = buildStow(root, cfg);           // vaina / espalda (src/data/grips.js stow)
     }
+    // M6A: escudo en el antebrazo izquierdo (fuera de `weapons`: no es un tipo
+    // de arma que se empuñe, va con la hoja de una mano o con los puños)
+    {
+      const cfg = gripFor('escudo_tablas');
+      sockets.shield = buildSocket(frames.l, cfg);
+      const outer = new THREE.Group();
+      outer.userData.socketed = true; outer.visible = false;
+      sockets.shield.add(outer);
+      stows.shield = buildStow(root, cfg);
+      g.userData.shield = outer;
+    }
     // al cambiar de hoja (setCharacterBlade) se vuelve a medir su encaje
     weapons.machete.userData.onBlade = (bladeId) => {
       const id = bladeId || 'machete';
@@ -607,6 +618,15 @@ export function animateActor(g, p, t) {
     w.visible = active || !!home;
   }
 
+  // M6A: escudo: en el antebrazo con un arma de una mano o los puños; si no, a la espalda
+  const shOn = !!(u.shield && p.shieldId && u.shield.children.length);
+  const shUse = shOn && !stowAll && (p.weapon === 'fists' || (p.weapon === 'machete' && u.gripIds?.machete && gripFor(u.gripIds.machete).hand === 'r' && !gripFor(u.gripIds.machete).off));
+  if (u.shield) {
+    const home = shUse ? u.sockets.shield : shOn ? u.stows?.shield : null;
+    if (home && u.shield.parent !== home) home.add(u.shield);
+    u.shield.visible = !!home;
+  }
+
   // ---- M5A: agarre y capa del tren superior (src/grips.js)
   const slot = u.weapons[p.weapon] && !stowAll ? p.weapon : null;
   if (slot) {
@@ -632,6 +652,15 @@ export function animateActor(g, p, t) {
     const main = cfg.hand === 'l' ? u.fingers?.l : u.fingers?.r;
     curlFingers(main, cfg.curl ?? 1, 1);
     if (cfg.off) curlFingers(cfg.hand === 'l' ? u.fingers?.r : u.fingers?.l, cfg.curl ?? 1, (u._offW || 0) * (1 - u.over.dodge));
+  }
+  // M6A: el brazo del escudo (su propia capa y estado); al parar un golpe, en alto
+  if (shUse) {
+    const was = p.blocking;
+    p.blocking = (p.shieldUpT || 0) > 0 || (p.stance && !p.atk && !p.moving);
+    const kS = (1 - u.over.dodge) * (1 - 0.6 * u.over.hit) * (1 - 0.4 * u.over.atk);
+    applyGripLayer(g, u, p, 'escudo_tablas', 'shield', v, dt, kS, 'gripSh');
+    p.blocking = was;
+    curlFingers(u.fingers?.l, 1, 1);
   }
 }
 
