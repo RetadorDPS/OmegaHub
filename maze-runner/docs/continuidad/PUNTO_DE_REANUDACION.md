@@ -1,6 +1,6 @@
 # Punto exacto de reanudación
 
-> **M5B cerrada y verificada (relevo 3).** Regresión completa en verde, `MazeRunner.html` regenerado (5/5), `sw.js` en `f5m5b` e informe `docs/fase5/INFORME_M5B.md`. **Siguiente:** desplegar en Vercel el commit «M5B · Cierre», comprobar en producción que `sw.js` sirve `f5m5b` y que la APK sale bien, anotarlo en `ESTADO_ACTUAL.md` §2 y enviar el mensaje final exacto. Después, **esperar** a que el propietario pida la M6: no empezarla.
+> **M5B cerrada, verificada y desplegada (relevo 3).** Commit `aecb229` → `dpl_DcsxRF3J9gJg9tjw37cbFCU3bJAW` (READY); en producción `sw.js` sirve `f5m5b`; APK correcta (ejecución `48497106398`). Mensaje final enviado. **Siguiente:** esperar a que el propietario pida la Misión 6 (armas, armaduras, fabricación, herrería y evolución del equipamiento). **No** empezarla antes.
 
 > **El documento más importante del relevo.** Se sobrescribe en cada punto de control y el historial queda en `checkpoints/M05.md`. Si lo que dice no coincide con `git log` o `git status`, manda el código: investiga antes de seguir.
 
