@@ -470,6 +470,7 @@ export class UI {
   /* ---------------------------------------------------------- paneles */
 
   showPanel(name) {
+    if (name && this.game?.mapLive) this.game.setMapLive(false);   // M6B-1: un panel cierra el mapa
     if (name === 'panelTitle') { this.refreshContinue?.(); this.squadUi?.refreshTitle(); }
     if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
@@ -715,7 +716,11 @@ export class UI {
       mmw.addEventListener('pointercancel', (e) => up(e, true));
       mmw.addEventListener('click', (e) => e.preventDefault());
     }
-    this.el('mapFullClose')?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.game.setMapLive(false); });
+    // M6B-1: el mapa completo sale del HUD (que está por debajo de los controles) y
+    // queda encima de todo; sus gestos no llegan al juego
+    { const mf = this.el('mapFull'); if (mf && mf.parentNode !== document.body) document.body.appendChild(mf);
+      for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel']) mf?.addEventListener(ev, (e) => e.stopPropagation(), { passive: true }); }
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.game.mapLive) { e.preventDefault(); this.game.setMapLive(false); } });
     this.renderBigMap();
     // v15: tocar el nombre del arma con el arco cambia de flecha
     this.el('weaponChip')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (this.game.player?.weapon === 'bow') this.game.cycleArrow(); });

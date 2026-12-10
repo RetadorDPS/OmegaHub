@@ -437,6 +437,12 @@ export class Game {
     el?.classList.toggle('lefty', this.input?.stickSide === 'right');
     el?.setAttribute('aria-hidden', on ? 'false' : 'true');
     this.hudEl.minimapWrap?.classList.toggle('live', on);
+    // M6B-1: el mapa va a pantalla completa POR ENCIMA de los controles: sus
+    // gestos nunca llegan al personaje ni a la cámara. Al abrir y al cerrar se
+    // sueltan los toques en curso (nada se queda pegado: al cerrar, los
+    // controles responden en el acto)
+    this.input?._releaseAll?.();
+    document.body.classList.toggle('map-open', on);
     if (on) { this._mfT = 0; this.mapView?.open(); }
   }
 

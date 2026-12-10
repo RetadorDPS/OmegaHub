@@ -19,9 +19,10 @@
   - `src/squad.js`: la misma clase sirve a la expedición (`'expedicion'`, sin cambios de comportamiento) y a la partida normal;
   - `src/entities.js`: las criaturas pueden pelear contra un compañero (`foe`); `src/loot.js`: `ctx.to` (botín a la bolsa de un compañero);
   - interfaz: `src/squadui.js` (HUD por escuadra, hoja de órdenes con selector de escuadra, panel «Escuadra»), `src/icons.js` (iconos SVG propios), mapa y minimapa (posición en directo o última conocida), elegir un punto en el mapa.
+- **U4 hecha (mapa):** `#mapFull` es ahora una capa a pantalla completa por encima de todo (`z-index` 60, fuera de `#app`), con lienzo rectangular a la resolución real, límites del arrastre sobre lo cartografiado, pellizco, un dedo para desplazar y herramientas acercar, alejar, centrar, ajustar a todo, regiones (nombres y % visto), escuadras (lista con «ir»), marcar y cerrar. Al abrirse suelta joystick y cámara (`input._releaseAll`) y oculta `#touch`; Escape cierra. `test-parkour` adaptado (46/46): el mapa semitransparente del anexo M5B queda sustituido por el §11 de la misión.
+- test-squad 26/26 y test-crew 23/23 repetidos sin fallos (el fallo de «Reagrupaos» de una pasada anterior no se reprodujo: se vigila).
 - Unidades pendientes:
-  - U4: mapa;
-  - U5: controles;
+  - U5: controles (EN CURSO: `src/icons.js` con iconos de controles e `index.html` con `btnMore` y `#moreMenu`; falta el JS, el CSS y el arco con tensado bloqueado);
   - U6: publicación 1;
   - U7: auditoría de contenido y sistema de criaturas;
   - U8: especies y población;
@@ -29,7 +30,7 @@
 
 ## Siguiente acción exacta
 
-U4: arreglo integral del mapa (`#mapFull` debajo de los botones, tamaño y recorte, pantalla completa, límites del arrastre, pellizco, ajustar a todo, regiones, escuadras, cerrar; los gestos del mapa nunca mueven al personaje ni la cámara). Ver la auditoría, §mapa.
+U5: controles. Plan: iconos SVG en todos los botones (`data-ico`), rejilla de 3 filas con ATACAR separado del borde, menú «más» (bengala, farol, mirar atrás, agacharse, piedra, tiza, flecha, mapa, mochila, escuadra, controles), contexto (trepar, arco, interacción), arco: toque corto = tensado bloqueado (otro toque dispara, ✕ cancela) para mover y apuntar con los dos pulgares; sensibilidades de cámara y apuntado en el editor. Ver la auditoría, §3.
 
 **Servidores para pruebas:**
 - `:8010`: el repositorio;

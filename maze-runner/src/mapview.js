@@ -22,6 +22,8 @@
      no se comparten.
    ============================================================= */
 
+import { icon } from './icons.js';
+
 export const MARKERS = {
   interes: { ic: '★', name: 'Lugar interesante', color: '#b8860b' },
   recurso: { ic: '◆', name: 'Recurso', color: '#2f6a4a' },
@@ -76,7 +78,7 @@ export function drawMarkers(ctx, game, toX, toY, cell, f, full, W, H) {
 export class MapView {
   /** ui: la UI; canvas: #mapFullCv (mapa completo superpuesto). */
   constructor(ui, canvas) {
-    this.ui = ui; this.cv = canvas; this.view = null; this.mode = null; this.pick = null;
+    this.ui = ui; this.cv = canvas; this.view = null; this.mode = null; this.pick = null; this.side = null;
     this.ptr = new Map(); this.g0 = null;
     if (!canvas) return;
     // envoltorio que recorta la imagen durante el gesto
@@ -84,10 +86,16 @@ export class MapView {
     wrap.className = 'map-vp';
     canvas.parentNode.insertBefore(wrap, canvas);
     wrap.appendChild(canvas);
+    // M6B-1: herramientas con iconos propios, en una columna lejos del borde físico
     const tools = document.createElement('div');
     tools.className = 'map-tools';
-    tools.innerHTML = '<button type="button" data-mv="in" title="Acercar">＋</button><button type="button" data-mv="out" title="Alejar">－</button><button type="button" data-mv="center" title="Centrar en mí">⌖</button><button type="button" data-mv="mark" title="Marcar">📍</button><button type="button" data-mv="all" title="Todo lo explorado">▣</button>';
+    const T = [['close', 'close', 'Cerrar el mapa'], ['in', 'plus', 'Acercar'], ['out', 'minus', 'Alejar'], ['center', 'center', 'Centrar en mí'],
+      ['fit', 'fit', 'Ajustar todo el mapa'], ['regions', 'region', 'Regiones'], ['squads', 'squad', 'Escuadras'], ['mark', 'point', 'Marcar']];
+    tools.innerHTML = T.map(([k, ic, t]) => `<button type="button" data-mv="${k}" title="${t}" aria-label="${t}">${icon(ic)}</button>`).join('');
     wrap.appendChild(tools);
+    const sideEl = document.createElement('div');
+    sideEl.className = 'map-side hidden';
+    wrap.appendChild(sideEl);
     const pick = document.createElement('div');
     pick.className = 'map-pick hidden';
     pick.innerHTML = Object.entries(MARKERS).map(([k, d]) => `<button type="button" data-mk="${k}"><b style="color:${d.color}">${d.ic}</b>${d.name}</button>`).join('') + '<button type="button" data-mk="">✕</button>';
@@ -95,25 +103,40 @@ export class MapView {
     const hint = document.createElement('div');
     hint.className = 'map-hint'; hint.textContent = '';
     wrap.appendChild(hint);
-    this.wrap = wrap; this.tools = tools; this.pickEl = pick; this.hint = hint;
+    this.wrap = wrap; this.tools = tools; this.pickEl = pick; this.hint = hint; this.sideEl = sideEl;
     tools.addEventListener('click', (e) => { const b = e.target.closest('[data-mv]'); if (b) this._tool(b.dataset.mv); });
     pick.addEventListener('click', (e) => { const b = e.target.closest('[data-mk]'); if (b) this._place(b.dataset.mk); });
+    sideEl.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { const [x, y] = b.dataset.go.split(',').map(Number); this._goTo(x, y); } });
     canvas.style.touchAction = 'none';
     canvas.addEventListener('pointerdown', (e) => this._down(e));
     canvas.addEventListener('pointermove', (e) => this._move(e));
     canvas.addEventListener('pointerup', (e) => this._up(e));
     canvas.addEventListener('pointercancel', (e) => this._up(e, true));
+    canvas.addEventListener('lostpointercapture', (e) => { if (this.ptr.has(e.pointerId)) this._up(e, true); });
     canvas.addEventListener('wheel', (e) => { e.preventDefault(); this._wheel(e); }, { passive: false });
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('resize', () => { if (this.game?.mapLive) { this._resize(); this.render(); } });
   }
 
   get game() { return this.ui.game; }
 
+  /** El lienzo, a la resolución real del hueco que ocupa (sin recortes ni estirado). */
+  _resize() {
+    const r = this.wrap?.getBoundingClientRect(); if (!r || r.width < 10 || r.height < 10) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = Math.round(Math.min(2200, r.width * dpr)), H = Math.round(Math.min(2200, r.height * dpr));
+    if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; }
+  }
+
   /** Vista al abrir: centrada en el corredor, con zoom medio (no todo de golpe). */
   open() {
     const g = this.game, p = g?.player; if (!p) return;
+    this.ptr.clear(); this.g0 = null; this.cv.style.transform = '';
+    this._resize();
     if (!this.view || this.view.f !== p.floor) this.view = { cx: p.x, cy: p.y, size: 110, f: p.floor, follow: true };
     if (this.view.follow) { this.view.cx = p.x; this.view.cy = p.y; }
     this._setMode(null);
+    if (this.side) this._showSide(this.side);
     this.render();
   }
 
@@ -123,32 +146,121 @@ export class MapView {
     if (v.f !== p.floor) { this.view = null; this.open(); return; }
     if (this.ptr.size || this.pick) return;            // no redibujar en mitad de un gesto o eligiendo marcador
     if (v.follow) { v.cx = p.x; v.cy = p.y; }
+    if (this.side === 'squads') this._showSide('squads');
     this.render();
   }
 
-  /** Lo cartografiado (encuadre de siempre) como tamaño máximo. */
-  _maxSize() {
-    const g = this.game, mm = g.minimap, w = g.world, f = g.player.floor;
+  /** Lo cartografiado en este piso (más el corredor), con margen. */
+  _bounds() {
+    const g = this.game, mm = g.minimap, p = g.player, f = p.floor, w = g.world;
     const b = mm.bounds?.[f];
-    const span = b ? Math.max(b.x1 - b.x0, b.y1 - b.y0) + 40 : 200;
-    return Math.min(Math.max(w.W, w.H), Math.max(160, span));
+    let x0 = b ? b.x0 : p.x - 60, y0 = b ? b.y0 : p.y - 60, x1 = b ? b.x1 : p.x + 60, y1 = b ? b.y1 : p.y + 60;
+    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+    const m = 16;
+    return { x0: Math.max(0, x0 - m), y0: Math.max(0, y0 - m), x1: Math.min(w.W, x1 + m), y1: Math.min(w.H, y1 + m) };
   }
+  /** Tamaño (en el lado corto) para ver todo lo cartografiado en este lienzo. */
+  _fitSize() {
+    const b = this._bounds(), W = this.cv.width, H = this.cv.height, m = Math.min(W, H);
+    return Math.max(MIN_SIZE, (b.x1 - b.x0) * m / W, (b.y1 - b.y0) * m / H);
+  }
+  /** Máximo: algo más que todo lo cartografiado. */
+  _maxSize() { return Math.max(160, this._fitSize() * 1.25); }
   _clamp() {
     const v = this.view; const mx = this._maxSize();
     v.size = Math.max(MIN_SIZE, Math.min(mx, v.size));
-    const w = this.game.world;
-    v.cx = Math.max(0, Math.min(w.W, v.cx)); v.cy = Math.max(0, Math.min(w.H, v.cy));
+    // el centro no sale de lo cartografiado: nunca te quedas mirando la nada
+    const b = this._bounds();
+    v.cx = Math.max(b.x0, Math.min(b.x1, v.cx)); v.cy = Math.max(b.y0, Math.min(b.y1, v.cy));
   }
 
   render() {
-    const g = this.game, mm = g?.minimap, cv = this.cv; if (!mm || !cv) return;
+    const g = this.game, mm = g?.minimap, cv = this.cv; if (!mm || !cv || !this.view) return;
     this._clamp();
     const oc = mm.cv, ox = mm.ctx;
     mm.cv = cv; mm.ctx = cv.getContext('2d');
     try { mm.draw(g, { labels: true, full: true, view: this.view }); } finally { mm.cv = oc; mm.ctx = ox; }
+    if (this.side === 'regions') this._drawRegionNames();
     cv.style.transform = '';
     const pct = Math.round(mm.percentExplored() * 100);
-    const el = this.ui.el?.('mapPct'); if (el) el.textContent = `${pct}% · ${Math.round(this.view.size)} m${this.view.follow ? ' · ⌖' : ''}`;
+    const el = this.ui.el?.('mapPct'); if (el) el.textContent = `${pct}% explorado · ${Math.round(this.view.size)} m${this.view.follow ? ' · siguiéndote' : ''}`;
+  }
+
+  /* --- regiones y escuadras --- */
+  _regions() {
+    const now = performance.now();
+    if (this._rl && now - this._rl.t < 2000 && this._rl.f === this.game.player.floor) return this._rl.list;
+    const list = this._regionsCalc();
+    this._rl = { t: now, f: this.game.player.floor, list };
+    return list;
+  }
+  _regionsCalc() {
+    const g = this.game, w = g.world, f = g.player.floor, mm = g.minimap;
+    if (!this._rc || this._rc.f !== f || this._rc.W !== w.W) {
+      const acc = new Map(), R = w.region[f], W = w.W;
+      for (let i = 0; i < R.length; i++) {
+        const r = R[i]; if (r === 255 && f === 0) continue;
+        if (g.world.isBlocked(f, i % W, (i / W) | 0)) continue;
+        let a = acc.get(r); if (!a) acc.set(r, (a = { r, sx: 0, sy: 0, n: 0, cells: [] }));
+        a.sx += i % W; a.sy += (i / W) | 0; a.n++; if ((a.n & 15) === 0) a.cells.push(i);
+      }
+      this._rc = { f, W: w.W, list: [...acc.values()].map((a) => ({ r: a.r, x: a.sx / a.n + 0.5, y: a.sy / a.n + 0.5, n: a.n, cells: a.cells })) };
+    }
+    const seen = mm.seen[f];
+    return this._rc.list.map((a) => {
+      let k = 0; for (const i of a.cells) if (seen[i]) k++;
+      const s = w.nearestFloor(f, a.x, a.y, 40) || a;
+      return { r: a.r, x: s.x, y: s.y, pct: a.cells.length ? k / a.cells.length : 0, label: w.regionLabel(f, s.x, s.y) };
+    }).filter((a) => a.pct > 0.01).sort((a, b) => a.r - b.r);
+  }
+
+  _drawRegionNames() {
+    const cv = this.cv, ctx = cv.getContext('2d'), v = this.view, W = cv.width, H = cv.height;
+    const cell = Math.min(W, H) / v.size, toX = (x) => W / 2 + (x - v.cx) * cell, toY = (y) => H / 2 + (y - v.cy) * cell;
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.round(Math.max(12, Math.min(W, H) * 0.028))}px Georgia, serif`;
+    for (const a of this._regions()) {
+      const x = toX(a.x), y = toY(a.y);
+      if (x < 0 || y < 0 || x > W || y > H) continue;
+      const t = a.label.split(' · ')[0];
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,246,222,.92)'; ctx.strokeText(t, x, y);
+      ctx.fillStyle = '#5a2a10'; ctx.fillText(t, x, y);
+    }
+    ctx.restore();
+  }
+
+  _showSide(kind) {
+    const el = this.sideEl, g = this.game; if (!el) return;
+    this.side = kind;
+    this.tools?.querySelector('[data-mv="regions"]')?.classList.toggle('on', kind === 'regions');
+    this.tools?.querySelector('[data-mv="squads"]')?.classList.toggle('on', kind === 'squads');
+    el.classList.toggle('hidden', !kind);
+    if (!kind) return;
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let html = '';
+    if (kind === 'regions') {
+      const rs = this._regions();
+      html = `<h4>Regiones conocidas (${rs.length})</h4>` + (rs.map((a) => `<button type="button" data-go="${a.x.toFixed(1)},${a.y.toFixed(1)}"><span>${esc(a.label)}</span><small>${Math.round(a.pct * 100)} %</small></button>`).join('') || '<p>Aún no has cartografiado ninguna región.</p>');
+    } else {
+      const s = g.squad, ts = s?.normal ? s.liveTeams() : [];
+      if (!ts.length) html = `<h4>Escuadras</h4><p>${s?.active ? 'El equipo de la expedición va contigo.' : 'No tienes compañeros. Recluta en el Área o en un refugio.'}</p>`;
+      else {
+        html = '<h4>Escuadras</h4>' + ts.map((t) => {
+          const q = s.teamPos(t), ms = s.teamMembers(t);
+          const where = !q ? 'posición desconocida' : q.f !== g.player.floor ? 'en otro nivel' : q.live ? 'en directo' : `última posición: hace ${Math.max(1, Math.round(q.age / 60))} min`;
+          const go = q && q.f === g.player.floor ? ` data-go="${q.x.toFixed(1)},${q.y.toFixed(1)}"` : '';
+          return `<button type="button"${go}><span><b>${esc(t.name)}</b> · ${esc(s.teamStatus(t).replace(/^.: /, ''))}</span><small>${ms.map((m) => esc(m.name)).join(', ')} · ${where}</small></button>`;
+        }).join('');
+      }
+    }
+    if (el._h !== html) { el.innerHTML = html; el._h = html; }
+  }
+
+  _goTo(x, y) {
+    const v = this.view; if (!v) return;
+    v.follow = false; v.cx = x; v.cy = y; v.size = Math.min(v.size, 140);
+    this.render();
   }
 
   /* --- conversión pantalla ↔ mundo --- */
@@ -166,8 +278,10 @@ export class MapView {
     if (t === 'in') { v.size /= 1.6; this.render(); }
     else if (t === 'out') { v.size *= 1.6; this.render(); }
     else if (t === 'center') { v.cx = p.x; v.cy = p.y; v.follow = true; this.render(); }
-    else if (t === 'all') { v.follow = false; v.size = this._maxSize(); const b = this.game.minimap.bounds?.[p.floor]; if (b) { v.cx = (b.x0 + b.x1) / 2; v.cy = (b.y0 + b.y1) / 2; } this.render(); }
+    else if (t === 'fit' || t === 'all') { v.follow = false; v.size = this._fitSize(); const b = this._bounds(); v.cx = (b.x0 + b.x1) / 2; v.cy = (b.y0 + b.y1) / 2; this.render(); }
     else if (t === 'mark') this._setMode(this.mode === 'mark' ? null : 'mark');
+    else if (t === 'regions' || t === 'squads') { this._showSide(this.side === t ? null : t); this.render(); }
+    else if (t === 'close') this.game.setMapLive(false);
   }
   _setMode(m) {
     this.mode = m;

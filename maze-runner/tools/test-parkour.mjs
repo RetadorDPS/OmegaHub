@@ -403,16 +403,17 @@ await touch('touchStart', [[sx, sy - 70, 1], [mmBox.x + mmBox.w / 2, mmBox.y + m
 await wait(60);
 await touch('touchEnd', [[mmBox.x + mmBox.w / 2, mmBox.y + mmBox.h / 2, 2]]);   // en CDP, touchEnd suelta los puntos indicados
 await wait(400);
-const multi = await page.evaluate(() => { const g = window.__maze.game; return { live: !!g.mapLive, state: g.state, my: g.input.moveY, stick: g.input.stickId !== null, on: document.getElementById('mapFull').classList.contains('on'), op: getComputedStyle(document.getElementById('mapFull')).opacity }; });
+const multi = await page.evaluate((sx, sy) => { const g = window.__maze.game, r = document.getElementById('mapFull').getBoundingClientRect(), hit = document.elementFromPoint(sx, sy); return { live: !!g.mapLive, state: g.state, my: g.input.moveY, stick: g.input.stickId !== null, on: document.getElementById('mapFull').classList.contains('on'), full: r.width >= innerWidth - 1 && r.height >= innerHeight - 1, overStick: !!hit?.closest('#mapFull') }; }, sx, sy - 70);
 await touch('touchEnd', [[sx, sy - 70, 1]]);
-t('20. Multitáctil: joystick + toque en el minimapa abren el mapa sin pausar ni soltar el joystick', stick0.my < -0.5 && multi.live && multi.on && multi.state === 'play' && multi.stick && multi.my < -0.5, JSON.stringify({ stick0, multi }));
-t('20. El mapa completo es semitransparente (deja ver el juego)', +multi.op > 0.3 && +multi.op < 0.95, `opacidad ${multi.op}`);
-const walk = await page.evaluate(() => {
-  const g = window.__maze.game, p = g.player, H = window.__pk;
-  const x0 = p.x, y0 = p.y; H.step(30, { my: -1 });
-  return { moved: +Math.hypot(p.x - x0, p.y - y0).toFixed(2), live: !!g.mapLive, state: g.state };
-});
-t('20. Con el mapa abierto el jugador sigue caminando', walk.moved > 1.5 && walk.live && walk.state === 'play', JSON.stringify(walk));
+// M6B-1: el mapa va a pantalla completa por encima de los controles (sustituye al
+// mapa semitransparente del anexo de la M5B): sus gestos son solo del mapa
+t('20. Multitáctil: con el joystick pulsado, un toque en el minimapa abre el mapa sin pausar', stick0.my < -0.5 && multi.live && multi.on && multi.state === 'play', JSON.stringify({ stick0, multi }));
+t('20. M6B-1: mapa a pantalla completa, encima de los controles; suelta el joystick (nada se queda pegado)', multi.full && multi.overStick && !multi.stick && multi.my === 0, JSON.stringify(multi));
+await touch('touchStart', [[sx, sy, 4]]);
+for (let k = 1; k <= 5; k++) await touch('touchMove', [[sx + k * 4, sy - k * 14, 4]]);
+const walk = await page.evaluate(() => { const g = window.__maze.game; return { my: g.input.moveY, stick: g.input.stickId !== null, look: g.input.lookId != null, live: !!g.mapLive, state: g.state }; });
+await touch('touchEnd', [[sx + 20, sy - 70, 4]]);
+t('20. Con el mapa abierto, sus gestos no mueven al personaje ni la cámara', walk.my === 0 && !walk.stick && !walk.look && walk.live && walk.state === 'play', JSON.stringify(walk));
 await page.evaluate(() => window.__maze.ui.mapView.tick());
 const map0 = await page.evaluate(() => ({ ...window.__maze.ui.mapView.view }));
 const box = await page.evaluate(() => { const r = document.getElementById('mapFullCv').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
@@ -474,11 +475,11 @@ const sets = await page.evaluate(() => {
 });
 t('23. Ajustes: tamaño, transparencia y alcance del minimapa; transparencia del mapa', +sets.k === 1.4 && +sets.a === 0.5 && +sets.fa === 0.5 && sets.z === 50 && Math.abs(+sets.mmOp - 0.5) < 0.02, JSON.stringify(sets));
 const hidMm = await page.evaluate(() => getComputedStyle(document.getElementById('minimapWrap')).visibility);
-const xb = await page.evaluate(() => { const r = document.getElementById('mapFullClose').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+const xb = await page.evaluate(() => { const r = document.querySelector('#mapFull [data-mv="close"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
 await touch('touchStart', [[xb.x, xb.y, 3]]); await touch('touchEnd', [[xb.x, xb.y, 3]]);
 await wait(250);
 const closed = await page.evaluate(() => ({ live: !!window.__maze.game.mapLive, state: window.__maze.game.state, mm: getComputedStyle(document.getElementById('minimapWrap')).visibility }));
-t('22. La ✕ cierra el mapa sin pausar; con el mapa abierto el minimapa (debajo) se oculta', !closed.live && closed.state === 'play' && hidMm === 'hidden' && closed.mm === 'visible', JSON.stringify({ hidMm, ...closed }));
+t('22. Cerrar (✕) devuelve el juego sin pausar; con el mapa abierto el minimapa (debajo) se oculta', !closed.live && closed.state === 'play' && hidMm === 'hidden' && closed.mm === 'visible', JSON.stringify({ hidMm, ...closed }));
 // alcance del minimapa con dos dedos y ajustes de tamaño / transparencia
 const mmb = await page.evaluate(() => { const r = document.getElementById('minimapWrap').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, z: window.__maze.game.mmZoom }; });
 await touch('touchStart', [[mmb.x - 10, mmb.y], [mmb.x + 10, mmb.y, 1]]);

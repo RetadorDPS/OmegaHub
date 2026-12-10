@@ -964,30 +964,44 @@ html.force-land .panel.talk.shop > .win-body { grid-template-columns: 1fr 1.25fr
 .slot-opt.cur { border-color: #f0b45a; background: rgba(240,180,90,.14); }
 .bag-w small { display: block; font-size: 9.5px; color: rgba(233,227,214,.6); font-weight: 400; }
 
-/* --- M5B (anexo): mapa completo SIN pausa, semitransparente; se sigue caminando ---
-   Ocupa el lado contrario al joystick (los toques del joystick no llegan al mapa)
-   y queda por debajo de los botones táctiles (#touch, z 13). */
+/* --- M6B-1: mapa completo a PANTALLA COMPLETA, por encima de los controles ---
+   (antes, M5B anexo: un cuadrado semitransparente debajo de los botones; los
+   arrastres pulsaban botones y movían la cámara). El juego no se pausa, pero
+   los gestos sobre el mapa son solo del mapa. Márgenes de seguridad en los
+   cuatro lados; herramientas en una columna a la derecha, lejos del borde. */
 #mapFull {
-  position: absolute; z-index: 5; pointer-events: none !important;
-  right: calc(10px + var(--safe-r)); top: 50%; transform: translateY(-50%);
-  width: min(calc(53vw - 16px), calc(88 * var(--vh))); aspect-ratio: 1;
-  opacity: 0; visibility: hidden; transition: opacity .18s ease, visibility .18s;
+  position: fixed; inset: 0; z-index: 60; display: none;
+  background: rgba(16,12,8, calc(.55 + .45 * var(--mfA, .9))); touch-action: none; overscroll-behavior: none; user-select: none; -webkit-user-select: none;
 }
-#mapFull.on { opacity: var(--mfA, .72); visibility: visible; }
-#mapFull.lefty { right: auto; left: calc(10px + var(--safe-l)); }
-#mapFull .map-vp { width: 100%; margin: 0; border-radius: 14px; border: 2px solid rgba(90,58,24,.6); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-#mapFull.on .map-vp, #mapFull.on .map-vp * { pointer-events: auto; }
-#mapFullCv { width: 100%; height: auto; aspect-ratio: 1; display: block; transform-origin: 0 0; cursor: grab; }
+#mapFull.on { display: block; }
+#mapFull .map-vp {
+  position: absolute; margin: 0; width: auto;
+  top: max(10px, env(safe-area-inset-top)); bottom: max(10px, env(safe-area-inset-bottom));
+  left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
+  border-radius: 12px; border: 2px solid rgba(90,58,24,.7); box-shadow: 0 10px 30px rgba(0,0,0,.45); overflow: hidden;
+}
+#mapFullCv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transform-origin: 0 0; cursor: grab; touch-action: none; }
 #mapFullCv:active { cursor: grabbing; }
 .map-vp.marking #mapFullCv { cursor: crosshair; }
-.mf-bar { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 6px; }
-#mapFull.on .mf-bar, #mapFull.on .mf-bar * { pointer-events: auto; }
-.mf-pct { font-size: 10px; padding: 2px 7px; border-radius: 8px; background: rgba(40,26,12,.7); color: #f3e2ba; }
-/* M5B (anexo): abierto el mapa completo, el minimapa (que queda debajo) se
-   oculta; la ✕, en la misma esquina, lo cierra */
+#mapFull .map-tools { left: auto; right: 10px; top: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; scrollbar-width: none; }
+#mapFull .map-tools button { width: 46px; height: 46px; flex: none; display: grid; place-items: center; padding: 0; font: inherit; border-radius: 10px; border: 2px solid #5a3a18; background: rgba(243,226,186,.94); color: #3a2410; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: pointer; touch-action: manipulation; }
+#mapFull .map-tools button .ico { width: 22px; height: 22px; }
+#mapFull .map-tools button[data-mv="close"] { background: #8b1a0c; color: #fff1d8; border-color: #5a1208; margin-bottom: 4px; }
+#mapFull .map-tools button.on { background: #3a2410; color: #f3e2ba; }
+#mapFull .map-side { position: absolute; left: 10px; top: 40px; bottom: 10px; width: min(300px, 42%); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px;
+  padding: 8px; border-radius: 10px; background: rgba(243,226,186,.95); border: 2px solid #5a3a18; color: #3a2410; font: 13px Georgia, serif; }
+#mapFull .map-side.hidden { display: none; }
+#mapFull .map-side h4 { margin: 0 0 4px; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; }
+#mapFull .map-side p { margin: 0; font-size: 12px; }
+#mapFull .map-side button { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 7px; background: rgba(255,255,255,.45); border: 1px solid rgba(90,58,24,.35); }
+#mapFull .map-side button small { color: #6a4a28; font-size: 11px; }
+#mapFull .map-pick { bottom: 10px; }
+#mapFull .map-hint { right: 66px; bottom: 10px; }
+.mf-bar { position: absolute; z-index: 1; top: calc(max(10px, env(safe-area-inset-top)) + 8px); left: calc(max(12px, env(safe-area-inset-left)) + 10px); display: flex; align-items: center; gap: 6px; pointer-events: none; }
+.mf-pct { font-size: 11px; padding: 3px 8px; border-radius: 8px; background: rgba(40,26,12,.78); color: #f3e2ba; }
+/* con el mapa abierto, el minimapa y los controles no están (ni se pulsan) */
 #minimapWrap.live { visibility: hidden; pointer-events: none; }
-#mapFullClose { all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 9px; display: grid; place-items: center;
-  font: bold 16px Georgia, serif; background: rgba(243,226,186,.92); color: #3a2410; border: 2px solid #5a3a18; }
+body.map-open #touch { visibility: hidden; }
 
 /* v19: indicadores visuales de sonidos importantes (accesibilidad) */
 #soundCues { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; z-index: 6; }
@@ -1326,3 +1340,8 @@ html.force-land.short .t-quote { display: none; }
   background: rgba(12,13,15,.92); border: 1px solid rgba(243,199,94,.35); border-radius: 12px; padding: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
 .squad-bar .sq-cmds.n .sq-grid { grid-template-columns: repeat(3, 1fr); }
 .squad-bar .sq-cmds.n .sq-grid button { min-height: 38px; font-size: 12px; }
+@media (max-height: 520px) {
+  #mapFull .map-tools { display: grid; grid-template-columns: 46px 46px; grid-auto-rows: 46px; align-content: start; bottom: auto; }
+  #mapFull .map-tools button[data-mv="close"] { margin-bottom: 0; }
+  #mapFull .map-hint { right: 116px; }
+}
