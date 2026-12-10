@@ -17,7 +17,8 @@ Las instrucciones completas solo existen para las misiones recibidas. Están en 
 | 5B | Supervivencia, parkour y mapa interactivo (con el anexo del minimapa) | **Cerrada, verificada y desplegada** (relevo 3: regresión completa, `test-parkour` 46/46; `aecb229`, `f5m5b`) | `misiones/M05_B_supervivencia_parkour_mapa.md`, `misiones/M05_B_ANEXO_minimapa.md` | `docs/fase5/INFORME_M5B.md` |
 | EXTRA | Expedición asistida, diagnóstico, audio y cinemática | **Cerrada, verificada y desplegada** (`e5c43ef`, `f5x1`) | `misiones/M05_EXTRA_expedicion_asistida.md` | `docs/fase5/INFORME_EXTRA.md` |
 | 6A | Arsenal, armaduras, rarezas y evolución del equipamiento (con el complemento: solo 3.ª persona, cámara y farol) | **Cerrada, verificada y desplegada** (relevo 3: regresión completa, `test-arsenal` 57/57, `test-camara` 26/26; `f6m6a`) | `misiones/M06_A_arsenal_armaduras.md` | `docs/fase6/INFORME_M6A.md` |
-| 6B | Fabricación, herrería, reparación, mejoras, fusión y combinación | Pendiente: **no empieza hasta que el propietario la pida** | — | — |
+| 6B-1 | Escuadras autónomas en partidas normales, mapa, controles móviles, criaturas y población del mundo (el propietario redefinió la 6B en dos partes) | **En ejecución** | `misiones/M06_B1_escuadras_interfaz_criaturas.md` | `docs/fase6/AUDITORIA_M6B1.md` (auditoría) · informe al cerrar |
+| 6B-2 | Botín avanzado, equipamiento, primer gran guardián, fabricación, herrería y preparación online | Pendiente: **no empieza hasta recibir sus instrucciones** | — | — |
 | 6C | Criaturas, población del mundo y ecosistemas | Pendiente (sin instrucciones) | — | — |
 | 7 | Clases y habilidades | Pendiente (sin instrucciones) | — | — |
 | 8 | Criaturas, enemigos y jefes | Pendiente (sin instrucciones; parte de su alcance pasa a la 6C) | — | — |
@@ -44,3 +45,4 @@ Hubo versiones y misiones anteriores, de la V10 a la V22 y de la M1 a la M4.3. S
 
 - **5B:** «MISIÓN 5 COMPLETADA Y VERIFICADA. Puedes solicitar la misión 6: armas, armaduras, fabricación, herrería y evolución del equipamiento».
 - **6A:** «MISIÓN 6A COMPLETADA, VERIFICADA Y PUBLICADA. Solicita la misión 6B: fabricación, herrería, reparación, fusión y combinación de objetos».
+- **6B-1:** «MISIÓN 6B — PARTE 1 COMPLETADA, VERIFICADA Y PUBLICADA. Solicita la parte 2: botín avanzado, equipamiento, primer gran guardián, fabricación, herrería y preparación online».
