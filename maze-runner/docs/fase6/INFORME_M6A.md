@@ -293,7 +293,25 @@ Pruebas nuevas o ampliadas:
   - El coste del equipo por fotograma sigue en ~0,03 ms de media.
   - Antes (relevo 2) se fijó el azar del guerrero en la comprobación del rescate.
 
-La regresión completa está en `docs/continuidad/ESTADO_ACTUAL.md`, con los resultados de esta misión.
+**Regresión completa** **[auto]** (`regr_m6ad`, 35 ejecuciones, más la tanda `m6ae` tras el último cambio de luces). Todo en verde:
+- **Mundo y Región 1:** `world`, `sectors` y `nav` (la Región 1 no cambia).
+- **Partidas:** `slots` 22, `coop-slots` 7, `oldsave` contra E2, M3 y M4.
+- **Exploración y entorno:** `explore` 45, `biomes` 120, `difficulty` 56, `runs-server` 16, `stream`, `expansion`, `xnav` (0 criaturas atascadas), `occlusion`, `v19` 26, `parkour` 46.
+- **Interfaz y plataforma:** `mobile` 12, `m42-ui`, `audio` 18, `bowpad` 7, `devtools`, `cine`.
+- **Juego y equipo:** `loco` 49, `perf` 9, `ai` 28, `escape` 18, `expedition` 17, `grips` 34, `squad` 26, `arsenal` 57, `camara` 26, `coop` 25.
+- **Un archivo:** `test-singlefile` 5/5.
+
+La regresión destapó tres problemas, y se arreglaron:
+1. **`test-squad`** fallaba de forma intermitente, también en M5B (arriba).
+2. **`test-gameplay`** marcó 2,0 fps en «Renderiza sin congelarse».
+   - Causa: tirones de ~2 s por recompilar los sombreadores al cambiar el número de luces con el perfil (§21).
+   - Ahora pasa 4 de 4 con 64/64. La prueba espera 2 s seguidos sin fotogramas largos e informa del peor fotograma del arranque.
+3. **`test-coop`**:
+   - «Node is detached»: la sala repinta el botón en mitad del clic de Puppeteer;
+   - el Griever del invitado se comparaba sin contar el retraso de la red (2,52 m con un tope de 2,5).
+   - Ahora pulsa los botones desde la página y compara con el rastro del anfitrión: 3 de 3 con 25/25 (invitado a ≤ 0,07 m).
+
+**Rendimiento** **[auto, SwiftShader]**: en régimen estable, 13–16 fps frente a 15–19 en M5B (`aecb229`) con el mismo arnés. Es un 10–15 % menos, por las armas, armaduras y faroles visibles. Con GPU real no se ha medido.
 
 ## 3. Límites y pendientes (con honestidad)
 - **Nada probado en un móvil físico.** Hay que mirar en un teléfono la legibilidad del panel «Equipo», el tamaño del farol en la cadera y cómo se siente la cámara al girar con el dedo.

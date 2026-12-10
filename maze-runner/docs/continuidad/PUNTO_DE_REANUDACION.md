@@ -18,29 +18,18 @@
 
 ## Estado
 
-- **U1–U6 hechas** (ver `checkpoints/M06.md`).
-- **Complemento prioritario** (`misiones/M06_A_complemento_camara_iluminacion.md`), **hecho**:
-  - 1.ª persona retirada;
-  - cámara de 3.ª persona pulida;
-  - farol de cintura y catálogo de fuentes de luz;
-  - `test-camara` 26/26.
-  - Se integra en la 6A; no es una misión aparte.
-- **Regresión `m6ac`:** 34/35. Solo falló `test-squad` (2 de 26), también en M5B (`aecb229`): fallos antiguos e intermitentes de la escuadra.
-- **Arreglados** (`95b8bce`, `f448410`):
-  - `nav.point()` en celdas físicas con ancla (3,3): devolvía la esquina de la baldosa;
-  - escuadra: contexto de parkour `npc`, atajo recto solo si cabe el cuerpo, rutas `raw` sin puntos dentro de objetos, rodeo local, deslizamiento solo con movimiento real y camino fino por baldosas al atascarse;
-  - `test-squad`: «Continuar» se lee justo al cargar; el jugador se aleja a un sitio alcanzable andando.
-  - Resultado: 8/8 «TODO OK».
-- **En curso:** la regresión completa de nuevo (`regr.sh m6ad`, 35 ejecuciones), porque `nav.js` afecta a todas las criaturas.
+- **U1–U6 y el complemento hechos** (ver `checkpoints/M06.md`).
+- **Regresión completa en verde** (`regr_m6ad`, más `m6ae` tras el último cambio; detalle en `docs/fase6/INFORME_M6A.md` §2). La regresión destapó tres problemas, y se arreglaron:
+  1. `test-squad`, intermitente también en M5B: navegación de la escuadra y `nav.point()`;
+  2. tirones de ~2 s al cambiar el número de luces con el perfil: grupo de luces fijo;
+  3. medidas de `test-coop`.
+- **Cierre:** `MazeRunner.html` regenerado (`test-singlefile` 5/5) y `sw.js` en `'f6m6a'`.
 
 ## Siguiente acción exacta
 
-1. Revisar `regr_m6ad/summary.txt` y corregir los fallos (las pruebas con ✓ salen con ok=0; mirar `rc`).
-2. `node tools/build-single.mjs && node tools/test-singlefile.mjs`.
-3. `sw.js`: `VERSION` → `'f6m6a'`.
-4. Actualizar `ESTADO_ACTUAL` y `HOJA_DE_RUTA` (6A cerrada), y el §2 del informe con las cifras de la regresión.
-5. Commit «M6A · cierre», empuje, despliegue en Vercel, comprobación de `sw.js` en producción y de la APK.
-6. Mensaje final exacto (ver arriba).
+1. Si el commit «M6A · cierre» está empujado: desplegar ese commit en Vercel (proyecto `maze-runner-laberinto`), comprobar que `sw.js` en producción sirve `f6m6a` y que la APK de ese commit sale bien.
+2. Anotar el despliegue y la APK en `ESTADO_ACTUAL.md` (§2) y aquí.
+3. Mensaje final exacto (ver arriba). **No empezar la 6B.**
 
 **Servidores para pruebas:**
 - `:8010`: el repositorio;

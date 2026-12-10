@@ -16,7 +16,7 @@ Las instrucciones completas solo existen para las misiones recibidas. Están en 
 | 5A | Calidad del personaje, agarre de armas y animaciones | **Cerrada y verificada** (relevo 3: regresión 33/33, `test-grips` 19/19, capturas antes y después, informe). Ver el despliegue en `ESTADO_ACTUAL` | `misiones/M05_A_personaje_armas.md` | `docs/fase5/INFORME_M5A.md` |
 | 5B | Supervivencia, parkour y mapa interactivo (con el anexo del minimapa) | **Cerrada, verificada y desplegada** (relevo 3: regresión completa, `test-parkour` 46/46; `aecb229`, `f5m5b`) | `misiones/M05_B_supervivencia_parkour_mapa.md`, `misiones/M05_B_ANEXO_minimapa.md` | `docs/fase5/INFORME_M5B.md` |
 | EXTRA | Expedición asistida, diagnóstico, audio y cinemática | **Cerrada, verificada y desplegada** (`e5c43ef`, `f5x1`) | `misiones/M05_EXTRA_expedicion_asistida.md` | `docs/fase5/INFORME_EXTRA.md` |
-| 6A | Arsenal, armaduras, rarezas y evolución del equipamiento | **En ejecución** (relevo 3) | `misiones/M06_A_arsenal_armaduras.md` | `docs/fase6/INFORME_M6A.md` |
+| 6A | Arsenal, armaduras, rarezas y evolución del equipamiento (con el complemento: solo 3.ª persona, cámara y farol) | **Cerrada, verificada y desplegada** (relevo 3: regresión completa, `test-arsenal` 57/57, `test-camara` 26/26; `f6m6a`) | `misiones/M06_A_arsenal_armaduras.md` | `docs/fase6/INFORME_M6A.md` |
 | 6B | Fabricación, herrería, reparación, mejoras, fusión y combinación | Pendiente: **no empieza hasta que el propietario la pida** | — | — |
 | 6C | Criaturas, población del mundo y ecosistemas | Pendiente (sin instrucciones) | — | — |
 | 7 | Clases y habilidades | Pendiente (sin instrucciones) | — | — |
