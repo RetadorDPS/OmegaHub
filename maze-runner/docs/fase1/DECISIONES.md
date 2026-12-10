@@ -495,3 +495,27 @@ La M5A pide un agarre creíble para todas las familias, con configuración modul
 **Inconvenientes.**
 - La navegación de las criaturas no conoce la capa: un Bruto que choca con un obstáculo de pasillo se atasca y acaba dándose la vuelta (vigilancia de progreso y `pickWander`); no busca un rodeo inteligente.
 - Las alturas son de la capa: los muros del laberinto no se escalan (decisión de diseño: protege las puertas, los guardianes y la progresión).
+
+## ADR-018: Una sola cámara jugable (3.ª persona) y luz de área sin luces dinámicas nuevas (Aceptada, Misión 6A · complemento)
+
+**Contexto.** El propietario decidió retirar la cámara en primera persona: no resultaba cómoda y obligaba a mantener un segundo juego de brazos, poses y agarres (`viewmodel.js`, `fparms.js`, armadura de 1.ª persona). Además pidió una segunda herramienta de luz, alrededor del personaje y con las manos libres, que no hundiera los fps del móvil.
+
+**Alternativas (luz).**
+1. Una PointLight nueva para el farol del jugador y otra por compañero. *Descartada:* three.js calcula todas las luces en cada píxel de cada material iluminado, y cambiar cuántas hay recompila los sombreadores (tirones).
+2. Luz con sombras. *Descartada:* una PointLight con sombras dibuja la escena seis veces.
+3. **Reutilizar la PointLight de relleno de la linterna como luz del farol, y un grupo fijo de luces por perfil gráfico para los compañeros, con halos en el suelo para el resto.** *Elegida.*
+
+**Decisión.**
+- **Cámara:** `renderer.mode` es siempre `'third'`; `setCameraMode()` se conserva para llamadas antiguas y siempre deja la tercera persona. Se borran `src/viewmodel.js`, `src/fparms.js` y `fpArmorParts`. Las fábricas de armas compartidas pasan a `src/weaponmodels.js`. Se mantienen las cámaras especiales: la subida en la Caja, la cinemática del título y la cámara al hombro del arco.
+- **Cámara de 3.ª persona** (`render3d._updateCamera`): altura seguida con suavidad (el salto no la hace rebotar), encuadres para agacharse y trepar, brazos alternativos por encima del hombro y de la cabeza en espacios reducidos (distancia mínima de 1,05 m) y alejamiento con espera y muelle de amortiguación crítica. Si un muro empuja la cámara contra el cuerpo, este se oculta.
+- **Luz:** catálogo en `src/data/lights.js` (linterna, farol y las fuentes previstas para la 6B), lógica en `src/lightsources.js` (`p.lampOn`, consumo de la batería compartida, oscuridad) y dibujo en `src/lightrig.js`. Las luces extra por perfil son 0, 1, 2 o 3, y solo cambian al cambiar de perfil. El modelo del farol es propio (`src/designs/lantern.js`) y cuelga de la cadera derecha.
+- **Controles:** el acceso rápido «cam» pasa a ser 🏮 FAROL (las configuraciones guardadas se migran) y la tecla V enciende el farol. No se añade ningún botón nuevo.
+
+**Ventajas.**
+- El farol no cuesta nada en la calidad baja: no hay luces nuevas ni sombreadores nuevos (`test-camara` lo comprueba).
+- La 6B añade fuentes de luz con datos, y la 6C puede leer `fear` y el alcance.
+- Hay un solo sistema de cámara y de animación de armas que mantener.
+
+**Inconvenientes.**
+- Con el farol encendido, la linterna pierde su relleno cercano: el farol lo sustituye con creces.
+- En calidad baja, los faroles de los compañeros solo brillan y dejan un halo: no iluminan los muros de verdad.

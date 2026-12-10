@@ -41,7 +41,7 @@
 | Lenguaje | JavaScript ES2020+ con **módulos ES nativos** del navegador. Sin TypeScript, sin bundler, sin framework. |
 | Render | **three.js r169** vendorizado en `vendor/three.module.js` (+ `GLTFLoader`, `SkeletonUtils`, `BufferGeometryUtils`, `meshopt_decoder`). WebGL 2. |
 | Física / colisiones | Propias, sobre la rejilla: círculo contra celdas (`world.circleBlocked`), puertas como rectángulos móviles. No hay motor de física. |
-| Animación | `THREE.AnimationMixer` para cuerpos con esqueleto (Quaternius, 65 huesos) y animaciones UAL 1 y 2; IK procedural para patas de Griever, brazos en 1.ª persona y agarre de armas. |
+| Animación | `THREE.AnimationMixer` para cuerpos con esqueleto (Quaternius, 65 huesos) y animaciones UAL 1 y 2; IK procedural para patas de Griever y agarre de armas (la vista en 1.ª persona se retiró en la M6A, ADR-018). |
 | IA | `src/ai/perception.js` (vista/oído/memoria) + `src/ai/nav.js` (A* sobre la rejilla lógica, con presupuesto por fotograma) + campo de flujo (`world.computeFlow`) para la persecución directa. |
 | Audio | Web Audio propio (`src/audio/*`): voces limitadas, oclusión, reverberación por zona, música adaptativa dirigida por `director.js`. 309 archivos MP3 (CC0). |
 | Datos | `localStorage` (partidas, ajustes, cooperativo). Supabase solo para el cooperativo. |
@@ -76,6 +76,9 @@ maze-runner/
 | Generador de la expansión (M3) | `src/worldx.js` | Las Ruinas Exteriores (`r02`, 12 sectores, en L al este y al sur) con flujos de azar propios. Portones (`w.gates`, `doorIdx ≥ 1000`), puntos de interés (`w.pois`), criaturas (`w.xspawns`), `w.sectors`. `XGEN_VERSION`. |
 | Juego en la expansión (M3) | `src/expansion.js` (`game.wx`) | Descubrimiento de sectores, portones/palancas/rejas/grietas/sentido único, cofres, restos, vetas, refugios, criaturas por sector (aparcadas lejos), capa del mapa. |
 | Render 3D | `src/render3d.js` + `*3d.js` | La Región 1 se construye entera al empezar; oclusión por bloques de 48 u (`visibility.js`). **M3:** la expansión se carga y libera por bloques con `src/stream3d.js` (`SectorStream`, presupuesto por perfil: `streamNear`, `streamMs`, `streamMax` en `profiles.js`). |
+| **Cámara (M6A, complemento)** | `src/render3d.js` (`_updateCamera`, `_camHits`, `_camGuard`) | **Solo hay tercera persona** (ADR-018). Altura seguida con suavidad; brazos por encima del hombro y de la cabeza en espacios reducidos; distancia mínima de 1,05 m; alejamiento con muelle. Se conservan las cámaras especiales: la Caja, la cinemática y el arco al hombro. Prueba: `tools/test-camara.mjs`. |
+| **Luz (M6A, complemento)** | `src/data/lights.js` (catálogo de fuentes de luz), `src/lightsources.js` (farol: `p.lampOn`, consumo, oscuridad), `src/lightrig.js` (luces extra por perfil y halos), `src/designs/lantern.js` (modelo) | La luz del jugador es la PointLight de relleno de la linterna: **no hay luces dinámicas nuevas**. Los compañeros: 0/1/2/3 luces según el perfil y halo para el resto. La 6B añade fuentes con datos; la 6C lee `fear` y `lightReach`. |
+| Modelos de armas | `src/weaponmodels.js` | Fábricas compartidas (`makeWeapon`, arcos, flechas, desgaste visible). Sustituyen a `viewmodel.js`, retirado con la 1.ª persona. |
 | Herramientas de desarrollo (M3) | `src/devtools.js` | Solo con `?dev=1`: sector actual, carga dinámica, criaturas, teletransporte, compuertas, validar catálogo. `window.__maze.dev`. |
 | Perfiles gráficos | `src/profiles.js` | Bajo / Medio / Alto / Ultra + Automático por GPU. |
 | Jugador y locomoción | `src/player.js`, `src/locomotion.js`, `src/gait.js` | |
@@ -155,6 +158,7 @@ node tools/audit-world.mjs [world.js] # M3: medidas del mundo (dimensiones, supe
 node tools/test-perf.mjs         # carga, memoria, pausa, pestaña, reinicio, persistencia
 node tools/test-grips.mjs        # M5A/M6A: agarre de 23 armas y escudo, 795 posturas sin atravesar el cuerpo
 node tools/test-arsenal.mjs      # M6A: catálogo, identidad con lo de antes, topes, partidas antiguas, rarezas por dificultad, únicas, durabilidad, escudo, muerte, panel, expedición
+node tools/test-camara.mjs       # M6A (complemento): solo 3.ª persona, cámara en pasillos, callejones, saltos y trepadas; farol, calidad y escuadra
 node tools/bench-scenes.mjs bajo # medida de llamadas/triángulos/memoria por escena
 ```
 

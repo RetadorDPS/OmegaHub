@@ -6,7 +6,7 @@
    src/grips.js; aquí sólo hay datos.
 
    Convenciones
-   - Marco del arma (makeWeapon, src/viewmodel.js): la hoja / la punta /
+   - Marco del arma (makeWeapon, src/weaponmodels.js): la hoja / la punta /
      la dirección de tiro miran a −Z, el filo a −Y y el punto de agarre
      principal está en el origen.
    - Marco del cuerpo: el del personaje (+Z adelante, +Y arriba, +X a su

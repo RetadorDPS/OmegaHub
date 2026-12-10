@@ -119,5 +119,10 @@ Cada misión se resume en pocas líneas. El detalle está en su informe.
   - una armadura perdida al morir se duplicaba en la reserva;
   - el escudo se orientaba hacia la palma;
   - prueba intermitente en `test-squad` (antigua).
+- **Complemento prioritario (dentro de la 6A):**
+  - se retira la cámara en primera persona (ADR-018) y se pule la tercera: altura suavizada, brazos por encima del hombro y de la cabeza en espacios reducidos, alejamiento con muelle;
+  - llega el farol de cintura (luz de área con las manos libres), sin luces dinámicas nuevas para el jugador;
+  - catálogo de fuentes de luz preparado para la 6B y la 6C;
+  - nueva prueba `test-camara`.
 - **Pruebas:** `test-arsenal` (52) y `test-grips` ampliada (34, 795 posturas).
 - **Informe:** `docs/fase6/INFORME_M6A.md`.

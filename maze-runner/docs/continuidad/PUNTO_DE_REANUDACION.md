@@ -18,16 +18,23 @@
 
 ## Estado
 
-- **U1–U5 hechas** (ver `checkpoints/M06.md`). U6: `tools/test-arsenal.mjs` 52/52, informe `docs/fase6/INFORME_M6A.md` escrito y documentos de continuidad actualizados (`3c2b85b`).
-- **En curso:** la regresión completa (`regr.sh m6a`, 33 pruebas).
+- **U1–U6 hechas** (ver `checkpoints/M06.md`).
+- **Complemento prioritario** (`misiones/M06_A_complemento_camara_iluminacion.md`), **hecho**:
+  - 1.ª persona retirada;
+  - cámara de 3.ª persona pulida;
+  - farol de cintura y catálogo de fuentes de luz;
+  - `test-camara` 26/26.
+  - Se integra en la 6A; no es una misión aparte.
+- **En curso:** la regresión completa (`regr.sh m6ac`, 35 ejecuciones con `camara`).
 
 ## Siguiente acción exacta
 
-1. Revisar el resultado de la regresión y corregir los fallos; volver a pasar `test-arsenal`.
+1. Revisar `regr_m6ac/summary.txt` y corregir los fallos (las pruebas con ✓ salen con ok=0; mirar `rc`).
 2. `node tools/build-single.mjs && node tools/test-singlefile.mjs`.
 3. `sw.js`: `VERSION` → `'f6m6a'`.
-4. Actualizar `ESTADO_ACTUAL`, `HOJA_DE_RUTA` (6A cerrada) y el §3 del informe con las cifras; commit «M6A · cierre», empuje, despliegue en Vercel, comprobación de `sw.js` en producción y de la APK.
-5. Mensaje final exacto (ver arriba).
+4. Actualizar `ESTADO_ACTUAL` y `HOJA_DE_RUTA` (6A cerrada), y el §2 del informe con las cifras de la regresión.
+5. Commit «M6A · cierre», empuje, despliegue en Vercel, comprobación de `sw.js` en producción y de la APK.
+6. Mensaje final exacto (ver arriba).
 
 **Servidores para pruebas:**
 - `:8010`: el repositorio;

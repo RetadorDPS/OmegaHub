@@ -64,10 +64,11 @@ for (const wk of WEAPONS) {
     await snap(`${wk}_3p_golpe`);
   }
   await waitGame(1.0);
-  await page.evaluate(() => window.__maze.game.renderer.setCameraMode('arms'));
+  // M6A (complemento): la 1.ª persona ya no existe; vista de lado en su lugar
+  await page.evaluate(() => { window.__maze.game.renderer.orbit = 1; });
   await waitGame(1.0);
-  await snap(`${wk}_1p_reposo`);
-  if (wk === 'bow') { await hold(true); await waitGame(1.2); await snap(`${wk}_1p_tensado`); await hold(false); await waitGame(0.5); }
+  await snap(`${wk}_3p_lado`);
+  await page.evaluate(() => { window.__maze.game.renderer.orbit = 0; });
 }
 await page.evaluate(() => window.__maze.game.renderer.setCameraMode('third'));
 fs.writeFileSync(`${OUT}/capturas.json`, JSON.stringify({ shots, errors }, null, 1));

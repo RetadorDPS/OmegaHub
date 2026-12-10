@@ -267,7 +267,7 @@ export function buildShield(THREE, id) {
 }
 
 /* ---------------------------------------------------------- lanzas
-   Variantes sobre la lanza forjada de siempre (src/viewmodel.js buildSpear):
+   Variantes sobre la lanza forjada de siempre (src/weaponmodels.js buildSpear):
    misma asta y agarres, otra moharra y otro metal. */
 export const SPEAR_LOOKS = {
   lanza_tosca: null,

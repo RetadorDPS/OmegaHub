@@ -51,7 +51,7 @@ node tools/test-grips.mjs              # 19 comprobaciones, 300 posturas + 71 de
 # Banco de calibración interno: http://127.0.0.1:8010/tools/armas.html?w=machete&blade=hacha_doble&kind=player_f
 #   (no se publica: .vercelignore excluye tools/; parámetros en la cabecera de tools/armas.html)
 OUT=carpeta W=spear ST=atk ATK=0,1,2 PH=0.15,0.5 CAMS=left node tools/shots-armas.mjs   # capturas del banco con informe.json
-node tools/shots-juego-armas.mjs       # capturas en partida (3.ª y 1.ª persona)
+node tools/shots-juego-armas.mjs       # capturas en partida (3.ª persona; la 1.ª se retiró en la M6A)
 # Sin el pack de naturaleza (P-M4-6): http://127.0.0.1:8010/?natura=0
 
 # Después de test-coop: restaurar las capturas que reescribe

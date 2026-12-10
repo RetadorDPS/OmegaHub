@@ -9,7 +9,8 @@
 
 - **Encargo completo:** `docs/continuidad/misiones/M06_A_arsenal_armaduras.md`.
 - **Auditoría previa (§2):** `docs/fase6/AUDITORIA_M6A.md`.
-- **Prueba nueva:** `tools/test-arsenal.mjs` (52 comprobaciones).
+- **Complemento prioritario** (cámara solo en 3.ª persona y farol de cintura): `docs/continuidad/misiones/M06_A_complemento_camara_iluminacion.md`, resuelto en el §21.
+- **Pruebas nuevas:** `tools/test-arsenal.mjs` (52 comprobaciones) y `tools/test-camara.mjs` (26).
 - **Capturas:** `docs/fase6/m6a_*.png`.
 
 ## 1. Qué se ha hecho, por apartados del encargo
@@ -91,7 +92,7 @@ Cada familia tiene **ritmo, alcance, crítico, penetración, grieta (contra la g
 - **`tools/test-grips.mjs`: 34/34 comprobaciones, 795 posturas** (antes 9 armas y ahora 23), cuerpo de la Corredora incluido, más una comprobación nueva del escudo **[auto]**.
 - **Captura de 8 familias en guardia:** `docs/fase6/m6a_familias.png` **[captura]**.
 - **Primera persona:**
-  - escudo en la mano izquierda (`viewmodel._syncShield`): asoma al estar quieto y sube al parar un golpe **[auto]** (`m6a_escudo_1p.png` **[captura]**);
+  - escudo en el antebrazo izquierdo, en guardia al parar un golpe **[auto]** (`m6a_escudo_3p.png` **[captura]**; la 1.ª persona se retiró en el complemento, §21);
   - posturas de estocada y barrido para las hojas.
 
 ### §7 · Armaduras modulares: ligera, media y pesada
@@ -217,7 +218,7 @@ Con la reserva llena se desmonta automáticamente lo de menos valor **[auto]**. 
 
 ### §19 · Rendimiento
 - Plantillas de geometría en caché por diseño, clonadas, y materiales compartidos (también los del desgaste).
-- Nada se carga hasta que se equipa: el escudo de 1.ª persona se monta solo si hay escudo.
+- Nada se carga hasta que se equipa: el escudo se monta solo si hay escudo.
 - Cada ejemplar pesa unos cientos de bytes en el guardado.
 - `test-perf` y el coste de la escuadra se miden en la regresión (sección 2).
 
@@ -227,16 +228,62 @@ Con la reserva llena se desmonta automáticamente lo de menos valor **[auto]**. 
 - **Muerte:** la pieza que cae viaja con su ejemplar en la mochila, sin duplicarse en la reserva, y vuelve igual al recuperarla **[auto]**. Era un fallo nuevo, detectado y corregido en esta misión.
 - `test-oldsave` contra 3 versiones anteriores: ver la sección 2.
 
+### §21 · Complemento prioritario: cámara en 3.ª persona e iluminación de área
+Encargo literal: `docs/continuidad/misiones/M06_A_complemento_camara_iluminacion.md`. Decisión de arquitectura: ADR-018.
+
+**1. Sin primera persona.**
+- Se retiró la opción de los controles y de las teclas: el acceso rápido 🎥 pasa a ser 🏮 FAROL y la tecla V enciende el farol.
+- Se retiró el código exclusivo: `src/viewmodel.js` (brazos con IK, unas 880 líneas propias de la 1.ª persona), `src/fparms.js` y la armadura de 1.ª persona de `gear3d.js`.
+- Lo compartido pasa a `src/weaponmodels.js`: las fábricas de armas, la tensión del arco y el desgaste visible.
+- **Configuraciones antiguas:** un acceso rápido «cam» guardado se convierte en el farol **[auto]**. Las partidas no guardaban la cámara, así que siempre empiezan en 3.ª persona. `setCameraMode('arms')` deja la 3.ª **[auto]**.
+- Se conservan las cámaras especiales: la subida en la Caja, la cinemática del título y la cámara al hombro del arco.
+
+**2. Cámara de 3.ª persona** (`render3d._updateCamera`):
+
+| Situación | Comportamiento | Medida **[auto]** |
+|---|---|---|
+| Pasillo, andando o corriendo | Seguimiento suave, sin tirones ni bombeo | aceleración máx. 0,022 m/fotograma², 0 cambios de distancia |
+| Espalda contra un muro | Brazo por encima del hombro y, si hace falta, de la cabeza; mira al personaje; distancia ≥ 1,05 m; nunca 1.ª persona ni detrás del muro | 1,87 m de distancia, 1,50 m de la cabeza, personaje en el encuadre |
+| Dejar el obstáculo atrás | Espera 0,3 s y se aleja con un muelle de amortiguación crítica | vuelve a 4,36 m; paso máx. 0,14 m/fotograma |
+| Salto | La altura se sigue con suavidad: la cámara no rebota | 0,41 m de cámara por 0,90 m de salto |
+| Agachado | Más baja y algo más cerca | 2,40 → 1,96 m |
+| Trepando | Algo más lejos, mirando hacia arriba | personaje visible el 100 % del tiempo |
+| Cámara contra el cuerpo (último recurso) | El cuerpo se oculta ese instante | — |
+
+- `test-loco` sigue sin ningún fotograma tapado por un muro (0 de 1600).
+- Capturas **[captura]**: `m6a_cam_abierto`, `m6a_cam_pasillo` (espalda contra el muro), `m6a_cam_salto` y `m6a_cam_agachado`.
+- La rotación táctil (sensibilidad, aceleración, respuesta y apuntado fino del arco) ya era configurable; no se ha cambiado.
+
+**3. Farol de cintura** (luz de área):
+- Farol de hierro y cristal (`src/designs/lantern.js`) colgado en la **cadera derecha**, algo atrás. Se balancea al acelerar o frenar y **no ocupa ninguna mano**: se puede pelear, tensar el arco, trepar y agacharse con él encendido.
+- **Luz:** cálida (0xffb468), con un leve parpadeo de llama y caída suave. Alcance configurable en Opciones (≈ 6–12 m) **[auto]**. Se enciende y apaga con una transición suave **[auto]**.
+- **Gasto:** la batería compartida, a 0,32/s frente a 0,85/s de la linterna. Sin batería, se apaga y avisa **[auto]**.
+- **Sigilo:** encendido te delata, como la linterna: agachado no te escondes **[auto]**. La reacción propia de cada criatura a la luz es de la 6C.
+- Linterna y farol son independientes: haz, área, los dos o ninguno.
+- Capturas **[captura]**: `m6a_luz_noche_farol`, `m6a_luz_noche_ambas`, `m6a_luz_tunel`, `m6a_luz_combate` (noche, Griever delante) y `m6a_luz_escuadra`.
+
+**4. Preparado para objetos luminosos** (`src/data/lights.js`):
+- Una ficha por fuente: tipo (área o haz), anclaje (cadera, pecho, mano o mundo), color, intensidad, alcance, caída, parpadeo, combustible, gasto, duración y `fear`.
+- Ya definidas y desactivadas (`available: false`): farol reforzado, antorcha, cristal luminoso, bengala y flecha luminosa.
+- La **6B** solo tiene que activarlas y fabricarlas; la **6C** puede leer `fear` y `lightReach()`.
+
+**5. Rendimiento:**
+- **El farol del jugador no añade ninguna luz.** Usa la PointLight de relleno de la linterna, que ya existía. Mismo número de luces y de programas de sombreado al encenderlo (13 → 13, 108 → 108) **[auto]**.
+- **Compañeros:** luces dinámicas extra según el perfil (bajo 0 · medio 1 · alto 2 · ultra 3), repartidas por prioridad y cercanía. El resto lleva el farol brillante y un halo aditivo en el suelo, sin coste de iluminación **[auto]**.
+- **Sin sombras** en las luces locales (una PointLight con sombras dibuja la escena seis veces).
+- **Calidad baja:** el farol del jugador ilumina igual y los compañeros dejan su halo; no se pierde nitidez porque no cambia la resolución.
+
 ## 2. Pruebas
 Pruebas nuevas o ampliadas:
-- **`tools/test-arsenal.mjs`**: 52/52 **[auto]**. Cubre catálogo, identidad, topes, partidas antiguas, dificultad, únicas, durabilidad, reserva, pesos, escudo, escuadra, golpes por familia, Bruto, bloqueo, desgaste en combate, muerte, panel, 1.ª persona y expedición.
+- **`tools/test-arsenal.mjs`**: 52/52 **[auto]**. Cubre catálogo, identidad, topes, partidas antiguas, dificultad, únicas, durabilidad, reserva, pesos, escudo, escuadra, golpes por familia, Bruto, bloqueo, desgaste en combate, muerte, panel, escudo en el antebrazo y expedición.
 - **`tools/test-grips.mjs`**: 34/34 **[auto]**.
+- **`tools/test-camara.mjs`** (complemento): 26 comprobaciones **[auto]** (§21).
 - **`tools/test-squad.mjs`**: se fijó un fallo intermitente que ya existía. El guerrero cubre al jugador al azar (40 %) y entonces no había rescate que medir; ahora se fija el azar en esa comprobación.
 
 La regresión completa está en `docs/continuidad/ESTADO_ACTUAL.md`, con los resultados de esta misión.
 
 ## 3. Límites y pendientes (con honestidad)
-- **Nada probado en un móvil físico.** Hay que mirar en un teléfono la legibilidad del panel «Equipo» y el escudo en 1.ª persona.
+- **Nada probado en un móvil físico.** Hay que mirar en un teléfono la legibilidad del panel «Equipo», el tamaño del farol en la cadera y cómo se siente la cámara al girar con el dedo.
 - **Postura de las armas nuevas:**
   - se midió con el detector de cápsulas (sin atravesar el cuerpo y con la muñeca dentro de lo posible) y se revisó en capturas fijas;
   - **no se ha visto en movimiento en un dispositivo**;
@@ -245,9 +292,12 @@ La regresión completa está en `docs/continuidad/ESTADO_ACTUAL.md`, con los res
 - **Reparación:** solo la básica; la completa y la fusión, en la 6B.
 - **Por familia:** la ballesta y las arrojadizas no existen.
 - **Nombres de inspiración cinematográfica** en el contenido antiguo: sin cambios. Es una decisión del propietario, ya anotada en la auditoría.
-- **Código muerto:** `viewmodel.refreshPackModels()` ya no se llama; se deja por ahora.
+- **Código muerto:** resuelto. `viewmodel.js` entero se retiró con la 1.ª persona (§21).
+- **Tirón al terminar la intro** (≈ 0,6–1 s con SwiftShader): ya existía en la M5B (medido igual en `aecb229`). Precompilar los sombreadores durante la subida lo empeoraba (1,4 s), así que se descartó. `test-gameplay` mide ahora los fps tras 1,5 s de calentamiento, porque antes fallaba a veces por medir justo ese tirón.
+- **Cámara:** el comportamiento se midió con pruebas y capturas fijas; **no se ha jugado con el dedo en un teléfono**. Con la espalda contra un muro, la cámara pasa a un plano alto que mira al personaje desde arriba: es la salida elegida para no meterse en la nuca.
 
 ## 4. Preguntas para el propietario
 1. ¿Confirmas la licencia de `models/weapons.glb`, que se atribuye a un paquete CC0? Si se confirma, se puede volver a usar; si no, se puede borrar del repositorio.
 2. ¿Quieres renombrar el contenido con nombres de la película (CRUEL, Griever, Brann…)? Los ids no cambiarían.
 3. ¿Te parece bien que las hojas de siempre de otras familias (dagas, hachas, martillos, espadas) golpeen con la lista de su familia? Es lo que da identidad. Si prefieres conservar su ritmo antiguo, se puede volver atrás arma por arma.
+4. El farol gasta la **misma batería** que la linterna (un 38 % de lo que gasta ella). ¿Prefieres que use su propio combustible (aceite) en la 6B? El catálogo ya admite `fuel: 'oil'`.
