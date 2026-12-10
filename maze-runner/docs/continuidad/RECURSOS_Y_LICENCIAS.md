@@ -28,3 +28,10 @@ Si solo se ha investigado, se dice así.
 | Árboles, arbustos, corteza y hojas | `models/nature.glb`, `textures/nat_bark.jpg`, `textures/nat_leaves.png` | **PENDIENTE**: pack aportado por el propietario sin autor ni licencia documentados (ya se usaba antes de M4). Confirmar antes de cualquier uso comercial. Si no se confirma, `biome3d.js` tiene sustitutos procedurales (`_fallbackTree`) |
 | Texturas procedurales nuevas (barro, roca de cueva, sillares, suelo de bosque, losas con inscripciones, polen, luciérnagas, ceniza) | generadas en `src/textures.js` (`BIO_TEX`) y `src/biome3d.js` | Código propio |
 | Audio de los biomas | camas y sonidos puntuales del banco existente (`audio/`), solo cambian las mezclas | Las del banco (CC0, ver `docs/licencias-audio-fuentes.json`) |
+
+## Misión 6A (arsenal y armaduras): recursos usados
+
+**No se incorporó ningún recurso externo.**
+- Todas las armas, escudos y lanzas nuevos se generan por código (`src/designs/arsenal.js`).
+- `models/weapons.glb` (licencia **desconocida**, no verificable desde el entorno de los agentes) **dejó de cargarse**. Sus 4 armas (daga, hacha corta, martillo de forja y hacha doble), los escudos y la decoración del armero y del puesto de Silas son ahora geometría propia.
+- El archivo sigue en el repositorio sin usarse, a la espera de que el propietario confirme su licencia (pregunta abierta en `docs/fase6/INFORME_M6A.md` §4).

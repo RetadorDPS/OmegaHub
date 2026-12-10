@@ -106,3 +106,18 @@ Cada misión se resume en pocas líneas. El detalle está en su informe.
   - Pruebas que fallaban con el mundo del 10-12 (también en la EXTRA): `test-occlusion`, `test-biomes` y `test-explore`.
 - **Pruebas:** `test-parkour` (46/46) y la regresión completa en verde. `MazeRunner.html` 5/5.
 - **Informe:** `docs/fase5/INFORME_M5B.md`.
+
+### Misión 6A: arsenal, armaduras, rarezas y evolución del equipamiento (relevo 3)
+- **Catálogo central** (`src/data/items.js`), **ejemplares** con rareza, afijos, durabilidad y variante (`src/inventory.js`), y **calculadora única** con topes (`src/gearcalc.js`). Con el equipo de siempre, los números son los de antes.
+- **16 familias** con identidad de combate (ritmo, alcance, crítico, penetración, grieta, aguante, espalda, ruido y pasillos estrechos), 9 juegos de golpes y 20 armas nuevas. Se añaden **escudos con bloqueo frontal** y **7 armas únicas** ligadas a lugares y criaturas (una mítica, solo en Pesadilla).
+- **Armaduras ligera, media y pesada:** peso, esquiva, aguante, aplomo y ruido, que ahora oyen los Grievers.
+- **Botín** por fuente y dificultad (`src/loot.js`): el mítico solo existe en Pesadilla y las exclusivas se deshacen fuera de su modo.
+- **Panel «Equipo»** con reserva y comparación, más una **reparación básica** en Brann.
+- **Escuadra** con equipo del catálogo y **arsenal de prueba** en la expedición.
+- **`weapons.glb` (licencia desconocida) deja de usarse:** todo el arsenal es procedural.
+- **Errores corregidos al verificar:**
+  - una armadura perdida al morir se duplicaba en la reserva;
+  - el escudo se orientaba hacia la palma;
+  - prueba intermitente en `test-squad` (antigua).
+- **Pruebas:** `test-arsenal` (52) y `test-grips` ampliada (34, 795 posturas).
+- **Informe:** `docs/fase6/INFORME_M6A.md`.

@@ -59,7 +59,7 @@ export function rollRarity(game, source, tier = 1, rng = null) {
   const maxI = RARITY_ORDER.indexOf(rule.maxRar);
   // cada nivel de la fuente y el botín de la dificultad empujan hacia arriba
   const w = S.w.map((x, i) => (i > maxI ? 0 : x * Math.pow(lc, i) * Math.pow(1 + 0.18 * (tier - 1), i)));
-  if (rule.mythic && (source === 'vault' || source === 'kill' || source === 'crate') && rnd(rng) < rule.mythic * tier) return 'mitico';
+  if (rule.mythic && (source === 'vault' || source === 'kill' || source === 'crate') && rnd(rng) < rule.mythic * tier / 5) return 'mitico';   // como mucho 2,5 % (fuente de nivel 5)
   let t = rnd(rng) * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < w.length; i++) { t -= w[i]; if (t <= 0) return RARITY_ORDER[i]; }
   return 'comun';

@@ -89,7 +89,8 @@ maze-runner/
 | Niveles | `src/rpg.js` | `DIFFICULTY` derivado de la tabla (campos antiguos conservados), XP→nivel (máx. 30), nivel de Griever. |
 | Progreso emocional | `src/progress.js`, `src/director.js` | Objetivos, descubrimientos, rango, diario. |
 | Exploración | `src/explore.js`, `src/explore3d.js` | Restos, trampas, escarabajos, tiza, notas. |
-| Campamento / tienda / forja | `src/camp.js`, `src/gearstats.js` | Moneda ⚙, materiales, forja de Brann. |
+| Campamento / tienda / forja | `src/camp.js`, `src/gearstats.js` | Moneda ⚙, materiales, forja de Brann. M6A: tiendas del arsenal (Silas 1–2, Brann 3–5) y reparación básica. |
+| **Equipamiento (M6A)** | `src/data/items.js` (catálogo: rarezas, familias, afijos, armas nuevas y únicas, pesos), `src/inventory.js` (ejemplares `p.gear`, `reconcile`, reserva, desgaste, reparación, arsenal de prueba), `src/gearcalc.js` (**única** calculadora de estadísticas, con topes), `src/loot.js` (botín por fuente y dificultad, únicas), `src/designs/arsenal.js` (modelos procedurales de armas y escudos) | Los campos de siempre (`bladeId`, `bowId`, `spearId`, `shieldId`, `armor[slot]`) siguen mandando; `reconcile()` crea o mueve el ejemplar. Con el equipo común sin desgaste los números son los de antes (`test-arsenal`). Ver `docs/fase6/INFORME_M6A.md`. |
 | Compañero | `src/companion.js` | Ilan. |
 | Final | `src/sequence.js`, `src/siege.js`, `src/doorrun.js`, `src/escape.js`, `src/cliff3d.js` | |
 | Guardado | `src/save.js` (3 ranuras), `src/storage.js` (ajustes, ranking) | |
@@ -152,6 +153,8 @@ node tools/test-nav.mjs          # M3: rutas A* — Región 1 idéntica, portone
 node tools/test-xnav.mjs         # M3: criaturas de la expansión patrullan, cazan sin atascarse, correa, tope
 node tools/audit-world.mjs [world.js] # M3: medidas del mundo (dimensiones, superficie, bordes, vacío)
 node tools/test-perf.mjs         # carga, memoria, pausa, pestaña, reinicio, persistencia
+node tools/test-grips.mjs        # M5A/M6A: agarre de 23 armas y escudo, 795 posturas sin atravesar el cuerpo
+node tools/test-arsenal.mjs      # M6A: catálogo, identidad con lo de antes, topes, partidas antiguas, rarezas por dificultad, únicas, durabilidad, escudo, muerte, panel, expedición
 node tools/bench-scenes.mjs bajo # medida de llamadas/triángulos/memoria por escena
 ```
 
