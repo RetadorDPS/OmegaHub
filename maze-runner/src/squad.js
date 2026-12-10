@@ -28,26 +28,35 @@
    ============================================================ */
 import { DIL } from './world.js';
 import { MOVES } from './combat.js';
+import { WEAPON_DEFS, familyOf, oneHanded } from './data/items.js';
 import { isLegacy } from './sectors.js';
 
 export const SQUAD = [
   { id: 'capitana', name: 'Arden', role: 'Capitana', icon: '🧭', color: '#f3c75e', kind: 'player_f',
     look: { hairStyle: ['Hair_Long'], hair: 0x2a1a10, skin: 0xc58c64 },
-    weapon: 'spear', armor: { head: 'casco_cuero', torso: 'vest', arms: 'bracers', hands: 'guantes_cuero', legs: 'pantalon_cuero', feet: 'botas_cuero' },
+    weapon: 'spear', gear: { spear: 'lanza_hoja' }, armor: { head: 'casco_cuero', torso: 'vest', arms: 'bracers', hands: 'guantes_cuero', legs: 'pantalon_cuero', feet: 'botas_cuero' },
     hp: 520, dmg: 90, reach: 3.6, cd: 0.7, run: 6.2 },
   { id: 'guerrero', name: 'Borak', role: 'Guerrero', icon: '🛡', color: '#ff8a6e', kind: 'player',
     look: { hairStyle: ['Hair_Buzzed', 'Hair_Beard'], hair: 0x3a2412, skin: 0x8a5a3c },
-    weapon: 'machete', armor: { head: 'casco_brann', torso: 'alpha', arms: 'bracers', hands: 'guantes_brann', legs: 'pantalon_brann', feet: 'botas_brann' },
+    weapon: 'machete', gear: { blade: 'espada_peregrino', shield: 'escudo_cometa' }, armor: { head: 'casco_brann', torso: 'alpha', arms: 'bracers', hands: 'guantes_brann', legs: 'pantalon_brann', feet: 'botas_brann' },
     hp: 1100, dmg: 140, reach: 2.9, cd: 0.55, run: 6.4 },
   { id: 'arquera', name: 'Lys', role: 'Arquera', icon: '🏹', color: '#7fd0ff', kind: 'player_f',
     look: { hairStyle: ['Hair_Buns'], hair: 0xd8c8a0, skin: 0xe2b896 },
-    weapon: 'bow', armor: { head: 'casco_cuero', torso: 'peto_saco', hands: 'guantes_cuero', legs: 'pantalon_cuero', feet: 'botas_cuero' },
+    weapon: 'bow', gear: { bow: 'arco_tendon' }, armor: { head: 'casco_cuero', torso: 'peto_saco', hands: 'guantes_cuero', legs: 'pantalon_cuero', feet: 'botas_cuero' },
     hp: 420, dmg: 110, range: 30, cd: 1.0, run: 6.2 },
   { id: 'apoyo', name: 'Tomi', role: 'Explorador', icon: '🎒', color: '#9be07a', kind: 'player',
     look: { hairStyle: ['Hair_SimpleParted'], hair: 0x15100c, skin: 0x6e4630 },
-    weapon: 'machete', armor: { head: 'helmet', torso: 'vest', hands: 'guantes_trapo', legs: 'pantalon_saco', feet: 'botas_saco' },
+    weapon: 'machete', gear: { blade: 'cuchillo_monte' }, armor: { head: 'helmet', torso: 'vest', hands: 'guantes_trapo', legs: 'pantalon_saco', feet: 'botas_saco' },
     hp: 480, dmg: 70, reach: 2.8, cd: 0.6, run: 6.6 },
 ];
+
+/** Equipo de un miembro a partir de ids del catálogo (src/data/items.js).
+    Un id desconocido se ignora (el miembro usa el aspecto por defecto). */
+export function squadGear(gear = {}) {
+  const ok = (id) => (id && WEAPON_DEFS[id] ? id : null);
+  const bladeId = ok(gear.blade), shieldId = ok(gear.shield);
+  return { bladeId, spearId: ok(gear.spear), bowId: ok(gear.bow), shieldId: shieldId && oneHanded(bladeId) ? shieldId : null };
+}
 
 const THINK = 0.3;           // s entre decisiones de cada miembro
 const BRAIN = 0.5;           // s entre decisiones del cerebro
@@ -98,6 +107,9 @@ class Member {
       x: 0, y: 0, floor: 0, dir: 0, body: 0, vx: 0, vy: 0, speedNow: 0, health: def.hp, maxHealth: def.hp,
       weapon: def.weapon, weapons: def.weapon === 'bow' ? ['bow'] : [], armor: { ...def.armor }, upgrades: {}, moving: false,
       running: false, sprinting: false, draw: 0, pitch: 0, atk: null, hitT: 0, pose: 'stand', hasBackpack: def.id === 'apoyo', arrows: 20,
+      // M6A §17: equipo del catálogo central (solo aspecto y familia de golpes;
+      // el daño sigue en def.dmg, ajustado en el EXTRA). Aislado: no toca p.gear.
+      ...squadGear(def.gear),
     };
     this.down = false; this.downT = 0; this.reviveT = 0;
     this.thinkT = i * (THINK / 4); this.atkCd = 0; this.hurtCd = 0; this.sayT = 0; this.say = '';
@@ -172,7 +184,7 @@ class Member {
 
   /** Golpe cuerpo a cuerpo (con la animación de los golpes del jugador). */
   melee(gr) {
-    const B = this.body, list = MOVES[B.weapon] || MOVES.fists;
+    const B = this.body, list = (B.weapon === 'machete' && MOVES[familyOf(B.bladeId)?.moves]) || MOVES[B.weapon] || MOVES.fists;
     const i = (this._combo = ((this._combo || 0) + 1) % list.length);
     B.atk = { move: list[i], i, t: 0, id: (this._aid = (this._aid || 0) + 1) };
     this.atkCd = this.def.cd + list[i].wind + list[i].act;

@@ -26,7 +26,7 @@ import { fpArmorParts } from './gear3d.js';
 import { BOWS, ARROWS, SWORD_MODELS, buildDesign } from './designs.js';
 import { FPArms } from './fparms.js';
 import { buildShield, SPEAR_LOOKS, spearMetal } from './designs/arsenal.js';
-import { WEAPON_DEFS } from './data/items.js';
+import { WEAPON_DEFS, oneHanded } from './data/items.js';
 
 /* M6A: desgaste visible y ligero. Material oscurecido y mate por tramos
    (gastada / rota), compartido: ninguna textura por ejemplar. */
@@ -594,6 +594,10 @@ function handQuat(x, z, out = new THREE.Quaternion()) {
 const SH = { R: [0.21, -0.34, 0.12], L: [-0.21, -0.34, 0.12] };
 const SLIDE_MAX = 0.24; // cuánto puede adelantarse el hombro (escápula + giro de tronco)
 
+// M6A: mano del escudo en guardia (vista en primera persona)
+const SHIELD_UP = new THREE.Vector3(-0.07, -0.12, -0.38);
+const _shOff = new THREE.Vector3();
+
 const POSES = {
   fists: {
     idle: { R: { p: [0.16, -0.19, -0.4], x: [0.45, -0.85, 0.1] }, L: { p: [-0.16, -0.17, -0.43], x: [0.45, 0.85, -0.1] } },
@@ -1076,12 +1080,20 @@ export class Viewmodel {
     const omega = fast ? 55 : 20;
     const lungeK = ph && (kind === 'spear') && ph.ph !== 'wind' ? (ph.ph === 'act' ? accel(ph.u) : 1 - ease(ph.u)) : 0;
 
+    // M6A: escudo en la mano izquierda (con puños o arma de una mano)
+    const shUse = this._syncShield(p, kind);
+    // en 1ª persona la guardia siempre está puesta: quieto el escudo solo asoma
+    // (35 %); en alto del todo al parar un golpe (shieldUpT, src/game.js)
+    const shUp = !shUse ? 0 : (p.shieldUpT || 0) > 0 ? 1 : !p.atk && !p.moving ? 0.35 : 0;
+    this._shUp = (this._shUp || 0) + (shUp - (this._shUp || 0)) * Math.min(1, dt * 14);
+
     if (kind === 'bow') this._updateBow(p, dt);
     else {
       const T = this._target(p);
       if (kind === 'fists') {
         T.R.p = T.R.p.clone().add(this._gaitR); T.L.p = T.L.p.clone().add(this._gaitL);
         if (this._use) this._useTarget(T.L);
+        else if (shUse) T.L.p.lerp(SHIELD_UP, this._shUp);
         this.sR.step(T.R.p, T.R.q, dt, omega);
         this.sL.step(T.L.p, T.L.q, dt, omega);
         this.armR.solve(this.sR.p, this.sR.q);
@@ -1112,6 +1124,7 @@ export class Viewmodel {
         } else {
           const L = T.L ? { p: T.L.p.clone().add(this._gaitL), q: T.L.q } : { p: v3(POSES.fists.idle.L.p), q: handQuat(v3(POSES.fists.idle.L.x), v3(SH.L).sub(v3(POSES.fists.idle.L.p))) };
           if (this._use) this._useTarget(L);
+          else if (shUse) L.p.lerp(SHIELD_UP, this._shUp);
           this.sL.step(L.p, L.q, dt, omega * 0.7);
           this.armL.solve(this.sL.p, this.sL.q);
         }
@@ -1119,6 +1132,7 @@ export class Viewmodel {
       this.arrow.visible = false;
     }
     this._placeProp(kind);
+    this._placeShield(shUse);
     this.camera.fov += ((kind === 'bow' ? this.baseFov - 10 * (p.draw || 0) : this.baseFov) - this.camera.fov) * Math.min(1, dt * 8);
     this.camera.updateProjectionMatrix();
 
@@ -1200,6 +1214,39 @@ export class Viewmodel {
     nw.position.copy(old.position); nw.quaternion.copy(old.quaternion); nw.scale.copy(old.scale);
     old.parent?.add(nw); old.parent?.remove(old);
     this.weapons.machete = nw;
+  }
+
+  /** M6A: escudo de la vista en primera persona. Se monta bajo demanda (solo
+      si hay escudo equipado) y se rehace al cambiar de escudo o de desgaste. */
+  _syncShield(p, kind) {
+    const use = !!p.shieldId && !this._use && (kind === 'fists' || (kind === 'machete' && oneHanded(p.bladeId)));
+    const wb = wearBucket(p.gear?.on?.shield);
+    const id = p.shieldId ? p.shieldId + '|' + wb : null;
+    if (id !== (this._shieldK ?? null)) {
+      this._shieldK = id;
+      if (this.shield) { this.root.remove(this.shield); this.shield = null; }
+      if (p.shieldId) {
+        const sh = makeWeapon('shield', { shieldId: p.shieldId, wear: wb });
+        const o = new THREE.Group();
+        sh.scale.multiplyScalar(0.45);
+        sh.rotation.y = Math.PI;               // la cara (+Z del modelo) mira al frente
+        o.add(sh); o.visible = false;
+        this.root.add(o);
+        this.shield = o;
+      }
+    }
+    return use && !!this.shield;
+  }
+
+  _placeShield(use) {
+    const o = this.shield;
+    if (!o) return;
+    o.visible = use;
+    if (!use) return;
+    const k = this._shUp || 0;
+    // por delante del antebrazo; en guardia, centrado y casi de frente
+    o.position.copy(this.sL.p).add(_shOff.set(-0.07 + 0.1 * k, 0.02 + 0.02 * k, -0.04));
+    o.rotation.set(-0.15 + 0.15 * k, 0.85 * (1 - k), 0.2 * (1 - k));
   }
 
   /** M6A: la lanza equipada (variantes de moharra) y su desgaste. */

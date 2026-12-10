@@ -2,7 +2,7 @@
    Maze Runner Mobile — Interfaz (menús, HUD, ranking, ajustes)
    ============================================================= */
 
-import { ensureGear, defOf, slotOf, instValue, equipFromBag, discard, unequip, BAG_CAP } from './inventory.js';
+import { ensureGear, defOf, slotOf, instValue, equipFromBag, discard, unequip, bagCap } from './inventory.js';
 import { RARITIES, FAMILIES, AFFIXES, GEAR_SLOTS, SLOT_NAMES, weightClass, oneHanded, WEAPON_DEFS } from './data/items.js';
 import { armorMods, statRows, pieceReduction } from './gearcalc.js';
 import { DIFFICULTY } from './rpg.js';
@@ -274,7 +274,7 @@ export class UI {
     const g = this.game, p = g.player, box = this.el('bagGear');
     if (!box || !p) return;
     const G = ensureGear(p), M = armorMods(p);
-    this.el('bagGearInfo').textContent = `· ${M.kg} kg${M.heavy ? ` · ${M.heavy} pesada${M.heavy > 1 ? 's' : ''}` : ''}${M.speed < 1 ? ` · −${Math.round((1 - M.speed) * 100)} % velocidad` : ''} · reserva ${G.bag.length}/${BAG_CAP}`;
+    this.el('bagGearInfo').textContent = `· ${M.kg} kg${M.heavy ? ` · ${M.heavy} pesada${M.heavy > 1 ? 's' : ''}` : ''}${M.speed < 1 ? ` · −${Math.round((1 - M.speed) * 100)} % velocidad` : ''} · reserva ${G.bag.length}/${bagCap(this.game)}`;
     const card = (inst, slot, on) => {
       const d = defOf(inst.def), R = RARITIES[inst.rar] || RARITIES.comun;
       const fr = inst.durMax ? Math.max(0, inst.dur / inst.durMax) : 1;

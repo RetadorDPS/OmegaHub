@@ -23,6 +23,29 @@ import { ARMOR } from './camp.js';
 import { DEFAULT_BLADE } from './gearstats.js';
 
 export const BAG_CAP = 12;
+/** La expedición asistida (guardado aparte) lleva el arsenal de prueba: reserva mayor. */
+export const bagCap = (game) => (game?._expRun ? 24 : BAG_CAP);
+
+/** M6A §17: un ejemplar de cada familia para probarlas en la expedición asistida.
+    Solo se llama en una expedición nueva; su guardado nunca toca las ranuras. */
+export const TEST_ARSENAL = [
+  ['daga_hueso', 'poco_comun'], ['cuchillo_curvo', 'comun'], ['espada_bronce', 'raro'], ['espada_peregrino', 'epico'],
+  ['mandoble_ruinas', 'raro'], ['hachuela', 'poco_comun'], ['hacha_barbada', 'raro'], ['maza_rebordes', 'epico'],
+  ['martillo_asedio', 'raro'], ['baston_viajero', 'comun'], ['tuberia', 'comun'], ['garrote', 'comun'],
+  ['pica_ruinas', 'raro'], ['lanza_hoja', 'poco_comun'], ['arco_brann', 'raro'], ['escudo_cometa', 'epico'],
+  ['rodela_cuero', 'poco_comun'], ['la_paciente', 'legendario'], ['quiebramuros', 'legendario'],
+];
+export function grantTestArsenal(game) {
+  const p = game.player, g = ensureGear(p);
+  let n = 0;
+  for (const [id, rar] of TEST_ARSENAL) {
+    if (!defOf(id)) continue;
+    g.bag.push(makeInstance(p, id, { rar, from: 'prueba', mode: game.difficulty }));
+    n++;
+  }
+  g.ver = (g.ver || 0) + 1;
+  return n;
+}
 const ARMOR_SLOT_SET = new Set(['head', 'torso', 'arms', 'hands', 'legs', 'feet']);
 const VAR_SLOT = { blade: 'blade', bow: 'bow', head: 'head', torso: 'torso', arms: 'arms', hands: 'hands', legs: 'legs', feet: 'feet' };
 
@@ -133,7 +156,7 @@ export function stash(game, inst) {
   const p = game.player, g = ensureGear(p);
   if (!inst) return false;
   g.bag.push(inst);
-  if (g.bag.length > BAG_CAP) {
+  if (g.bag.length > bagCap(game)) {
     let worst = 0;
     for (let i = 1; i < g.bag.length; i++) if (instValue(g.bag[i]) < instValue(g.bag[worst])) worst = i;
     const [gone] = g.bag.splice(worst, 1);

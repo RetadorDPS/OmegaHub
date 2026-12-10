@@ -24,7 +24,7 @@ import { Squad, writeExpedition } from './squad.js';
 import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, chaseSlotFree, huntSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
 import { applyDeath, recoverPack, respawnAtCamp } from './death.js';
 import { sanitizeGear } from './variants.js';
-import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear } from './inventory.js';
+import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear, grantTestArsenal } from './inventory.js';
 import { armorMods, shieldStats } from './gearcalc.js';
 import { newRunId, isUuid, diffLock, registerRun, checkpoint, bury, flushDeaths } from './integrity.js';
 export const GAME_VERSION = 'v24.0';
@@ -372,6 +372,8 @@ export class Game {
     this.runLock = diffLock(this.runId, this.difficulty, this.runCreated);
     // E2: registro del corredor en el servidor (sin bloquear: funciona sin red)
     if (!this._coopRun && !this._expRun) { registerRun(this); flushDeaths(); }
+    // M6A §17: expedición nueva → arsenal de prueba en la reserva (mochila → Equipo)
+    if (this._expRun && !resume) { const n = grantTestArsenal(this); if (n) this.toast(`🗡 Arsenal de prueba: ${n} piezas en Mochila → Equipo`, 4); }
   }
 
   /** E2: tras cargar una partida: identidad, variantes válidas y estadísticas. */

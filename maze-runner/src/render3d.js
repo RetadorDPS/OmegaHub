@@ -1097,6 +1097,11 @@ export class Renderer {
         const tag = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: true }));
         tag.renderOrder = 5;
         m = { g, tag, ch: r.ch, key: null };
+        // M6A §17: armas del catálogo de la escuadra (fijas: se montan una vez)
+        if (B.bladeId) setCharacterBlade(g, makeWeapon, B.bladeId);
+        if (B.shieldId) setCharacterShield(g, makeWeapon, B.shieldId);
+        if (B.bowId) setCharacterBow(g, makeWeapon, B.bowId);
+        if (B.spearId) { const outer = g.userData.weapons?.spear; if (outer) { for (const c of [...outer.children]) outer.remove(c); outer.add(makeWeapon('spear', { spearId: B.spearId })); } }
         this.scene.add(g, tag);
         this.mateModels.set(r.id, m);
       }

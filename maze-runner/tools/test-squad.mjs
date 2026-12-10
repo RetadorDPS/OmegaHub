@@ -125,7 +125,10 @@ const r4 = await page.evaluate(() => {
   s.rescueT = 0;
   const res0 = s.stats.rescues;
   p.health = 5; p.graceT = 0;
-  g.damagePlayer(500, 1, 0, 1, null);
+  // el guerrero cubre al jugador al azar (40 %): ese golpe no llega y no hay
+  // rescate que medir (fallo intermitente de la prueba, M6A): se fija el azar
+  const rnd = Math.random; Math.random = () => 0.99;
+  try { g.damagePlayer(500, 1, 0, 1, null); } finally { Math.random = rnd; }
   const a = { hp: p.health, state: g.state, rescues: s.stats.rescues - res0 };
   // otra vía: la vida llega a 0 por cualquier cosa
   p.graceT = 0; p.health = 0; window.__step(0.1, { immortal: false, follow: false });

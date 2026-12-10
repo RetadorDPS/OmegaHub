@@ -25,6 +25,7 @@ import { xpForLevel, levelFromXp, applyLevel } from './rpg.js';
 import { Item, ITEM_DEFS } from './entities.js';
 import { MATS } from './explore.js';
 import { ARMOR } from './camp.js';
+import { stash, ensureGear } from './inventory.js';
 
 const PENALTIES = [];
 
@@ -96,6 +97,11 @@ registerPenalty('armor', ({ p, policy, pack }) => {
   for (const [slot, id] of worn.slice(0, policy.armorLoss)) {
     pack.armor[slot] = id;
     if (p.gearVar?.[slot]) { pack.gearVar[slot] = p.gearVar[slot]; delete p.gearVar[slot]; }
+    // M6A: el ejemplar (rareza, afijos, desgaste) viaja con la mochila; si se
+    // quedara en p.gear la reconciliación lo guardaría en la reserva y la pieza
+    // existiría dos veces
+    const inst = p.gear?.on?.[slot];
+    if (inst) { (pack.gearInst ||= {})[slot] = inst; delete p.gear.on[slot]; p.gear.ver = (p.gear.ver || 0) + 1; }
     p.armor[slot] = null;
   }
 }, 45);
@@ -207,11 +213,21 @@ export function recoverPack(game, item) {
   if (k.flares) { const room = Math.max(0, 8 - (p.flares || 0)), n = Math.min(room, k.flares); p.flares = (p.flares || 0) + n; k.flares -= n; if (n) got.push(`${n} bengalas`); }
   for (const [slot, id] of Object.entries(k.armor || {})) {
     const cur = p.armor[slot];
+    const inst = k.gearInst?.[slot];
     if (!cur || (ARMOR[id]?.red || 0) > (ARMOR[cur]?.red || 0)) {
+      if (inst) {                          // M6A: vuelve el mismo ejemplar
+        const g = ensureGear(p), old = g.on[slot];
+        if (old) stash(game, old);
+        g.on[slot] = inst; g.ver = (g.ver || 0) + 1;
+      }
       p.armor[slot] = id;
       if (k.gearVar?.[slot]) { p.gearVar = p.gearVar || {}; p.gearVar[slot] = k.gearVar[slot]; }
       got.push(ARMOR[id]?.name || id);
+    } else if (inst) {                     // ya llevas algo mejor: a la reserva
+      stash(game, inst);
+      got.push(`${ARMOR[id]?.name || id} (a la reserva)`);
     }
+    if (k.gearInst) delete k.gearInst[slot];
     delete k.armor[slot];
   }
   const empty = !packHasSomething(k);
