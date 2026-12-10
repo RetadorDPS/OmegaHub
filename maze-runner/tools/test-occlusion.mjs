@@ -39,10 +39,13 @@ await page.evaluate(async () => {
     // sitio legal: a más de 0,45 u de cualquier muro (el radio del jugador es 0,34;
     // pegada a un muro, la cámara lo recortaría con su plano cercano y se vería
     // a través, cosa que en el juego no puede pasar)
-    const wallAt = (px, py) => w.grid[floor][Math.floor(py) * w.W + Math.floor(px)] === W.T.WALL;
+    // (ni sobre el vacío del Acantilado: el jugador caería)
+    const wallAt = (px, py) => { const c = w.grid[floor][Math.floor(py) * w.W + Math.floor(px)]; return c === W.T.WALL || c === W.T.VOID; };
     const R0 = 0.45;
     for (let t = 0; t < 500; t++) { x = 3 + rnd() * (w.W - 6); y = 3 + rnd() * (w.H - 6); if (!wallAt(x, y) && !wallAt(x - R0, y - R0) && !wallAt(x + R0, y - R0) && !wallAt(x - R0, y + R0) && !wallAt(x + R0, y + R0) && !wallAt(x - R0, y) && !wallAt(x + R0, y) && !wallAt(x, y - R0) && !wallAt(x, y + R0)) break; }
     p.floor = floor; p.x = x; p.y = y; p.dir = rnd() * Math.PI * 2; p.pitch = (rnd() - 0.4) * 0.6;
+    // entre caso y caso el bucle del juego sigue: sin caída ni salto pendientes
+    p.fall = null; p.fallY = 0; p.z = 0; p.vz = 0; p.health = 1e6;
     g.isNight = k % 3 === 1;
     R.setCameraMode(k % 2 ? 'third' : 'arms');
     R.occlusion = true;

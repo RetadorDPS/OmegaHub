@@ -115,6 +115,7 @@ Auditoría previa (valores de partida, sacados del código): `docs/fase5/AUDITOR
 - **La prueba de oclusión fallaba con el mundo del 10-12-2026** (5 de 60 casos, hasta un 13 % de píxeles; la versión anterior, EXTRA e5c43ef, fallaba igual). No faltaba nada que el jugador pueda ver; había dos causas:
   - el caso de tercera persona era el error del fotograma de 0 ms: con el reloj de la prueba congelado, la cámara seguía moviéndose entre las dos imágenes que se comparan;
   - los 4 casos de primera persona eran un fallo de la prueba. Colocaba al jugador al azar, a veces a 0,01 u de un muro, algo imposible en el juego (el radio de colisión es de 0,34 u). Con la cámara pegada al muro, su plano cercano lo recorta y se ve a través, mientras que la oclusión cuenta el muro como opaco. Ahora la prueba solo elige sitios a más de 0,45 u de cualquier muro.
+  - además, entre un caso y otro el bucle del juego sigue en marcha. Si un sitio caía sobre el vacío del Acantilado, el jugador empezaba a caer y la cámara de los casos siguientes quedaba bajo el suelo (y = −5 u y −15 u). Ahora la prueba descarta las casillas de vacío y reinicia la caída y la altura en cada caso.
   Lo confirmé con imágenes de diagnóstico, rayos contra la escena y la posición real del jugador: tras un fotograma de juego, la colisión lo saca a 0,57 u y el muro vuelve a verse.
 - **En la prueba nueva** había fallos del propio arnés, no del juego:
   - códigos de tipo numéricos donde el juego usa texto;
