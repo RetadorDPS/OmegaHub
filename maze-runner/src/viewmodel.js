@@ -941,7 +941,7 @@ export class Viewmodel {
     const idle = {}; this._resolve(kind, P.idle, idle);
     const run = {}; this._resolve(kind, P.run, run);
     const runK = p.running && !p.atk ? 1 : 0;
-    this._runK = (this._runK || 0) + (runK - (this._runK || 0)) * Math.min(1, (this._dt || 0.016) * 6);
+    this._runK = (this._runK || 0) + (runK - (this._runK || 0)) * Math.min(1, (this._dt ?? 0.016) * 6);
     const base = this._blend(idle, run, this._runK, {});
     const ph = atkPhase(p);
     if (!ph || !P.moves[ph.anim]) return base;

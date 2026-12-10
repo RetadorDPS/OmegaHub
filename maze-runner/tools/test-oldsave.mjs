@@ -37,9 +37,11 @@ const before = await page.evaluate(() => {
   g.progress.gainXp(400, 'prueba');
   for (let i = 0; i < 30; i++) g.update(1 / 30);
   g.saveNow();
-  let seen = 0; for (const v of g.minimap.seen[0]) if (v) seen++;
-  return { W: w.W, H: w.H, x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), r1: w.r1 ? [w.r1.W, w.r1.H] : null };
+  let seen = 0; const seenXY = []; const s0 = g.minimap.seen[0];
+  for (let i = 0; i < s0.length; i++) if (s0[i]) { seen++; seenXY.push(i % w.W, Math.floor(i / w.W)); }
+  return { cells: seenXY, W: w.W, H: w.H, x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), r1: w.r1 ? [w.r1.W, w.r1.H] : null };
 });
+const cellsBefore = before.cells; delete before.cells;
 console.log('antes  ', JSON.stringify(before));
 
 // 2) código NUEVO, mismo origen: «Continuar»
@@ -47,15 +49,16 @@ await page.goto(`${BASE}/new/index.html?x=${Date.now()}`, { waitUntil: 'load' })
 await page.waitForFunction(() => window.__maze && window.__maze.game && window.__maze.ui, { timeout: 30000 });
 await page.evaluate(() => window.__maze.ui.continueRun());
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 30000 });
-const after = await page.evaluate(() => {
+const after = await page.evaluate((cells) => {
   const g = window.__maze.game, w = g.world, p = g.player;
   g.skipIntro?.(true);
   for (let i = 0; i < 30; i++) g.update(1 / 30);
   let seen = 0; for (const v of g.minimap.seen[0]) if (v) seen++;
   // lo visto cae en el mismo sitio: cada celda vista de antes sigue vista en su (x, y)
+  let lost = 0; for (let i = 0; i < cells.length; i += 2) if (!g.minimap.seen[0][cells[i + 1] * w.W + cells[i]]) lost++;
   const xs = g.grievers.filter((x) => x.sid).length;
-  return { W: w.W, H: w.H, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, expansion: xs, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length };
-});
+  return { W: w.W, H: w.H, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, expansion: xs, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
+}, cellsBefore);
 console.log('después', JSON.stringify(after));
 // 3) y se vuelve a guardar con el formato nuevo y a cargar
 const again = await page.evaluate(async () => {
@@ -80,7 +83,8 @@ ok(after.coins === before.coins && after.hierro === before.hierro && after.level
 ok(after.items === before.items, `objetos del suelo intactos (${after.items})`);
 if (oldX) ok(after.grievers === before.grievers && after.expansion > 0, `criaturas intactas (${after.grievers}, ${after.expansion} de la expansión)`);
 else ok(after.grievers === before.grievers + after.expansion && after.expansion > 0, `Grievers de antes intactos (${before.grievers}) + ${after.expansion} nuevos al final`);
-ok(after.seen === before.seen && Math.abs(after.pct - before.pct) < 0.01, `el mapa cartografiado se recoloca con el ancho nuevo (${before.seen} celdas vistas, ${after.pct}% del Laberinto)`);
+// M5B: al cargar, la vista larga puede añadir lo que se ve desde ahí (unas pocas celdas): no se pierde nada
+ok(after.lost === 0 && after.seen >= before.seen && after.seen - before.seen < 400 && after.pct >= before.pct - 0.01, `el mapa cartografiado se recoloca con el ancho nuevo (${before.seen} celdas vistas → ${after.seen}, ninguna perdida; ${after.pct}% del Laberinto)`);
 ok(after.wx && after.disc === 0, 'las Ruinas Exteriores empiezan sin descubrir');
 ok(again.ok && again.seenW === after.W && again.wx && again.grievers === after.grievers, 'se vuelve a guardar en el formato nuevo');
 ok(errors.length === 0, `sin errores de página (${errors.length})${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);

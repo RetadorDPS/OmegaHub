@@ -174,7 +174,17 @@ const r6 = await page.evaluate(() => {
   out.dest = !!(g1 && s.goal && Math.hypot(s.goal.x - g1.x, s.goal.y - g1.y) > 3);
   s.command('refuge'); out.refuge = ['refuge', 'rest', 'hold'].includes(s.mode); out.refMode = s.mode;
   s.command('explore');
-  // descansar fuera de un refugio: se niega
+  // descansar fuera de un refugio: se niega. M5B: hay más refugios (fogatas de
+  // corredores); si el jugador ha acabado dentro de uno, se le saca a un sitio libre
+  if (s._atRefuge()) {
+    const w = g.world, x0 = p.x, y0 = p.y;
+    search: for (let r = 6; r < 80; r += 2) for (let a = 0; a < 16; a++) {
+      const x = x0 + Math.cos(a / 16 * Math.PI * 2) * r, y = y0 + Math.sin(a / 16 * Math.PI * 2) * r;
+      if (w.circleBlocked(p.floor, x, y, 0.5)) continue;
+      p.x = x; p.y = y; if (!s._atRefuge()) break search;
+    }
+  }
+  out.outside = !s._atRefuge();
   const toasts = [];
   const tt = g.toast.bind(g); g.toast = (m, d) => { toasts.push(m); tt(m, d); };
   s.command('rest'); out.restRefused = toasts.some((m) => /refugio|Área/.test(m)) && !s.restBoost;
@@ -185,7 +195,7 @@ t('Orden «Esperad»: el equipo se queda quieto', r6.wait);
 t('Orden «Reagrupaos»: todos vuelven contigo', r6.regroup, `después: ${r6.modeAfter}`);
 t('Órdenes «Voy yo delante» y «Otro destino»', r6.follow && r6.dest);
 t('Orden «Buscar refugio»', r6.refuge, r6.refMode);
-t('Descansar sólo en un refugio', r6.restRefused);
+t('Descansar sólo en un refugio', r6.outside && r6.restRefused);
 
 // ---------------------------------------------------------------- 7
 const r7 = await page.evaluate(() => {

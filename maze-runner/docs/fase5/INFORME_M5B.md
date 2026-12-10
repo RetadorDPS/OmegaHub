@@ -111,6 +111,7 @@ Auditoría previa (valores de partida, sacados del código): `docs/fase5/AUDITOR
 - **Cofres infinitos el día 0.** El cofre guardaba el día en que se abrió, y el día 0 se leía como «no abierto»: se podía saquear el mismo cofre una y otra vez. Ahora basta con que la marca exista (`pkgame.js`, `parkour3d.js`).
 - **El personaje desaparecía bajo un techo bajo** en tercera persona: la cámara quedaba por encima del tejado. Ahora baja por debajo del techo mientras vas agachado. **[captura]** `docs/fase5/m5b/paso_bajo.png`.
 - **El mapa completo tapaba el minimapa**, así que ese toque no llegaba a nadie. Ahora el minimapa se oculta mientras el mapa está abierto, y la ✕ (44 px) cierra el mapa desde la misma esquina.
+- **Un fotograma de 0 ms se contaba como 16 ms** (error antiguo, de antes de la M5B). `render3d.js` usaba `this._dt || 0.016`, y un 0 es falso en JavaScript: la cámara de tercera persona, el alabeo y los suavizados avanzaban aunque no hubiera pasado tiempo. Con el mundo del 10-12-2026 la prueba de oclusión fallaba en 5 de 60 casos, hasta un 13 % de píxeles: no faltaba nada en la imagen, era la cámara, que seguía moviéndose entre las dos imágenes comparadas con el reloj congelado. Ahora se usa `??` (también en `viewmodel.js`). La versión anterior (EXTRA, e5c43ef) fallaba igual con ese mundo.
 - **En la prueba nueva** había fallos del propio arnés, no del juego:
   - códigos de tipo numéricos donde el juego usa texto;
   - el aguante se medía un segundo después del salto, cuando ya se había recuperado;

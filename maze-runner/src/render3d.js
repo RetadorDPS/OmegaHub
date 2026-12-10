@@ -1762,11 +1762,11 @@ export class Renderer {
       if (gv.variant === 'palido') {
         // esquelético: fuera de cámara ni se anima ni se dibuja
         const cd = Math.hypot(gv.x - this.camera.position.x, gv.y - this.camera.position.z);
-        m.update(gv, now, this._dt || 0.016, this._npcSeen(gv.x, gv.y), cd);
+        m.update(gv, now, this._dt ?? 0.016, this._npcSeen(gv.x, gv.y), cd);
         this._sink(gv, m);
         continue;
       }
-      m.update(gv, now, this._dt || 0.016);
+      m.update(gv, now, this._dt ?? 0.016);
       // el Acorazado (misión de Brann) es enorme; cada tipo tiene su tamaño
       m.root.scale.setScalar(gv.elite ? 1.4 : (gv.V?.scale || 1));
       this._sink(gv, m);
@@ -1879,7 +1879,7 @@ export class Renderer {
     // v17: restos, trampas, escarabajos, tiza y el Muro de los Nombres
     if (game.explore) {
       if (!this.exploreView) this.exploreView = new ExploreView(this.scene);
-      this.exploreView.update(game, now, this._dt || 0.016);
+      this.exploreView.update(game, now, this._dt ?? 0.016);
     } else this.exploreView?.hideAll();
   }
 
@@ -1995,7 +1995,7 @@ export class Renderer {
 
     // fluidez: leve alabeo al girar (doblar esquinas), FOV que se abre al
     // correr, retroceso al golpear/recibir y sacudida al esquivar
-    const dt = this._dt || 0.016;
+    const dt = this._dt ?? 0.016;
     const turn = this._lastDir == null ? 0 : normAng(p.dir - this._lastDir) / Math.max(0.008, dt);
     this._lastDir = p.dir;
     // v20: ajuste "Sacudidas de cámara" (0 = cámara estable: sin alabeo, sin
@@ -2390,7 +2390,7 @@ export class Renderer {
     this._adaptResolution();
     if (this.floorGroups[0]) this.floorGroups[0].visible = true;
     if (this.floorGroups[1]) this.floorGroups[1].visible = false;
-    const dt = Math.min(0.05, this._dt || 0.016);
+    const dt = Math.min(0.05, this._dt ?? 0.016);
     const mode = this.cineMode || 'full';
     if (!a.cine || a.cineMode !== mode) {
       a.cineMode = mode;
@@ -2531,7 +2531,7 @@ export class Renderer {
    *  y sale al atacar. Sólo cambia el dibujo. */
   _sink(gv, m) {
     const want = gv.submerged ? 0.55 * (gv.V?.scale || 1) : 0;
-    gv._sink = (gv._sink || 0) + (want - (gv._sink || 0)) * Math.min(1, (this._dt || 0.016) * 3);
+    gv._sink = (gv._sink || 0) + (want - (gv._sink || 0)) * Math.min(1, (this._dt ?? 0.016) * 3);
     if (gv._sink > 0.005) m.root.position.y -= gv._sink;
   }
 
@@ -2550,7 +2550,7 @@ export class Renderer {
     // cámara comprueba los muros; si no, el primer fotograma podía quedar
     // detrás de un muro que aún no estaba cargado.
     if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf });
-    this.stream.update(game, this._dt || 0.016);
+    this.stream.update(game, this._dt ?? 0.016);
     this._updateCamera(game);
     this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;
@@ -2559,18 +2559,18 @@ export class Renderer {
     if (this.wallFlora && p.floor === FL.SURFACE) this.wallFlora.update(this.camera.position);
     // M5B: capa de parkour (obstáculos, plataformas, cofres en alto, miradores, refugios)
     if (this._pkLayer !== (w.pk || null)) { this._pkLayer = w.pk || null; (this.pk3d || (this.pk3d = new Parkour3D(this))).setWorld(w, this.scene); }
-    this.pk3d?.update(game, this._dt || 0.016, this.camera);
+    this.pk3d?.update(game, this._dt ?? 0.016, this.camera);
     // M4A: vestido de los biomas (los dos pisos)
     if (w.bio && this.bioDress?.world !== w) { this.bioDress?.dispose(); this.bioDress = new BiomeDress(w, this); }
-    this.bioDress?.update(this.camera.position, p.floor, p.floor === FL.SURFACE && this._visOn ? this._vis : null, game.dayFactor ?? 1, this._dt || 0.016);
+    this.bioDress?.update(this.camera.position, p.floor, p.floor === FL.SURFACE && this._visOn ? this._vis : null, game.dayFactor ?? 1, this._dt ?? 0.016);
     if (!this.bioParts) this.bioParts = new BiomeParticles(this.scene, 140);
     {
       const tile = w.biomeAt(p.floor, p.x, p.y), B = BIOME_CATALOG[TILES[tile]?.biome];
       const under = p.floor === FL.UNDER, dayK = under ? 1 : (game.dayFactor ?? 1);
       const spec = !B?.particles || (under && tile !== TILE_CAVE) || w.regionAt(p.floor, p.x, p.y) === 0 || game.intro ? null : dayK > 0.45 ? B.particles.day : B.particles.night;
-      this.bioParts.update(this._dt || 0.016, this.camera.position, spec, (this.profile.bioParticles ?? 1) * (0.35 + 0.65 * this.fxAmb), w, p.floor);
+      this.bioParts.update(this._dt ?? 0.016, this.camera.position, spec, (this.profile.bioParticles ?? 1) * (0.35 + 0.65 * this.fxAmb), w, p.floor);
     }
-    if (this.herd && p.floor === FL.SURFACE) this.herd.update(this._dt || 0.016, p, this.camera.position, (x, y) => this._npcSeen(x, y));
+    if (this.herd && p.floor === FL.SURFACE) this.herd.update(this._dt ?? 0.016, p, this.camera.position, (x, y) => this._npcSeen(x, y));
     this._updateAtmosphere(game);
     this._updateDoors();
     this._updateIntroProps(game);
