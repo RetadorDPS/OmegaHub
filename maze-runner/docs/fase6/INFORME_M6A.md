@@ -275,10 +275,19 @@ Encargo literal: `docs/continuidad/misiones/M06_A_complemento_camara_iluminacion
 
 ## 2. Pruebas
 Pruebas nuevas o ampliadas:
-- **`tools/test-arsenal.mjs`**: 52/52 **[auto]**. Cubre catálogo, identidad, topes, partidas antiguas, dificultad, únicas, durabilidad, reserva, pesos, escudo, escuadra, golpes por familia, Bruto, bloqueo, desgaste en combate, muerte, panel, escudo en el antebrazo y expedición.
+- **`tools/test-arsenal.mjs`**: 57/57 **[auto]**. Cubre catálogo, identidad, topes, partidas antiguas, dificultad, únicas, durabilidad, reserva, pesos, escudo, escuadra, golpes por familia, Bruto, bloqueo, desgaste en combate, muerte, panel, escudo en el antebrazo y expedición.
 - **`tools/test-grips.mjs`**: 34/34 **[auto]**.
 - **`tools/test-camara.mjs`** (complemento): 26 comprobaciones **[auto]** (§21).
-- **`tools/test-squad.mjs`**: se fijó un fallo intermitente que ya existía. El guerrero cubre al jugador al azar (40 %) y entonces no había rescate que medir; ahora se fija el azar en esa comprobación.
+- **`tools/test-squad.mjs`**: 26/26, **8 de 8 ejecuciones seguidas** **[auto]**. Fallaba de forma intermitente también en M5B (`aecb229`: 3 de 3 ejecuciones con algún fallo). Eran errores antiguos y se han arreglado:
+  - **«Reagrupaos».** Los compañeros se quedaban empujando contra algo, por varias causas:
+    - `nav.point()` (`src/ai/nav.js`): en una celda física cuya ancla es la baldosa (3,3), el código coincide con el de «centro de la celda lógica» y devolvía la **esquina** de la baldosa. El punto de paso quedaba en la junta con la fila vecina, pegado a un muro. Afectaba también a los Grievers en la expansión. Ahora en celdas físicas se usa el centro de la baldosa; la Región 1 no cambia.
+    - La escuadra chocaba con la capa de parkour como un Griever común. Ahora usa el contexto `npc` que ya preveía `parkour.js`: cruza vallas y piedras, y solo la frenan las plataformas.
+    - El atajo en línea recta se tomaba con solo la línea de visión, que no ve árboles, objetos del campamento ni el radio del cuerpo. Ahora exige que el cuerpo quepa en todo el tramo.
+    - Al deslizarse por un eje sin componente, «moverse» no movía nada y contaba como éxito, así que nunca se probaba un rodeo. Ahora hay rodeo local y, al atascarse, un camino fino por baldosas (A* en una ventana pequeña, solo entonces).
+    - La prueba alejaba al jugador 14 m en línea recta, a veces al otro lado de un muro (rodeo de más de 80 m en 15 s). Ahora lo lleva a un punto alcanzable andando.
+  - **«Continuar la expedición».** La prueba leía el estado con el juego ya en marcha; ahora lo lee justo al cargar.
+  - El coste del equipo por fotograma sigue en ~0,03 ms de media.
+  - Antes (relevo 2) se fijó el azar del guerrero en la comprobación del rescate.
 
 La regresión completa está en `docs/continuidad/ESTADO_ACTUAL.md`, con los resultados de esta misión.
 
