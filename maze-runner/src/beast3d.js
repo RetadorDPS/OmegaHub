@@ -766,3 +766,9 @@ export class BeastModel {
 
 /** ¿Hay silueta propia para esta especie? */
 export const hasBeast = (spec) => !!LOOK[spec];
+/** Para las pruebas de memoria: las plantillas de especie se guardan para siempre
+    (una por especie vista), igual que las demás cachés compartidas. */
+export function beastCache() {
+  let geos = 0; for (const t of Object.values(TEMPL)) for (const p of t.parts) geos += p.meshes.length;
+  return { species: Object.keys(TEMPL).length, geos, tex: TEX ? Object.keys(TEX).length : 0 };
+}

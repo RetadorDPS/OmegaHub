@@ -141,6 +141,7 @@ await page.goto(`http://localhost:8010/index.html?x=${Date.now()}`, { waitUntil:
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Biomas'); await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 15000 });
+await page.evaluate(async () => { const m = await import('/src/beast3d.js'); window.__beastCache = m.beastCache; });
 await page.evaluate(() => { const g = window.__maze.game; g.skipIntro(true); g.renderer.setCameraMode('third'); g.player.health = 1e6; });
 await wait(3000);
 
@@ -180,6 +181,7 @@ await page.evaluate(() => {
         calls: i.render.calls, tris: i.render.triangles, geos: i.memory.geometries, tex: i.memory.textures,
         held: { stream: R.stream?.loaded?.size ?? 0, dress: R.bioDress?.chunks?.size ?? 0, flora: R.wallFlora?.chunks?.size ?? 0, pk: R.pk3d?.built?.size ?? 0, ex: R.exploreView?.built?.size ?? null, scene: (() => { let n = 0; R.scene.traverse(() => n++); return n; })() },
         heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
+        bc: window.__beastCache ? window.__beastCache() : { geos: 0, tex: 0, species: 0 },   // M6B-1: plantillas de especie (caché permanente)
       };
     },
   };
@@ -273,7 +275,7 @@ const back1 = await home();
 t('Al volver a El Área se liberan los bloques lejanos', back1.dress.freed > 0 && back1.dress.chunks <= base.dress.chunks + 4, `liberados ${back1.dress.freed}; bloques ${back1.dress.chunks} (al empezar ${base.dress.chunks})`);
 for (const [bio, id] of Object.entries(SECT)) { const sp = await page.evaluate((id) => window.__bt.spot(id, 3), id); await page.evaluate((s) => window.__bt.go(s.f, s.x, s.y, s.dir, false), sp); await wait(3000); }
 const back2 = await home();
-t('Segunda vuelta por los 5 biomas sin fugas de geometría', back2.geos <= back1.geos + 12, `geometrías ${back1.geos} → ${back2.geos}; texturas ${back1.tex} → ${back2.tex}; montón ${back1.heap} → ${back2.heap} MB; retenido ${JSON.stringify(back1.held)} → ${JSON.stringify(back2.held)}`);
+t('Segunda vuelta por los 5 biomas sin fugas de geometría', back2.geos - back2.bc.geos <= back1.geos - back1.bc.geos + 12, `geometrías ${back1.geos} → ${back2.geos} (plantillas de especie en caché ${back1.bc.geos} → ${back2.bc.geos}, ${back1.bc.species} → ${back2.bc.species} especies); texturas ${back1.tex} → ${back2.tex}; montón ${back1.heap} → ${back2.heap} MB; retenido ${JSON.stringify(back1.held)} → ${JSON.stringify(back2.held)}`);
 results.memoria = { inicio: base, vuelta1: back1, vuelta2: back2 };
 
 // las 4 dificultades: partida nueva, pantano y fortaleza, sin errores
