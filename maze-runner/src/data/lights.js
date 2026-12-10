@@ -81,10 +81,14 @@ export const LAMP_RANGE = { min: 0.7, max: 1.35 };
     siempre tiene la suya; después lo más cercano a la cámara. */
 export const LIGHT_PRIORITY = { player: 100, mate: 40, world: 30 };
 
-/** Cuántas luces dinámicas extra (además de la del jugador) da cada perfil
-    gráfico para compañeros y objetos luminosos. Las que no caben se ven igual
-    (el objeto brilla y deja un halo en el suelo), pero sin luz dinámica. */
-export const LIGHT_BUDGET = { bajo: 0, medio: 1, alto: 2, ultra: 3 };
+/** Luces dinámicas extra (además de la del jugador) para compañeros y
+    objetos luminosos. El grupo es FIJO en todos los perfiles: en three.js
+    cambiar cuántas luces hay recompila todos los sombreadores, y la calidad
+    automática cambia de perfil sola al empezar (alto → medio → bajo), lo que
+    daba tirones de ~2 s. El perfil sólo decide cuántas se USAN; las que no
+    caben se ven igual (el objeto brilla y deja un halo en el suelo). */
+export const LIGHT_POOL = 1;
+export const LIGHT_BUDGET = { bajo: 0, medio: 1, alto: 1, ultra: 1 };
 
 export function lightDef(id) { return LIGHT_DEFS[id] || null; }
 

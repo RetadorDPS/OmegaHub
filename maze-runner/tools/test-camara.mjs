@@ -222,11 +222,14 @@ t('Farol: encendido te delata (agachado no te escondes)', !lamp.hiddenLit);
 const prof = await page.evaluate(() => {
   const R = window.__maze.game.renderer, out = {};
   const cur = R.profileName;
-  for (const n of ['bajo', 'medio', 'alto', 'ultra']) { R.setProfile(n); out[n] = R.lightRig.pool.length; }
+  const nLights = () => { let n = 0; R.scene.traverse((o) => { if (o.isLight) n++; }); return n; };
+  const n0 = nLights(), counts = [];
+  for (const n of ['bajo', 'medio', 'alto', 'ultra']) { R.setProfile(n); out[n] = R.lightRig.budget; counts.push(nLights()); }
   R.setProfile(cur);
+  out.sameCount = counts.every((c) => c === n0);
   return out;
 });
-t('Luces extra según la calidad (bajo 0 · medio 1 · alto 2 · ultra 3)', prof.bajo === 0 && prof.medio === 1 && prof.alto === 2 && prof.ultra === 3, JSON.stringify(prof));
+t('Luces extra según la calidad (bajo 0 · el resto 1) sin cambiar el número de luces de la escena (no recompila al cambiar de perfil)', prof.bajo === 0 && prof.medio === 1 && prof.alto === 1 && prof.ultra === 1 && prof.sameCount, JSON.stringify(prof));
 
 // ---------------------------------------------------------------- capturas (partida normal)
 const snap = async (name, setup, frames = 50) => {
@@ -280,7 +283,7 @@ const exp = await page.evaluate(() => {
 });
 await page.screenshot({ path: 'docs/fase6/m6a_luz_escuadra.png' });
 t('Expedición: los compañeros encienden su farol de noche', exp.bajo.lanterns >= 3 && exp.alto.lanterns >= 3, JSON.stringify(exp));
-t('Expedición: luces dinámicas limitadas por la calidad; el resto, halo', exp.bajo.lit === 0 && exp.bajo.halos >= 3 && exp.alto.lit === 2 && exp.alto.halos === exp.alto.sources - 2, JSON.stringify({ bajo: exp.bajo, alto: exp.alto }));
+t('Expedición: luces dinámicas limitadas por la calidad; el resto, halo', exp.bajo.lit === 0 && exp.bajo.halos >= 3 && exp.alto.lit === 1 && exp.alto.halos === exp.alto.sources - 1, JSON.stringify({ bajo: exp.bajo, alto: exp.alto }));
 t('Expedición: de día no piden luz', exp.day.sources === 0, JSON.stringify(exp.day));
 
 t('Sin errores de JavaScript', errors.length === 0, errors.slice(0, 3).join(' | '));

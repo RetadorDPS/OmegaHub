@@ -55,9 +55,22 @@ const info = await page.evaluate(() => {
 });
 t('Mundo generado con entidades', info.grievers > 10 && info.items > 20 && info.doors === 12 && info.hatches === 3, JSON.stringify(info));
 
-// FPS (M6A: tras 1,5 s de calentamiento; el primer segundo después de la
-// intro compila los sombreadores de lo que aparece y no mide el ritmo real)
-await page.evaluate(() => new Promise((res) => { const t0 = performance.now(); const tick = () => (performance.now() - t0 < 1500 ? requestAnimationFrame(tick) : res()); requestAnimationFrame(tick); }));
+// FPS. Calentamiento hasta que el ritmo se asienta: 2 s seguidos sin ningún
+// fotograma de más de 350 ms, con un tope de 15 s. El primer segundo o dos tras la intro
+// compilan los sombreadores de lo que aparece (tirón conocido, también en M5B;
+// INFORME_M6A §3), y con el calentamiento fijo de 1,5 s a veces caía dentro
+// de la medida (la compilación en paralelo de WebGL da DOS tirones seguidos:
+// al crear los programas y al usarlos por primera vez, ~2 s después).
+// El tirón no se esconde: se informa del peor fotograma.
+const warm = await page.evaluate(() => new Promise((res) => {
+  const t0 = performance.now(); let last = t0, calm = t0, worst = 0;
+  const tick = () => {
+    const now = performance.now(), d = now - last; last = now; worst = Math.max(worst, d);
+    if (d >= 350) calm = now;
+    if (now - calm >= 2000 || now - t0 > 15000) res({ ms: Math.round(now - t0), worst: Math.round(worst) }); else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}));
 const fps = await page.evaluate(() => new Promise((res) => {
   let n = 0; const t0 = performance.now();
   const tick = () => { n++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else res(n / ((performance.now() - t0) / 1000)); };
@@ -66,7 +79,7 @@ const fps = await page.evaluate(() => new Promise((res) => {
 // nota: motor V3 = WebGL real (three.js). En este sandbox sólo hay rasterizado
 // por software (SwiftShader, sin GPU) — el umbral aquí es "no está congelado",
 // no una medida de rendimiento real; eso se valida en hardware de verdad.
-t('Renderiza sin congelarse', fps > 5, `${fps.toFixed(1)} fps (software, sin GPU)`);
+t('Renderiza sin congelarse', fps > 5, `${fps.toFixed(1)} fps (software, sin GPU) · arranque: se asienta en ${warm.ms} ms, peor fotograma ${warm.worst} ms`);
 
 // moverse con el teclado
 const moved = await page.evaluate(async () => {

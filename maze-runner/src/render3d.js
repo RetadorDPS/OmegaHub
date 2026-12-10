@@ -845,7 +845,7 @@ export class Renderer {
     const prev = this.profileName;
     this._profileSet = true;
     this.profileName = name; this.profile = PROFILES[name];
-    this.lightRig?.setProfile(name);   // M6A: luces extra según el perfil
+    this.lightRig?.setProfile(name);   // M6A: cuántas luces extra se usan (el número de luces no cambia)
     this.profileAuto = !!auto; this.adaptive = adaptive !== false;
     this.quality = this.profile.quality;
     this.farMul = this.profile.farMul;
