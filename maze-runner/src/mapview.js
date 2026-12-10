@@ -233,7 +233,12 @@ export class MapView {
     if (!q) return;
     const tap = !cancel && this.g0 && !this.g0.moved && this.g0.n === 1 && performance.now() - q.t0 < 450;
     if (this.g0?.moved) this._commit();
-    if (tap && this.mode === 'mark') this._tapMark(q.x, q.y);
+    // M6B-1: elegir un punto para una orden de la escuadra («Investigar un punto»)
+    if (tap && this.game?._mapPick) {
+      const wpt = this._toWorld(q.x, q.y), fn = this.game._mapPick;
+      this.game._mapPick = null; this.hint.textContent = '';
+      fn(wpt.x, wpt.y, this.game.player.floor);
+    } else if (tap && this.mode === 'mark') this._tapMark(q.x, q.y);
     this._startGesture();
     if (!this.ptr.size) this.cv.style.transform = '';
   }

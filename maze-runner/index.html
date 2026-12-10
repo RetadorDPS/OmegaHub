@@ -53,7 +53,7 @@
       <div id="coopBar" class="coop-bar hidden" aria-label="Compañeros"></div>
       <!-- EXTRA: equipo de la expedición asistida -->
       <div id="squadBar" class="squad-bar hidden" aria-label="Equipo de la expedición">
-        <div class="sq-head"><span id="squadStatus" class="sq-status">Explorando</span><button id="squadOrders" class="sq-btn" type="button" title="Órdenes al equipo (O)">🧭 Órdenes</button></div>
+        <div class="sq-head"><span id="squadStatus" class="sq-status">Explorando</span><button id="squadOrders" class="sq-btn" type="button" title="Órdenes al equipo (O)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM15.5 8.5l-2 5-5 2 2-5z"/></svg> Órdenes</button><button id="squadCrew" class="sq-btn hidden" type="button" title="Escuadra: reclutar, equipo, bolsa y registro"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11a3 3 0 1 0 0-.1M16 11a3 3 0 1 0 0-.1M2 20c0-3 3-5 6-5s6 2 6 5M12 18c1-2 2.5-3 4-3 3 0 6 2 6 5"/></svg> Escuadra</button></div>
         <div id="squadList" class="coop-bar"></div>
         <div id="squadCmds" class="sq-cmds hidden"></div>
       </div>
@@ -518,6 +518,13 @@
       <h3 class="bag-h">Objetos</h3>
       <div id="bagGrid" class="bag-grid"></div>
       <div class="row wrap"><button id="btnBagSlots" class="ghost" type="button">✚ Accesos rápidos</button><button class="ghost" data-resume type="button">Cerrar</button></div>
+    </section>
+
+    <section id="panelCrew" class="panel hidden">
+      <h2>ESCUADRA</h2>
+      <div id="crewInfo" class="tiny-note"></div>
+      <div id="crewBody" class="crew-body"></div>
+      <div class="row wrap"><button class="ghost" data-resume type="button">Cerrar</button></div>
     </section>
 
     <section id="panelSlots" class="panel hidden">

@@ -361,7 +361,7 @@ export class Minimap {
 
     // objetos conocidos: glifos a tinta de color
     const GLYPH = { code: ['◆', '#0f6a73'], note: ['✎', '#4a3418'], medkit: ['✚', '#9a1c14'], battery: ['▮', '#2b6b33'], food: ['●', '#8a6414'],
-      backpack: ['▣', '#6b4a22'], machete: ['†', '#2a2a2a'], spear: ['↑', '#2a2a2a'], bow: [')', '#2a2a2a'], arrows: ['↟', '#7a5a20'], lostpack: ['▣', '#b0201a'] };
+      backpack: ['▣', '#6b4a22'], machete: ['†', '#2a2a2a'], spear: ['↑', '#2a2a2a'], bow: [')', '#2a2a2a'], arrows: ['↟', '#7a5a20'], lostpack: ['▣', '#b0201a'], crewpack: ['▣', '#c0601a'] };
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const it of game.items) {
       if (it.taken || it.floor !== f) continue;
@@ -502,11 +502,49 @@ export class Minimap {
       if (B.floor === f) others.push({ x: B.x, y: B.y, a: B.body ?? B.dir ?? 0, col: game.coop.charColor?.(r.ch) || '#2f5f8a', tag: (r.name || '?')[0].toUpperCase(), dead: B.health <= 0 });
     }
     // EXTRA: el equipo de la expedición (y el destino de la capitana)
-    for (const r of game.squad?.mates() || []) {
+    // M6B-1: en la partida normal, cada escuadra: en directo si hay contacto;
+    // si no, su última posición conocida (con lo que hace de ella)
+    const sq = game.squad, teamMarks = [];
+    if (sq?.normal) {
+      for (const t of sq.liveTeams()) {
+        if (t.live) {
+          for (const r of sq.teamMembers(t)) { const B = r.body; if (B.floor === f) others.push({ x: B.x, y: B.y, a: B.body ?? B.dir ?? 0, col: r.def.color, tag: r.name[0], dead: r.down }); }
+          if (t.goal && t.goal.floor === f && full) teamMarks.push({ x: t.goal.x, y: t.goal.y, goal: true });
+        } else {
+          const q = sq.teamPos(t);
+          if (q && q.f === f) teamMarks.push({ x: q.x, y: q.y, tag: t.name.slice(-1), age: q.age, help: t.help });
+        }
+      }
+    } else for (const r of sq?.mates() || []) {
       const B = r.body;
       if (B.floor === f) others.push({ x: B.x, y: B.y, a: B.body ?? B.dir ?? 0, col: r.def.color, tag: r.name[0], dead: r.down });
     }
-    const sg = game.squad?.active && game.squad.goal;
+    for (const tm of teamMarks) {
+      let gx = toX(tm.x), gy = toY(tm.y);
+      if (tm.goal) {
+        if (gx > 0 && gy > 0 && gx < W && gy < H) { ctx.save(); ctx.strokeStyle = '#f3c75e'; ctx.lineWidth = 2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(gx, gy, Math.max(5, cell * 2), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+        continue;
+      }
+      const rr = Math.max(7, Math.min(W, H) * (full ? 0.022 : 0.05)), mg = rr + 2;
+      const out = gx < mg || gy < mg || gx > W - mg || gy > H - mg;
+      if (out && full) continue;
+      gx = Math.max(mg, Math.min(W - mg, gx)); gy = Math.max(mg, Math.min(H - mg, gy));
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.45, 1 - (tm.age || 0) / 600);
+      ctx.fillStyle = tm.help ? '#a3241a' : 'rgba(40,30,12,0.85)';
+      ctx.beginPath(); ctx.arc(gx, gy, rr, 0, Math.PI * 2); ctx.fill();
+      ctx.setLineDash([3, 2]); ctx.lineWidth = 2; ctx.strokeStyle = '#f3c75e'; ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#f3c75e'; ctx.font = `bold ${rr * 1.15}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(tm.tag, gx, gy + 1);
+      if (full) {
+        const mins = Math.floor((tm.age || 0) / 60);
+        const txt = tm.help ? '¡ayuda!' : mins < 1 ? 'hace un momento' : `hace ${mins} min`;
+        ctx.font = `${Math.max(10, rr * 0.9)}px Georgia, serif`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,246,222,0.9)';
+        ctx.strokeText(txt, gx, gy + rr * 1.9); ctx.fillStyle = '#5a3a1a'; ctx.fillText(txt, gx, gy + rr * 1.9);
+      }
+      ctx.restore();
+    }
+    const sg = !sq?.normal && sq?.active && sq.goal;
     if (sg && sg.floor === f) {
       const gx = toX(sg.x), gy = toY(sg.y);
       if (gx > 0 && gy > 0 && gx < W && gy < H) { ctx.save(); ctx.strokeStyle = '#f3c75e'; ctx.lineWidth = 2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(gx, gy, Math.max(5, cell * 2), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }

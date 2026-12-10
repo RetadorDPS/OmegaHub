@@ -12,9 +12,14 @@
 ## Estado
 
 - Auditoría de los bloques I y II hecha: `docs/fase6/AUDITORIA_M6B1.md`.
-- Unidades:
-  - U2: escuadra en partida normal;
-  - U3: autonomía y equipos;
+- **U2 y U3 hechas (escuadras en la partida normal), con prueba nueva `tools/test-crew.mjs` (23/23):**
+  - `src/data/crew.js`: roles, progresión, reglas por dificultad (`CREW_DIFF`), nombres y aspecto;
+  - `src/crew.js`: plantel persistente (candidatos del día en el Área o en un refugio, reclutar, equipo con ejemplares de la M6A, bolsa, experiencia con tope «tu nivel + 2», muerte con bolsa `crewpack`, guardado `crew`);
+  - `src/squadteams.js`: métodos de `Squad` con reglas `'normal'` (escuadras A–D, 15 órdenes, autonomía en la rejilla real, botín para su bolsa, noche y refugio, simulación completa/simplificada/lógica, informes y registro, guardado `squadN`);
+  - `src/squad.js`: la misma clase sirve a la expedición (`'expedicion'`, sin cambios de comportamiento) y a la partida normal;
+  - `src/entities.js`: las criaturas pueden pelear contra un compañero (`foe`); `src/loot.js`: `ctx.to` (botín a la bolsa de un compañero);
+  - interfaz: `src/squadui.js` (HUD por escuadra, hoja de órdenes con selector de escuadra, panel «Escuadra»), `src/icons.js` (iconos SVG propios), mapa y minimapa (posición en directo o última conocida), elegir un punto en el mapa.
+- Unidades pendientes:
   - U4: mapa;
   - U5: controles;
   - U6: publicación 1;
@@ -24,7 +29,7 @@
 
 ## Siguiente acción exacta
 
-U2: plantel de compañeros en la partida normal (`src/data/crew.js` y `src/crew.js`) y `Squad` con reglas «normal» y «expedición» (sin un segundo sistema).
+U4: arreglo integral del mapa (`#mapFull` debajo de los botones, tamaño y recorte, pantalla completa, límites del arrastre, pellizco, ajustar a todo, regiones, escuadras, cerrar; los gestos del mapa nunca mueven al personaje ni la cámara). Ver la auditoría, §mapa.
 
 **Servidores para pruebas:**
 - `:8010`: el repositorio;

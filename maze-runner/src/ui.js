@@ -89,7 +89,7 @@ export class UI {
     this.game = game;
     game.ui = this; // V19: el panel de la secuencia se abre desde el juego
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq', 'panelNew', 'panelSaves', 'panelCoop'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq', 'panelNew', 'panelSaves', 'panelCoop', 'panelCrew'];
     this.menuPanels = ['panelTitle', 'panelHelp', 'panelScores', 'panelNew', 'panelSaves', 'panelCoop'];
     this.seedMode = 'daily';
     this.difficulty = (() => { try { return localStorage.getItem('mazerunner.diff') || 'normal'; } catch { return 'normal'; } })();

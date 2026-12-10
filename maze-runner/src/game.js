@@ -25,7 +25,7 @@ import { Crew } from './crew.js';
 import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, chaseSlotFree, huntSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
 import { applyDeath, recoverPack, respawnAtCamp } from './death.js';
 import { sanitizeGear } from './variants.js';
-import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear, grantTestArsenal } from './inventory.js';
+import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear, grantTestArsenal, stash, defOf } from './inventory.js';
 import { toggleLamp, lampTick } from './lightsources.js';   // M6A (complemento): farol
 import { armorMods, shieldStats } from './gearcalc.js';
 import { newRunId, isUuid, diffLock, registerRun, checkpoint, bury, flushDeaths } from './integrity.js';
@@ -1226,6 +1226,23 @@ export class Game {
         this.openCruelCrate();
         break;
       }
+      case 'crewpack': {
+        // M6B-1: lo que llevaba un compañero muerto (equipo y bolsa)
+        const left = [], got = [];
+        for (const e of item.pack || []) {
+          if (e.k === 'inst' && e.inst) { stash(this, e.inst); got.push(defOf(e.inst.def)?.name || e.inst.def); }
+          else if (e.k === 'mat') { p.mats[e.id] = (p.mats[e.id] || 0) + (e.n | 0); got.push(`${e.n} ${e.id}`); }
+          else if (e.k === 'coins') { p.coins = (p.coins || 0) + (e.n | 0); got.push(`⚙${e.n}`); }
+          else if (e.k === 'arrows') { p.arrows = Math.min(60, (p.arrows || 0) + (e.n | 0)); got.push(`➶${e.n}`); }
+          else if (e.k === 'item') { let n = e.n | 0; while (n > 0 && this.addToBag(e.id, true)) n--; if (n > 0) left.push({ ...e, n }); if (n < e.n) got.push(`${e.n - n} ${e.id}`); }
+        }
+        item.pack = left;
+        ensureGear(p).ver = (ensureGear(p).ver || 0) + 1;
+        this.audio.pickup();
+        this.toast(got.length ? `🎒 Recoges lo que llevaba ${item.owner || 'tu compañero'}: ${got.slice(0, 4).join(', ')}${got.length > 4 ? '…' : ''}` : '🎒 No te cabe nada', 3.5);
+        if (left.length) return false;
+        break;
+      }
       case 'lostpack': {
         // E2: la mochila que dejaste al morir (Difícil)
         const r = recoverPack(this, item);
@@ -1400,6 +1417,7 @@ export class Game {
     // ranuras individuales (Fase 1 · E1).
     const payload = this._endPayload();
     const report = this._expRun ? this._expeditionDefeat() : applyDeath(this);
+    if (!this._expRun) this.squad?.onPlayerDeath?.();   // M6B-1: los que te escoltaban vuelven al Área
     this.lastDeath = report;
     let canRevive = !report.permadeath;
     if (report.permadeath) {
@@ -1414,6 +1432,16 @@ export class Game {
       this.toast('⚠ No se pudo guardar tras morir (almacenamiento lleno). No cierres el juego.', 5);
     } else checkpoint(this, true);
     this.on.end?.('dead', { ...payload, canRevive, permadeath: report.permadeath, death: report, difficulty: this.difficulty, revivesLeft: canRevive ? Infinity : 0 });
+  }
+
+  /** M6B-1: un compañero muerto deja su equipo y su bolsa en el suelo. */
+  dropCrewPack(c, items, x, y, floor) {
+    const w = this.world, s = w.nearestFloor(floor, x, y, 4) || { x, y };
+    const it = new Item(s.x, s.y, floor, 'crewpack');
+    it.pack = items.map((e) => (e.k === 'inst' ? { k: 'inst', inst: { ...e.inst } } : { ...e }));
+    it.owner = c.name;
+    this.items.push(it);
+    return it;
   }
 
   /** EXTRA: derrota de la expedición (barrido total). Sin penalizaciones de

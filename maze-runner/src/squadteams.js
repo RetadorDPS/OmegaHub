@@ -271,6 +271,9 @@ export function installTeams(Squad) {
       const g = this.game, p = g.player;
       if (!this.members.length) { this.active = false; return; }
       this.active = true;
+      // cambio de piso del jugador: los que te escoltan de cerca pasan contigo
+      if (this._pf && this._pf.floor !== p.floor) this.onPlayerFloor(this._pf);
+      this._pf = { floor: p.floor, x: p.x, y: p.y };
       for (let i = this.tracers.length - 1; i >= 0; i--) if ((this.tracers[i].t -= dt) <= 0) this.tracers.splice(i, 1);
       this._cover -= dt;
       const w = g.world, prevCtx = w.pkCtx;
