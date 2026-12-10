@@ -1,6 +1,6 @@
 # Punto exacto de reanudación
 
-> **M5B cerrada, verificada y desplegada (relevo 3).** Commit `aecb229` → `dpl_DcsxRF3J9gJg9tjw37cbFCU3bJAW` (READY); en producción `sw.js` sirve `f5m5b`; APK correcta (ejecución `48497106398`). Mensaje final enviado. **Siguiente:** esperar a que el propietario pida la Misión 6 (armas, armaduras, fabricación, herrería y evolución del equipamiento). **No** empezarla antes.
+> **Misión 6A en ejecución (relevo 3).** Encargo literal en `misiones/M06_A_arsenal_armaduras.md` (arsenal, armaduras, rarezas y evolución del equipamiento; la M6 se divide en 6A, 6B y 6C, ver `HOJA_DE_RUTA.md`). La M5B está cerrada y desplegada (`aecb229` → `dpl_DcsxRF3J9gJg9tjw37cbFCU3bJAW`, `f5m5b`, APK correcta). **Siguiente:** auditoría del equipamiento existente (§2), en `docs/fase6/AUDITORIA_M6A.md`. Al terminar la 6A, el mensaje exacto está en la misión; no empezar la 6B sin que se pida.
 
 > **El documento más importante del relevo.** Se sobrescribe en cada punto de control y el historial queda en `checkpoints/M05.md`. Si lo que dice no coincide con `git log` o `git status`, manda el código: investiga antes de seguir.
 
@@ -8,7 +8,7 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha | 2026-12-10 (relevo 3) |
+| Fecha | 2026-12-10 (relevo 3, M6A) |
 | Misión activa | **EXTRA prioritaria: Expedición asistida, audio y cinemática** (`misiones/M05_EXTRA_expedicion_asistida.md`). Se publica en cuanto funcione. **Después**, la **M5B** (`misiones/M05_B_supervivencia_parkour_mapa.md`), ya recibida |
 | Al terminar la EXTRA | Informar brevemente: enlace, cómo activar la expedición y el diagnóstico, commit publicado y limitaciones. Seguir con la M5B sin esperar |
 | Al terminar la M5B | Mensaje exacto: «MISIÓN 5 COMPLETADA Y VERIFICADA. Puedes solicitar la misión 6: armas, armaduras, fabricación, herrería y evolución del equipamiento». No empezar la M6 |
