@@ -4,7 +4,7 @@
 >
 > **Un commit no puede contener su propio hash.** Por eso «último commit» es siempre el **anterior** al que trae este archivo. El HEAD real se consulta con `git log -1`.
 
-**Actualizado:** 2026-12-10 · **Misión 6A cerrada y verificada** (relevo 3): arsenal, armaduras, rarezas y evolución del equipamiento, con el complemento prioritario (solo 3.ª persona, cámara pulida, farol de cintura y arquitectura de luces). Regresión completa en verde tras corregir los fallos que destapó (detalle en `docs/fase6/INFORME_M6A.md` §2). Antes, la M5B (`aecb229`).
+**Actualizado:** 2026-12-10 · **Misión 6A cerrada, verificada y desplegada** (relevo 3): arsenal, armaduras, rarezas y evolución del equipamiento, con el complemento prioritario (solo 3.ª persona, cámara pulida, farol de cintura y arquitectura de luces). Regresión completa en verde tras corregir los fallos que destapó (detalle en `docs/fase6/INFORME_M6A.md` §2). Antes, la M5B (`aecb229`).
 
 ## 1. Repositorio y rama
 
@@ -13,7 +13,7 @@
 | Repositorio | `RetadorDPS/OmegaHub` (monorepo; el juego está en `maze-runner/`) |
 | Rama activa | `claude/funny-edison-k3a4i4`. **Es la única que se usa.** Sin PR a `main`. |
 | Commit base de la misión 5A (punto de recuperación) | `95cfc79`: cierre de la M4B, verificado y desplegado |
-| Último commit antes de este punto de control | `52d3218` ([WIP] M6A). El commit de cierre de la M6A es el que trae este archivo (ver `git log`) |
+| Último commit antes de este punto de control | `7892705` (M6A · cierre, desplegado). Este archivo llega en el commit «M6A · despliegue verificado» |
 
 ## 2. Los cuatro estados del código (no confundirlos)
 
@@ -22,8 +22,8 @@
 | **Local** (contenedor del agente) | Lo que muestre `git status`. Si hay algo sin commit, se describe en `PUNTO_DE_REANUDACION.md`. |
 | **En Git** (commits locales) | `git log`. |
 | **Remoto** (GitHub, rama de trabajo) | Lo que tiene `origin/claude/funny-edison-k3a4i4`. **Solo esto lo puede recuperar otro agente.** |
-| **Desplegado** (Vercel producción) | **M6A:** se despliega el commit de cierre (ver `PUNTO_DE_REANUDACION.md`; se anota aquí al comprobarlo en producción, `sw.js` `VERSION = 'f6m6a'`). Anterior: **M5B:** commit `aecb229`, despliegue `dpl_DcsxRF3J9gJg9tjw37cbFCU3bJAW` (READY). Comprobado en producción: `sw.js` sirve `VERSION = 'f5m5b'`. https://maze-runner-laberinto.vercel.app. Anterior: **EXTRA:** commit `e5c43ef`, despliegue `dpl_8Q4aqvtniQVg6T9FQqRxNNWRT2d8` (READY). Comprobado en producción: `sw.js` sirve `VERSION = 'f5x1'`. https://maze-runner-laberinto.vercel.app. Anterior: **M5A:** commit `143b2e4`, despliegue `dpl_HCYfvRS7LMyJcXt9mwk8ax9xLsMy` (READY). Comprobado en producción: `sw.js` sirve `VERSION = 'f5m5a'`, `src/proctex.js` se sirve y `/tools/armas.html` da 404 (el banco no se publica). https://maze-runner-laberinto.vercel.app. Anterior: **M4B**, commit `95cfc79`, despliegue `dpl_8upizSkxwKQLmM4mvvp6TgreQMfV` (READY), `sw.js` `VERSION = 'f4m4b'` comprobado en producción. https://maze-runner-laberinto.vercel.app. Anteriores: `8fe3f23` (M4A, `dpl_7NZT6Y4WDwVqYEk4p2AaFVm7E4sc`, `f4m4a`) y `a1e56f0` (`dpl_8gbwpbHLKVJaWkRnGHYKVdJpbhHa`, `f3m3`) |
-| **APK** | Generada para `aecb229` (M5B, ejecución `48497106398`, correcta). Antes, `e5c43ef` (EXTRA, ejecución `48399264901`, correcta). Antes, `143b2e4` (ejecución `48367222678`, correcta), Release `maze-runner-apk`. Antes, `95cfc79` (ejecución `48333250510`). |
+| **Desplegado** (Vercel producción) | **M6A:** commit `7892705`, despliegue `dpl_EnGovpz6gkBngv8HmiLQ5mi4MdgW` (READY). Comprobado en producción: `sw.js` sirve `VERSION = 'f6m6a'`. https://maze-runner-laberinto.vercel.app. Anterior: **M5B:** commit `aecb229`, despliegue `dpl_DcsxRF3J9gJg9tjw37cbFCU3bJAW` (READY). Comprobado en producción: `sw.js` sirve `VERSION = 'f5m5b'`. https://maze-runner-laberinto.vercel.app. Anterior: **EXTRA:** commit `e5c43ef`, despliegue `dpl_8Q4aqvtniQVg6T9FQqRxNNWRT2d8` (READY). Comprobado en producción: `sw.js` sirve `VERSION = 'f5x1'`. https://maze-runner-laberinto.vercel.app. Anterior: **M5A:** commit `143b2e4`, despliegue `dpl_HCYfvRS7LMyJcXt9mwk8ax9xLsMy` (READY). Comprobado en producción: `sw.js` sirve `VERSION = 'f5m5a'`, `src/proctex.js` se sirve y `/tools/armas.html` da 404 (el banco no se publica). https://maze-runner-laberinto.vercel.app. Anterior: **M4B**, commit `95cfc79`, despliegue `dpl_8upizSkxwKQLmM4mvvp6TgreQMfV` (READY), `sw.js` `VERSION = 'f4m4b'` comprobado en producción. https://maze-runner-laberinto.vercel.app. Anteriores: `8fe3f23` (M4A, `dpl_7NZT6Y4WDwVqYEk4p2AaFVm7E4sc`, `f4m4a`) y `a1e56f0` (`dpl_8gbwpbHLKVJaWkRnGHYKVdJpbhHa`, `f3m3`) |
+| **APK** | Generada para `7892705` (M6A, ejecución `48607452304`, correcta). Nota: la ejecución `48601368570` (`7b09a2a`, WIP) falló solo al publicar la Release por un error puntual de la API de GitHub; las siguientes salieron bien. Antes, `aecb229` (M5B, ejecución `48497106398`, correcta). Antes, `e5c43ef` (EXTRA, ejecución `48399264901`, correcta). Antes, `143b2e4` (ejecución `48367222678`, correcta), Release `maze-runner-apk`. Antes, `95cfc79` (ejecución `48333250510`). |
 
 ## 3. Compilación, pruebas y migraciones
 

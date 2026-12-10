@@ -1,6 +1,6 @@
 # Punto exacto de reanudación
 
-> **Misión 6A en ejecución (relevo 3).**
+> **Misión 6A cerrada, verificada y publicada (relevo 3). Se espera la 6B: no empezarla sin que se pida.**
 > - El encargo literal está en `misiones/M06_A_arsenal_armaduras.md`: arsenal, armaduras, rarezas y evolución del equipamiento. La M6 se divide en 6A, 6B y 6C (ver `HOJA_DE_RUTA.md`).
 > - La M5B está cerrada y desplegada: `aecb229` → `dpl_DcsxRF3J9gJg9tjw37cbFCU3bJAW`, `f5m5b`, APK correcta.
 > - Al terminar la 6A, el mensaje exacto está en la misión. **No empezar la 6B sin que se pida.**
@@ -27,9 +27,9 @@
 
 ## Siguiente acción exacta
 
-1. Si el commit «M6A · cierre» está empujado: desplegar ese commit en Vercel (proyecto `maze-runner-laberinto`), comprobar que `sw.js` en producción sirve `f6m6a` y que la APK de ese commit sale bien.
-2. Anotar el despliegue y la APK en `ESTADO_ACTUAL.md` (§2) y aquí.
-3. Mensaje final exacto (ver arriba). **No empezar la 6B.**
+- **Desplegado:** `7892705` → `dpl_EnGovpz6gkBngv8HmiLQ5mi4MdgW` (READY), `sw.js` en producción sirve `f6m6a`. APK de `7892705`: ejecución `48607452304`, correcta.
+- Mensaje final enviado. **Esperar a que el propietario pida la misión 6B** (fabricación, herrería, reparación, fusión y combinación de objetos). No empezarla antes.
+- Sigue sin probarse en un móvil físico. En SwiftShader: 13–16 fps frente a 15–19 de la M5B. Sigue el tirón al saltar la intro, que ya existía (ver `INFORME_M6A.md`).
 
 **Servidores para pruebas:**
 - `:8010`: el repositorio;
