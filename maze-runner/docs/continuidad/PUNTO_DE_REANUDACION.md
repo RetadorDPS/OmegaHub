@@ -25,11 +25,17 @@
   - farol de cintura y catálogo de fuentes de luz;
   - `test-camara` 26/26.
   - Se integra en la 6A; no es una misión aparte.
-- **En curso:** la regresión completa (`regr.sh m6ac`, 35 ejecuciones con `camara`).
+- **Regresión `m6ac`:** 34/35. Solo falló `test-squad` (2 de 26), también en M5B (`aecb229`): fallos antiguos e intermitentes de la escuadra.
+- **Arreglados** (`95b8bce`, `f448410`):
+  - `nav.point()` en celdas físicas con ancla (3,3): devolvía la esquina de la baldosa;
+  - escuadra: contexto de parkour `npc`, atajo recto solo si cabe el cuerpo, rutas `raw` sin puntos dentro de objetos, rodeo local, deslizamiento solo con movimiento real y camino fino por baldosas al atascarse;
+  - `test-squad`: «Continuar» se lee justo al cargar; el jugador se aleja a un sitio alcanzable andando.
+  - Resultado: 8/8 «TODO OK».
+- **En curso:** la regresión completa de nuevo (`regr.sh m6ad`, 35 ejecuciones), porque `nav.js` afecta a todas las criaturas.
 
 ## Siguiente acción exacta
 
-1. Revisar `regr_m6ac/summary.txt` y corregir los fallos (las pruebas con ✓ salen con ok=0; mirar `rc`).
+1. Revisar `regr_m6ad/summary.txt` y corregir los fallos (las pruebas con ✓ salen con ok=0; mirar `rc`).
 2. `node tools/build-single.mjs && node tools/test-singlefile.mjs`.
 3. `sw.js`: `VERSION` → `'f6m6a'`.
 4. Actualizar `ESTADO_ACTUAL` y `HOJA_DE_RUTA` (6A cerrada), y el §2 del informe con las cifras de la regresión.
