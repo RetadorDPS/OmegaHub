@@ -37,6 +37,9 @@ export function registerPenalty(id, fn, order = 50) {
   PENALTIES.sort((a, b) => a.order - b.order);
 }
 
+/** Pruebas (tools/test-arsenal.mjs): aplica una sola penalización registrada. */
+export function __penaltyForTest(id, ctx) { PENALTIES.find((x) => x.id === id)?.fn(ctx); }
+
 const lossOf = (n, k) => Math.max(0, Math.min(n, Math.round(n * k)));
 
 /* ------------------------------------------------ penalizadores de serie */

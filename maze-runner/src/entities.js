@@ -413,7 +413,7 @@ export class Griever {
     else if (p.flashOn && dark) seeR *= 1.2;
     p.hidden = p.crouch && !p.flashOn && !p.moving && seeR < 6;
     // la lluvia tapa tus pasos (v13)
-    const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1);
+    const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1) * (p.gearMods?.noise ?? 1);   // M6A: armadura pesada, más ruido
 
     // en la sala segura no te persiguen: te pierden y se dan la vuelta
     // M5B: también en un refugio (fogata de corredores), en alto fuera de su alcance

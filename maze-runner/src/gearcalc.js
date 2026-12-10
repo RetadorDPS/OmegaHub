@@ -145,7 +145,7 @@ export function armorMods(p) {
     kg += w;
     if (w > 3) heavy++; else if (w < 1.6) light++;
     const inst = p.gear?.on?.[slot];
-    noise += affSum(inst, 'noise') < 0 ? 0 : w > 3 ? 0.06 : 0;
+    noise += (w > 3 ? 0.06 : w < 1.6 ? -0.02 : 0) + affSum(inst, 'noise');   // pesada +6 %, ligera −2 %; «silenciosa» −8 %
     poise += affSum(inst, 'poise');
     regen += affSum(inst, 'regen');
   }
@@ -158,8 +158,8 @@ export function armorMods(p) {
     speed: cl(1 - over * 0.006, 0.9, 1),
     regen: cl((1 - over * 0.012) * (1 + regen), 0.8, 1.1),
     drain: cl(1 + over * 0.01, 1, 1.15),
-    dodge: kg > 0 && kg <= 5 && heavy === 0 ? 0.88 : cl(1 + Math.max(0, kg - 10) * 0.02, 1, 1.3),
-    noise: cl(1 + noise, 1, 1.4),
+    dodge: kg > 0 && kg <= 6.5 && heavy === 0 ? 0.88 : cl(1 + Math.max(0, kg - 10) * 0.02, 1, 1.3),
+    noise: cl(1 + noise, 0.75, 1.4),   // radio en el que te oyen (src/entities.js)
     poise: cl(heavy * 0.07 + poise, 0, 0.4),
   };
 }

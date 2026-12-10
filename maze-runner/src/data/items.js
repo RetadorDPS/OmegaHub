@@ -84,7 +84,7 @@ export const AFFIXES = {
   temible:     { name: 'temible',     kind: 'weapon', stagger: 0.2, desc: '+20 % de aturdimiento' },
   robusta:     { name: 'robusta',     kind: 'any',    durMax: 0.3,  desc: '+30 % de durabilidad' },
   acolchada:   { name: 'acolchada',   kind: 'armor',  red: 0.12,    desc: '+12 % de protección de la pieza' },
-  silenciosa:  { name: 'silenciosa',  kind: 'armor',  noise: -0.4,  desc: 'no hace ruido al moverte' },
+  silenciosa:  { name: 'silenciosa',  kind: 'armor',  noise: -0.08, desc: '−8 % de ruido al moverte' },
   ligera:      { name: 'ligera',      kind: 'armor',  weight: -0.3, desc: '−30 % de peso' },
   vigorosa:    { name: 'vigorosa',    kind: 'armor',  regen: 0.04,  desc: '+4 % de recuperación de aguante' },
   firme:       { name: 'firme',       kind: 'armor',  poise: 0.08,  desc: '+8 % de aplomo (menos empujones)' },
