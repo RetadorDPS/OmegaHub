@@ -24,15 +24,15 @@
 - **U4 hecha (mapa):** `#mapFull` es ahora una capa a pantalla completa por encima de todo (`z-index` 60, fuera de `#app`), con lienzo rectangular a la resolución real, límites del arrastre sobre lo cartografiado, pellizco, un dedo para desplazar y herramientas acercar, alejar, centrar, ajustar a todo, regiones (nombres y % visto), escuadras (lista con «ir»), marcar y cerrar. Al abrirse suelta joystick y cámara (`input._releaseAll`) y oculta `#touch`; Escape cierra. `test-parkour` adaptado (46/46): el mapa semitransparente del anexo M5B queda sustituido por el §11 de la misión.
 - test-squad 26/26 y test-crew 23/23 repetidos sin fallos (el fallo de «Reagrupaos» de una pasada anterior no se reprodujo: se vigila).
 - **U5 hecha (controles):** iconos SVG en todos los botones (`data-ico`, `src/touchui.js`), rejilla de 3 filas con ATACAR en la 3.ª columna (separado del borde), menú «más» (`#moreMenu`: bengala, farol, mirar atrás, agacharse, piedra, tiza, flecha, mapa, mochila, escuadra, controles), clases de contexto `ctx-*` en `#touch`, arco con **tensado bloqueado** (toque corto < 350 ms; otro toque dispara; ✕ destensa; `input.bowLock`, ajuste `bowTapLock`), sensibilidades de cámara y apuntado en el editor, `btnMore` sustituye a `btnFlare` en el editor (los diseños personalizados viejos lo reciben donde estaba la bengala). Prueba nueva `tools/test-controls6b.mjs` (17/17); `test-mobile` adaptado (bengala desde «más»).
+- **U6 hecha (publicación 1):** commit `5e04a14` → `dpl_7PDgv1qZ4fD8ZnhwLmwFtkpWLtrA` (READY), `sw.js` `f6m6b1` comprobado en producción, APK correcta (run 48644946322). Regresión: todo verde salvo `test-camara`, intermitente bajo carga (0 fallos en 11 pasadas aisladas; se vigila).
 - Unidades pendientes:
-  - U6: publicación 1;
   - U7: auditoría de contenido y sistema de criaturas;
   - U8: especies y población;
   - U9: publicación 2.
 
 ## Siguiente acción exacta
 
-U6: publicación 1. Regresión completa (incluidas las 4 dificultades), subir `VERSION` de `sw.js` (ahora `f6m6a` → `f6m6b1`), etiqueta de versión, `node tools/build-single.mjs` + `test-singlefile`, commit, despliegue en Vercel (producción), comprobar `sw.js` en producción y la APK (GitHub Actions), informe breve. Después, U7 (criaturas).
+U7: auditoría de contenido (`docs/fase6/AUDITORIA_CONTENIDO_M6B1.md`) y sistema de especies: `src/data/species.js` (capa `spec` encima de la variante base), `src/beast3d.js` (siluetas procedurales: cuadrúpedo, reptil, insecto, gólem, reptador), `src/behaviors.js` (10 comportamientos, solo para criaturas con especie: la Región 1 no cambia) y `src/population.js` (encuentros, manadas y guaridas deterministas con RNG propio e ids `${s.id}.p…`, sin tocar el RNG de `worldx`). Después U8 (especies, botín por especie, guaridas en el minimapa) y U9 (métricas, `test-species`, publicación 2).
 
 **Servidores para pruebas:**
 - `:8010`: el repositorio;
