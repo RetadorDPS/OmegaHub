@@ -18,6 +18,7 @@ import { makeRng } from './rng.js';
 import { expandWorld, GATE_BASE } from './worldx.js';
 import { buildBiomeLayer } from './biomeworld.js';
 import { buildExploreLayer } from './exploreworld.js';
+import { buildPopulation } from './population.js';
 import { buildParkourLayer } from './parkour.js';
 import { sectorName, isLegacy } from './sectors.js';
 
@@ -87,6 +88,9 @@ export class World {
     // refugios y escondites). Azar propio; no toca la rejilla (ADR-017).
     this.pkCtx = null;
     this.pk = World.legacyOnly || World.noParkour ? null : buildParkourLayer(this, { T, FL });
+    // M6B-1: población de especies (encuentros, manadas, guaridas, callejones).
+    // La última y con azar propio: no mueve nada de lo anterior.
+    this.pop = World.legacyOnly || World.noPop ? null : buildPopulation(this, { T, FL, DIL });
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */

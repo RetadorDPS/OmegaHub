@@ -30,12 +30,13 @@ import { coinGain, zoneRequirement } from './rules.js';
 import { MATS } from './explore.js';
 import { sectorByN, NO_SECTOR } from './sectors.js';
 import { BIOMES } from './data/regions.js';
+import { SPECIES, profileOf } from './data/species.js';
 
 export const WX_FORMAT = 1;
 const ACT_R = 60;          // a esta distancia del sector, sus criaturas despiertan
 const PARK_R = 140;        // más allá, se aparcan (si no persiguen a nadie)
 const LEASH = 36;          // correa: cuánto pueden salir de su sector
-const MAX_ACTIVE = 14;     // tope de criaturas de la expansión activas a la vez
+const MAX_ACTIVE = 16;     // tope de criaturas de la expansión activas a la vez (M6B-1: las pequeñas, dormidas o de piedra cuentan media)
 const MAT_REGEN = 3;       // días para que vuelva a crecer una veta
 const FAUNA_REGEN = 2;     // días para que vuelva una criatura abatida
 const USE_R = 2.2;         // alcance de interacción
@@ -65,7 +66,7 @@ export class Expansion {
   load(d) {
     const s = fresh();
     if (d && typeof d === 'object') {
-      for (const k of ['disc', 'gates', 'chests', 'remains', 'mats', 'kills', 'secrets', 'marks']) {
+      for (const k of ['disc', 'gates', 'chests', 'remains', 'mats', 'kills', 'secrets', 'marks', 'lairs', 'stash', 'enc', 'best']) {   // M6B-1: guaridas, alijos, encuentros, bestiario
         if (d[k] && typeof d[k] === 'object') s[k] = { ...d[k] };
       }
       // M4B: estado de la exploración (lo valida Discovery.applyState)
@@ -132,6 +133,24 @@ export class Expansion {
         n++;
       }
     }
+    // M6B-1: especies de la población (src/population.js), al final de la lista
+    for (const sp of w.pop?.allSpawns?.() || []) {
+      if (have.has(sp.id)) continue;
+      const S = SPECIES[sp.spec]; if (!S) continue;
+      const g = new Griever(sp.x, sp.y, sp.floor, game.grievers.length);
+      g.variant = S.base; g.spec = sp.spec;
+      g.cid = sp.id; g.sid = sp.sid; g.danger = w.sectorById.get(sp.sid)?.def?.danger || 1;
+      g.home = { x: sp.x, y: sp.y };
+      g.spawnAct = sp.act || null; g.act = sp.act || profileOf(sp.spec, !!game.isNight).act;
+      g.pack = sp.pack || null; g.leader = !!sp.leader; g.lair = sp.lair || null;
+      if (sp.guardPt) g.guardPt = { ...sp.guardPt };
+      if (sp.feedAt) g.feedAt = { ...sp.feedAt };
+      g.dayActive = S.day.hidden !== 'park';
+      g.parked = true; g.dormant = true;
+      scaleGriever(game, g);
+      game.grievers.push(g);
+      n++;
+    }
     return n;
   }
 
@@ -151,6 +170,7 @@ export class Expansion {
     // M4B: en Pesadilla los guardianes de cámaras y raros aguantan más
     if (g.guards && (game.disc?.diff?.guard ?? 1) >= 2) { g.maxHp = g.hp = Math.round(g.maxHp * 1.5); g.xpVal = Math.round(g.xpVal * 1.5); }
     g.parked = false;
+    if (g.spec) { g.sleeping = false; g.retreatT = 0; g.warnT = 0; g.stone = false; g.wakeT = 0; g.act = g.spawnAct && !game.isNight ? g.spawnAct : profileOf(g.spec, !!game.isNight).act; }
     return true;
   }
 
@@ -193,7 +213,7 @@ export class Expansion {
         if ((g.guards ? outG < 3 : out < 2)) g.leashed = false;
         // refugio: no entran
         if (this.refugeAt(g.floor, g.x, g.y, 1.5)) { g.state = 0; g.target = { x: g.home.x, y: g.home.y }; }
-        active++;
+        active += g.spec && (SPECIES[g.spec].critter || g.sleeping || g.stone) ? 0.5 : 1;
         continue;
       }
       // M4A: solo si está claramente dentro del radio de aparcamiento; si no, en un
@@ -204,7 +224,7 @@ export class Expansion {
     cand.sort((a, b) => a[0] - b[0]);
     for (const [, g] of cand) {
       if (active >= MAX_ACTIVE) break;
-      if (this._unpark(g)) active++;
+      if (this._unpark(g)) active += g.spec && SPECIES[g.spec].critter ? 0.5 : 1;
     }
     this.active = active;
   }
@@ -450,6 +470,7 @@ export class Expansion {
       if (!g.guardian || g.dead || g.parked || g.floor !== f || !seenAt(g.x, g.y)) continue;
       glyph(g.x, g.y, '☠', '#8a1a0a');
     }
+    game.fauna?.drawMap(ctx, toX, toY, cell, seenAt, f);   // M6B-1: guaridas y alijos vistos
     ctx.restore();
   }
 

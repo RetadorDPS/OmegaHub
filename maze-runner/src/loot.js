@@ -39,6 +39,7 @@ export const SOURCES = {
   pk:      { chance: 0.32, w: [42, 32, 19, 6, 1] },
   kill:    { chance: 0.3,  w: [22, 36, 28, 12, 2] },
   crate:   { chance: 0.45, w: [0, 30, 45, 22, 3] },
+  beast:   { chance: 0.05, w: [58, 29, 10, 3, 0] },   // M6B-1: especies (× loot.gear de la especie)
 };
 // por dificultad: rareza máxima y probabilidad del mítico (sólo Pesadilla)
 const DIFF_RULES = {
@@ -50,16 +51,20 @@ const DIFF_RULES = {
 
 const rnd = (rng) => (rng ? (rng.next ? rng.next() : rng()) : Math.random());
 
+/** M6B-1 (§26): en los ocho primeros sectores, «principalmente equipo básico»:
+    nada por encima de raro y lo común pesa mucho más. */
+export const BASIC_MAX_RAR = 'raro';
+
 /** Rareza al azar para una fuente, su nivel y la dificultad. */
-export function rollRarity(game, source, tier = 1, rng = null) {
+export function rollRarity(game, source, tier = 1, rng = null, basic = false) {
   const S = SOURCES[source] || SOURCES.cache;
   const D = diffDef(game.difficulty);
   const rule = DIFF_RULES[game.difficulty] || DIFF_RULES.normal;
   const lc = D.progression?.lootChance || 1;
-  const maxI = RARITY_ORDER.indexOf(rule.maxRar);
+  const maxI = Math.min(RARITY_ORDER.indexOf(rule.maxRar), basic ? RARITY_ORDER.indexOf(BASIC_MAX_RAR) : 99);
   // cada nivel de la fuente y el botín de la dificultad empujan hacia arriba
-  const w = S.w.map((x, i) => (i > maxI ? 0 : x * Math.pow(lc, i) * Math.pow(1 + 0.18 * (tier - 1), i)));
-  if (rule.mythic && (source === 'vault' || source === 'kill' || source === 'crate') && rnd(rng) < rule.mythic * tier / 5) return 'mitico';   // como mucho 2,5 % (fuente de nivel 5)
+  const w = S.w.map((x, i) => (i > maxI ? 0 : x * Math.pow(lc, i) * Math.pow(1 + 0.18 * (tier - 1), i) * (basic && i > 0 ? Math.pow(0.35, i) : 1)));
+  if (!basic && rule.mythic && (source === 'vault' || source === 'kill' || source === 'crate') && rnd(rng) < rule.mythic * tier / 5) return 'mitico';   // como mucho 2,5 % (fuente de nivel 5)
   let t = rnd(rng) * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < w.length; i++) { t -= w[i]; if (t <= 0) return RARITY_ORDER[i]; }
   return 'comun';
@@ -67,7 +72,7 @@ export function rollRarity(game, source, tier = 1, rng = null) {
 
 /** Definiciones candidatas (no únicas) de un nivel, para un tipo de fuente. */
 function candidates(game, tier, ctx) {
-  const lo = Math.max(1, tier - 1), hi = Math.min(5, tier + 1);
+  const lo = Math.max(1, tier - 1), hi = ctx.basic ? Math.min(2, tier) : Math.min(5, tier + 1);   // M6B-1: básico, niveles 1–2
   const out = [];
   for (const d of Object.values(WEAPON_DEFS)) {
     if (d.unique || d.only || d.tier < lo || d.tier > hi) continue;
@@ -143,10 +148,10 @@ export function rollLoot(game, source, ctx = {}) {
   }
   // 2) ¿equipo normal?
   const S = SOURCES[source] || SOURCES.cache;
-  if (!ctx.force && rnd(rng) > S.chance) return '';
+  if (!ctx.force && rnd(rng) > S.chance * (ctx.chanceMul ?? 1)) return '';
   const id = pickWeighted(candidates(game, tier, { ...ctx, source }), rng);
   if (!id) return '';
-  const rar = rollRarity(game, source, tier, rng);
+  const rar = rollRarity(game, source, tier, rng, !!ctx.basic);
   const inst = makeInstance(p, id, { rar, from: source, mode: game.difficulty, rng });
   if (!inst) return '';
   if (ctx.to) { if (!ctx.to(inst)) return ''; } else give(game, inst);
@@ -159,7 +164,7 @@ export function rollLoot(game, source, ctx = {}) {
 export function countKill(game, gr) {
   const g = ensureGear(game.player);
   if (!g.kills) g.kills = {};
-  const k = gr?.variant || 'comun';
+  const k = gr?.spec || gr?.variant || 'comun';   // M6B-1: las especies cuentan aparte
   g.kills[k] = (g.kills[k] || 0) + 1;
 }
 

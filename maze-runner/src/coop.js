@@ -41,8 +41,9 @@ const LS_OPS = 'mazerunner.coop.ops.';
 const LS_SAVE = 'mazerunner.coop.save.';
 const WEAPONS = ['fists', 'machete', 'spear', 'bow'];
 const VAR_IDS = Object.keys(VARIANTS);
-const ATK_KINDS = ['lunge', 'swipe', 'leap', 'slam', 'spit'];
+const ATK_KINDS = ['lunge', 'swipe', 'leap', 'slam', 'spit', 'bite', 'charge', 'spore'];   // M6B-1: las tres últimas, de las especies
 const PHASES = ['wind', 'strike', 'recover'];
+const POSTURES = [null, 'sleep', 'rest', 'feed', 'warn', 'stone', 'flee', 'stalk', 'hop', 'hide'];
 const GIVE_ITEMS = ['medkit', 'food', 'battery'];
 const INTERP_MS = 120;
 // eventos que sólo puede mandar el anfitrión
@@ -567,6 +568,7 @@ export class Coop {
     let fl = 0;
     if (gr.dormant) fl |= 1; if (gr.dead) fl |= 2; if (gr.elite) fl |= 4; if (gr.stun > 0) fl |= 8;
     if (gr.hitT > 0) fl |= 16; if (gr.lurking) fl |= 32; if (gr.fleeT > 0) fl |= 64;
+    if (gr.spec) { fl |= (Math.max(0, POSTURES.indexOf(gr.posture || null)) & 15) << 7; if (gr.submerged) fl |= 2048; if (gr.onWall) fl |= 4096; }   // M6B-1: postura de las especies
     const o = [gr.id, r2(gr.x), r2(gr.y), gr.floor, fl, Math.round(gr.hp), Math.round(gr.maxHp), r2(gr.fx || 0), r2(gr.fy || 0), gr.state | 0,
       a ? ATK_KINDS.indexOf(a.kind) + 1 : 0, a ? PHASES.indexOf(a.phase) : 0, a ? r2(a.t) : 0, r2(gr.jumpH || 0), Math.max(0, VAR_IDS.indexOf(gr.variant))];
     if (full) o.push(gr.level || 0);
@@ -614,6 +616,7 @@ export class Coop {
       if (gr.dead && !wasDead) gr.deadT = 0;
       gr.stun = fl & 8 ? 0.2 : 0; if (fl & 16) gr.hitT = Math.max(gr.hitT || 0, 0.2);
       gr.lurking = !!(fl & 32); gr.fleeT = fl & 64 ? 1 : 0;
+      if (gr.spec) { gr.posture = POSTURES[(fl >> 7) & 15] || null; gr.submerged = !!(fl & 2048); gr.onWall = !!(fl & 4096); gr.stone = gr.posture === 'stone'; gr.sleeping = gr.posture === 'sleep'; }
       gr.hp = o[5]; gr.maxHp = o[6]; gr.fx = o[7]; gr.fy = o[8]; gr.state = o[9];
       const ak = ATK_KINDS[o[10] - 1];
       if (ak) { if (!gr.atk || gr.atk.kind !== ak || PHASES[o[11]] !== gr.atk.phase) gr.atk = { kind: ak, phase: PHASES[o[11]] || 'wind', t: o[12] }; }

@@ -17,6 +17,7 @@
 import { rollLoot, countKill } from './loot.js';
 import { World, T, FL, BIOME } from './world.js';
 import { Expansion } from './expansion.js';
+import { Fauna } from './fauna.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, commitDeath, writeTombstone, getActiveSlot, snapshot } from './save.js';
 import { Squad, writeExpedition } from './squad.js';
@@ -312,6 +313,7 @@ export class Game {
     this.spawnEntities();
     // M3: criaturas y estado de las Ruinas Exteriores (al final de la lista de Grievers)
     this.wx = new Expansion(this);
+    this.fauna = new Fauna(this);   // M6B-1: especies, manadas, guaridas, botín por especie
     this.wx.spawnCreatures();
     // M4B: secretos, recursos, peligros y relatos de los biomas (estado dentro de wx)
     this.disc = new Discovery(this);
@@ -970,6 +972,7 @@ export class Game {
     if (this.pk?.interact()) return;    // M5B: cofres en alto, descansar junto al fuego
     if (this.explore?.interact()) return;
     if (this.disc?.interact()) return; // M4B: secretos, recursos, restos, altares…
+    if (this.fauna?.interact()) return;   // M6B-1: guaridas y alijos de los callejones
     if (this.wx?.interact()) return;   // M3: cofres, palancas, grietas… de las Ruinas Exteriores
     const cx = Math.floor(p.x), cy = Math.floor(p.y);
     const t = w.typeAt(p.floor, cx, cy);
@@ -1033,6 +1036,15 @@ export class Game {
   /** Un Griever falló su ataque porque esquivaste a tiempo. */
   onKill(gr) {
     this.wx?.onKill(gr);   // M3: las criaturas de la expansión vuelven otro día (el guardián, nunca)
+    // M6B-1: las especies tienen su propio botín (región, nivel, dificultad)
+    if (gr?.spec) {
+      countKill(this, gr);
+      this.fauna?.onKill(gr);
+      if (this.coop?.active) { if (this.coop.host) this.coop.kill(gr, this.coop.me); }
+      else this.progress?.gainXp(gr.xpVal || 10, gr.level ? `${gr.V?.name} nv ${gr.level}` : '');
+      this.progress?.discover('spkill1', `🗡 Tu primera presa de las Ruinas Exteriores: ${gr.V?.name}. Cada especie deja lo suyo (piel, carne, metal…).`, 15);
+      return;
+    }
     // v13: deja piezas de caparazón que puedes arrancar (moneda de los Primeros)
     if (gr) {
       const pal = gr.variant === 'palido';
@@ -1056,7 +1068,7 @@ export class Game {
       // M6A: Brutos, élites y guardianes pueden dejar equipo (y las armas únicas ligadas a ellos)
       countKill(this, gr);
       if (gr.variant === 'bruto' || gr.elite || gr.guards) {
-        const gt = rollLoot(this, 'kill', { tier: gr.elite ? 4 : gr.guards ? 3 : 2 + Math.min(2, Math.floor((this.player.level || 1) / 5)), variant: gr.variant, elite: !!gr.elite, guardian: !!gr.guards, force: !!(gr.elite || gr.guards) });
+        const gt = rollLoot(this, 'kill', { tier: gr.elite ? 4 : gr.guards ? 3 : 2 + Math.min(2, Math.floor((this.player.level || 1) / 5)), variant: gr.variant, elite: !!gr.elite, guardian: !!gr.guards, force: !!(gr.elite || gr.guards), basic: !gr.elite && !!this.fauna?.lootTier(gr).basic });   // M6B-1: básico en los 8 primeros sectores
         if (gt) setTimeout(() => this.toast(`🗡 Botín: ${gt}`, 3.2), 1400);
       }
       if (gr.elite) {
@@ -1675,6 +1687,7 @@ export class Game {
     this.pk?.update(dt);
     this._updateStones(dt);
     this.wx?.update(dt);
+    this.fauna?.update(dt);
     this.disc?.update(dt);
 
     // los Primeros: puestos de día, fogata al atardecer; la Caja sube cada mañana
@@ -2085,7 +2098,7 @@ export class Game {
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT || this.nearSeqPanel()) hint = `Pulsa ⚡ para usar el panel del Agujero (secuencia ${this.seq.knownCount()}/6)`;
-    else hint = this.companion?.hint(p) || this.pk?.hint() || this.explore?.hint(p) || this.disc?.hint() || this.wx?.hint() || '';
+    else hint = this.companion?.hint(p) || this.pk?.hint() || this.explore?.hint(p) || this.disc?.hint() || this.fauna?.hint() || this.wx?.hint() || '';
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }
 
     if (e.threat) {

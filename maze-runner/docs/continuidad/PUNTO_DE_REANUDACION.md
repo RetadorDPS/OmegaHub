@@ -1,5 +1,7 @@
 # Punto exacto de reanudación
 
+> **[WIP U7/U8, 2026-12-10]** El sistema de especies está escrito e integrado, pero sin verificar del todo. Próximo paso: `node tools/test-species.mjs` (servidor en :8010), corregir lo que falle, la regresión completa y el documento `docs/fase6/AUDITORIA_CONTENIDO_M6B1.md`. Después, U9 (publicación 2).
+
 > **Misión 6B, parte 1, en ejecución (relevo 3).** Encargo literal en `misiones/M06_B1_escuadras_interfaz_criaturas.md`.
 > - La M6A está cerrada y desplegada: `7892705` → `dpl_EnGovpz6gkBngv8HmiLQ5mi4MdgW`, `f6m6a`, APK correcta.
 > - El propietario **autoriza publicar y desplegar automáticamente** las entregas funcionales. Hay dos publicaciones:

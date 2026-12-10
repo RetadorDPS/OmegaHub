@@ -26,6 +26,8 @@ import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { loadNature, buildNature } from './nature3d.js';
 import { onWeaponsLoaded, decorateStall } from './weapons3d.js';
 import { GrieverModel } from './griever3d.js';
+import { BeastModel } from './beast3d.js';
+import { Fauna3D } from './fauna3d.js';
 import { PalidoModel, loadPalido } from './palido3d.js';
 import { ExploreView } from './explore3d.js';
 import { buildCliff } from './cliff3d.js';
@@ -1834,14 +1836,21 @@ export class Renderer {
       const hidden = gv.floor !== f || gv.dormant || (gv.dead && gv.deadT > 2.4) || far || occluded;
       let m = this.gModels.get(gv);
       if (hidden) { if (m) m.root.visible = false; if (m) gSeen.add(gv); continue; }
-      if (m && m.variant !== (gv.variant || 'comun')) { this.scene.remove(m.root); m.dispose(); m = null; }
-      if (!m) { m = gv.variant === 'palido' ? new PalidoModel() : new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
+      if (m && (gv.spec ? m.spec !== gv.spec : m.spec || m.variant !== (gv.variant || 'comun'))) { this.scene.remove(m.root); m.dispose(); m = null; }
+      if (!m) { m = gv.spec ? new BeastModel(gv.spec, gv) : gv.variant === 'palido' ? new PalidoModel() : new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
       gSeen.add(gv);
       m.root.visible = true;
       if (gv.variant === 'palido') {
         // esquelético: fuera de cámara ni se anima ni se dibuja
         const cd = Math.hypot(gv.x - this.camera.position.x, gv.y - this.camera.position.z);
         m.update(gv, now, this._dt ?? 0.016, this._npcSeen(gv.x, gv.y), cd);
+        this._sink(gv, m);
+        continue;
+      }
+      if (gv.spec) {
+        // M6B-1: especies con silueta propia (src/beast3d.js); la escala la pone el modelo
+        m.update(gv, now, this._dt ?? 0.016, this._beastCtx || (this._beastCtx = { night: false, wallDir: (g) => this._wallDir(g) }));
+        this._beastCtx.night = !!game.isNight || gv.floor === FL.UNDER;
         this._sink(gv, m);
         continue;
       }
@@ -2649,6 +2658,18 @@ export class Renderer {
 
   /** M4B: criatura sumergida en el agua del pantano (emboscada): se hunde poco a poco
    *  y sale al atacar. Sólo cambia el dibujo. */
+  /** M6B-1: dirección al muro más cercano (el ciempiés se pega a él de día). */
+  _wallDir(g) {
+    if (g._wd && g._wdX === g.x && g._wdY === g.y) return g._wd;
+    const w = this._builtWorld; let best = null, bd = 9;
+    if (w) for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2, cx = Math.cos(a), cy = Math.sin(a);
+      for (let r = 0.6; r < 3; r += 0.3) if (w.isBlocked?.(g.floor, Math.floor(g.x + cx * r), Math.floor(g.y + cy * r))) { if (r < bd) { bd = r; best = { x: cx, y: cy }; } break; }
+    }
+    g._wd = best; g._wdX = g.x; g._wdY = g.y;
+    return best;
+  }
+
   _sink(gv, m) {
     const want = gv.submerged ? 0.55 * (gv.V?.scale || 1) : 0;
     gv._sink = (gv._sink || 0) + (want - (gv._sink || 0)) * Math.min(1, (this._dt ?? 0.016) * 3);
@@ -2680,6 +2701,8 @@ export class Renderer {
     // M5B: capa de parkour (obstáculos, plataformas, cofres en alto, miradores, refugios)
     if (this._pkLayer !== (w.pk || null)) { this._pkLayer = w.pk || null; (this.pk3d || (this.pk3d = new Parkour3D(this))).setWorld(w, this.scene); }
     this.pk3d?.update(game, this._dt ?? 0.016, this.camera);
+    // M6B-1: guaridas (huesos, arañazos, nidos) y alijos de los callejones
+    if (w.pop) (this.fauna3d || (this.fauna3d = new Fauna3D(this))).update(game, this._dt ?? 0.016);
     // M4A: vestido de los biomas (los dos pisos)
     if (w.bio && this.bioDress?.world !== w) { this.bioDress?.dispose(); this.bioDress = new BiomeDress(w, this); }
     this.bioDress?.update(this.camera.position, p.floor, p.floor === FL.SURFACE && this._visOn ? this._vis : null, game.dayFactor ?? 1, this._dt ?? 0.016);

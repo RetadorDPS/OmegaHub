@@ -1,0 +1,768 @@
+/* =============================================================
+   Misión 6B (parte 1, §18, §28) — Modelos 3D de las especies.
+
+   Una silueta PROPIA por especie (nada de «el mismo modelo con otro
+   color»): cuadrúpedos de proporciones distintas (lobo, jabalí, liebre,
+   carroñero, carnero), reptil, sapo, insectos (zancudo, escarabajo),
+   gigantes de piedra y de hierro, ciempiés, larva, murciélago y hongo.
+
+   Todo es geometría procedural (sin recursos externos ni licencias): cada
+   especie declara pivotes (huesos) y piezas; las piezas de un mismo pivote
+   y material se FUSIONAN en una sola malla (pocas llamadas de dibujo) y la
+   geometría se comparte entre todos los individuos de la especie. Sólo el
+   material de la piel es por individuo (destello al golpearla, aviso).
+
+   Interfaz igual que GrieverModel: new BeastModel(spec, gv), .root,
+   .update(gv, t, dt, ctx), .dispose(). ctx: { night, wallDir(gv) }.
+   Posturas (gv.posture, de src/behaviors.js): sleep, rest, feed, warn,
+   stalk, flee, hop, stone, hide; ataques por gv.atk (bite, swipe, leap,
+   lunge, charge, slam, spit, spore).
+   ============================================================= */
+import * as THREE from '../vendor/three.module.js';
+import { mergeAll } from './griever3d.js';
+
+/* ------------------------------------------------------------------ texturas */
+let TEX = null;
+function rnd(seed) { let s = seed >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+function canvasTex(kind) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), r = rnd({ fur: 3, scale: 5, stone: 7, chitin: 11, flesh: 13, wool: 17 }[kind] || 1);
+  g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, 128, 128);
+  if (kind === 'fur' || kind === 'wool') {
+    for (let i = 0; i < (kind === 'wool' ? 500 : 900); i++) {
+      const x = r() * 128, y = r() * 128, l = kind === 'wool' ? 3 + r() * 4 : 4 + r() * 9, v = 150 + r() * 105 | 0;
+      g.strokeStyle = `rgba(${v},${v},${v},${0.35 + r() * 0.4})`; g.lineWidth = kind === 'wool' ? 2.5 : 1 + r();
+      g.beginPath(); if (kind === 'wool') g.arc(x, y, l, 0, Math.PI * 2); else { g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y + l); } g.stroke();
+    }
+  } else if (kind === 'scale') {
+    for (let y = 0; y < 128; y += 8) for (let x = 0; x < 128; x += 8) {
+      const v = 130 + r() * 110 | 0; g.fillStyle = `rgb(${v},${v},${v})`;
+      g.beginPath(); g.ellipse(x + (y % 16 ? 4 : 0), y + 4, 4.4, 3.6, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(40,40,40,.5)'; g.stroke();
+    }
+  } else if (kind === 'stone') {
+    for (let i = 0; i < 160; i++) {
+      const x = r() * 128, y = r() * 128, rad = 3 + r() * 14, v = 110 + r() * 120 | 0;
+      g.fillStyle = `rgba(${v},${v},${v},0.45)`; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+    }
+    g.strokeStyle = 'rgba(30,30,30,.55)';
+    for (let i = 0; i < 14; i++) { g.beginPath(); let x = r() * 128, y = r() * 128; g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (r() - 0.5) * 30; y += (r() - 0.5) * 30; g.lineTo(x, y); } g.stroke(); }
+  } else if (kind === 'chitin') {
+    const gr = g.createLinearGradient(0, 0, 128, 128); gr.addColorStop(0, '#e8e8e8'); gr.addColorStop(0.5, '#9a9a9a'); gr.addColorStop(1, '#dcdcdc');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 260; i++) { const v = r() * 80 | 0; g.fillStyle = `rgba(${v},${v},${v},.35)`; g.fillRect(r() * 128, r() * 128, 1.5, 1.5); }
+  } else {
+    for (let i = 0; i < 90; i++) {
+      const x = r() * 128, y = r() * 128, rad = 4 + r() * 16, v = r() < 0.5 ? 230 : 120;
+      const gg = g.createRadialGradient(x, y, 0, x, y, rad); gg.addColorStop(0, `rgba(${v},${v},${v},.4)`); gg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gg; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2;
+  return t;
+}
+function tex(kind) { TEX = TEX || {}; return TEX[kind] || (TEX[kind] = canvasTex(kind)); }
+
+/* ------------------------------------------------------------------ geometrías base */
+const G = {};
+const geo = {
+  sph: () => G.sph || (G.sph = new THREE.SphereGeometry(1, 14, 10)),
+  sphLo: () => G.sphLo || (G.sphLo = new THREE.SphereGeometry(1, 8, 6)),
+  half: () => G.half || (G.half = new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)),
+  // segmento de pata: cilindro que cuelga del pivote (de 0 a -1 en Y)
+  seg: () => G.seg || (G.seg = new THREE.CylinderGeometry(1, 0.78, 1, 8, 1).translate(0, -0.5, 0)),
+  // segmento que sale hacia +Y
+  segUp: () => G.segUp || (G.segUp = new THREE.CylinderGeometry(0.75, 1, 1, 8, 1).translate(0, 0.5, 0)),
+  cone: () => G.cone || (G.cone = new THREE.ConeGeometry(1, 1, 8).translate(0, 0.5, 0)),
+  box: () => G.box || (G.box = new THREE.BoxGeometry(1, 1, 1)),
+  cyl: () => G.cyl || (G.cyl = new THREE.CylinderGeometry(1, 1, 1, 10)),
+  torus: () => G.torus || (G.torus = new THREE.TorusGeometry(1, 0.28, 6, 14)),
+};
+/** Cuerno en espiral (carnero): tubo a lo largo de una espiral. */
+function hornGeo(side) {
+  const pts = [];
+  for (let i = 0; i <= 18; i++) {
+    const u = i / 18, a = u * Math.PI * 1.7, r = 0.32 * (1 - u * 0.45);
+    pts.push(new THREE.Vector3(side * (0.05 + u * 0.32), Math.sin(a) * r + 0.05, -Math.cos(a) * r + 0.3));
+  }
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const g = new THREE.TubeGeometry(curve, 24, 0.09, 7, false);
+  // se afina hacia la punta
+  const pos = g.attributes.position, n = 25, rs = 8;
+  for (let i = 0; i < n; i++) {
+    const c = curve.getPointAt(i / (n - 1)), k = 1 - (i / (n - 1)) * 0.7;
+    for (let j = 0; j < rs; j++) {
+      const v = i * rs + j; if (v >= pos.count) break;
+      pos.setXYZ(v, c.x + (pos.getX(v) - c.x) * k, c.y + (pos.getY(v) - c.y) * k, c.z + (pos.getZ(v) - c.z) * k);
+    }
+  }
+  g.computeVertexNormals();
+  return g;
+}
+/** Membrana (ala de murciélago o de insecto): triángulos planos con UV. */
+function membraneGeo(pts) {
+  const g = new THREE.BufferGeometry(), pos = [], nor = [], uv = [];
+  for (let i = 1; i < pts.length - 1; i++) for (const p of [pts[0], pts[i], pts[i + 1]]) { pos.push(p[0], p[1], p[2]); nor.push(0, 1, 0); uv.push(p[0], p[2]); }
+  // doble cara: también hacia abajo
+  for (let i = 1; i < pts.length - 1; i++) for (const p of [pts[0], pts[i + 1], pts[i]]) { pos.push(p[0], p[1] - 0.004, p[2]); nor.push(0, -1, 0); uv.push(p[0], p[2]); }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+}
+function stalkGeo() {
+  const pts = [];
+  for (let i = 0; i <= 10; i++) { const u = i / 10; pts.push(new THREE.Vector2(0.42 + Math.sin(u * Math.PI) * 0.28 - u * 0.12, u * 1.0)); }
+  return new THREE.LatheGeometry(pts, 12);
+}
+
+/* ------------------------------------------------------------------ materiales */
+const MATS = {};
+function std(o) { return new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...o }); }
+const SHARED = {
+  eye: () => SHARED._eye || (SHARED._eye = std({ color: 0x0a0806, roughness: 0.15, metalness: 0.2 })),
+  horn: () => SHARED._horn || (SHARED._horn = std({ color: 0xd8c8a0, roughness: 0.55, map: tex('chitin') })),
+  bone: () => SHARED._bone || (SHARED._bone = std({ color: 0xe0d6bc, roughness: 0.7 })),
+  dark: () => SHARED._dark || (SHARED._dark = std({ color: 0x1c1612, roughness: 0.9 })),
+};
+function glowMat(color) { const k = 'g' + color; return MATS[k] || (MATS[k] = new THREE.MeshBasicMaterial({ color, toneMapped: false })); }
+
+/* ------------------------------------------------------------------ plantillas */
+// Cada plantilla declara pivotes y piezas; build() las fusiona por pivote y material.
+class Rig {
+  constructor() { this.order = []; this.piv = {}; }
+  pivot(name, parent, pos = [0, 0, 0], rot = [0, 0, 0]) { this.piv[name] = { name, parent, pos, rot, parts: [] }; this.order.push(name); return this; }
+  add(pv, g, mat, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1], shadow = true) { this.piv[pv].parts.push({ g, mat, pos, rot, scl, shadow }); return this; }
+}
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
+function bake(rig) {
+  const out = [];
+  for (const name of rig.order) {
+    const P = rig.piv[name], byMat = new Map();
+    for (const pt of P.parts) {
+      const k = pt.mat + (pt.shadow ? '' : '~');
+      if (!byMat.has(k)) byMat.set(k, []);
+      const g = pt.g.clone();
+      _q.setFromEuler(_e.set(pt.rot[0], pt.rot[1], pt.rot[2]));
+      g.applyMatrix4(_m.compose(new THREE.Vector3(...pt.pos), _q, new THREE.Vector3(...pt.scl)));
+      byMat.get(k).push(g);
+    }
+    const meshes = [];
+    for (const [k, list] of byMat) { const g = mergeAll(list); g.computeBoundingSphere(); meshes.push({ mat: k.replace('~', ''), shadow: !k.endsWith('~'), g }); }
+    out.push({ name, parent: P.parent, pos: P.pos, rot: P.rot, meshes });
+  }
+  return out;
+}
+
+/* ---- cuadrúpedo genérico (lobo, jabalí, liebre, carroñero, carnero, sapo) ---- */
+function quadRig(o) {
+  const R = new Rig();
+  const L = o.len, H = o.h, HB = o.hipH ?? o.h, br = o.bodyR;
+  const bodyY = (H + HB) / 2;
+  const pitch = Math.atan2(H - HB, L * 0.8);
+  R.pivot('body', null, [0, bodyY, 0], [pitch, 0, 0]);
+  R.add('body', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [br[0], br[1], L * 0.52]);
+  if (o.belly) R.add('body', geo.sph(), 'belly', [0, -br[1] * 0.35, 0], [0, 0, 0], [br[0] * 0.82, br[1] * 0.7, L * 0.44]);
+  if (o.chest) R.add('body', geo.sph(), 'skin', [0, br[1] * 0.05, -L * 0.3], [0, 0, 0], [br[0] * o.chest, br[1] * o.chest, L * 0.28]);
+  if (o.hump) R.add('body', geo.sph(), 'skin', [0, br[1] * 0.45, -L * 0.18], [0.3, 0, 0], [br[0] * 0.75, br[1] * 0.6, L * 0.26]);
+  if (o.wool) for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2 * 3.1, z = -L * 0.38 + (i / 21) * L * 0.76, rr = 0.75 + (i % 3) * 0.08;
+    R.add('body', geo.sphLo(), 'wool', [Math.cos(a) * br[0] * 0.55, Math.abs(Math.sin(a)) * br[1] * 0.6, z], [0, 0, 0], [br[0] * 0.48 * rr, br[1] * 0.46 * rr, L * 0.16]);
+  }
+  if (o.moss) for (let i = 0; i < 9; i++) R.add('body', geo.sphLo(), 'moss', [(i % 3 - 1) * br[0] * 0.35, br[1] * 0.82, -L * 0.3 + i * L * 0.075], [0, 0, 0], [0.16 + (i % 2) * 0.05, 0.09, 0.2]);
+  if (o.mane) for (let i = 0; i < o.mane; i++) {
+    const z = -L * 0.42 + (i / (o.mane - 1)) * L * (o.maneLen ?? 0.55);
+    R.add('body', geo.cone(), o.maneMat || 'dark', [0, br[1] * 0.85, z], [-0.35, 0, 0], [0.05, 0.22 + 0.1 * Math.sin(i * 1.7), 0.06]);
+  }
+  if (o.spots) for (let i = 0; i < 12; i++) {
+    const a = i * 2.4, z = -L * 0.35 + (i / 11) * L * 0.7;
+    R.add('body', geo.sphLo(), 'dark', [Math.cos(a) * br[0] * 0.92, Math.sin(a) * br[1] * 0.5 + br[1] * 0.2, z], [0, 0, 0], [0.07, 0.07, 0.09], false);
+  }
+  // cuello y cabeza
+  const nz = -L * 0.46, ny = br[1] * (o.neckY ?? 0.35);
+  R.pivot('neck', 'body', [0, ny, nz], [o.neckTilt ?? -0.5, 0, 0]);
+  R.add('neck', geo.segUp(), 'skin', [0, 0, 0], [-1.1, 0, 0], [o.neckR ?? br[0] * 0.42, o.neckLen, o.neckR ?? br[0] * 0.42]);
+  const hz = -o.neckLen * 0.89, hy = o.neckLen * 0.45;
+  R.pivot('head', 'neck', [0, hy, hz], [-(o.neckTilt ?? -0.5), 0, 0]);
+  const hr = o.headR;
+  R.add('head', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [hr[0], hr[1], hr[2]]);
+  R.add('head', geo.cyl(), 'skin', [0, -hr[1] * 0.18, -hr[2] - o.snout * 0.45], [Math.PI / 2, 0, 0], [hr[0] * (o.snoutW ?? 0.55), o.snout, hr[1] * 0.5]);
+  R.add('head', geo.sphLo(), 'dark', [0, -hr[1] * 0.1, -hr[2] - o.snout * 0.95], [0, 0, 0], [hr[0] * (o.snoutW ?? 0.55) * 0.9, hr[1] * 0.42, 0.06]);
+  for (const s of [-1, 1]) R.add('head', geo.sphLo(), 'eye', [s * hr[0] * 0.62, hr[1] * 0.32, -hr[2] * 0.62], [0, 0, 0], [0.055 * (o.eyeK ?? 1), 0.055 * (o.eyeK ?? 1), 0.04], false);
+  R.pivot('eyes', 'head', [0, hr[1] * 0.32, -hr[2] * 0.62]);
+  for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * hr[0] * 0.64, 0, -0.01], [0, 0, 0], [0.05 * (o.eyeK ?? 1), 0.05 * (o.eyeK ?? 1), 0.04], false);
+  if (o.ears) for (const s of [-1, 1]) R.add('head', geo.cone(), 'skin', [s * hr[0] * 0.5, hr[1] * 0.6, hr[2] * 0.15], [-0.25 + (o.earBack || 0), 0, -s * (o.earSplay ?? 0.25)], [o.ears[1], o.ears[0], o.ears[1] * 0.55]);
+  if (o.tusks) for (const s of [-1, 1]) R.add('head', geo.cone(), 'horn', [s * hr[0] * 0.5, -hr[1] * 0.35, -hr[2] - o.snout * 0.6], [-0.4, 0, -s * 0.5], [0.045, o.tusks, 0.045]);
+  if (o.horns) for (const s of [-1, 1]) R.add('head', hornGeo(s), 'horn', [0, hr[1] * 0.35, -hr[2] * 0.1], [0, 0, 0], [1.3, 1.3, 1.3]);
+  if (o.beard) R.add('head', geo.cone(), 'dark', [0, -hr[1] * 0.85, -hr[2] * 0.6], [Math.PI, 0, 0], [0.08, 0.32, 0.06]);
+  // mandíbula
+  R.pivot('jaw', 'head', [0, -hr[1] * 0.42, -hr[2] * 0.3]);
+  R.add('jaw', geo.cyl(), 'skin', [0, -0.02, -o.snout * 0.55 - hr[2] * 0.45], [Math.PI / 2, 0, 0], [hr[0] * (o.snoutW ?? 0.55) * 0.75, o.snout * 0.95, hr[1] * 0.22]);
+  R.add('jaw', geo.box(), 'mouth', [0, 0.04, -o.snout * 0.55 - hr[2] * 0.45], [0, 0, 0], [hr[0] * 0.6, 0.02, o.snout * 0.8], false);
+  // cola
+  if (o.tail) {
+    R.pivot('tail', 'body', [0, br[1] * 0.35, L * 0.47], [o.tail.up ?? 0.6, 0, 0]);
+    R.add('tail', geo.segUp(), o.tail.mat || 'skin', [0, 0, 0], [1.1, 0, 0], [o.tail.r, o.tail.len, o.tail.r]);
+    if (o.tail.tuft) R.add('tail', geo.sphLo(), 'dark', [0, o.tail.len * 0.45, o.tail.len * 0.9], [0, 0, 0], [o.tail.r * 1.6, o.tail.r * 1.6, o.tail.r * 2.4]);
+  }
+  // patas: 4 (pivote de cadera/hombro, rodilla)
+  const lx = br[0] * (o.legX ?? 0.62);
+  for (const [nm, s, z, front] of [['fl', -1, -L * 0.36, 1], ['fr', 1, -L * 0.36, 1], ['bl', -1, L * 0.34, 0], ['br', 1, L * 0.34, 0]]) {
+    const top = -br[1] * 0.45, legH = (front ? H : HB) - br[1] * 0.55;
+    const l1 = legH * (front ? 0.52 : (o.hindK ?? 0.55)), l2 = legH * (front ? 0.52 : 0.5);
+    const r1 = o.legR * (front ? 1 : (o.hindR ?? 1.15));
+    R.pivot(nm, 'body', [s * lx, top, z], [-pitch, 0, 0]);
+    R.add(nm, geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [r1, l1, r1 * 1.1]);
+    if (!front && o.thigh) R.add(nm, geo.sph(), 'skin', [0, -l1 * 0.15, 0.02], [0, 0, 0], [r1 * 1.7, l1 * 0.55, r1 * 2]);
+    R.pivot(nm + 'k', nm, [0, -l1, 0], [front ? 0 : 0.0, 0, 0]);
+    R.add(nm + 'k', geo.seg(), front ? 'skin' : 'skin', [0, 0, 0], [0, 0, 0], [r1 * 0.72, l2, r1 * 0.72]);
+    R.add(nm + 'k', geo.sphLo(), o.hoof ? 'dark' : 'skin', [0, -l2, -0.04], [0, 0, 0], [r1 * 0.95, r1 * 0.6, r1 * 1.4]);
+  }
+  R.meta = { kind: 'quad', bodyY, pitch, L, H, HB, legH: H - br[1] * 0.55, gait: o.gait || 'walk', step: o.step ?? 2.2 };
+  return R;
+}
+
+/* ---- reptil (caimán) ---- */
+function reptileRig() {
+  const R = new Rig();
+  R.pivot('body', null, [0, 0.42, 0]);
+  R.add('body', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [0.55, 0.28, 0.95]);
+  R.add('body', geo.sph(), 'belly', [0, -0.12, 0], [0, 0, 0], [0.5, 0.18, 0.88]);
+  for (let i = 0; i < 9; i++) for (const s of [-1, 0, 1]) if (s === 0 || i % 2 === 0) R.add('body', geo.cone(), 'plate', [s * 0.22, 0.22, -0.8 + i * 0.2], [-0.2, 0, 0], [0.07, 0.12 + (s ? 0 : 0.04), 0.09]);
+  R.pivot('neck', 'body', [0, 0.02, -0.92]);
+  R.add('neck', geo.sph(), 'skin', [0, 0, -0.18], [0, 0, 0], [0.38, 0.22, 0.32]);
+  R.pivot('head', 'neck', [0, 0.02, -0.35]);
+  R.add('head', geo.box(), 'skin', [0, 0.02, -0.45], [0, 0, 0], [0.42, 0.14, 0.9]);
+  R.add('head', geo.sph(), 'skin', [0, 0.02, -0.05], [0, 0, 0], [0.3, 0.17, 0.25]);
+  for (const s of [-1, 1]) { R.add('head', geo.sph(), 'skin', [s * 0.15, 0.12, -0.05], [0, 0, 0], [0.09, 0.08, 0.09]); R.add('head', geo.sphLo(), 'eye', [s * 0.15, 0.17, -0.08], [0, 0, 0], [0.05, 0.04, 0.05], false); }
+  R.pivot('eyes', 'head', [0, 0.17, -0.08]);
+  for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * 0.15, 0.005, -0.01], [0, 0, 0], [0.045, 0.035, 0.045], false);
+  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) R.add('head', geo.cone(), 'bone', [s * 0.19, -0.05, -0.15 - i * 0.12], [Math.PI, 0, 0], [0.02, 0.07, 0.02], false);
+  R.pivot('jaw', 'head', [0, -0.06, -0.02]);
+  R.add('jaw', geo.box(), 'belly', [0, -0.02, -0.45], [0, 0, 0], [0.38, 0.07, 0.86]);
+  R.add('jaw', geo.box(), 'mouth', [0, 0.02, -0.42], [0, 0, 0], [0.32, 0.01, 0.78], false);
+  // cola en 4 tramos
+  let parent = 'body', z = 0.9, r = 0.3;
+  for (let i = 0; i < 4; i++) {
+    const nm = 't' + i;
+    R.pivot(nm, parent, [0, 0, z]);
+    R.add(nm, geo.sph(), 'skin', [0, 0, 0.32], [0, 0, 0], [r, r * 0.75, 0.42]);
+    R.add(nm, geo.cone(), 'plate', [0, r * 0.7, 0.3], [-0.2, 0, 0], [0.06, 0.12, 0.08]);
+    parent = nm; z = 0.62; r *= 0.72;
+  }
+  for (const [nm, s, z0, front] of [['fl', -1, -0.6, 1], ['fr', 1, -0.6, 1], ['bl', -1, 0.6, 0], ['br', 1, 0.6, 0]]) {
+    R.pivot(nm, 'body', [s * 0.45, -0.05, z0], [0, 0, s * 1.15]);
+    R.add(nm, geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.11, 0.34, 0.12]);
+    R.pivot(nm + 'k', nm, [0, -0.34, 0], [0, 0, -s * 1.25]);
+    R.add(nm + 'k', geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.08, 0.26, 0.09]);
+    R.add(nm + 'k', geo.sphLo(), 'skin', [0, -0.27, -0.06], [0, 0, 0], [0.11, 0.04, 0.15]);
+    void front;
+  }
+  R.meta = { kind: 'reptile', bodyY: 0.42, L: 3 };
+  return R;
+}
+
+/* ---- insecto (zancudo, escarabajo) ---- */
+function insectRig(o) {
+  const R = new Rig();
+  R.pivot('body', null, [0, o.bodyY, 0]);
+  if (o.beetle) {
+    R.add('body', geo.half(), 'skin', [0, -0.05, 0.12], [0, 0, 0], [0.85, 0.72, 1.05]);
+    R.add('body', geo.box(), 'dark', [0, 0.18, 0.12], [0, 0, 0], [0.02, 0.62, 1.95], false);   // línea de los élitros
+    R.add('body', geo.sph(), 'skin', [0, 0.02, -0.92], [0, 0, 0], [0.58, 0.36, 0.32]);
+    R.add('body', geo.sph(), 'belly', [0, -0.12, 0.1], [0, 0, 0], [0.78, 0.2, 0.98]);
+  } else {
+    R.add('body', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [0.22, 0.2, 0.26]);
+    R.add('body', geo.sph(), 'belly', [0, 0.12, 0.55], [-0.5, 0, 0], [0.18, 0.17, 0.48]);
+    for (let i = 0; i < 4; i++) R.add('body', geo.torus(), 'dark', [0, 0.1 + i * 0.07, 0.3 + i * 0.13], [-0.5 + Math.PI / 2, 0, 0], [0.16 - i * 0.012, 0.16 - i * 0.012, 0.12], false);
+  }
+  R.pivot('head', 'body', o.beetle ? [0, 0, -1.2] : [0, 0.02, -0.28]);
+  if (o.beetle) {
+    R.add('head', geo.sph(), 'dark', [0, 0, -0.1], [0, 0, 0], [0.32, 0.24, 0.26]);
+    R.add('head', geo.cone(), 'horn', [0, 0.12, -0.25], [-1.05, 0, 0], [0.09, 0.55, 0.09]);
+    for (const s of [-1, 1]) R.add('head', geo.cone(), 'dark', [s * 0.16, -0.08, -0.3], [-1.35, s * 0.45, 0], [0.05, 0.3, 0.05]);
+  } else {
+    R.add('head', geo.sph(), 'skin', [0, 0, -0.06], [0, 0, 0], [0.12, 0.12, 0.12]);
+    for (const s of [-1, 1]) R.add('head', geo.sph(), 'eyeRed', [s * 0.09, 0.03, -0.08], [0, 0, 0], [0.07, 0.08, 0.07], false);
+    R.add('head', geo.cone(), 'dark', [0, -0.04, -0.12], [-1.75, 0, 0], [0.018, 0.62, 0.018], false);   // probóscide
+    for (const s of [-1, 1]) R.add('head', geo.cone(), 'dark', [s * 0.05, 0.1, -0.12], [-0.6, 0, s * 0.4], [0.008, 0.28, 0.008], false);
+  }
+  R.pivot('eyes', 'head', [0, 0.05, -0.15]);
+  for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * (o.beetle ? 0.2 : 0.09), 0, -0.02], [0, 0, 0], [0.05, 0.05, 0.05], false);
+  // 6 patas
+  const legs = [];
+  for (const [i, z] of [[0, -0.45], [1, 0], [2, 0.42]]) for (const s of [-1, 1]) {
+    const nm = 'l' + i + (s < 0 ? 'l' : 'r');
+    const zz = o.beetle ? z * 1.4 - 0.2 : z * 0.3;
+    R.pivot(nm, 'body', [s * (o.beetle ? 0.6 : 0.14), o.beetle ? -0.1 : -0.04, zz], [0, (o.beetle ? 0.4 : 0.5) * (i - 1) * -s, s * (o.beetle ? 1.0 : 2.2)]);
+    R.add(nm, geo.seg(), o.beetle ? 'dark' : 'leg', [0, 0, 0], [0, 0, 0], [o.legR, o.l1, o.legR]);
+    R.pivot(nm + 'k', nm, [0, -o.l1, 0], [0, 0, -s * (o.beetle ? 1.7 : 2.6)]);
+    R.add(nm + 'k', geo.seg(), o.beetle ? 'dark' : 'leg', [0, 0, 0], [0, 0, 0], [o.legR * 0.7, o.l2, o.legR * 0.7]);
+    legs.push(nm);
+  }
+  if (o.wings) for (const s of [-1, 1]) {
+    R.pivot('w' + (s < 0 ? 'l' : 'r'), 'body', [s * 0.12, 0.17, 0.02], [0.15, 0, 0]);
+    R.add('w' + (s < 0 ? 'l' : 'r'), membraneGeo([[0, 0, 0], [s * 0.25, 0, -0.15], [s * 0.9, 0, 0.1], [s * 0.95, 0, 0.35], [s * 0.5, 0, 0.45], [s * 0.1, 0, 0.25]]), 'wing', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
+  }
+  R.meta = { kind: 'insect', bodyY: o.bodyY, legs, beetle: !!o.beetle };
+  return R;
+}
+
+/* ---- gigante bípedo (centinela de piedra, guardia de hierro) ---- */
+function bipedRig(o) {
+  const R = new Rig(), S = o.size;
+  const hipY = 1.05 * S;
+  R.pivot('hips', null, [0, hipY, 0]);
+  R.add('hips', geo.box(), 'skin', [0, 0, 0], [0, 0, 0], [0.75 * S, 0.32 * S, 0.45 * S]);
+  R.pivot('torso', 'hips', [0, 0.16 * S, 0]);
+  if (o.iron) {
+    R.add('torso', geo.cyl(), 'skin', [0, 0.45 * S, 0], [0, 0, 0], [0.42 * S, 0.9 * S, 0.3 * S]);
+    R.add('torso', geo.sph(), 'skin', [0, 0.62 * S, -0.08 * S], [0, 0, 0], [0.5 * S, 0.42 * S, 0.33 * S]);
+    for (const s of [-1, 1]) R.add('torso', geo.half(), 'skin', [s * 0.55 * S, 0.88 * S, 0], [0, 0, -s * 0.5], [0.3 * S, 0.24 * S, 0.3 * S]);
+    R.add('torso', geo.box(), 'trim', [0, 0.25 * S, -0.32 * S], [0, 0, 0], [0.62 * S, 0.06 * S, 0.06 * S]);
+    R.add('torso', geo.box(), 'trim', [0, 0.62 * S, -0.41 * S], [0, 0, 0], [0.08 * S, 0.5 * S, 0.04 * S]);
+  } else {
+    R.add('torso', geo.box(), 'skin', [0, 0.5 * S, 0], [0.05, 0, 0], [0.95 * S, 0.85 * S, 0.55 * S]);
+    R.add('torso', geo.box(), 'skin', [0, 0.95 * S, 0.02 * S], [0, 0, 0], [1.2 * S, 0.3 * S, 0.6 * S]);
+    R.add('torso', geo.sphLo(), 'moss', [0.25 * S, 1.12 * S, 0.1 * S], [0, 0, 0], [0.25 * S, 0.08 * S, 0.22 * S]);
+    R.add('torso', geo.sphLo(), 'moss', [-0.4 * S, 0.3 * S, 0.2 * S], [0, 0, 0], [0.18 * S, 0.1 * S, 0.2 * S]);
+  }
+  R.pivot('runes', 'torso', [0, 0.55 * S, -0.29 * S]);
+  if (o.iron) R.add('runes', geo.box(), 'trim', [0, 0, -0.12 * S], [0, 0, 0], [0.01, 0.01, 0.01], false);
+  else {
+    R.add('runes', geo.box(), 'runeGlow', [0, 0.12 * S, 0], [0, 0, 0], [0.05 * S, 0.42 * S, 0.02 * S], false);
+    R.add('runes', geo.box(), 'runeGlow', [0, 0.2 * S, 0], [0, 0, 0], [0.38 * S, 0.05 * S, 0.02 * S], false);
+    for (const s of [-1, 1]) R.add('runes', geo.box(), 'runeGlow', [s * 0.15 * S, -0.08 * S, 0], [0, 0, s * 0.7], [0.04 * S, 0.24 * S, 0.02 * S], false);
+  }
+  R.pivot('head', 'torso', [0, 1.15 * S, -0.02 * S]);
+  if (o.iron) {
+    R.add('head', geo.cyl(), 'skin', [0, 0.2 * S, 0], [0, 0, 0], [0.24 * S, 0.42 * S, 0.24 * S]);
+    R.add('head', geo.half(), 'skin', [0, 0.41 * S, 0], [0, 0, 0], [0.25 * S, 0.18 * S, 0.25 * S]);
+    R.add('head', geo.cone(), 'trim', [0, 0.55 * S, 0.02 * S], [0, 0, 0], [0.04 * S, 0.28 * S, 0.12 * S]);
+    R.add('head', geo.box(), 'dark', [0, 0.25 * S, -0.22 * S], [0, 0, 0], [0.32 * S, 0.05 * S, 0.06 * S], false);
+  } else {
+    R.add('head', geo.box(), 'skin', [0, 0.2 * S, 0], [0, 0, 0], [0.48 * S, 0.42 * S, 0.44 * S]);
+    R.add('head', geo.box(), 'dark', [0, 0.24 * S, -0.22 * S], [0, 0, 0], [0.36 * S, 0.06 * S, 0.04 * S], false);
+  }
+  R.pivot('eyes', 'head', [0, 0.25 * S, -0.245 * S]);
+  R.add('eyes', geo.box(), 'eyeGlow', [0, 0, 0], [0, 0, 0], [0.3 * S, 0.035 * S, 0.02 * S], false);
+  for (const s of [-1, 1]) {
+    const sh = s < 0 ? 'al' : 'ar';
+    R.pivot(sh, 'torso', [s * (o.iron ? 0.62 : 0.72) * S, 0.95 * S, 0], [0, 0, s * 0.12]);
+    R.add(sh, geo.seg(), o.iron ? 'skin' : 'skin', [0, 0, 0], [0, 0, 0], [(o.iron ? 0.13 : 0.2) * S, 0.62 * S, (o.iron ? 0.13 : 0.2) * S]);
+    if (!o.iron) R.add(sh, geo.box(), 'skin', [0, -0.08 * S, 0], [0, 0, 0], [0.42 * S, 0.36 * S, 0.42 * S]);
+    R.pivot(sh + 'k', sh, [0, -0.62 * S, 0]);
+    R.add(sh + 'k', geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [(o.iron ? 0.12 : 0.18) * S, 0.58 * S, (o.iron ? 0.12 : 0.18) * S]);
+    R.add(sh + 'k', geo.box(), o.iron ? 'trim' : 'skin', [0, -0.68 * S, 0], [0, 0, 0], [(o.iron ? 0.2 : 0.34) * S, (o.iron ? 0.2 : 0.32) * S, (o.iron ? 0.2 : 0.34) * S]);
+    if (o.iron && s > 0) {
+      // maza en la mano derecha
+      R.add(sh + 'k', geo.cyl(), 'trim', [0, -0.75 * S, -0.45 * S], [Math.PI / 2, 0, 0], [0.04 * S, 1.0 * S, 0.04 * S]);
+      R.add(sh + 'k', geo.sph(), 'skin', [0, -0.75 * S, -0.98 * S], [0, 0, 0], [0.17 * S, 0.17 * S, 0.17 * S]);
+      for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; R.add(sh + 'k', geo.cone(), 'trim', [Math.cos(a) * 0.15 * S, -0.75 * S + Math.sin(a) * 0.15 * S, -0.98 * S], [0, 0, a - Math.PI / 2], [0.04 * S, 0.12 * S, 0.04 * S], false); }
+    }
+    const lg = s < 0 ? 'll' : 'lr';
+    R.pivot(lg, 'hips', [s * 0.26 * S, -0.1 * S, 0]);
+    R.add(lg, geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.19 * S, 0.5 * S, 0.21 * S]);
+    R.pivot(lg + 'k', lg, [0, -0.5 * S, 0]);
+    R.add(lg + 'k', geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.16 * S, 0.45 * S, 0.18 * S]);
+    R.add(lg + 'k', geo.box(), o.iron ? 'trim' : 'skin', [0, -0.46 * S, -0.08 * S], [0, 0, 0], [0.28 * S, 0.14 * S, 0.42 * S]);
+  }
+  R.meta = { kind: 'biped', hipY, S, iron: !!o.iron };
+  return R;
+}
+
+/* ---- segmentados (ciempiés, larva ciega) ---- */
+function segRig(o) {
+  const R = new Rig();
+  R.pivot('head', null, [0, o.r, 0]);
+  if (o.palps) {
+    R.add('head', geo.sph(), 'skin', [0, 0, -0.05], [0, 0, 0], [o.r * 1.05, o.r * 0.95, o.r * 0.9]);
+    R.add('head', geo.cyl(), 'mouth', [0, 0, -o.r * 0.85], [Math.PI / 2, 0, 0], [o.r * 0.42, 0.05, o.r * 0.42], false);
+  } else {
+    R.add('head', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [o.r * 0.9, o.r * 0.6, o.r * 0.9]);
+    for (const s of [-1, 1]) R.add('head', geo.cone(), 'dark', [s * o.r * 0.4, 0.05, -o.r * 0.6], [-1.3, s * 0.3, 0], [0.02, o.r * 2.2, 0.02], false);
+    for (const s of [-1, 1]) R.add('head', geo.cone(), 'horn', [s * o.r * 0.3, -o.r * 0.2, -o.r * 0.7], [-1.6, -s * 0.6, 0], [0.05, o.r * 0.8, 0.04]);
+  }
+  R.pivot('eyes', 'head', [0, o.r * 0.25, -o.r * 0.6]);
+  if (!o.palps) for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * o.r * 0.35, 0, 0], [0, 0, 0], [0.04, 0.04, 0.04], false);
+  if (o.palps) for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    R.pivot('p' + i, 'head', [Math.cos(a) * o.r * 0.45, Math.sin(a) * o.r * 0.45, -o.r * 0.75], [-1.2 - Math.sin(a) * 0.3, Math.cos(a) * 0.4, 0]);
+    R.add('p' + i, geo.cone(), 'belly', [0, 0, 0], [0, 0, 0], [0.06, 0.5, 0.06], false);
+  }
+  for (let i = 0; i < o.n; i++) {
+    const nm = 's' + i, k = 1 - (i / o.n) * o.taper;
+    R.pivot(nm, null, [0, o.r * k, 0]);
+    R.add(nm, geo.sph(), i % 2 && o.bands ? 'belly' : 'skin', [0, 0, 0], [0, 0, 0], [o.r * k * (o.flat ?? 1), o.r * k * (o.palps ? 1 : 0.55), o.seg * 0.68]);
+    if (o.legs) for (const s of [-1, 1]) R.add(nm, geo.seg(), 'dark', [s * o.r * 0.7 * k, 0, 0], [0, 0, s * 1.2], [0.035, o.r * 1.4, 0.035], false);
+  }
+  R.meta = { kind: 'seg', n: o.n, seg: o.seg, r: o.r, inch: !!o.palps, taper: o.taper };
+  return R;
+}
+
+/* ---- murciélago ---- */
+function batRig() {
+  const R = new Rig();
+  R.pivot('body', null, [0, 0, 0]);
+  R.add('body', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [0.16, 0.15, 0.27]);
+  R.pivot('head', 'body', [0, 0.05, -0.26]);
+  R.add('head', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [0.12, 0.11, 0.12]);
+  for (const s of [-1, 1]) R.add('head', geo.cone(), 'wing', [s * 0.07, 0.08, 0.02], [0, 0, -s * 0.3], [0.06, 0.2, 0.03], false);
+  R.add('head', geo.cone(), 'dark', [0, -0.02, -0.12], [-1.57, 0, 0], [0.04, 0.06, 0.03], false);
+  R.pivot('eyes', 'head', [0, 0.03, -0.1]);
+  for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * 0.05, 0, 0], [0, 0, 0], [0.022, 0.022, 0.02], false);
+  for (const s of [-1, 1]) {
+    const a = s < 0 ? 'wl' : 'wr';
+    R.pivot(a, 'body', [s * 0.12, 0.05, -0.05]);
+    R.add(a, geo.seg(), 'dark', [0, 0, 0], [0, 0, s * Math.PI / 2], [0.018, 0.45, 0.018], false);
+    R.add(a, membraneGeo([[0, 0, 0.18], [0, 0, -0.04], [s * 0.45, 0, -0.06], [s * 0.45, 0, 0.3]]), 'wing', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
+    R.pivot(a + 'k', a, [s * 0.45, 0, -0.05]);
+    R.add(a + 'k', membraneGeo([[0, 0, 0], [s * 0.4, 0, 0.02], [s * 0.3, 0, 0.25], [s * 0.05, 0, 0.36]]), 'wing', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
+  }
+  R.meta = { kind: 'bat' };
+  return R;
+}
+
+/* ---- hongo de esporas ---- */
+function fungusRig() {
+  const R = new Rig();
+  R.pivot('stalk', null, [0, 0, 0]);
+  R.add('stalk', stalkGeo(), 'belly', [0, 0.05, 0], [0, 0, 0], [1, 1, 1]);
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; R.add('stalk', geo.cone(), 'dark', [Math.cos(a) * 0.4, 0.15, Math.sin(a) * 0.4], [Math.sin(a) * 2.2, 0, -Math.cos(a) * 2.2], [0.09, 0.55, 0.09]); }
+  R.pivot('cap', 'stalk', [0, 1.0, 0]);
+  R.add('cap', geo.half(), 'skin', [0, -0.05, 0], [0, 0, 0], [1.0, 0.75, 1.0]);
+  R.add('cap', geo.cyl(), 'gill', [0, -0.06, 0], [0, 0, 0], [0.96, 0.04, 0.96], false);
+  R.pivot('eyes', 'cap', [0, 0, 0]);
+  for (let i = 0; i < 11; i++) { const a = i * 2.4, rr = 0.3 + (i % 4) * 0.15; R.add('eyes', geo.sphLo(), 'eyeGlow', [Math.cos(a) * rr * 1.25, 0.72 * Math.sqrt(Math.max(0, 1 - rr * rr)) + 0.02 - 0.05, Math.sin(a) * rr * 1.25], [0, 0, 0], [0.09, 0.05, 0.09], false); }
+  R.meta = { kind: 'fungus' };
+  return R;
+}
+
+/* ------------------------------------------------------------------ especies */
+// colores: skin, belly, dark, extra; textura de la piel; brillo de los ojos
+const LOOK = {
+  lobo: { tex: 'fur', skin: 0x6b6152, belly: 0x9a8f7a, dark: 0x2e2820, eye: 0xffd040, rig: () => quadRig({ len: 1.55, h: 0.88, hipH: 0.84, bodyR: [0.3, 0.32], chest: 1.25, neckLen: 0.42, neckR: 0.17, headR: [0.17, 0.17, 0.22], snout: 0.26, snoutW: 0.5, ears: [0.16, 0.07], legR: 0.07, tail: { len: 0.62, r: 0.08, up: 0.2, tuft: true }, mane: 9, maneLen: 0.45, belly: true, step: 2.4 }) },
+  jabali: { tex: 'fur', skin: 0x4a3c30, belly: 0x6a5a48, dark: 0x1e1812, moss: 0x5a7a30, eye: 0xff7a30, rig: () => quadRig({ len: 1.6, h: 0.92, hipH: 0.82, bodyR: [0.44, 0.45], hump: true, neckLen: 0.2, neckR: 0.32, neckTilt: -0.15, headR: [0.24, 0.24, 0.3], snout: 0.3, snoutW: 0.7, ears: [0.14, 0.08], earSplay: 0.6, tusks: 0.24, legR: 0.075, tail: { len: 0.25, r: 0.03, up: 0.3, tuft: true }, mane: 12, moss: true, hoof: true, belly: true, step: 2.8 }) },
+  liebre: { tex: 'fur', skin: 0x8a8580, belly: 0xc8c2b8, dark: 0x3a3632, eye: 0xd0d0a0, rig: () => quadRig({ len: 0.55, h: 0.36, hipH: 0.44, bodyR: [0.15, 0.17], neckLen: 0.1, neckR: 0.09, neckTilt: -0.8, headR: [0.09, 0.09, 0.11], snout: 0.06, snoutW: 0.7, ears: [0.32, 0.05], earBack: -0.35, earSplay: 0.12, eyeK: 0.6, legR: 0.03, hindK: 0.7, hindR: 1.4, thigh: true, tail: { len: 0.05, r: 0.05, up: 1.2, mat: 'belly', tuft: false }, gait: 'hop', belly: true, step: 3.4 }) },
+  carronero: { tex: 'fur', skin: 0x7a6a4a, belly: 0xa89870, dark: 0x2a2418, eye: 0xc0ff60, rig: () => quadRig({ len: 1.4, h: 1.0, hipH: 0.7, bodyR: [0.28, 0.32], chest: 1.3, neckLen: 0.38, neckR: 0.18, neckTilt: -0.25, headR: [0.2, 0.2, 0.22], snout: 0.22, snoutW: 0.62, ears: [0.13, 0.08], earSplay: 0.5, legR: 0.07, hindR: 0.9, tail: { len: 0.35, r: 0.05, up: -0.3, tuft: true }, mane: 14, maneLen: 0.75, spots: true, belly: true, step: 2.2 }) },
+  ariete: { tex: 'wool', skin: 0x8a7a62, belly: 0x6a5c4a, dark: 0x2a221a, wool: 0xb8ac94, eye: 0xffa020, rig: () => quadRig({ len: 1.85, h: 1.22, hipH: 1.15, bodyR: [0.48, 0.5], wool: true, neckLen: 0.38, neckR: 0.22, neckTilt: -0.4, headR: [0.2, 0.22, 0.3], snout: 0.18, snoutW: 0.6, ears: [0.12, 0.06], earSplay: 1.1, horns: true, beard: true, legR: 0.08, hoof: true, tail: { len: 0.2, r: 0.07, up: -0.4, mat: 'wool' }, step: 2.6 }) },
+  sapo: { tex: 'flesh', skin: 0x5a6a3a, belly: 0xc8b878, dark: 0x2a3218, eye: 0xb0ff40, rig: () => { const R = quadRig({ len: 0.9, h: 0.5, hipH: 0.62, bodyR: [0.45, 0.32], neckLen: 0.05, neckR: 0.3, neckTilt: -0.3, headR: [0.36, 0.22, 0.26], snout: 0.05, snoutW: 1.4, eyeK: 1.6, legR: 0.07, hindK: 0.6, hindR: 1.6, thigh: true, gait: 'hop', belly: true, step: 2 }); for (const s of [-1, 1]) R.add('head', geo.sph(), 'sac', [s * 0.36, -0.06, 0.02], [0, 0, 0], [0.16, 0.15, 0.16], false); for (const s of [-1, 1]) R.add('head', geo.sph(), 'skin', [s * 0.18, 0.2, -0.05], [0, 0, 0], [0.11, 0.1, 0.11]); return R; } },
+  caiman: { tex: 'scale', skin: 0x4e5638, belly: 0xa89a70, dark: 0x22261a, plate: 0x3a3a28, eye: 0xffd020, rig: reptileRig },
+  zancudo: { tex: 'chitin', skin: 0x5a4a3a, belly: 0x8a6a40, dark: 0x1a1410, leg: 0x3a3028, eye: 0xff3010, rig: () => insectRig({ bodyY: 1.25, legR: 0.018, l1: 0.75, l2: 1.15, wings: true }) },
+  escarabajo: { tex: 'chitin', skin: 0x3a6a7a, belly: 0x1a2a2a, dark: 0x141a1c, metal: true, eye: 0x60e0ff, rig: () => insectRig({ bodyY: 0.78, legR: 0.06, l1: 0.5, l2: 0.55, beetle: true }) },
+  centinela: { tex: 'stone', skin: 0x8a8678, dark: 0x2a2824, moss: 0x5a6a38, rune: 0x60d0ff, eye: 0x80e0ff, rig: () => bipedRig({ size: 1.15 }) },
+  guardia: { tex: 'stone', skin: 0x7a7a80, trim: 0x6a5a40, dark: 0x0a0a0c, metal: true, eye: 0xff3018, rig: () => bipedRig({ size: 1.05, iron: true }) },
+  ciempies: { tex: 'chitin', skin: 0x7a6a58, belly: 0x5a4a38, dark: 0x2a2018, eye: 0xff9030, rig: () => segRig({ n: 11, seg: 0.24, r: 0.2, taper: 0.4, legs: true, flat: 1.3, bands: true }) },
+  reptador: { tex: 'flesh', skin: 0xd8ccc0, belly: 0xc0a8a0, dark: 0x6a5a58, eye: 0xffffff, rig: () => segRig({ n: 6, seg: 0.38, r: 0.42, taper: 0.55, palps: true, bands: true }) },
+  murcielago: { tex: 'fur', skin: 0x4a3a34, dark: 0x1a1412, wingC: 0x3a2a26, eye: 0xff4020, rig: batRig },
+  hongo: { tex: 'flesh', skin: 0x9a5a3a, belly: 0xd8ccb0, dark: 0x5a4a38, gill: 0xb8a888, eye: 0xc0ff80, rig: fungusRig },
+};
+
+const TEMPL = {};
+function template(spec) { if (!TEMPL[spec]) { const R = LOOK[spec].rig(); TEMPL[spec] = { parts: bake(R), meta: R.meta }; } return TEMPL[spec]; }
+
+function speciesMats(spec) {
+  if (MATS[spec]) return MATS[spec];
+  const K = LOOK[spec], T = tex(K.tex);
+  const metal = !!K.metal;
+  const M = {
+    skin: std({ color: K.skin, map: T, roughness: metal ? 0.42 : K.tex === 'stone' ? 0.95 : 0.8, metalness: metal ? 0.22 : 0 }),
+    belly: std({ color: K.belly ?? K.skin, map: T, roughness: 0.85 }),
+    dark: std({ color: K.dark ?? 0x1a1a1a, roughness: 0.8, metalness: metal ? 0.3 : 0 }),
+    moss: std({ color: K.moss ?? 0x506a30, roughness: 1, map: tex('fur') }),
+    wool: std({ color: K.wool ?? 0xb0a490, map: tex('wool'), roughness: 1 }),
+    plate: std({ color: K.plate ?? K.dark ?? 0x333333, map: tex('scale'), roughness: 0.7 }),
+    leg: std({ color: K.leg ?? K.dark ?? 0x222222, roughness: 0.6 }),
+    trim: std({ color: K.trim ?? 0x5a4a30, roughness: 0.45, metalness: 0.3 }),
+    gill: std({ color: K.gill ?? 0xaa9988, roughness: 0.9 }),
+    wing: new THREE.MeshStandardMaterial({ color: K.wingC ?? 0xc8d0d0, roughness: 0.4, transparent: true, opacity: K.wingC ? 0.95 : 0.42, side: THREE.DoubleSide, depthWrite: !!K.wingC }),
+    mouth: std({ color: 0x4a1a18, roughness: 0.5 }),
+    sac: std({ color: 0x9ac040, roughness: 0.2, transparent: true, opacity: 0.9, emissive: new THREE.Color(0x203a08) }),
+    eye: SHARED.eye(), horn: SHARED.horn(), bone: SHARED.bone(), eyeRed: std({ color: 0x5a0a06, roughness: 0.2, metalness: 0.3 }),
+    eyeGlow: glowMat(K.eye ?? 0xffd040), runeGlow: glowMat(K.rune ?? 0x60d0ff),
+  };
+  MATS[spec] = M;
+  return M;
+}
+
+/* ------------------------------------------------------------------ modelo */
+const _v = new THREE.Vector3();
+const sm = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+
+export class BeastModel {
+  constructor(spec, gv) {
+    this.spec = spec; this.variant = gv?.variant;
+    const T = template(spec), M = speciesMats(spec);
+    this.meta = T.meta;
+    this.skin = M.skin.clone();   // destello y aviso por individuo
+    this.skin.emissive = new THREE.Color(0);
+    const root = this.root = new THREE.Group();
+    this.p = {}; this.base = {};
+    for (const pv of T.parts) {
+      const o = new THREE.Group();
+      o.position.set(...pv.pos); o.rotation.set(...pv.rot);
+      for (const m of pv.meshes) {
+        const mesh = new THREE.Mesh(m.g, m.mat === 'skin' ? this.skin : M[m.mat] || M.skin);
+        mesh.castShadow = m.shadow; mesh.receiveShadow = false;
+        o.add(mesh);
+      }
+      (pv.parent ? this.p[pv.parent] : root).add(o);
+      this.p[pv.name] = o;
+      this.base[pv.name] = { p: o.position.clone(), r: o.rotation.clone() };
+    }
+    this.walk = Math.random() * 10; this.heading = 0; this.prev = null; this.speed = 0;
+    this.leaderK = gv?.leader && ['lobo', 'carronero'].includes(spec) ? 1.14 : 1;
+    this._trail = null;
+  }
+
+  dispose() { this.skin.dispose(); }
+
+  _reset() { for (const k in this.p) { const o = this.p[k], b = this.base[k]; o.position.copy(b.p); o.rotation.copy(b.r); o.scale.set(1, 1, 1); } }
+
+  update(gv, t, dt, ctx = {}) {
+    const root = this.root, a = gv.atk;
+    // rumbo: hacia el ataque o hacia donde se mueve; quieta, hacia donde mira la IA
+    if (this.prev) {
+      const dx = gv.x - this.prev.x, dy = gv.y - this.prev.y, sp = Math.hypot(dx, dy);
+      let want = null;
+      if (a) want = Math.atan2(a.dy ?? gv.fy ?? 0, a.dx ?? gv.fx ?? 1);
+      else if (sp > 1e-3) want = Math.atan2(dy, dx);
+      else if (gv.fx != null && (gv.posture === 'warn' || gv.posture === 'stalk')) want = Math.atan2(gv.fy, gv.fx);
+      if (want != null) { let dd = want - this.heading; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); this.heading += dd * Math.min(1, dt * (a ? 12 : 7)); }
+      this.speed += ((sp / Math.max(dt, 1e-3)) - this.speed) * Math.min(1, dt * 8);
+      this.walk += sp * (this.meta.step ?? 2.2);
+    } else { this.prev = { x: gv.x, y: gv.y }; }
+    this.prev.x = gv.x; this.prev.y = gv.y;
+    root.position.set(gv.x, 0, gv.y);
+    root.rotation.set(0, -this.heading - Math.PI / 2, 0);
+    root.scale.setScalar((gv.V?.scale || 1) * this.leaderK);
+    this._reset();
+
+    const dead = gv.dead, dk = dead ? Math.min(1, gv.deadT / 0.9) : 0;
+    const moving = Math.min(1, this.speed / 3.2);
+    const post = dead ? null : gv.posture;
+    // ataque: fases suavizadas
+    let wind = 0, strike = 0, rec = 0;
+    this._prog = a ? (a.phase === 'strike' ? Math.min(1, a.t / (a.dur || 0.2)) : a.phase === 'recover' ? 1 : 0) : 0;
+    if (a) {
+      if (a.phase === 'wind') wind = sm(a.t / (a.wind || 0.5));
+      else if (a.phase === 'strike') strike = Math.sin(Math.min(1, a.t / (a.dur || 0.2)) * Math.PI);
+      else rec = 1 - sm(a.t / (a.rec || 0.5));
+    }
+    const kind = a?.kind;
+    // piel: golpe (rojo), aviso de ataque (late), piedra (apagada)
+    if (gv.hitT > 0) this.skin.emissive.setRGB(0.55, 0.05, 0.02);
+    else if (wind > 0) { const f = 0.5 + 0.5 * Math.sin(t * 30); this.skin.emissive.setRGB(0.2 * wind * f, 0.03 * wind, 0); }
+    else this.skin.emissive.setRGB(0, 0, 0);
+    // ojos: brillan de noche (si el perfil lo dice), al cazar o al avisar
+    const eyes = this.p.eyes;
+    if (eyes) eyes.visible = !dead && !gv.sleeping && !gv.stone && (gv.state === 1 || post === 'warn' || (ctx.night && !!gv.glow) || this.meta.kind === 'biped' && !gv.stone);
+
+    const k = this.meta.kind;
+    if (k === 'quad') this._quad(gv, t, moving, post, kind, wind, strike, rec, dk);
+    else if (k === 'reptile') this._reptile(gv, t, moving, post, kind, wind, strike, rec, dk);
+    else if (k === 'insect') this._insect(gv, t, moving, post, kind, wind, strike, rec, dk);
+    else if (k === 'biped') this._biped(gv, t, moving, post, kind, wind, strike, rec, dk);
+    else if (k === 'seg') this._seg(gv, t, dt, moving, post, kind, wind, strike, rec, dk, ctx);
+    else if (k === 'bat') this._bat(gv, t, moving, post, kind, wind, strike, rec, dk);
+    else if (k === 'fungus') this._fungus(gv, t, post, kind, wind, strike, rec, dk);
+    if (dead && gv.deadT > 1.6) root.position.y -= (gv.deadT - 1.6) * 0.6;
+  }
+
+  /* -------- cuadrúpedos -------- */
+  _quad(gv, t, moving, post, kind, wind, strike, rec, dk) {
+    const P = this.p, M = this.meta, body = P.body, hop = M.gait === 'hop';
+    const w = this.walk, legs = ['fl', 'fr', 'bl', 'br'];
+    const breathe = Math.sin(t * 2) * 0.012;
+    let low = 0, fold = 0, neckX = 0, headX = 0;
+    const speedK = Math.min(1.6, this.speed / 4);
+    if (post === 'sleep' || post === 'rest' || post === 'stone') { fold = 1; low = M.legH * 0.78; neckX = post === 'sleep' ? 0.75 : 0.1; headX = post === 'sleep' ? 0.35 : 0; }
+    else if (post === 'feed') { neckX = 0.95 + Math.sin(t * 4.5) * 0.08; headX = 0.25; low = M.legH * 0.05; }
+    else if (post === 'warn') { low = M.legH * 0.12; neckX = 0.35; headX = -0.35; body.rotation.x -= 0.08; P.jaw.rotation.x = -0.35 - Math.sin(t * 9) * 0.05; }
+    else if (post === 'stalk') { low = M.legH * 0.18; neckX = 0.3; }
+    body.position.y = M.bodyY - low + breathe * (fold ? 2 : 1);
+    if (post === 'sleep') body.scale.set(1 + breathe * 1.5, 1 + breathe * 2.5, 1);
+    if (!fold) {
+      for (let i = 0; i < 4; i++) {
+        const nm = legs[i], front = i < 2;
+        let ph = w + (i === 0 || i === 3 ? 0 : Math.PI);
+        if (hop) ph = w * 0.8 + (front ? 0 : Math.PI * 0.6);
+        const swing = Math.sin(ph) * (0.42 + 0.25 * speedK) * moving;
+        const lift = Math.max(0, Math.cos(ph)) * (0.55 + 0.3 * speedK) * moving;
+        P[nm].rotation.x += swing;
+        P[nm + 'k'].rotation.x += front ? -lift : lift;
+      }
+      body.position.y += hop ? Math.abs(Math.sin(w * 0.8)) * 0.18 * moving * M.H : Math.abs(Math.sin(w)) * 0.025 * moving;
+      body.rotation.x += hop ? Math.sin(w * 0.8) * 0.12 * moving : 0;
+    } else {
+      for (let i = 0; i < 4; i++) { const nm = legs[i], front = i < 2; P[nm].rotation.x += front ? 1.35 : 0.95; P[nm + 'k'].rotation.x += front ? -0.2 : -2.0; }
+    }
+    P.neck.rotation.x -= neckX; P.head.rotation.x -= headX;
+    if (!fold && !post) P.head.rotation.y = Math.sin(t * 0.7 + gv.id) * 0.25 * (1 - moving);
+    if (P.tail) { P.tail.rotation.y = Math.sin(t * (gv.state === 1 ? 9 : 2.5) + w) * 0.35; if (post === 'warn') P.tail.rotation.x -= 0.6; if (fold) P.tail.rotation.x += 0.6; }
+    // ataques
+    if (kind === 'bite' || kind === 'lunge') {
+      P.neck.rotation.x += 0.3 * wind - 0.5 * strike;
+      P.jaw.rotation.x -= 0.6 * Math.max(wind, strike);
+      body.position.z -= 0.35 * strike * (kind === 'lunge' ? 2 : 1);
+      body.rotation.x += 0.12 * wind;
+    } else if (kind === 'leap') {
+      body.position.y -= 0.25 * wind * M.H; body.rotation.x += -0.1 * wind + 0.3 * strike;
+      for (const nm of ['bl', 'br']) P[nm].rotation.x -= 0.6 * strike - 0.3 * wind;
+      for (const nm of ['fl', 'fr']) P[nm].rotation.x += 0.9 * strike;
+      P.jaw.rotation.x -= 0.7 * strike;
+    } else if (kind === 'charge') {
+      P.neck.rotation.x -= 0.55 * Math.max(wind, strike); P.head.rotation.x -= 0.3 * Math.max(wind, strike);
+      if (wind > 0) P.fl.rotation.x += Math.sin(t * 16) * 0.5 * wind;   // escarba
+      body.rotation.x -= 0.12 * Math.max(wind, strike);
+    } else if (kind === 'swipe') {
+      P.neck.rotation.y += Math.sin(Math.min(1, wind + strike) * Math.PI) * 0.6 * (strike > 0 ? -1 : 1);
+      P.neck.rotation.x -= 0.3 * wind;
+      body.rotation.x += 0.3 * wind - 0.2 * strike;
+      P.fl.rotation.x += 0.7 * wind; P.fr.rotation.x += 0.7 * wind;
+    } else if (kind === 'spit') {
+      P.neck.rotation.x += 0.4 * wind - 0.4 * strike; P.jaw.rotation.x -= 0.8 * strike + 0.2 * wind;
+    }
+    if (rec) P.neck.rotation.x -= 0.15 * rec;
+    // la piel del sapo: los sacos laten
+    if (dk) { body.rotation.z = dk * 1.4; body.position.y = M.bodyY * (1 - 0.55 * dk); for (const nm of legs) P[nm].rotation.x = 0.3; P.neck.rotation.x -= 0.5 * dk; }
+  }
+
+  /* -------- reptil -------- */
+  _reptile(gv, t, moving, post, kind, wind, strike, rec, dk) {
+    const P = this.p, w = this.walk;
+    const und = Math.sin(w) * 0.22 * moving;
+    P.body.rotation.y = und;
+    let tailK = post === 'rest' ? 0.2 : 1;
+    for (let i = 0; i < 4; i++) P['t' + i].rotation.y = Math.sin(w - i * 0.9 + t * (moving ? 0 : 0.8)) * (0.25 + i * 0.05) * (0.35 + moving) * tailK;
+    P.neck.rotation.y = -und * 0.8;
+    for (const [i, nm] of ['fl', 'fr', 'bl', 'br'].entries()) {
+      const ph = w + (i === 0 || i === 3 ? 0 : Math.PI);
+      P[nm].rotation.y += Math.sin(ph) * 0.6 * moving;
+      P[nm].rotation.x += Math.max(0, Math.cos(ph)) * 0.3 * moving;
+    }
+    if (post === 'rest') { P.body.position.y = 0.3; P.jaw.rotation.x = -0.35 - Math.sin(t * 0.3) * 0.08; }   // al sol, con la boca abierta
+    if (gv.submerged) P.body.position.y = 0.22;
+    if (kind === 'bite' || kind === 'lunge') { P.jaw.rotation.x = -0.9 * wind - 0.2 * strike; P.head.rotation.x += 0.35 * wind - 0.25 * strike; P.body.position.z -= 0.6 * strike; }
+    if (dk) { P.body.rotation.z = dk * 2.6; P.body.position.y = 0.42 + 0.1 * dk; }
+  }
+
+  /* -------- insectos -------- */
+  _insect(gv, t, moving, post, kind, wind, strike, rec, dk) {
+    const P = this.p, M = this.meta, w = this.walk;
+    const flyH = !M.beetle && gv.fly && !gv.sleeping && !dk ? gv.fly + Math.sin(t * 3 + gv.id) * 0.15 : 0;
+    P.body.position.y = M.bodyY + flyH;
+    for (const [i, nm] of M.legs.entries()) {
+      const tri = (Math.floor(i / 2) + (i % 2)) % 2;   // trípode
+      const ph = w * 1.4 + tri * Math.PI;
+      if (flyH > 0.2) { P[nm].rotation.x += 0.3; P[nm + 'k'].rotation.z *= 0.7; continue; }
+      P[nm].rotation.y += Math.sin(ph) * 0.4 * moving;
+      P[nm].rotation.z *= 1 - Math.max(0, Math.cos(ph)) * 0.15 * moving;
+    }
+    if (P.wl) { const f = flyH > 0.2 ? Math.sin(t * 55) * 0.7 : 0.05; P.wl.rotation.z = -f; P.wr.rotation.z = f; }
+    if (post === 'feed' && M.beetle) P.head.rotation.x = 0.25 + Math.sin(t * 3) * 0.1;
+    if (kind === 'bite' || kind === 'leap') { P.head.rotation.x += 0.4 * wind - 0.5 * strike; P.body.position.z -= 0.4 * strike; P.body.rotation.x += 0.2 * wind; }
+    if (kind === 'charge' || kind === 'swipe') { P.head.rotation.x += 0.25 * Math.max(wind, strike); P.body.rotation.x += 0.1 * wind; P.head.rotation.y = Math.sin(t * 20) * 0.15 * wind; }
+    if (dk) { P.body.rotation.z = Math.PI * dk; P.body.position.y = (M.bodyY + flyH * (1 - dk)) * (1 - 0.4 * dk); for (const nm of M.legs) P[nm + 'k'].rotation.z *= 1 + Math.sin(t * 20) * 0.2 * (1 - dk); }
+  }
+
+  /* -------- gigantes -------- */
+  _biped(gv, t, moving, post, kind, wind, strike, rec, dk) {
+    const P = this.p, M = this.meta, w = this.walk * 0.85;
+    const stone = gv.stone;
+    if (!stone) {
+      const sw = Math.sin(w) * 0.5 * moving;
+      P.ll.rotation.x = sw; P.lr.rotation.x = -sw;
+      P.llk.rotation.x = -Math.max(0, -Math.sin(w)) * 0.7 * moving; P.lrk.rotation.x = -Math.max(0, Math.sin(w)) * 0.7 * moving;
+      P.al.rotation.x = -sw * 0.6; P.ar.rotation.x = sw * 0.6;
+      P.hips.position.y = M.hipY + Math.abs(Math.cos(w)) * 0.05 * moving;
+      P.torso.rotation.y = Math.sin(w) * 0.08 * moving;
+      P.head.rotation.y = Math.sin(t * 0.6) * 0.2 * (1 - moving);
+    } else {
+      // de guardia, inmóvil: manos sobre el pecho, cabeza gacha
+      P.al.rotation.x = 0.3; P.ar.rotation.x = 0.3; P.alk.rotation.x = 1.45; P.ark.rotation.x = 1.45;
+      P.al.rotation.z -= 0.15; P.ar.rotation.z += 0.15; P.alk.rotation.z = 0.5; P.ark.rotation.z = -0.5; P.head.rotation.x = -0.25;
+    }
+    if (P.runes) P.runes.visible = !stone && !dk;
+    const pr = this._prog;
+    if (kind === 'slam') {
+      // alza los brazos por encima de la cabeza y los descarga
+      const arm = wind > 0 ? 2.8 * wind : 2.8 - 2.2 * pr;
+      P.al.rotation.x += arm; P.ar.rotation.x += arm;
+      P.torso.rotation.x += 0.25 * wind - 0.45 * strike;
+      P.hips.position.y -= 0.18 * strike;
+    } else if (kind === 'charge') {
+      P.torso.rotation.x -= 0.45 * Math.max(wind, strike); P.al.rotation.x -= 0.6 * wind; P.ar.rotation.x -= 0.6 * wind;
+    } else if (kind === 'swipe') {
+      P.ar.rotation.x += 1.4 * wind + 0.6 * strike; P.ar.rotation.z += 1.0 * strike; P.torso.rotation.y += 0.5 * wind - 0.9 * strike;
+    }
+    if (rec) P.torso.rotation.x -= 0.15 * rec;
+    if (dk) { P.hips.position.y = M.hipY * (1 - 0.6 * dk); P.torso.rotation.x = -1.2 * dk; P.ll.rotation.x = 1.4 * dk; P.lr.rotation.x = 1.3 * dk; P.llk.rotation.x = -1.6 * dk; P.lrk.rotation.x = -1.5 * dk; }
+  }
+
+  /* -------- segmentados -------- */
+  _seg(gv, t, dt, moving, post, kind, wind, strike, rec, dk, ctx) {
+    const P = this.p, M = this.meta, w = this.walk;
+    const inch = M.inch, n = M.n;
+    // cuerpo: ondulación lateral (ciempiés) o vertical (larva); la cabeza en el origen, el cuerpo hacia +Z
+    let z = 0;
+    const amp = (0.12 + 0.12 * moving) * (post === 'sleep' ? 0.2 : 1);
+    for (let i = 0; i < n; i++) {
+      const s = P['s' + i], k = 1 - (i / n) * M.taper;
+      z += M.seg * (i ? 0.92 : 0.75) * (inch ? 1 - 0.18 * Math.max(0, Math.sin(w * 1.2 - i * 0.9)) * moving : 1);
+      const ph = w * 1.5 - i * 0.75 + t * 1.2 * (1 - moving);
+      s.position.z = z;
+      if (inch) { s.position.y = M.r * k + Math.max(0, Math.sin(w * 1.2 - i * 0.9)) * 0.25 * moving; s.position.x = Math.sin(t * 0.8 - i * 0.6) * 0.05; }
+      else { s.position.x = Math.sin(ph) * amp * (i / n + 0.3); s.position.y = M.r * k * 0.6; s.rotation.y = Math.cos(ph) * 0.4; }
+    }
+    if (!inch) P.head.position.x = Math.sin(w * 1.5) * amp * 0.3;
+    for (let i = 0; i < 4 && inch; i++) if (P['p' + i]) P['p' + i].rotation.x = this.base['p' + i].r.x + Math.sin(t * 6 + i * 1.6) * 0.35 + 0.4 * wind;
+    if (kind === 'bite' || kind === 'leap' || kind === 'lunge') { P.head.rotation.x = -0.4 * wind + 0.3 * strike; P.head.position.y += 0.35 * wind * (inch ? 1.5 : 1); P.head.position.z -= 0.4 * strike; }
+    // pegado al muro (de día): de pie a lo largo de la pared
+    if (gv.onWall && !dk) {
+      const wd = ctx.wallDir?.(gv);
+      if (wd) {
+        const ang = Math.atan2(wd.y, wd.x);
+        this.root.rotation.set(0, -ang - Math.PI / 2, 0);
+        this.root.rotateX(Math.PI / 2 - 0.1);
+        this.root.position.x += wd.x * 0.45; this.root.position.z += wd.y * 0.45; this.root.position.y = 0.35;
+      }
+    }
+    if (dk) { for (let i = 0; i < n; i++) P['s' + i].rotation.z = dk * 2.6; P.head.rotation.z = dk * 2.6; }
+  }
+
+  /* -------- murciélago -------- */
+  _bat(gv, t, moving, post, kind, wind, strike, rec, dk) {
+    const P = this.p;
+    if (post === 'sleep' && !dk) {
+      // colgado del techo, envuelto en las alas
+      this.root.position.y = 2.75;
+      P.body.rotation.x = Math.PI; P.body.position.y = 0;
+      P.wl.rotation.z = -1.3; P.wr.rotation.z = 1.3; P.wlk.rotation.z = -2.2; P.wrk.rotation.z = 2.2;
+      P.body.rotation.z = Math.sin(t * 0.7 + gv.id) * 0.08;
+      return;
+    }
+    const h = dk ? Math.max(0.1, (gv.fly || 1.8) * (1 - dk)) : (gv.fly || 1.8) + Math.sin(t * 4 + gv.id) * 0.25 - 0.9 * strike;
+    P.body.position.y = h;
+    const f = Math.sin(t * (gv.state === 1 ? 26 : 18) + gv.id);
+    P.wl.rotation.z = -f * 0.9; P.wr.rotation.z = f * 0.9; P.wlk.rotation.z = -f * 0.5; P.wrk.rotation.z = f * 0.5;
+    P.body.rotation.x = -0.15 + 0.4 * strike;
+    if (dk) { P.body.rotation.z = dk * 2; P.wl.rotation.z = -0.2; P.wr.rotation.z = 0.2; }
+  }
+
+  /* -------- hongo -------- */
+  _fungus(gv, t, post, kind, wind, strike, rec, dk) {
+    const P = this.p;
+    const br = 1 + Math.sin(t * 1.3 + gv.id) * 0.03;
+    let sy = br, sx = br;
+    if (kind === 'spore') { sx += 0.25 * wind - 0.2 * strike; sy += 0.3 * wind - 0.45 * strike; }
+    P.cap.scale.set(sx, sy, sx);
+    P.stalk.scale.set(1 + 0.08 * wind, 1 - 0.05 * strike, 1 + 0.08 * wind);
+    P.cap.rotation.z = Math.sin(t * 0.5 + gv.id) * 0.04;
+    if (dk) { P.cap.position.y = 1.0 * (1 - 0.6 * dk); P.cap.rotation.z = dk * 0.9; P.stalk.scale.y = 1 - 0.5 * dk; }
+  }
+}
+
+/** ¿Hay silueta propia para esta especie? */
+export const hasBeast = (spec) => !!LOOK[spec];

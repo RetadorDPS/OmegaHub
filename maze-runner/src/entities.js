@@ -11,6 +11,8 @@
 import { FL, DIL } from './world.js';
 import { AI, PERSONA, perceive } from './ai/perception.js';
 import { PathFollower } from './ai/nav.js';
+import { speciesV } from './data/species.js';
+import { speciesPre, speciesPerc, speciesWander, speciesChase, speciesAttack, speciesHit, hasBeh } from './behaviors.js';
 
 export const ITEM_DEFS = {
   battery: { sprite: 'battery', h: 0.8, yBase: 0.03, label: 'Batería' },
@@ -143,6 +145,10 @@ const ATK = {
   leap: { wind: [0.62, 0.48], dur: 0.44, rec: 0.75, reach: 0.8, hitR: 1.55, dmg: 'lunge', mul: 0.85, force: 1.5, cd: 1.7, dash: 18, back: 0.8 },
   slam: { wind: [0.95, 0.78], dur: 0.18, rec: 0.95, reach: 1.7, hitR: 3.1, dmg: 'lunge', mul: 1, force: 2.8, cd: 1.9, aoe: true },
   spit: { wind: [0.75, 0.6], dur: 0.16, rec: 0.45, cd: 2.4, ranged: true },
+  // M6B-1: ataques de las especies (src/data/species.js)
+  bite: { wind: [0.32, 0.26], dur: 0.1, rec: 0.3, reach: 1.15, hitR: 1.35, dmg: 'dmg', mul: 0.8, force: 0.6, cd: 0.7 },
+  charge: { wind: [0.85, 0.7], dur: 0.62, rec: 1.0, reach: 1.2, hitR: 1.55, dmg: 'lunge', mul: 1.3, force: 2.6, cd: 3.2, dash: 15.5, wallStun: 1.4 },
+  spore: { wind: [0.9, 0.72], dur: 0.3, rec: 0.9, reach: 0, hitR: 3.6, dmg: 'dmg', mul: 0.55, force: 0.3, cd: 3.4, aoe: true, cloud: true },
 };
 export const ATTACKS = ATK;
 
@@ -183,7 +189,7 @@ export class Griever {
     this.jumpH = 0;
   }
 
-  get V() { return VARIANTS[this.variant] || VARIANTS.comun; }
+  get V() { return (this.spec && speciesV(this.spec)) || VARIANTS[this.variant] || VARIANTS.comun; }
   /** Radio de colisión según el tamaño del tipo. */
   get rad() { return G_RADIUS * this.V.rad; }
 
@@ -212,6 +218,8 @@ export class Griever {
     // M6A: penetración (mazas, martillos) y golpes que cuentan contra la coraza
     const pen = hitOpts?.pen || 0, crack = hitOpts?.crack || 1;
     this.lastBlock = false;
+    // M6B-1: golpe por sorpresa (dormida, comiendo) o contra una estatua de piedra
+    if (this.spec) { const d0 = dmg; dmg = speciesHit(this, dmg); this.sneakHit = dmg > d0; if (this.stone) { this.lastBlock = true; stagger *= 0.2; knock *= 0.1; } }
     const recov = this.atk && this.atk.phase === 'recover';
     const bruto = this.variant === 'bruto';
     // M5B: tras su embestida el Bruto queda muy expuesto (×1,6; el resto ×1,35)
@@ -296,8 +304,21 @@ export class Griever {
         // el salto cubre la distancia que tenía al comprometerse (sin pasarse)
         const sp = a.kind === 'leap' ? Math.min(K.dash, (a.dist + 0.6) / K.dur) : K.dash * (1 - a.t / K.dur * 0.5);
         const nx = this.x + a.dx * sp * dt, ny = this.y + a.dy * sp * dt;
-        if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
-        if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
+        const bx = w.circleBlocked(this.floor, nx, this.y, this.rad), by = w.circleBlocked(this.floor, this.x, ny, this.rad);
+        if (!bx) this.x = nx;
+        if (!by) this.y = ny;
+        // M6B-1: la embestida que se estrella contra un muro lo deja aturdido
+        if (K.wallStun && !a.hit && a.t > 0.08 && (bx && Math.abs(a.dx) > 0.5 || by && Math.abs(a.dy) > 0.5)) {
+          this.atk = null; this.jumpH = 0; this.stun = K.wallStun; this.attackCd = K.cd;
+          game.combat?.sparkBurst?.(this.x + a.dx, this.y + a.dy, 0.8, this.floor, 10, 0xb8a888);
+          game.audio?.thunk?.(this.x, this.y, 'stone');
+          game.fauna?.onWallStun?.(this);
+          return;
+        }
+      }
+      if (K.cloud && !a.fx) {
+        a.fx = true;
+        for (let i = 0; i < 4; i++) game.combat?.sparkBurst?.(this.x + (Math.random() - 0.5) * K.hitR, this.y + (Math.random() - 0.5) * K.hitR, 0.6 + Math.random(), this.floor, 8, 0xa8c070);
       }
       if (a.kind === 'leap') this.jumpH = Math.sin(Math.min(1, a.t / K.dur) * Math.PI) * Math.min(2.2, 0.8 + a.dist * 0.18);
       // el salto sólo golpea al caer; el pisotón, al tocar el suelo
@@ -453,6 +474,8 @@ export class Griever {
 
     // streaming: muy lejos, latente
     if (d > 140) { this.state = PATROL; return; }
+    // M6B-1: comportamientos de las especies (dormir, estatua, presa, territorio, carroña, manada)
+    if (this.spec && speciesPre(this, dt, game, d)) return;
     // M4B: al acecho (bosque) o sumergida (pantano): quieta hasta que te acercas o la hieres
     if (this.ambush && this.state === PATROL && d > (this.ambushR || 8) && !(this.hitT > 0)) return;
 
@@ -463,6 +486,8 @@ export class Griever {
     const dark = game.isNight || this.floor === FL.UNDER;
     const sMul = this.senseMul || 1;
     let seeR = S.see * underBoost * sMul;
+    const sPerc = this.spec ? speciesPerc(this, game) : null;   // M6B-1: sentidos de la especie y de lo que hace
+    if (sPerc) seeR *= sPerc.see;
     // M6A (complemento): el farol encendido también te delata (algo menos que
     // el haz); la reacción propia de cada criatura a la luz llega en la 6C
     const lit = p.flashOn || p.lampOn;
@@ -471,7 +496,8 @@ export class Griever {
     else if (p.lampOn && dark) seeR *= 1.12;
     p.hidden = p.crouch && !lit && !p.moving && seeR < 6;
     // la lluvia tapa tus pasos (v13)
-    const noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1) * (p.gearMods?.noise ?? 1);   // M6A: armadura pesada, más ruido
+    let noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1) * (p.gearMods?.noise ?? 1);   // M6A: armadura pesada, más ruido
+    if (sPerc) noiseR *= sPerc.hear;
 
     // en la sala segura no te persiguen: te pierden y se dan la vuelta
     // M5B: también en un refugio (fogata de corredores), en alto fuera de su alcance
@@ -504,7 +530,7 @@ export class Griever {
     // furioso: o lo rematas a tiempo o te prepara una peor
     if (!pal && !this.fled && this.hp < this.maxHp * 0.3 / (this.resil || 1) && this.state === CHASE && !this.elite) {
       this.fled = true; this.fleeT = 3.5 + Math.random() * 2; this.atk = null;
-      if (d < 30) game.toast?.('🩸 El Griever huye herido… remátalo o volverá furioso', 2.2);
+      if (d < 30) game.toast?.(`🩸 ${this.spec ? 'El ' + this.V.name.toLowerCase() : 'El Griever'} huye herido… remátalo o volverá furioso`, 2.2);
     }
     if (this.fleeT > 0) {
       this.fleeT -= dt;
@@ -547,18 +573,19 @@ export class Griever {
     const chaseFull = (sees || hears) && !pSafe && this.state !== CHASE && game.chaseSlotFree && !game.chaseSlotFree(this);
     if (chaseFull) { this.state = SEARCH; this.lastX = p.x; this.lastY = p.y; this.alertTimer = 0; }
     else if ((sees || hears) && !pSafe) {
-      if (this.state !== CHASE && game.isNight && sees && !(this.callCd > 0)) {
+      if (!this.spec && this.state !== CHASE && game.isNight && sees && !(this.callCd > 0)) {
         // v15.2: chillido de caza — avisa a los que estén cerca
         this.callCd = 25;
         let n = 0;
         for (const o of game.grievers) {
-          if (o === this || !o.active || o.floor !== this.floor || o.state === CHASE) continue;
+          if (o === this || !o.active || o.floor !== this.floor || o.state === CHASE || o.spec) continue;
           if (Math.hypot(o.x - this.x, o.y - this.y) < 34) { o.state = SEARCH; o.lastX = p.x; o.lastY = p.y; o.alertTimer = 0; n++; }
         }
         game.audio.creature?.(this, 'call', Math.max(0.3, 1 - d / 30));
         if (n && d < 40) game.toast?.(`📣 Un chillido: ${n > 1 ? n + ' Grievers acuden' : 'otro Griever acude'}`, 2);
       }
-      if (this.state !== CHASE && this.variant !== 'comun' && sees) game.onVariantSeen?.(this);
+      if (this.spec) { if (this.state !== CHASE) game.fauna?.onChase?.(this); }
+      else if (this.state !== CHASE && this.variant !== 'comun' && sees) game.onVariantSeen?.(this);
       if (pal && this.state !== CHASE) {
         // chillido agudo al lanzarse; de noche su pareja acude
         game.audio.creature?.(this, 'shriek', Math.max(0.25, 1 - d / 30));
@@ -583,7 +610,7 @@ export class Griever {
       if (this.state === CHASE) {
         this.alertTimer -= dt;
         if (this.alertTimer <= 0 || pSafe) { this.state = SEARCH; this.alertTimer = 0; }
-      } else if (game.isNight && this.floor === FL.SURFACE && !pSafe && d < 90 && (this.state === PATROL || this.state === RETURN)) {
+      } else if ((this.spec ? hasBeh(this, game, 'depredador') : game.isNight && this.floor === FL.SURFACE) && !pSafe && d < 90 && (this.state === PATROL || this.state === RETURN)) {
         // v15.1: de noche cazan — te huelen y van acercándose a donde estás
         this.huntT = (this.huntT ?? 4 + Math.random() * 6) - dt;
         if (this.huntT <= 0 && game.huntSlotFree && !game.huntSlotFree(this)) this.huntT = 5 + Math.random() * 5;   // M5B: ya hay bastantes cazando
@@ -606,8 +633,11 @@ export class Griever {
     const pf = nav ? (this.pf || (this.pf = new PathFollower())) : null;
     let tx = this.x, ty = this.y, flow = false, stop = false, look = null;
     const at = (x, y, r) => Math.hypot(x - this.x, y - this.y) < r;
+    let sw = null;
     if (this.state === CHASE) {
-      if (sees || hears) { tx = p.x; ty = p.y; flow = true; }
+      const sc = (sees || hears) && this.spec ? speciesChase(this, game, p, d) : null;   // M6B-1: la manada te rodea
+      if (sc) { tx = sc.x; ty = sc.y; }
+      else if (sees || hears) { tx = p.x; ty = p.y; flow = true; }
       else {
         // perdió el contacto: va a donde te vio por última vez y sigue un
         // poco en la dirección en que huías (no a donde estás de verdad)
@@ -661,6 +691,9 @@ export class Griever {
       // de noche caza en pareja: sigue al otro a unos pasos
       const m = game.grievers[this.partnerId];
       tx = m.x - (m.fx || 0) * 2.5; ty = m.y - (m.fy || 0) * 2.5;
+    } else if (this.spec && (sw = speciesWander(this, game))) {
+      // M6B-1: actividad natural (descansa, come, vigila, sigue al jefe…)
+      tx = sw.x; ty = sw.y; stop = !!sw.stop;
     } else {
       this.retarget -= dt;
       if (!this.target || this.retarget <= 0 || at(this.target.x, this.target.y, 2)) {
@@ -809,7 +842,10 @@ export class Griever {
     if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe && game.attackSlotFree && !game.attackSlotFree(this)) {
       this.attackCd = 0.35 + Math.random() * 0.5;
     }
-    if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe) {
+    if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe && this.spec) {
+      const k = speciesAttack(this, nd, sees, game);
+      if (k) this.startAttack(k, game, S);
+    } else if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe) {
       const v = this.variant;
       if (v === 'bruto') {
         if (nd < 3.4) this.startAttack(Math.random() < 0.65 ? 'slam' : 'swipe', game, S);

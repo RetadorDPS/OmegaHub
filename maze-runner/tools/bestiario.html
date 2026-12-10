@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Bestiario (M6B-1)</title>
+<style>html,body{margin:0;background:#1b1d1a;color:#eee;font:13px Georgia,serif;overflow:hidden}#lab{position:fixed;inset:0;pointer-events:none}#lab div{position:absolute;transform:translate(-50%,0);text-shadow:0 1px 2px #000;white-space:nowrap}</style>
+</head><body><div id="lab"></div>
+<script type="module">
+// Banco visual de las especies (no se publica: .vercelignore excluye tools/).
+// ?pose=walk|sleep|feed|warn|atk|stone · ?night=1
+import * as THREE from '../vendor/three.module.js';
+import { BeastModel } from '../src/beast3d.js';
+import { SPECIES, SPECIES_IDS, speciesV } from '../src/data/species.js';
+const q = new URLSearchParams(location.search), pose = q.get('pose') || 'walk', night = q.get('night') === '1';
+const W = innerWidth, H = innerHeight;
+const rnd = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+rnd.setSize(W, H); rnd.shadowMap.enabled = true; rnd.outputColorSpace = THREE.SRGBColorSpace; rnd.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(rnd.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(night ? 0x0c1018 : 0x8a9a9a);
+scene.fog = new THREE.Fog(scene.background, 30, 60);
+const cam = new THREE.PerspectiveCamera(34, W / H, 0.1, 200);
+cam.position.set(0, 15, 27); cam.lookAt(0, 0.4, 1.5);
+scene.add(new THREE.HemisphereLight(night ? 0x4a5a7a : 0xdde8f0, 0x3a3020, night ? 0.5 : 1.1));
+const sun = new THREE.DirectionalLight(night ? 0x8090c0 : 0xfff0d8, night ? 0.6 : 2.2); sun.position.set(6, 14, 8); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12 }); scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), new THREE.MeshStandardMaterial({ color: 0x5a5a48, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const cols = 5, items = [];
+SPECIES_IDS.forEach((id, i) => {
+  const S = SPECIES[id];
+  const c = i % cols, r = Math.floor(i / cols);
+  const gv = { id: i, spec: id, variant: S.base, x: (c - 2) * 4.6, y: (r - 1) * 5.6, fx: 1, fy: 0, state: pose === 'atk' || pose === 'warn' ? 1 : 0, hitT: 0, dead: false, deadT: 0,
+    V: speciesV(id), leader: false, glow: night ? 'eyes' : null, fly: id === 'zancudo' ? 1.6 : id === 'murcielago' ? 1.8 : 0 };
+  if (pose === 'sleep') { gv.posture = 'sleep'; gv.sleeping = true; }
+  if (pose === 'feed') gv.posture = 'feed';
+  if (pose === 'warn') gv.posture = 'warn';
+  if (pose === 'stone') { gv.posture = 'stone'; gv.stone = true; }
+  const m = new BeastModel(id, gv); scene.add(m.root);
+  m.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  const el = document.createElement('div'); el.textContent = S.name; document.getElementById('lab').appendChild(el);
+  items.push({ gv, m, el, x0: gv.x, S });
+});
+let t = 0;
+function frame() {
+  const dt = 1 / 30; t += dt;
+  for (const it of items) {
+    const { gv, m } = it;
+    if (pose === 'walk') { gv.x = it.x0 + Math.sin(t * 0.6) * 0.0001 + t * 0.9 * (it.S.spd > 0 ? 1 : 0) % 0.001; gv.x = it.x0 - 0.6 + ((t * 0.9) % 1.2); }
+    if (pose === 'atk') {
+      const A = it.S.night.atk || it.S.day.atk, kind = (A?.far || A?.near);
+      const T = (t * 0.7) % 1.6;
+      gv.atk = kind ? (T < 0.6 ? { kind, phase: 'wind', t: T, wind: 0.6, dx: -1, dy: 0 } : T < 0.9 ? { kind, phase: 'strike', t: T - 0.6, dur: 0.3, dx: -1, dy: 0 } : { kind, phase: 'recover', t: T - 0.9, rec: 0.7, dx: -1, dy: 0 }) : null;
+    }
+    m.update(gv, t, dt, { night, wallDir: () => null });
+    const v = new THREE.Vector3(it.x0, 0, gv.y + 2.0).project(cam);
+    it.el.style.left = ((v.x + 1) / 2 * W) + 'px'; it.el.style.top = ((1 - v.y) / 2 * H) + 'px';
+  }
+  rnd.render(scene, cam);
+}
+window.__frames = (n) => { for (let i = 0; i < n; i++) frame(); return true; };
+window.__ready = true;
+</script></body></html>

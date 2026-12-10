@@ -1,0 +1,304 @@
+/* =============================================================
+   Misión 6B (parte 1, §18–31) — Fauna de las Ruinas Exteriores en juego.
+
+   El «director» de las especies (src/data/species.js) mientras se juega:
+     · aplica el perfil de día o de noche a cada criatura con especie
+       (actividad, emboscada, sumergida, pegada al muro, estatua, brillo);
+     · manadas: jefe (si cae, otro ocupa su sitio), alarma común, retirada
+       cuando pierden a la mitad o el jefe flaquea y reagrupamiento (§22);
+     · botín por especie, región, nivel y dificultad; en los ocho primeros
+       sectores, sólo equipo básico (§26);
+     · guaridas y alijos de los callejones (src/population.js): abrir,
+       guardar el estado (wx.state.lairs / wx.state.stash) y el mapa (§24–25);
+     · bestiario: la primera vez que ves cada especie, una entrada en el
+       diario con cómo reconocer el peligro;
+     · métricas (§30): activas, por actividad, encuentros de día y de noche.
+   ============================================================= */
+import { SPECIES, profileOf } from './data/species.js';
+import { Item } from './entities.js';
+import { rollLoot } from './loot.js';
+import { lootRoll, coinGain } from './rules.js';
+import { MATS } from './explore.js';
+import { sectorByN, NO_SECTOR } from './sectors.js';
+
+const TICK = 0.25;
+const USE_R = 2.4;
+
+export class Fauna {
+  constructor(game) {
+    this.game = game;
+    this.t = 0;
+    this.packs = new Map();       // id → { members: [], n0, retreated, regroupT }
+    this.metrics = { active: 0, sleeping: 0, bySpec: {}, byAct: {}, encDay: 0, encNight: 0, kills: {}, ms: 0 };
+    this._told = {};
+  }
+
+  get world() { return this.game.world; }
+  get pop() { return this.world?.pop || null; }
+  get st() {
+    const s = this.game.wx?.state; if (!s) return { lairs: {}, stash: {}, enc: {}, best: {} };
+    for (const k of ['lairs', 'stash', 'enc', 'best']) if (!s[k] || typeof s[k] !== 'object') s[k] = {};
+    return s;
+  }
+
+  /* ---------------------------------------------------------- manadas */
+
+  pack(id) { return this.packs.get(id)?.alive || null; }
+  leaderOf(g) { const P = this.packs.get(g.pack); return P?.alive.find((m) => m.leader) || P?.alive[0] || null; }
+
+  _packs() {
+    const game = this.game;
+    for (const P of this.packs.values()) { P.alive = []; P.all = 0; }
+    for (const g of game.grievers) {
+      if (!g?.spec || !g.pack) continue;
+      let P = this.packs.get(g.pack);
+      if (!P) { P = { alive: [], all: 0, n0: 0, retreated: false, regroupT: 0 }; this.packs.set(g.pack, P); }
+      P.all++;
+      if (!g.dead && !g.parked && !g.dormant) P.alive.push(g);
+    }
+    for (const [id, P] of this.packs) {
+      if (!P.alive.length) { P.n0 = 0; P.retreated = false; continue; }
+      P.n0 = Math.max(P.n0, P.alive.length);
+      // jefe: si cae (o no está), el más fuerte toma el mando
+      if (!P.alive.some((m) => m.leader)) {
+        const best = P.alive.reduce((a, b) => (b.maxHp > a.maxHp ? b : a));
+        best.leader = true;
+        if (P.n0 > 1 && this._near(best, 40)) this._tell('newleader', `🐺 Otro ${SPECIES[best.spec].name.toLowerCase()} toma el mando de la manada.`, 2.6);
+      }
+      P.alive.forEach((m, i) => { m.packIdx = m.leader ? 0 : i + (P.alive[0].leader ? 0 : 1); });
+      // retirada: perdieron a la mitad, o el jefe está malherido
+      const L = P.alive.find((m) => m.leader);
+      const hunting = P.alive.some((m) => m.state === 1);
+      if (hunting && !P.retreated && P.n0 >= 2 && (P.alive.length <= Math.floor(P.n0 / 2) || (L && L.hp < L.maxHp * 0.3))) {
+        P.retreated = true; P.regroupT = 30;
+        for (const m of P.alive) { m.retreatT = 5 + Math.random() * 2; m.atk = null; }
+        if (this._near(P.alive[0], 45)) this._tell('retreat', `↩ La manada de ${SPECIES[P.alive[0].spec].plural.toLowerCase()} se retira a su guarida… volverán a juntarse.`, 3);
+      }
+      if (P.retreated && !hunting) {
+        P.regroupT -= TICK;
+        if (P.regroupT <= 0) { P.retreated = false; P.n0 = P.alive.length; }
+      }
+      void id;
+    }
+  }
+
+  /** Un miembro descubrió al jugador: el resto de la manada acude (o se alerta). */
+  alarmPack(g, p, warnOnly = false) {
+    const P = this.packs.get(g.pack); if (!P) return;
+    for (const m of P.alive) {
+      if (m === g || m.state === 1 || m.retreatT > 0) continue;
+      if (m.sleeping) { m.sleeping = false; m.act = 'roam'; m.actHold = this.game.time + 40; }
+      if (warnOnly) { m.state = 3; m.invX = p.x; m.invY = p.y; m.stT = 0; }
+      else { m.state = 2; m.lastX = p.x; m.lastY = p.y; m.alertTimer = 0; m.stT = 0; }
+    }
+  }
+  alarmed(g) { return !!g.pack && this.packs.get(g.pack)?.alive.some((m) => m !== g && (m.state === 1 || m.state === 3) && !m.sleeping); }
+
+  /* ---------------------------------------------------------- perfil día/noche */
+
+  _profile(g) {
+    const game = this.game, S = SPECIES[g.spec], night = !!game.isNight;
+    const P = profileOf(g.spec, night);
+    // actividad: la del punto de aparición (pasto, cofre, durmiente) de día; de noche, la del perfil
+    if (!(g.actHold > game.time) && g.state !== 1 && !(g.retreatT > 0)) {
+      let a = g.spawnAct && (!night || g.spawnAct === 'guard') ? g.spawnAct : P.act;
+      if (P.hidden === 'stone') a = 'guard';
+      if (g.pack && !g.leader && a === 'roam') a = 'roam';
+      if (g.act !== a) { g.act = a; g.sleeping = false; }
+    }
+    // emboscada / escondite según el perfil (sólo tranquila y en su sitio)
+    const home = g.home || { x: g.spawnX, y: g.spawnY };
+    const atHome = Math.hypot(g.x - home.x, g.y - home.y) < 3;
+    const calm = g.state === 0 && !(g.retreatT > 0);
+    const amb = P.beh.includes('emboscador') && calm && atHome;
+    g.ambush = amb; g.ambushR = P.ambushR || 6;
+    g.submerged = amb && P.hidden === 'sub';
+    g.onWall = amb && P.hidden === 'wall';
+    g.glow = P.glow || null;
+    g.fly = P.fly || 0;
+    g.dayActive = S.day.hidden !== 'park';
+  }
+
+  /* ---------------------------------------------------------- bucle */
+
+  update(dt) {
+    const game = this.game;
+    if (!this.pop || game.coop?.guest) return;
+    this.t -= dt;
+    if (this.t > 0) return;
+    this.t = TICK;
+    const t0 = performance.now();
+    this._packs();
+    const M = this.metrics;
+    M.active = 0; M.sleeping = 0; M.bySpec = {}; M.byAct = {};
+    const p = game.player;
+    for (const g of game.grievers) {
+      if (!g?.spec || g.parked || g.dormant || g.dead) continue;
+      this._profile(g);
+      M.active++; if (g.sleeping) M.sleeping++;
+      M.bySpec[g.spec] = (M.bySpec[g.spec] || 0) + 1;
+      const a = g.state === 1 ? 'caza' : g.posture || g.act || 'roam';
+      M.byAct[a] = (M.byAct[a] || 0) + 1;
+      // bestiario: primera vez que la ves de cerca
+      if (g.floor === p.floor && !this.st.best[g.spec] && Math.hypot(g.x - p.x, g.y - p.y) < 18 && game.world.hasLineOfSight(g.floor, p.x, p.y, g.x, g.y, 18)) this._bestiary(g);
+    }
+    // encuentros vistos (de día / de noche)
+    const st = this.st;
+    for (const e of this.pop.encounters) {
+      if (st.enc[e.id] || e.floor !== p.floor) continue;
+      if (Math.abs(e.x - p.x) > 22 || Math.abs(e.y - p.y) > 22 || Math.hypot(e.x - p.x, e.y - p.y) > 22) continue;
+      st.enc[e.id] = game.isNight ? 2 : 1;
+    }
+    M.encDay = 0; M.encNight = 0;
+    for (const v of Object.values(st.enc)) { if (v === 2) M.encNight++; else M.encDay++; }
+    M.encTotal = this.pop.encounters.length;
+    M.ms = Math.round((performance.now() - t0) * 100) / 100;
+  }
+
+  _near(g, r) { const p = this.game.player; return g && g.floor === p.floor && Math.hypot(g.x - p.x, g.y - p.y) < r; }
+  _tell(key, msg, dur = 3) { if (this._told[key]) return; this._told[key] = 1; this.game.toast?.(msg, dur); }
+
+  _bestiary(g) {
+    const S = SPECIES[g.spec], st = this.st;
+    st.best[g.spec] = this.game.dayCount || 1;
+    const n = Object.keys(st.best).length;
+    this.game.progress?.discover?.('sp_' + g.spec, `📖 BESTIARIO (${n}/${Object.keys(SPECIES).length}) · ${S.name}: ${S.desc} ${S.tell}`, 15);
+  }
+
+  /* ---------------------------------------------------------- avisos de conducta */
+
+  onWake(g, why) {
+    if (why === 'stone') this._tell('stone', `🗿 ¡La estatua se mueve! El ${SPECIES[g.spec].name.toLowerCase()} despierta: de piedra apenas le harás nada hasta que se le abran las grietas.`, 3.6);
+    else if (this._near(g, 20)) this._tell('wake', '💤 La has despertado. Las criaturas dormidas oyen correr: pasa andando o agachado.', 3);
+  }
+  onAmbush(g) { if (this._near(g, 14)) this._tell('amb_' + g.spec, g.submerged || SPECIES[g.spec].night.hidden === 'sub' ? '🐊 ¡Algo salta del agua!' : '🐛 ¡Algo cae del muro!', 2.2); }
+  onWarn(g) { if (this._near(g, 22)) this._tell('warn', `⚠ El ${SPECIES[g.spec].name.toLowerCase()} se planta y gruñe: estás en su territorio. Retrocede despacio o prepárate.`, 3); }
+  onStalk(g) { if (this._near(g, 34)) this._tell('stalk', '🦴 Un carroñero te sigue a distancia: huele tu sangre. Cúrate o plántale cara.', 3.4); }
+  onSurround() { this._tell('surround', '🐺 La manada se abre para rodearte: pégate a un muro o a una esquina.', 3); }
+  onChase(g) { if (g.pack) this.alarmPack(g, this.game.player); }
+  onWallStun(g) { if (this._near(g, 20)) this._tell('wallstun', '💥 ¡Se ha estampado contra el muro! Está aturdido: ahora.', 2.4); }
+  scare(g) {
+    // una presa asustada espanta a las de su grupo
+    for (const o of this.game.grievers) {
+      if (o === g || o?.spec !== g.spec || o.dormant || o.dead || o.floor !== g.floor) continue;
+      if (Math.hypot(o.x - g.x, o.y - g.y) < 12) o.fleeAll = this.game.time + 2;
+    }
+  }
+
+  /* ---------------------------------------------------------- botín (§26) */
+
+  /** Nivel de botín de una criatura: peligro del sector + nivel del corredor; en los 8 primeros sectores, básico. */
+  lootTier(g) {
+    const game = this.game, w = game.world, p = game.player;
+    const n = w?.regionAt?.(g.floor, g.x, g.y);
+    const basic = n != null && n !== NO_SECTOR && n <= 8;
+    const danger = basic ? 1 : (sectorByN(n)?.danger || g.danger || 1);
+    const tier = basic ? 1 : Math.max(1, Math.min(4, Math.round(danger * 0.6 + (p.level || 1) / 8)));
+    return { tier, basic, danger };
+  }
+
+  onKill(g) {
+    const game = this.game, S = SPECIES[g.spec], p = game.player;
+    if (!S || !p) return;
+    const L = S.loot || {}, got = [];
+    const { tier, basic, danger } = this.lootTier(g);
+    const m = p.mats;
+    if (m) for (const [mat, pr, a, b] of L.mats || []) {
+      if (!lootRoll(game, pr)) continue;
+      const k = a + Math.floor(Math.random() * (b - a + 1)) + (danger >= 4 && Math.random() < 0.3 ? 1 : 0);
+      m[mat] = (m[mat] || 0) + k; got.push(`${MATS[mat]?.icon || ''} ${k} ${MATS[mat]?.name || mat}`);
+    }
+    if (L.food && lootRoll(game, L.food) && game.addToBag?.('food')) got.push('● carne');
+    if (L.meds && lootRoll(game, L.meds) && game.addToBag?.('medkit')) got.push('✚ setas curativas');
+    if (L.scrap && L.scrap[1] > 0) {
+      const it = new Item(g.x, g.y, g.floor, 'scrap');
+      it.value = Math.max(1, Math.round((L.scrap[0] + Math.random() * (L.scrap[1] - L.scrap[0])) * (1 + 0.15 * (danger - 1))));
+      game.items.push(it);
+    }
+    if (got.length) game.toast?.(`Arrancas ${got.join(' · ')}`, 2.2);
+    // equipo: raro, según la especie; en los ocho primeros sectores, sólo básico
+    if (L.gear > 0) {
+      const gt = rollLoot(game, 'beast', { tier, biome: g.sid ? sectorByN(game.world.regionAt(g.floor, g.x, g.y))?.biome : 'ruinas', variant: g.spec, basic, chanceMul: L.gear });
+      if (gt) setTimeout(() => game.toast?.(`🗡 Botín: ${gt}`, 3.2), 1200);
+    }
+    this.metrics.kills[g.spec] = (this.metrics.kills[g.spec] || 0) + 1;
+    if (g.pack) this.alarmPack(g, p);
+  }
+
+  /* ---------------------------------------------------------- guaridas y alijos */
+
+  _nearPoi(r = USE_R) {
+    const P = this.pop, p = this.game.player; if (!P) return null;
+    let best = null, bd = r;
+    for (const q of P.lairs) { if (q.floor !== p.floor) continue; const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = q; } }
+    for (const q of P.stashes) { if (q.floor !== p.floor) continue; const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = q; } }
+    return best;
+  }
+  isLooted(q) { const st = this.st; return q.kind === 'lair' ? !!st.lairs[q.id] : !!st.stash[q.id]; }
+
+  hint() {
+    const q = this._nearPoi(); if (!q || this.isLooted(q)) return '';
+    return q.kind === 'lair' ? `Pulsa ⚡ para registrar la guarida (${SPECIES[q.spec]?.plural.toLowerCase() || 'criaturas'})` : 'Pulsa ⚡ para abrir el alijo escondido';
+  }
+
+  interact() {
+    const q = this._nearPoi(); if (!q || this.isLooted(q)) return false;
+    const game = this.game, p = game.player, st = this.st;
+    // la guarida con sus dueños dentro: no se registra con ellos mirando
+    if (q.kind === 'lair') {
+      const owner = game.grievers.find((g) => g?.spec && g.lair === q.id && !g.dead && !g.parked && !g.dormant && Math.hypot(g.x - q.x, g.y - q.y) < 9 && !g.sleeping);
+      if (owner) { game.toast?.(`⚠ Sus dueños están aquí. Échalos o espera a que salgan.`, 2.6); return true; }
+      st.lairs[q.id] = game.dayCount || 1;
+    } else st.stash[q.id] = 1;
+    const got = [];
+    const add = (k, n) => { if (n > 0) { p.mats[k] = (p.mats[k] || 0) + n; got.push(`${MATS[k]?.icon || ''}${n}`); } };
+    const R = Math.random, tier = q.tier || 1;
+    if (q.kind === 'lair') {
+      // lo que arrastraron hasta su cubil: restos de corredores y de presas
+      add('cuero', 1 + (R() < 0.5 ? 1 : 0)); add('hierro', tier > 1 && R() < 0.6 ? 1 : 0); add('aguijon', tier > 2 && R() < 0.5 ? 1 : 0);
+      if (R() < 0.5 && game.addToBag('medkit')) got.push('✚');
+      const coins = coinGain(game, 8 * tier + ((R() * 10) | 0)); p.coins = (p.coins || 0) + coins; got.push(`⚙${coins}`);
+      const { basic } = this.lootTier({ floor: q.floor, x: q.x, y: q.y, danger: q.danger });
+      const gt = rollLoot(game, 'chest', { tier: tier + 1, biome: q.biome, basic, force: R() < 0.55 });
+      if (gt) got.push(`🗡 ${gt}`);
+      game.progress?.discover?.('lair1', '🦴 Has registrado una guarida. Los huesos, los arañazos y el olor la delatan: lo que arrastran hasta aquí suele valer la pena.', 25);
+      game.progress?.gainXp?.(12 + tier * 6, 'guarida');
+    } else {
+      if (R() < 0.6 && game.addToBag('food')) got.push('●');
+      if (p.weapons?.includes('bow') && R() < 0.7) { const n = 3 + ((R() * 5) | 0); p.arrows = Math.min(60, p.arrows + n); got.push(`➶${n}`); }
+      if (R() < 0.4) add(['hierro', 'cuero', 'circuito'][(R() * 3) | 0], 1);
+      if (R() < 0.25 && game.addToBag('flare')) got.push('🔥');
+      const coins = coinGain(game, 4 * tier + ((R() * 6) | 0)); p.coins = (p.coins || 0) + coins; got.push(`⚙${coins}`);
+      const gt = rollLoot(game, 'remains', { tier, biome: q.biome, basic: this.lootTier({ floor: q.floor, x: q.x, y: q.y }).basic });
+      if (gt) got.push(`🗡 ${gt}`);
+      game.progress?.discover?.('stash1', '🎒 Un alijo al fondo de un callejón. Los corredores de antes escondían cosas donde nadie mira: los callejones sin salida casi nunca están vacíos.', 15);
+      game.progress?.gainXp?.(6 + tier * 3, 'alijo');
+    }
+    game.audio?.pickup?.();
+    game.toast?.(`${q.kind === 'lair' ? '🦴 Guarida' : '🎒 Alijo'}: ${got.join(' · ')}`, 3);
+    return true;
+  }
+
+  /** Mapa: guaridas y alijos que has visto. */
+  drawMap(ctx, toX, toY, cell, seenAt, f) {
+    const P = this.pop; if (!P) return;
+    const glyph = (x, y, t, col) => {
+      ctx.font = `700 ${Math.max(9, cell * 2.1)}px Georgia, serif`;
+      ctx.fillStyle = 'rgba(255,245,220,0.7)'; ctx.fillText(t, toX(x) + 0.6, toY(y) + 0.6);
+      ctx.fillStyle = col; ctx.fillText(t, toX(x), toY(y));
+    };
+    for (const q of P.lairs) if (q.floor === f && seenAt(q.x, q.y)) glyph(q.x, q.y, '☗', this.isLooted(q) ? '#7a6a5a' : '#8a2a10');
+    for (const q of P.stashes) if (q.floor === f && seenAt(q.x, q.y) && !this.isLooted(q)) glyph(q.x, q.y, '◈', '#6a5a20');
+  }
+
+  /** Resumen para el panel de diagnóstico y las pruebas (§30). */
+  report() {
+    const M = this.metrics, P = this.pop;
+    return {
+      species: Object.keys(SPECIES).length, spawns: P ? P.allSpawns().length : 0, lairs: P?.lairs.length || 0, stashes: P?.stashes.length || 0,
+      encounters: P?.encounters.length || 0, deadEnds: P ? `${P.dead.filled}/${P.dead.total}` : '0/0',
+      active: M.active, sleeping: M.sleeping, bySpec: M.bySpec, byAct: M.byAct, encDay: M.encDay, encNight: M.encNight, ms: M.ms,
+      packs: [...this.packs.values()].filter((x) => x.alive.length).length, kills: M.kills,
+    };
+  }
+}

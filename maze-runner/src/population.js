@@ -1,0 +1,251 @@
+/* =============================================================
+   Misión 6B (parte 1, §18–26) — Población de las Ruinas Exteriores.
+
+   Capa lógica determinista con la semilla y con su PROPIO flujo de azar
+   ('m6b:pop:<sector>'). Se construye la ÚLTIMA (después de la expansión,
+   la exploración, los biomas y el parkour), así que nada de lo que ya
+   existía cambia de sitio ni de azar: la Región 1 y las partidas guardadas
+   quedan intactas (tools/test-sectors.mjs, tools/test-oldsave.mjs).
+
+   Por sector decide ENCUENTROS naturales (§19), con densidad según el
+   peligro y el tamaño (§20):
+     · manada         un grupo con jefe (lobos, zancudos, murciélagos), en
+                      su guarida o de paso;
+     · guarida        una especie en su cubil al fondo de un callejón, con
+                      señales de peligro y un alijo dentro (§24);
+     · pasto          presas o herbívoros comiendo en un claro;
+     · carroña        carroñeros comiendo junto a unos restos que ya existían;
+     · cofre vigilado una criatura guardiana junto a un cofre de la M3;
+     · emboscada      un emboscador solo en un pasillo;
+     · durmiente      una criatura solitaria dormida en un callejón.
+   Y rellena los CALLEJONES SIN SALIDA (§25) que nadie ocupaba: alijos
+   pequeños, guaridas o durmientes. Un callejón vacío es la excepción.
+
+   Resultado en w.pop (sin three.js ni DOM: también corre en Node):
+     spawns[sid]  puntos de aparición (src/expansion.js los añade al final
+                  de la lista de criaturas, con ids `${sid}.p…`)
+     lairs, stashes, encounters, dead (estadística de callejones)
+   ============================================================= */
+import { makeRng, hashString } from './rng.js';
+import { SPECIES, speciesFor } from './data/species.js';
+
+export const POP_VERSION = 1;
+const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const streamRng = (seed, key) => makeRng((hashString(`${seed >>> 0}:m6b:pop:${key}`) ^ 0x2c1b3c6d) >>> 0);
+
+// qué tipo de encuentro admite cada especie
+const ENC_OF = {
+  lobo: ['manada', 'guarida'], jabali: ['pasto', 'guarida'], liebre: ['pasto'], caiman: ['guarida', 'emboscada'],
+  sapo: ['guarida', 'pasto'], zancudo: ['manada'], centinela: ['cofre'], carronero: ['carrona', 'guarida'],
+  ciempies: ['emboscada', 'guarida'], reptador: ['durmiente', 'emboscada', 'guarida'], escarabajo: ['cofre'],
+  ariete: ['pasto', 'guarida'], guardia: ['cofre', 'guarida'], murcielago: ['manada'], hongo: ['pasto'],
+};
+
+export function buildPopulation(w, K) {
+  try {
+    if (!w.sectors?.length || !w.xl) return (w.pop = null);
+    w.pop = new Population(w, K);
+  } catch (e) {
+    console.warn('población no disponible:', e?.message || e);
+    w.pop = null;
+  }
+  return w.pop;
+}
+
+class Population {
+  constructor(w, K) {
+    this.w = w; this.T = K.T; this.DIL = K.DIL;
+    this.version = POP_VERSION;
+    this.spawns = {};
+    this.lairs = [];
+    this.stashes = [];
+    this.encounters = [];
+    this.dead = { total: 0, filled: 0, bySector: {} };
+    this.byId = new Map();
+    const prev = w.pkCtx; w.pkCtx = null;
+    try { for (const s of w.sectors) this._sector(s); } finally { w.pkCtx = prev; }
+    for (const q of [...this.lairs, ...this.stashes]) this.byId.set(q.id, q);
+  }
+
+  /** Todos los puntos de aparición, en orden estable (sector, luego k). */
+  allSpawns() { const out = []; for (const s of this.w.sectors) for (const sp of this.spawns[s.id] || []) out.push(sp); return out; }
+
+  _sector(s) {
+    const w = this.w, T = this.T, DIL = this.DIL, X = w.xl, f = s.floor, G = X.grid[f];
+    const L = s.lr || s.lrect; if (!L) return;
+    const def = s.def, biome = def.biome, danger = def.danger || 1;
+    const pool = speciesFor(biome, danger);
+    const sp = (this.spawns[s.id] = []);
+    if (!pool.length) return;
+    const rng = streamRng(w.seed, s.id);
+    const li = (x, y) => y * X.lw + x;
+    const inS = (x, y) => x >= L.x0 && y >= L.y0 && x < L.x0 + L.w && y < L.y0 + L.h;
+    const cellFloor = (x, y) => inS(x, y) && G[li(x, y)] === T.FLOOR;
+    const masked = (x, y) => !!w.ex?.masked?.(f, Math.floor(y) * w.W + Math.floor(x));
+    const free = (x, y, r = 0.9) => {
+      if (x < 1 || y < 1 || x >= w.W - 1 || y >= w.H - 1) return false;
+      if (w.grid[f][Math.floor(y) * w.W + Math.floor(x)] !== T.FLOOR || masked(x, y)) return false;
+      return !w.circleBlocked(f, x, y, r);
+    };
+    // lo que ya hay (M3, M4B, M5B): para no pisarlo y para contar callejones ocupados
+    const taken = [];
+    for (const p of w.pois || []) if (p.floor === f && p.sid === s.id) taken.push([p.x, p.y, p.kind]);
+    for (const p of w.ex?.pois || []) if (p.floor === f && p.sid === s.id) taken.push([p.x, p.y, p.kind]);
+    for (const h of w.ex?.hazards || []) if (h.floor === f && h.sid === s.id) taken.push([h.x, h.y, 'hazard']);
+    for (const c of w.pk?.caches || []) if (c.f === f) taken.push([c.x, c.y, 'pk']);
+    for (const r of w.pk?.refuges || []) if (r.f === f) taken.push([r.x, r.y, 'refuge']);
+    for (const c of w.xspawns?.[s.id] || []) taken.push([c.x, c.y, 'creature']);
+    const used = [];
+    const clearOf = (x, y, d) => taken.every(([tx, ty]) => Math.hypot(tx - x, ty - y) >= d) && used.every(([ux, uy]) => Math.hypot(ux - x, uy - y) >= d);
+    // entradas del sector (nada a menos de 12 u)
+    const entries = [];
+    for (const r of w.links || []) {
+      if (!r.ok || !(r.a === s.id || r.b === s.id)) continue;
+      const c = r.a === s.id ? r.inner?.a : r.inner?.b;
+      if (c) entries.push([c[0] * DIL + 3, c[1] * DIL + 3]);
+      if (r.hatch) entries.push([r.hatch.x * DIL + 3, r.hatch.y * DIL + 3]);
+    }
+    const farEntry = (x, y) => entries.every(([ex, ey]) => Math.hypot(ex - x, ey - y) >= 12);
+
+    // celdas lógicas de suelo y callejones (3 muros)
+    const cells = [], dead = [];
+    for (let y = L.y0 + 1; y < L.y0 + L.h - 1; y++) for (let x = L.x0 + 1; x < L.x0 + L.w - 1; x++) {
+      if (!cellFloor(x, y)) continue;
+      const px = x * DIL + 3, py = y * DIL + 3;
+      if (!free(px, py, 0.9)) continue;
+      cells.push([x, y]);
+      let walls = 0, ox = 0, oy = 0;
+      for (const [dx, dy] of N4) { if (G[li(x + dx, y + dy)] === T.WALL) walls++; else { ox = dx; oy = dy; } }
+      if (walls === 3) dead.push({ x, y, px, py, ox, oy });
+    }
+    if (!cells.length) return;
+
+    let k = 0;
+    const nextId = (tag) => `${s.id}.${tag}${++k}`;
+    // posición libre cerca de (x, y) para una criatura de radio r
+    const near = (x, y, r, spread = 2.4) => {
+      if (free(x, y, r + 0.2)) return [x, y];
+      for (let t = 0; t < 10; t++) {
+        const a = rng.next() * Math.PI * 2, d = 0.8 + rng.next() * spread;
+        const nx = x + Math.cos(a) * d, ny = y + Math.sin(a) * d;
+        if (free(nx, ny, r + 0.2)) return [nx, ny];
+      }
+      return null;
+    };
+    const addSpawn = (spec, x, y, extra = {}) => {
+      const S = SPECIES[spec], r = (S.rad || 1) * 0.7;
+      const at = near(x, y, r, extra.spread ?? 2.4);
+      if (!at) return null;
+      const o = { id: nextId('p'), spec, x: at[0], y: at[1], floor: f, sid: s.id, ...extra };
+      delete o.spread;
+      sp.push(o);
+      return o;
+    };
+    const group = (spec) => { const [a, b] = SPECIES[spec].group; return a + rng.int(b - a + 1); };
+
+    // número de encuentros: más peligro y más superficie → más (§20)
+    const nEnc = Math.max(3, Math.min(6, 2 + danger + (cells.length > 260 ? 1 : 0) - (s.floor ? 1 : 0)));
+    const perSpecies = {};
+    const deadFree = dead.filter((c) => clearOf(c.px, c.py, DIL * 0.7) && farEntry(c.px, c.py));
+    rng.shuffle(deadFree);
+    const takeDead = () => deadFree.pop() || null;
+    const pickCell = (minD) => {
+      for (let t = 0; t < 40; t++) {
+        const c = cells[rng.int(cells.length)];
+        const x = c[0] * DIL + 3, y = c[1] * DIL + 3;
+        if (!clearOf(x, y, minD) || !farEntry(x, y)) continue;
+        return { x, y, lx: c[0], ly: c[1] };
+      }
+      return null;
+    };
+    const chests = (w.pois || []).filter((p) => p.sid === s.id && p.floor === f && p.kind === 'chest');
+    const remains = [...(w.pois || []), ...(w.ex?.pois || [])].filter((p) => p.sid === s.id && p.floor === f && (p.kind === 'remains' || p.kind === 'skeleton' || p.kind === 'explorer'));
+    let cIdx = 0, rIdx = 0;
+
+    const lair = (spec, c) => {
+      const S = SPECIES[spec];
+      const q = { id: nextId('lair'), kind: 'lair', look: S.lair || 'madriguera', spec, sid: s.id, floor: f, x: c.px, y: c.py, ox: c.ox, oy: c.oy, tier: Math.min(4, 1 + Math.floor(danger / 2) + (S.gear > 1 ? 1 : 0)), biome, danger };
+      this.lairs.push(q); used.push([c.px, c.py]);
+      return q;
+    };
+
+    for (let e = 0; e < nEnc; e++) {
+      // especie: la menos usada del sector, con algo de azar
+      const cand = pool.filter((id) => (perSpecies[id] || 0) < 2);
+      if (!cand.length) break;
+      cand.sort((a, b) => (perSpecies[a] || 0) - (perSpecies[b] || 0) || (rng.next() - 0.5));
+      const spec = cand[rng.int(Math.min(3, cand.length))];
+      const S = SPECIES[spec];
+      const opts = ENC_OF[spec].filter((t) => (t !== 'cofre' || cIdx < chests.length) && (t !== 'carrona' || rIdx < remains.length) && (t !== 'guarida' || (S.lair && deadFree.length)) && (t !== 'durmiente' || deadFree.length));
+      if (!opts.length) { perSpecies[spec] = 9; e--; continue; }
+      const type = opts[rng.int(opts.length)];
+      perSpecies[spec] = (perSpecies[spec] || 0) + 1;
+      const enc = { id: `${s.id}.enc${e + 1}`, type, spec, sid: s.id, floor: f, x: 0, y: 0, n: 0, members: [] };
+      const push = (o) => { if (o) { enc.n++; enc.members.push(o.id); } return o; };
+      if (type === 'manada' || type === 'pasto' || type === 'guarida') {
+        let cx, cy, lq = null;
+        if (type === 'guarida' || (type === 'manada' && S.lair && deadFree.length && rng.chance(0.5))) {
+          const c = takeDead(); if (!c) { e--; continue; }
+          lq = lair(spec, c);
+          cx = c.px; cy = c.py;
+        } else {
+          const c = pickCell(14); if (!c) continue;
+          cx = c.x; cy = c.y; used.push([cx, cy]);
+        }
+        const n = group(spec), pack = n > 1 && (S.day.beh.includes('cazador_manada') || S.night.beh.includes('cazador_manada')) ? enc.id : null;
+        for (let m = 0; m < n; m++) {
+          push(addSpawn(spec, cx + (lq ? -lq.ox : 0) * (m ? 1.2 : 0.3), cy + (lq ? -lq.oy : 0) * (m ? 1.2 : 0.3), {
+            pack, leader: !!pack && m === 0, act: type === 'pasto' ? 'feed' : null, lair: lq?.id || null, spread: 2.6,
+          }));
+        }
+        enc.x = cx; enc.y = cy;
+      } else if (type === 'carrona') {
+        const r = remains[rIdx++];
+        const n = group(spec);
+        for (let m = 0; m < n; m++) push(addSpawn(spec, r.x + 1.6 * Math.cos(m * 2.1), r.y + 1.6 * Math.sin(m * 2.1), { act: 'feed', feedAt: { x: r.x, y: r.y }, pack: n > 1 ? enc.id : null, leader: m === 0 && n > 1, spread: 1.6 }));
+        enc.x = r.x; enc.y = r.y;
+      } else if (type === 'cofre') {
+        const c = chests[cIdx++];
+        push(addSpawn(spec, c.x + 2.2, c.y, { act: 'guard', guardPt: { x: c.x, y: c.y }, guardsPoi: c.id, spread: 2.2 }));
+        if (spec === 'hongo') for (let m = 1; m < group(spec); m++) push(addSpawn(spec, c.x - 2, c.y + m, { act: 'guard', guardPt: { x: c.x, y: c.y }, spread: 2.5 }));
+        enc.x = c.x; enc.y = c.y;
+      } else if (type === 'emboscada') {
+        const c = pickCell(12); if (!c) continue;
+        used.push([c.x, c.y]);
+        push(addSpawn(spec, c.x, c.y, { act: 'hide' }));
+        enc.x = c.x; enc.y = c.y;
+      } else if (type === 'durmiente') {
+        const c = takeDead(); if (!c) continue;
+        used.push([c.px, c.py]);
+        push(addSpawn(spec, c.px, c.py, { act: 'sleep' }));
+        enc.x = c.px; enc.y = c.py;
+      }
+      if (enc.n) this.encounters.push(enc);
+    }
+
+    // §25: el resto de callejones, con algo dentro (alijos, durmientes)
+    let st = 0;
+    for (const c of deadFree) {
+      const r = rng.next();
+      if (r < 0.62) {
+        const q = { id: nextId('stash'), kind: 'stash', sid: s.id, floor: f, x: c.px - c.ox * 1.2, y: c.py - c.oy * 1.2, ox: c.ox, oy: c.oy, tier: Math.min(3, 1 + Math.floor(danger / 2)), biome, look: ['hatillo', 'caja', 'saco'][rng.int(3)] };
+        if (!free(q.x, q.y, 0.4)) { q.x = c.px; q.y = c.py; }
+        this.stashes.push(q); used.push([c.px, c.py]); st++;
+      } else if (r < 0.8 && sp.length < 16) {
+        const solo = pool.filter((id) => !SPECIES[id].critter && SPECIES[id].group[0] === 1 && !SPECIES[id].sessile);
+        if (!solo.length) continue;
+        const spec = solo[rng.int(solo.length)];
+        const o = addSpawn(spec, c.px, c.py, { act: 'sleep', spread: 1.5 });
+        if (o) { used.push([c.px, c.py]); this.encounters.push({ id: `${s.id}.encd${++st}`, type: 'durmiente', spec, sid: s.id, floor: f, x: c.px, y: c.py, n: 1, members: [o.id] }); }
+      }
+    }
+    // estadística de callejones: ocupados por cualquier capa
+    let filled = 0;
+    for (const c of dead) {
+      const busy = taken.some(([tx, ty]) => Math.hypot(tx - c.px, ty - c.py) < DIL * 0.8) || used.some(([ux, uy]) => Math.hypot(ux - c.px, uy - c.py) < DIL * 0.8);
+      if (busy) filled++;
+    }
+    this.dead.total += dead.length; this.dead.filled += filled;
+    this.dead.bySector[s.id] = { total: dead.length, filled };
+  }
+}
