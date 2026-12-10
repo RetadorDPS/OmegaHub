@@ -162,7 +162,15 @@ const r6 = await page.evaluate(() => {
   s.command('wait');
   const pos = s.members.map((m) => [m.x, m.y]);
   // el jugador se aleja; el equipo se queda
-  const far = g.world.nearestFloor(p.floor, p.x + 14, p.y, 10) || p;
+  // a un sitio a ~14 m al que se llega ANDANDO (antes: 14 m en línea recta,
+  // a veces al otro lado de un muro, con un rodeo de 80 m imposible en 15 s)
+  let far = null;
+  for (const [dx, dy] of [[14, 0], [-14, 0], [0, 14], [0, -14], [10, 10], [-10, 10], [10, -10], [-10, -10]]) {
+    const q = g.world.nearestFloor(p.floor, p.x + dx, p.y + dy, 10);
+    if (!q || Math.hypot(q.x - p.x, q.y - p.y) < 9) continue;
+    if (g.nav.pathLen(p.floor, p.x, p.y, q.x, q.y, 9000) <= 26) { far = q; break; }
+  }
+  far = far || g.world.nearestFloor(p.floor, p.x + 14, p.y, 10) || p;
   p.x = far.x; p.y = far.y;
   window.__step(4, { follow: false });
   out.wait = s.members.every((m, i) => Math.hypot(m.x - pos[i][0], m.y - pos[i][1]) < 2.5);

@@ -144,7 +144,20 @@ class Member {
     // atasco: si en 1.2 s apenas avanza, se deja el atajo recto y se pide ruta
     this.stuckT += dt; this.directOffT = Math.max(0, (this.directOffT || 0) - dt);
     if (this.stuckT >= 1.2) {
-      if (Math.hypot(B.x - this.lastX, B.y - this.lastY) < 0.35) { this.directOffT = 3; this.route = null; this.routeT = 0; }
+      if (Math.hypot(B.x - this.lastX, B.y - this.lastY) < 0.35) {
+        this.directOffT = 3;
+        // atascado (hueco entre objetos, choza…): camino fino por baldosas
+        // hasta el punto más lejano de la ruta a menos de 14 m; si no hay,
+        // se salta el punto que no se alcanza o se pide ruta nueva
+        const rt = this.route || [];
+        let aim = null, rest = [];
+        for (let k = rt.length - 1; k >= 0; k--) if (Math.hypot(rt[k].x - B.x, rt[k].y - B.y) < 14) { aim = rt[k]; rest = rt.slice(k + 1); break; }
+        if (!aim && dToGoal < 14) aim = { x: tx, y: ty };
+        const fine = aim && this._finePath(aim.x, aim.y);
+        if (fine) { this.route = fine.concat(rest); this.routeT = 2.5; }
+        else if (rt.length > 1) rt.shift();
+        else { this.route = null; this.routeT = 0; }
+      }
       this.stuckT = 0; this.lastX = B.x; this.lastY = B.y;
     }
     const far = !this.routeTo || Math.hypot(this.routeTo.x - tx, this.routeTo.y - ty) > DIL;
@@ -158,11 +171,14 @@ class Member {
         const nv = g.nav, o = { maxNodes: 6000, force: far || this.directOffT > 0, raw: true };
         const p = nv?.find(B.floor, B.x, B.y, tx, ty, o);
         if (p) {
+          // fuera los puntos intermedios que caen DENTRO de un objeto (en el
+          // Área, el centro de una celda puede ser una mesa o una tienda)
+          for (let k = p.length - 2; k >= 0; k--) if (w.circleBlocked(B.floor, p[k].x, p[k].y, R)) p.splice(k, 1);
           // si el primer punto no se alcanza en recto (esquina dentro de la
           // celda), antes se pasa por el ancla de la celda en la que está
           if (p.length && !this._bodyClear(p[0].x, p[0].y)) {
             const [lx, ly] = nv.lcell(B.x, B.y), a = nv.point(B.floor, ly * nv.LW + lx);
-            if (Math.hypot(a.x - B.x, a.y - B.y) > 0.3) p.unshift(a);
+            if (Math.hypot(a.x - B.x, a.y - B.y) > 0.3 && !w.circleBlocked(B.floor, a.x, a.y, R)) p.unshift(a);
           }
           this.route = p; this.routeTo = { x: tx, y: ty };
         } else if (o.deferred) this.routeT = 0.15;   // sin presupuesto: se reintenta pronto (se conserva la ruta)
@@ -175,6 +191,41 @@ class Member {
     if (this.route && this.route.length) { gx = this.route[0].x; gy = this.route[0].y; }
     this._step(gx, gy, speed, dt);
     return false;
+  }
+
+  /** Camino fino por baldosas (A* en una ventana alrededor del tramo) que
+      respeta el radio del cuerpo y todo lo que bloquea (objetos del
+      campamento, árboles, obstáculos). Sólo al atascarse: es caro. */
+  _finePath(tx, ty) {
+    const w = this.squad.game.world, B = this.body, f = B.floor;
+    const sx = Math.floor(B.x), sy = Math.floor(B.y), gx = Math.floor(tx), gy = Math.floor(ty);
+    const x0 = Math.min(sx, gx) - 8, y0 = Math.min(sy, gy) - 8, W = Math.max(sx, gx) + 9 - x0, H = Math.max(sy, gy) + 9 - y0;
+    if (W * H > 2500) return null;
+    const free = new Int8Array(W * H).fill(-1);
+    const ok = (x, y) => { const i = (y - y0) * W + (x - x0); if (free[i] < 0) free[i] = w.circleBlocked(f, x + 0.5, y + 0.5, R) ? 0 : 1; return free[i] === 1; };
+    const came = new Int32Array(W * H).fill(-2), cost = new Float32Array(W * H);
+    const start = (sy - y0) * W + (sx - x0);
+    came[start] = -1;
+    const open = [[0, start]];
+    let end = -1;
+    while (open.length) {
+      let bi = 0; for (let k = 1; k < open.length; k++) if (open[k][0] < open[bi][0]) bi = k;
+      const [, cur] = open[bi]; open[bi] = open[open.length - 1]; open.pop();
+      const cx = cur % W + x0, cy = ((cur / W) | 0) + y0;
+      if (Math.abs(cx - gx) <= 1 && Math.abs(cy - gy) <= 1 && (cur !== start || (cx === gx && cy === gy))) { end = cur; break; }
+      for (const [dx, dy, c] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -1, 1.42], [-1, 1, 1.42], [-1, -1, 1.42]]) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < x0 || ny < y0 || nx >= x0 + W || ny >= y0 + H || !ok(nx, ny)) continue;
+        if (dx && dy && (!ok(cx + dx, cy) || !ok(cx, cy + dy))) continue;   // sin cortar esquinas
+        const ni = (ny - y0) * W + (nx - x0), nc = cost[cur] + c;
+        if (came[ni] !== -2 && nc >= cost[ni]) continue;
+        came[ni] = cur; cost[ni] = nc; open.push([nc + Math.hypot(nx - gx, ny - gy), ni]);
+      }
+    }
+    if (end < 0) return null;
+    const pts = w.circleBlocked(f, tx, ty, R) ? [] : [{ x: tx, y: ty }];   // destino dentro de un objeto: hasta la baldosa libre vecina
+    for (let i = came[end] === -1 ? -1 : end; i >= 0 && i !== start; i = came[i]) pts.push({ x: i % W + x0 + 0.5, y: ((i / W) | 0) + y0 + 0.5 });
+    return pts.reverse();
   }
 
   /** ¿Cabe el cuerpo (radio R) en todo el tramo recto hasta (tx, ty)? */
@@ -191,10 +242,27 @@ class Member {
     if (l < 0.03) { this.halt(dt); return; }
     const step = Math.min(l, speed * dt), ux = dx / l, uy = dy / l;
     const nx = B.x + ux * step, ny = B.y + uy * step, f = B.floor;
+    this.detourT = Math.max(0, (this.detourT || 0) - dt);
+    // deslizar por un eje sólo si ese eje lleva movimiento de verdad (con la
+    // componente a 0 «deslizar» no movía nada y contaba como éxito: el
+    // miembro se quedaba empujando contra el objeto para siempre)
     if (!w.circleBlocked(f, nx, ny, R)) { B.x = nx; B.y = ny; }
-    else if (!w.circleBlocked(f, nx, B.y, R)) B.x = nx;
-    else if (!w.circleBlocked(f, B.x, ny, R)) B.y = ny;
-    else { this.route = null; this.routeT = 0; }
+    else if (Math.abs(ux) > 0.25 && !w.circleBlocked(f, nx, B.y, R)) B.x = nx;
+    else if (Math.abs(uy) > 0.25 && !w.circleBlocked(f, B.x, ny, R)) B.y = ny;
+    else {
+      // rodeo local: objetos que la ruta por celdas no ve (mesas, cajas y
+      // tiendas del campamento, árboles…). Se prueban direcciones giradas y se
+      // mantiene el lado elegido un momento para no dudar entre los dos.
+      if (!this.detourT) this.detourSide = Math.random() < 0.5 ? 1 : -1;
+      let moved = false;
+      search: for (const ang of [0.5, 1.0, 1.5, 2.0]) for (const sg of [this.detourSide, -this.detourSide]) {
+        const c = Math.cos(ang * sg), s = Math.sin(ang * sg), rx = ux * c - uy * s, ry = ux * s + uy * c;
+        const qx = B.x + rx * step, qy = B.y + ry * step;
+        if (w.circleBlocked(f, qx, qy, R)) continue;
+        B.x = qx; B.y = qy; this.detourSide = sg; this.detourT = 0.8; moved = true; break search;
+      }
+      if (!moved) { this.route = null; this.routeT = 0; }
+    }
     const k = Math.min(1, dt * 8);
     B.vx += (ux * speed - B.vx) * k; B.vy += (uy * speed - B.vy) * k;
     B.speedNow = Math.hypot(B.vx, B.vy);
