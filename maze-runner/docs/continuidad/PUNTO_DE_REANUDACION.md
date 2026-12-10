@@ -18,23 +18,16 @@
 
 ## Estado
 
-- **U1 auditoría: hecha.** Está en `docs/fase6/AUDITORIA_M6A.md` e incluye el diseño elegido.
-  - La M6A deja de depender de `models/weapons.glb`, cuya licencia es desconocida: las armas pasan a modelos procedurales propios en `src/designs/arsenal.js`.
-  - Los ids existentes no cambian.
-  - Los ejemplares (`p.gear`) son opcionales y se concilian a partir de `bladeId`, `bowId` y `armor`.
-- Plan de trabajo: tareas U2 a U6 (abajo).
+- **U1–U5 hechas** (ver `checkpoints/M06.md`). U6: `tools/test-arsenal.mjs` 52/52, informe `docs/fase6/INFORME_M6A.md` escrito y documentos de continuidad actualizados (`3c2b85b`).
+- **En curso:** la regresión completa (`regr.sh m6a`, 33 pruebas).
 
 ## Siguiente acción exacta
 
-1. **U2:**
-   - `src/data/items.js`: catálogo, familias, rarezas y afijos;
-   - `src/gearcalc.js`: calculadora central con topes;
-   - `src/inventory.js`: ejemplares, conciliación, reserva, equipar y durabilidad.
-   - Con rareza común y durabilidad completa, el resultado debe ser idéntico al de antes.
-2. **U3:** juegos de golpes por familia en `combat.js`; modelos en `src/designs/arsenal.js` y sus agarres; escudo en la mano izquierda con bloqueo.
-3. **U4:** clase de peso de la armadura y sus modificadores (velocidad, aguante, esquiva, ruido y aplomo).
-4. **U5:** `src/loot.js` (rareza por fuente y dificultad, armas únicas), tiendas, reparación básica, panel «Equipo» con comparación, escuadra y arsenal de prueba.
-5. **U6:** `tools/test-arsenal.mjs`, capturas, regresión completa, `MazeRunner.html`, `sw.js` → `f6m6a`, despliegue, APK, documentos y mensaje final.
+1. Revisar el resultado de la regresión y corregir los fallos; volver a pasar `test-arsenal`.
+2. `node tools/build-single.mjs && node tools/test-singlefile.mjs`.
+3. `sw.js`: `VERSION` → `'f6m6a'`.
+4. Actualizar `ESTADO_ACTUAL`, `HOJA_DE_RUTA` (6A cerrada) y el §3 del informe con las cifras; commit «M6A · cierre», empuje, despliegue en Vercel, comprobación de `sw.js` en producción y de la APK.
+5. Mensaje final exacto (ver arriba).
 
 **Servidores para pruebas:**
 - `:8010`: el repositorio;
