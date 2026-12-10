@@ -118,6 +118,7 @@ El estado queda en la partida (`wx.state.lairs` y `wx.state.stash`); los campos 
 ### 2.5 Botín (`src/loot.js`, `Fauna.onKill`)
 
 - Hay materiales por especie: cuero, aguijón, hierro y circuito, con probabilidad y cantidad. También comida, medicinas y chatarra.
+- La dificultad entra en todo el botín: `lootRoll` (probabilidad de `progression.lootChance`), `coinGain` (monedas) y `rollLoot` (reglas de `DIFF_RULES`).
 - El equipo sale con la fuente nueva `beast` (5 % base, multiplicado por `gear` de la especie). Su nivel sale del peligro del sector y del nivel del jugador.
 - **En los ocho primeros sectores sale equipo básico**: el tope es «raro», con peso `0,35^i` por rareza y sin míticos. Se aplica también a los Grievers de la Región 1 que no son élite.
   - En 300 tiradas forzadas: 221 comunes, 67 poco comunes, 12 raras y ninguna superior.
