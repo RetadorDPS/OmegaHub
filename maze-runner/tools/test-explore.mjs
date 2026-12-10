@@ -205,9 +205,11 @@ const R = await page.evaluate(async () => {
   // emboscada (bosque) y sumergidas (pantano): se prueba la regla con una criatura prestada
   {
     const secBy = (bio) => [...w.sectorById.values()].filter((s) => s.def?.biome === bio);
-    const cr = g.grievers.find((x) => x.sid && x.active && !x.guards);
+    // cualquiera viva y sin guardia (que esté despierta depende de la semilla, que es la fecha): se despierta mientras dura
+    const cr = g.grievers.find((x) => x.sid && !x.dead && !x.guards);
     if (cr) {
-      const keep = { sid: cr.sid, x: cr.x, y: cr.y, floor: cr.floor, variant: cr.variant, state: cr.state, ambush: cr.ambush, submerged: cr.submerged };
+      const keep = { sid: cr.sid, x: cr.x, y: cr.y, floor: cr.floor, variant: cr.variant, state: cr.state, ambush: cr.ambush, submerged: cr.submerged, dormant: cr.dormant };
+      cr.dormant = false;
       const sb = secBy('bosque')[0];
       cr.sid = sb.id; cr.floor = sb.floor || 0; cr.x = sb.center.x + 0.5; cr.y = sb.center.y + 0.5; cr.variant = 'acechador'; cr.state = 0;
       p.floor = cr.floor; p.x = cr.x + 20; p.y = cr.y; isNightSet(false);
