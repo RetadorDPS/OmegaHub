@@ -129,12 +129,12 @@ const R = {
   },
   hacha({ THREE, g, o }) {
     const L = o.len || 0.62;
-    shaft(THREE, g, -0.12, L, 0.017, o.wood || 'ash');
+    shaft(THREE, g, o.butt ?? -0.12, L, 0.017, o.wood || 'ash');
     const head = new THREE.Mesh(axeHead(THREE, { h: o.h || 0.13, d: o.d || 0.1, beard: o.beard || 0 }), M(THREE, o.blade || 'darkSteel'));
     head.position.y = L - 0.06; g.add(head);
     if (o.double) { const h2 = head.clone(); h2.rotation.y = Math.PI; g.add(h2); }
     else { const pk = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.04, 0.04), M(THREE, o.blade || 'darkSteel')); pk.position.set(0, L - 0.06, -0.035); g.add(pk); }
-    bands(THREE, g, [0.06, 0.0, -0.06], 0.019, 'leather');
+    bands(THREE, g, [0.06, 0.0, -0.06].filter((y) => y > (o.butt ?? -0.12) + 0.01), 0.019, 'leather');
   },
   maza({ THREE, g, o }) {
     const L = o.len || 0.55;
@@ -151,17 +151,20 @@ const R = {
   },
   martillo({ THREE, g, o }) {
     const L = o.len || 0.6;
-    shaft(THREE, g, o.two ? -0.4 : -0.12, L, o.two ? 0.02 : 0.017, o.wood || 'darkWood');
+    // a dos manos: la derecha junto al extremo y la izquierda 32 cm más arriba
+    // (src/data/grips.js heavy2h.off): nada de mango sobrante hacia el muslo
+    shaft(THREE, g, o.two ? -0.035 : -0.12, L, o.two ? 0.02 : 0.017, o.wood || 'darkWood');
     const hd = new THREE.Mesh(new THREE.BoxGeometry(o.hw || 0.08, o.hh || 0.08, o.hd || 0.2), M(THREE, o.metal || 'iron'));
     hd.position.y = L; g.add(hd);
     for (const z of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry((o.hw || 0.08) * 1.12, (o.hh || 0.08) * 1.12, 0.02), M(THREE, o.trim || 'darkSteel')); f.position.set(0, L, z * ((o.hd || 0.2) / 2 - 0.01)); g.add(f); }
     if (o.spike) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 6), M(THREE, o.trim || 'darkSteel')); sp.position.y = L + (o.hh || 0.08) / 2 + 0.03; g.add(sp); }
-    bands(THREE, g, o.two ? [0.05, -0.05, -0.25, -0.33] : [0.05, -0.05], o.two ? 0.022 : 0.019, 'leather');
+    bands(THREE, g, o.two ? [0.05, -0.01, 0.28, 0.36] : [0.05, -0.05], o.two ? 0.022 : 0.019, 'leather');
   },
   baston({ THREE, g }) {
-    shaft(THREE, g, -0.75, 0.95, 0.018, 'ash');
-    for (const y of [0.95, -0.75]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 8), M(THREE, 'iron')); c.position.y = y; g.add(c); }
-    bands(THREE, g, [0.05, -0.05, -0.45, -0.55], 0.02, 'leather');
+    // M6A: 1,27 m, empuñado cerca del extremo (al barrer, el regatón no toca el muslo)
+    shaft(THREE, g, -0.06, 1.21, 0.018, 'ash');
+    for (const y of [1.21, -0.06]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 8), M(THREE, 'iron')); c.position.y = y; g.add(c); }
+    bands(THREE, g, [0.05, 0.0, 0.5, 0.6], 0.02, 'leather');
   },
   tuberia({ THREE, g }) {
     shaft(THREE, g, -0.12, 0.5, 0.019, 'rust');
@@ -184,7 +187,7 @@ const LOOKS = {
   daga_corredor: ['daga', { len: 0.22, w: 0.036, grip: 'leather' }],
   hacha_area: ['hacha', { len: 0.6, h: 0.12, d: 0.095 }],
   martillo_forja: ['martillo', { len: 0.62, hw: 0.075, hh: 0.075, hd: 0.17 }],
-  hacha_doble: ['hacha', { len: 0.9, h: 0.17, d: 0.13, double: true, wood: 'darkWood' }],
+  hacha_doble: ['hacha', { len: 0.9, h: 0.17, d: 0.13, double: true, wood: 'darkWood', butt: -0.04 }],
   // nuevas (M6A)
   daga_hueso: ['hueso', {}],
   cuchillo_monte: ['cuchillo', {}],
@@ -192,9 +195,9 @@ const LOOKS = {
   machete_desbroce: ['machete', { len: 0.52, w: 0.065, blade: 'steel' }],
   espada_bronce: ['espada', { len: 0.48, w: 0.055, tip: 'leaf', blade: 'bronze', metal: 'bronze', guard: 0.09, hl: 0.17 }],
   espada_peregrino: ['espada', { len: 0.68, w: 0.048, guard: 0.17 }],
-  mandoble_ruinas: ['pesada', { len: 1.0, w: 0.07, metal: 'bronze', guard: 0.28 }],
+  mandoble_ruinas: ['pesada', { len: 1.0, w: 0.062, metal: 'bronze', guard: 0.22 }],
   hachuela: ['hacha', { len: 0.45, h: 0.1, d: 0.08 }],
-  hacha_barbada: ['hacha', { len: 0.88, h: 0.16, d: 0.12, beard: 0.06, wood: 'darkWood' }],
+  hacha_barbada: ['hacha', { len: 0.88, h: 0.16, d: 0.12, beard: 0.06, wood: 'darkWood', butt: -0.04 }],
   maza_clavos: ['maza', { len: 0.52 }],
   maza_rebordes: ['maza', { len: 0.55, flanged: true }],
   martillo_asedio: ['martillo', { len: 0.85, hw: 0.11, hh: 0.11, hd: 0.26, spike: true, two: true, metal: 'darkSteel', trim: 'iron' }],
@@ -205,7 +208,7 @@ const LOOKS = {
   colmillo_umbral: ['daga', { len: 0.25, w: 0.03, blade: 'black', metal: 'black', grip: 'leatherRed', guard: 0.07 }],
   la_paciente: ['espada', { len: 0.72, w: 0.046, blade: 'pale', metal: 'gold', grip: 'leatherRed', guard: 0.18, gem: 0x58c8ff }],
   quiebramuros: ['martillo', { len: 0.66, hw: 0.1, hh: 0.1, hd: 0.2, metal: 'black', trim: 'gold' }],
-  eco_laberinto: ['pesada', { len: 1.05, w: 0.075, blade: 'black', metal: 'crimson', guard: 0.3, glow: 0xff3050 }],
+  eco_laberinto: ['pesada', { len: 1.05, w: 0.066, blade: 'black', metal: 'crimson', guard: 0.24, glow: 0xff3050 }],
 };
 
 /** Construye (o clona de la caché) el modelo de un arma de mano. */

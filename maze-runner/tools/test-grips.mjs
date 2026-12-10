@@ -17,6 +17,9 @@ import puppeteer from 'puppeteer-core';
 import { GRIP_FAMILIES, WEAPON_GRIPS, gripFor, validateGrips } from '../src/data/grips.js';
 import { SWORD_DATA } from '../src/gearstats.js';
 import { MOVES } from '../src/combat.js';
+import { movesKey } from '../src/data/items.js';
+// M6A: cada familia de hoja golpea con su propia lista (src/combat.js movesFor)
+const movesOf = (w, blade) => (w === 'machete' && MOVES[movesKey(blade || 'espada_machete_area')]) || MOVES[w];
 
 const results = [];
 const check = (name, ok, info = '') => { results.push({ name, ok: !!ok, info }); console.log(`${ok ? '✓' : '✗'} ${name}${info ? ' · ' + info : ''}`); };
@@ -47,7 +50,10 @@ await page.goto(`${BASE}tools/armas.html?w=machete`, { waitUntil: 'load', timeou
 await page.waitForFunction(() => window.bench && window.bench.ready, { timeout: 240000, polling: 500 });
 
 const TOL = 1.5, WRIST = 80;
-const WEAPONS = ['machete', 'espada_brann', 'espada_cruel', 'daga_corredor', 'hacha_area', 'martillo_forja', 'hacha_doble', 'spear', 'bow'];
+const WEAPONS = ['machete', 'espada_brann', 'espada_cruel', 'daga_corredor', 'hacha_area', 'martillo_forja', 'hacha_doble', 'spear', 'bow',
+  // M6A: familias nuevas del arsenal (src/data/items.js)
+  'daga_hueso', 'cuchillo_monte', 'espada_bronce', 'espada_peregrino', 'mandoble_ruinas', 'hachuela', 'hacha_barbada',
+  'maza_rebordes', 'martillo_asedio', 'baston_viajero', 'tuberia', 'garrote', 'la_paciente', 'eco_laberinto'];
 const LOCO = ['idle', 'walk', 'jog', 'sprint', 'ready', 'tired'];
 const worst = { cm: 0, where: '' }, bend = { deg: 0, where: '' };
 let poses = 0;
@@ -65,7 +71,7 @@ for (const wk of WEAPONS) {
   check(`${wk}: el arma cuelga de la mano que la empuña`, att.inSocket && att.socketOnHand && att.grip === (blade || w), `agarre ${att.grip}`);
   const states = [...LOCO.map((st) => ({ st, ph: 0.25 })), ...LOCO.slice(1, 4).map((st) => ({ st, ph: 0.75 }))];
   if (w === 'bow') for (const ph of [0.2, 0.5, 1]) states.push({ st: 'draw', ph });
-  else for (let atk = 0; atk < MOVES[w].length; atk++) for (const ph of [0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.7, 0.9]) states.push({ st: 'atk', atk, ph });
+  else for (let atk = 0; atk < movesOf(w, blade).length; atk++) for (const ph of [0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.7, 0.9]) states.push({ st: 'atk', atk, ph });
   for (const o of states) {
     const r = await page.evaluate((o) => window.bench.pose({ atk: 0, ...o }), o);
     poses++;
@@ -84,11 +90,11 @@ check(`sin brazos ni cuerpo atravesados y muñecas posibles (${poses} posturas)`
 
 // el otro cuerpo (Corredora, cooperativo): mismo sistema, medido en su esqueleto
 const femFails = [];
-for (const [w, blade] of [['machete', ''], ['machete', 'hacha_doble'], ['spear', ''], ['bow', '']]) {
+for (const [w, blade] of [['machete', ''], ['machete', 'hacha_doble'], ['machete', 'mandoble_ruinas'], ['machete', 'daga_hueso'], ['spear', ''], ['bow', '']]) {
   await page.evaluate((w, blade) => window.bench.set({ kind: 'player_f', w, blade, bow: '' }), w, blade);
   const fem = [{ st: 'idle' }, { st: 'walk' }, { st: 'sprint' }, { st: 'ready' }];
   if (w === 'bow') fem.push({ st: 'draw', ph: 1 });
-  else for (let atk = 0; atk < MOVES[w].length; atk++) for (const ph of [0.15, 0.2, 0.25, 0.3, 0.5, 0.8]) fem.push({ st: 'atk', atk, ph });
+  else for (let atk = 0; atk < movesOf(w, blade).length; atk++) for (const ph of [0.15, 0.2, 0.25, 0.3, 0.5, 0.8]) fem.push({ st: 'atk', atk, ph });
   for (const o of fem) {
     const r = await page.evaluate((o) => window.bench.pose({ ph: 0.25, atk: 0, ...o }), o);
     const hits = r.hits.filter((h) => h.cm > TOL && !(o.st === 'draw' && /^bow:/.test(h.arma) && /pecho|cuello/.test(h.cuerpo)));
@@ -136,6 +142,25 @@ const rel = await page.evaluate(async () => {
 });
 check('arco: la cuerda se suelta, vibra y vuelve al reposo', Math.abs(rel.drawn - rel.rest) > 0.05 && Math.abs(rel.rest - rel.rest2) < 1e-6 && Math.abs(rel.snap - rel.rest) > 1e-4,
   `tensa ${rel.drawn.toFixed(3)} · al soltar ${rel.snap.toFixed(3)} · reposo ${rel.rest.toFixed(3)}`);
+
+// M6A: escudo en el antebrazo izquierdo con puños y con hoja de una mano;
+// con una de dos manos (mandoble) va a la espalda. Sin atravesar el cuerpo.
+const shFails = [];
+const shPlace = [];
+for (const [w, blade] of [['fists', ''], ['machete', 'espada_peregrino'], ['machete', 'maza_rebordes'], ['machete', 'mandoble_ruinas']]) {
+  await page.evaluate((w, blade) => window.bench.set({ kind: 'player', w, blade, bow: '', shield: 'escudo_cometa' }), w, blade);
+  const where = await page.evaluate(() => { const u = window.bench.actor().userData; return u.shield?.parent === u.sockets.shield ? 'brazo' : u.shield?.parent === u.stows.shield ? 'espalda' : 'nada'; });
+  shPlace.push(`${blade || w}→${where}`);
+  const want = blade === 'mandoble_ruinas' ? 'espalda' : 'brazo';
+  if (where !== want) shFails.push(`${blade || w}: escudo en ${where} (debía: ${want})`);
+  for (const o of [{ st: 'idle' }, { st: 'walk' }, { st: 'sprint' }, { st: 'block' }, ...(w === 'fists' ? [] : [0, 1].map((atk) => ({ st: 'atk', atk, ph: 0.3 })))]) {
+    const r = await page.evaluate((o) => window.bench.pose({ ph: 0.25, atk: 0, ...o }), o);
+    const hits = r.hits.filter((h) => h.cm > TOL && /shield|escudo/i.test(h.arma));
+    if (hits.length) shFails.push(`${blade || w} ${o.st}: ${hits.map((h) => `${h.arma}→${h.cuerpo} ${h.cm}`).join(', ')}`);
+  }
+}
+await page.evaluate(() => window.bench.set({ shield: '' }));
+check('escudo: en el brazo con puños o arma de una mano, a la espalda con dos manos; sin atravesar el cuerpo', shFails.length === 0, shFails.slice(0, 4).join(' | ') || shPlace.join(', '));
 
 check('sin errores en la página', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();

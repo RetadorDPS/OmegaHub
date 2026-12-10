@@ -28,7 +28,7 @@
    ============================================================ */
 import { DIL } from './world.js';
 import { MOVES } from './combat.js';
-import { WEAPON_DEFS, familyOf, oneHanded } from './data/items.js';
+import { WEAPON_DEFS, movesKey, oneHanded } from './data/items.js';
 import { isLegacy } from './sectors.js';
 
 export const SQUAD = [
@@ -184,7 +184,7 @@ class Member {
 
   /** Golpe cuerpo a cuerpo (con la animación de los golpes del jugador). */
   melee(gr) {
-    const B = this.body, list = (B.weapon === 'machete' && MOVES[familyOf(B.bladeId)?.moves]) || MOVES[B.weapon] || MOVES.fists;
+    const B = this.body, list = (B.weapon === 'machete' && B.bladeId && MOVES[movesKey(B.bladeId)]) || MOVES[B.weapon] || MOVES.fists;
     const i = (this._combo = ((this._combo || 0) + 1) % list.length);
     B.atk = { move: list[i], i, t: 0, id: (this._aid = (this._aid || 0) + 1) };
     this.atkCd = this.def.cd + list[i].wind + list[i].act;

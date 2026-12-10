@@ -637,6 +637,16 @@ const POSES = {
         mid: { R: { p: [0.08, 0.02, -0.62], f: [0, 0.8, -0.6] } },
         hit: { R: { p: [0.05, -0.2, -0.62], f: [-0.04, -0.2, -0.98] }, L: { p: [-0.26, -0.36, -0.34], x: [0.6, 0.8, 0] } },
       },
+      // M6A: golpes de las familias nuevas (src/combat.js MOVES)
+      thrust: { // estocada de espada o daga: recoge junto a la cadera y estira
+        wind: { R: { p: [0.25, -0.27, -0.24], f: [-0.05, 0.16, -0.99] } },
+        hit: { R: { p: [0.07, -0.17, -0.72], f: [-0.03, 0.08, -1] } },
+      },
+      sweep: { // barrido horizontal (armas largas y bastón)
+        wind: { R: { p: [0.36, -0.12, -0.28], f: [0.85, 0.2, -0.5] } },
+        mid: { R: { p: [0.1, -0.12, -0.6], f: [0, 0.15, -1] } },
+        hit: { R: { p: [-0.25, -0.16, -0.45], f: [-0.85, 0.1, -0.5] } },
+      },
     },
   },
   spear: {
@@ -668,6 +678,9 @@ const BOW_FULL = {};
 
 /* extra M4.2: el cuerpo acompaña el golpe (giro de tronco en espacio de
    cámara): [guiñada, cabeceo, alabeo] en la carga y en el impacto */
+/** M6A: golpes sin postura propia en 1ª persona → el más parecido. */
+const ANIM_ALIAS = { chop2h: 'chop' };
+
 const TWIST = {
   jab: { wind: [0.02, 0, 0], hit: [0.05, -0.01, 0.01] },
   cross: { wind: [0.04, 0, 0.01], hit: [-0.08, -0.01, -0.03] },
@@ -678,6 +691,7 @@ const TWIST = {
   thrust: { wind: [0.02, 0, 0], hit: [-0.02, -0.015, 0] },
   thrust2: { wind: [0.02, -0.01, 0], hit: [-0.02, 0.01, 0] },
   sweep: { wind: [0.09, 0, 0.02], hit: [-0.11, 0, -0.04] },
+  chop2h: { wind: [0.01, 0.07, 0], hit: [-0.02, -0.1, 0] },
 };
 
 /* extra M4.2: acciones al usar objetos (mano libre): comida/bebida a la
@@ -999,8 +1013,9 @@ export class Viewmodel {
     this._runK = (this._runK || 0) + (runK - (this._runK || 0)) * Math.min(1, (this._dt ?? 0.016) * 6);
     const base = this._blend(idle, run, this._runK, {});
     const ph = atkPhase(p);
-    if (!ph || !P.moves[ph.anim]) return base;
-    const mv = P.moves[ph.anim];
+    const an = ph && (P.moves[ph.anim] ? ph.anim : ANIM_ALIAS[ph.anim]);
+    if (!ph || !P.moves[an]) return base;
+    const mv = P.moves[an];
     const wind = { ...base }; this._resolve(kind, mv.wind, wind);
     const hit = { ...wind }; this._resolve(kind, mv.hit, hit);
     let mid = null;

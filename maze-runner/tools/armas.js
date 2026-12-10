@@ -6,12 +6,13 @@ import { wristBend, updateSocket, offSocketCfg, buildStow } from '../src/grips.j
 import { WEAPON_GRIPS, gripFor, clearGripCache } from '../src/data/grips.js';
 import { loadWeaponModels } from '../src/weapons3d.js';
 import { MOVES } from '../src/combat.js';
+import { movesKey } from '../src/data/items.js';
 import { STRIDE } from '../src/gait.js';
-import { setCharacterBlade, setCharacterBow } from '../src/character3d.js';
+import { setCharacterBlade, setCharacterBow, setCharacterShield } from '../src/character3d.js';
 
 const Q = new URLSearchParams(location.search);
 const S = {
-  w: Q.get('w') || 'machete', kind: Q.get('kind') || 'player', blade: Q.get('blade') || '', bow: Q.get('bow') || '',
+  w: Q.get('w') || 'machete', kind: Q.get('kind') || 'player', blade: Q.get('blade') || '', bow: Q.get('bow') || '', shield: Q.get('shield') || '',
   st: Q.get('st') || 'walk', ph: +(Q.get('ph') ?? 0.25), atk: +(Q.get('atk') ?? 0),
   cam: Q.get('cam') || 'q34', bones: Q.get('bones') === '1', axes: Q.get('axes') === '1', clip: Q.get('clip') !== '0',
 };
@@ -43,13 +44,15 @@ function fakePlayer() {
   const st = S.st;
   const v = { idle: 0, ready: 0, block: 0, draw: 0, tired: 1.2, walk: 1.4, jog: 3.4, sprint: 6.3, atk: 0 }[st] ?? 0;
   const p = {
-    weapon: S.w, weapons: ['machete', 'spear', 'bow'], bladeId: S.blade || null, bowId: S.bow || null,
+    weapon: S.w, weapons: ['machete', 'spear', 'bow'], bladeId: S.blade || null, bowId: S.bow || null, shieldId: S.shield || null,
     speedNow: v, vx: 0, moving: v > 0, running: v > 4, body: 0, dir: 0, pitch: 0, health: 100, armor: {},
     hasBackpack: false, stance: st === 'ready' || st === 'block' || st === 'atk', moveRel: 0,
     gaitPhi: S.ph, draw: st === 'draw' ? Math.max(0.05, S.ph) : 0, tired: st === 'tired', blocking: st === 'block',
   };
-  if (st === 'atk' && MOVES[p.weapon]) {
-    const m = MOVES[p.weapon][Math.min(MOVES[p.weapon].length - 1, S.atk | 0)];
+  // M6A: cada familia de hoja con sus golpes (src/combat.js movesFor)
+  const list = (p.weapon === 'machete' && MOVES[movesKey(p.bladeId || 'espada_machete_area')]) || MOVES[p.weapon];
+  if (st === 'atk' && list) {
+    const m = list[Math.min(list.length - 1, S.atk | 0)];
     p.atk = { move: m, t: S.ph * (m.wind + m.act + m.rec), id: 1 };
   }
   return p;
@@ -74,6 +77,7 @@ function rebuild() {
   const u = actor.userData;
   if (S.blade) setCharacterBlade(actor, makeWeapon, S.blade);
   if (S.bow) setCharacterBow(actor, makeWeapon, S.bow);
+  if (S.shield) setCharacterShield(actor, makeWeapon, S.shield);
   if (S.bones) { skel = new THREE.SkeletonHelper(u.root); helpers.push(skel); scene.add(skel); }
   if (S.axes) for (const a of [u.armR.hand, u.armL.hand]) { const ax = new THREE.AxesHelper(0.12); a.add(ax); }
   pose();
@@ -96,7 +100,10 @@ function bodyCapsules(u) {
 const _pv = new THREE.Vector3();
 function weaponPoints(u) {
   const out = [];
-  for (const [k, w] of Object.entries(u.weapons)) {
+  // M6A: el escudo también se mide (va sujeto al antebrazo: el brazo no cuenta)
+  const list = Object.entries(u.weapons);
+  if (u.shield) list.push(['shield', u.shield]);
+  for (const [k, w] of list) {
     if (!w.visible) continue;
     w.updateMatrixWorld(true);
     w.traverse((o) => {
@@ -123,6 +130,7 @@ function checkClipping(u) {
     const nearHand = Math.min(...hands.map((h) => h.distanceTo(q.p)));
     for (const c of caps) {
       if (nearHand < 0.13 && /brazo/.test(c.name)) continue;
+      if (/^shield:/.test(q.name) && /brazo/.test(c.name)) continue;
       const pen = c.r - pointSegDist(q.p, c.a, c.b);
       if (pen <= 0.006) continue;
       const key = q.name + '|' + c.name;

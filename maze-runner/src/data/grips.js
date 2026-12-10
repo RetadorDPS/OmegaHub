@@ -66,7 +66,17 @@ export const GRIP_FAMILIES = {
       block: { at: d(0.12, -0.13, 0.3), dir: d(0.75, 0.55, 0.36), pole: d(-0.8, -0.4, 0.1), swing: 0, lift: 0 },
       tired: { at: d(-0.05, -0.55, 0.04), dir: d(-0.12, -0.92, 0.36), pole: d(-0.6, -0.3, -0.7), swing: 0.06, lift: 0.01 },
     },
-    attack: { layer: 0 },
+    // M6A: estocada de espada y daga (la biblioteca no la trae para una mano):
+    // carga junto a la cadera derecha, por fuera del pecho, y estira al frente
+    attack: {
+      layer: 0,
+      moves: {
+        thrust: {
+          wind: { at: d(-0.17, -0.32, 0.06), dir: d(-0.05, 0.12, 0.99), pole: d(-0.7, -0.5, -0.4) },
+          act: { at: d(-0.03, -0.26, 0.5), dir: d(0.06, 0.16, 0.98), pole: d(-0.8, -0.5, 0.1) },
+        },
+      },
+    },
     stow: { bone: 'pelvis', pos: d(0.22, 0.07, -0.1), dir: d(0.3, -0.78, -0.55) },   // vaina en la cadera izquierda, algo atrás (la pierna adelanta en la estocada)
     draw: { at: d(0.3, -0.48, 0.12), dir: d(0.2, -0.75, -0.6) },                       // desenvainar: de la cadera izquierda
   },
@@ -170,7 +180,7 @@ export const GRIP_FAMILIES = {
       tired: { at: d(0.11, -0.56, 0.06), dir: d(0.04, -0.75, 0.66), up: d(0.04, 0.66, 0.75), pole: d(0.7, -0.3, -0.6), swing: 0.05, lift: 0.005 },
     },
     attack: { layer: 0 },
-    stow: { bone: 'spine_03', pos: d(0.0, 0.02, -0.21), dir: d(0.8, 0.6, 0.0), up: d(-0.6, 0.8, 0) },   // cruzado y plano a la espalda
+    stow: { bone: 'spine_03', pos: d(0.03, -0.08, -0.24), dir: d(0.92, 0.4, 0.0), up: d(-0.4, 0.92, 0) },   // cruzado y plano a la espalda (M6A: algo más bajo y atrás: el tajo a dos manos lo rozaba)
     draw: { at: d(-0.05, -0.05, -0.12), dir: d(0.0, -0.6, 0.8) },                     // del hombro
   },
 
@@ -178,17 +188,19 @@ export const GRIP_FAMILIES = {
      juego): dagas (agarre corto), escudos (antebrazo izquierdo) y bastones
      (dos manos separadas, punta abajo al andar). */
   dagger: { base: 'blade1h', socket: { tilt: 0.3, roll: 0, along: 0.085, palm: 0.024 }, weight: 0.1 },
+  /* M6A: escudo en el antebrazo izquierdo. `dir` es su −Z (de la cara hacia
+     las correas): la cara mira afuera al llevarlo y al frente al cubrirse. */
   shield: {
-    hand: 'l', off: null, socket: { tilt: 0, roll: 0, along: 0.06, palm: 0.04, kind: 'shield' }, curl: 1, weight: 0.5,
+    hand: 'l', off: null, socket: { tilt: 0, roll: 0, along: 0.06, palm: -0.07, kind: 'shield' }, curl: 1, weight: 0.5,
     poses: {
-      idle: { at: d(0.1, -0.45, 0.16), dir: d(0, 1, 0.1), up: d(0.9, 0, 0.4), pole: d(0.8, -0.4, -0.4), swing: 0, lift: 0 },
-      walk: { at: d(0.1, -0.45, 0.16), dir: d(0, 1, 0.1), up: d(0.9, 0, 0.4), pole: d(0.8, -0.4, -0.4), swing: 0.04, lift: 0.01 },
-      run: { at: d(0.1, -0.4, 0.2), dir: d(0, 1, 0.2), up: d(0.9, 0, 0.4), pole: d(0.8, -0.4, -0.4), swing: 0.08, lift: 0.02 },
-      ready: { at: d(-0.05, -0.2, 0.33), dir: d(0, 1, 0.05), up: d(0.2, 0, 1), pole: d(0.8, -0.5, -0.2), swing: 0.01, lift: 0.005 },
-      block: { at: d(-0.12, -0.1, 0.36), dir: d(0, 1, 0), up: d(0, 0, 1), pole: d(0.8, -0.5, 0), swing: 0, lift: 0 },
-      tired: { at: d(0.1, -0.52, 0.1), dir: d(0, 1, 0.3), up: d(0.9, 0, 0.3), pole: d(0.8, -0.3, -0.4), swing: 0.03, lift: 0.005 },
+      idle: { at: d(0.1, -0.45, 0.16), dir: d(-1, 0, 0), up: d(0, 1, 0.2), pole: d(0.8, -0.4, -0.4), swing: 0, lift: 0 },
+      walk: { at: d(0.1, -0.45, 0.16), dir: d(-1, 0, 0), up: d(0, 1, 0.2), pole: d(0.8, -0.4, -0.4), swing: 0.04, lift: 0.01 },
+      run: { at: d(0.1, -0.4, 0.2), dir: d(-0.9, 0, -0.3), up: d(0, 1, 0.3), pole: d(0.8, -0.4, -0.4), swing: 0.08, lift: 0.02 },
+      ready: { at: d(0.17, -0.12, 0.34), dir: d(-0.62, 0, -0.78), up: d(0, 1, 0), pole: d(0.8, -0.5, -0.2), swing: 0.01, lift: 0.005 },
+      block: { at: d(-0.12, -0.1, 0.36), dir: d(-0.15, -0.1, -0.98), up: d(0, 1, 0), pole: d(0.8, -0.5, 0), swing: 0, lift: 0 },
+      tired: { at: d(0.1, -0.52, 0.1), dir: d(-1, 0, 0), up: d(0, 1, 0.3), pole: d(0.8, -0.3, -0.4), swing: 0.03, lift: 0.005 },
     },
-    attack: { layer: 0.6 }, stow: { bone: 'spine_03', pos: d(0, 0.05, -0.22), dir: d(0, 1, 0), up: d(0, 0, -1) },
+    attack: { layer: 0.6 }, stow: { bone: 'spine_03', pos: d(0, 0.02, -0.27), dir: d(0, 0, 1), up: d(0, 1, 0) },   // a la espalda, la cara afuera
   },
   staff: { base: 'polearm', off: { at: 0.55 }, weight: 0.35 },
 };
@@ -219,15 +231,17 @@ export const WEAPON_GRIPS = {
   espada_peregrino: { family: 'blade1h', len: 0.9, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } },
   la_paciente: { family: 'blade1h', len: 0.94, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } },
   // espadas a dos manos: la otra mano va en el mango, hacia el pomo
-  mandoble_ruinas: { family: 'heavy2h', len: 1.45, balance: 0.4, off: { at: -0.2 } },
-  eco_laberinto: { family: 'heavy2h', len: 1.5, balance: 0.4, off: { at: -0.2 } },
+  // mandobles: empuñadura larga (la izquierda junto al pomo); en guardia y
+  // agotado, las manos más adelantadas para que el pomo no toque el tronco
+  mandoble_ruinas: { family: 'heavy2h', len: 1.45, balance: 0.4, off: { at: -0.2 }, poses: { ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
+  eco_laberinto: { family: 'heavy2h', len: 1.5, balance: 0.4, off: { at: -0.2 }, poses: { ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
   hachuela: { family: 'heavy1h', len: 0.57, balance: 0.75, weight: 0.45 },
   hacha_barbada: { family: 'heavy2h', len: 1.0, balance: 0.8 },
   maza_clavos: { family: 'heavy1h', len: 0.7, balance: 0.78, weight: 0.6 },
   maza_rebordes: { family: 'heavy1h', len: 0.75, balance: 0.8, weight: 0.65 },
   quiebramuros: { family: 'heavy1h', len: 0.82, balance: 0.82, weight: 0.75 },
   martillo_asedio: { family: 'heavy2h', len: 1.3, balance: 0.75 },
-  baston_viajero: { family: 'staff', len: 1.7, balance: 0.5 },
+  baston_viajero: { family: 'staff', len: 1.27, balance: 0.5 },
   tuberia: { family: 'heavy1h', len: 0.7, balance: 0.7, weight: 0.5 },
   garrote: { family: 'heavy1h', len: 0.66, balance: 0.75, weight: 0.45 },
   escudo_tablas: { family: 'shield' }, rodela_cuero: { family: 'shield' }, escudo_cometa: { family: 'shield' }, muro_ultima_puerta: { family: 'shield' },

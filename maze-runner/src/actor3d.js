@@ -375,6 +375,9 @@ const ATK = {
   slashR: { wind: ['Sword_Regular_A', 0, 0.3], act: ['Sword_Regular_A', 0.3, 1], rec: ['Sword_Regular_A_Rec', 0, 0.75] },
   rise: { wind: ['Sword_Regular_B', 0, 0.3], act: ['Sword_Regular_B', 0.3, 1], rec: ['Sword_Regular_B_Rec', 0, 0.75] },
   chop: { wind: ['Sword_Attack', 0.04, 0.34], act: ['Sword_Attack', 0.34, 0.5], rec: ['Sword_Attack', 0.5, 0.86] },
+  // M6A: hachazo a dos manos: la carga no llega tan atrás (con un arco a la
+  // espalda, el brazo izquierdo lo atravesaba en lo más alto)
+  chop2h: { wind: ['Sword_Attack', 0.04, 0.27], act: ['Sword_Attack', 0.27, 0.5], rec: ['Sword_Attack', 0.5, 0.86] },
   // M5A: la estocada de lanza toma las piernas y el giro del tronco del directo (el
   // tronco mira al frente; Sword_Regular_C lo giraba 90° y el asta lo atravesaba);
   // los brazos los pone la capa de agarre (src/data/grips.js polearm.attack.moves).
@@ -657,7 +660,7 @@ export function animateActor(g, p, t) {
   if (shUse) {
     const was = p.blocking;
     p.blocking = (p.shieldUpT || 0) > 0 || (p.stance && !p.atk && !p.moving);
-    const kS = (1 - u.over.dodge) * (1 - 0.6 * u.over.hit) * (1 - 0.4 * u.over.atk);
+    const kS = (1 - u.over.dodge) * (1 - 0.6 * u.over.hit);   // al golpear con la otra mano, el escudo se queda en su sitio
     applyGripLayer(g, u, p, 'escudo_tablas', 'shield', v, dt, kS, 'gripSh');
     p.blocking = was;
     curlFingers(u.fingers?.l, 1, 1);

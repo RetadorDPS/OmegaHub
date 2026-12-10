@@ -72,7 +72,8 @@ export function buildSocket(frame, cfg) {
     Yw = c.clone();
   } else if (S.kind === 'shield') {
     // el escudo se apoya en el antebrazo: su cara mira hacia el dorso de la mano
-    Zw = n.clone();
+    // (M6A: antes miraba a la palma; la cara quedaba hacia el cuerpo)
+    Zw = n.clone().negate();
     Yw = c.clone();
   } else {
     const Bd = c.clone().multiplyScalar(Math.cos(S.tilt)).addScaledVector(a, Math.sin(S.tilt)).normalize();

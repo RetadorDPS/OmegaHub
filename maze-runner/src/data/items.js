@@ -133,7 +133,8 @@ const NEW_WEAPONS = [
       stats: { dmg: 38, speed: 0.92, reach: 2.25 }, desc: 'Un tronco con clavos de la chatarra. Feo, eficaz.' }),
   W({ id: 'maza_rebordes', name: 'Maza de rebordes', family: 'maza', tier: 4, cat: 'antigua', weight: 2.0, price: 0,
       stats: { dmg: 54, speed: 0.9, reach: 2.35 }, desc: 'Seis aletas de hierro: no corta, abre.' }),
-  W({ id: 'martillo_asedio', name: 'Martillo de asedio', family: 'martillo', tier: 5, weight: 3.6, price: 0,
+  // a dos manos (hands/moves propios: barrido y mazazo, como el hacha de guerra)
+  W({ id: 'martillo_asedio', name: 'Martillo de asedio', family: 'martillo', hands: 2, moves: 'hacha_guerra', tier: 5, weight: 3.6, price: 0,
       stats: { dmg: 72, speed: 0.74, reach: 2.55 }, desc: 'Cabeza de hierro macizo en un mango reforzado. Hace temblar los muros.' }),
   // bastón e improvisadas
   W({ id: 'baston_viajero', name: 'Bastón de viajero', family: 'baston', tier: 2, weight: 1.2, price: 20,
@@ -228,5 +229,7 @@ export const SLOT_NAMES = { blade: 'Arma', spear: 'Lanza', bow: 'Arco', shield: 
 /** Familia de un arma (definición). */
 export const familyOf = (id) => FAMILIES[WEAPON_DEFS[id]?.family] || null;
 /** ¿Se puede llevar escudo con esta hoja? (sólo armas de una mano) */
-export const oneHanded = (bladeId) => (familyOf(bladeId || 'espada_machete_area')?.hands || 1) === 1;
+export const oneHanded = (bladeId) => { const id = bladeId || 'espada_machete_area'; return (WEAPON_DEFS[id]?.hands || familyOf(id)?.hands || 1) === 1; };
+/** Lista de golpes (src/combat.js MOVES) de una hoja: la suya o la de su familia. */
+export const movesKey = (id) => WEAPON_DEFS[id]?.moves || familyOf(id)?.moves || 'machete';
 export const UNIQUE_IDS = UNIQUES.map((d) => d.id);

@@ -71,7 +71,7 @@ export function weaponStats(p, slot = 'blade') {
   const speed = cl((s.speed / (fam.refSpeed || 1)) * (1 + affSum(inst, 'speed')), CAPS.speedMin, CAPS.speedMax);
   const reach = slot === 'spear' ? s.reach : s.reach / (fam.refReach || 2.35);
   return {
-    id, family: d?.family || 'machete', fam, moves: fam.moves || 'machete',
+    id, family: d?.family || 'machete', fam, moves: d?.moves || fam.moves || 'machete',
     dmg, speed, reach,
     crit: cl((fam.crit || 0) + affSum(inst, 'crit') + (T.crit || 0), 0, CAPS.crit),
     critMul: fam.critMul || 1.5,
