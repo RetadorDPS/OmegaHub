@@ -2070,7 +2070,6 @@ export class Renderer {
     const targetEye = Math.min(EYE_H, localCeil - 0.18);
     this._eyeY = this._eyeY == null ? targetEye : this._eyeY + (targetEye - this._eyeY) * 0.12;
     const pz = p.z || 0;                          // M5B: altura sobre el suelo (saltos, plataformas, escalada)
-    const eyeH = this._eyeY + (p.fallY || 0) + pz;   // V19: caída al abismo
 
     // fluidez: leve alabeo al girar (doblar esquinas), FOV que se abre al
     // correr, retroceso al golpear/recibir y sacudida al esquivar
@@ -2106,6 +2105,22 @@ export class Renderer {
     // al personaje agachado en vez del tejado
     const pkCeil = w.pk && p.crouch ? w.pk.ceilAt(p.floor, p.x, p.y, 0.6) : Infinity;
     const ceilMargin = Math.min(localCeil, pkCeil) - 0.2;
+
+    // ---- M6A (complemento): cámara de 3.ª persona, la única jugable ----
+    // 1) Altura que sigue la cámara, suavizada: en un salto no rebota con el
+    //    cuerpo (sigue despacio y se pone al día al aterrizar); trepando sube a
+    //    ritmo medio; si se queda muy atrás, alcanza (el personaje no se sale).
+    const st = p.mv?.st || 'ground';
+    const climbing = st === 'climb' || st === 'hang' || st === 'mantle' || st === 'vault' || st === 'ledgeUp';
+    if (this._camZ == null || !this._camPos) this._camZ = pz;
+    this._camZ += (pz - this._camZ) * Math.min(1, dt * (st === 'air' ? 1.6 : climbing ? 6 : 12));
+    if (Math.abs(pz - this._camZ) > 1.2) this._camZ = pz - Math.sign(pz - this._camZ) * 1.2;
+    const cz = this._camZ;
+    // 2) Encuadres que cambian con suavidad: agachado (más baja y cerca),
+    //    trepando (algo más lejos y mirando hacia arriba, adonde vas)
+    const ease = (key, want, rate) => (this[key] = (this[key] || 0) + (want - (this[key] || 0)) * Math.min(1, dt * rate));
+    const crouchK = ease('_crouchK', p.crouch && !climbing ? 1 : 0, 4);
+    const climbK = ease('_climbK', climbing ? 1 : 0, 3);
     // órbita suavizada alrededor del personaje (lado / frente / detrás)
     const orbitTarget = [0, Math.PI / 2, Math.PI, -Math.PI / 2][this.orbit || 0];
     this._orbitA += normAng(orbitTarget - this._orbitA) * Math.min(1, dt * 5);
@@ -2114,38 +2129,66 @@ export class Renderer {
     // v19.1: distancia ajustable en Opciones (cerca / normal / lejos)
     // M4.1: altura ajustable; en guardia (peleando o con el arco) la cámara
     // se acerca un poco y baja para encuadrar al rival
-    this._stanceK = (this._stanceK || 0) + ((p.stance && !this.orbit ? 1 : 0) - (this._stanceK || 0)) * Math.min(1, dt * 3);
-    const camDist = (this.orbit ? 3.4 : 4.2) * (this.camDistMul || 1) * (1 - 0.1 * this._stanceK);
-    const camHeight = Math.min((this.orbit ? 1.7 : 2.4) * (this.camHeightMul || 1) - 0.25 * this._stanceK, ceilMargin);
+    const stanceK = ease('_stanceK', p.stance && !this.orbit ? 1 : 0, 3);
+    const camDist = (this.orbit ? 3.4 : 4.2) * (this.camDistMul || 1) * (1 - 0.1 * stanceK) * (1 - 0.12 * crouchK) * (1 + 0.12 * climbK);
+    const camHeight = Math.min((this.orbit ? 1.7 : 2.4) * (this.camHeightMul || 1) - 0.25 * stanceK - 0.45 * crouchK + 0.2 * climbK, ceilMargin);
     // dirección de la cámara desde el jugador: detrás (= -dir) girada oa
     const ca = Math.cos(oa), sa = Math.sin(oa);
     const bx = -dirX, bz = -dirZ;
     const ox = bx * ca - bz * sa, oz = bx * sa + bz * ca;
-    const wantX = p.x + ox * camDist * Math.cos(p.pitch * 0.5);
-    const wantZ = p.y + oz * camDist * Math.cos(p.pitch * 0.5);
-    const wantY = Math.max(0.35, camHeight - (front ? p.pitch * 0.8 : p.pitch * 2.2)) + pz;
-    const originY = Math.min(1.2 + pz, ceilMargin);
-    this._camFwd.set(wantX - p.x, wantY - originY, wantZ - p.y);
-    const dist = this._camFwd.length();
-    this._camFwd.normalize();
-    // v19.1 (Misión 2): tres rayos (centro y ±0,25 a los lados) en vez de
-    // uno: en pasillos estrechos y esquinas la cámara ya no asoma por la
-    // rendija de un muro. Se acerca deprisa al chocar y se aleja despacio
-    // al despejarse (sin saltos cuando un rayo roza una arista).
-    const hit = this._camHits(p.floor, p.x, originY, p.y, dist, 0.25);
-    const wantD = hit < dist ? Math.max(0.6, hit - 0.3) : dist;
-    // en un hueco estrecho (cámara muy pegada) sube un poco para ver por
-    // encima del hombro en vez de meterse en la nuca
-    const tight = Math.max(0, Math.min(1, (1.8 - wantD) / 1.2));
+    const horiz = camDist * Math.cos(p.pitch * 0.5);
+    const wantY = Math.max(0.35, camHeight - (front ? p.pitch * 0.8 : p.pitch * 2.2)) + cz;
+    const originY = Math.min(1.2 - 0.35 * crouchK + cz, ceilMargin);
+    // 3) Colisión con volumen (5 rayos ≈ esfera) por el brazo normal y, si
+    //    choca, por un brazo más alto (por encima del hombro). Se queda el que
+    //    deja la cámara más lejos: en un pasillo estrecho la cámara SUBE y mira
+    //    hacia abajo en vez de meterse en la nuca. Nunca llega a ser 1.ª persona.
+    const tryArm = (lift, hk = 1) => {
+      this._camFwd.set(ox * horiz * hk, wantY + lift - originY, oz * horiz * hk);
+      const L = this._camFwd.length();
+      this._camFwd.normalize();
+      const h = this._camHits(p.floor, p.x, originY, p.y, L, 0.25);
+      return { L, free: h < L ? Math.max(0.5, h - 0.3) : L, hit: h < L, fx: this._camFwd.x, fy: this._camFwd.y, fz: this._camFwd.z };
+    };
+    let arm = tryArm(0);
+    if (arm.hit && arm.free < arm.L * 0.75) {
+      // brazos alternativos, de menos a más empinados: por encima del hombro
+      // y, con la espalda contra un muro, por encima de la cabeza mirando abajo
+      const room = Math.max(0, ceilMargin - wantY);
+      for (const [lift, hk] of [[0.9, 1], [1.6, 1], [1.6, 0.45], [2.0, 0.18]]) {
+        const lf = Math.min(lift, room + 0.6);
+        if (lf < 0.3) break;
+        const alt = tryArm(lf, hk);
+        // preferir otro brazo solo si gana distancia de verdad (sin saltos por aristas)
+        if (alt.free > arm.free + 0.35) arm = alt;
+        if (arm.free >= Math.min(arm.L, 2.2)) break;
+      }
+    }
+    this._camFwd.set(arm.fx, arm.fy, arm.fz);
+    // dirección suavizada (cambiar de brazo no da un salto)
+    if (!this._armDir) this._armDir = this._camFwd.clone();
+    this._armDir.lerp(this._camFwd, Math.min(1, dt * 8)).normalize();
+    this._camFwd.copy(this._armDir);
+    const MIN_D = 1.05;   // más cerca, la cámara se metería en el personaje
+    const wantD = Math.max(Math.min(MIN_D, arm.L), arm.free);
+    // 4) Acercarse deprisa al chocar; alejarse despacio y solo tras un
+    //    instante libre (pasar junto a pilares o esquinas no hace bombear la
+    //    cámara) — así se recupera la distancia después de un obstáculo.
     if (this._camD === undefined) this._camD = wantD;
-    this._camD += (wantD - this._camD) * Math.min(1, dt * (wantD < this._camD ? 22 : 3.2));
+    if (wantD < this._camD - 0.02) { this._camD += (wantD - this._camD) * Math.min(1, dt * 20); this._camHoldT = 0.3; this._camDV = 0; }
+    else if ((this._camHoldT = (this._camHoldT || 0) - dt) <= 0) {
+      // muelle con amortiguación crítica: arranca suave y llega sin rebotar
+      const w0 = 3.2, h = Math.min(dt, 0.05);
+      this._camDV = (this._camDV || 0) + (w0 * w0 * (wantD - this._camD) - 2 * w0 * (this._camDV || 0)) * h;
+      this._camD = Math.min(Math.max(this._camD, wantD), this._camD + this._camDV * h);
+    } else this._camDV = 0;
     const finalDist = this._camD;
-    const hits = hit < dist ? [1] : [];
-    const camY = Math.max(0.3, Math.min(originY + this._camFwd.y * finalDist + tight * 0.35, ceilMargin));
+    const tight = Math.max(0, Math.min(1, (1.9 - finalDist) / 0.9));
+    const camY = Math.max(0.3, Math.min(originY + this._camFwd.y * finalDist + tight * 0.3, ceilMargin));
     const tx = p.x + this._camFwd.x * finalDist, tz = p.y + this._camFwd.z * finalDist;
     // la cámara persigue su objetivo con suavidad (más rápido si se acerca a un muro)
     if (!this._camPos) this._camPos = new THREE.Vector3(tx, camY, tz);
-    const kk = Math.min(1, dt * (hits.length ? 18 : 9));
+    const kk = Math.min(1, dt * (arm.hit ? 16 : 9));
     this._camPos.x += (tx - this._camPos.x) * kk;
     this._camPos.y += (camY - this._camPos.y) * kk;
     this._camPos.z += (tz - this._camPos.z) * kk;
@@ -2155,10 +2198,21 @@ export class Renderer {
     this._camPos.y = Math.max(0.3, Math.min(this._camPos.y, ceilMargin));
     this._camGuard(p.floor, p.x, originY, p.y, this._camPos);
     this.camera.position.set(this._camPos.x, this._camPos.y + dodgeY * 0.3, this._camPos.z);
+    this.camStats = { d: finalDist, want: arm.L, lift: arm.fy, hit: arm.hit };
+    // 5) nunca dentro del personaje: si un muro o una puerta la empujan
+    //    contra él, el cuerpo se oculta ese instante (no se ve por dentro)
+    {
+      const hd = Math.hypot(this._camPos.x - p.x, this._camPos.z - p.y), vy = this._camPos.y - (cz + 0.9);
+      if (hd < 0.42 && vy > -0.9 && vy < 1.0) this.charGroup.visible = false;
+    }
     // mira al personaje (de frente/lado) o por delante de él (detrás)
-    const lead = front ? 0.2 : 2;
+    // con el brazo empinado (espalda contra un muro) se mira al propio
+    // personaje, no 2 m por delante: si no, quedaría fuera del encuadre
+    const steep = ease('_steepK', Math.max(0, Math.min(1, (this._camFwd.y - 0.35) / 0.45)), 6);
+    const lead = (front ? 0.2 : 2) * (1 - 0.6 * climbK) * (1 - 0.9 * steep);
     const lx = p.x + dirX * lead - this.camera.position.x;
-    const ly = (front ? 1.45 + pz : eyeH) - this.camera.position.y;
+    const lookY = (front ? 1.45 : this._eyeY + (p.fallY || 0) - 0.3 * crouchK - 0.5 * steep) + cz + 0.55 * climbK;
+    const ly = lookY - this.camera.position.y;
     const lz = p.y + dirZ * lead - this.camera.position.z;
     this.camera.rotation.order = 'YXZ';
     this.camera.rotation.y = Math.atan2(lx, lz) + Math.PI + kx;
