@@ -271,6 +271,9 @@ export function snapshot(game, version) {
     // M3: ancho del mapa con el que se empaquetó lo visto (el mundo creció) y
     // estado de las Ruinas Exteriores, aparte de todo lo de la Región 1
     seenW: game.world?.W, wx: game.wx ? game.wx.save() : null,
+    // M6B-1: plantel de compañeros y estado de las escuadras (opcionales)
+    crew: game.crew ? game.crew.save() : null,
+    squadN: game.squad?.normal ? game.squad.save() : null,
     bounds: mm ? plainVal(mm.bounds) : null,
   };
 }
@@ -415,4 +418,6 @@ export function restoreRun(game, d) {
   unstick(p, p.radius || 0.3);
   for (const it of game.items) unstick(it, 0.2);
   for (const g of game.grievers) unstick(g, 0.7);
+  // M6B-1: compañeros (después del equipo del jugador: comparten contador de ejemplares)
+  if (game.crew) { try { game.crew.load(d.crew || null); } catch (e) { console.warn('crew.load', e); } }
 }

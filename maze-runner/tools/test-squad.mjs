@@ -273,8 +273,10 @@ await page.evaluate(() => new Promise((r) => setTimeout(r, 400)));
 // si había ranura ocupada pide confirmación
 await page.evaluate(() => { if (!document.getElementById('confirm').classList.contains('hidden')) document.getElementById('cfYes').click(); });
 await page.waitForFunction(() => window.__maze.game.state === 'play' && !window.__maze.game._expRun, { timeout: 20000 });
-const r8c = await page.evaluate(() => { const g = window.__maze.game; return { squad: g.squad, exp: g._expRun, bar: document.getElementById('squadBar').classList.contains('hidden') }; });
-t('Partida normal: sin equipo ni ventajas de la expedición', r8c.squad == null && !r8c.exp);
+const r8c = await page.evaluate(() => { const g = window.__maze.game, s = g.squad; return { rules: s?.rules, n: s?.members.length, active: !!s?.active, wiped: s?.wiped(), cover: s ? s.onPlayerHit(50, null) : -1, exp: g._expRun, bar: document.getElementById('squadBar').classList.contains('hidden') }; });
+// M6B-1: la partida normal usa el MISMO sistema con reglas 'normal': sin compañeros
+// hasta reclutarlos y sin las ventajas de la expedición (ni escudo, ni rescates)
+t('Partida normal: reglas normales, sin compañeros ni ventajas de la expedición', r8c.rules === 'normal' && r8c.n === 0 && !r8c.active && r8c.wiped === true && r8c.cover === 50 && !r8c.exp, JSON.stringify(r8c));
 
 // ---------------------------------------------------------------- 9
 await page.evaluate(() => { const g = window.__maze.game; g.quit(); });

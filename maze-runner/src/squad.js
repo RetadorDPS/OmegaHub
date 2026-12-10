@@ -1,5 +1,10 @@
 /* ============================================================
    EXTRA — Expedición asistida: un equipo de cuatro que te guía.
+   M6B-1 — El MISMO sistema sirve ahora a la partida normal (reglas
+   'normal'): compañeros del plantel (src/crew.js), sin las ventajas
+   extraordinarias de la expedición, con equipos autónomos, órdenes,
+   simulación por distancia y guardado en la ranura. La parte de equipos
+   vive en src/squadteams.js (métodos de esta misma clase).
 
    Modo de juego aparte (guardado propio, sin clasificación ni registro
    de corredores, dificultad fija «normal»). Cuatro compañeros con IA
@@ -30,21 +35,22 @@ import { DIL } from './world.js';
 import { MOVES } from './combat.js';
 import { WEAPON_DEFS, movesKey, oneHanded } from './data/items.js';
 import { isLegacy } from './sectors.js';
+import { installTeams } from './squadteams.js';
 
 export const SQUAD = [
-  { id: 'capitana', name: 'Arden', role: 'Capitana', icon: '🧭', color: '#f3c75e', kind: 'player_f',
+  { id: 'capitana', roleId: 'capitan', name: 'Arden', role: 'Capitana', icon: '🧭', color: '#f3c75e', kind: 'player_f',
     look: { hairStyle: ['Hair_Long'], hair: 0x2a1a10, skin: 0xc58c64 },
     weapon: 'spear', gear: { spear: 'lanza_hoja' }, armor: { head: 'casco_cuero', torso: 'vest', arms: 'bracers', hands: 'guantes_cuero', legs: 'pantalon_cuero', feet: 'botas_cuero' },
     hp: 520, dmg: 90, reach: 3.6, cd: 0.7, run: 6.2 },
-  { id: 'guerrero', name: 'Borak', role: 'Guerrero', icon: '🛡', color: '#ff8a6e', kind: 'player',
+  { id: 'guerrero', roleId: 'guerrero', name: 'Borak', role: 'Guerrero', icon: '🛡', color: '#ff8a6e', kind: 'player',
     look: { hairStyle: ['Hair_Buzzed', 'Hair_Beard'], hair: 0x3a2412, skin: 0x8a5a3c },
     weapon: 'machete', gear: { blade: 'espada_peregrino', shield: 'escudo_cometa' }, armor: { head: 'casco_brann', torso: 'alpha', arms: 'bracers', hands: 'guantes_brann', legs: 'pantalon_brann', feet: 'botas_brann' },
     hp: 1100, dmg: 140, reach: 2.9, cd: 0.55, run: 6.4 },
-  { id: 'arquera', name: 'Lys', role: 'Arquera', icon: '🏹', color: '#7fd0ff', kind: 'player_f',
+  { id: 'arquera', roleId: 'arquero', name: 'Lys', role: 'Arquera', icon: '🏹', color: '#7fd0ff', kind: 'player_f',
     look: { hairStyle: ['Hair_Buns'], hair: 0xd8c8a0, skin: 0xe2b896 },
     weapon: 'bow', gear: { bow: 'arco_tendon' }, armor: { head: 'casco_cuero', torso: 'peto_saco', hands: 'guantes_cuero', legs: 'pantalon_cuero', feet: 'botas_cuero' },
     hp: 420, dmg: 110, range: 30, cd: 1.0, run: 6.2 },
-  { id: 'apoyo', name: 'Tomi', role: 'Explorador', icon: '🎒', color: '#9be07a', kind: 'player',
+  { id: 'apoyo', roleId: 'explorador', name: 'Tomi', role: 'Explorador', icon: '🎒', color: '#9be07a', kind: 'player',
     look: { hairStyle: ['Hair_SimpleParted'], hair: 0x15100c, skin: 0x6e4630 },
     weapon: 'machete', gear: { blade: 'cuchillo_monte' }, armor: { head: 'helmet', torso: 'vest', hands: 'guantes_trapo', legs: 'pantalon_saco', feet: 'botas_saco' },
     hp: 480, dmg: 70, reach: 2.8, cd: 0.6, run: 6.6 },
@@ -60,12 +66,12 @@ export function squadGear(gear = {}) {
 
 const THINK = 0.3;           // s entre decisiones de cada miembro
 const BRAIN = 0.5;           // s entre decisiones del cerebro
-const R = 0.32;              // radio de colisión de los miembros
+export const R = 0.32;       // radio de colisión de los miembros
 /* Colisión con la capa de parkour como persona (parkour.js: 'npc'): cruzan
    vallas y piedras, sólo las plataformas los frenan. Antes usaban el contexto
    por defecto (Griever común) y se atascaban contra obstáculos que el jugador
    salta (fallo de M5B que hacía intermitente «Reagrupaos» en test-squad). */
-const PK_CTX = { who: 'npc' };
+export const PK_CTX = { who: 'npc' };
 const LEAD_MAX = 20;         // la capitana no se aleja más de esto del jugador (m)
 const LEAD_BACK = 34;        // más lejos: vuelve a por él
 const REVIVE_S = 3;          // s para levantar a un compañero caído
@@ -100,22 +106,25 @@ const LINES = {
   revived: ['Gracias. Sigo en pie.', 'Estoy bien. Vamos.'],
   done: ['No queda nada accesible por explorar desde aquí. Te seguimos.'],
 };
-const pick = (a) => a[(Math.random() * a.length) | 0];
+export const pick = (a) => a[(Math.random() * a.length) | 0];
 
 /* ---------------------------------------------- miembro */
-class Member {
-  constructor(squad, def, i) {
+export class Member {
+  constructor(squad, def, i, rec = null) {
     this.squad = squad; this.def = def; this.i = i;
-    this.id = def.id; this.name = def.name; this.ch = def.id;
+    this.rec = rec;                        // M6B-1: ficha del plantel (partida normal)
+    this.roleId = def.roleId || def.id;
+    this.id = def.id; this.name = def.name; this.ch = rec ? `${def.id}:${rec.gv || 0}` : def.id;
     // cuerpo con el formato de los compañeros del cooperativo (render3d lo dibuja igual)
     this.body = {
       x: 0, y: 0, floor: 0, dir: 0, body: 0, vx: 0, vy: 0, speedNow: 0, health: def.hp, maxHealth: def.hp,
       weapon: def.weapon, weapons: def.weapon === 'bow' ? ['bow'] : [], armor: { ...def.armor }, upgrades: {}, moving: false,
-      running: false, sprinting: false, draw: 0, pitch: 0, atk: null, hitT: 0, pose: 'stand', hasBackpack: def.id === 'apoyo', arrows: 20,
+      running: false, sprinting: false, draw: 0, pitch: 0, atk: null, hitT: 0, pose: 'stand', hasBackpack: def.id === 'apoyo' || def.roleId === 'explorador', arrows: 20,
       // M6A §17: equipo del catálogo central (solo aspecto y familia de golpes;
       // el daño sigue en def.dmg, ajustado en el EXTRA). Aislado: no toca p.gear.
       ...squadGear(def.gear),
     };
+    if (def.weapon === 'spear') this.body.weapons = ['spear'];
     this.down = false; this.downT = 0; this.reviveT = 0;
     this.thinkT = i * (THINK / 4); this.atkCd = 0; this.hurtCd = 0; this.sayT = 0; this.say = '';
     this.route = null; this.routeT = 0; this.routeTo = null; this.goal = null; this.speed = 0; this.target = null;
@@ -131,7 +140,7 @@ class Member {
 
   speak(text, toast = false, s = 2.6) {
     this.say = text; this.sayT = s;
-    if (toast) this.squad.game.toast(`${this.def.icon} ${this.name}: «${text}»`, Math.min(3, s));
+    if (toast) this.squad.game.toast(`${this.def.icon ? this.def.icon + ' ' : ''}${this.name}: «${text}»`, Math.min(3, s));
   }
 
   /** Movimiento hacia (tx, ty): directo si hay línea de visión, si no, ruta A*. */
@@ -291,13 +300,15 @@ class Member {
     this.target = gr; this.hitDone = false;
   }
 
-  hurt(n) {
+  hurt(n, src = null) {
     if (this.down) return;
     const B = this.body;
+    if (this.squad.normal) n = this.squad._crewDamage(this, n, src);   // M6B-1: armadura y dificultad
+    if (!(n > 0)) return;
     B.health = Math.max(0, B.health - n);
     B.hitT = 0.3;
     if (B.health <= 0) {
-      this.down = true; this.downT = DOWN_S; this.reviveT = 0; B.atk = null; B.draw = 0;
+      this.down = true; this.downT = this.squad.normal ? this.squad._downTime() : DOWN_S; this.reviveT = 0; B.atk = null; B.draw = 0;
       B.moving = false; B.speedNow = 0; B.vx = 0; B.vy = 0;
       this.speak(pick(LINES.down), true);
     }
@@ -306,9 +317,13 @@ class Member {
 
 /* ---------------------------------------------- equipo */
 export class Squad {
-  constructor(game) {
+  /** rules: 'expedicion' (modo de prueba, ventajas extraordinarias) o
+      'normal' (partida normal: plantel, dificultad, equipos autónomos). */
+  constructor(game, rules = 'expedicion') {
     this.game = game;
-    this.members = SQUAD.map((d, i) => new Member(this, d, i));
+    this.rules = rules;
+    this.normal = rules === 'normal';
+    this.members = this.normal ? [] : SQUAD.map((d, i) => new Member(this, d, i));
     this.active = false;
     this.mode = 'explore';
     this.prevMode = 'explore';
@@ -321,6 +336,7 @@ export class Squad {
     this.engaged = false; this.clearT = 0; this.restBoost = false; this.lineT = 0;
     this.tracers = [];           // flechas de la arquera (las dibuja render3d)
     this.stats = { targets: 0, rescues: 0, kills: 0, regions: 0, blocked: 0, downs: 0 };
+    if (this.normal) this._initTeams();   // M6B-1: equipos, registro y memoria propios
   }
 
   get leader() { return this.members[0]; }
@@ -350,7 +366,8 @@ export class Squad {
   }
 
   /* ---------------- órdenes del jugador ---------------- */
-  command(cmd) {
+  command(cmd, team = 'all', opts = {}) {
+    if (this.normal) return this.orderN(cmd, team, opts);
     const g = this.game, L = this.leader;
     switch (cmd) {
       case 'explore': case 'continue': this.mode = 'explore'; this.goal = null; L.speak('En marcha. Seguidme.', true); break;
@@ -368,6 +385,7 @@ export class Squad {
 
   /** Etiqueta corta del estado para el HUD. */
   status() {
+    if (this.normal) return this.statusN();
     const M = { explore: 'Explorando', follow: 'Te siguen', wait: 'Esperando', regroup: 'Reagrupando', refuge: 'Buscando refugio', rest: this.restBoost ? 'Descansando…' : 'En el refugio', hold: 'Aguantando la noche' };
     let s = M[this.mode] || this.mode;
     if (this.engaged) s = '⚔ Combate';
@@ -381,6 +399,7 @@ export class Squad {
   /** Llamado por damagePlayer: devuelve el daño que llega de verdad. */
   onPlayerHit(n, src) {
     if (!this.active) return n;
+    if (this.normal) return this._coverPlayer(n, src);   // M6B-1: sin ventajas: el guerrero intercepta
     const p = this.game.player;
     const war = this.members[1];
     n *= 0.55;   // armadura de expedición y compañeros encima: menos daño
@@ -439,10 +458,11 @@ export class Squad {
   }
 
   /** ¿Hay barrido total? (todos caídos): sólo entonces puede morir el jugador. */
-  wiped() { return this.members.every((m) => m.down); }
+  wiped() { return this.normal || this.members.every((m) => m.down); }
 
   /* ---------------- bucle ---------------- */
   update(dt) {
+    if (this.normal) { this._updateN(dt); return; }
     if (!this.active) return;
     const g = this.game, p = g.player;
     this.rescueT -= dt; this.lineT -= dt;
@@ -932,6 +952,7 @@ export class Squad {
   }
 
   _damage(m, t, dmg) {
+    if (this.normal) return this._damageN(m, t, dmg);
     const g = this.game, w = g.world;
     const killed = t.takeHit(dmg, m.x, m.y, w, 0.45, 0.9);
     g.audio?.hit?.(dmg > 100, t.x, t.y);
@@ -974,6 +995,7 @@ export class Squad {
 
   /* ---------------- guardado (sólo en el guardado de la expedición) ---------------- */
   save() {
+    if (this.normal) return this.saveN();
     const rle = (a) => { let out = [], v = 0, n = 0; for (let i = 0; i < a.length; i++) { if (a[i] === v) n++; else { out.push(n); v = a[i]; n = 1; } } out.push(n); return out.join('.'); };
     return {
       v: 1, mode: this.mode === 'regroup' ? this.prevMode || 'explore' : this.mode,
@@ -986,6 +1008,7 @@ export class Squad {
   }
 
   load(d) {
+    if (this.normal) { this.loadN(d); return; }
     if (!d || typeof d !== 'object') return;
     this.active = true;
     this._ensureGrid();
@@ -1011,6 +1034,9 @@ export class Squad {
     }); } finally { w.pkCtx = prevCtx; }
   }
 }
+
+// M6B-1: equipos, órdenes y reglas de la partida normal (misma clase)
+installTeams(Squad);
 
 /* ---------------------------------------------- guardado propio
    Una sola expedición, con su propia clave. Nunca toca las 3 ranuras

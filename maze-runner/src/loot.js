@@ -133,12 +133,12 @@ export function rollLoot(game, source, ctx = {}) {
   const uid = uniqueFor(game, src, ctx);
   if (uid && rnd(rng) < (UNIQUE_CHANCE[src] ?? 0.3)) {
     const inst = makeInstance(p, uid, { from: src, mode: game.difficulty, rng });
-    give(game, inst);
+    if (ctx.to) { if (!ctx.to(inst)) return ''; g.uniq[uid] = 1; } else give(game, inst);   // M6B-1: botín de un compañero (va a su bolsa)
     const R = RARITIES[inst.rar];
     game.audio?.code?.();
     game.progress?.addDiary?.(`${R.id === 'mitico' ? '✸' : '★'} ${defOf(uid).name}: ${WEAPON_DEFS[uid].desc}`);
     game.progress?.discover?.('unique_' + uid, `${R.id === 'mitico' ? '✸' : '★'} Arma única: ${defOf(uid).name}. ${WEAPON_DEFS[uid].unique.traitDesc}.`, 60);
-    game.slowMo = Math.max(game.slowMo || 0, 0.6);
+    if (!ctx.to) game.slowMo = Math.max(game.slowMo || 0, 0.6);
     return rarLabel(inst);
   }
   // 2) ¿equipo normal?
@@ -149,7 +149,7 @@ export function rollLoot(game, source, ctx = {}) {
   const rar = rollRarity(game, source, tier, rng);
   const inst = makeInstance(p, id, { rar, from: source, mode: game.difficulty, rng });
   if (!inst) return '';
-  give(game, inst);
+  if (ctx.to) { if (!ctx.to(inst)) return ''; } else give(game, inst);
   if (RARITIES[rar].order >= 3) { game.audio?.code?.(); game.progress?.addDiary?.(`❖ Equipo ${RARITIES[rar].name.toLowerCase()}: ${defOf(id).name}.`); }
   if (RARITIES[rar].order >= 1) game.progress?.discover?.('rar1', '◇ Equipo poco común: lo verás en la mochila, en la sección Equipo. Compáralo con lo que llevas.', 10);
   return rarLabel(inst);

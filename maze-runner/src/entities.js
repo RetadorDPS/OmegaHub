@@ -270,7 +270,9 @@ export class Griever {
   }
 
   updateAttack(dt, game, S) {
-    const a = this.atk, p = game.player, w = game.world;
+    const a = this.atk, w = game.world;
+    // M6B-1: el blanco puede ser un compañero de la escuadra (a.foe) en vez de ti
+    const pl = game.player, p = a.foe ? a.foe.body : pl;
     const K = ATK[a.kind];
     a.t += dt;
     const night = S === SENSE.night;
@@ -306,14 +308,17 @@ export class Griever {
         if (a.kind === 'slam' && !a.fx) {
           a.fx = true;
           game.combat?.shockwave?.(hx, hy, this.floor, K.hitR);
-          const dd = Math.hypot(p.x - hx, p.y - hy);
-          if (dd < 14 && this.floor === p.floor) game.camKick = { x: 0.01, y: 0.05 * (1 - dd / 14), t: 0.35, roll: 0.02 };
+          const dd = Math.hypot(pl.x - hx, pl.y - hy);
+          if (dd < 14 && this.floor === pl.floor) game.camKick = { x: 0.01, y: 0.05 * (1 - dd / 14), t: 0.35, roll: 0.02 };
         }
         // M5B: altura a la que llega el golpe (zarpazo, pisotón, salto): en alto estás a salvo del cuerpo a cuerpo
         const zReach = a.kind === 'leap' ? 2.2 : a.kind === 'slam' ? 1.1 : 1.45 * Math.min(1.25, this.V.scale || 1);
         if (dHit < K.hitR * (a.kind === 'slam' ? 1 : this.V.scale ** 0.5) && (K.aoe || facing > 0.2) && this.floor === p.floor && (p.z || 0) < zReach) {
           a.hit = true;
-          if (game.combat?.invulnerable) {
+          if (a.foe) {
+            const dmg = S[K.dmg] * K.mul * (this.elite ? 1.35 : 1) * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
+            a.foe.hurt(dmg, this);
+          } else if (game.combat?.invulnerable) {
             game.onDodged?.(this);
           } else {
             const dmg = S[K.dmg] * K.mul * (this.elite ? 1.35 : 1) * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
@@ -331,6 +336,49 @@ export class Griever {
         this.attackCd = (K.cd + Math.random() * (night ? 0.6 : 1.1)) / (this.aggr || 1); // E2: agresividad
       }
     }
+  }
+
+  /** M6B-1: combate contra un compañero (this.foe, un Member de src/squad.js).
+      Devuelve true si este fotograma lo ha dedicado a esa pelea. La deja si
+      el compañero cae, se aleja, cambia de piso o si tú estás más cerca y te
+      está persiguiendo (tú sigues siendo su presa preferida). */
+  _fightFoe(dt, game) {
+    const m = this.foe, w = game.world, p = game.player;
+    const B = m?.body;
+    const ok = B && !m.down && m.squad?.active && m.squad.members.includes(m) && m.sim !== 'far'
+      && B.floor === this.floor && game.time - (this.foeT || 0) < 8;
+    const d = ok ? Math.hypot(B.x - this.x, B.y - this.y) : 1e9;
+    const dp = p.floor === this.floor ? Math.hypot(p.x - this.x, p.y - this.y) : 1e9;
+    if (!ok || d > 24 || (this.state === CHASE && dp < d * 0.8)) {
+      this.foe = null;
+      if (this.atk?.foe) this.atk = null;
+      return false;
+    }
+    const pal = this.variant === 'palido';
+    const S = game.isNight || this.floor === FL.UNDER ? (pal ? PAL_SENSE.night : SENSE.night) : (pal ? PAL_SENSE.day : SENSE.day);
+    if (this.atk) {
+      if (!this.atk.foe) this.atk = null;
+      else { this.updateAttack(dt, game, S); return true; }
+    }
+    const dx = B.x - this.x, dy = B.y - this.y, l = d || 1;
+    const reach = (this.variant === 'bruto' ? 3.0 : 2.2) * Math.min(1.3, this.V.scale || 1);
+    this.fx = dx / l; this.fy = dy / l;
+    if (d < reach) {
+      if (!(this.attackCd > 0)) {
+        const kind = this.variant === 'bruto' && Math.random() < 0.6 ? 'slam' : 'swipe';
+        const K = ATK[kind], night = S === SENSE.night;
+        this.atk = { kind, phase: 'wind', t: 0, hit: false, dx: this.fx, dy: this.fy, dist: d, wind: K.wind[night ? 1 : 0], dur: K.dur, rec: K.rec, foe: m };
+        game.audio?.creature?.(this, 'windup');
+      }
+      return true;
+    }
+    if (!w.hasLineOfSight(this.floor, this.x, this.y, B.x, B.y, 26)) { this.foe = null; return false; }
+    const sp = S.chase * 0.9 * (this.spdMul || 1) * (this.slowT > 0 ? 0.55 : 1) * dt;
+    const nx = this.x + this.fx * sp, ny = this.y + this.fy * sp;
+    if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
+    if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
+    this.state = CHASE; this.alertTimer = S.alert;
+    return true;
   }
 
   /** El Escupidor lanza una bola de ácido en parábola hacia donde vas a
@@ -385,6 +433,11 @@ export class Griever {
     }
     this.growlCd -= dt;
     if (this.stun > 0) { this.stun -= dt; return; }
+
+    // M6B-1: pelea con un compañero de la escuadra que la ha hostigado o
+    // que tiene delante (aunque estés en otro piso o lejos)
+    if (this.foe && this._fightFoe(dt, game)) return;
+    if (this.atk?.foe) this.atk = null;
 
     if (this.floor !== p.floor) { this.atk = null; return; }
     if (game.time < game.graceTime) return;

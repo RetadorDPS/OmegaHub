@@ -20,6 +20,7 @@ import { Expansion } from './expansion.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, commitDeath, writeTombstone, getActiveSlot, snapshot } from './save.js';
 import { Squad, writeExpedition } from './squad.js';
+import { Crew } from './crew.js';
 // E2: dificultad, muerte, variantes e integridad (docs/fase2/INFORME_E2.md)
 import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, chaseSlotFree, huntSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
 import { applyDeath, recoverPack, respawnAtCamp } from './death.js';
@@ -332,7 +333,10 @@ export class Game {
     this.seq.reset();
     this.companion = new Companion(this); // V19: Ilan, el corredor que puede caer
     this.siege = new Siege(this);          // V19: la noche del asedio del Área
-    this.squad = this._expRun ? new Squad(this) : null;   // EXTRA: el equipo de la expedición
+    // EXTRA: el equipo de la expedición. M6B-1: en la partida normal, el MISMO
+    // sistema con reglas 'normal' y el plantel de compañeros (no en cooperativo)
+    this.crew = this._coopRun || this._expRun ? null : new Crew(this);
+    this.squad = this._coopRun ? null : new Squad(this, this._expRun ? 'expedicion' : 'normal');
     this.holeOpen = false;
     if (this.world) this.world.escapeAlarm = false;
     this.escape = new Escape(this);        // V22: la Huida por los túneles de CRUEL
@@ -359,7 +363,8 @@ export class Game {
         this.intro = null;
         this.on.intro?.(false);
         this.minimap?.reveal(this);
-        if (this.squad) { this.squad.load(resume.squad || null); if (!this.squad.active) this.squad.start(); }
+        if (this.squad?.normal) this.squad.load(resume.squadN || null);
+        else if (this.squad) { this.squad.load(resume.squad || null); if (!this.squad.active) this.squad.start(); }
         this.toast(`💾 Partida continuada — día ${(this.dayCount || 0) + 1} · nivel ${this.player.level || 1} · ${this.diffK.name}`, 4);
       } catch (e) {
         console.warn('No se pudo restaurar la partida', e);
@@ -476,7 +481,7 @@ export class Game {
     this.intro = null;
     this.on.intro?.(false);
     this.minimap?.reveal(this);
-    if (this.squad && !this.squad.active) { this.squad.start(); return; }
+    if (this.squad && !this.squad.normal && !this.squad.active) { this.squad.start(); return; }
     this.toast(`☀ BIENVENIDO AL ÁREA — explora, equípate en las chozas y vuelve antes de que se cierren las puertas · semilla ${seedLabel(this.seed)}`, 6);
   }
 
