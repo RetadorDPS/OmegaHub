@@ -6,6 +6,8 @@
    30–32 = build-single / test-singlefile / flujo de la APK.
    Uso: node tools/test-parkour.mjs   (servidor en :8010, o PORT=…) */
 import puppeteer from 'puppeteer-core';
+import { mkdirSync } from 'fs';
+mkdirSync('docs/fase5/m5b', { recursive: true });
 
 const PORT = process.env.PORT || 8010;
 const URL = `http://localhost:${PORT}/index.html`;
@@ -50,7 +52,8 @@ await page.evaluate(() => {
   H.step = (n, o = {}) => {
     const p = g.player, inp = g.input, log = [];
     for (let i = 0; i < n; i++) {
-      inp.moveX = o.mx || 0; inp.moveY = o.my || 0;
+      const top = o.stopOnTop && p.mv.st === 'ground' && (p.z || 0) > 0.5;
+      inp.moveX = top ? 0 : o.mx || 0; inp.moveY = top ? 0 : o.my || 0; inp.run = !!o.run;
       if (o.jumpAt === i) inp.press.jump = true;
       if (o.crouchAt === i) inp.press.crouch = true;
       inp.keys.clear();
@@ -83,9 +86,10 @@ const jump = await page.evaluate(() => {
   const g = window.__maze.game, H = window.__pk, p = g.player, cf = g.world.decor.campfire;
   H.reset(cf.x + 6, cf.y + 6, 0);
   const s0 = p.stamina;
-  const log = H.step(30, { jumpAt: 0, log: true });
+  const log = H.step(1, { jumpAt: 0, log: true });
+  const cost = +(s0 - p.stamina).toFixed(1);
+  log.push(...H.step(29, { log: true }));
   const peak = Math.max(...log.map((s) => +s.split(':')[1]));
-  const cost = s0 - p.stamina;
   H.reset(cf.x + 6, cf.y + 6, 0);
   const x0 = p.x;
   H.step(8, { my: -1 });
@@ -109,10 +113,10 @@ const falls = await page.evaluate(() => {
   }
   // rodar: con impulso, la mitad
   H.reset(cf.x + 6, cf.y + 6, 0);
-  H.step(10, { my: -1 });
+  H.step(10, { my: -1, run: true });
   p.z = 4.5; p.mv.st = 'air'; p.mv.peak = 4.5; p.vz = 0;
   const h0 = p.health;
-  H.step(45, { my: -1 });
+  H.step(45, { my: -1, run: true });
   out.roll = { dmg: +(h0 - p.health).toFixed(1), anim: p.mv.anim };
   return out;
 });
@@ -123,7 +127,7 @@ t('9. Caída corriendo: rueda y amortigua (la mitad)', falls.roll.anim === 'roll
 // ---------------- 3/4. agacharse, techos bajos y pasos bajos ----------------
 const crawl = await page.evaluate(() => {
   const g = window.__maze.game, H = window.__pk, p = g.player, w = g.world, L = w.pk;
-  const ft = L.feats.find((f) => f.f === 0 && f.k === 3 && Math.min(f.x1 - f.x0, f.y1 - f.y0) > 1.6);
+  const ft = L.feats.find((f) => f.f === 0 && f.k === 'crawl' && Math.min(f.x1 - f.x0, f.y1 - f.y0) > 1.6);
   if (!ft) return null;
   const long = ft.x1 - ft.x0 >= ft.y1 - ft.y0;
   // por el lado corto: entra por uno y sale por el otro
@@ -158,9 +162,11 @@ const acts = await page.evaluate(() => {
     if (!s) { out[act] = null; continue; }
     H.reset(s.x, s.y, s.dir);
     const s0 = p.stamina;
-    const log = H.step(act === 'climb' ? 200 : 80, { my: -1, jumpAt: 0, log: true });
+    const first = H.step(2, { my: -1, jumpAt: 0, log: true });
+    const cost = Math.round(s0 - p.stamina);
+    const log = first.concat(H.step(act === 'climb' ? 200 : 80, { my: -1, log: true, stopOnTop: true }));
     const states = [...new Set(log.map((x) => x.split(':')[0]))];
-    out[act] = { style: s.style, h: s.h, states: states.join('>'), z: +p.z.toFixed(2), st: p.mv.st, cost: Math.round(s0 - p.stamina), crossed: Math.hypot(p.x - s.x, p.y - s.y).toFixed(1) };
+    out[act] = { style: s.style, h: s.h, states: states.join('>'), z: +p.z.toFixed(2), st: p.mv.st, cost, crossed: Math.hypot(p.x - s.x, p.y - s.y).toFixed(1) };
   }
   return out;
 });
@@ -184,7 +190,7 @@ const noClimb = await page.evaluate(() => {
   // cara alta SIN asideros
   let face = null;
   for (const ft of L.feats) {
-    if (ft.h < 2.6 || ft.k !== 1 || ft.climb === 15) continue;
+    if (ft.h < 2.6 || ft.k !== 'plat' || ft.climb === 15) continue;
     const sides = [[1, 0, -1], [4, 0, 1], [8, -1, 0], [2, 1, 0]].filter(([b]) => !(ft.climb & b));
     if (sides.length) { face = { ft, s: sides[0] }; break; }
   }
@@ -223,7 +229,7 @@ const anim = await page.evaluate(async () => {
   const A = await import('./src/actor3d.js');
   // los clips existen en la biblioteca cargada
   let act = null; g.renderer.charGroup.traverse((o) => { if (o.userData?.actor && o.userData.actions) act = o.userData; });
-  const names = act ? [...act.actions.keys()] : [];
+  const names = act ? ['Jump_Start', 'Jump_Loop', 'Jump_Land', 'NinjaJump_Start', 'ClimbUp_1m_RM', 'Roll', 'Sitting_Enter', 'Sitting_Idle_Loop', 'Sitting_Exit'].filter((n) => act.act(n)) : [];
   const need = ['Jump_Start', 'Jump_Loop', 'Jump_Land', 'NinjaJump_Start', 'ClimbUp_1m_RM', 'Roll', 'Sitting_Enter', 'Sitting_Idle_Loop', 'Sitting_Exit'];
   // secuencia de una escalada: clips que pide
   const s = H.spot('hang');
@@ -250,9 +256,9 @@ t('12. Armas: trepando no se ataca y el arma va a su vaina', !anim.atkDuring && 
 // ---------------- 13/14. colisiones por criatura y rutas alternativas ----------------
 const coll = await page.evaluate(() => {
   const g = window.__maze.game, w = g.world, L = w.pk;
-  const low = L.feats.find((f) => f.f === 0 && f.k === 0 && f.site && f.style !== 'crate');
-  const crawl = L.feats.find((f) => f.f === 0 && f.k === 3);
-  const plat = L.feats.find((f) => f.f === 0 && f.k === 1 && f.h > 2);
+  const low = L.feats.find((f) => f.f === 0 && f.k === 'low' && f.site && f.style !== 'crate');
+  const crawl = L.feats.find((f) => f.f === 0 && f.k === 'crawl');
+  const plat = L.feats.find((f) => f.f === 0 && f.k === 'plat' && f.h > 2);
   const c = (f) => ({ x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2 });
   const blk = (ctx, f) => { const q = c(f); const prev = w.pkCtx; w.pkCtx = ctx; const b = w.circleBlocked(0, q.x, q.y, 0.9); w.pkCtx = prev; return b; };
   const out = {
@@ -263,7 +269,7 @@ const coll = await page.evaluate(() => {
   };
   // rutas: obstáculos de pasillo por bioma (los Brutos no los cruzan)
   const across = {};
-  for (const ft of L.feats) if ((ft.k === 0 || ft.k === 3) && ft.b) across[ft.b] = (across[ft.b] || 0) + 1;
+  for (const ft of L.feats) if ((ft.k === 'low' || ft.k === 'crawl') && ft.b) across[ft.b] = (across[ft.b] || 0) + 1;
   out.across = across;
   return out;
 });
@@ -301,31 +307,31 @@ const ref = await page.evaluate(() => {
   // un Griever persiguiéndote: dentro del refugio te deja
   H.reset(rf.x, rf.y, 0);
   const gr = g.grievers.find((q) => !q.dead && q.variant === 'comun');
-  const s0 = { x: gr.x, y: gr.y, floor: gr.floor, state: gr.state, active: gr.active, dormant: gr.dormant };
-  gr.x = rf.x + 9; gr.y = rf.y; gr.floor = 0; gr.active = true; gr.dormant = false; gr.state = 1; gr.alertTimer = 10; gr.atk = null;
+  const s0 = { x: gr.x, y: gr.y, floor: gr.floor, state: gr.state, dormant: gr.dormant };
+  gr.x = rf.x + 9; gr.y = rf.y; gr.floor = 0; gr.dormant = false; gr.state = 1; gr.alertTimer = 10; gr.atk = null;
   const real = window.__realUpdate;
   for (let i = 0; i < 20; i++) gr.update(1 / 30, g);
   const chaseInRefuge = gr.state === 1;
   const rAt = !!g.wx.refugeAt(0, rf.x, rf.y);
   // descanso junto al fuego (sin amenazas cerca)
   for (const q of g.grievers) if (Math.hypot(q.x - rf.x, q.y - rf.y) < 30 && q !== gr) { q.state = 0; }
-  gr.x = s0.x; gr.y = s0.y; gr.floor = s0.floor; gr.state = 0; gr.active = s0.active; gr.dormant = s0.dormant;
+  gr.x = s0.x; gr.y = s0.y; gr.floor = s0.floor; gr.state = 0; gr.dormant = s0.dormant;
   H.reset(rf.x + 1.5, rf.y, 0);
   p.stamina = 10; p.health = p.maxHealth * 0.5;
   const can = !!g.pk.canRest();
   const started = g.pk.startRest() && !!p.resting;
   const st0 = p.stamina, hp0 = p.health, c0 = g.cycleT;
-  H.step(60);
+  H.step(90);   // 3 s (aquí el reloj normal está parado: sólo cuenta el ×3 extra del fuego, desde 1,2 s)
   const regen = { st: Math.round(p.stamina - st0), hp: +(p.health - hp0).toFixed(1), clock: +(g.cycleT - c0).toFixed(1) };
   // amenaza: se levanta
-  gr.x = p.x + 6; gr.y = p.y; gr.floor = 0; gr.active = true; gr.dormant = false; gr.state = 1;
+  gr.x = p.x + 6; gr.y = p.y; gr.floor = 0; gr.dormant = false; gr.state = 1;
   H.step(20);
   const stoodUp = !p.resting;
   // y sin fuego no se descansa
   const cf = w.decor.campfire;
   H.reset(cf.x + 30, cf.y + 30, 0);
   const noFire = !g.pk.canRest();
-  gr.x = s0.x; gr.y = s0.y; gr.floor = s0.floor; gr.state = 0; gr.active = s0.active; gr.dormant = s0.dormant;
+  gr.x = s0.x; gr.y = s0.y; gr.floor = s0.floor; gr.state = 0; gr.dormant = s0.dormant;
   return { refuges: L.refuges.length, biomes: biomes.size, rAt, chaseInRefuge, can, started, regen, stoodUp, noFire };
 });
 t('16. Refugios: fogatas de corredores en varios sectores; dentro no te persiguen', ref.refuges >= 5 && ref.rAt && !ref.chaseInRefuge, JSON.stringify(ref));
@@ -339,21 +345,21 @@ const chase = await page.evaluate(async () => {
   const out = {};
   // tope de perseguidores
   const live = g.grievers.filter((q) => !q.dead && q.floor === 0);
-  const saved = live.map((q) => q.state);
+  const saved = live.map((q) => [q.state, q.dormant]);
   for (const q of live) q.state = 0;
-  live.slice(0, 5).forEach((q) => { q.state = 1; q.active = true; });
+  live.slice(0, 5).forEach((q) => { q.state = 1; q.dormant = false; });
   const max = (R.D_OF(g).enemy.maxAttackers || 3) + 2;
   out.max = max; out.free5 = R.chaseSlotFree(g, live[10]);
-  live.slice(5, max).forEach((q) => { q.state = 1; q.active = true; });
+  live.slice(5, max).forEach((q) => { q.state = 1; q.dormant = false; });
   out.freeFull = R.chaseSlotFree(g, live[20]);
-  live.forEach((q, i) => { q.state = saved[i]; });
+  live.forEach((q, i) => { q.state = saved[i][0]; q.dormant = saved[i][1]; });
   // en alto, fuera de su alcance: se cansan y se van
-  const s = H.spot('mantle', (f) => f.h >= 1.6);
+  const s = H.spot('mantle', (f) => f.h >= 1.6) || H.spot('hang', (f) => f.h >= 1.6);
   const plat = w.pk.feats.find((f) => f.id === s.id);
   H.reset((plat.x0 + plat.x1) / 2, (plat.y0 + plat.y1) / 2, 0); p.z = plat.h;
   const gr = g.grievers.find((q) => !q.dead && q.variant === 'comun');
-  const s0 = { x: gr.x, y: gr.y, floor: gr.floor, state: gr.state, active: gr.active, dormant: gr.dormant };
-  gr.x = p.x + 2.4; gr.y = p.y; gr.floor = 0; gr.active = true; gr.dormant = false; gr.state = 1; gr.alertTimer = 18; gr.attackCd = 0; gr.highT = 0; gr.giveUpT = 0;
+  const s0 = { x: gr.x, y: gr.y, floor: gr.floor, state: gr.state, dormant: gr.dormant };
+  gr.x = p.x + 2.4; gr.y = p.y; gr.floor = 0; gr.dormant = false; gr.state = 1; gr.alertTimer = 18; gr.attackCd = 0; gr.highT = 0; gr.giveUpT = 0;
   const h0 = p.health;
   let gaveUpAt = null;
   for (let i = 0; i < 30 * 12; i++) { gr.update(1 / 30, g); if (gr.atk && gr.atk.phase === 'strike') gr.atk.t += 0; if (gr.state !== 1 && gaveUpAt === null) gaveUpAt = +(i / 30).toFixed(1); }
@@ -368,8 +374,8 @@ const bruto = await page.evaluate(async () => {
   const g = window.__maze.game, p = g.player;
   const E = await import('./src/entities.js');
   const gv = g.grievers.find((q) => q.variant === 'bruto' && !q.dead) || g.grievers.find((q) => !q.dead);
-  const keep = { variant: gv.variant, hp: gv.hp, x: gv.x, y: gv.y, fx: gv.fx, fy: gv.fy, atk: gv.atk, crackT: gv.crackT, blocks: gv.blocks, state: gv.state, stun: gv.stun };
-  gv.variant = 'bruto'; gv.atk = null; gv.crackT = 0; gv.blocks = 0;
+  const keep = { dormant: gv.dormant, variant: gv.variant, hp: gv.hp, x: gv.x, y: gv.y, fx: gv.fx, fy: gv.fy, atk: gv.atk, crackT: gv.crackT, blocks: gv.blocks, state: gv.state, stun: gv.stun };
+  gv.dormant = false; gv.variant = 'bruto'; gv.atk = null; gv.crackT = 0; gv.blocks = 0;
   gv.x = p.x + 2; gv.y = p.y; gv.fx = -1; gv.fy = 0;
   const hit = (from) => { const h0 = gv.hp = 1000; gv.atk = null; gv.takeHit(40, from.x, from.y, g.world, 0.3, 1); gv.x = p.x + 2; gv.y = p.y; gv.fx = -1; gv.fy = 0; return +(h0 - gv.hp).toFixed(1); };
   const front = [];
@@ -395,10 +401,10 @@ for (let k = 1; k <= 5; k++) await touch('touchMove', [[sx, sy - k * 14, 1]]);
 const stick0 = await page.evaluate(() => ({ my: window.__maze.game.input.moveY, id: window.__maze.game.input.stickId }));
 await touch('touchStart', [[sx, sy - 70, 1], [mmBox.x + mmBox.w / 2, mmBox.y + mmBox.h / 2, 2]]);
 await wait(60);
-await touch('touchEnd', [[sx, sy - 70, 1]]);
-await wait(200);
+await touch('touchEnd', [[mmBox.x + mmBox.w / 2, mmBox.y + mmBox.h / 2, 2]]);   // en CDP, touchEnd suelta los puntos indicados
+await wait(400);
 const multi = await page.evaluate(() => { const g = window.__maze.game; return { live: !!g.mapLive, state: g.state, my: g.input.moveY, stick: g.input.stickId !== null, on: document.getElementById('mapFull').classList.contains('on'), op: getComputedStyle(document.getElementById('mapFull')).opacity }; });
-await touch('touchEnd', []);
+await touch('touchEnd', [[sx, sy - 70, 1]]);
 t('20. Multitáctil: joystick + toque en el minimapa abren el mapa sin pausar ni soltar el joystick', stick0.my < -0.5 && multi.live && multi.on && multi.state === 'play' && multi.stick && multi.my < -0.5, JSON.stringify({ stick0, multi }));
 t('20. El mapa completo es semitransparente (deja ver el juego)', +multi.op > 0.3 && +multi.op < 0.95, `opacidad ${multi.op}`);
 const walk = await page.evaluate(() => {
@@ -437,6 +443,7 @@ t('22. Centrar en el jugador (y lo sigue mientras camina)', map5.v.follow && Mat
 const nmk = await page.evaluate(async () => {
   const g = window.__maze.game, ui = window.__maze.ui, mv = ui.mapView;
   g.markers = [];
+  g.minimap.reveal(g);   // aquí la simulación va a mano: se cartografía lo que rodea al jugador
   mv.tick();
   document.querySelector('[data-mv="mark"]').click();
   const f = g.minimap.frame, cv = mv.cv, r = cv.getBoundingClientRect(), k = r.width / cv.width;
@@ -456,14 +463,6 @@ await wait(150);
 const mk2 = await page.evaluate(() => window.__maze.game.markers.length);
 await page.evaluate(() => { document.querySelector('[data-mv="mark"]').click(); });
 t('23. Marcadores: se pone uno sobre lo visto, no a ciegas, y tocarlo lo quita', mk.list.join() === 'peligro' && /visto/.test(mk.hint) && mk2 === 0 && mkMini === 1, JSON.stringify({ ...mk, after: mk2 }));
-// alcance del minimapa con dos dedos y ajustes de tamaño / transparencia
-const mmb = await page.evaluate(() => { const r = document.getElementById('minimapWrap').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, z: window.__maze.game.mmZoom }; });
-await touch('touchStart', [[mmb.x - 10, mmb.y], [mmb.x + 10, mmb.y, 1]]);
-for (let k = 1; k <= 5; k++) await touch('touchMove', [[mmb.x - 10 - k * 6, mmb.y], [mmb.x + 10 + k * 6, mmb.y, 1]]);
-await touch('touchEnd', []);
-await wait(200);
-const mmz = await page.evaluate(() => { const g = window.__maze.game; return { z: g.mmZoom, live: !!g.mapLive, saved: JSON.parse(localStorage.getItem('maze-settings') || localStorage.getItem('mazeSettings') || '{}').mmZoom }; });
-t('23. Minimapa: pellizco con dos dedos cambia su alcance (y no abre/cierra el mapa)', mmz.z < mmb.z * 0.7 && mmz.live, JSON.stringify({ before: mmb.z, ...mmz }));
 const sets = await page.evaluate(() => {
   const ui = window.__maze.ui, g = window.__maze.game;
   const set = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -474,31 +473,45 @@ const sets = await page.evaluate(() => {
   return r;
 });
 t('23. Ajustes: tamaño, transparencia y alcance del minimapa; transparencia del mapa', +sets.k === 1.4 && +sets.a === 0.5 && +sets.fa === 0.5 && sets.z === 50 && Math.abs(+sets.mmOp - 0.5) < 0.02, JSON.stringify(sets));
-await page.evaluate(() => window.__maze.ui.closeMap());
-const closed = await page.evaluate(() => ({ live: !!window.__maze.game.mapLive, state: window.__maze.game.state }));
-t('22. Cerrar el mapa no pausa ni cambia de pantalla', !closed.live && closed.state === 'play', JSON.stringify(closed));
-// anexo: lo que se ve con la vista real se pinta (final de un pasillo sin salida)
+const hidMm = await page.evaluate(() => getComputedStyle(document.getElementById('minimapWrap')).visibility);
+const xb = await page.evaluate(() => { const r = document.getElementById('mapFullClose').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+await touch('touchStart', [[xb.x, xb.y, 3]]); await touch('touchEnd', [[xb.x, xb.y, 3]]);
+await wait(250);
+const closed = await page.evaluate(() => ({ live: !!window.__maze.game.mapLive, state: window.__maze.game.state, mm: getComputedStyle(document.getElementById('minimapWrap')).visibility }));
+t('22. La ✕ cierra el mapa sin pausar; con el mapa abierto el minimapa (debajo) se oculta', !closed.live && closed.state === 'play' && hidMm === 'hidden' && closed.mm === 'visible', JSON.stringify({ hidMm, ...closed }));
+// alcance del minimapa con dos dedos y ajustes de tamaño / transparencia
+const mmb = await page.evaluate(() => { const r = document.getElementById('minimapWrap').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, z: window.__maze.game.mmZoom }; });
+await touch('touchStart', [[mmb.x - 10, mmb.y], [mmb.x + 10, mmb.y, 1]]);
+for (let k = 1; k <= 5; k++) await touch('touchMove', [[mmb.x - 10 - k * 6, mmb.y], [mmb.x + 10 + k * 6, mmb.y, 1]]);
+await touch('touchEnd', []);
+await wait(200);
+const mmz = await page.evaluate(() => { const g = window.__maze.game; return { z: g.mmZoom, live: !!g.mapLive, saved: JSON.parse(localStorage.getItem('maze-settings') || localStorage.getItem('mazeSettings') || '{}').mmZoom }; });
+t('23. Minimapa: pellizco con dos dedos cambia su alcance (y no abre el mapa)', mmz.z < mmb.z * 0.7 && !mmz.live, JSON.stringify({ before: mmb.z, ...mmz }));
+
+// anexo: lo que se ve con la vista real se pinta (el final de un pasillo, a lo lejos)
 const dead = await page.evaluate(() => {
-  const g = window.__maze.game, w = g.world, p = g.player, mm = g.minimap, W = w.W, f = 0;
-  const free = (x, y) => x >= 0 && y >= 0 && x < W && y < w.H && !w.isBlocked(f, x, y);
-  // busca un pasillo recto de ≥ 14 celdas desde el Área hacia fuera, de día
-  for (let y = 4; y < Math.min(w.H, (w.r1?.y1 ?? w.H)) - 4; y++) for (let x = 4; x < Math.min(W, (w.r1?.x1 ?? W)) - 20; x++) {
-    let n = 0; while (free(x + n, y) && !free(x + n, y - 1) && !free(x + n, y + 1)) n++;
-    if (n < 14 || n > 40) continue;
-    const H = window.__pk; H.reset(x + 0.5, y + 0.5, 0, f);
-    const oldN = g.isNight; g.isNight = false;
-    mm.seen[f].fill(0);
-    mm.reveal(g);
-    const end = mm.seen[f][y * W + x + n - 1];
-    const sideOld = mm.seen[f][y * W + x + 17] ?? 0;
+  const g = window.__maze.game, w = g.world, p = g.player, mm = g.minimap, W = w.W, f = 0, H = window.__pk;
+  const free = (x, y) => x >= 0 && y >= 0 && x < W && y < w.H && !w.isBlocked(f, x, y, true);
+  const R1 = w.r1 || { x1: W, y1: w.H };
+  // una visual recta de 24–40 celdas libres que acaba en un muro (más allá del radio cercano de 17)
+  for (let y = 4; y < R1.y1 - 4; y += 3) for (let x = 4; x < R1.x1 - 45; x += 2) {
+    if (!free(x, y)) continue;
+    let n = 0; while (n < 45 && free(x + n, y)) n++;
+    if (n < 24 || n > 40) continue;
+    const oldN = g.isNight, oldF = p.flashOn;
+    H.reset(x + 0.5, y + 0.5, 0, f);
+    g.isNight = false; mm.seen[f].fill(0); mm.reveal(g);
+    const endDay = mm.seen[f][y * W + x + n - 1], wallDay = mm.seen[f][y * W + x + n];
     g.isNight = true; p.flashOn = false; mm.seen[f].fill(0); mm.reveal(g);
     const endNight = mm.seen[f][y * W + x + n - 1];
-    g.isNight = oldN;
-    return { len: n, endDay: end, endNightDark: endNight, at: [x, y] };
+    p.flashOn = true; p.battery = 1; mm.seen[f].fill(0); mm.reveal(g);
+    const endLit = mm.seen[f][y * W + x + n - 1];
+    g.isNight = oldN; p.flashOn = oldF;
+    return { at: [x, y], len: n, endDay, wallDay, endNight, endLit, fogDen: +(g.renderer._fogDen || 0).toFixed(4) };
   }
   return null;
 });
-t('Anexo: el final de un pasillo que se ve se pinta en el mapa sin recorrerlo (de día; no de noche sin luz)', dead && dead.len > 17 ? dead.endDay > 0 && !dead.endNightDark : dead && dead.endDay > 0, JSON.stringify(dead));
+t('Anexo: lo que se ve a lo lejos (final de un pasillo a 24–40 m) se pinta sin recorrerlo; de noche sin luz no', !!dead && dead.endDay > 0 && dead.wallDay > 0 && !dead.endNight, JSON.stringify(dead));
 
 // ---------------- 24. persistencia ----------------
 const per = await page.evaluate(async () => {
@@ -527,7 +540,9 @@ t('25. Cuatro dificultades: topes de persecución y caza crecientes', dv.length 
 const strm = await page.evaluate(async () => {
   const g = window.__maze.game, H = window.__pk, w = g.world, R = g.renderer, pk3 = R.pk3d;
   const st = (await import('./src/parkour.js'));
-  const t0 = performance.now(); const L2 = st.buildParkourLayer(w, { T: (await import('./src/world.js')).T, FL: (await import('./src/world.js')).FL }); const buildMs = performance.now() - t0;
+  const WM = await import('./src/world.js');
+  let L2 = null, buildMs = 1e9;   // la mejor de 3 (el hilo principal lo comparte SwiftShader)
+  for (let k = 0; k < 3; k++) { const t0 = performance.now(); L2 = st.buildParkourLayer(w, { T: WM.T, FL: WM.FL }); buildMs = Math.min(buildMs, performance.now() - t0); }
   const same = L2.feats.length === w.pk.feats.length && L2.caches.map((c) => c.id).join() === w.pk.caches.map((c) => c.id).join();
   // consultas por fotograma
   const q0 = performance.now(); let n = 0;

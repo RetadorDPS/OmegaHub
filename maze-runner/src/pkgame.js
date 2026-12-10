@@ -112,7 +112,7 @@ export class PkGame {
     const taken = this.game.pkTaken || {};
     const z = p.z || 0;
     for (const c of L.caches) {
-      if (c.f !== p.floor || taken[c.id]) continue;
+      if (c.f !== p.floor || taken[c.id] != null) continue;   // el valor es el día (0 el primero): basta con que exista
       if (Math.abs(c.z - z) > 0.6) continue;           // hay que estar a su altura (subir hasta él)
       if (Math.hypot(c.x - p.x, c.y - p.y) < 1.6) return c;
     }
@@ -122,7 +122,7 @@ export class PkGame {
   openCache(c) {
     const g = this.game;
     const taken = g.pkTaken || (g.pkTaken = {});
-    if (taken[c.id]) return false;
+    if (taken[c.id] != null) return false;
     taken[c.id] = g.dayCount || 0;
     const tier = c.tier || 1;
     if (g.wx?._loot) g.wx._loot(tier, c.kind === 'cofre' ? 'cofre' : 'restos');

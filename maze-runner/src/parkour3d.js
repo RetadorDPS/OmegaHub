@@ -372,7 +372,7 @@ export class Parkour3D {
     for (const g of this.built.values()) {
       g.visible = g.userData.floor === p.floor;
       for (const c of g.userData.caches) {
-        const open = !!taken?.[c.userData.cache.id];
+        const open = taken?.[c.userData.cache.id] != null;
         const lid = c.userData.lid;
         if (lid) lid.rotation.x += ((open ? -1.9 : 0) - lid.rotation.x) * Math.min(1, dt * 6);
         else c.visible = !open;

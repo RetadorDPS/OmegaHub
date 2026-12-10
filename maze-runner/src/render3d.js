@@ -2035,7 +2035,11 @@ export class Renderer {
     this.charGroup.rotation.y = -(p.body ?? p.dir) + Math.PI / 2;   // M4.1: el cuerpo, no la cámara
     this._animateCharacter(p);
 
-    const ceilMargin = localCeil - 0.2;
+    // M5B: bajo un techo bajo de la capa de parkour (paso bajo, losa, cobertizo)
+    // la cámara de 3.ª persona se queda por debajo del techo, para que se vea
+    // al personaje agachado en vez del tejado
+    const pkCeil = w.pk && p.crouch ? w.pk.ceilAt(p.floor, p.x, p.y, 0.6) : Infinity;
+    const ceilMargin = Math.min(localCeil, pkCeil) - 0.2;
     // órbita suavizada alrededor del personaje (lado / frente / detrás)
     const orbitTarget = [0, Math.PI / 2, Math.PI, -Math.PI / 2][this.orbit || 0];
     this._orbitA += normAng(orbitTarget - this._orbitA) * Math.min(1, dt * 5);

@@ -983,7 +983,10 @@ html.force-land .panel.talk.shop > .win-body { grid-template-columns: 1fr 1.25fr
 .mf-bar { position: absolute; top: 8px; right: 8px; display: flex; align-items: center; gap: 6px; }
 #mapFull.on .mf-bar, #mapFull.on .mf-bar * { pointer-events: auto; }
 .mf-pct { font-size: 10px; padding: 2px 7px; border-radius: 8px; background: rgba(40,26,12,.7); color: #f3e2ba; }
-#mapFullClose { all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center;
+/* M5B (anexo): abierto el mapa completo, el minimapa (que queda debajo) se
+   oculta; la ✕, en la misma esquina, lo cierra */
+#minimapWrap.live { visibility: hidden; pointer-events: none; }
+#mapFullClose { all: unset; cursor: pointer; width: 44px; height: 44px; border-radius: 9px; display: grid; place-items: center;
   font: bold 16px Georgia, serif; background: rgba(243,226,186,.92); color: #3a2410; border: 2px solid #5a3a18; }
 
 /* v19: indicadores visuales de sonidos importantes (accesibilidad) */

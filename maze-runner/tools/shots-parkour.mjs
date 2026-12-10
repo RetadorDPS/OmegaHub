@@ -3,9 +3,11 @@
    mano (pasos de 1/30 s) y se dibuja un fotograma en cada momento elegido.
    Uso: node tools/shots-parkour.mjs   (servidor en :8010, o PORT=…) */
 import puppeteer from 'puppeteer-core';
+import { mkdirSync } from 'fs';
 
 const PORT = process.env.PORT || 8010;
 const OUT = 'docs/fase5/m5b';
+mkdirSync(OUT, { recursive: true });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new',
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -74,7 +76,7 @@ await shot('salto');
 // paso bajo (agachado dentro)
 await page.evaluate(() => {
   const g = window.__maze.game, H = window.__pk, L = g.world.pk;
-  const ft = L.feats.find((f) => f.f === 0 && f.k === 3 && Math.min(f.x1 - f.x0, f.y1 - f.y0) > 1.6);
+  const ft = L.feats.find((f) => f.f === 0 && f.k === 'crawl' && Math.min(f.x1 - f.x0, f.y1 - f.y0) > 1.6);
   const long = ft.x1 - ft.x0 >= ft.y1 - ft.y0, cx = (ft.x0 + ft.x1) / 2, cy = (ft.y0 + ft.y1) / 2;
   H.reset(long ? ft.x0 - 1 : cx, long ? cy : ft.y0 - 1, long ? 0 : Math.PI / 2); g.toggleCrouch(); H.step(26, { my: -1 });
 });
@@ -93,7 +95,7 @@ const biomes = await page.evaluate(() => [...new Set(window.__maze.game.world.pk
 for (const b of biomes) {
   const ok = await page.evaluate((b) => {
     const g = window.__maze.game, H = window.__pk, L = g.world.pk;
-    const ft = L.feats.find((f) => f.b === b && f.f === 0 && f.k === 1 && f.h > 1.5) || L.feats.find((f) => f.b === b && f.f === 0);
+    const ft = L.feats.find((f) => f.b === b && f.f === 0 && f.k === 'plat' && f.h > 1.5) || L.feats.find((f) => f.b === b && f.f === 0);
     if (!ft) return false;
     const cx = (ft.x0 + ft.x1) / 2, cy = (ft.y0 + ft.y1) / 2;
     for (let a = 0; a < 8; a++) {
