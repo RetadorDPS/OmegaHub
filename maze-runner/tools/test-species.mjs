@@ -250,12 +250,12 @@ const R = await page.evaluate(async () => {
   }
   // --- I. día / noche
   {
-    const lobo = sp().find((x) => x.spec === 'lobo'), zan = sp().find((x) => x.spec === 'zancudo'), cai = sp().find((x) => x.spec === 'caiman');
+    const lobo = sp().find((x) => x.spec === 'lobo'), zan = sp().find((x) => x.spec === 'zancudo'), cai = sp().find((x) => x.spec === 'caiman' && !x.spawnAct) || sp().find((x) => x.spec === 'caiman');   // los de una emboscada se esconden también de día
     const res = {};
     setNight(false); if (lobo) { isolate([lobo]); res.loboDay = lobo.act; }
     setNight(true); if (lobo) { lobo.actHold = 0; F.t = 0; F.update(0.3); res.loboNight = lobo.act; }
     if (zan) { setNight(false); F.t = 0; F.update(0.3); res.zancudoDay = zan.dayActive; }
-    if (cai) { setNight(true); isolate([cai]); F.t = 0; F.update(0.3); res.caimanNight = { ambush: cai.ambush, sub: cai.submerged }; setNight(false); cai.actHold = 0; F.t = 0; F.update(0.3); res.caimanDay = cai.act; }
+    if (cai) { setNight(true); isolate([cai]); F.t = 0; F.update(0.3); res.caimanNight = { ambush: cai.ambush, sub: cai.submerged }; setNight(false); cai.actHold = 0; F.t = 0; F.update(0.3); res.caimanDay = cai.act; res.caimanSpawnAct = cai.spawnAct || null; }
     out.dn = res;
   }
   // --- J. botín por especie y regla básica
@@ -321,7 +321,7 @@ ok(x.pack && x.pack.retreat && x.pack.fleeing && x.pack.newLeader, 'manada: se r
 ok(x.scav && x.scav.stalk && x.scav.keep > 5 && x.scav.attacks, 'carroñero: acecha a distancia al herido y ataca cuando flaquea', JSON.stringify(x.scav));
 ok(x.charge && x.charge.stun > 1, 'embestida contra un muro: queda aturdido', JSON.stringify(x.charge));
 ok(x.ambush && x.ambush.waiting && x.ambush.sprung, 'emboscada: espera pegado al muro y salta al pasar cerca', JSON.stringify(x.ambush));
-ok(x.dn && x.dn.loboDay === 'rest' && x.dn.loboNight === 'roam' && x.dn.zancudoDay === false && x.dn.caimanNight?.ambush && x.dn.caimanNight?.sub && x.dn.caimanDay === 'rest', 'día/noche: el lobo descansa de día y caza de noche; el zancudo sólo sale de noche; el caimán toma el sol de día y acecha sumergido de noche', JSON.stringify(x.dn));
+ok(x.dn && x.dn.loboDay === 'rest' && x.dn.loboNight === 'roam' && x.dn.zancudoDay === false && x.dn.caimanNight?.ambush && x.dn.caimanNight?.sub && x.dn.caimanDay === (x.dn.caimanSpawnAct || 'rest'), 'día/noche: el lobo descansa de día y caza de noche; el zancudo sólo sale de noche; el caimán toma el sol de día y acecha sumergido de noche', JSON.stringify(x.dn));
 ok(x.loot && x.loot.cuero >= 3, 'botín por especie: el lobo da piel', JSON.stringify(x.loot));
 ok(x.loot && x.loot.r1Basic === true && x.loot.xBasic === false, 'equipo básico en los ocho primeros sectores; normal en las Ruinas Exteriores');
 ok(x.lair && x.lair.hint && x.lair.ok && !x.lair.again && x.lair.stashHint && x.lair.stash && x.lair.saved, 'guaridas y alijos: se registran una vez y el estado se guarda', JSON.stringify(x.lair));
