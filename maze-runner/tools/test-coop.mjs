@@ -57,7 +57,8 @@ try {
   await B.click('#coopName', { clickCount: 3 }); await B.type('#coopName', 'Beto');
   await B.click('[data-char="forjador"]');
   await B.screenshot({ path: `${OUT}/enlace-invitado.png` });
-  await B.click('[data-act="join"]');
+  await B.waitForSelector('[data-act="join"]');
+  await ev(B, () => document.querySelector('[data-act="join"]').click());
   await B.waitForFunction(() => window.__maze.game.coop.status === 'lobby' && window.__maze.game.coop.netStatus === 'joined', { timeout: 30000 });
   await A.waitForFunction(() => window.__maze.game.coop.players().filter((p) => p.on).length === 2, { timeout: 20000 });
   const lobbyA = await ev(A, () => window.__maze.game.coop.players().map((p) => `${p.name}/${p.character}/${p.on ? 'on' : 'off'}`));
@@ -66,7 +67,10 @@ try {
   await A.screenshot({ path: `${OUT}/sala-dos-jugadores.png` });
 
   // ---------------- empezar
-  await A.click('[data-act="start"]');
+  // la sala de espera repinta su lista y puede sustituir el botón en mitad de
+  // un clic de Puppeteer («Node is detached»): se pulsa desde la página
+  await A.waitForSelector('[data-act="start"]');
+  await ev(A, () => document.querySelector('[data-act="start"]').click());
   await A.waitForFunction(() => window.__maze.game.state === 'play' && window.__maze.game.coop.host, { timeout: 60000 });
   await B.waitForFunction(() => window.__maze.game.state === 'play' && window.__maze.game.coop.guest, { timeout: 60000 });
   const seeds = await Promise.all([A, B].map((p) => ev(p, () => window.__maze.game.seed)));
