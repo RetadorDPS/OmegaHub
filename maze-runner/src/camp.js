@@ -27,6 +27,7 @@ import { FL } from './world.js';
 import { MATS, matsText } from './explore.js';
 import { makeRng } from './rng.js';
 import { HELMETS, CHESTS, SWORDS, BOWS, ARROWS, GLOVE_DATA, PANTS_DATA, BOOT_DATA } from './gearstats.js';
+import { SET_PIECES } from './data/armorsets.js';
 
 export const COIN = '⚙';
 
@@ -49,6 +50,8 @@ export const ARMOR = {
 // manos, piernas y pies (modelos de src/designs/guantes|pantalones|botas.js)
 const GEAR_SLOTS = [['hands', GLOVE_DATA, '🧤', [0.03, 0.05, 0.06, 0.08, 0.09]], ['legs', PANTS_DATA, '👖', [0.05, 0.07, 0.09, 0.11, 0.13]], ['feet', BOOT_DATA, '🥾', [0.03, 0.05, 0.06, 0.08, 0.09]]];
 for (const [slot, list, icon, reds] of GEAR_SLOTS) for (const d of list) ARMOR[d.id] = { slot, name: d.name, icon, red: reds[d.tier - 1], design: d.id, tier: d.tier, desc: d.desc };
+// M6B-2: los seis conjuntos nuevos (src/data/armorsets.js), con modelo propio en src/designs/*
+for (const [id, d] of Object.entries(SET_PIECES)) ARMOR[id] = { slot: d.slot, name: d.name, icon: d.icon, red: d.red, design: d.design, tier: d.tier, desc: d.desc, set: d.set, ...(d.reward ? { reward: d.reward } : {}) };
 export const ARMOR_SLOTS = { head: 'Cabeza', torso: 'Torso', arms: 'Brazos', hands: 'Manos', legs: 'Piernas', feet: 'Pies' };
 /** Artículos de la tienda para ropa de un nivel: Mara cose (1-2), Brann forja (3-4). */
 function gearShop(tiers) {
@@ -57,6 +60,11 @@ function gearShop(tiers) {
   for (const [, list] of GEAR_SLOTS) for (const d of list) if (tiers.includes(d.tier)) {
     const a = ARMOR[d.id];
     out.push({ id: d.id, name: d.name, icon: a.icon, price: PRICE[d.tier - 1], need: NEED[d.tier - 1], desc: `${d.desc} −${Math.round(a.red * 100)} % de daño.`, stock: 1 });
+  }
+  // M6B-2: Mara cose el conjunto de explorador; Brann forja el de guerrero (los demás, sólo en el Laberinto)
+  for (const [id, d] of Object.entries(SET_PIECES)) {
+    if (!tiers.includes(d.tier) || !(d.set === 'explorador' || d.set === 'guerrero')) continue;
+    out.push({ id, name: d.name, icon: d.icon, price: Math.round(PRICE[d.tier - 1] * 1.25), need: NEED[d.tier - 1], desc: `${d.desc} −${Math.round(d.red * 100)} % de daño.`, stock: 1 });
   }
   return out;
 }

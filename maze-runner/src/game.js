@@ -14,7 +14,9 @@
      usarlos cuando haga falta.
    ============================================================= */
 
-import { rollLoot, countKill } from './loot.js';
+import { rollLoot, rollLootAt, countKill } from './loot.js';
+import { physicalLoot, collector, dropLoot, takeBag } from './lootdrop.js';
+import { stageAt } from './data/territory.js';
 import { World, T, FL, BIOME } from './world.js';
 import { Expansion } from './expansion.js';
 import { Fauna } from './fauna.js';
@@ -1063,13 +1065,17 @@ export class Game {
         // E2: reliquias de la dificultad (nunca en Fácil; el corazón, sólo en Pesadilla)
         if (gr.elite && crateRelic(this)) got.push('◆ esquirla templada');
         if (gr.elite && grantRelic(this, 'corazon')) got.push('🩸 corazón de Acorazado');
+        if ((gr.elite || gr.guards) && Math.random() < (gr.elite ? 1 : stageAt(this, gr.floor, gr.x, gr.y).frag * 2)) { m.fragmento = (m.fragmento || 0) + 1; got.push('✧ fragmento de reliquia'); }
         if (got.length) this.toast(`Arrancas ${got.join(' · ')}`, 2.2);
       }
       // M6A: Brutos, élites y guardianes pueden dejar equipo (y las armas únicas ligadas a ellos)
       countKill(this, gr);
       if (gr.variant === 'bruto' || gr.elite || gr.guards) {
-        const gt = rollLoot(this, 'kill', { tier: gr.elite ? 4 : gr.guards ? 3 : 2 + Math.min(2, Math.floor((this.player.level || 1) / 5)), variant: gr.variant, elite: !!gr.elite, guardian: !!gr.guards, force: !!(gr.elite || gr.guards), basic: !gr.elite && !!this.fauna?.lootTier(gr).basic });   // M6B-1: básico en los 8 primeros sectores
-        if (gt) setTimeout(() => this.toast(`🗡 Botín: ${gt}`, 3.2), 1400);
+        // M6B-2: nivel y techo de rareza por la etapa territorial; el equipo queda en el suelo (src/lootdrop.js)
+        const phys = physicalLoot(this), drop = [];
+        const gt = rollLootAt(this, 'kill', gr.floor, gr.x, gr.y, { bonus: gr.elite ? 2 : gr.guards ? 1 : 0, variant: gr.variant, elite: !!gr.elite, guardian: !!gr.guards, force: !!(gr.elite || gr.guards), ...(gr.elite ? { basic: false, maxRar: 'legendario' } : {}), ...(phys ? { to: collector(drop) } : {}) });
+        if (phys && drop.length) dropLoot(this, gr.x, gr.y, gr.floor, drop, { src: 'kill' });
+        else if (gt) setTimeout(() => this.toast(`🗡 Botín: ${gt}`, 3.2), 1400);
       }
       if (gr.elite) {
         const pl = new Item(gr.x + 0.6, gr.y + 0.4, gr.floor, 'alphaplate');
@@ -1261,10 +1267,15 @@ export class Game {
         item.pack = left;
         ensureGear(p).ver = (ensureGear(p).ver || 0) + 1;
         this.audio.pickup();
-        this.toast(got.length ? `🎒 Recoges lo que llevaba ${item.owner || 'tu compañero'}: ${got.slice(0, 4).join(', ')}${got.length > 4 ? '…' : ''}` : '🎒 No te cabe nada', 3.5);
+        // M6B-2: sin repetir el aviso cada fotograma cuando no cabe nada
+        if (got.length || this.time - (item._fullT ?? -9) > 5) { item._fullT = this.time; this.toast(got.length ? `🎒 Recoges lo que llevaba ${item.owner || 'tu compañero'}: ${got.slice(0, 4).join(', ')}${got.length > 4 ? '…' : ''}` : '🎒 No te cabe nada', 3.5); }
         if (left.length) return false;
         break;
       }
+      case 'lootbag':
+        // M6B-2: botín físico (src/lootdrop.js); lo que no cabe se queda en la bolsa
+        if (!takeBag(this, item)) return false;
+        break;
       case 'lostpack': {
         // E2: la mochila que dejaste al morir (Difícil)
         const r = recoverPack(this, item);

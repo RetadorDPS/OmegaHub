@@ -103,7 +103,7 @@ const R = {
     bands(THREE, g, [0.06, 0.02, -0.02, -0.06], 0.018, 'cord');
   },
   cuchillo({ THREE, g, o }) {
-    g.add(new THREE.Mesh(blade(THREE, { len: o.len || 0.2, w: o.w || 0.042, tip: 'clip', curve: o.curve || 0, spine: 0.9, t: 0.006 }), M(THREE, 'steel')));
+    g.add(new THREE.Mesh(blade(THREE, { len: o.len || 0.2, w: o.w || 0.042, tip: o.tip || 'clip', curve: o.curve || 0, spine: 0.9, t: 0.006 }), M(THREE, o.blade || 'steel')));
     cross(THREE, g, 0.05, 'darkSteel', 0.102, 0.012);
     handle(THREE, g, 0, 0.17, 0.016, 0.096, o.grip || 'darkWood');
     pommel(THREE, g, 0, -0.085, 0.017, 'darkSteel');
@@ -118,6 +118,10 @@ const R = {
     cross(THREE, g, o.guard || 0.15, o.metal || 'iron');
     handle(THREE, g, 0, o.hl || 0.19, 0.016, 0.09, o.grip || 'leather');
     pommel(THREE, g, 0, -(o.hl || 0.19) + 0.08, 0.022, o.metal || 'iron');
+    if (o.teeth) {   // M6B-2: lomo dentado (sierra)
+      const L = o.len || 0.6, W = o.w || 0.05;
+      for (let i = 0; i < o.teeth; i++) { const y = 0.16 + (i / o.teeth) * L * 0.62; const tt = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.02, 3), M(THREE, o.blade || 'steel')); tt.rotation.x = -Math.PI / 2; tt.position.set(0, y, -W * 0.5 - 0.006); g.add(tt); }
+    }
     if (o.gem) { const gm = new THREE.Mesh(new THREE.OctahedronGeometry(0.012, 0), mat(THREE, o.gem, 0.3, 0.2, { emissive: o.gem, emissiveIntensity: 0.6 })); gm.position.y = 0.1; gm.position.x = 0.013; g.add(gm); }
   },
   pesada({ THREE, g, o }) {
@@ -158,12 +162,14 @@ const R = {
     hd.position.y = L; g.add(hd);
     for (const z of [-1, 1]) { const f = new THREE.Mesh(new THREE.BoxGeometry((o.hw || 0.08) * 1.12, (o.hh || 0.08) * 1.12, 0.02), M(THREE, o.trim || 'darkSteel')); f.position.set(0, L, z * ((o.hd || 0.2) / 2 - 0.01)); g.add(f); }
     if (o.spike) { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.07, 6), M(THREE, o.trim || 'darkSteel')); sp.position.y = L + (o.hh || 0.08) / 2 + 0.03; g.add(sp); }
+    if (o.pick) { const pk = new THREE.Mesh(new THREE.ConeGeometry(0.022, o.pick, 5), M(THREE, o.metal || 'iron')); pk.rotation.x = -Math.PI / 2; pk.position.set(0, L, -(o.hd || 0.2) / 2 - o.pick / 2); g.add(pk); }   // M6B-2: pico de guerra
     bands(THREE, g, o.two ? [0.05, -0.01, 0.28, 0.36] : [0.05, -0.05], o.two ? 0.022 : 0.019, 'leather');
   },
-  baston({ THREE, g }) {
+  baston({ THREE, g, o }) {
     // M6A: 1,27 m, empuñado cerca del extremo (al barrer, el regatón no toca el muslo)
-    shaft(THREE, g, -0.06, 1.21, 0.018, 'ash');
-    for (const y of [1.21, -0.06]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 8), M(THREE, 'iron')); c.position.y = y; g.add(c); }
+    shaft(THREE, g, -0.06, 1.21, 0.018, o?.wood || 'ash');
+    for (const y of [1.21, -0.06]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, o?.cap || 0.06, 8), M(THREE, o?.metal || 'iron')); c.position.y = y; g.add(c); }
+    if (o?.knob) { const k = new THREE.Mesh(new THREE.DodecahedronGeometry(0.04, 0), M(THREE, o.metal || 'iron')); k.position.y = 1.25; g.add(k); }   // M6B-2: bastón herrado
     bands(THREE, g, [0.05, 0.0, 0.5, 0.6], 0.02, 'leather');
   },
   tuberia({ THREE, g }) {
@@ -177,6 +183,38 @@ const R = {
     const pts = []; for (let i = 0; i <= 8; i++) { const s = i / 8; pts.push(new THREE.Vector2(0.016 + s * s * 0.03, -0.12 + s * 0.66)); }
     const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 8), M(THREE, 'darkWood')); g.add(m);
     for (let i = 0; i < 6; i++) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.014, 5, 4), M(THREE, 'wood')); const a = i * 2.1, y = 0.25 + (i % 3) * 0.08, r = 0.016 + ((y + 0.12) / 0.66) ** 2 * 0.03; k.position.set(Math.sin(a) * r, y, Math.cos(a) * r); g.add(k); }
+  },
+  // M6B-2: lucero del alba (bola con púas)
+  lucero({ THREE, g, o }) {
+    const L = o.len || 0.56;
+    shaft(THREE, g, -0.12, L - 0.05, 0.017, o.wood || 'darkWood');
+    const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(o.r || 0.055, 0), M(THREE, o.metal || 'iron')); ball.position.y = L; g.add(ball);
+    const ico = new THREE.IcosahedronGeometry(1, 0).getAttribute('position'), seen = new Set();
+    for (let i = 0; i < ico.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(ico, i).normalize(), k = v.toArray().map((x) => x.toFixed(2)).join();
+      if (seen.has(k)) continue; seen.add(k);
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.011, 0.045, 4), M(THREE, o.spikes || 'darkSteel'));
+      sp.position.copy(v.clone().multiplyScalar((o.r || 0.055) + 0.018)).add(new THREE.Vector3(0, L, 0));
+      sp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v); g.add(sp);
+    }
+    bands(THREE, g, [0.05, -0.05], 0.019, 'leather');
+  },
+  // M6B-2: fémur de criatura con una piedra atada
+  femur({ THREE, g, o }) {
+    const pts = []; for (let i = 0; i <= 10; i++) { const s = i / 10; pts.push(new THREE.Vector2(0.018 + 0.012 * Math.sin(s * Math.PI) ** 6 + (s > 0.85 ? (s - 0.85) * 0.25 : 0) + (s < 0.1 ? (0.1 - s) * 0.15 : 0), -0.13 + s * 0.68)); }
+    g.add(new THREE.Mesh(new THREE.LatheGeometry(pts, 8), M(THREE, 'bone')));
+    for (const x of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 5), M(THREE, 'bone')); k.position.set(x * 0.022, 0.55, 0); g.add(k); }
+    if (o.stone) { const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.045, 0), mat(THREE, 0x6e6a62, 0, 0.9)); st.position.set(0, 0.47, 0.03); g.add(st); bands(THREE, g, [0.45, 0.49], 0.03, 'cord'); }
+    bands(THREE, g, [0.02, -0.03, -0.08], 0.021, 'hide');
+  },
+  // M6B-2: palanca de hierro (pata de cabra)
+  palanca({ THREE, g }) {
+    shaft(THREE, g, -0.12, 0.5, 0.012, 'iron');
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 10, Math.PI * 1.1), M(THREE, 'iron'));
+    hook.position.set(0, 0.5, 0.045); hook.rotation.y = Math.PI / 2; g.add(hook);
+    const claw = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.035, 0.03), M(THREE, 'darkSteel')); claw.position.set(0, 0.5, 0.09); g.add(claw);
+    const flat = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.05, 0.03), M(THREE, 'darkSteel')); flat.position.y = -0.14; flat.rotation.x = 0.3; g.add(flat);
+    bands(THREE, g, [0.0, -0.05], 0.016, 'cord');
   },
 };
 
@@ -204,6 +242,21 @@ const LOOKS = {
   baston_viajero: ['baston', {}],
   tuberia: ['tuberia', {}],
   garrote: ['garrote', {}],
+  // M6B-2: ampliación del arsenal
+  estilete: ['daga', { len: 0.27, w: 0.02, guard: 0.05, metal: 'darkSteel' }],
+  daga_ritual: ['daga', { len: 0.23, w: 0.042, tip: 'leaf', blade: 'bronze', metal: 'gold', grip: 'leatherRed', guard: 0.075 }],
+  alfanje: ['machete', { len: 0.6, w: 0.075, blade: 'steel' }],
+  espada_dentada: ['espada', { len: 0.52, w: 0.056, teeth: 9, guard: 0.12, metal: 'darkSteel' }],
+  espada_bastarda: ['espada', { len: 0.78, w: 0.05, guard: 0.21, hl: 0.26, metal: 'darkSteel', grip: 'leatherRed' }],
+  montante_hierro: ['pesada', { len: 0.92, w: 0.058, metal: 'iron', blade: 'darkSteel', guard: 0.2 }],
+  hacha_hueso: ['hacha', { len: 0.5, h: 0.12, d: 0.09, blade: 'bone', wood: 'darkWood' }],
+  hacha_verdugo: ['hacha', { len: 0.95, h: 0.24, d: 0.17, blade: 'black', wood: 'darkWood', butt: -0.04 }],
+  lucero_alba: ['lucero', { len: 0.56 }],
+  maza_hueso: ['femur', { stone: true }],
+  martillo_guerra: ['martillo', { len: 0.66, hw: 0.065, hh: 0.065, hd: 0.11, pick: 0.13, metal: 'steel', trim: 'darkSteel' }],
+  baston_herrado: ['baston', { wood: 'darkWood', metal: 'bronze', cap: 0.12, knob: true }],
+  pata_cabra: ['palanca', {}],
+  filo_custodio: ['espada', { len: 0.74, w: 0.052, blade: 'black', metal: 'gold', grip: 'leatherRed', guard: 0.2, gem: 0xff7a2a }],
   // únicas
   colmillo_umbral: ['daga', { len: 0.25, w: 0.03, blade: 'black', metal: 'black', grip: 'leatherRed', guard: 0.07 }],
   la_paciente: ['espada', { len: 0.72, w: 0.046, blade: 'pale', metal: 'gold', grip: 'leatherRed', guard: 0.18, gem: 0x58c8ff }],
@@ -232,6 +285,9 @@ const SHIELDS = {
   rodela_cuero: { shape: 'round', r: 0.24, wood: 'hide', rim: 'leather', boss: 'bronze', planks: 0 },
   escudo_cometa: { shape: 'kite', r: 0.3, wood: 'darkWood', rim: 'iron', boss: 'iron', planks: 0, paint: 0x2f4a6a },
   muro_ultima_puerta: { shape: 'door', r: 0.32, wood: 'darkWood', rim: 'gold', boss: 'gold', planks: 4 },
+  escudo_hueso: { shape: 'round', r: 0.25, wood: 'hide', rim: 'bone', boss: 'bone', planks: 0 },             // M6B-2
+  paves_ruinas: { shape: 'door', r: 0.36, wood: 'bronze', rim: 'darkSteel', boss: 'bronze', planks: 0 },    // M6B-2
+  egida_custodio: { shape: 'kite', r: 0.31, wood: 'black', rim: 'gold', boss: 'gold', planks: 0 },          // M6B-2: recompensa del guardián
 };
 export const SHIELD_IDS = Object.keys(SHIELDS);
 
@@ -274,6 +330,7 @@ export const SPEAR_LOOKS = {
   lanza_hoja: { len: 0.42, w: 0.075, metal: 'steel' },
   pica_ruinas: { len: 0.5, w: 0.05, metal: 'bronze' },
   aguja_niebla: { len: 0.55, w: 0.032, metal: 'pale', glow: 0x9fd4ff },
+  lanza_cazador: { len: 0.3, w: 0.04, metal: 'iron' },                    // M6B-2
 };
 export function spearMetal(THREE, k) { return M(THREE, k); }
 

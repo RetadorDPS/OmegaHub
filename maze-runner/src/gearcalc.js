@@ -61,7 +61,9 @@ export function weaponStats(p, slot = 'blade') {
   const fam = FAMILIES[d?.family] || FAMILIES.machete;
   const inst = p.gear?.on?.[slot];
   const R = RARITIES[inst?.rar] || RARITIES.comun;
-  const T = traitOf(id) || {};
+  // M6B-2: rasgos de la única + propiedades propias del arma (d.props), sumados
+  const T = { ...(d?.props || {}) };
+  for (const [k, v] of Object.entries(traitOf(id) || {})) T[k] = (typeof v === 'number' && typeof T[k] === 'number') ? T[k] + v : v;
   const s = d?.stats || { dmg: 36, speed: 1.15, reach: 2.35 };
   // base: como siempre (Machete del Área = 1) — la lanza, relativa a la tosca
   const base = slot === 'spear' ? s.dmg / 42 : s.dmg / BLADE_BASE_DMG;
@@ -84,6 +86,7 @@ export function weaponStats(p, slot = 'blade') {
     narrow: T.narrow ?? fam.narrow ?? 1,
     noise: Math.max(0.2, (fam.noise || 1) + (T.noise || 0)),
     rar: inst?.rar || 'comun', broken: !!inst && inst.dur <= 0,
+    bleed: cl(T.bleed || 0, 0, 0.6), burn: cl(T.burn || 0, 0, 0.6),   // M6B-2: probabilidad por golpe
   };
 }
 

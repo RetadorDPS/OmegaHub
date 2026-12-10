@@ -16,7 +16,9 @@
    ============================================================= */
 import { SPECIES, profileOf } from './data/species.js';
 import { Item } from './entities.js';
-import { rollLoot } from './loot.js';
+import { rollLoot, rollLootAt } from './loot.js';
+import { physicalLoot, collector, dropLoot } from './lootdrop.js';
+import { stageAt } from './data/territory.js';
 import { lootRoll, coinGain } from './rules.js';
 import { MATS } from './explore.js';
 import { sectorByN, NO_SECTOR } from './sectors.js';
@@ -189,12 +191,9 @@ export class Fauna {
 
   /** Nivel de botín de una criatura: peligro del sector + nivel del corredor; en los 8 primeros sectores, básico. */
   lootTier(g) {
-    const game = this.game, w = game.world, p = game.player;
-    const n = w?.regionAt?.(g.floor, g.x, g.y);
-    const basic = n != null && n !== NO_SECTOR && n <= 8;
-    const danger = basic ? 1 : (sectorByN(n)?.danger || g.danger || 1);
-    const tier = basic ? 1 : Math.max(1, Math.min(4, Math.round(danger * 0.6 + (p.level || 1) / 8)));
-    return { tier, basic, danger };
+    // M6B-2: sale de la tabla de etapas territoriales (src/data/territory.js)
+    const st = stageAt(this.game, g.floor, g.x, g.y);
+    return { tier: st.tier, basic: st.basic, danger: st.danger || g.danger || 1, stage: st };
   }
 
   onKill(g) {
@@ -218,8 +217,11 @@ export class Fauna {
     if (got.length) game.toast?.(`Arrancas ${got.join(' · ')}`, 2.2);
     // equipo: raro, según la especie; en los ocho primeros sectores, sólo básico
     if (L.gear > 0) {
-      const gt = rollLoot(game, 'beast', { tier, biome: g.sid ? sectorByN(game.world.regionAt(g.floor, g.x, g.y))?.biome : 'ruinas', variant: g.spec, basic, chanceMul: L.gear });
-      if (gt) setTimeout(() => game.toast?.(`🗡 Botín: ${gt}`, 3.2), 1200);
+      // M6B-2: el equipo queda junto al cuerpo, en una bolsa (src/lootdrop.js)
+      const phys = physicalLoot(game), drop = [];
+      const gt = rollLootAt(game, 'beast', g.floor, g.x, g.y, { biome: g.sid ? sectorByN(game.world.regionAt(g.floor, g.x, g.y))?.biome : 'ruinas', variant: g.spec, chanceMul: L.gear, bonus: g.pack && g.leader ? 1 : 0, ...(phys ? { to: collector(drop) } : {}) });
+      if (phys && drop.length) dropLoot(game, g.x, g.y, g.floor, drop, { src: 'beast' });
+      else if (gt) setTimeout(() => game.toast?.(`🗡 Botín: ${gt}`, 3.2), 1200);
     }
     this.metrics.kills[g.spec] = (this.metrics.kills[g.spec] || 0) + 1;
     if (g.pack) this.alarmPack(g, p);
@@ -258,9 +260,10 @@ export class Fauna {
       add('cuero', 1 + (R() < 0.5 ? 1 : 0)); add('hierro', tier > 1 && R() < 0.6 ? 1 : 0); add('aguijon', tier > 2 && R() < 0.5 ? 1 : 0);
       if (R() < 0.5 && game.addToBag('medkit')) got.push('✚');
       const coins = coinGain(game, 8 * tier + ((R() * 10) | 0)); p.coins = (p.coins || 0) + coins; got.push(`⚙${coins}`);
-      const { basic } = this.lootTier({ floor: q.floor, x: q.x, y: q.y, danger: q.danger });
-      const gt = rollLoot(game, 'chest', { tier: tier + 1, biome: q.biome, basic, force: R() < 0.55 });
+      // M6B-2: nivel y techo por la etapa territorial; en las etapas altas, fragmentos de reliquia
+      const gt = rollLootAt(game, 'chest', q.floor, q.x, q.y, { biome: q.biome, bonus: 1, force: R() < 0.55 });
       if (gt) got.push(`🗡 ${gt}`);
+      if (R() < stageAt(game, q.floor, q.x, q.y).frag) add('fragmento', 1);
       game.progress?.discover?.('lair1', '🦴 Has registrado una guarida. Los huesos, los arañazos y el olor la delatan: lo que arrastran hasta aquí suele valer la pena.', 25);
       game.progress?.gainXp?.(12 + tier * 6, 'guarida');
     } else {
@@ -269,7 +272,7 @@ export class Fauna {
       if (R() < 0.4) add(['hierro', 'cuero', 'circuito'][(R() * 3) | 0], 1);
       if (R() < 0.25 && game.addToBag('flare')) got.push('🔥');
       const coins = coinGain(game, 4 * tier + ((R() * 6) | 0)); p.coins = (p.coins || 0) + coins; got.push(`⚙${coins}`);
-      const gt = rollLoot(game, 'remains', { tier, biome: q.biome, basic: this.lootTier({ floor: q.floor, x: q.x, y: q.y }).basic });
+      const gt = rollLootAt(game, 'remains', q.floor, q.x, q.y, { biome: q.biome });
       if (gt) got.push(`🗡 ${gt}`);
       game.progress?.discover?.('stash1', '🎒 Un alijo al fondo de un callejón. Los corredores de antes escondían cosas donde nadie mira: los callejones sin salida casi nunca están vacíos.', 15);
       game.progress?.gainXp?.(6 + tier * 3, 'alijo');

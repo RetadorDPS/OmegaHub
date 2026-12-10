@@ -184,6 +184,15 @@ const MATS = {
   featherGrey: { c: '#8a8276', r: 0.9, m: 0, p: 'feather', t: '#8a8276' }, featherRed: { c: '#7c3826', r: 0.9, m: 0, p: 'feather', t: '#7c3826' },
   featherBlack: { c: '#232022', r: 0.8, m: 0, p: 'feather', t: '#2a2628' }, featherOrange: { c: '#a85a2a', r: 0.9, m: 0, p: 'feather', t: '#a85a2a' },
   featherWhite: { c: '#dcdcd8', r: 0.8, m: 0, p: 'feather', t: '#dcdcd8' },
+  // M6B-2: materiales de los conjuntos nuevos (texturas de siempre con otro tinte: sin texturas nuevas)
+  canvasGreen: { c: '#5d6b45', r: 1, m: 0, p: 'cloth', t: '#a3b07e' }, leatherTan: { c: '#a07a4e', r: 0.8, m: 0, p: 'leather', t: '#e0bf94' },
+  seamTan: { c: '#a07a4e', r: 0.8, m: 0, p: 'seam', t: '#e0bf94' }, fur: { c: '#6e5a44', r: 1, m: 0, p: 'burlap', t: '#7d6a56' },
+  huntDark: { c: '#3a2c22', r: 0.85, m: 0, p: 'leatherDark', t: '#9a8a7a' }, boneDark: { c: '#b8a888', r: 0.65, m: 0, p: 'bone', t: '#c4b494' },
+  clothRed: { c: '#7a2420', r: 1, m: 0, p: 'cloth', t: '#d0544c' }, steelBright: { c: '#c4c9cd', r: 0.28, m: 0.8, p: 'steel', s: 512, t: '#eef2f6' },
+  bronzeA: { c: '#a7773a', r: 0.42, m: 0.7, p: 'steel', s: 512, t: '#e0a464' }, bronzeEng: { c: '#a7773a', r: 0.42, m: 0.7, p: 'engraved', s: 512, t: '#e0a464' },
+  verdigris: { c: '#5e8f7c', r: 0.7, m: 0.3, p: 'iron', t: '#b0e4d0' }, blackSteel: { c: '#34373d', r: 0.32, m: 0.8, p: 'steel', s: 512, t: '#5c626c' },
+  blackEng: { c: '#34373d', r: 0.32, m: 0.8, p: 'engraved', s: 512, t: '#5c626c' }, gold: { c: '#d9a640', r: 0.3, m: 0.85 },
+  emberRune: { c: '#ff7a2a', r: 0.5, m: 0, e: '#ff5a10', ei: 1.1 },
 };
 function matOf(THREE, kit, key) {
   const C = _cache(THREE); if (C.mat[key]) return C.mat[key];
@@ -346,7 +355,7 @@ function sole(P, mat, th = 0.008, grow = 0.007) { // contorno del pie visto desd
   P.add('suela', mat, P.shape(out.map(([x, z]) => [x, -z]), th), [0, SOLE_TOP - th / 2, 0], [-Math.PI / 2, 0, 0]);
 }
 const hout = (p) => v3.norm([p[0], 0, p[2] - bootC(p[1])]);
-export default [
+const BASE = [
   {
     id: 'botas_saco', name: 'Botas de saco', tier: 1,
     desc: 'Pies envueltos en tela de saco con una suela de cuero viejo y cuerda cruzada hasta el tobillo: silenciosas, pero se empapan.',
@@ -443,3 +452,35 @@ export default [
     },
   },
 ];
+
+// ── M6B-2: conjuntos nuevos (src/data/armorsets.js) ────────────────────────────
+// Cada pieza nueva parte de un modelo de siempre con TODOS sus materiales
+// cambiados (texturas compartidas, otro tinte) y, en yelmos y corazas, detalles
+// propios que cambian la silueta (cuernos, penacho, cresta, corona, manto…).
+const SET_REMAP = {
+  explorador: { leather: 'leatherTan', leatherDark: 'seamTan', seam: 'seamTan', seamDark: 'canvasGreen', burlap: 'canvasGreen', cloth: 'canvasGreen', rope: 'leatherTan', tin: 'iron', brass: 'iron', rust: 'leatherTan' },
+  cazador: { leather: 'huntDark', leatherDark: 'huntDark', seam: 'huntDark', seamDark: 'fur', burlap: 'fur', cloth: 'fur', rope: 'huntDark', tin: 'boneDark', brass: 'boneDark', rust: 'huntDark' },
+  hueso: { chitin: 'bone', spike: 'boneDark', tendon: 'leatherDark' },
+  guerrero: { steel: 'steelBright', engraved: 'steelBright', chitin: 'clothRed', cloth: 'clothRed', brass: 'iron', iron: 'steelBright' },
+  antiguo: { chitin: 'bronzeA', steel: 'bronzeA', engraved: 'bronzeEng', spike: 'verdigris', tendon: 'verdigris', rivet: 'bronzeA', brass: 'gold', iron: 'bronzeA', leatherDark: 'verdigris' },
+  custodio: { cruel: 'blackSteel', cruelGrey: 'blackEng', cruelBlue: 'emberRune', rubber: 'clothRed', visor: 'emberRune', steel: 'blackSteel', brass: 'gold' }
+};
+const SET_BASE = { explorador: 'botas_cuero', cazador: 'botas_saco', hueso: 'botas_griever', guerrero: 'botas_brann', antiguo: 'botas_brann', custodio: 'botas_cruel' };
+
+function _reskin(THREE, kit, g, remap) {
+  if (!g) return g;
+  g.traverse((o) => { if (o.isMesh && o.material && remap[o.material.name]) o.material = matOf(THREE, kit, remap[o.material.name]); });
+  return g;
+}
+function _setVariant(set) {
+  const B = BASE.find((d) => d.id === SET_BASE[set]);
+  if (!B) return null;
+  const remap = SET_REMAP[set], X = (typeof SET_EXTRA !== 'undefined' && SET_EXTRA[set]) || null;
+  const v = { id: `botas_${set}`, name: `botas_${set}`, tier: B.tier, desc: B.desc, lore: B.lore, stats: B.stats, icon: B.icon, base: B.id };
+  for (const fn of ['build', 'buildPauldron', 'buildBelt', 'buildThigh', 'buildShin']) {
+    if (typeof B[fn] !== 'function') continue;
+    v[fn] = (THREE, kit, ...a) => { const g = _reskin(THREE, kit, B[fn](THREE, kit, ...a), remap); if (fn === 'build' && X && g) X(THREE, kit, g, ...a); return g; };
+  }
+  return v;
+}
+export default [...BASE, ...Object.keys(SET_BASE).map(_setVariant).filter(Boolean)];

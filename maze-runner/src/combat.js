@@ -456,6 +456,9 @@ export class Combat {
       const c = S && Math.random() < S.crit;
       if (c) { dmg *= S.critMul; crit = true; }
       this.damageGriever(gr, dmg, m.stagger * (S?.stagger ?? 1), finisher ? 1.6 : 1, S ? { pen: S.pen, crack: S.crack, back: S.back } : null);
+      // M6B-2: armas que hacen sangrar (dentadas, ganchos) o queman (brasas del guardián)
+      if (S?.bleed && !gr.dead && Math.random() < S.bleed) gr.bleedT = Math.max(gr.bleedT || 0, 3.5);
+      if (S?.burn && !gr.dead && Math.random() < S.burn) gr.burnT = Math.max(gr.burnT || 0, 3);
     }
     // M6A: el arma se gasta con cada golpe que acierta
     if (S) wear(g, p.weapon === 'spear' ? 'spear' : 'blade', 0.5 * targets.length);

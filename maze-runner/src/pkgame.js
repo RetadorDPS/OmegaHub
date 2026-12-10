@@ -12,7 +12,7 @@
    · Escondites: tras un paso bajo, agachado, las criaturas que no se
      agachan no entran y las demás te pierden antes (ver entities.js).
    ============================================================= */
-import { rollLoot } from './loot.js';
+import { rollLoot, rollLootAt } from './loot.js';
 import { FL } from './world.js';
 
 const REST_R = 3.2;          // distancia a la fogata para sentarse
@@ -129,7 +129,7 @@ export class PkGame {
     if (g.wx?._loot) g.wx._loot(tier, c.kind === 'cofre' ? 'cofre' : 'restos');
     else { const n = 6 * tier; g.player.coins = (g.player.coins || 0) + n; g.toast?.(`📦 +${n} ⚙`, 2.4); }
     // M6A: equipo con rareza; lo que está más alto, mejor (src/loot.js)
-    const gt = rollLoot(g, 'pk', { tier: tier + (c.z > 1.5 ? 1 : 0) });
+    const gt = rollLootAt(g, 'pk', c.floor ?? g.player.floor, c.x, c.y, { bonus: c.z > 1.5 ? 1 : 0 });   // M6B-2: etapa territorial
     if (gt) g.toast?.(`🗡 ${gt}`, 3);
     if (c.z > 1.5) g.progress?.discover?.('pk_alto', '🧗 Lo que está en alto suele valer la pena: los corredores escondían sus cosas donde los Grievers no llegan.', 15);
     if (c.hidden) g.progress?.discover?.('pk_bajo', '🧎 Tras un paso bajo hay rincones que los Grievers grandes no alcanzan.', 15);

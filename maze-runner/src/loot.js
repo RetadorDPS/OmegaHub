@@ -29,6 +29,7 @@ import { WEAPON_DEFS, RARITIES, RARITY_ORDER, UNIQUE_IDS, FAMILIES } from './dat
 import { ARMOR } from './camp.js';
 import { makeInstance, give, ensureGear, defOf } from './inventory.js';
 import { diffDef } from './data/difficulty.js';
+import { stageAt } from './data/territory.js';
 
 // probabilidad de que la fuente dé equipo, y pesos de rareza (común → legendaria)
 export const SOURCES = {
@@ -56,15 +57,17 @@ const rnd = (rng) => (rng ? (rng.next ? rng.next() : rng()) : Math.random());
 export const BASIC_MAX_RAR = 'raro';
 
 /** Rareza al azar para una fuente, su nivel y la dificultad. */
-export function rollRarity(game, source, tier = 1, rng = null, basic = false) {
+export function rollRarity(game, source, tier = 1, rng = null, basic = false, stageMax = null) {
   const S = SOURCES[source] || SOURCES.cache;
   const D = diffDef(game.difficulty);
   const rule = DIFF_RULES[game.difficulty] || DIFF_RULES.normal;
   const lc = D.progression?.lootChance || 1;
-  const maxI = Math.min(RARITY_ORDER.indexOf(rule.maxRar), basic ? RARITY_ORDER.indexOf(BASIC_MAX_RAR) : 99);
+  // M6B-2: la etapa territorial (src/data/territory.js) también pone techo
+  const cap = stageMax ? RARITY_ORDER.indexOf(stageMax) : basic ? RARITY_ORDER.indexOf(BASIC_MAX_RAR) : 99;
+  const maxI = Math.min(RARITY_ORDER.indexOf(rule.maxRar), cap < 0 ? 99 : cap);
   // cada nivel de la fuente y el botín de la dificultad empujan hacia arriba
   const w = S.w.map((x, i) => (i > maxI ? 0 : x * Math.pow(lc, i) * Math.pow(1 + 0.18 * (tier - 1), i) * (basic && i > 0 ? Math.pow(0.35, i) : 1)));
-  if (!basic && rule.mythic && (source === 'vault' || source === 'kill' || source === 'crate') && rnd(rng) < rule.mythic * tier / 5) return 'mitico';   // como mucho 2,5 % (fuente de nivel 5)
+  if (!basic && cap >= 4 && rule.mythic && (source === 'vault' || source === 'kill' || source === 'crate') && rnd(rng) < rule.mythic * tier / 5) return 'mitico';   // como mucho 2,5 % (fuente de nivel 5)
   let t = rnd(rng) * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < w.length; i++) { t -= w[i]; if (t <= 0) return RARITY_ORDER[i]; }
   return 'comun';
@@ -72,10 +75,12 @@ export function rollRarity(game, source, tier = 1, rng = null, basic = false) {
 
 /** Definiciones candidatas (no únicas) de un nivel, para un tipo de fuente. */
 function candidates(game, tier, ctx) {
-  const lo = Math.max(1, tier - 1), hi = ctx.basic ? Math.min(2, tier) : Math.min(5, tier + 1);   // M6B-1: básico, niveles 1–2
+  let lo = Math.max(1, tier - 1), hi = ctx.basic ? Math.min(2, tier) : Math.min(5, tier + 1);   // M6B-1: básico, niveles 1–2
+  if (ctx.lo) lo = Math.max(lo, ctx.lo - 1);   // M6B-2: la etapa territorial acota el nivel de las piezas
+  if (ctx.hi) hi = Math.min(hi, ctx.hi);
   const out = [];
   for (const d of Object.values(WEAPON_DEFS)) {
-    if (d.unique || d.only || d.tier < lo || d.tier > hi) continue;
+    if (d.unique || d.only || d.reward || d.tier < lo || d.tier > hi) continue;   // M6B-2: las recompensas de guardián no salen al azar
     // lo antiguo aparece en ruinas y fortalezas; lo improvisado, en restos
     let w = 1;
     if (d.cat === 'antigua') w = ['ruinas', 'fortaleza'].includes(ctx.biome) || ctx.source === 'vault' ? 2 : 0.4;
@@ -86,6 +91,7 @@ function candidates(game, tier, ctx) {
     out.push([d.id, w]);
   }
   for (const [id, a] of Object.entries(ARMOR)) {
+    if (a.reward) continue;   // M6B-2: la armadura del Custodio sólo es recompensa
     const t = defOf(id)?.tier || 1;
     if (t < lo || t > hi) continue;
     out.push([id, 0.8]);
@@ -137,7 +143,9 @@ export function rollLoot(game, source, ctx = {}) {
   // 1) ¿un arma única?
   const uid = uniqueFor(game, src, ctx);
   if (uid && rnd(rng) < (UNIQUE_CHANCE[src] ?? 0.3)) {
-    const inst = makeInstance(p, uid, { from: src, mode: game.difficulty, rng });
+    // M6B-2: la regla de la dificultad manda también sobre las únicas (Fácil: como mucho épico; el rasgo se conserva)
+    const urar = WEAPON_DEFS[uid].unique.rar, rmax = (DIFF_RULES[game.difficulty] || DIFF_RULES.normal).maxRar;
+    const inst = makeInstance(p, uid, { from: src, mode: game.difficulty, rng, ...(RARITY_ORDER.indexOf(urar) > RARITY_ORDER.indexOf(rmax) ? { rar: rmax } : {}) });
     if (ctx.to) { if (!ctx.to(inst)) return ''; g.uniq[uid] = 1; } else give(game, inst);   // M6B-1: botín de un compañero (va a su bolsa)
     const R = RARITIES[inst.rar];
     game.audio?.code?.();
@@ -151,13 +159,22 @@ export function rollLoot(game, source, ctx = {}) {
   if (!ctx.force && rnd(rng) > S.chance * (ctx.chanceMul ?? 1)) return '';
   const id = pickWeighted(candidates(game, tier, { ...ctx, source }), rng);
   if (!id) return '';
-  const rar = rollRarity(game, source, tier, rng, !!ctx.basic);
+  const rar = rollRarity(game, source, tier, rng, !!ctx.basic, ctx.maxRar || null);
   const inst = makeInstance(p, id, { rar, from: source, mode: game.difficulty, rng });
   if (!inst) return '';
   if (ctx.to) { if (!ctx.to(inst)) return ''; } else give(game, inst);
   if (RARITIES[rar].order >= 3) { game.audio?.code?.(); game.progress?.addDiary?.(`❖ Equipo ${RARITIES[rar].name.toLowerCase()}: ${defOf(id).name}.`); }
   if (RARITIES[rar].order >= 1) game.progress?.discover?.('rar1', '◇ Equipo poco común: lo verás en la mochila, en la sección Equipo. Compáralo con lo que llevas.', 10);
   return rarLabel(inst);
+}
+
+/** M6B-2: lo mismo, pero el nivel, el techo de rareza y el «básico» salen de
+    la etapa territorial del punto (src/data/territory.js). bonus: niveles extra
+    de la fuente (élite +1, guardián +2…). */
+export function rollLootAt(game, source, floor, x, y, ctx = {}) {
+  const st = stageAt(game, floor, x, y);
+  const tier = Math.max(st.lo, Math.min(5, st.tier + (ctx.bonus || 0)));
+  return rollLoot(game, source, { biome: st.biome || ctx.biome, ...ctx, tier, lo: st.lo, hi: Math.min(5, st.hi + (ctx.bonus > 0 ? 1 : 0)), maxRar: ctx.maxRar || st.maxRar, basic: ctx.basic ?? st.basic });
 }
 
 /** Lleva la cuenta de criaturas abatidas por tipo (armas ligadas a criaturas). */

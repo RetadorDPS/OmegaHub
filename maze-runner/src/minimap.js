@@ -362,12 +362,14 @@ export class Minimap {
     // objetos conocidos: glifos a tinta de color
     const GLYPH = { code: ['◆', '#0f6a73'], note: ['✎', '#4a3418'], medkit: ['✚', '#9a1c14'], battery: ['▮', '#2b6b33'], food: ['●', '#8a6414'],
       backpack: ['▣', '#6b4a22'], machete: ['†', '#2a2a2a'], spear: ['↑', '#2a2a2a'], bow: [')', '#2a2a2a'], arrows: ['↟', '#7a5a20'], lostpack: ['▣', '#b0201a'], crewpack: ['▣', '#c0601a'] };
+    const LOOTCOL = { poco_comun: '#2f8a3a', raro: '#1f5fae', epico: '#6a2fae', legendario: '#b36a00', mitico: '#b01a3a' };
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (const it of game.items) {
       if (it.taken || it.floor !== f) continue;
       const i = Math.floor(it.y) * WW + Math.floor(it.x);
       if (!seen[i]) continue;
-      const [gl, col] = GLYPH[it.type] || ['✦', '#8a4a10'];
+      // M6B-2: las bolsas de botín, con el color de su rareza (lo común, discreto)
+      const [gl, col] = it.type === 'lootbag' ? (LOOTCOL[it.rar] ? ['✦', LOOTCOL[it.rar]] : ['▾', '#6b4a22']) : GLYPH[it.type] || ['✦', '#8a4a10'];
       ctx.font = `700 ${Math.max(9, cell * 2.2)}px Georgia, serif`;
       ctx.fillStyle = 'rgba(255,245,220,0.7)'; ctx.fillText(gl, toX(it.x) + 0.6, toY(it.y) + 0.6);
       ctx.fillStyle = col; ctx.fillText(gl, toX(it.x), toY(it.y));

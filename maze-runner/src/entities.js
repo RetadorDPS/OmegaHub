@@ -34,6 +34,7 @@ export const ITEM_DEFS = {
   // E2: lo que dejaste al morir en Difícil (usa el dibujo de la mochila)
   lostpack: { sprite: 'backpack', h: 0.95, yBase: 0.03, label: 'Tu mochila perdida' },
   crewpack: { sprite: 'backpack', h: 0.95, yBase: 0.03, label: 'Bolsa de un compañero caído' },   // M6B-1
+  lootbag: { sprite: 'backpack', h: 0.7, yBase: 0.02, label: 'Botín', model: true },              // M6B-2: modelo 3D (render3d)
 };
 
 /** Armas cuerpo a cuerpo: daño, alcance (u), enfriamiento (s) y medio

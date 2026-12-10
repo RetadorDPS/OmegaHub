@@ -22,6 +22,7 @@ import * as THREE from '../vendor/three.module.js';
 import { T, FL, DIL, DOOR_THICK, CLIFF_DEPTH } from './world.js';
 import { buildTextures, buildSprites, biomeTexture } from './textures.js';
 import { ITEM_DEFS, SAFE_R } from './entities.js';
+import { LootBags } from './lootdrop3d.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { loadNature, buildNature } from './nature3d.js';
 import { onWeaponsLoaded, decorateStall } from './weapons3d.js';
@@ -1862,8 +1863,10 @@ export class Renderer {
     for (const [key, m] of this.gModels) {
       if (!gSeen.has(key) || !(game.grievers || []).includes(key)) { this.scene.remove(m.root); m.dispose(); this.gModels.delete(key); }
     }
+    // M6B-2: bolsas de botín en 3D (src/lootdrop3d.js)
+    (this.lootBags || (this.lootBags = new LootBags(this.scene))).update(game, f, performance.now());
     for (const it of game.items || []) {
-      if (it.taken) continue;
+      if (it.taken || it.type === 'lootbag') continue;
       const tex = this.spriteTex[it.type] || this.spriteTex[ITEM_DEFS[it.type]?.sprite];
       if (!tex) continue;
       const s = this._spriteFor(it, tex);

@@ -20,7 +20,7 @@
      un golpe a quien tenga más del 40 % de vida.
    · Sin three.js (la parte visual es src/discovery3d.js).
    ============================================================= */
-import { rollLoot } from './loot.js';
+import { rollLoot, rollLootAt } from './loot.js';
 import { FL, DIL } from './world.js';
 import { makeRng, hashString } from './rng.js';
 import { coinGain } from './rules.js';
@@ -357,7 +357,7 @@ export class Discovery {
     // M6A: equipo con rareza (src/loot.js): la cámara siempre da una pieza
     // (o el arma única de su bioma); el alijo, a veces
     let gear = null;
-    const gt = rollLoot(game, vault ? 'vault' : 'cache', { tier: vault ? tier + 1 : tier, biome: q.biome, force: vault, rng });
+    const gt = rollLootAt(game, vault ? 'vault' : 'cache', q.floor, q.x, q.y, { bonus: vault ? 1 : 0, biome: q.biome, force: vault, rng });   // M6B-2: etapa territorial
     if (gt) { gear = { name: gt }; got.push(`🗡 ${gt}`); }
     // Pesadilla: la reliquia exclusiva (sólo existe en Pesadilla: ver variants.sanitizeGear)
     if (vault && D.relic && rng.next() < 0.6) add(D.relic, 1);

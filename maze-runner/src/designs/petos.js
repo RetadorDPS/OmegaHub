@@ -184,6 +184,15 @@ const MATS = {
   featherGrey: { c: '#8a8276', r: 0.9, m: 0, p: 'feather', t: '#8a8276' }, featherRed: { c: '#7c3826', r: 0.9, m: 0, p: 'feather', t: '#7c3826' },
   featherBlack: { c: '#232022', r: 0.8, m: 0, p: 'feather', t: '#2a2628' }, featherOrange: { c: '#a85a2a', r: 0.9, m: 0, p: 'feather', t: '#a85a2a' },
   featherWhite: { c: '#dcdcd8', r: 0.8, m: 0, p: 'feather', t: '#dcdcd8' },
+  // M6B-2: materiales de los conjuntos nuevos (texturas de siempre con otro tinte: sin texturas nuevas)
+  canvasGreen: { c: '#5d6b45', r: 1, m: 0, p: 'cloth', t: '#a3b07e' }, leatherTan: { c: '#a07a4e', r: 0.8, m: 0, p: 'leather', t: '#e0bf94' },
+  seamTan: { c: '#a07a4e', r: 0.8, m: 0, p: 'seam', t: '#e0bf94' }, fur: { c: '#6e5a44', r: 1, m: 0, p: 'burlap', t: '#7d6a56' },
+  huntDark: { c: '#3a2c22', r: 0.85, m: 0, p: 'leatherDark', t: '#9a8a7a' }, boneDark: { c: '#b8a888', r: 0.65, m: 0, p: 'bone', t: '#c4b494' },
+  clothRed: { c: '#7a2420', r: 1, m: 0, p: 'cloth', t: '#d0544c' }, steelBright: { c: '#c4c9cd', r: 0.28, m: 0.8, p: 'steel', s: 512, t: '#eef2f6' },
+  bronzeA: { c: '#a7773a', r: 0.42, m: 0.7, p: 'steel', s: 512, t: '#e0a464' }, bronzeEng: { c: '#a7773a', r: 0.42, m: 0.7, p: 'engraved', s: 512, t: '#e0a464' },
+  verdigris: { c: '#5e8f7c', r: 0.7, m: 0.3, p: 'iron', t: '#b0e4d0' }, blackSteel: { c: '#34373d', r: 0.32, m: 0.8, p: 'steel', s: 512, t: '#5c626c' },
+  blackEng: { c: '#34373d', r: 0.32, m: 0.8, p: 'engraved', s: 512, t: '#5c626c' }, gold: { c: '#d9a640', r: 0.3, m: 0.85 },
+  emberRune: { c: '#ff7a2a', r: 0.5, m: 0, e: '#ff5a10', ei: 1.1 },
 };
 function matOf(THREE, kit, key) {
   const C = _cache(THREE); if (C.mat[key]) return C.mat[key];
@@ -349,7 +358,7 @@ function lame(P, part, mat, y0, y1, g, az = 100, th = 0.003, o = {}) {
 }
 const ICP = (body) => SV(body);
 
-export default [
+const BASE = [
   {
     id: 'peto_saco', name: 'Peto de sacos y chapa', tier: 1,
     desc: 'Tela de saco cosida en forma de chaleco con tres chapas atadas al pecho: para un arañazo, no para un aguijón.',
@@ -495,3 +504,63 @@ export default [
     },
   },
 ];
+
+// ── M6B-2: conjuntos nuevos (src/data/armorsets.js) ────────────────────────────
+// Cada pieza nueva parte de un modelo de siempre con TODOS sus materiales
+// cambiados (texturas compartidas, otro tinte) y, en yelmos y corazas, detalles
+// propios que cambian la silueta (cuernos, penacho, cresta, corona, manto…).
+const SET_REMAP = {
+  explorador: { leather: 'leatherTan', leatherDark: 'seamTan', seam: 'seamTan', seamDark: 'canvasGreen', burlap: 'canvasGreen', cloth: 'canvasGreen', rope: 'leatherTan', tin: 'iron', brass: 'iron', rust: 'leatherTan' },
+  cazador: { leather: 'huntDark', leatherDark: 'huntDark', seam: 'huntDark', seamDark: 'fur', burlap: 'fur', cloth: 'fur', rope: 'huntDark', tin: 'boneDark', brass: 'boneDark', rust: 'huntDark' },
+  hueso: { chitin: 'bone', spike: 'boneDark', tendon: 'leatherDark' },
+  guerrero: { steel: 'steelBright', engraved: 'steelBright', chitin: 'clothRed', cloth: 'clothRed', brass: 'iron', iron: 'steelBright' },
+  antiguo: { chitin: 'bronzeA', steel: 'bronzeA', engraved: 'bronzeEng', spike: 'verdigris', tendon: 'verdigris', rivet: 'bronzeA', brass: 'gold', iron: 'bronzeA', leatherDark: 'verdigris' },
+  custodio: { cruel: 'blackSteel', cruelGrey: 'blackEng', cruelBlue: 'emberRune', rubber: 'clothRed', visor: 'emberRune', steel: 'blackSteel', brass: 'gold' }
+};
+const SET_BASE = { explorador: 'peto_saco', cazador: 'peto_cuero', hueso: 'peto_caparazon', guerrero: 'peto_brann', antiguo: 'peto_caparazon', custodio: 'peto_cruel' };
+
+// detalles propios de cada coraza (anclaje del torso: cintura en y 0; tpt(ángulo, y, separación))
+const SET_EXTRA = {
+  explorador(THREE, kit, g) {   // bandolera y bolsas
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.56, 0.006), matOf(THREE, kit, 'leatherTan')); const f = tpt(0, 0.24, 0.024); st.position.set(0, 0.24, f[2]); st.rotation.z = 0.78; g.add(st);
+    for (const s of [1, -1]) { const p = tpt(s * 0.62, 0.06, 0.03); const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), matOf(THREE, kit, 'seamTan')); b.position.set(p[0], p[1], p[2]); b.rotation.y = s * 0.62; g.add(b); }
+  },
+  cazador(THREE, kit, g) {      // manto de piel y collar de colmillos
+    const m = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.05, 6, 18), matOf(THREE, kit, 'fur')); m.rotation.x = Math.PI / 2; m.scale.set(1.18, 0.82, 0.8); m.position.y = 0.46; g.add(m);
+    for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.28; const p = tpt(a, 0.37 - Math.abs(i - 2) * 0.012, 0.02); const c = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.035, 5), matOf(THREE, kit, 'boneDark')); c.position.set(p[0], p[1], p[2]); c.rotation.x = Math.PI; g.add(c); }
+  },
+  hueso(THREE, kit, g) {        // costillas por delante y esternón
+    for (const y of [0.13, 0.2, 0.27, 0.34]) { for (const s of [1, -1]) { const p = tpt(s * 0.42, y, 0.03); const r = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.016, 0.014), matOf(THREE, kit, 'boneDark')); r.position.set(p[0], p[1], p[2]); r.rotation.set(0, s * 0.42, s * -0.22); g.add(r); } }
+    const p = tpt(0, 0.24, 0.032); const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.016), matOf(THREE, kit, 'bone')); st.position.set(0, 0.24, p[2]); g.add(st);
+  },
+  guerrero(THREE, kit, g) {     // tabardo rojo delante y detrás
+    for (const s of [1, -1]) { const p = tpt(s > 0 ? 0 : Math.PI, 0.1, 0.032); const t = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.42, 0.008), matOf(THREE, kit, 'clothRed')); t.position.set(0, 0.07, p[2]); g.add(t); }
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 20), matOf(THREE, kit, 'leatherDark')); belt.rotation.x = Math.PI / 2; belt.scale.set(1.02, 0.78, 1); belt.position.y = 0.03; g.add(belt);
+  },
+  antiguo(THREE, kit, g) {      // medallón y hombros con pátina
+    const p = tpt(0, 0.33, 0.03); const d = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.008, 16), matOf(THREE, kit, 'gold')); d.rotation.x = Math.PI / 2; d.position.set(0, 0.33, p[2]); g.add(d);
+    const r = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.007, 5, 16), matOf(THREE, kit, 'verdigris')); r.position.set(0, 0.33, p[2] + 0.004); g.add(r);
+  },
+  custodio(THREE, kit, g) {     // gorjal de oro y runas encendidas
+    const go = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.022, 6, 18), matOf(THREE, kit, 'gold')); go.rotation.x = Math.PI / 2; go.scale.set(1.15, 0.85, 1); go.position.y = 0.49; g.add(go);
+    for (const [a, y] of [[0, 0.18], [-0.3, 0.12], [0.3, 0.12]]) { const p = tpt(a, y, 0.03); const r = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.12, 0.004), matOf(THREE, kit, 'emberRune')); r.position.set(p[0], p[1], p[2]); r.rotation.y = a; g.add(r); }
+  },
+};
+
+function _reskin(THREE, kit, g, remap) {
+  if (!g) return g;
+  g.traverse((o) => { if (o.isMesh && o.material && remap[o.material.name]) o.material = matOf(THREE, kit, remap[o.material.name]); });
+  return g;
+}
+function _setVariant(set) {
+  const B = BASE.find((d) => d.id === SET_BASE[set]);
+  if (!B) return null;
+  const remap = SET_REMAP[set], X = (typeof SET_EXTRA !== 'undefined' && SET_EXTRA[set]) || null;
+  const v = { id: `peto_${set}`, name: `peto_${set}`, tier: B.tier, desc: B.desc, lore: B.lore, stats: B.stats, icon: B.icon, base: B.id };
+  for (const fn of ['build', 'buildPauldron', 'buildBelt', 'buildThigh', 'buildShin']) {
+    if (typeof B[fn] !== 'function') continue;
+    v[fn] = (THREE, kit, ...a) => { const g = _reskin(THREE, kit, B[fn](THREE, kit, ...a), remap); if (fn === 'build' && X && g) X(THREE, kit, g, ...a); return g; };
+  }
+  return v;
+}
+export default [...BASE, ...Object.keys(SET_BASE).map(_setVariant).filter(Boolean)];

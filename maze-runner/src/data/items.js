@@ -24,6 +24,7 @@
    ============================================================= */
 
 import { SWORD_DATA, BOW_DATA, HELMET_DATA, CHEST_DATA, GLOVE_DATA, PANTS_DATA, BOOT_DATA } from '../gearstats.js';
+import { SET_PIECES } from './armorsets.js';
 
 /* ---------------------------------------------------------- rarezas
    No son sólo un color: cambian estadísticas, número de afijos,
@@ -157,6 +158,63 @@ const NEW_WEAPONS = [
       stats: { block: 0.55, cost: 0.6 }, desc: 'Redonda, de cuero hervido sobre mimbre: ligera y rápida.' }),
   W({ id: 'escudo_cometa', name: 'Escudo de cometa', family: 'escudo', tier: 4, cat: 'antigua', weight: 3.4, price: 0,
       stats: { block: 0.7, cost: 0.55 }, desc: 'Largo, en forma de lágrima: cubre del hombro a la rodilla.' }),
+
+  /* M6B-2 (§7): ampliación. Cada una con un papel propio (props: crit, pen,
+     stagger, back, noise, bleed, burn — se suman a los de su familia en
+     gearcalc.weaponStats). region: dónde suele aparecer (sólo orienta el
+     catálogo; el reparto lo decide la etapa territorial). */
+  W({ id: 'estilete', name: 'Estilete', family: 'daga', tier: 3, weight: 0.35, price: 40,
+      stats: { dmg: 26, speed: 1.6, reach: 1.95 }, props: { pen: 0.25, crit: 0.04 },
+      desc: 'Una aguja de acero con empuñadura: no corta, atraviesa. Entra entre las placas de una coraza.' }),
+  W({ id: 'daga_ritual', name: 'Daga ritual', family: 'daga', tier: 4, cat: 'antigua', weight: 0.45, price: 0,
+      stats: { dmg: 31, speed: 1.55, reach: 2.0 }, props: { back: 0.4, crit: 0.05 },
+      desc: 'Hoja de bronce en forma de hoja de sauce y pomo dorado. Alguien la usó para algo más que cazar.' }),
+  W({ id: 'alfanje', name: 'Alfanje', family: 'machete', tier: 4, cat: 'antigua', weight: 1.3, price: 0,
+      stats: { dmg: 50, speed: 1.08, reach: 2.55 }, props: { bleed: 0.15, stagger: 0.1 },
+      desc: 'Hoja ancha que engorda hacia la punta: cada tajo cae con todo su peso.' }),
+  W({ id: 'espada_dentada', name: 'Espada dentada', family: 'espada_corta', tier: 3, weight: 1.1, price: 48,
+      stats: { dmg: 38, speed: 1.15, reach: 2.3 }, props: { bleed: 0.35 },
+      desc: 'Un lomo de sierra para desgarrar al retirar la hoja. Lo que sangra se debilita.' }),
+  W({ id: 'espada_bastarda', name: 'Espada bastarda', family: 'espada_larga', tier: 4, weight: 1.8, price: 85,
+      stats: { dmg: 54, speed: 0.95, reach: 2.75 }, props: { stagger: 0.15, pen: 0.05 },
+      desc: 'Empuñadura y media: más alcance y peso que una espada larga, sin llegar a mandoble.' }),
+  W({ id: 'montante_hierro', name: 'Montante de hierro', family: 'espada_pesada', tier: 3, weight: 3.6, price: 70,
+      stats: { dmg: 58, speed: 0.78, reach: 2.85 }, props: { stagger: 0.1 },
+      desc: 'Forjado en el Área con el hierro de CRUEL: tosco, pesado y difícil de romper.' }),
+  W({ id: 'hacha_hueso', name: 'Hacha de hueso', family: 'hacha_ligera', tier: 2, cat: 'improvisada', weight: 1.1, price: 20,
+      stats: { dmg: 36, speed: 0.98, reach: 2.2 }, props: { bleed: 0.2 },
+      desc: 'Una escápula afilada en un mango de raíz. Se mella pronto, pero deja la carne abierta.' }),
+  W({ id: 'hacha_verdugo', name: 'Hacha del verdugo', family: 'hacha_guerra', tier: 5, cat: 'antigua', weight: 3.8, price: 0,
+      stats: { dmg: 76, speed: 0.68, reach: 2.9 }, props: { crit: 0.05, stagger: 0.2 },
+      desc: 'Hoja negra y enorme, sin adornos. Nadie quiere saber qué ejecutaba.' }),
+  W({ id: 'lucero_alba', name: 'Lucero del alba', family: 'maza', tier: 3, weight: 1.9, price: 50,
+      stats: { dmg: 46, speed: 0.88, reach: 2.3 }, props: { pen: 0.1, bleed: 0.15 },
+      desc: 'Bola de hierro erizada de púas: rompe corazas y lo que hay debajo.' }),
+  W({ id: 'maza_hueso', name: 'Fémur con piedra', family: 'maza', tier: 1, cat: 'improvisada', weight: 1.4, price: 8,
+      stats: { dmg: 32, speed: 0.95, reach: 2.25 }, props: { stagger: 0.15 },
+      desc: 'El hueso del muslo de algo enorme, con una piedra atada en la punta.' }),
+  W({ id: 'martillo_guerra', name: 'Martillo de guerra', family: 'martillo', tier: 3, weight: 2.2, price: 60,
+      stats: { dmg: 52, speed: 0.85, reach: 2.4 }, props: { pen: 0.15 },
+      desc: 'Cara plana para aplastar y un pico al otro lado para atravesar.' }),
+  W({ id: 'baston_herrado', name: 'Bastón herrado', family: 'baston', tier: 4, cat: 'antigua', weight: 1.7, price: 0,
+      stats: { dmg: 34, speed: 1.05, reach: 3.0 }, props: { stagger: 0.25 },
+      desc: 'Fresno negro con contera y pomo de bronce: lo bastante pesado para tumbar a quien se acerca.' }),
+  W({ id: 'pata_cabra', name: 'Pata de cabra', family: 'improvisada', tier: 2, cat: 'improvisada', weight: 1.4, price: 12,
+      stats: { dmg: 33, speed: 1.0, reach: 2.25 }, props: { pen: 0.1 },
+      desc: 'Una palanca de CRUEL: abre cajas, puertas y caparazones.' }),
+  W({ id: 'lanza_cazador', name: 'Lanza de cazador', family: 'lanza', tier: 2, weight: 1.7, price: 30,
+      stats: { dmg: 46, speed: 1.08, reach: 1.02 }, props: { crit: 0.04 },
+      desc: 'Ligera y equilibrada: para clavar y retirarse antes de que la presa se revuelva.' }),
+  W({ id: 'escudo_hueso', name: 'Escudo de hueso', family: 'escudo', tier: 3, cat: 'improvisada', weight: 2.2, price: 30,
+      stats: { block: 0.6, cost: 0.65 }, desc: 'Piel tensada sobre un aro de costillas. Ligero y sorprendentemente duro.' }),
+  W({ id: 'paves_ruinas', name: 'Pavés de las Ruinas', family: 'escudo', tier: 5, cat: 'antigua', weight: 4.4, price: 0,
+      stats: { block: 0.82, cost: 0.6 }, desc: 'Una plancha de bronce casi tan alta como tú. Detrás, el mundo se calla.' }),
+  // recompensas del primer guardián (src/legacy.js): no salen al azar (reward)
+  W({ id: 'filo_custodio', name: 'Filo del Custodio', family: 'espada_larga', tier: 5, cat: 'excepcional', weight: 1.5, price: 0, reward: 'custodio',
+      stats: { dmg: 62, speed: 1.0, reach: 2.75 }, props: { burn: 0.25, crit: 0.04 },
+      desc: 'La hoja que guardaba el Custodio de la Cámara. Aún arde por dentro: lo que corta, se quema.' }),
+  W({ id: 'egida_custodio', name: 'Égida del Custodio', family: 'escudo', tier: 5, cat: 'excepcional', weight: 3.2, price: 0, reward: 'custodio',
+      stats: { block: 0.85, cost: 0.45 }, desc: 'El escudo negro del Custodio, ribeteado de oro. Para un golpe que tumbaría una puerta.' }),
 ];
 
 /* ---------------------------------------------------------- armas únicas
@@ -213,7 +271,7 @@ for (const d of [...NEW_WEAPONS, ...UNIQUES]) WEAPON_DEFS[d.id] = d;
 const DESIGN_DATA = Object.fromEntries([...HELMET_DATA, ...CHEST_DATA, ...GLOVE_DATA, ...PANTS_DATA, ...BOOT_DATA].map((d) => [d.id, d]));
 const LEGACY_ARMOR_WEIGHT = { bracers: 1.2, helmet: 1.5, vest: 3, plate: 4, alpha: 4.5, peto_saco: 2, peto_cruel: 2.5 };
 export function armorWeight(id, design) {
-  return LEGACY_ARMOR_WEIGHT[id] ?? DESIGN_DATA[design || id]?.stats?.weight ?? 1.5;
+  return LEGACY_ARMOR_WEIGHT[id] ?? SET_PIECES[id]?.kg ?? DESIGN_DATA[design || id]?.stats?.weight ?? 1.5;
 }
 export function weightClass(kg) { return kg < 1.6 ? 'ligera' : kg <= 3 ? 'media' : 'pesada'; }
 export const WEIGHT_CLASSES = {
