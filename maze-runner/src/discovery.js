@@ -20,6 +20,7 @@
      un golpe a quien tenga más del 40 % de vida.
    · Sin three.js (la parte visual es src/discovery3d.js).
    ============================================================= */
+import { rollLoot } from './loot.js';
 import { FL, DIL } from './world.js';
 import { makeRng, hashString } from './rng.js';
 import { coinGain } from './rules.js';
@@ -353,19 +354,11 @@ export class Discovery {
     p.coins = (p.coins || 0) + coins; got.push(`⚙${coins}`);
     if (game.addToBag('medkit')) got.push('✚');
     if (vault && p.weapons?.includes('bow')) { const n = 5 + rng.int(5); p.arrows = Math.min(60, (p.arrows || 0) + n); got.push(`➶${n}`); }
-    // equipamiento: una pieza de ropa del nivel de la cámara si es mejor que la tuya
+    // M6A: equipo con rareza (src/loot.js): la cámara siempre da una pieza
+    // (o el arma única de su bioma); el alijo, a veces
     let gear = null;
-    if (vault) {
-      const slots = ['hands', 'legs', 'feet'];
-      for (let k = 0; k < 3 && !gear; k++) {
-        const slot = slots[(rng.int(3) + k) % 3];
-        const cands = Object.entries(ARMOR).filter(([, a]) => a.slot === slot && a.tier === Math.min(4, tier + 1));
-        if (!cands.length) continue;
-        const [id, a] = cands[rng.int(cands.length)];
-        const cur = ARMOR[p.armor?.[slot]];
-        if (!cur || cur.red < a.red) { p.armor[slot] = id; gear = a; got.push(`${a.icon} ${a.name}`); }
-      }
-    }
+    const gt = rollLoot(game, vault ? 'vault' : 'cache', { tier: vault ? tier + 1 : tier, biome: q.biome, force: vault, rng });
+    if (gt) { gear = { name: gt }; got.push(`🗡 ${gt}`); }
     // Pesadilla: la reliquia exclusiva (sólo existe en Pesadilla: ver variants.sanitizeGear)
     if (vault && D.relic && rng.next() < 0.6) add(D.relic, 1);
     game.audio?.pickup?.(); game.audio?.coin?.();

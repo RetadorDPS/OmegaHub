@@ -1251,3 +1251,27 @@ html.force-land.short .t-quote { display: none; }
 .squad-bar .sq-cmds button:active { background: rgba(243,199,94,.35); }
 .squad-bar .sq-cmds button.dim { opacity: .5; }
 .t-item.t-exp { border-color: rgba(243,199,94,.55); }
+
+/* M6A: equipo (rareza, desgaste, reserva y comparación) */
+.bag-gear { margin-bottom: 6px; }
+.gear-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.gear-sub { font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 2px 0 4px; }
+.gear-it { display: grid; grid-template-rows: auto auto 4px; text-align: left; min-width: 108px; max-width: 150px; flex: 1 1 108px; padding: 6px 8px;
+  background: rgba(20,22,24,.85); border: 1px solid var(--rc, #555); border-left: 4px solid var(--rc, #555); border-radius: 6px; color: #e8e0d0; min-height: 44px; }
+.gear-it.on { box-shadow: 0 0 10px color-mix(in srgb, var(--rc, #888) 35%, transparent); }
+.gear-it .gn { font-size: 12px; line-height: 1.15; color: var(--rc, #ddd); }
+.gear-it .gf { font-size: 9.5px; color: var(--dim); }
+.gear-it .gd { display: block; height: 3px; background: rgba(255,255,255,.12); border-radius: 2px; overflow: hidden; margin-top: 3px; }
+.gear-it .gd i { display: block; height: 100%; }
+.bag-cmp { background: rgba(10,12,14,.94); border: 1px solid #555; border-radius: 8px; padding: 8px 10px; margin: 0 0 8px; }
+.bag-cmp .cmp-h { font-size: 15px; font-family: Cinzel, serif; }
+.bag-cmp .cmp-h small { font-size: 10.5px; color: var(--dim); margin-left: 4px; }
+.bag-cmp .cmp-d { font-size: 11.5px; color: #c8c0b0; margin: 2px 0 4px; }
+.bag-cmp .aff { display: block; font-size: 11px; color: #9fd0ff; }
+.bag-cmp .aff.trait { color: #ffcf6a; }
+.bag-cmp .aff.only { color: #ff6b80; }
+.bag-cmp .cmp-t { margin: 6px 0; }
+.bag-cmp .cmp-r { display: grid; grid-template-columns: 1fr 1fr 0.8fr; font-size: 12px; padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.bag-cmp .cmp-r.hd { font-size: 9.5px; color: var(--dim); letter-spacing: .1em; text-transform: uppercase; }
+.bag-cmp .cmp-r .was { color: var(--dim); }
+.bag-cmp b.up { color: #6fbf6a; } .bag-cmp b.down { color: #e05a4a; }

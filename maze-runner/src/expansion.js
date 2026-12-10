@@ -22,6 +22,7 @@
      (vuelven en FAUNA_REGEN días; el guardián, nunca).
    · Refugios: se recupera vida despacio y las criaturas no entran.
    ============================================================= */
+import { rollLoot } from './loot.js';
 import { FL, DIL } from './world.js';
 import { Griever, VARIANTS } from './entities.js';
 import { scaleGriever } from './rpg.js';
@@ -301,6 +302,7 @@ export class Expansion {
       if (st.chests[q.id]) return false;
       st.chests[q.id] = 1;
       this._loot(q.tier || 1, 'cofre');
+      { const gt = rollLoot(game, 'chest', { tier: (q.tier || 1) + 1, biome: q.biome || 'ruinas' }); if (gt) game.toast?.(`🗡 ${gt}`, 3); }
       game.progress?.discover('chest1', '📦 Tu primer cofre de las Ruinas Exteriores. Los corredores de antes escondían lo que podían.', 20);
       return true;
     }
@@ -308,6 +310,7 @@ export class Expansion {
       if (st.remains[q.id]) return false;
       st.remains[q.id] = 1;
       this._loot(1, 'restos');
+      { const gt = rollLoot(game, 'remains', { tier: 2, biome: q.biome || 'ruinas' }); if (gt) game.toast?.(`🗡 ${gt}`, 3); }
       return true;
     }
     if (q.kind === 'mat') {

@@ -180,3 +180,54 @@ export function shieldStats(p) {
   };
 }
 
+
+/* ---------------------------------------------------------- comparación (M6A §14)
+   Filas de estadísticas de un ejemplar tal como rendiría si lo llevaras
+   puesto, para compararlo con lo que llevas en ese hueco. */
+const ARMOR_SLOTS_SET = new Set(['head', 'torso', 'arms', 'hands', 'legs', 'feet']);
+function withInst(p, slot, inst) {
+  const q = { ...p, gear: { ...(p.gear || {}), on: { ...(p.gear?.on || {}) } }, armor: { ...(p.armor || {}) }, gearVar: { ...(p.gearVar || {}) } };
+  if (inst) q.gear.on[slot] = inst; else delete q.gear.on[slot];
+  const id = inst?.def || null;
+  if (slot === 'blade') q.bladeId = id; else if (slot === 'spear') q.spearId = id; else if (slot === 'bow') q.bowId = id;
+  else if (slot === 'shield') q.shieldId = id; else if (ARMOR_SLOTS_SET.has(slot)) q.armor[slot] = id;
+  const vs = slot === 'spear' || slot === 'shield' ? null : slot;
+  if (vs) { if (inst?.var && inst.var.base === id) q.gearVar[vs] = inst.var; else if (q.gearVar[vs]?.base !== id) delete q.gearVar[vs]; }
+  return q;
+}
+const pct = (v) => `${Math.round(v * 100)} %`;
+const num1 = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+
+/** Filas [{k, v (número), t (texto), hi (true = más es mejor)}] de un ejemplar en su hueco. */
+export function statRows(p, slot, inst) {
+  if (!inst) return [];
+  const q = withInst(p, slot, inst);
+  const rows = [];
+  const dur = { k: 'Durabilidad', v: inst.durMax ? inst.dur / inst.durMax : 1, t: `${Math.ceil(inst.dur)}/${inst.durMax}`, hi: true };
+  if (slot === 'blade' || slot === 'spear') {
+    const w = weaponStats(q, slot), base = slot === 'spear' ? 42 : BLADE_BASE_DMG;
+    rows.push({ k: 'Daño', v: w.dmg * base, t: String(Math.round(w.dmg * base)), hi: true });
+    rows.push({ k: 'Velocidad', v: w.speed * (w.fam.refSpeed || 1), t: num1(w.speed * (w.fam.refSpeed || 1)), hi: true });
+    rows.push({ k: 'Alcance', v: w.reach * (slot === 'spear' ? 3.9 : (w.fam.refReach || 2.35)), t: num1(w.reach * (slot === 'spear' ? 3.9 : (w.fam.refReach || 2.35))) + ' m', hi: true });
+    rows.push({ k: 'Crítico', v: w.crit, t: pct(w.crit), hi: true });
+    rows.push({ k: 'Penetración', v: w.pen, t: pct(w.pen), hi: true });
+    rows.push({ k: 'Aguante/golpe', v: w.stamina, t: '×' + num1(w.stamina), hi: false });
+  } else if (slot === 'bow') {
+    const d = WEAPON_DEFS[inst.def]?.stats || {}, M = bowMods(q);
+    rows.push({ k: 'Daño', v: (d.dmg || 0) * M.dmg * dmgMul(q, 'bow', q.runDiff), t: String(Math.round((d.dmg || 0) * M.dmg * dmgMul(q, 'bow', q.runDiff))), hi: true });
+    rows.push({ k: 'Tensado', v: (d.drawTime || 1) * M.draw, t: num1((d.drawTime || 1) * M.draw) + ' s', hi: false });
+    rows.push({ k: 'Alcance', v: d.range || 0, t: String(d.range || 0), hi: true });
+    rows.push({ k: 'Crítico', v: M.crit, t: pct(M.crit), hi: true });
+  } else if (slot === 'shield') {
+    const S = shieldStats({ ...q, weapon: 'fists' });
+    rows.push({ k: 'Bloqueo', v: S?.block || 0, t: pct(S?.block || 0), hi: true });
+    rows.push({ k: 'Aguante/golpe', v: S?.cost || 0, t: '×' + num1(S?.cost || 0), hi: false });
+    rows.push({ k: 'Peso', v: WEAPON_DEFS[inst.def]?.weight || 0, t: num1(WEAPON_DEFS[inst.def]?.weight || 0) + ' kg', hi: false });
+  } else if (ARMOR_SLOTS_SET.has(slot)) {
+    const r = pieceReduction(q, slot), kg = pieceWeight(q, slot);
+    rows.push({ k: 'Protección', v: r, t: pct(r), hi: true });
+    rows.push({ k: 'Peso', v: kg, t: `${num1(kg)} kg · ${kg < 1.6 ? 'ligera' : kg <= 3 ? 'media' : 'pesada'}`, hi: false });
+  }
+  rows.push(dur);
+  return rows;
+}

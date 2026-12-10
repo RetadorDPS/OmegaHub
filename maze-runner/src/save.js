@@ -231,7 +231,7 @@ const PLAYER_SKIP = ['world', 'mv', '_pkCtx', 'resting', 'vz', 'standT', 'atk', 
   // E2: derivados de la dificultad (se recalculan al cargar) e invulnerabilidad momentánea
   'dMods', 'graceT', 'runDiff',
   // M6A: derivados del equipo (se recalculan al cargar)
-  'gearMods', '_gearVer'];
+  'gearMods', '_gearVer', 'shieldUpT', 'blocking'];
 const GAME_FIELDS = ['time', 'cycleT', 'isNight', 'dayFactor', 'sunT', 'warnStage', 'dayCount', 'darkAdapt', 'adaptMsg',
   'maxSector', 'kills', 'dayLen', 'rain', 'weather', 'reshuffled', 'reshuffleNews', 'reshuffleNight', 'exitRevealed',
   'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName', 'seqKnown', 'seqMoves', 'seqTries', 'holeOpen',

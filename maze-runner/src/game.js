@@ -14,6 +14,7 @@
      usarlos cuando haga falta.
    ============================================================= */
 
+import { rollLoot, countKill } from './loot.js';
 import { World, T, FL, BIOME } from './world.js';
 import { Expansion } from './expansion.js';
 import { Player } from './player.js';
@@ -1034,6 +1035,12 @@ export class Game {
         if (gr.elite && grantRelic(this, 'corazon')) got.push('🩸 corazón de Acorazado');
         if (got.length) this.toast(`Arrancas ${got.join(' · ')}`, 2.2);
       }
+      // M6A: Brutos, élites y guardianes pueden dejar equipo (y las armas únicas ligadas a ellos)
+      countKill(this, gr);
+      if (gr.variant === 'bruto' || gr.elite || gr.guards) {
+        const gt = rollLoot(this, 'kill', { tier: gr.elite ? 4 : gr.guards ? 3 : 2 + Math.min(2, Math.floor((this.player.level || 1) / 5)), variant: gr.variant, elite: !!gr.elite, guardian: !!gr.guards, force: !!(gr.elite || gr.guards) });
+        if (gt) setTimeout(() => this.toast(`🗡 Botín: ${gt}`, 3.2), 1400);
+      }
       if (gr.elite) {
         const pl = new Item(gr.x + 0.6, gr.y + 0.4, gr.floor, 'alphaplate');
         pl.owner = 'brann';
@@ -1142,6 +1149,7 @@ export class Game {
     else if (id === 'arco_cruel') { if (!p.weapons.includes('bow')) p.weapons.push('bow'); p.bowId = id; p.arrows = Math.max(p.arrows, 8); name = BOWS[id].name; }
     else { p.armor[ARMOR[id].slot] = id; name = ARMOR[id].name; }
     this.toast(`📦 CAJA DE CRUEL · «Variable A-7» — ${name}. Alguien quiere ver qué haces con esto.`, 4.2);
+    { const gt = rollLoot(this, 'crate', { tier: 4 }); if (gt) setTimeout(() => this.toast(`🗡 También: ${gt}`, 3), 4400); }
     this.progress?.discover?.('cruelcrate', '📦 Una caja sellada de CRUEL en el subsuelo. Te están observando.', 25);
   }
 
@@ -1275,6 +1283,7 @@ export class Game {
         this.combat.sparkBurst(p.x + ax / al * 0.6, p.y + ay / al * 0.6, 1.2, p.floor, 10, 0xffe0a0);
         this.stats && (this.stats.blocks = (this.stats.blocks || 0) + 1);
         p.blocks = (p.blocks || 0) + 1;
+        p.shieldUpT = 0.4;   // el brazo del escudo sube (src/actor3d.js)
         if (k < 1) { p.hitT = 0.6; this.toast('🛡 ¡Guardia rota! Te has quedado sin aguante', 1.4); }
         else if (!(this._blockMsgT > this.time)) { this._blockMsgT = this.time + 8; this.toast('🛡 Bloqueado', 0.8); }
         if (n < 0.5) return;
@@ -1563,6 +1572,7 @@ export class Game {
     inp.padTurn(this.realDt || dt);
     const _px = p.x, _py = p.y;
     this.syncGear();
+    if (p.shieldUpT > 0) p.shieldUpT = Math.max(0, p.shieldUpT - dt);
     p.update(dt, inp, this);
     // velocidad suavizada (el Escupidor apunta a donde vas a estar)
     if (dt > 0) { const k = Math.min(1, dt * 6); p.vx = (p.vx || 0) + ((p.x - _px) / dt - (p.vx || 0)) * k; p.vy = (p.vy || 0) + ((p.y - _py) / dt - (p.vy || 0)) * k; }

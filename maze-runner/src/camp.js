@@ -19,6 +19,8 @@
    Sin three.js: sólo datos y lógica (también va en el archivo único).
    ============================================================= */
 
+import { WEAPON_DEFS, FAMILIES } from './data/items.js';
+import { repairCost, repairAll, equipNew, makeInstance, slotOf } from './inventory.js';
 import { armorReduction as gcArmorReduction } from './gearcalc.js';
 import { armorMul, canApply, applyVariant, variantTag } from './variants.js';
 import { FL } from './world.js';
@@ -161,6 +163,16 @@ export const VENDORS = [
 /* ---------------------------------------------------------- tiendas */
 
 // kind: what (qué hace al comprar). stock: unidades por día (-1 = sin límite)
+/** M6A: armas nuevas del catálogo (data/items.js) con precio: Silas vende lo
+    sencillo (nivel 1-2) y Brann lo forjado (nivel 3+). Llegan como ejemplar común. */
+function arsenalShop(min, max) {
+  return Object.values(WEAPON_DEFS).filter((d) => d.price > 0 && !d.legacy && d.tier >= min && d.tier <= max).map((d) => {
+    const F = FAMILIES[d.family];
+    const st = d.stats.block ? `Bloqueo ${Math.round(d.stats.block * 100)} %` : `Daño ${d.stats.dmg}`;
+    return { id: d.id, arsenal: true, name: d.name, icon: F.slot === 'shield' ? '🛡' : F.slot === 'spear' ? '🔱' : d.family.startsWith('hacha') ? '🪓' : d.family === 'maza' || d.family === 'martillo' ? '🔨' : '🗡', price: d.price, need: d.tier >= 3 ? 1 : 0, desc: `${d.desc} ${F.name} · ${st}. ${F.desc}`, stock: 1 };
+  });
+}
+
 export const SHOPS = {
   silas: [
     { id: 'bow', name: BOWS.arco_tallado.name, icon: '🏹', price: 25, desc: `${BOWS.arco_tallado.desc} Con 10 flechas. Mantén 🏹 para tensar.`, stock: 1 },
@@ -175,6 +187,7 @@ export const SHOPS = {
     { id: 'edge', name: 'Afilado del machete', icon: '🔪', price: 22, desc: '+30 % de daño con el machete. Para siempre.', stock: 1 },
     { id: 'tip', name: 'Punta de aguijón (lanza)', icon: '🔱', price: 30, desc: 'Punta arrancada a un Griever: +35 % de daño con la lanza.', stock: 1 },
     { id: 'bone', name: 'Puntas de hueso', icon: '🦴', price: 18, desc: 'Tus flechas atraviesan mejor el caparazón: +25 % de daño.', stock: 1 },
+    ...arsenalShop(1, 2),
   ],
   mara: [
     { id: 'stitch', name: 'Que Mara te cosa', icon: '🩹', price: 6, desc: 'Te cura del todo, aquí mismo.', stock: -1 },
@@ -202,6 +215,9 @@ export const SHOPS = {
     { id: 'hacha_area', forge: true, name: SWORDS.hacha_area.name, icon: '🪓', price: 22, mats: { hierro: 2 }, desc: `${SWORDS.hacha_area.desc} Daño ${SWORDS.hacha_area.stats.dmg}.`, stock: 1 },
     { id: 'martillo_forja', forge: true, name: SWORDS.martillo_forja.name, icon: '🔨', price: 45, need: 1, mats: { hierro: 4 }, desc: `${SWORDS.martillo_forja.desc} Daño ${SWORDS.martillo_forja.stats.dmg}, lento.`, stock: 1 },
     { id: 'hacha_doble', forge: true, name: SWORDS.hacha_doble.name, icon: '🪓', price: 95, need: 3, mats: { hierro: 5, aguijon: 2 }, desc: `${SWORDS.hacha_doble.desc} Daño ${SWORDS.hacha_doble.stats.dmg}, gran alcance.`, stock: 1 },
+    // M6A: armas forjadas del catálogo y reparación básica (provisional: la 6B trae la herrería completa)
+    ...arsenalShop(3, 5),
+    { id: 'repair', name: 'Reparar tu equipo', icon: '🔧', price: 0, desc: 'Brann deja como nuevo todo lo que llevas puesto. El precio depende de lo gastado y de la rareza.', stock: -1 },
     // v17: la forja — se paga con lo que arrancas al Laberinto (restos, trampas, Grievers, escarabajos)
     { id: 'temper', forge: true, name: 'Templar tu hoja', icon: '🔥', price: 10, mats: { hierro: 3, aguijon: 1 }, desc: 'Brann templa tu arma con aguijón fundido: +15 % de daño cuerpo a cuerpo.', stock: 1 },
     { id: 'rivets', forge: true, name: 'Remaches de hierro', icon: '🔩', price: 15, mats: { hierro: 4, cuero: 2 }, desc: 'Refuerza tu ropa con chapa de las trampas de CRUEL: −5 % de daño extra.', stock: 1 },
@@ -565,7 +581,7 @@ export class Camp {
     return SHOPS[v.id].filter((it) => !it.diff || it.diff === game.difficulty).map((it) => {
       const st = v.stock[it.id];
       const why = this._blocked(game, it);
-      const price = this._price(it);
+      const price = it.id === 'repair' ? repairCost(p) : this._price(it);
       const gain = it.id === 'sell_res' ? (game.disc?.resourceValue?.() || 0) : undefined; // M4B
       return { ...it, price, gain, matsTxt: it.mats ? matsText(it.mats) : '', left: st, can: !why && st !== 0 && p.coins >= price, why: st === 0 ? 'Agotado hasta mañana' : why };
     });
@@ -581,6 +597,12 @@ export class Camp {
       const own = { temper: p.upgrades.temper && 'Ya está templada', rivets: p.upgrades.rivets && 'Ya los llevas', quiet: p.upgrades.quiet && 'Ya las llevas', receiver: p.upgrades.receiver && 'Ya lo tienes', stingarrows: !p.weapons.includes('bow') && 'Necesitas un arco' }[it.id];
       if (own) return own;
       if (lack.length) return `Faltan: ${lack.join(', ')}`;
+    }
+    if (it.id === 'repair') return repairCost(p) > 0 ? '' : 'No hay nada que reparar';
+    if (it.arsenal) {
+      const slot = slotOf(it.id);
+      if (p.gear?.on?.[slot]?.def === it.id) return 'Ya lo llevas';
+      if (p.gear?.bag?.some((x) => x.def === it.id)) return 'Ya lo tienes en la reserva';
     }
     if (it.need && game.kills < it.need) return it.need === 1 ? 'Abate un Griever primero' : `Abate a ${it.need} Grievers (llevas ${game.kills})`;
     if (BOWS[it.id]) return p.bowId === it.id ? 'Ya lo llevas' : ((BOWS[p.bowId]?.tier || 0) > BOWS[it.id].tier ? 'Ya llevas un arco mejor' : '');
@@ -617,10 +639,16 @@ export class Camp {
     if (!v || !it) return null;
     const why = this._blocked(game, it);
     if (why || v.stock[it.id] === 0) return why || 'Agotado';
-    const price = this._price(it);
+    const price = it.id === 'repair' ? repairCost(p) : this._price(it);
     if (p.coins < price) return `Te faltan ${price - p.coins} ${COIN}.`;
     let reply = '';
     let gear = false;
+    if (it.id === 'repair') { repairAll(p); gear = true; reply = '*golpe, golpe, lima* Ya está. Y no lo trates así, que no es una pala.'; }
+    else if (it.arsenal) {
+      equipNew(game, makeInstance(p, it.id, { rar: 'comun', from: 'shop', mode: game.difficulty }));
+      gear = true;
+      reply = slotOf(it.id) === 'shield' ? 'Bájalo cuando vayas a golpear con las dos manos. Si no, que no se separe de tu brazo.' : 'Pruébalo contra un poste antes que contra un Griever.';
+    } else
     if (BOWS[it.id]) {
       if (!p.weapons.includes('bow')) p.weapons.push('bow');
       p.bowId = it.id; p.weapon = 'bow'; p.arrows = Math.max(p.arrows, 10); gear = true;

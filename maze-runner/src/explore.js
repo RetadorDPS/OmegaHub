@@ -19,6 +19,7 @@
    Sin three.js: sólo datos y lógica (también va en el archivo único).
    ============================================================= */
 
+import { rollLoot, lootTier } from './loot.js';
 import { T, FL, DIL } from './world.js';
 import { makeRng } from './rng.js';
 import { coinGain } from './rules.js';
@@ -757,6 +758,9 @@ export class Explore {
     if (p.weapons.includes('bow') && Math.random() < 0.5) { const n = 2 + ((Math.random() * 3) | 0); p.arrows = Math.min(60, p.arrows + n); got.push(`➶${n}`); }
     if (Math.random() < 0.25 && g.addToBag('medkit')) got.push('✚');
     if ((p.chalk || 0) < 3 && Math.random() < 0.4) { p.chalk = (p.chalk || 0) + 2; got.push('✏2'); }
+    // M6A: a veces, su arma o una pieza de su equipo (src/loot.js)
+    const gt = rollLoot(g, 'remains', { tier: lootTier(p), biome: g.world?.biomeAt?.(r.floor, r.x, r.y)?.id || g.world?.biomeAt?.(r.floor, r.x, r.y) });
+    if (gt) got.push(`🗡 ${gt}`);
     g.audio?.pickup?.();
     const found = this.remains.filter((x) => x.looted && !x.edda).length;
     g.toast(`✝ ${r.name}, corredor. ${r.words}  (${got.join(' ')})`, 6.5);

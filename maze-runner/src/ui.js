@@ -2,6 +2,9 @@
    Maze Runner Mobile — Interfaz (menús, HUD, ranking, ajustes)
    ============================================================= */
 
+import { ensureGear, defOf, slotOf, instValue, equipFromBag, discard, unequip, BAG_CAP } from './inventory.js';
+import { RARITIES, FAMILIES, AFFIXES, GEAR_SLOTS, SLOT_NAMES, weightClass, oneHanded, WEAPON_DEFS } from './data/items.js';
+import { armorMods, statRows, pieceReduction } from './gearcalc.js';
 import { DIFFICULTY } from './rpg.js';
 import { loadRunData, clearRun, listSlots, loadSlot, deleteSlot, setActiveSlot, getActiveSlot, mostRecentSlot, migrateLegacy, allRuns, writeTombstone } from './save.js';
 import { DIFFICULTY_TABLE, deathLines, threatLines } from './data/difficulty.js';
@@ -215,8 +218,12 @@ export class UI {
       const d = W[w] || { icon: '?', name: w };
       const on = p.weapon === w;
       // v15: nombre del modelo (hoja/arco del diseñador) y su daño
-      const sw = w === 'machete' ? SWORDS[p.bladeId || DEFAULT_BLADE] : null, bw = w === 'bow' ? BOWS[p.bowId] : null;
-      const nm = sw?.name || bw?.name || d.name;
+      // M6A: nombres y datos del catálogo (data/items.js), con el color de la rareza
+      const sw = w === 'machete' ? WEAPON_DEFS[p.bladeId || DEFAULT_BLADE] : w === 'spear' ? WEAPON_DEFS[p.spearId || 'lanza_tosca'] : null, bw = w === 'bow' ? (WEAPON_DEFS[p.bowId] || BOWS[p.bowId]) : null;
+      const slotK = w === 'machete' ? 'blade' : w === 'spear' ? 'spear' : w === 'bow' ? 'bow' : null;
+      const rc = slotK && p.gear?.on?.[slotK] ? RARITIES[p.gear.on[slotK].rar]?.color : null;
+      const nm0 = sw?.name || bw?.name || d.name;
+      const nm = rc && rc !== RARITIES.comun.color ? `<span style="color:${rc}">${escapeHtml(nm0)}</span>` : nm0;
       const vt = w === 'machete' ? variantTag(p, 'blade', p.runDiff) : w === 'bow' ? variantTag(p, 'bow', p.runDiff) : null;
       const sub = (sw ? `<small>daño ${sw.stats.dmg} · nivel ${sw.tier}</small>` : bw ? `<small>daño ${bw.stats.dmg} · alcance ${bw.stats.range}</small>` : '') + tagHtml(vt);
       return `<button type="button" class="bag-w${on ? ' on' : ''}" data-equip="${w}"><span class="ic">${d.icon}</span><span>${nm}${sub}</span>${on ? '<em>en la mano</em>' : ''}</button>`;
@@ -254,10 +261,70 @@ export class UI {
       arm.innerHTML = Object.entries(ARMOR_SLOTS).map(([slot, label]) => {
         const id = p.armor?.[slot]; const a = id && ARMOR[id];
         const vt = a ? variantTag(p, slot, p.runDiff) : null;
-        return `<div class="arm-slot${a ? ' on' : ''}"><span class="ic">${a ? a.icon : '·'}</span><span class="k">${label}</span><span class="nm">${a ? a.name : 'Nada'}${tagHtml(vt)}</span>${a ? `<em>−${Math.round(a.red * 100)}%</em>` : ''}</div>`;
+        const ri = p.gear?.on?.[slot], rc = ri ? RARITIES[ri.rar]?.color : null;
+        return `<div class="arm-slot${a ? ' on' : ''}"><span class="ic">${a ? a.icon : '·'}</span><span class="k">${label}</span><span class="nm"${rc && ri.rar !== 'comun' ? ` style="color:${rc}"` : ''}>${a ? a.name : 'Nada'}${tagHtml(vt)}</span>${a ? `<em>−${Math.round(pieceReduction(p, slot) * 100)}%</em>` : ''}</div>`;
       }).join('') + `<div class="arm-slot wallet"><span class="ic">${COIN}</span><span class="k">Piezas</span><span class="nm">${p.coins}</span></div>`;
       this.el('bagArmorPct').textContent = `· protege ${Math.round(armorReduction(p) * 100)}% del daño${p.serum ? ` · suero ×${p.serum}` : ''}`;
     }
+    this.renderGear();
+  }
+
+  /** M6A §14: equipo puesto (rareza, desgaste), reserva y comparación. Compacto para móvil. */
+  renderGear() {
+    const g = this.game, p = g.player, box = this.el('bagGear');
+    if (!box || !p) return;
+    const G = ensureGear(p), M = armorMods(p);
+    this.el('bagGearInfo').textContent = `· ${M.kg} kg${M.heavy ? ` · ${M.heavy} pesada${M.heavy > 1 ? 's' : ''}` : ''}${M.speed < 1 ? ` · −${Math.round((1 - M.speed) * 100)} % velocidad` : ''} · reserva ${G.bag.length}/${BAG_CAP}`;
+    const card = (inst, slot, on) => {
+      const d = defOf(inst.def), R = RARITIES[inst.rar] || RARITIES.comun;
+      const fr = inst.durMax ? Math.max(0, inst.dur / inst.durMax) : 1;
+      const fam = d?.kind === 'weapon' ? FAMILIES[d.family]?.name : `${SLOT_NAMES[slot]} · ${weightClass(d?.weight || 0)}`;
+      return `<button type="button" class="gear-it${on ? ' on' : ''}" style="--rc:${R.color}" data-gear="${inst.uid}" data-slot="${slot}"${on ? ' data-on="1"' : ''}>`
+        + `<span class="gn">${escapeHtml(d?.name || inst.def)}</span><span class="gf">${escapeHtml(fam || '')}${R.id !== 'comun' ? ` · ${R.name}` : ''}</span>`
+        + `<span class="gd"><i style="width:${Math.round(fr * 100)}%;background:${fr <= 0 ? '#c33' : fr < 0.25 ? '#e8a33c' : '#6fbf6a'}"></i></span></button>`;
+    };
+    const on = GEAR_SLOTS.filter((s) => G.on[s]).map((s) => card(G.on[s], s, true));
+    const bag = [...G.bag].sort((a, b) => (RARITIES[b.rar].order - RARITIES[a.rar].order) || (instValue(b) - instValue(a))).map((x) => card(x, slotOf(x.def), false));
+    box.innerHTML = `<div class="gear-row">${on.join('') || '<span class="tiny-note">Nada equipado</span>'}</div>`
+      + `<div class="gear-sub">Reserva</div><div class="gear-row">${bag.join('') || '<span class="tiny-note">Vacía: lo que encuentres y no te pongas se guarda aquí.</span>'}</div>`;
+    box.querySelectorAll('[data-gear]').forEach((b) => b.addEventListener('click', () => this.showGearCompare(+b.dataset.gear, b.dataset.slot, !!b.dataset.on)));
+    if (this._cmpUid) this.showGearCompare(this._cmpUid, this._cmpSlot, this._cmpOn, true);
+  }
+
+  showGearCompare(uid, slot, isOn, keep = false) {
+    const g = this.game, p = g.player, G = ensureGear(p), el = this.el('bagCmp');
+    const inst = isOn ? G.on[slot] : G.bag.find((x) => x.uid === uid);
+    if (!el || !inst || (isOn && inst.uid !== uid)) { el?.classList.add('hidden'); this._cmpUid = null; return; }
+    if (keep !== true && this._cmpUid === uid) { el.classList.add('hidden'); this._cmpUid = null; return; }
+    this._cmpUid = uid; this._cmpSlot = slot; this._cmpOn = isOn;
+    const d = defOf(inst.def), R = RARITIES[inst.rar] || RARITIES.comun;
+    const cur = !isOn ? G.on[slot] : null;
+    const A = statRows(p, slot, inst), B = cur ? statRows(p, slot, cur) : [];
+    const rows = A.map((r, i) => {
+      const o = B[i];
+      let delta = '';
+      if (o && o.k === r.k && r.t !== o.t && Math.abs(r.v - o.v) > 1e-3) { const better = (r.v > o.v) === r.hi; delta = `<b class="${better ? 'up' : 'down'}">${better ? '▲' : '▼'}</b>`; }
+      return `<div class="cmp-r"><span>${r.k}</span><span>${r.t} ${delta}</span>${o ? `<span class="was">${o.t}</span>` : '<span></span>'}</div>`;
+    }).join('');
+    const aff = (inst.aff || []).map((a) => AFFIXES[a]).filter(Boolean).map((a) => `<span class="aff">${escapeHtml(a.name)}: ${escapeHtml(a.desc)}</span>`).join('');
+    const trait = d?.unique?.traitDesc ? `<span class="aff trait">★ ${escapeHtml(d.unique.traitDesc)}</span>` : '';
+    const only = inst.only ? `<span class="aff only">Sólo existe en ${inst.only === 'pesadilla' ? 'Pesadilla' : inst.only}</span>` : '';
+    const coins = Math.max(1, Math.round(instValue(inst) / 3));
+    const twoH = slot === 'shield' && !oneHanded(p.bladeId) && p.weapons.includes('machete') ? '<span class="tiny-note">Con tu arma de dos manos el escudo va a la espalda.</span>' : '';
+    el.innerHTML = `<div class="cmp-h" style="color:${R.color}">${escapeHtml(d?.name || inst.def)} <small>${R.name}${inst.var ? ` · ${escapeHtml(inst.var.v)}` : ''}</small></div>`
+      + `<div class="cmp-d">${escapeHtml(d?.desc || '')}</div>${aff}${trait}${only}${twoH}`
+      + `<div class="cmp-t">${cur ? `<div class="cmp-r hd"><span></span><span>Este</span><span>Llevas</span></div>` : ''}${rows}</div>`
+      + `<div class="row wrap">${isOn ? (slot === 'shield' ? '<button type="button" class="ghost" data-cmp="off">Quitar escudo</button>' : '') : `<button type="button" class="primary" data-cmp="eq">Equipar</button><button type="button" class="ghost" data-cmp="del">Desmontar (+${coins} ${COIN})</button>`}<button type="button" class="ghost" data-cmp="x">Cerrar</button></div>`;
+    el.classList.remove('hidden');
+    el.querySelectorAll('[data-cmp]').forEach((b) => b.addEventListener('click', () => {
+      const a = b.dataset.cmp;
+      if (a === 'eq') { equipFromBag(g, uid); g.audio?.pickup?.(); }
+      else if (a === 'del') { discard(g, uid); g.audio?.coin?.(); }
+      else if (a === 'off') unequip(g, 'shield');
+      this._cmpUid = null; el.classList.add('hidden');
+      g.syncGear?.();
+      this.renderBag();
+    }));
   }
 
   /** Pausa la partida y muestra un panel por encima (mapa, bitácora…). */
