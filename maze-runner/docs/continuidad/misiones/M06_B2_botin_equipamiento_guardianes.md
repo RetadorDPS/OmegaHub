@@ -1,6 +1,6 @@
 # MISIÓN 6B — PARTE 2 DE 2 (encargo recibido el 2026-12-10)
 
-> Copia literal del encargo del propietario. El texto llegó **cortado en el punto 42** («Prueba de experiencia»): a continuación venía la petición «Dame un listado lo primero de cuántas armas enemigos y eventos tenemos ya». Llegó cuando la **parte 1 aún no estaba cerrada** (faltaban la publicación 1, las especies nuevas y la publicación 2). Ver `PUNTO_DE_REANUDACION.md`.
+> Copia literal del encargo del propietario. **Completado el 2026-12-10 con el reenvío íntegro (puntos 42–45 y directriz final).** La primera vez llegó **cortado en el punto 42** («Prueba de experiencia»): a continuación venía la petición «Dame un listado lo primero de cuántas armas enemigos y eventos tenemos ya». Llegó cuando la **parte 1 aún no estaba cerrada** (faltaban la publicación 1, las especies nuevas y la publicación 2). Ver `PUNTO_DE_REANUDACION.md`.
 
 ---
 
@@ -908,10 +908,66 @@ Realiza recorridos reales y pruebas visuales.
 
 No inventes resultados.
 
-42. Prueba de experiencia
-Dame un listado lo primero de cuántas armas enemigos y eventos tenemos ya .
-Try again
-
----
-
-*(El texto termina aquí: el punto 42 llegó incompleto.)*
+42. Prueba de experiencia completa
+Realiza expediciones prolongadas, tanto individualmente como acompañado de una escuadra.
+Evalúa:
+Cuánto tiempo transcurre sin encontrar contenido.
+Cuántos encuentros aparecen.
+Cuántas especies diferentes se encuentran.
+Cuántas recompensas se consiguen.
+Cuántos recursos se descubren.
+Qué utilidad tienen los callejones.
+Qué diferencias existen entre regiones.
+Qué ocurre durante la noche.
+Cómo evoluciona el equipamiento.
+Cómo evolucionan los compañeros.
+Si existen motivos para seguir explorando.
+Utiliza los resultados para corregir zonas excesivamente vacías.
+Evalúa la experiencia completa, no únicamente estadísticas.
+43. Criterio fundamental de aceptación
+El videojuego no puede continuar sintiéndose como un mundo enorme y vacío.
+El jugador debe tener motivos frecuentes para explorar, combatir, descubrir, recoger botín, mejorar equipamiento y continuar avanzando.
+Debe existir incertidumbre al doblar una esquina.
+Debe existir satisfacción al derrotar criaturas.
+Debe existir curiosidad al investigar un callejón.
+Debe existir motivación al descubrir equipamiento superior.
+Debe existir una razón para alcanzar la siguiente región.
+Los compañeros deben enriquecer la experiencia normal del videojuego y no limitarse a seguir pasivamente al jugador.
+44. Publicación automática final
+Ejecuta la regresión integral.
+Publica automáticamente cuando la entrega esté funcional y verificada.
+Actualiza el service worker.
+Comprueba la versión publicada.
+Regenera MazeRunner.html y la APK.
+Conserva una versión recuperable anterior al despliegue.
+Actualiza la documentación permanente de continuidad.
+Guarda código, decisiones, recursos, licencias, pruebas, limitaciones y puntos de reanudación.
+45. Informe al propietario
+Comunica:
+Enlace actualizado.
+Commit publicado.
+Cantidad real de especies jugables.
+Cantidad real de armas.
+Cantidad real de armaduras y conjuntos.
+Cantidad de jefes.
+Cantidad de regiones y sectores.
+Nuevos contenidos.
+Funcionamiento del botín.
+Progresión territorial.
+Funcionamiento del primer guardián.
+Cómo reclutar compañeros.
+Cómo dirigir escuadras.
+Cómo personalizar controles.
+Estado real del online.
+Rendimiento medido.
+Problemas pendientes.
+Diferencia contenido terminado, parcial y pendiente.
+Si existe un bloqueo importante, prepara un mensaje independiente para ChatGPT.
+En caso contrario, finaliza indicando:
+«MISIÓN 6B COMPLETADA, VERIFICADA Y PUBLICADA. Solicita la misión 6C: ecosistemas avanzados, nuevas criaturas, inteligencia animal, encuentros especiales y expansión de la vida del laberinto».
+No comiences automáticamente la misión 6C.
+DIRECTRIZ FINAL:
+No queremos simplemente un laberinto grande.
+Queremos un universo vivo, peligroso, misterioso, entretenido y lleno de oportunidades.
+Cada expedición debe poder convertirse en una historia diferente.
+El jugador debe sentir constantemente que merece la pena continuar explorando.
