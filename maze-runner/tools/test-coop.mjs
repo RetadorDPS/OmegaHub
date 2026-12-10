@@ -109,11 +109,19 @@ try {
     gr.wake(b.x + 6, b.y, 400); gr.dormant = false; gr.state = 0;
     return gr.id;
   });
-  await sleep(2500);
-  const gPos = await Promise.all([A, B].map((p) => ev(p, (id) => { const gr = window.__maze.game.grievers[id]; return { x: gr.x, y: gr.y, d: gr.dormant, hp: gr.hp }; }, gid)));
-  t('El Griever despierto en el anfitrión aparece igual en el invitado', !gPos[1].d && Math.hypot(gPos[0].x - gPos[1].x, gPos[0].y - gPos[1].y) < 2.5, JSON.stringify(gPos));
+  await sleep(1500);
+  // el invitado lo dibuja con el retraso de interpolación de la red (~0,3 s) y
+  // un Griever en caza corre a 6–8 m/s: se compara con el RASTRO del último
+  // segundo en el anfitrión, no con su posición de este instante
+  await ev(A, (id) => { const gr = window.__maze.game.grievers[id], tr = (window.__gTrail = []); const t0 = performance.now(); const tick = () => { tr.push([gr.x, gr.y]); if (performance.now() - t0 < 1200) requestAnimationFrame(tick); }; tick(); }, gid);
+  await sleep(1000);
+  const gB = await ev(B, (id) => { const gr = window.__maze.game.grievers[id]; return { x: gr.x, y: gr.y, d: gr.dormant, hp: gr.hp }; }, gid);
+  await sleep(300);
+  const gA = await ev(A, (id) => { const gr = window.__maze.game.grievers[id]; return { x: gr.x, y: gr.y, hp: gr.hp, trail: window.__gTrail }; }, gid);
+  const gNear = Math.min(...gA.trail.map(([x, y]) => Math.hypot(x - gB.x, y - gB.y)));
+  t('El Griever despierto en el anfitrión aparece igual en el invitado', !gB.d && gNear < 1.5, `invitado a ${gNear.toFixed(2)} m del rastro del anfitrión (${gA.trail.length} muestras)`);
   // el invitado le pega: decide el anfitrión
-  const hp0 = gPos[0].hp;
+  const hp0 = gA.hp;
   await ev(B, (id) => { const g = window.__maze.game; g.combat.damageGriever(g.grievers[id], 50, 0.3, 1); }, gid);
   await sleep(1500);
   const hp1 = await ev(A, (id) => window.__maze.game.grievers[id].hp, gid);
