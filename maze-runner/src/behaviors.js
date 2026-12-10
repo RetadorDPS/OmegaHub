@@ -84,8 +84,9 @@ export function speciesPre(g, dt, game, d) {
     g.stone = true; g.posture = 'stone'; g.atk = null;
     const gp = g.guardPt || g.home || { x: g.spawnX, y: g.spawnY };
     const touch = Math.hypot(p.x - gp.x, p.y - gp.y) < (P.guardR || 4) || d < 2.6;
-    if (p.floor === g.floor && (touch || g.hitT > 0)) {
-      g.stone = false; g.wakeT = game.time + 45;
+    // el golpe aturde más de lo que dura hitT: se recuerda con stoneHit
+    if (p.floor === g.floor && (touch || g.hitT > 0 || g.stoneHit)) {
+      g.stone = false; g.stoneHit = false; g.wakeT = game.time + 45;
       g.state = CHASE; g.aware = 1; g.alertTimer = 10; g.lastX = p.x; g.lastY = p.y; g.attackCd = 0.6;
       game.audio?.creature?.(g, 'shriek', 0.9);
       game.fauna?.onWake?.(g, 'stone');
@@ -223,6 +224,8 @@ function scavTick(g, dt, game, d, P) {
 }
 
 /** Sentidos según el perfil y lo que está haciendo. */
+const hasBehP = (P, b) => P.beh.includes(b);
+
 export function speciesPerc(g, game) {
   const P = profOf(g, game); if (!P) return { see: 1, hear: 1 };
   let see = P.see ?? 1, hear = P.hear ?? 1;
@@ -234,6 +237,12 @@ export function speciesPerc(g, game) {
       const up = Math.sin((game.time + (g.id || 0) * 1.7) * 0.9) > 0.55;
       see *= up ? 1 : 0.45; hear *= 0.75;
     } else if (a === 'hide') { see *= 0.8; }
+  }
+  // territorial: fuera de su territorio no le interesas (ni te vuelve a buscar
+  // nada más rendirse); sólo los intrusos le hacen avisar y atacar
+  if (P.beh.includes('territorial') && g.state !== CHASE && !hasBehP(P, 'depredador')) {
+    const p = game.player, h = g.home || { x: g.spawnX, y: g.spawnY };
+    if (p && Math.hypot(p.x - h.x, p.y - h.y) > (P.terrR || 10) * 1.4) { see = 0; hear = 0; }
   }
   if (P.blind) see = 0;
   return { see, hear };
@@ -322,7 +331,7 @@ export function speciesAttack(g, nd, sees, game) {
 
 /** Ajusta el daño de un golpe: sorpresa (dormida, comiendo) y estatua. */
 export function speciesHit(g, dmg) {
-  if (g.stone) return dmg * 0.22;
+  if (g.stone) { g.stoneHit = true; return dmg * 0.22; }
   if (g.state !== CHASE && (g.sleeping || g.act === 'feed' || g.act === 'rest')) return dmg * (g.sleeping ? 2 : 1.5);
   return dmg;
 }

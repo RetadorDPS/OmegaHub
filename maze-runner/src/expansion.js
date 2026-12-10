@@ -224,7 +224,10 @@ export class Expansion {
     cand.sort((a, b) => a[0] - b[0]);
     for (const [, g] of cand) {
       if (active >= MAX_ACTIVE) break;
-      if (this._unpark(g)) active += g.spec && SPECIES[g.spec].critter ? 0.5 : 1;
+      // M6B-1: el peso (media plaza las pequeñas) no puede pasar del tope
+      const wgt = g.spec && SPECIES[g.spec].critter ? 0.5 : 1;
+      if (active + wgt > MAX_ACTIVE) continue;
+      if (this._unpark(g)) active += wgt;
     }
     this.active = active;
   }

@@ -61,7 +61,8 @@ await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout:
 await page.evaluate(() => { const g = window.__maze.game; g.skipIntro(true); g.player.health = 100; g.player.maxHealth = 100; });
 await new Promise((r) => setTimeout(r, 800));
 
-const R = await page.evaluate(() => {
+const R = await page.evaluate(async () => {
+  const BEH = await import('/src/behaviors.js');
   const g = window.__maze.game, w = g.world, p = g.player, X = g.wx, F = g.fauna;
   const out = {};
   g.graceTime = -1;
@@ -118,16 +119,16 @@ const R = await page.evaluate(() => {
       const chased = c.state === 1;
       const far = spot(c.home.x, c.home.y, c.floor, 32, false);
       if (far) putP(far, c.floor);
-      run([c], 30);
-      out.terr = { warn, chased, gaveUp: c.state !== 1 };
+      const st = []; for (let k = 0; k < 6; k++) { run([c], 10); st.push(c.state); }
+      out.terr = { warn, chased, gaveUp: c.state !== 1, far: !!far, pHome: +Math.hypot(p.x - c.home.x, p.y - c.home.y).toFixed(1), st: st.join('') };
     }
   }
   // --- C. dormida: el sapo de día duerme; agachado pasas, corriendo lo despiertas
   {
     const [c, s] = findWith('sapo', (c) => spot(c.home.x, c.home.y, c.floor, 3));
     if (c) {
-      isolate([c]); c.act = 'sleep'; c.spawnAct = null;
-      putP({ x: c.home.x + 40, y: c.home.y }, c.floor + 0); p.x = c.home.x; p.y = c.home.y; p.floor = c.floor === 0 ? 1 : 0;
+      isolate([c]); c.act = 'sleep'; c.spawnAct = null; c.actHold = g.time + 999;
+      putP(spot(c.home.x, c.home.y, c.floor, 40, false) || { x: c.home.x + 40, y: c.home.y }, c.floor);
       run([c], 10);
       const asleep = !!c.sleeping;
       putP(s, c.floor); p.crouch = true; p.moving = true;
@@ -156,9 +157,9 @@ const R = await page.evaluate(() => {
       const stone = !!c.stone && c.posture === 'stone';
       const hp0 = c.hp; c.takeHit(40, p.x, p.y, w, 0.3, 1);
       const dStone = hp0 - c.hp;
-      run([c], 2);
+      run([c], 15);
       const wokeOnHit = !c.stone && c.state === 1;
-      c.hp = c.maxHp; c.state = 1; const hp1 = c.hp; c.takeHit(40, c.x + c.fx * 3, c.y + c.fy * 3, w, 0.3, 1);
+      c.hp = c.maxHp; c.state = 1; const hp1 = c.hp; c.takeHit(40, c.x - c.fy * 3, c.y + c.fx * 3, w, 0.3, 1);   // de lado: sin coraza ni espalda
       out.stone = { stone, dStone: +dStone.toFixed(1), dAwake: +(hp1 - c.hp).toFixed(1), wokeOnHit };
       // de noche ya no es piedra: camina
       c.wakeT = 0; c.state = 0; setNight(true); run([c], 10);
@@ -182,9 +183,7 @@ const R = await page.evaluate(() => {
       run(mem, 45);
       const hunting = mem.filter((x) => x.state === 1 || x.state === 2).length;
       // rodeo: los puntos de los que no son el jefe, distintos
-      const { speciesChase } = window.__species || {};
-      const slots = mem.filter((x) => !x.leader).map((x) => { const t = (window.__beh?.speciesChase || (() => null))(x, g, p, 8); return t ? `${t.x.toFixed(1)},${t.y.toFixed(1)}` : null; }).filter(Boolean);
-      void speciesChase;
+      const slots = mem.filter((x) => !x.leader).map((x) => { const t = BEH.speciesChase(x, g, p, 8); return t ? `${t.x.toFixed(1)},${t.y.toFixed(1)}` : null; }).filter(Boolean);
       out.pack = { n: mem.length, hunting, slots: slots.length, distinct: new Set(slots).size === slots.length };
       // matamos a la mitad: los demás se retiran
       for (const m of mem) m.state = 1;
