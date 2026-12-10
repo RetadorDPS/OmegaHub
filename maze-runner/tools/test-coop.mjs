@@ -212,6 +212,9 @@ try {
   // ---------------- uso medido
   const use = await Promise.all([A, B, C].map((p) => ev(p, () => window.__maze.game.coop.ch.usage())));
   console.log('uso:', use.map((u, i) => `${'ABC'[i]}: ${u.out} env (${u.outHz.toFixed(2)}/s), ${u.in} rec, ${(u.bytesOut / 1024).toFixed(1)} KB env`).join(' · '));
+  // M6B-1: con más de 200 criaturas, ningún mensaje puede pasar del tope (se perdería)
+  const drop = await Promise.all([A, B, C].map((p) => ev(p, () => window.__maze.game.coop.ch.stats.dropped)));
+  t('Ningún mensaje descartado por tamaño (estado inicial y mundo troceados)', drop.every((d) => d === 0), `descartados ${drop.join('/')}; criaturas ${await ev(A, () => window.__maze.game.grievers.length)}`);
 
   // ---------------- el anfitrión se va: pausa
   await ev(A, () => { const c = window.__maze.game.coop; c.ch.send('bye', {}); c.ch.close(); });
@@ -232,6 +235,12 @@ try {
   t('Sin errores JS en los 4 navegadores', errs.length === 0, errs.slice(0, 4).join(' | '));
 } catch (e) {
   console.error(e);
+  // qué pasaba en cada navegador cuando se cortó
+  for (const b of browsers) for (const pg of await b.pages().catch(() => [])) {
+    if (!pg.errs) continue;
+    const st = await pg.evaluate(() => { const g = window.__maze?.game; return g ? { state: g.state, status: g.coop?.status, net: g.coop?.netStatus, host: !!g.coop?.host, guest: !!g.coop?.guest } : null; }).catch(() => null);
+    console.error(`  ${pg.tag}: ${JSON.stringify(st)} errores: ${pg.errs.slice(0, 5).join(' | ') || 'ninguno'}`);
+  }
   fail++;
 } finally {
   for (const b of browsers) await b.close().catch(() => {});

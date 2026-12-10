@@ -47,7 +47,9 @@ const POSTURES = [null, 'sleep', 'rest', 'feed', 'warn', 'stone', 'flee', 'stalk
 const GIVE_ITEMS = ['medkit', 'food', 'battery'];
 const INTERP_MS = 120;
 // eventos que sólo puede mandar el anfitrión
-const HOST_ONLY = new Set(['go', 'init', 'w', 'xp', 'rs', 'tk', 'hurt', 'pz']);
+// M6B-1: criaturas por mensaje (≈ 70 bytes cada una; tope de 6000 en coopnet.js)
+const INIT_G = 40, CHUNK_G = 60;
+const HOST_ONLY = new Set(['go', 'init', 'wi', 'w', 'xp', 'rs', 'tk', 'hurt', 'pz']);
 const ANY = new Set(['p', 'hello', 'take', 'drop', 'hit', 'give', 'got', 'bye']);
 
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -196,7 +198,7 @@ export class Coop {
     const room = this.room;
     if (this.active && this.isHost) this.saveLocal();
     this.ch?.send('bye', {});
-    this.ch?.close(); this.ch = null;
+    this.ch?.close(); this.ch = null; this._ready = false; this._initG = [];
     clearInterval(this._hbI);
     if (room) { try { await rpc('coop_leave', { p_room: room.room_id, p_key: this.key || coopKey() }); } catch { /* sin red: el servidor la libera a los 2 min */ } }
     lsDel(LS_SESSION);
@@ -235,6 +237,7 @@ export class Coop {
 
   /** Invitado: entra con la semilla del anfitrión (también a media partida). */
   async startAsGuest(init, opts) {
+    this._ready = false;
     this.status = 'playing';
     this._starting = false;
     const mine = this.loadLocal();
@@ -311,10 +314,16 @@ export class Coop {
       case 'go': if (!this.isHost && this.status !== 'playing') this.ch.send('hello', {}); break;
       case 'init':
         if (this.isHost || !Number.isFinite(b.seed)) break;
-        if (this.status !== 'playing') { if (!this._starting) { this._starting = true; this.pendingInit = { ...b, seed: b.seed >>> 0 }; this.on.init?.(this.pendingInit); } }
+        if (this.status !== 'playing') { if (!this._starting) { this._starting = true; this._initG = []; this.pendingInit = { ...b, seed: b.seed >>> 0 }; this.on.init?.(this.pendingInit); } }
         else this._applyInit(b);
         break;
-      case 'w': if (this.guest) this._applyWorld(b); break;
+      case 'w': if (this.guest && this._ready) this._applyWorld(b); break;
+      // M6B-1: el resto de las criaturas del estado inicial (no caben en un mensaje)
+      case 'wi':
+        if (!Array.isArray(b.g)) break;
+        if (this.guest && this._ready) this._applyWorld({ g: b.g }, true);
+        else if ((this._initG = this._initG || []).length < 40) this._initG.push(b.g);
+        break;
       case 'tk': if (this.guest) this._applyTaken(b); break;
       case 'take': if (this.host) this._hostTake(from, b); break;
       case 'drop': if (this.host) this._hostDrop(from, b); break;
@@ -352,12 +361,16 @@ export class Coop {
     // objetos que siguen en el suelo (los demás ya se recogieron)
     const live = [];
     for (const it of g.items) if (it.cid != null && !it.taken) live.push(it.cid);
+    // M6B-1: con las especies hay más de 200 criaturas: el estado inicial va en
+    // varios mensajes (cada uno por debajo del tope de coopnet.js)
+    const all = g.grievers.map((gr) => this._packG(gr, true));
     this.ch.send('init', {
       seed: g.seed, df: g.difficulty, ct: r2(g.cycleT), dc: g.dayCount, tm: r2(g.time),
       rl: (g.reshuffleLog || []).map((r) => [r.sector, r.seed]), lv: live,
-      gr: g.grievers.map((gr) => this._packG(gr, true)), dr: g.world.doors.map((d) => [r2(d.open), d.target]),
+      gr: all.slice(0, INIT_G), gn: all.length, dr: g.world.doors.map((d) => [r2(d.open), d.target]),
       xg: Object.fromEntries((g.world.gates || []).map((x) => [x.id, x.target ? 1 : 0])),
     });
+    for (let i = INIT_G; i < all.length; i += CHUNK_G) this.ch.send('wi', { g: all.slice(i, i + CHUNK_G) });
   }
 
   _applyInit(b) {
@@ -379,6 +392,9 @@ export class Coop {
     if (Array.isArray(b.dr) && b.dr.length === g.world.doors.length) g.world.doors.forEach((d, i) => { d.open = num(b.dr[i][0], 0, 1); d.target = b.dr[i][1] ? 1 : 0; });
     if (b.xg && typeof b.xg === 'object' && !Array.isArray(b.xg)) for (const [id, o] of Object.entries(b.xg).slice(0, 64)) g.wx?.remoteGate(id, o ? 1 : 0);
     this._applyWorld({ g: b.gr, ct: b.ct, dc: b.dc }, true);
+    // los trozos que llegaron mientras se construía el mundo
+    for (const c of this._initG || []) this._applyWorld({ g: c }, true);
+    this._initG = []; this._ready = true;
     this.on.toast?.('👥 Sincronizado con el anfitrión', 2);
   }
 
@@ -580,14 +596,15 @@ export class Coop {
     const list = [];
     for (const gr of g.grievers) {
       if (gr._coopKilled && !gr.dead) gr._coopKilled = false;   // revivió (otra noche): otra muerte posible
-      const near = this._nearAnyone(gr, 120);
+      // M6B-1: las dormidas y aparcadas no se mueven: sólo cuando cambian
+      const near = !gr.dormant && !gr.dead && this._nearAnyone(gr, 120);
       const k = `${gr.dormant ? 1 : 0}${gr.dead ? 1 : 0}`;
       if (near || gr._netK !== k) { list.push(this._packG(gr)); gr._netK = k; }
     }
     const msg = { ct: r2(g.cycleT), dc: g.dayCount, g: list };
     if (this._snd.length) { msg.s = this._snd; this._snd = []; }
-    // si cabe mal en un mensaje, se reparte en dos
-    if (list.length > 60) { this.ch.send('w', { ...msg, g: list.slice(0, 60) }); this.ch.send('w', { g: list.slice(60) }); return; }
+    // si no cabe en un mensaje, se reparte (cada trozo por debajo del tope de coopnet.js)
+    if (list.length > CHUNK_G) { this.ch.send('w', { ...msg, g: list.slice(0, CHUNK_G) }); for (let i = CHUNK_G; i < list.length; i += CHUNK_G) this.ch.send('w', { g: list.slice(i, i + CHUNK_G) }); return; }
     this.ch.send('w', msg);
   }
 
@@ -598,7 +615,7 @@ export class Coop {
     for (const o of Array.isArray(b.g) ? b.g : []) {
       if (!Array.isArray(o) || o.length < 15) continue;
       const id = o[0] | 0;
-      if (id < 0 || id > 400) continue;
+      if (id < 0 || id > 1500) continue;
       let gr = g.grievers[id];
       if (!gr) {
         while (g.grievers.length <= id) g.grievers.push(null);
