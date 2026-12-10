@@ -179,6 +179,15 @@ export function buildShots(w, segHit, mode = 'full', rand = Math.random) {
   return validate(w, shots, segHit);
 }
 
+/** M6B-1: safePoint sólo ve la rejilla; las chozas, el Acantilado o el parkour
+    son mallas de colisión. Seis rayos cortos alrededor de la cámara (más largos
+    que el plano cercano de 0,35 u, para cubrir lo que se mueve entre muestras). */
+const PROBE = 0.6, DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+function nearHit(segHit, x, y, z) {
+  for (const d of DIRS) if (segHit(x, y, z, x + d[0] * PROBE, y + d[1] * PROBE, z + d[2] * PROBE)) return true;
+  return false;
+}
+
 /** Recorre cada plano en pasos de CINE.step y recorta/descarta lo inseguro. */
 function validate(w, shots, segHit) {
   const ok = [], report = [];
@@ -189,7 +198,7 @@ function validate(w, shots, segHit) {
       const t = (i / n) * s.dur, c = s.at(i / n, t);
       samples++;
       const [x, y, z] = c.p;
-      if (!safePoint(w, x, y, z) || (prev && segHit && segHit(prev[0], prev[1], prev[2], x, y, z))) { cut = t; break; }
+      if (!safePoint(w, x, y, z) || (prev && segHit && segHit(prev[0], prev[1], prev[2], x, y, z)) || (segHit && nearHit(segHit, x, y, z))) { cut = t; break; }
       prev = c.p;
     }
     const r = { name: s.name, dur: +s.dur.toFixed(2), samples, cutAt: cut == null ? null : +cut.toFixed(2) };
