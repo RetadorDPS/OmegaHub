@@ -30,6 +30,8 @@ Auditoría inicial: `docs/fase6/AUDITORIA_M6B1.md`.
 
 ## Publicación 2: criaturas y contenido (bloque III, §17–32)
 
+Commit `414fde1`, despliegue `dpl_3Dg22o7XRW28wGRj4i6beNNYnkDL` (READY), sw `f6m6b2` (comprobado en producción). El APK se generó bien (run 48662608360).
+
 El detalle y las cifras por semilla están en `docs/fase6/AUDITORIA_CONTENIDO_M6B1.md`.
 
 | Pedido | Hecho |

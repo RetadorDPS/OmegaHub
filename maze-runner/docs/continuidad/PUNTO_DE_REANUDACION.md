@@ -1,6 +1,12 @@
 # Punto exacto de reanudación
 
-> **[WIP U8, 2026-12-10]** Especies integradas y verificadas: `tools/test-species.mjs` 38/38 (antes de añadir la comprobación de las 15 especies por semilla), capturas con `tools/shots-fauna.mjs`, auditoría en `docs/fase6/AUDITORIA_CONTENIDO_M6B1.md`. En curso: regresión completa (`bash _tmp/regress.sh` → `_tmp/reg/summary.txt`). Después, U9: subir sw a `f6m6b2`, `build-single` + `test-singlefile`, commit, despliegue en Vercel, comprobar sw y APK, informe y mensaje final de la parte 1.
+> **[2026-12-10] MISIÓN 6B, PARTE 1: COMPLETADA, VERIFICADA Y PUBLICADA.**
+> - Publicación 2: commit `414fde1`, despliegue `dpl_3Dg22o7XRW28wGRj4i6beNNYnkDL`, sw `f6m6b2`, APK correcta.
+> - Informe: `docs/fase6/INFORME_M6B1.md`. Auditoría de contenido: `docs/fase6/AUDITORIA_CONTENIDO_M6B1.md`.
+> - **Próxima acción:** esperar a que el propietario pida la parte 2. El encargo ya está guardado en `misiones/M06_B2_botin_equipamiento_guardianes.md`, cortado en el punto 42.
+>   - Plan: dos entregas publicadas. Primero, botín, equipamiento y primer guardián. Después, fabricación, herrería y preparación del online.
+>   - No rehacer las especies: sus materiales (cuero, aguijón, hierro, circuito) ya se recogen.
+> - **Pruebas nuevas o adaptadas en esta parte:** `test-species` (41), `test-coop` (descartes), `test-xnav` (especies, tope 16), `test-oldsave` (índices) y `test-biomes` (`beastCache`).
 
 > **Misión 6B, parte 1, en ejecución (relevo 3).** Encargo literal en `misiones/M06_B1_escuadras_interfaz_criaturas.md`.
 > - La M6A está cerrada y desplegada: `7892705` → `dpl_EnGovpz6gkBngv8HmiLQ5mi4MdgW`, `f6m6a`, APK correcta.
