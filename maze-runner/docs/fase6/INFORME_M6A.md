@@ -268,8 +268,12 @@ Encargo literal: `docs/continuidad/misiones/M06_A_complemento_camara_iluminacion
 - La **6B** solo tiene que activarlas y fabricarlas; la **6C** puede leer `fear` y `lightReach()`.
 
 **5. Rendimiento:**
-- **El farol del jugador no añade ninguna luz.** Usa la PointLight de relleno de la linterna, que ya existía. Mismo número de luces y de programas de sombreado al encenderlo (13 → 13, 108 → 108) **[auto]**.
-- **Compañeros:** luces dinámicas extra según el perfil (bajo 0 · medio 1 · alto 2 · ultra 3), repartidas por prioridad y cercanía. El resto lleva el farol brillante y un halo aditivo en el suelo, sin coste de iluminación **[auto]**.
+- **El farol del jugador no añade ninguna luz.** Usa la PointLight de relleno de la linterna, que ya existía. Mismo número de luces y de programas de sombreado al encenderlo (13 → 13; programas iguales antes y después) **[auto]**.
+- **Compañeros:** una luz dinámica extra **fija** en todos los perfiles; el perfil solo decide si se usa (bajo 0 · el resto 1). Va a la fuente de más prioridad y más cercana. El resto lleva el farol brillante y un halo aditivo en el suelo, sin coste de iluminación **[auto]**.
+- **Corrección del cierre: tirones por cambio de perfil.**
+  - **El fallo.** Al principio el grupo era de 0/1/2/3 luces según el perfil. La calidad automática baja de perfil sola al empezar (alto en la portada → medio al empezar → bajo). Cada cambio del número de luces recompilaba todos los sombreadores: fotogramas de 1,6–2 s después de la intro y 124 programas, frente a 84 en M5B.
+  - **El arreglo.** Grupo fijo: 83 programas y ningún tirón al cambiar de perfil. `test-camara` comprueba que el número de luces no cambia entre perfiles **[auto]**.
+  - Lo detectó `test-gameplay` en la regresión: 2,0 fps en «Renderiza sin congelarse».
 - **Sin sombras** en las luces locales (una PointLight con sombras dibuja la escena seis veces).
 - **Calidad baja:** el farol del jugador ilumina igual y los compañeros dejan su halo; no se pierde nitidez porque no cambia la resolución.
 
@@ -302,7 +306,11 @@ La regresión completa está en `docs/continuidad/ESTADO_ACTUAL.md`, con los res
 - **Por familia:** la ballesta y las arrojadizas no existen.
 - **Nombres de inspiración cinematográfica** en el contenido antiguo: sin cambios. Es una decisión del propietario, ya anotada en la auditoría.
 - **Código muerto:** resuelto. `viewmodel.js` entero se retiró con la 1.ª persona (§21).
-- **Tirón al terminar la intro** (≈ 0,6–1 s con SwiftShader): ya existía en la M5B (medido igual en `aecb229`). Precompilar los sombreadores durante la subida lo empeoraba (1,4 s), así que se descartó. `test-gameplay` mide ahora los fps tras 1,5 s de calentamiento, porque antes fallaba a veces por medir justo ese tirón.
+- **Tirón al terminar la intro** (≈ 0,6–2 s con SwiftShader). Ya existía en la M5B (medido igual en `aecb229`).
+  - Ocurre cuando se salta la subida antes de que se hayan compilado los sombreadores de lo que aparece. La compilación en paralelo de WebGL da dos fotogramas largos: uno al crear los programas y otro al usarlos.
+  - Precompilar los sombreadores durante la subida lo empeoraba (1,4 s), así que se descartó.
+  - `test-gameplay` mide ahora los fps tras 2 s seguidos sin fotogramas largos (tope 15 s) e informa del peor fotograma del arranque.
+  - No confundir con los tirones por cambio de perfil, que **sí** eran de esta misión y están arreglados (§21).
 - **Cámara:** el comportamiento se midió con pruebas y capturas fijas; **no se ha jugado con el dedo en un teléfono**. Con la espalda contra un muro, la cámara pasa a un plano alto que mira al personaje desde arriba: es la salida elegida para no meterse en la nuca.
 
 ## 4. Preguntas para el propietario

@@ -503,12 +503,12 @@ La M5A pide un agarre creíble para todas las familias, con configuración modul
 **Alternativas (luz).**
 1. Una PointLight nueva para el farol del jugador y otra por compañero. *Descartada:* three.js calcula todas las luces en cada píxel de cada material iluminado, y cambiar cuántas hay recompila los sombreadores (tirones).
 2. Luz con sombras. *Descartada:* una PointLight con sombras dibuja la escena seis veces.
-3. **Reutilizar la PointLight de relleno de la linterna como luz del farol, y un grupo fijo de luces por perfil gráfico para los compañeros, con halos en el suelo para el resto.** *Elegida.*
+3. **Reutilizar la PointLight de relleno de la linterna como luz del farol, y un grupo fijo de luces para los compañeros, con halos en el suelo para el resto.** *Elegida.*
 
 **Decisión.**
 - **Cámara:** `renderer.mode` es siempre `'third'`; `setCameraMode()` se conserva para llamadas antiguas y siempre deja la tercera persona. Se borran `src/viewmodel.js`, `src/fparms.js` y `fpArmorParts`. Las fábricas de armas compartidas pasan a `src/weaponmodels.js`. Se mantienen las cámaras especiales: la subida en la Caja, la cinemática del título y la cámara al hombro del arco.
 - **Cámara de 3.ª persona** (`render3d._updateCamera`): altura seguida con suavidad (el salto no la hace rebotar), encuadres para agacharse y trepar, brazos alternativos por encima del hombro y de la cabeza en espacios reducidos (distancia mínima de 1,05 m) y alejamiento con espera y muelle de amortiguación crítica. Si un muro empuja la cámara contra el cuerpo, este se oculta.
-- **Luz:** catálogo en `src/data/lights.js` (linterna, farol y las fuentes previstas para la 6B), lógica en `src/lightsources.js` (`p.lampOn`, consumo de la batería compartida, oscuridad) y dibujo en `src/lightrig.js`. Las luces extra por perfil son 0, 1, 2 o 3, y solo cambian al cambiar de perfil. El modelo del farol es propio (`src/designs/lantern.js`) y cuelga de la cadera derecha.
+- **Luz:** catálogo en `src/data/lights.js` (linterna, farol y las fuentes previstas para la 6B), lógica en `src/lightsources.js` (`p.lampOn`, consumo de la batería compartida, oscuridad) y dibujo en `src/lightrig.js`. Para los compañeros hay **una** luz extra fija (`LIGHT_POOL = 1`) en todos los perfiles; el perfil solo decide si se usa (bajo 0, el resto 1). *Corrección del cierre:* al principio el grupo era de 0, 1, 2 o 3 luces según el perfil. Como la calidad automática baja de perfil sola al empezar (alto → medio → bajo), cada cambio de número de luces recompilaba todos los sombreadores: tirones de ~2 s y 124 programas, frente a 84 en M5B. Con el grupo fijo son 83. El modelo del farol es propio (`src/designs/lantern.js`) y cuelga de la cadera derecha.
 - **Controles:** el acceso rápido «cam» pasa a ser 🏮 FAROL (las configuraciones guardadas se migran) y la tecla V enciende el farol. No se añade ningún botón nuevo.
 
 **Ventajas.**
@@ -518,4 +518,5 @@ La M5A pide un agarre creíble para todas las familias, con configuración modul
 
 **Inconvenientes.**
 - Con el farol encendido, la linterna pierde su relleno cercano: el farol lo sustituye con creces.
-- En calidad baja, los faroles de los compañeros solo brillan y dejan un halo: no iluminan los muros de verdad.
+- En calidad baja, los faroles de los compañeros solo brillan y dejan un halo: no iluminan los muros de verdad. En las demás, solo uno (el de más prioridad y más cerca) ilumina de verdad.
+- En calidad baja la escena tiene una PointLight más que en M5B (10 frente a 9), siempre a intensidad 0: es el precio de no recompilar al cambiar de perfil.
