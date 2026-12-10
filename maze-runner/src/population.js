@@ -170,16 +170,19 @@ class Population {
     };
 
     for (let e = 0; e < nEnc; e++) {
-      // especie: la menos usada del sector, con algo de azar
+      // especie: la menos usada del sector y, a igualdad, del mundo entero (que
+      // ninguna especie de su bioma se quede sin aparecer), con algo de azar
       const cand = pool.filter((id) => (perSpecies[id] || 0) < 2);
       if (!cand.length) break;
-      cand.sort((a, b) => (perSpecies[a] || 0) - (perSpecies[b] || 0) || (rng.next() - 0.5));
-      const spec = cand[rng.int(Math.min(3, cand.length))];
+      const wu = this._use || (this._use = {});
+      const key = Object.fromEntries(cand.map((id) => [id, (perSpecies[id] || 0) * 100 + (wu[id] || 0) + rng.next() * 1.5]));
+      cand.sort((a, b) => key[a] - key[b]);
+      const spec = cand[rng.int(Math.min(2, cand.length))];
       const S = SPECIES[spec];
       const opts = ENC_OF[spec].filter((t) => (t !== 'cofre' || cIdx < chests.length) && (t !== 'carrona' || rIdx < remains.length) && (t !== 'guarida' || (S.lair && deadFree.length)) && (t !== 'durmiente' || deadFree.length));
       if (!opts.length) { perSpecies[spec] = 9; e--; continue; }
       const type = opts[rng.int(opts.length)];
-      perSpecies[spec] = (perSpecies[spec] || 0) + 1;
+      perSpecies[spec] = (perSpecies[spec] || 0) + 1; this._use[spec] = (this._use[spec] || 0) + 1;
       const enc = { id: `${s.id}.enc${e + 1}`, type, spec, sid: s.id, floor: f, x: 0, y: 0, n: 0, members: [] };
       const push = (o) => { if (o) { enc.n++; enc.members.push(o.id); } return o; };
       if (type === 'manada' || type === 'pasto' || type === 'guarida') {
@@ -240,12 +243,13 @@ class Population {
       }
     }
     // estadística de callejones: ocupados por cualquier capa
-    let filled = 0;
+    let filled = 0, before = 0;
     for (const c of dead) {
-      const busy = taken.some(([tx, ty]) => Math.hypot(tx - c.px, ty - c.py) < DIL * 0.8) || used.some(([ux, uy]) => Math.hypot(ux - c.px, uy - c.py) < DIL * 0.8);
-      if (busy) filled++;
+      const old = taken.some(([tx, ty]) => Math.hypot(tx - c.px, ty - c.py) < DIL * 0.8);
+      if (old) before++;
+      if (old || used.some(([ux, uy]) => Math.hypot(ux - c.px, uy - c.py) < DIL * 0.8)) filled++;
     }
-    this.dead.total += dead.length; this.dead.filled += filled;
+    this.dead.total += dead.length; this.dead.filled += filled; this.dead.before = (this.dead.before || 0) + before;
     this.dead.bySector[s.id] = { total: dead.length, filled };
   }
 }

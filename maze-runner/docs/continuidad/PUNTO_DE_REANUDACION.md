@@ -1,6 +1,6 @@
 # Punto exacto de reanudación
 
-> **[WIP U7/U8, 2026-12-10]** El sistema de especies está escrito e integrado, pero sin verificar del todo. Próximo paso: `node tools/test-species.mjs` (servidor en :8010), corregir lo que falle, la regresión completa y el documento `docs/fase6/AUDITORIA_CONTENIDO_M6B1.md`. Después, U9 (publicación 2).
+> **[WIP U8, 2026-12-10]** Especies integradas y verificadas: `tools/test-species.mjs` 38/38 (antes de añadir la comprobación de las 15 especies por semilla), capturas con `tools/shots-fauna.mjs`, auditoría en `docs/fase6/AUDITORIA_CONTENIDO_M6B1.md`. En curso: regresión completa (`bash _tmp/regress.sh` → `_tmp/reg/summary.txt`). Después, U9: subir sw a `f6m6b2`, `build-single` + `test-singlefile`, commit, despliegue en Vercel, comprobar sw y APK, informe y mensaje final de la parte 1.
 
 > **Misión 6B, parte 1, en ejecución (relevo 3).** Encargo literal en `misiones/M06_B1_escuadras_interfaz_criaturas.md`.
 > - La M6A está cerrada y desplegada: `7892705` → `dpl_EnGovpz6gkBngv8HmiLQ5mi4MdgW`, `f6m6a`, APK correcta.

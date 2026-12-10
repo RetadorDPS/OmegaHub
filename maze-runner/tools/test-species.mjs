@@ -20,8 +20,8 @@ const total = SPECIES_IDS.length + Object.keys(LEGACY_SPECIES).length;
 ok(total >= 15 && total <= 25, `especies funcionalmente distintas: ${total} (15–25)`, `${SPECIES_IDS.length} nuevas + ${Object.keys(LEGACY_SPECIES).length} de antes`);
 const behs = new Set(); for (const S of Object.values(SPECIES)) for (const k of ['day', 'night']) for (const b of S[k].beh) behs.add(b);
 ok(behs.size === 10, `los 10 comportamientos están en uso (${behs.size})`, [...behs].join(', '));
-const dn = SPECIES_IDS.filter((id) => { const S = SPECIES[id]; return S.day.act !== S.night.act || S.day.beh.join() !== S.night.beh.join() || S.day.hidden !== S.night.hidden || JSON.stringify(S.day.atk) !== JSON.stringify(S.night.atk); });
-ok(dn.length >= 13, `día y noche cambian la conducta, no sólo cifras: ${dn.length}/${SPECIES_IDS.length}`);
+const dn = SPECIES_IDS.filter((id) => { const S = SPECIES[id]; return S.day.act !== S.night.act || S.day.beh.join() !== S.night.beh.join() || S.day.hidden !== S.night.hidden || (S.day.atk.far || null) !== (S.night.atk.far || null); });
+ok(dn.length === SPECIES_IDS.length, `día y noche cambian la conducta, no sólo cifras: ${dn.length}/${SPECIES_IDS.length}`);
 for (const b of ['bosque', 'pantano', 'ruinas', 'cavernas', 'fortaleza']) ok(speciesFor(b, 3).length >= 4, `bioma ${b}: ${speciesFor(b, 3).length} especies propias`, speciesFor(b, 3).join(', '));
 
 const w1 = new World(12345), w2 = new World(12345);
@@ -37,6 +37,11 @@ const inR1 = P.allSpawns().filter((s) => { const r = w1.regionAt(s.floor, s.x, s
 ok(!inR1.length, 'ninguna especie en la Región 1 (sus Grievers y su azar no cambian)');
 const packs = P.allSpawns().filter((s) => s.pack);
 ok(packs.some((s) => s.leader) && new Set(packs.map((s) => s.pack)).size >= 4, `manadas con jefe: ${new Set(packs.map((s) => s.pack)).size}`);
+for (const seed of [12345, 777, 2024]) {
+  const ww = seed === 12345 ? w1 : new World(seed), have = new Set(ww.pop.allSpawns().map((x) => x.spec));
+  const miss = SPECIES_IDS.filter((id) => !have.has(id));
+  ok(!miss.length, `semilla ${seed}: aparecen las ${SPECIES_IDS.length} especies`, miss.join(', '));
+}
 const blocked = P.allSpawns().filter((s) => w1.circleBlocked(s.floor, s.x, s.y, 0.4));
 ok(!blocked.length, 'todas las apariciones en suelo libre', blocked.slice(0, 3).map((s) => s.id).join(' '));
 const perSector = w1.sectors.map((s) => (P.spawns[s.id] || []).length);
