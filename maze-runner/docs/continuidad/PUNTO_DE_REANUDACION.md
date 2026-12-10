@@ -11,6 +11,8 @@
 
 ## Estado
 
+> **2026-12-10 · Llegó el encargo de la PARTE 2** (`misiones/M06_B2_botin_equipamiento_guardianes.md`, cortado en el punto 42) **antes de cerrar la parte 1.** Lo primero que pidió el propietario fue el inventario real de armas, enemigos y eventos (respondido en el chat; cifras en `checkpoints/M06.md`). Plan: cerrar la parte 1 (regresión → publicación 1 → especies y población → publicación 2) y seguir con la parte 2 sin rehacer nada.
+
 - Auditoría de los bloques I y II hecha: `docs/fase6/AUDITORIA_M6B1.md`.
 - **U2 y U3 hechas (escuadras en la partida normal), con prueba nueva `tools/test-crew.mjs` (23/23):**
   - `src/data/crew.js`: roles, progresión, reglas por dificultad (`CREW_DIFF`), nombres y aspecto;
