@@ -8,7 +8,7 @@ Este documento es la fuente de verdad del ecosistema: qué hace cada pieza, dón
 
 | Archivo | Qué hace |
 |---|---|
-| `src/data/ecology.js` | Datos del ecosistema:<br>- dieta: 13 parejas depredador-presa que comparten bioma;<br>- carroñeros y rivales de territorio;<br>- reacción a la luz de las 15 especies;<br>- olfato y tipo de huella;<br>- límite de presas por sector y día. |
+| `src/data/ecology.js` | Datos del ecosistema:<br>- dieta: parejas depredador-presa que comparten bioma (22 tras la E2);<br>- carroñeros y rivales de territorio;<br>- reacción a la luz de las 15 especies;<br>- olfato y tipo de huella;<br>- límite de presas por sector y día. |
 | `src/ecology.js` | El ecosistema mientras se juega: necesidades, caza, cadáveres, carroña, territorio, luz, olfato, vegetación, rastros y conocimiento. Lo lleva `Fauna` cada 0,25 s, **solo en el anfitrión**. |
 | `src/signs3d.js` | Dibuja los rastros en el suelo: calcos instanciados con texturas de canvas propias (sin archivos ni licencias). |
 | `src/entities.js` | `_fightFoe` acepta un rival `EcoFoe`, que es otra criatura. Así se reutiliza la pelea contra la escuadra.<br>- Contra otra criatura, el mordisco se prepara más rápido.<br>- El arranque de la caza es más rápido.<br>- No pone a la criatura «en caza» contra el jugador.<br>- Agachado entre matas, helechos o juncos, la criatura te ve peor. |
@@ -111,3 +111,65 @@ Este documento es la fuente de verdad del ecosistema: qué hace cada pieza, dón
 - olfato, vegetación, lectura de rastros y señales de guarida;
 - guardado y partidas viejas;
 - rendimiento del tick (≈ 0,2 ms con 11 criaturas en SwiftShader) y render de los calcos.
+
+## Entrega 2 (E2): criaturas que se pelean distinto, especies nuevas, alfas y encuentros
+
+### Módulos
+
+| Archivo | Qué hace |
+|---|---|
+| `src/data/families.js` | 7 familias (pelaje, ungulado, reptil, blando, artrópodo, volador, constructo). Cada una define:<br>- el daño por tipo de golpe (corte, contundente, perforación, fuego, sangrado);<br>- su punto débil: dónde, cuánto y cuándo;<br>- su reacción a la herida. |
+| `src/creatures.js` | Calcula el golpe:<br>- tipo según el arma (hojas y hachas cortan; mazas, martillos, bastones y puños son contundentes; lanza y flechas perforan);<br>- punto débil por zona (espalda, flanco, vientre o saco) y por momento (siempre, al atacar, aturdida);<br>- heridas por debajo del 50 %;<br>- enroscarse y reventar;<br>- alfas: `applyAlpha` y `alphaTitle`. |
+| `src/encounters.js` | El **director de encuentros**. Tras un rato sin nada cerca (70 s, ×1,4 en fácil y ×0,8 de noche), en la expansión y fuera de los refugios, mueve **una criatura real** que está a 25–90 m y fuera de tu vista hacia un punto a unos 14 m de ti.<br>Elige entre cuatro tipos de encuentro:<br>- una caza que pasa;<br>- una manada de paso;<br>- un depredador que te huele y te acecha;<br>- una disputa.<br>Nunca crea criaturas. Con algo cerca no actúa. Espera 60–90 s entre eventos. |
+| `src/encyclopedia.js` | La entrada de cada especie en el diario, por facetas: dieta, quién la caza, luz, olfato, rastro, guarida, día y noche, golpes de su familia, punto débil, herida y alfa.<br>Lo que no has visto aparece como «???». |
+| `src/data/species.js` | Tres especies nuevas de capa 2: **araña** (telar, hilo a distancia), **serpiente** (mordisco venenoso) y **rata** (en grupo, cuenta media plaza). En total hay 23 especies, por debajo del tope de 25. |
+| `src/population.js` | Población de la capa 2, determinista con la semilla, con ids `${sector}.e…`.<br>- Va al final de la lista, así que las criaturas de antes y sus índices de guardado no cambian.<br>- 31 criaturas: 19 ratas, 7 arañas y 5 serpientes.<br>- 8 guaridas y 15 encuentros.<br>`_alphas()` reparte un alfa por bioma, de especies distintas. |
+| `src/expansion.js` | Aplica el alfa al crear la criatura. Además:<br>- un alfa abatido no vuelve;<br>- una criatura que se regenera no reaparece si su casa está a menos de 50 m y a la vista;<br>- al volver, limpia las heridas. |
+| `src/ecology.js` | - Simulación lejana: en cada cambio de día, cazas resueltas en sectores a más de 120 m, como máximo 6 al día, que dejan huesos.<br>- Diferencias por bioma (`BIOME_ECO`).<br>- Las huellas del alfa son más grandes y lo delatan. |
+| `src/fauna.js` | - Guaridas vivas: se leen al acercarte (abandonada, dormidos, ocupada o vacía).<br>- Botín propio por tipo de guarida (el telar da seda).<br>- Saquear una guarida con dueños los atrae.<br>- Aviso al ver un alfa; un alfa abatido da trofeo. |
+| `src/entities.js`, `src/game.js`, `src/player.js` | - Hilo de araña: frena unos 3 s y su tela en el suelo pega.<br>- Veneno: 2,2 de vida por segundo, reducido por la armadura; el botiquín lo cura. |
+| `src/squad.js` | La escuadra comenta el ecosistema: el alfa, una caza, un cadáver, huellas frescas o sangre. |
+| `src/audio/engine.js` | Tope de voces de criatura: 6 en móvil y 12 en escritorio. |
+| `src/beast3d.js`, `src/render3d.js`, `src/fauna3d.js` | Modelos procedurales (araña de 8 patas, serpiente segmentada, rata), telas en el suelo y bolas de hilo, guaridas «telar» y «basurero». Avisos visuales de cada ataque: la araña se alza, la serpiente levanta la cabeza y el escarabajo se enrosca. |
+| `src/data/recipes.js` | Usos del botín nuevo:<br>- seda: vendas y remiendos;<br>- veneno: flechas de aguijón. |
+
+### Reglas de diseño
+
+- **Sin granjeo:**
+  - la caza entre criaturas y la simulación lejana respetan el límite por sector y día y nunca matan a la última de su especie en el sector;
+  - los alfas no los mata el ecosistema y no vuelven;
+  - nada reaparece a la vista.
+- **Las regiones conservan su carácter:**
+  - en el pantano el olfato llega a ×0,7;
+  - en las cavernas la luz se ve desde más lejos (×1,35);
+  - en las ruinas hay más carroñeros;
+  - en el bosque se huele mejor;
+  - en la fortaleza hay menos disputas.
+- **Los 8 primeros sectores siguen siendo básicos:**
+  - la capa 2 y los alfas solo aparecen en la expansión;
+  - la Región 1 no cambia (`test-sectors`);
+  - el hash de la población de capa 1 es idéntico al de la E1.
+
+### Errores encontrados y arreglados en la E2
+
+- El director no arrancaba si el reloj de la partida iba por debajo de 200 s: un valor negativo se tomaba como «sin dato».
+- Los proyectiles (el hilo nuevo y el ácido del escupidor, desde la M5B) se paraban contra cajas y losas bajas de parkour aunque volaran por encima. Ahora solo los para un obstáculo más alto que el proyectil.
+- La serpiente cazaba ratas sin compartir bioma con ellas: retirada de su dieta.
+
+### Pruebas
+
+`node tools/test-criaturas.mjs` (servidor en :8010; `NODE_ONLY=1` para la parte sin navegador) hace 40 comprobaciones:
+- **Familias y puntos débiles:** contundente frente a corte; la panza del artrópodo aturdido; la espalda del lobo, con aviso y diario; los constructos no sangran.
+- **Heridas:** el jabalí se enfurece; el escarabajo se enrosca.
+- **Especies nuevas:** las tres están en la partida; hilo y tela de la araña; veneno y cura de la serpiente; ratas en grupo.
+- **Alfas:** vida, aviso, trofeo y que no vuelven.
+- **Director:** mueve una criatura real y no actúa con algo cerca.
+- **Guaridas:** lectura y seda.
+- **Render:** las tres especies y las telas.
+- **Enciclopedia:** facetas y «???».
+- **Simulación lejana:** cazas resueltas con huesos.
+- **Regeneración:** no reaparece a la vista.
+- **Diferencias regionales.**
+- **Escuadra:** comentarios del ecosistema.
+- **Tope de voces.**
+- **Consola:** sin errores.

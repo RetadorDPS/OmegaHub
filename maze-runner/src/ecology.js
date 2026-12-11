@@ -244,6 +244,9 @@ export class Ecology {
       e.ecoEat = { c, until: game.time + 26 + Math.random() * 8 };
     }
     const p = game.player;
+    // §27: una caza que acaba fuera de tu vista se oye de lejos, donde ha ocurrido (sonido real, no de relleno)
+    const dk = p.floor === prey.floor ? Math.hypot(p.x - prey.x, p.y - prey.y) : 1e9;
+    if (dk >= 40 && dk < 110) { this.metrics.heard = (this.metrics.heard || 0) + 1; game.audio?.creature?.(prey, 'shriek', Math.max(0.12, 0.45 * (1 - (dk - 40) / 70))); }
     if (p.floor === prey.floor && Math.hypot(p.x - prey.x, p.y - prey.y) < 38 && game.world.hasLineOfSight(prey.floor, p.x, p.y, prey.x, prey.y, 38)) {
       this.know(pred.spec, 'caza'); this.know(prey.spec, 'presa');
       const A = SPECIES[pred.spec], B = SPECIES[prey.spec];
