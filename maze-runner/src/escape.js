@@ -223,7 +223,10 @@ export class Escape {
     const c = g.companion;
     if (c && c.fl === FL.UNDER && c.state === 'down') g.progress?.addDiary(`✝ ${c.name || 'Ilan'} se quedó caído en los túneles de CRUEL.`);
     g.events?.emit('escape.done', { t: this.t, kills: this.kills });
-    g.win();
+    // M6B-2: la Huida ya no termina la partida: lleva a la Cámara del Custodio
+    // (en cooperativo y en la expedición asistida, el final de siempre)
+    if (g.legacy?.available()) g.legacy.enter();
+    else g.win();
   }
 
   /** Muerte durante la huida: el Agujero queda abierto (revive y vuelve). */

@@ -216,6 +216,7 @@ export class Griever {
       Devuelve true si el golpe lo mató. */
   takeHit(dmg, fromX, fromY, world, stagger = 0.3, knock = 1, hitOpts = null) {
     if (!this.active) return false;
+    if (this._brain) return this._brain.takeHit(dmg, fromX, fromY, stagger, hitOpts);   // M6B-2: el Custodio (src/boss.js)
     // M6A: penetración (mazas, martillos) y golpes que cuentan contra la coraza
     const pen = hitOpts?.pen || 0, crack = hitOpts?.crack || 1;
     this.lastBlock = false;

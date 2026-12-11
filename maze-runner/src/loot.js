@@ -50,6 +50,9 @@ const DIFF_RULES = {
   pesadilla: { maxRar: 'mitico', mythic: 0.025 },
 };
 
+/** M6B-2: rareza máxima de la dificultad de la partida (recompensas garantizadas). */
+export function maxRarFor(game) { return (DIFF_RULES[game?.difficulty] || DIFF_RULES.normal).maxRar; }
+
 const rnd = (rng) => (rng ? (rng.next ? rng.next() : rng()) : Math.random());
 
 /** M6B-1 (§26): en los ocho primeros sectores, «principalmente equipo básico»:

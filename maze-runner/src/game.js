@@ -49,6 +49,7 @@ import { Companion, COMPANION } from './companion.js';
 import { Coop } from './coop.js';
 import { Siege } from './siege.js';
 import { Escape } from './escape.js';
+import { Legacy } from './legacy.js';
 import { Navigation } from './ai/nav.js';
 import { NoiseField } from './ai/perception.js';
 import { Combat } from './combat.js';
@@ -348,6 +349,8 @@ export class Game {
     this.holeOpen = false;
     if (this.world) this.world.escapeAlarm = false;
     this.escape = new Escape(this);        // V22: la Huida por los túneles de CRUEL
+    this.legacy = new Legacy(this);        // M6B-2: la Cámara del Custodio y las etapas
+    if (this.world?.chamber) this.world.chamber.gateShut = true;
     this.attract = null; // libera el mundo del título
     if (this._fadeEl) this._fadeEl.style.opacity = '0';
     this.combat.reset();
@@ -930,7 +933,7 @@ export class Game {
 
   wakeGrieversForNight() {
     for (const g of this.grievers) {
-      if (g.sid) continue;   // M3: las de la expansión las gestiona Expansion (y no gastan el azar de la Región 1)
+      if (g.sid || g.bossId) continue;   // M3: las de la expansión (M6B-2: y el Custodio) las gestiona Expansion (y no gastan el azar de la Región 1)
       if (g.floor === FL.UNDER && !g.dead) continue;
       if (g.variant === 'palido') { if (g.home) this._wakePalido(g); continue; }
       const c = this._farCell(g.floor, 45);
@@ -971,6 +974,7 @@ export class Game {
       this.on.talk?.(this.camp.talk(this, v));
       return;
     }
+    if (this.legacy?.interact()) return;   // M6B-2: sala antigua, sello, montacargas, escalera de vuelta
     if (this.pk?.interact()) return;    // M5B: cofres en alto, descansar junto al fuego
     if (this.explore?.interact()) return;
     if (this.disc?.interact()) return; // M4B: secretos, recursos, restos, altares…
@@ -1037,6 +1041,8 @@ export class Game {
 
   /** Un Griever falló su ataque porque esquivaste a tiempo. */
   onKill(gr) {
+    // M6B-2: el Custodio no deja el botín de un Griever: deja el Arcón (src/legacy.js)
+    if (gr?.bossId) { countKill(this, gr); this.legacy?.onBossKill(gr); return; }
     this.wx?.onKill(gr);   // M3: las criaturas de la expansión vuelven otro día (el guardián, nunca)
     // M6B-1: las especies tienen su propio botín (región, nivel, dificultad)
     if (gr?.spec) {
@@ -1441,6 +1447,7 @@ export class Game {
     if (this.state !== 'play') return;
     this.state = 'dead';
     this.escape?.onDeath();
+    this.legacy?.onDeath();
     this.events.emit('game.end', { win: false });
     this.input.enabled = false;
     this.audio.lose();
@@ -1658,6 +1665,7 @@ export class Game {
     this.squad?.update(dt);
     this.siege?.update(dt);
     this.escape?.update(dt);
+    this.legacy?.update(dt);
     this._eliteT = (this._eliteT || 0) - dt;
     if (this._eliteT <= 0) { this._eliteT = 2; this.updateElite(); }
 
@@ -1684,6 +1692,7 @@ export class Game {
     // M4.3: en el móvil del invitado los Grievers no piensan: los mueve el anfitrión
     if (this.coop?.guest) this.coop.puppetGrievers(dt);
     else for (const g of this.grievers) {
+      if (g._brain) { g._brain.update(dt, this); continue; }   // M6B-2: el Custodio piensa a su manera (src/boss.js)
       g._lodDt = (g._lodDt || 0) + dt;
       const far = g.active && g.floor === p.floor && g.state !== 1 && Math.abs(g.x - p.x) + Math.abs(g.y - p.y) > 60;
       if (far && (this._aiFrame + g.id) % 3 !== 0 && g._lodDt < 0.12) { g.animT += dt; g._animAhead = (g._animAhead || 0) + dt; continue; }
@@ -2080,6 +2089,7 @@ export class Game {
 
     this.doorRun?.hud();
     this.escape?.hud();
+    this.legacy?.hud();
     if (e.cycleChip) e.cycleChip.textContent = this.phaseLabel();
     if (e.codesChip) e.codesChip.textContent = `Códigos ${p.codes}/3 · Sec. ${this.seq.knownCount()}/6`;
     if (e.coinChip) e.coinChip.textContent = `${COIN} ${p.coins}`;
@@ -2106,6 +2116,7 @@ export class Game {
     const ch = this.companion?.state === 'down' ? this.companion.hint(p) : '';
     if (ch) hint = ch;
     else if (vn) hint = `Pulsa ⚡ para hablar con ${vn.def.name} · ${vn.def.title}`;
+    else if (this.legacy?.hint()) hint = this.legacy.hint();
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT || this.nearSeqPanel()) hint = `Pulsa ⚡ para usar el panel del Agujero (secuencia ${this.seq.knownCount()}/6)`;

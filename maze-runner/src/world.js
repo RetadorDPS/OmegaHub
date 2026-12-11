@@ -14,6 +14,7 @@
    ve la rejilla FÍSICA (this.W, this.H, this.grid, ...).
    ============================================================= */
 
+import { carveGuardianChamber, gateBlocks, inChamber } from './legacyworld.js';
 import { makeRng } from './rng.js';
 import { expandWorld, GATE_BASE } from './worldx.js';
 import { buildBiomeLayer } from './biomeworld.js';
@@ -91,6 +92,9 @@ export class World {
     // M6B-1: población de especies (encuentros, manadas, guaridas, callejones).
     // La última y con azar propio: no mueve nada de lo anterior.
     this.pop = World.legacyOnly || World.noPop ? null : buildPopulation(this, { T, FL, DIL });
+    // M6B-2: la Cámara del Custodio, tallada en roca maciza del subsuelo
+    // (fuera de la Región 1, sin azar, después de todo lo anterior)
+    this.chamber = World.legacyOnly || World.noChamber ? null : carveGuardianChamber(this, { T, FL });
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */
@@ -839,6 +843,8 @@ export class World {
     if (this.bio && this.bio.blocked(floor, x, y, r)) return true;
     // M5B: la capa de parkour depende de quién se mueve (this.pkCtx)
     if (this.pk && this.pk.blocked(floor, x, y, r, this.pkCtx)) return true;
+    // M6B-2: la reja de la Cámara del Custodio
+    if (this.chamber?.gateShut && gateBlocks(this.chamber, floor, x, y, r)) return true;
     return false;
   }
 
@@ -870,6 +876,7 @@ export class World {
 
   regionLabel(floor, x, y) {
     const r = this.regionAt(floor, x, y);
+    if (this.chamber && inChamber(this.chamber, floor, x, y)) return 'Cámara del Custodio · bajo los túneles de CRUEL';
     if (floor === FL.UNDER) return !isLegacy(r) ? `${sectorName(r)} · Subsuelo` : r === 0 ? 'Subsuelo · bajo El Área' : `Subsuelo · bajo el Sector ${r}`;
     if (r === 0) return 'El Área · Zona segura';
     if (!isLegacy(r)) return r === 255 ? 'Fuera del Laberinto' : `${sectorName(r)} · Ruinas Exteriores`;
