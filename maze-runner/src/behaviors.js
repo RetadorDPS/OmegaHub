@@ -79,6 +79,8 @@ export function speciesPre(g, dt, game, d) {
     if (g.retreatT <= 0) { g.state = PATROL; g.act = 'rest'; g.actHold = game.time + 25; }
     return true;
   }
+  // --- M6C: ecosistema (src/ecology.js): huir de un depredador o de la luz, quedarse helada, plantarse ante un rival ---
+  if (game.eco?.pre(g, dt)) return true;
   // --- estatua de piedra (centinela de día) ---
   if (P.hidden === 'stone' && !(g.wakeT > game.time)) {
     g.stone = true; g.posture = 'stone'; g.atk = null;
@@ -254,6 +256,8 @@ export function speciesWander(g, game) {
   const P = profOf(g, game);
   const h = g.home || { x: g.spawnX, y: g.spawnY };
   if (S.sessile) return { x: g.x, y: g.y, stop: true };
+  // M6C: ir a comer a un cadáver (o esperar turno, si eres carroñero)
+  const ew = game.eco?.wander(g); if (ew) return ew;
   const at = (x, y, r) => Math.hypot(g.x - x, g.y - y) < r;
   const a = g.act;
   if (a === 'sleep' || a === 'rest' || a === 'hide') {

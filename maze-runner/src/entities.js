@@ -369,11 +369,15 @@ export class Griever {
   _fightFoe(dt, game) {
     const m = this.foe, w = game.world, p = game.player;
     const B = m?.body;
-    const ok = B && !m.down && m.squad?.active && m.squad.members.includes(m) && m.sim !== 'far'
+    // M6C: el rival también puede ser otra criatura (src/ecology.js, EcoFoe): caza, territorio
+    const eco = !!m?.isEco;
+    const ok = B && !m.down && (eco ? m.ok(this) : m.squad?.active && m.squad.members.includes(m) && m.sim !== 'far')
       && B.floor === this.floor && game.time - (this.foeT || 0) < 8;
     const d = ok ? Math.hypot(B.x - this.x, B.y - this.y) : 1e9;
     const dp = p.floor === this.floor ? Math.hypot(p.x - this.x, p.y - this.y) : 1e9;
-    if (!ok || d > 24 || (this.state === CHASE && dp < d * 0.8)) {
+    // en plena caza de otra presa, si te tiene casi encima (o le has dado), va a por ti
+    if (!ok || d > 24 || (this.state === CHASE && dp < d * 0.8) || (eco && dp < 3 && p.health > 0 && !p.hidden)) {
+      if (eco) { this.ecoHunt = null; if (dp < 3 && this.state !== CHASE) { this.state = ALERT; this.invX = p.x; this.invY = p.y; this.stT = 0; } }
       this.foe = null;
       if (this.atk?.foe) this.atk = null;
       return false;
@@ -389,19 +393,24 @@ export class Griever {
     this.fx = dx / l; this.fy = dy / l;
     if (d < reach) {
       if (!(this.attackCd > 0)) {
-        const kind = this.variant === 'bruto' && Math.random() < 0.6 ? 'slam' : 'swipe';
+        // M6C: contra otra criatura usa su ataque cuerpo a cuerpo propio (mordisco, zarpazo…)
+        const nk = eco && this.spec ? speciesAttack(this, d, true, game) : null;
+        const kind = nk && ATK[nk] && !ATK[nk].ranged && !ATK[nk].cloud ? nk : this.variant === 'bruto' && Math.random() < 0.6 ? 'slam' : 'swipe';
         const K = ATK[kind], night = S === SENSE.night;
-        this.atk = { kind, phase: 'wind', t: 0, hit: false, dx: this.fx, dy: this.fy, dist: d, wind: K.wind[night ? 1 : 0], dur: K.dur, rec: K.rec, foe: m };
+        this.atk = { kind, phase: 'wind', t: 0, hit: false, dx: this.fx, dy: this.fy, dist: d, wind: K.wind[night ? 1 : 0] * (eco ? 0.35 : 1), dur: K.dur, rec: K.rec, foe: m };   // M6C: contra otra criatura, un mordisco rápido (sin aviso para ti)
         game.audio?.creature?.(this, 'windup');
       }
       return true;
     }
-    if (!w.hasLineOfSight(this.floor, this.x, this.y, B.x, B.y, 26)) { this.foe = null; return false; }
-    const sp = S.chase * 0.9 * (this.spdMul || 1) * (this.slowT > 0 ? 0.55 : 1) * dt;
+    if (!w.hasLineOfSight(this.floor, this.x, this.y, B.x, B.y, 26)) { this.foe = null; if (eco) this.ecoHunt = null; return false; }
+    // M6C: tras una presa, el arranque es más rápido que contra un compañero armado
+    const sp = S.chase * (eco ? 1.1 : 0.9) * (this.spdMul || 1) * (this.slowT > 0 ? 0.55 : 1) * dt;
     const nx = this.x + this.fx * sp, ny = this.y + this.fy * sp;
     if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
     if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
-    this.state = CHASE; this.alertTimer = S.alert;
+    // M6C: cazar a otra criatura no es perseguirte a ti (no queda «en caza» contra el jugador)
+    if (eco) { this.posture = 'hunt'; this.sleeping = false; }
+    else { this.state = CHASE; this.alertTimer = S.alert; }
     return true;
   }
 
@@ -496,6 +505,8 @@ export class Griever {
     if (p.crouch && !lit && this.state !== CHASE) seeR *= p.moving ? 0.5 : (dark ? 0.18 : 0.35);
     else if (p.flashOn && dark) seeR *= 1.2;
     else if (p.lampOn && dark) seeR *= 1.12;
+    // M6C (§11): agachado entre matas, juncos o helechos te ven peor (sin luz)
+    if (p.crouch && !lit && this.state !== CHASE) { const cov = game.eco?.playerCover?.() || 0; if (cov > 0) seeR *= 1 - 0.45 * cov; }
     p.hidden = p.crouch && !lit && !p.moving && seeR < 6;
     // la lluvia tapa tus pasos (v13)
     let noiseR = (p.sprinting ? S.hearRun : p.running ? S.hearRun * 0.7 : (p.moving ? S.hearWalk * (p.crouch ? 0.25 : p.ambling ? 0.5 : 1) : 0)) * (1 - 0.55 * (game.rain || 0)) * (p.upgrades?.quiet ? 0.65 : 1) * (p.gearMods?.noise ?? 1);   // M6A: armadura pesada, más ruido

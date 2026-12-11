@@ -541,7 +541,7 @@ export class BeastModel {
 
     const dead = gv.dead, dk = dead ? Math.min(1, gv.deadT / 0.9) : 0;
     const moving = Math.min(1, this.speed / 3.2);
-    const post = dead ? null : gv.posture;
+    const post = dead ? null : gv.posture === 'hunt' ? 'stalk' : gv.posture;   // M6C: cazando a otra criatura, agazapada
     // ataque: fases suavizadas
     let wind = 0, strike = 0, rec = 0;
     this._prog = a ? (a.phase === 'strike' ? Math.min(1, a.t / (a.dur || 0.2)) : a.phase === 'recover' ? 1 : 0) : 0;
@@ -567,7 +567,9 @@ export class BeastModel {
     else if (k === 'seg') this._seg(gv, t, dt, moving, post, kind, wind, strike, rec, dk, ctx);
     else if (k === 'bat') this._bat(gv, t, moving, post, kind, wind, strike, rec, dk);
     else if (k === 'fungus') this._fungus(gv, t, post, kind, wind, strike, rec, dk);
-    if (dead && gv.deadT > 1.6) root.position.y -= (gv.deadT - 1.6) * 0.6;
+    // M6C: un cadáver de una caza (src/ecology.js) se queda en el suelo hasta que se lo comen
+    if (dead && gv.carcass) { /* tendido */ }
+    else if (dead && gv.deadT > 1.6) root.position.y -= Math.min(4, (gv.deadT - 1.6) * 0.6);
   }
 
   /* -------- cuadrúpedos -------- */

@@ -66,7 +66,7 @@ export class Expansion {
   load(d) {
     const s = fresh();
     if (d && typeof d === 'object') {
-      for (const k of ['disc', 'gates', 'chests', 'remains', 'mats', 'kills', 'secrets', 'marks', 'lairs', 'stash', 'enc', 'best']) {   // M6B-1: guaridas, alijos, encuentros, bestiario
+      for (const k of ['disc', 'gates', 'chests', 'remains', 'mats', 'kills', 'secrets', 'marks', 'lairs', 'stash', 'enc', 'best', 'eco', 'know']) {   // M6B-1: guaridas, alijos, encuentros, bestiario · M6C: presas del día por sector y lo que sabes de cada especie
         if (d[k] && typeof d[k] === 'object') s[k] = { ...d[k] };
       }
       // M4B: estado de la exploración (lo valida Discovery.applyState)
@@ -170,7 +170,8 @@ export class Expansion {
     // M4B: en Pesadilla los guardianes de cámaras y raros aguantan más
     if (g.guards && (game.disc?.diff?.guard ?? 1) >= 2) { g.maxHp = g.hp = Math.round(g.maxHp * 1.5); g.xpVal = Math.round(g.xpVal * 1.5); }
     g.parked = false;
-    if (g.spec) { g.sleeping = false; g.retreatT = 0; g.warnT = 0; g.stone = false; g.wakeT = 0; g.act = g.spawnAct && !game.isNight ? g.spawnAct : profileOf(g.spec, !!game.isNight).act; }
+    if (g.spec) { g.sleeping = false; g.retreatT = 0; g.warnT = 0; g.stone = false; g.wakeT = 0; g.act = g.spawnAct && !game.isNight ? g.spawnAct : profileOf(g.spec, !!game.isNight).act;
+      g.foe = null; g.ecoFlee = null; g.ecoEat = null; g.ecoWarn = null; g.ecoAfterFreeze = null; g.freezeT = 0; g.carcass = null; g.fatigue = 0; g.fear = 0; g._tx = null; }   // M6C: vuelve sin el estado del ecosistema de antes
     return true;
   }
 

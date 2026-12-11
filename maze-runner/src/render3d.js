@@ -30,6 +30,7 @@ import { onWeaponsLoaded, decorateStall } from './weapons3d.js';
 import { GrieverModel } from './griever3d.js';
 import { BeastModel } from './beast3d.js';
 import { Fauna3D } from './fauna3d.js';
+import { Signs3D } from './signs3d.js';
 import { PalidoModel, loadPalido } from './palido3d.js';
 import { ExploreView } from './explore3d.js';
 import { buildCliff } from './cliff3d.js';
@@ -2841,6 +2842,8 @@ export class Renderer {
     this.pk3d?.update(game, this._dt ?? 0.016, this.camera);
     // M6B-1: guaridas (huesos, arañazos, nidos) y alijos de los callejones
     if (w.pop) (this.fauna3d || (this.fauna3d = new Fauna3D(this))).update(game, this._dt ?? 0.016);
+    // M6C: rastros del ecosistema (huellas, sangre, huesos, arañazos)
+    if (w.pop && game.eco) (this.signs3d || (this.signs3d = new Signs3D(this))).update(game, this._dt ?? 0.016);
     // M4A: vestido de los biomas (los dos pisos)
     if (w.bio && this.bioDress?.world !== w) { this.bioDress?.dispose(); this.bioDress = new BiomeDress(w, this); }
     this.bioDress?.update(this.camera.position, p.floor, p.floor === FL.SURFACE && this._visOn ? this._vis : null, game.dayFactor ?? 1, this._dt ?? 0.016);

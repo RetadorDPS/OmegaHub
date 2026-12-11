@@ -23,6 +23,7 @@ import { stageAt } from './data/territory.js';
 import { lootRoll, coinGain } from './rules.js';
 import { MATS } from './explore.js';
 import { sectorByN, NO_SECTOR } from './sectors.js';
+import { Ecology } from './ecology.js';
 
 const TICK = 0.25;
 const USE_R = 2.4;
@@ -34,6 +35,8 @@ export class Fauna {
     this.packs = new Map();       // id → { members: [], n0, retreated, regroupT }
     this.metrics = { active: 0, sleeping: 0, bySpec: {}, byAct: {}, encDay: 0, encNight: 0, kills: {}, ms: 0 };
     this._told = {};
+    this.eco = new Ecology(game, this);   // M6C: el ecosistema (caza entre especies, cadáveres, luz, olfato, rastros)
+    game.eco = this.eco;
   }
 
   get world() { return this.game.world; }
@@ -155,6 +158,7 @@ export class Fauna {
     M.encDay = 0; M.encNight = 0;
     for (const v of Object.values(st.enc)) { if (v === 2) M.encNight++; else M.encDay++; }
     M.encTotal = this.pop.encounters.length;
+    try { this.eco.update(TICK); } catch (e) { if (!this._ecoErr) { this._ecoErr = 1; console.warn('ecosistema:', e); } }
     M.ms = Math.round((performance.now() - t0) * 100) / 100;
   }
 
@@ -226,6 +230,7 @@ export class Fauna {
       else if (gt) setTimeout(() => game.toast?.(`🗡 Botín: ${gt}`, 3.2), 1200);
     }
     this.metrics.kills[g.spec] = (this.metrics.kills[g.spec] || 0) + 1;
+    this.eco?.onKinDeath(g);   // M6C: las de su especie que lo ven se asustan
     if (g.pack) this.alarmPack(g, p);
   }
 
@@ -241,11 +246,13 @@ export class Fauna {
   isLooted(q) { const st = this.st; return q.kind === 'lair' ? !!st.lairs[q.id] : !!st.stash[q.id]; }
 
   hint() {
+    const ec = this.eco?.hint(); if (ec) return ec;   // M6C: despiezar un cadáver
     const q = this._nearPoi(); if (!q || this.isLooted(q)) return '';
     return q.kind === 'lair' ? `Pulsa ⚡ para registrar la guarida (${SPECIES[q.spec]?.plural.toLowerCase() || 'criaturas'})` : 'Pulsa ⚡ para abrir el alijo escondido';
   }
 
   interact() {
+    if (this.eco?.interact()) return true;   // M6C
     const q = this._nearPoi(); if (!q || this.isLooted(q)) return false;
     const game = this.game, p = game.player, st = this.st;
     // la guarida con sus dueños dentro: no se registra con ellos mirando
@@ -307,6 +314,7 @@ export class Fauna {
       encounters: P?.encounters.length || 0, deadEnds: P ? `${P.dead.filled}/${P.dead.total}` : '0/0',
       active: M.active, sleeping: M.sleeping, bySpec: M.bySpec, byAct: M.byAct, encDay: M.encDay, encNight: M.encNight, ms: M.ms,
       packs: [...this.packs.values()].filter((x) => x.alive.length).length, kills: M.kills,
+      eco: this.eco?.report(),
     };
   }
 }
