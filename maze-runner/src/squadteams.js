@@ -664,7 +664,7 @@ export function installTeams(Squad) {
       if (R0() < 0.35 + tier * 0.1 && crew.addToBag(rec, 'item', 'medkit', 1)) got.push('✚');
       if (R0() < 0.4 && crew.addToBag(rec, 'item', 'food', 1)) got.push('●');
       if (R0() < 0.5) { const n = 3 + ((R0() * 4) | 0); if (crew.addToBag(rec, 'arrows', null, n)) got.push(`➶${n}`); }
-      const gt = q ? rollLootAt(g, what === 'cofre' ? 'chest' : 'remains', q.floor, q.x, q.y, { bonus: what === 'cofre' ? 1 : 0, biome: q.biome || 'ruinas', to: (inst) => crew.addToBag(rec, 'inst', inst) })   // M6B-2: etapa territorial
+      const gt = q ? rollLootAt(g, what === 'cofre' ? 'chest' : 'remains', q.floor, q.x, q.y, { bonus: what === 'cofre' ? 1 : 0, biome: q.biome || 'ruinas', crew: true, to: (inst) => crew.addToBag(rec, 'inst', inst) })   // M6B-2: etapa territorial
         : rollLoot(g, what === 'cofre' ? 'chest' : 'remains', { tier: what === 'cofre' ? tier + 1 : 2, biome: 'ruinas', to: (inst) => crew.addToBag(rec, 'inst', inst) });
       if (gt) got.push(gt);
       rec.chests = (rec.chests | 0) + 1; t.chests++; this.stats.chests++;
@@ -919,7 +919,7 @@ export function installTeams(Squad) {
         else if (Math.random() < 0.5 || gr.elite) crew.addToBag(rec, 'mat', 'aguijon', 1);
         if (gr.variant === 'bruto' || gr.elite) crew.addToBag(rec, 'mat', 'hierro', 2);
         if (gr.variant === 'bruto' || gr.elite || gr.guards) {
-          const gt = rollLootAt(g, 'kill', gr.floor, gr.x, gr.y, { bonus: gr.elite ? 2 : gr.guards ? 1 : 0, variant: gr.variant, elite: !!gr.elite, guardian: !!gr.guards, force: !!(gr.elite || gr.guards), ...(gr.elite ? { basic: false, maxRar: 'legendario' } : {}), to: (inst) => crew.addToBag(rec, 'inst', inst) });
+          const gt = rollLootAt(g, 'kill', gr.floor, gr.x, gr.y, { bonus: gr.elite ? 2 : gr.guards ? 1 : 0, variant: gr.variant, elite: !!gr.elite, guardian: !!gr.guards, force: !!(gr.elite || gr.guards), ...(gr.elite ? { basic: false, maxRar: 'legendario' } : {}), crew: true, to: (inst) => crew.addToBag(rec, 'inst', inst) });
           if (gt && t) this._report(t, 'loot', `${m.name} se queda el botín: ${gt}`, !t.live, gr);
         }
       }

@@ -120,6 +120,13 @@ export function uniqueFor(game, source, ctx = {}) {
     if (W.variant && ctx.variant !== W.variant) continue;
     if (W.elite && !ctx.elite) continue;
     if (W.minKills && (g.kills?.[W.variant] || 0) < W.minKills) continue;
+    // M6B-2: la etapa territorial también manda (en los 8 primeros sectores nada pasa de raro).
+    // Una única es una sola vez por partida: en lugar de rebajarla, espera a un sitio de su altura.
+    if (ctx.maxRar) {
+      const rmax = (DIFF_RULES[game.difficulty] || DIFF_RULES.normal).maxRar;
+      const ur = Math.min(RARITY_ORDER.indexOf(d.unique.rar), RARITY_ORDER.indexOf(rmax));
+      if (ur > RARITY_ORDER.indexOf(ctx.maxRar)) continue;
+    }
     return id;
   }
   return null;
@@ -177,8 +184,16 @@ export function rollLoot(game, source, ctx = {}) {
 export function rollLootAt(game, source, floor, x, y, ctx = {}) {
   const st = stageAt(game, floor, x, y);
   const tier = Math.max(st.lo, Math.min(5, st.tier + (ctx.bonus || 0)));
-  return rollLoot(game, source, { biome: st.biome || ctx.biome, ...ctx, tier, lo: st.lo, hi: Math.min(5, st.hi + (ctx.bonus > 0 ? 1 : 0)), maxRar: ctx.maxRar || st.maxRar, basic: ctx.basic ?? st.basic });
+  // §4: la primera mejora no puede tardar horas. Hasta la primera pieza de equipo
+  // encontrada en el mundo, la cuarta ocasión sin nada la garantiza (una vez por partida).
+  const G = game.player ? ensureGear(game.player) : null;
+  const pity = G && !G.firstGear && (G.dry | 0) >= FIRST_GEAR_AFTER;
+  const out = rollLoot(game, source, { biome: st.biome || ctx.biome, ...ctx, ...(pity ? { force: true } : {}), tier, lo: st.lo, hi: Math.min(5, st.hi + (ctx.bonus > 0 ? 1 : 0)), maxRar: ctx.maxRar || st.maxRar, basic: ctx.basic ?? st.basic });
+  if (G && !G.firstGear && !ctx.crew) { if (out) { G.firstGear = 1; delete G.dry; } else G.dry = (G.dry | 0) + 1; }
+  return out;
 }
+/** Ocasiones sin equipo antes de garantizar la primera pieza de la partida. */
+export const FIRST_GEAR_AFTER = 3;
 
 /** Lleva la cuenta de criaturas abatidas por tipo (armas ligadas a criaturas). */
 export function countKill(game, gr) {

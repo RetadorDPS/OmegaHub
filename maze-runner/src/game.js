@@ -71,6 +71,7 @@ export const DAY_LEN = 600;
 export const NIGHT_LEN = 180;
 export const INTRO_LEN = 8.5;
 
+const EARLY_KILL_GEAR = 0.35;   // M6B-2 §4: Griever normal en la etapa temprana (× la probabilidad de 'kill')
 const BAG_STACK = 5;
 const POCKET_SLOTS = 2;
 const BAG_SLOTS = 8;
@@ -1081,6 +1082,14 @@ export class Game {
         // M6B-2: nivel y techo de rareza por la etapa territorial; el equipo queda en el suelo (src/lootdrop.js)
         const phys = physicalLoot(this), drop = [];
         const gt = rollLootAt(this, 'kill', gr.floor, gr.x, gr.y, { bonus: gr.elite ? 2 : gr.guards ? 1 : 0, variant: gr.variant, elite: !!gr.elite, guardian: !!gr.guards, force: !!(gr.elite || gr.guards), ...(gr.elite ? { basic: false, maxRar: 'legendario' } : {}), ...(phys ? { to: collector(drop) } : {}) });
+        if (phys && drop.length) dropLoot(this, gr.x, gr.y, gr.floor, drop, { src: 'kill' });
+        else if (gt) setTimeout(() => this.toast(`🗡 Botín: ${gt}`, 3.2), 1400);
+      }
+      // M6B-2 §4: en la etapa temprana, cualquier Griever puede dejar una pieza básica
+      // (armas sencillas y armadura ligera: la etapa limita el nivel y la rareza)
+      else if (stageAt(this, gr.floor, gr.x, gr.y).stage === 'temprana') {
+        const phys = physicalLoot(this), drop = [];
+        const gt = rollLootAt(this, 'kill', gr.floor, gr.x, gr.y, { variant: gr.variant, chanceMul: EARLY_KILL_GEAR, ...(phys ? { to: collector(drop) } : {}) });
         if (phys && drop.length) dropLoot(this, gr.x, gr.y, gr.floor, drop, { src: 'kill' });
         else if (gt) setTimeout(() => this.toast(`🗡 Botín: ${gt}`, 3.2), 1400);
       }
