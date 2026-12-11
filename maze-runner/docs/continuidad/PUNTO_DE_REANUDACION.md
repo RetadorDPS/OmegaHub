@@ -1,3 +1,8 @@
+> **[2026-12-11] MISIÓN 7A: COMBATE AVANZADO, REALISMO FÍSICO Y CONTROL DEL PERSONAJE. EN EJECUCIÓN.**
+> - Encargo literal: `misiones/M07_A_combate_avanzado.md` (22 puntos más la directriz final). Publicación automática autorizada. Al terminar, el mensaje final pedido y **esperar la misión 7B**. No tocar la navegación de la escuadra, no ampliar el mapa, no hacer clases.
+> - Checkpoints: `checkpoints/M07A.md`. Auditoría: `docs/fase7/AUDITORIA_M7A.md` (en curso).
+> - Versión recuperable anterior: commit `568bdee` (despliegue `dpl_J2S97B14S3ZaCd6EQtrPqb6ozkVv`, `f6c2`).
+
 > **[2026-12-11] MISIÓN 6C: EL ECOSISTEMA VIVO DEL LABERINTO. COMPLETADA, VERIFICADA Y PUBLICADA.**
 > - **Publicación 2 (E2 + E3, cierre):** commit `70edf0a` → `dpl_J2S97B14S3ZaCd6EQtrPqb6ozkVv` (READY); en producción `sw.js` sirve `f6c2` y `src/encounters.js` existe; APK correcta (run 48845377498). Informe final: `docs/fase6/INFORME_M6C.md`.
 > - **Próxima acción: esperar a que el propietario pida la misión 7** (clases, habilidades, especializaciones y combate avanzado). **No empezarla sin el encargo.**
