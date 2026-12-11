@@ -266,6 +266,7 @@ export class Game {
     this.audio.setEnabled(opts.sound !== false);
     const resume = opts.resume || null;   // v15.2: continuar partida guardada
     this._coopRun = !!opts.coop;          // M4.3: partida cooperativa (guardado aparte)
+    this._scored = false;                  // M6B-2: marca de la clasificación ya apuntada en esta partida
     this._expRun = !!opts.expedition && !opts.coop;   // EXTRA: expedición asistida (guardado aparte)
     this.runName = ((resume && resume.runName) || opts.name || 'Corredor').slice(0, 16);
     this.quality = this.renderer.quality || opts.quality || 1;
@@ -1433,13 +1434,24 @@ export class Game {
     if (!this._coopRun && !this._expRun) clearRun(); // Fase 1 · E1: el cooperativo no toca las ranuras
     this.input.enabled = false;
     this.audio.win();
-    const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
     // EXTRA: la expedición asistida no entra en la clasificación
-    if (!this._expRun) { Store.addScore(entry); if (this.cfg && this.cfg.url && this.cfg.key) Store.sbSubmit(this.cfg, entry); }
+    if (!this._expRun) this.recordEscapeScore();
     else this.saveExpedition(true);
     // v14: escena de salida antes del epílogo (V22: según cómo fue la Huida)
     this.outro = { t: 0, start: performance.now(), line: -1, ended: false, lines: this._outroLines() };
     this.on.outro?.(true);
+  }
+
+  /** La marca de la clasificación: el tiempo hasta escapar del Laberinto.
+      M6B-2: la Huida ya no termina la partida; la marca se apunta al llegar a
+      la Cámara (una sola vez por partida). */
+  recordEscapeScore() {
+    if (this._scored) return false;
+    this._scored = true;
+    const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
+    Store.addScore(entry);
+    if (this.cfg && this.cfg.url && this.cfg.key) Store.sbSubmit(this.cfg, entry);
+    return true;
   }
 
   die() {
@@ -2067,8 +2079,9 @@ export class Game {
       if (!gr || gr.dead && gr.deadT > 1.2) {
         // si nadie está herido, el que te persigue más cerca
         gr = null; let bd = 14;
-        for (const o of this.grievers) if (o.active && o.floor === p.floor && o.state === 1) { const dd = Math.hypot(o.x - p.x, o.y - p.y); if (dd < bd) { bd = dd; gr = o; } }
+        for (const o of this.grievers) if (o.active && !o.bossId && o.floor === p.floor && o.state === 1) { const dd = Math.hypot(o.x - p.x, o.y - p.y); if (dd < bd) { bd = dd; gr = o; } }
       }
+      if (gr?.bossId) gr = null;   // M6B-2: el Custodio tiene su propia barra (src/legacy.js)
       e.foeBar.classList.toggle('hidden', !gr);
       if (gr) {
         e.foeBar.classList.toggle('flee', gr.fleeT > 0);

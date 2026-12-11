@@ -100,6 +100,7 @@ export class Legacy {
     g.audio?.descend?.();
     g.camKick = { x: 0, y: 0.04, t: 0.5, roll: 0.01 };
     if (first) {
+      g.recordEscapeScore?.();   // la marca de siempre: el tiempo hasta escapar
       g.toast?.(`🗝 ${LORE.door}`, 7);
       g.progress?.addDiary?.('🗝 La salida de CRUEL no era la salida: detrás había una escalera de los exploradores.');
       g.progress?.discover?.('legado1', `📜 ${LORE.title}: hubo exploradores antes que vosotros.`, 40);
@@ -292,7 +293,7 @@ export class Legacy {
     if (!el && show) {
       el = this._el = document.createElement('div');
       el.id = 'bossBar';
-      el.style.cssText = 'position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 46px);transform:translateX(-50%);width:min(62vw,520px);z-index:30;pointer-events:none;font:600 13px/1.2 system-ui,sans-serif;color:#f3e6c8;text-align:center;text-shadow:0 1px 2px #000';
+      el.style.cssText = 'position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 92px);transform:translateX(-50%);width:min(62vw,520px);z-index:30;pointer-events:none;font:600 13px/1.2 system-ui,sans-serif;color:#f3e6c8;text-align:center;text-shadow:0 1px 2px #000';
       el.innerHTML = '<div class="bb-name"></div><div style="height:9px;margin-top:3px;border:1px solid #c9a24a;background:#1b1410;border-radius:5px;overflow:hidden"><div class="bb-fill" style="height:100%;width:100%;background:linear-gradient(90deg,#8b2a14,#e0812c);transition:width .15s"></div></div>';
       (document.getElementById('hud') || document.body).appendChild(el);
     }

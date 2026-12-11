@@ -682,9 +682,14 @@ const win = await page.evaluate(async () => {
   g.escape.update(0.05);
   await new Promise((r) => setTimeout(r, 300));
   const local = JSON.parse(localStorage.getItem('mazerunner.scores.v1') || '[]');
-  return { state: g.state, scores: local.length };
+  const out = { state: g.state, scores: local.length, inside: !!g.legacy?.inside() };
+  // M6B-2: la Huida lleva a la Cámara del Custodio; el final con epílogo queda
+  // para el cooperativo y la expedición asistida (game.win), que se prueba aquí
+  g.win();
+  out.after = g.state;
+  return out;
 });
-t('Victoria: panel del Agujero → Huida → salida de CRUEL', win.state === 'win' && win.scores >= 1, JSON.stringify(win));
+t('Panel del Agujero → Huida → salida de CRUEL → Cámara del Custodio (la marca de la clasificación se apunta)', win.state === 'play' && win.inside && win.scores >= 1 && win.after === 'win', JSON.stringify(win));
 const outroOk = await page.waitForFunction(() => !document.getElementById('panelEnd').classList.contains('hidden'), { timeout: 25000 }).then(() => true).catch(() => false);
 const outroTxt = await page.evaluate(() => document.getElementById('endEpilogue').textContent.slice(0, 60));
 t('La escena de salida termina en el epílogo', outroOk && outroTxt.length > 10, outroTxt);

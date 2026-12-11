@@ -488,7 +488,8 @@ export class Combat {
       this.sparkBurst(gr.x, gr.y, 1.8, gr.floor, 22, 0xffb060);
       g.toast('💥 ¡La coraza se agrieta! Ahora, de frente', 1.6);
     }
-    if (gr.lastBlock) {
+    // M6B-2 (corrección): un golpe que remata contra la coraza también cuenta como baja y suelta su botín
+    if (gr.lastBlock && !killed) {
       // v16: la coraza del Bruto desvía el golpe (chispas, sin sangre)
       g.audio.clank?.();
       this.sparkBurst(gr.x - (gr.x - p.x) * 0.35, gr.y - (gr.y - p.y) * 0.35, 1.6, gr.floor, 12, 0xffd890);

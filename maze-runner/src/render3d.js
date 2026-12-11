@@ -23,6 +23,7 @@ import { T, FL, DIL, DOOR_THICK, CLIFF_DEPTH } from './world.js';
 import { buildTextures, buildSprites, biomeTexture } from './textures.js';
 import { ITEM_DEFS, SAFE_R } from './entities.js';
 import { LootBags } from './lootdrop3d.js';
+import { ChamberView, chamberLamps } from './boss3d.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { loadNature, buildNature } from './nature3d.js';
 import { onWeaponsLoaded, decorateStall } from './weapons3d.js';
@@ -1427,6 +1428,19 @@ export class Renderer {
     this._lampT = 0;
   }
 
+  /** M6B-2: decorado de la cámara, el Custodio y sus avisos; los braseros usan las luces del subsuelo. */
+  _syncChamber(game, now) {
+    const w = game.world, ch = w?.chamber, p = game.player;
+    if (this._chView && this._chView.ch !== ch) { this._chView.dispose(); this._chView = null; }
+    if (!ch || !game.legacy) return;
+    const near = p.floor === ch.floor && p.x > ch.x0 - 60 && p.x < ch.x1 + 60 && p.y > ch.y0 - 60 && p.y < ch.y1 + 60;
+    if (!near) { this._chView?.hide(); return; }
+    if (!this._chView) this._chView = new ChamberView(this.scene, ch);
+    this._chView.show();
+    if (this.underLamps && !this.underLamps._ch) { this.underLamps.push(...chamberLamps(ch)); this.underLamps._ch = true; this._lampT = 0; }
+    this._chView.update(game, game.legacy, now * 1000, this._dt ?? 0.016);
+  }
+
   _updateUnderLamps(game) {
     if (!this.lampLights) return;
     const p = game.player, under = p.floor === FL.UNDER && !game.intro;
@@ -1445,7 +1459,7 @@ export class Renderer {
     this.lampLights.forEach((l, i) => {
       const L = near[i];
       if (!L) { l.intensity = 0; return; }
-      l.position.set(L.x + L.nx * 0.4, 2.35, L.y + L.ny * 0.4);
+      l.position.set(L.x + L.nx * 0.4, L.z ?? 2.35, L.y + L.ny * 0.4);
       l.color.setHex(L.color);
       // parpadeo: las rotas fallan a ratos; las buenas laten despacio
       let k = L.safe ? 1 : 0.8 + 0.2 * Math.sin(now * 2.2 + L.ph);
@@ -1825,7 +1839,10 @@ export class Renderer {
     const p = game.player, now = performance.now() * 0.001;
     if (!this.gModels) this.gModels = new Map();
     const gSeen = new Set();
+    // M6B-2: la Cámara del Custodio y el Custodio (src/boss3d.js), aparte de los Griever
+    this._syncChamber(game, now);
     for (const gv of game.grievers || []) {
+      if (gv.bossId) continue;
       const far = Math.hypot(gv.x - p.x, gv.y - p.y) > 95;
       // v20: tapada por los muros (celda no visible desde la cámara, con margen):
       // ni se dibuja ni se anima; al asomar se retoma. Con sombras activas, si

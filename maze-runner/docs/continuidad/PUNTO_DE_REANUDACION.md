@@ -4,7 +4,14 @@
 > - Hay **dos entregas publicadas**: (1) botín, equipamiento, progresión y primer guardián (bloques I–III); (2) fabricación, herrería, mejoras, online, rendimiento y cierre (bloques IV–VII).
 > - Auditoría: `docs/fase6/AUDITORIA_M6B2.md`, con el plan U2–U6 de la entrega 1.
 > - **Hecho (U2–U3):** botín físico en bolsas (`src/lootdrop.js`, `src/lootdrop3d.js`), etapas territoriales (`src/data/territory.js`, `rollLootAt`), sangrado y quemadura de armas, **60 armas** (18 nuevas con modelo propio en `src/designs/arsenal.js` y agarre en `src/data/grips.js`) y **11 conjuntos de armadura** (`src/data/armorsets.js`; 6 nuevos de 5 piezas con modelo en `src/designs/*.js`, foto en `docs/fase6/m6b2_conjuntos.png`). Pruebas: `test-loot`, `test-lootdrop`, `test-arsenal`, `test-grips`, `test-oldsave` y `test-sectors` OK.
-> - **Próxima acción:** U4. `src/legacy.js` (la huida lleva a la cámara del guardián en vez de `win()`), `src/boss.js` (Custodio de la Cámara), recompensa garantizada (`filo_custodio`/`egida_custodio` y piezas `*_custodio`, marcadas `reward:'custodio'`, que nunca caen como botín) y migración de partidas con la huida hecha.
+> - **Hecho (U4):** la Huida ya no termina la partida. La salida de CRUEL lleva a la **Cámara del Custodio**, tallada en roca maciza del subsuelo y fuera de la Región 1 (`src/legacyworld.js`: sin azar y después de todo lo demás).
+>   - Recorrido: sala antigua con mural y restos del explorador → sello de seis ranuras → reja → cámara → **Custodio de la Cámara**.
+>   - El jefe (`src/boss.js`, modelo `src/boss3d.js`) tiene cuatro ataques telegrafiados (mazazo, barrido, embestida y, en la fase 2, onda), aperturas y núcleo débil en la espalda.
+>   - El Arcón da cinco piezas del Custodio una sola vez. El montacargas sube a la etapa 1.
+>   - Flujo y guardado en `src/legacy.js`. Si mueres, el panel del Agujero ofrece la escalera de vuelta.
+>   - Corregido un fallo antiguo: un golpe que remataba contra una coraza no contaba la baja ni soltaba botín (`combat.js`).
+>   - Pruebas: `test-boss` (37/37); adaptadas `test-escape` y `test-gameplay` (la marca de la clasificación se apunta al llegar a la cámara).
+> - **En curso (U5):** el diario del explorador (`src/journal.js`, pestaña «Exploración» de la Bitácora), el catálogo de diagnóstico (`src/catalog.js`, `tools/catalog.mjs` y el botón de `?dev=1`), y dar o recoger piezas sueltas en la escuadra (`crew.giveInst` / `crew.takeEntry`). Prueba: `tools/test-journal.mjs`. El parche está en el borrador `u5patch.py` del scratchpad; si se pierde, rehacerlo a partir de esta descripción.
 > - Mensaje final exacto, sólo al terminar las dos entregas: «MISIÓN 6B COMPLETADA, VERIFICADA Y PUBLICADA. Solicita la misión 6C: ecosistemas avanzados, nuevas criaturas, inteligencia animal, encuentros especiales y expansión de la vida del laberinto». **No empezar la 6C.**
 
 > **[2026-12-10] MISIÓN 6B, PARTE 1: COMPLETADA, VERIFICADA Y PUBLICADA.**

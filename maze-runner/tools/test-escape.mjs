@@ -133,7 +133,10 @@ const sim = async (mode) => page.evaluate((mode) => {
   const g = window.__maze.game, p = g.player, esc = g.escape;
   window.__auto = { mode, spr: true };
   let minGap = 1e9, ilanMax = 0, ilanN = 0, ilanSum = 0, hpMin = p.health, t = 0, waves = 0;
+  let outro = null;
   window.__step(150, false, (s) => {
+    // M6B-2: la Huida ya no termina la partida (lleva a la Cámara del Custodio): se para al llegar
+    if (esc.done) { outro = g.outro?.lines || g._outroLines(); return true; }
     t = s;
     waves = esc.wave;
     for (const gr of g.grievers) if (gr.escapee && !gr.dead && !gr.dormant) minGap = Math.min(minGap, Math.hypot(gr.x - p.x, gr.y - p.y));
@@ -145,11 +148,11 @@ const sim = async (mode) => page.evaluate((mode) => {
   window.__auto = null;
   return { cause: g.deathCause, state: g.state, t: +t.toFixed(1), left: Math.round(esc.left), waves, chasers: esc.chasers(), minGap: +minGap.toFixed(1), hpMin: Math.round(hpMin), hp: Math.round(p.health),
     ilan: g.companion.state, ilanMean: ilanN ? +(ilanSum / ilanN).toFixed(1) : null, ilanMax: +ilanMax.toFixed(1),
-    escT: esc.time ? Math.round(esc.time) : null, lines: (g.outro?.lines || []).map((l) => l[1]), payload: g._endPayload() };
+    escT: esc.time ? Math.round(esc.time) : null, lines: (outro || g.outro?.lines || []).map((l) => l[1]), payload: g._endPayload(), inside: !!g.legacy?.inside() };
 }, mode);
 
 const run = await sim('run');
-t('Viabilidad: corriendo por la ruta (daño real) llegas a la salida', run.state === 'win', JSON.stringify({ state: run.state, t: run.t, left: run.left, hpMin: run.hpMin, minGap: run.minGap, waves: run.waves, cause: run.cause }));
+t('Viabilidad: corriendo por la ruta (daño real) llegas a la salida (y de ahí a la Cámara del Custodio)', run.state !== 'dead' && run.inside, JSON.stringify({ state: run.state, t: run.t, left: run.left, hpMin: run.hpMin, minGap: run.minGap, waves: run.waves, cause: run.cause }));
 t('Oleadas: caen Grievers detrás de ti y te persiguen', run.waves >= 1 && run.minGap < 40, `oleadas ${run.waves}, el más cercano a ${run.minGap} u`);
 t('Ilan corre a tu lado durante la Huida', run.ilanMean !== null && run.ilanMean < 12, `media ${run.ilanMean} u, máx ${run.ilanMax} u, estado ${run.ilan}`);
 t('Final: el epílogo cuenta la Huida', /CRUEL/.test(run.lines[0] || '') && run.lines.length === 4, run.lines[0]);
