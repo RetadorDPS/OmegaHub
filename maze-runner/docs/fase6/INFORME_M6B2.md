@@ -13,7 +13,7 @@ Auditoría inicial: `docs/fase6/AUDITORIA_M6B2.md`.
 
 ## Entrega 1: botín, equipamiento, el primer guardián, diario y escuadras (bloques I–III, §2–23)
 
-Publicación: commit `{{COMMIT_E1}}`, despliegue `{{DEPLOY_E1}}`, sw `f6m6b3`. APK: `{{APK_E1}}`.
+Publicación: commit `5c672ac`, despliegue `dpl_CYzeqJKyrjixvSeBtAwngmKBvaC5 (READY, sw f6m6b3 comprobado en producción)`, sw `f6m6b3`. APK: `run 48730685988, correcta`.
 
 ### Inventario real de contenido
 
