@@ -11,7 +11,8 @@
 > - WIP 2: piel con dispersión y ropa propia por personaje (Primeros y escuadra). Auditoría en `docs/fase6/AUDITORIA_C0.md`.
 > - WIP 3: parkour natural, suelo por bioma, fogata y agarres revisados.
 > - WIP 4: cámara adaptativa al sitio (`_camCtx` en `render3d.js`: pasillo estrecho → encuadre algo más alto y cercano y +5–6° de campo; pared a un lado → hombro hacia el lado abierto; combate → mira un poco hacia el rival) y turnos de ataque según el sitio (`rules.js spaceWidth`: < 2,3 m, un atacante; < 3,4 m, dos; pesadilla +1). Prueba nueva `tools/test-c0.mjs` (14 comprobaciones, verde).
-> - Siguiente: U8 cierre (regresión completa, capturas antes/después, sw, build-single, despliegue, docs e informe).
+> - U8: regresión completa en verde salvo `test-experiencia` (P-C0-1, igual en la 6B2); arregladas `test-oldsave` y `test-biomes` (fallaban también en la 6B2). `sw.js` `f6c0`, `MazeRunner.html` regenerado, `test-singlefile` 5/5. Informe: `docs/fase6/INFORME_C0.md`.
+> - Siguiente: desplegar el commit de cierre en Vercel, comprobar producción (`sw.js` `f6c0`, `src/bodies.js`) y la APK; anotar en `ESTADO_ACTUAL.md`; informar y **esperar la 6C**.
 
 # Punto exacto de reanudación
 

@@ -116,7 +116,32 @@ La anchura se rehace cada 0,25 s o en cuanto el jugador se mueve medio metro. Va
 
 ## 10. Regresión y publicación
 
-(se completa al cerrar)
+**Regresión completa** (prueba automática, SwiftShader): las 44 `tools/test-*.mjs` en serie, más `test-oldsave` contra la 6B2 publicada (`020aaf4`) y contra la M4 (`95cfc79`), más `test-singlefile`.
+
+- **En verde.** Entre otras:
+  - `test-c0` 14/14 y `test-parkour` 47/47;
+  - `test-grips` 34/34, `test-camara`, `test-occlusion` y `test-perf` 9/9;
+  - `test-squad`, `test-crew` (ya no falla a ratos: §8 de la auditoría), `test-coop` 26/26 y `test-coop-slots`;
+  - `test-difficulty` 56/56, `test-sectors` (Región 1 idéntica) y `test-nav`;
+  - `test-oldsave` contra la M4 y contra la 6B2;
+  - `test-singlefile` 5/5.
+- **Arreglos en las propias pruebas** (fallaban también con la 6B2 publicada, comprobado):
+  - `test-oldsave` no contemplaba una versión anterior que ya trae especies. Las 229 criaturas quedaban intactas (229 → 229), pero la condición esperaba especies «añadidas al final».
+  - `test-biomes`, «sin fugas de geometría»: no era una fuga. El vestido guarda los bloques que quedan a 20 m de su alcance (histéresis) y, además, hay cachés acotadas que se llenan la primera vez que se pasa por ciertos sitios. Medido con 4 vueltas, el neto queda quieto (810 → 818 → 820 → 818). Ahora hay una vuelta de calentamiento y se descuentan los bloques retenidos, que se siguen acotando.
+- `test-gameplay`: falló una vez por tiempo al arrancar la partida, con la máquina cargada. Repetida dos veces sin otras pruebas: verde.
+- **`test-experiencia` sigue fallando en un punto, igual que la 6B2 publicada.** En el modo en solitario hay tramos de más de 150 s sin contenido en El Foso Seco y La Gran Plaza: 175 y 158 s con C0, 182 s con la 6B2 en las mismas condiciones. Es densidad de contenido, no un efecto de C0. Queda como pendiente **P-C0-1** para la 6C (vida del laberinto). El umbral no se ha rebajado.
+
+Comparativas antes/después (SwiftShader, perfil «medio»; las cámaras de antes y después no siempre coinciden):
+
+- `docs/fase6/c0_fogata.jpg`: fogata, cara de Brann y Mara;
+- `docs/fase6/c0_parkour.jpg`: tronco, paso bajo y sillar;
+- `docs/fase6/c0_suelo_camara.jpg`: suelo del Área, borde de un paso bajo y un pasillo estrecho.
+
+**Publicación:**
+
+- `sw.js` pasa a `VERSION = 'f6c0'`;
+- `MazeRunner.html` regenerado (33,2 MB);
+- despliegue en Vercel y APK: ver `docs/continuidad/ESTADO_ACTUAL.md`.
 
 ## 11. Limitaciones reales
 
@@ -124,4 +149,5 @@ La anchura se rehace cada 0,25 s o en cuanto el jugador se mueve medio metro. Va
 - La malla y las animaciones de los personajes son las mismas de antes. La mejora está en pelo, piel, ropa, transiciones y capa de vida, no en anatomía nueva. Las puntas de los dedos siguen algo pálidas en primerísimo plano.
 - El parkour no tiene animaciones nuevas de contacto de manos y pies: lo nuevo es el aspecto natural de los obstáculos y el agacharse automático. Siguen las poses de la M5B, ajustadas a la altura del obstáculo.
 - Los compañeros no tienen una formación especial para pasillos: los cuerpos sólidos evitan que se solapen y siguen con su lógica de siempre.
+- **P-C0-1:** tramos largos sin contenido en solitario en El Foso Seco y La Gran Plaza (`test-experiencia`; ya pasaba en la 6B2).
 - En el ataque «encima» del Acechador, la criatura tapa al personaje un momento. Es deliberado y dura poco.
