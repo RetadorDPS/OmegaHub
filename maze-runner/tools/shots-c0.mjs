@@ -87,6 +87,42 @@ if (ONLY.has('camp')) {
   await photo(null);
 }
 
+/* ---------------------------------------------------------- 1b. fila de identidad (escuadra) */
+if (ONLY.has('lineup')) {
+  await quiet();
+  if (process.env.RED) await page.evaluate(() => { window.__RED = 1; });
+  const at = await page.evaluate(async () => {
+    const g = window.__maze.game, R = g.renderer, f = g.camp.fire;
+    const A = await import('./src/actor3d.js');
+    const looks = [
+      ['player', null], ['player', { hairStyle: ['Hair_Long'], hair: 0x2a1a10, skin: 0xc58c64 }],
+      ['player', { hairStyle: ['Hair_Buzzed', 'Hair_Beard'], hair: 0x3a2412, skin: 0x8a5a3c }],
+      ['player_f', { hairStyle: ['Hair_Buns'], hair: 0xd8c8a0, skin: 0xe2b896 }],
+      ['player', { hairStyle: ['Hair_SimpleParted'], hair: 0x15100c, skin: 0x6e4630 }],
+      ['player_f', { hairStyle: ['Hair_Long'], hair: 0x9a3a1a, skin: 0xf0caa8 }],
+    ];
+    const x0 = f.x - 3, y0 = f.y + 9;
+    window.__line = looks.map(([k, look], i) => {
+      const a = A.buildActor(k, look ? { look } : {});
+      a.position.set(x0 + i * 0.9, 0, y0); a.rotation.y = 0;
+      R.scene.add(a); return a;
+    });
+    const tick = () => { for (const a of window.__line) A.animateActor(a, { speed: 0, x: 0, y: 0, dir: Math.PI / 2, health: 100, maxHealth: 100 }, performance.now() / 1000); requestAnimationFrame(tick); };
+    tick();
+    // qué tinte lleva cada uno (para el informe)
+    const tints = window.__line.map((a) => { const t = []; a.traverse((o) => { if (o.isMesh && o.visible && o.material.userData.mzTint) t.push(o.name + ':' + o.material.userData.mzTint.value.getHexString()); }); return t.join(' '); });
+    if (window.__RED) window.__line[1].traverse((o) => { if (o.isMesh && o.material.userData.mzTint) o.material.userData.mzTint.value.setRGB(1, 0, 0); });
+    return { x0, y0, tints };
+  });
+  notes.lineup = at.tints;
+  await place(at.x0 + 2.2, at.y0 - 8, Math.PI / 2);
+  await waitGame(0.6);
+  await photo([at.x0 + 2.25, 1.35, at.y0 + 3.4], [at.x0 + 2.25, 1.0, at.y0], 45); await snap('fila_identidad');
+  await photo([at.x0 + 0.45, 1.6, at.y0 + 0.9], [at.x0 + 0.45, 1.55, at.y0], 35); await snap('fila_caras');
+  await photo(null);
+  await page.evaluate(() => { for (const a of window.__line || []) a.parent?.remove(a); });
+}
+
 /* ---------------------------------------------------------- 2. protagonista */
 if (ONLY.has('player')) {
   await quiet();

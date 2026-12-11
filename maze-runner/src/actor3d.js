@@ -83,6 +83,64 @@ const LOOKS = {
 };
 const SKIN_REF = new THREE.Color(0xb07a56);
 
+/* ------------------------------------------------ C0: piel y ropa con identidad */
+
+/** Piel: luz «envuelta» cálida en el terminador (la luz que atraviesa la piel
+    y sale enrojecida: orejas, nariz, dedos). Cambia solo el término difuso
+    directo del sombreado físico de three; si el trozo de shader no aparece
+    (otra versión), el material queda como estaba. */
+const _DIFF = 'reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );';
+const _SKIN_PARS = THREE.ShaderChunk.lights_physical_pars_fragment.includes(_DIFF)
+  ? THREE.ShaderChunk.lights_physical_pars_fragment.replace(_DIFF, `{
+    float mzW = saturate( ( dot( geometryNormal, directLight.direction ) + 0.5 ) / 1.5 );
+    vec3 mzSss = vec3( 0.95, 0.38, 0.24 ) * max( mzW * mzW - dotNL, 0.0 ) * 0.62;
+    reflectedLight.directDiffuse += ( irradiance + directLight.color * mzSss ) * BRDF_Lambert( material.diffuseColor );
+  }`) : null;
+function skinShade(m) {
+  if (!_SKIN_PARS || m.userData.mzSkin) return m;
+  m.userData.mzSkin = true;
+  m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', _SKIN_PARS); };
+  m.customProgramCacheKey = () => 'mz-skin';
+  return m;
+}
+
+/** Ropa del Ranger: la tela (túnica gris y pantalón oscuro, de poca saturación)
+    cambia de tono según el personaje; el cuero (anaranjado, saturado) y las
+    hebillas (claras) conservan el suyo. `ref` es la luminancia media de esa tela. */
+function clothRecolor(m, tint, ref) {
+  m.color.setRGB(1, 1, 1);
+  m.userData.mzTint = { value: tint };
+  m.userData.mzRef = { value: ref };
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.mzTint = m.userData.mzTint; sh.uniforms.mzRef = m.userData.mzRef;
+    sh.fragmentShader = 'uniform vec3 mzTint;\nuniform float mzRef;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    {
+      vec3 c = diffuseColor.rgb;
+      float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+      vec3 g = sqrt( max( c, vec3( 0.0 ) ) );   // saturación medida casi en sRGB (en lineal se exagera)
+      float mx = max( g.r, max( g.g, g.b ) ), mn = min( g.r, min( g.g, g.b ) );
+      float sat = ( mx - mn ) / max( mx, 1e-4 );
+      float mk = ( 1.0 - smoothstep( 0.36, 0.52, sat ) ) * ( 1.0 - smoothstep( 0.32, 0.55, l ) );
+      vec3 rc = mzTint * 0.88 * clamp( pow( l / mzRef, 0.5 ), 0.45, 1.12 );
+      diffuseColor.rgb = mix( c, rc, mk );
+    }`);
+  };
+  m.customProgramCacheKey = () => 'mz-cloth';
+  return m;
+}
+/** Tinte multiplicativo para las telas sin verde (Peasant): conserva el tono
+    de la tela original y le añade el del personaje sin oscurecerla de más. */
+function clothMul(hex) {
+  const c = new THREE.Color(hex);
+  const mx = Math.max(c.r, c.g, c.b, 1e-3), l = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722;
+  const k = Math.min(1.15, Math.max(0.55, 0.8 + 0.9 * (l - 0.2)));
+  return new THREE.Color(c.r / mx * k, c.g / mx * k, c.b / mx * k);
+}
+/** Telas sobrias (lino, lana teñida, cuero curtido) para quien no trae las suyas. */
+const CLOTH_SHIRTS = [0x6a3a36, 0x55633f, 0x7a4a34, 0x46525e, 0x8a7a5a, 0x56687a, 0x58485c, 0x6e6c5c, 0x3e5a52, 0x7a6230];
+const CLOTH_PANTS = [0x3a332c, 0x4a3d30, 0x3a414a, 0x4a4636, 0x2c302c, 0x50402e, 0x3c3640];
+const lookHash = (look) => { const t = JSON.stringify(look || {}); let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+
 const pivot = () => new THREE.Object3D();
 const _m4 = new THREE.Matrix4(), _m4b = new THREE.Matrix4();
 const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
@@ -149,7 +207,14 @@ export function buildActor(kind, opts = {}) {
 
   // --- piezas visibles y materiales propios (tintes por personaje)
   const mats = new Map();
-  const own = (m) => { if (!mats.has(m)) { const c = m.clone(); mats.set(m, c); } return mats.get(m); };
+  const own = (m, slot = '') => { const k = slot ? m.uuid + slot : m; if (!mats.has(k)) { const c = m.clone(); mats.set(k, c); } return mats.get(k); };
+  // C0: camisa y pantalón propios. Los Primeros traen los suyos (camp.js); la
+  // escuadra, que solo trae pelo y piel, los saca de su aspecto (estables).
+  const hh = lookHash(look);
+  const hasLook = look && (look.skin !== undefined || look.hair !== undefined);
+  const shirtHex = look.shirt ?? (hasLook && !L.cloth ? CLOTH_SHIRTS[hh % CLOTH_SHIRTS.length] : null);
+  const pantsHex = look.pants ?? (hasLook && !L.cloth ? CLOTH_PANTS[(hh >>> 8) % CLOTH_PANTS.length] : null);
+  const clothSlot = (name) => /Belt|Bracer|Feet|Boots/.test(name) ? '' : /Legs/.test(name) ? 'pants' : /Body|Arms/.test(name) ? 'shirt' : '';
   const hairCol = new THREE.Color(look.hair ?? L.hairColor ?? 0x3a2a1e);
   const beardCol = new THREE.Color(look.beardColor ?? look.hair ?? L.hairColor ?? 0x3a2a1e);
   const skin = look.skin !== undefined ? new THREE.Color(look.skin) : null;
@@ -171,10 +236,18 @@ export function buildActor(kind, opts = {}) {
       o.material = own(o.material);
       o.material.color.copy(name === 'Hair_Beard' ? beardCol : hairCol);
       if (L.hair.includes(name)) meshes.hair.push(o);
-    } else if (skinTint && /Superhero|Regular_/.test(mn)) {
-      o.material = own(o.material); o.material.color.copy(skinTint);
-    } else if (L.cloth && /Peasant|Ranger/.test(mn)) {
-      o.material = own(o.material); o.material.color.setHex(L.cloth);
+    } else if (/Superhero|Regular_/.test(mn)) {
+      o.material = skinShade(own(o.material));
+      if (skinTint) o.material.color.copy(skinTint);
+    } else if (/Peasant|Ranger/.test(mn)) {
+      const slot = clothSlot(name), hex = slot === 'pants' ? pantsHex : slot === 'shirt' ? shirtHex : null;
+      if (hex != null && /Ranger/.test(mn)) {
+        o.material = clothRecolor(own(o.material, slot), new THREE.Color(hex), slot === 'pants' ? 0.025 : 0.19);
+      } else if (hex != null) {
+        o.material = own(o.material, slot); o.material.color.copy(clothMul(hex));
+      } else if (L.cloth) {
+        o.material = own(o.material); o.material.color.setHex(L.cloth);
+      }
     }
     meshes.parts[name] = o;
   });

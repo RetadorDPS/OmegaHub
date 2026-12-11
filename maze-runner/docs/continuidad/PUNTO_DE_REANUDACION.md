@@ -8,7 +8,8 @@
 >   - Primeros: transiciones sentarse/levantarse y capa de vida (`src/actorlife.js`: respiración, mirada a la fogata, al que habla, a ti o a la amenaza);
 >   - foco del farol atenuado cerca de las paredes (era el «parche blanco» de las capturas);
 >   - fallo antiguo: el botín raro de la escuadra daba +10 de experiencia al jugador (`loot.js`).
-> - Siguiente: U2 (piel SSS, tintes de ropa por personaje), U3 agarres/escudo, U5 parkour natural, U6 suelos, U7 cámara estrecha y turnos de ataque, U8 cierre.
+> - WIP 2: piel con dispersión y ropa propia por personaje (Primeros y escuadra). Auditoría en `docs/fase6/AUDITORIA_C0.md`.
+> - Siguiente: U3 agarres/escudo, U5 parkour natural, U6 suelos, U7 cámara estrecha y turnos de ataque, U8 cierre.
 
 # Punto exacto de reanudación
 
