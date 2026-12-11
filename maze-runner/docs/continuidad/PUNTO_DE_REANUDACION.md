@@ -1,7 +1,8 @@
 > **[2026-12-11] MISIÓN 6C: EL ECOSISTEMA VIVO DEL LABERINTO. EN EJECUCIÓN.**
 > - Encargo literal: `misiones/M06_C_ecosistema_vivo.md` (33 puntos más la directriz final). Publicación automática autorizada **por entregas**. Al terminar, el mensaje final pedido y **esperar la misión 7**.
-> - Checkpoints: `checkpoints/M06C.md`. Auditoría: `docs/fase6/AUDITORIA_M6C.md` (20 especies jugables, limitaciones L1–L17, plan E1/E2/E3).
-> - Estado: U1 hecha (auditoría). Siguiente: **E1, ecología** (`src/ecology.js`: necesidades, caza entre especies con `foe` generalizado, cadáveres, límite por sector y día, territorio, luz por especie, olfato, huellas) y publicación 1.
+> - Checkpoints: `checkpoints/M06C.md`. Auditoría: `docs/fase6/AUDITORIA_M6C.md`. Diseño: `docs/fase6/ECOSISTEMA_M6C.md`.
+> - **E1 hecha (publicación 1):** `src/ecology.js` (necesidades, caza entre especies, cadáveres, territorio, luz por especie con habituación, olfato, huellas en `src/signs3d.js`), prueba `tools/test-eco.mjs` (32/32), `sw.js` `f6c1`. Regresión completa en verde; `test-experiencia` ya pasa (máximo 110 s en solitario, antes 175 s: P-C0-1 resuelto).
+> - **E2 en curso** (preparada en una copia aparte y pendiente de integrar): familias y puntos débiles (`src/creatures.js`, `src/data/families.js`), heridas, araña/serpiente/rata, alfas, director de encuentros (`src/encounters.js`), guaridas vivas, enciclopedia por facetas, simulación lejana, regeneración fuera de vista, voces limitadas, prueba `tools/test-criaturas.mjs`. Después: E3 (pruebas largas, recursos, informe final).
 
 > **[2026-12-11] INTERVENCIÓN C0 (REALISMO VISUAL, PERSONAJES, COLISIONES Y CÁMARA): COMPLETADA, VERIFICADA Y PUBLICADA.**
 > - Commit de cierre `e66575d` → despliegue `dpl_D6X7sPfQnyC1sw5spUsa9JioZUxG`; `sw.js` `f6c0`; APK correcta (run 48786415824). Informe: `docs/fase6/INFORME_C0.md`.
