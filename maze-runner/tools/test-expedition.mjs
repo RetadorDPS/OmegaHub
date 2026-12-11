@@ -51,28 +51,29 @@ await page.evaluate(async () => {
   requestAnimationFrame(tick);
   window.__fps = () => { const f = L.frames / (L.ft / 1000); L.frames = 0; L.ft = 0; const wst = L.worst; L.worst = 0; return { fps: +f.toFixed(1), worstMs: Math.round(wst) }; };
   // camina por la ruta de la navegación a `speed` u/s, a tiempo real
-  window.__walk = (tx, ty, speed = 7) => new Promise((res) => {
+  window.__walk = (tx, ty, speed = 7) => new Promise((res0) => {
     const p = g.player;
     const path = g.nav.find(p.floor, p.x, p.y, tx, ty, { force: true });
-    if (!path) return res(false);
-    let i = 0, prev = performance.now(), best = Infinity, stuck = 0, tries = 0;
+    if (!path) return res0(false);
+    // La ruta de la navegación no esquiva los obstáculos bajos de parkour
+    // (un humano los salta; el parkour tiene su propia prueba, test-parkour):
+    // durante el paseo el jugador no choca con esa capa. Se restaura al final.
+    const pk = g.world.pk, pkBlocked = pk && pk.blocked;
+    if (pk) pk.blocked = function (f, x, y, r, c) { return c && c.who === 'player' ? false : pkBlocked.call(this, f, x, y, r, c); };
+    const res = (v) => { if (pk) pk.blocked = pkBlocked; res0(v); };
+    let i = 0, prev = performance.now(), best = Infinity, stuck = 0;
     const t0 = performance.now();
     const step = () => {
-      if (g.state !== 'play') return res(false);
-      if (performance.now() - t0 > 120000) return res(false);   // nunca colgar la prueba
+      if (g.state !== 'play') { window.__walkEnd = 'estado ' + g.state; return res(false); }
+      if (performance.now() - t0 > 120000) { window.__walkEnd = `tiempo agotado en (${p.x.toFixed(1)}, ${p.y.toFixed(1)}), punto ${i}/${path.length}`; return res(false); }   // nunca colgar la prueba
       const now = performance.now(), dt = Math.min(0.05, (now - prev) / 1000); prev = now;
       const q = path[i];
       const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
-      // la ruta de la navegación no esquiva los obstáculos bajos de parkour
-      // (se saltan): si no se avanza, primero salta; si aun así no pasa, el
-      // arnés lo pone en el siguiente punto de la ruta (lo que haría el salto)
+      // si algo más lo frena (el canto de un puesto del Área que la ruta
+      // recta roza), el arnés lo pone en el siguiente punto y lo cuenta
       if (d < best - 0.05) { best = d; stuck = 0; }
-      else if (++stuck > 15) {
-        stuck = 0; tries++;
-        if (tries <= 2) g.input.press.jump = true;
-        else { p.x = q.x; p.y = q.y; tries = 0; window.__walkJumps = (window.__walkJumps || 0) + 1; }
-      }
-      if (d < 0.4) { i++; best = Infinity; tries = 0; if (i >= path.length) return res(true); }
+      else if (++stuck > 30) { stuck = 0; p.x = q.x; p.y = q.y; window.__walkJumps = (window.__walkJumps || 0) + 1; }
+      if (d < 0.4) { i++; best = Infinity; if (i >= path.length) return res(true); }
       else { const s = Math.min(d, speed * dt); p.x += (dx / d) * s; p.y += (dy / d) * s; p.dir = Math.atan2(dy, dx); }
       requestAnimationFrame(step);
     };
@@ -239,7 +240,7 @@ const walked3 = await page.evaluate((c) => window.__walk(c.x, c.y, 12), home);
 await wait(800);
 d = await D();
 L = await page.evaluate(() => window.__log);
-t('13 regreso al Área (vuelve_area, música de regreso, refugio)', walked3 && L.trans.includes('vuelve_area') && (L.ev['player.return'] || 0) > 0 && d.phase === 'refugio' && ['return', 'camp'].includes(d.music), `${JSON.stringify(d)} · obstáculos bajos salvados por el arnés ${await page.evaluate(() => window.__walkJumps || 0)} · música ${[...new Set(L.music)].join('→')}`);
+t('13 regreso al Área (vuelve_area, música de regreso, refugio)', walked3 && L.trans.includes('vuelve_area') && (L.ev['player.return'] || 0) > 0 && d.phase === 'refugio' && ['return', 'camp'].includes(d.music), `${JSON.stringify(d)} · atascos salvados por el arnés ${await page.evaluate(() => window.__walkJumps || 0)}${walked3 ? '' : ' · paseo: ' + await page.evaluate(() => window.__walkEnd)} · música ${[...new Set(L.music)].join('→')}`);
 await mark(13, 'regreso');
 
 t('sin errores de JavaScript', errors.length === 0, errors.slice(0, 3).join(' | '));
