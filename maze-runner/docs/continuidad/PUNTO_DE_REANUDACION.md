@@ -1,3 +1,8 @@
+> **[2026-12-11] INTERVENCIÓN PRIORITARIA (antes de la 6C): REALISMO VISUAL, PERSONAJES, COLISIONES Y CÁMARA. EN EJECUCIÓN.**
+> - Encargo literal: `misiones/M06_C0_intervencion_realismo_visual.md` (9 puntos más la directriz final). Publicación automática autorizada cuando esté funcional y verificada. **Al terminar, esperar la 6C.**
+> - Checkpoints: `checkpoints/M06C0.md`. Auditoría (cuando exista): `docs/fase6/AUDITORIA_C0.md`.
+> - Estado: U0, encargo guardado. Siguiente: auditar personajes, agarres, colisiones, parkour, suelo y cámara.
+
 # Punto exacto de reanudación
 
 > **[2026-12-11] MISIÓN 6B, PARTE 2: COMPLETADA, VERIFICADA Y PUBLICADA. Toda la MISIÓN 6B está cerrada.**
