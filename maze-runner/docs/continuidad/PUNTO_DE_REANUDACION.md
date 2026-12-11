@@ -1,6 +1,7 @@
 > **[2026-12-11] MISIÓN 7A: COMBATE AVANZADO, REALISMO FÍSICO Y CONTROL DEL PERSONAJE. EN EJECUCIÓN.**
 > - Encargo literal: `misiones/M07_A_combate_avanzado.md` (22 puntos más la directriz final). Publicación automática autorizada. Al terminar, el mensaje final pedido y **esperar la misión 7B**. No tocar la navegación de la escuadra, no ampliar el mapa, no hacer clases.
-> - Checkpoints: `checkpoints/M07A.md`. Auditoría: `docs/fase7/AUDITORIA_M7A.md` (en curso).
+> - Checkpoints: `checkpoints/M07A.md`. Auditoría hecha: `docs/fase7/AUDITORIA_M7A.md` (A1–A10 y plan E1–E3). Capturas: `tools/shots-m7a.mjs`.
+> - **Siguiente:** E1 (núcleo del combate: arcos del arma, pesado/contraataque, guardia y parada, esquiva por peso, aguante).
 > - Versión recuperable anterior: commit `568bdee` (despliegue `dpl_J2S97B14S3ZaCd6EQtrPqb6ozkVv`, `f6c2`).
 
 > **[2026-12-11] MISIÓN 6C: EL ECOSISTEMA VIVO DEL LABERINTO. COMPLETADA, VERIFICADA Y PUBLICADA.**
