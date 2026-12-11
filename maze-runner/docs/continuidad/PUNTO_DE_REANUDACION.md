@@ -2,7 +2,7 @@
 
 > **[2026-12-11] MISIÓN 6B, PARTE 2: COMPLETADA, VERIFICADA Y PUBLICADA. Toda la MISIÓN 6B está cerrada.**
 > - **Entrega 1** (botín, equipamiento, progresión territorial y primer guardián): commit `5c672ac` → `dpl_CYzeqJKyrjixvSeBtAwngmKBvaC5`, sw `f6m6b3`, APK 48730685988 correcta.
-> - **Entrega 2** (fabricación, herrería, mejoras, yunques, diagnóstico, online documentado, prueba de experiencia y cierre): commit `020aaf4` → `dpl_HvbgXMBpXtM5US8zERddGuaxwUVs` (READY). En producción se comprobó que `sw.js` sirve `f6m6b4` y que `src/craftui.js` existe. APK: run 48758273733 (en curso al escribir esto).
+> - **Entrega 2** (fabricación, herrería, mejoras, yunques, diagnóstico, online documentado, prueba de experiencia y cierre): commit `020aaf4` → `dpl_HvbgXMBpXtM5US8zERddGuaxwUVs` (READY). En producción se comprobó que `sw.js` sirve `f6m6b4` y que `src/craftui.js` existe. APK: run 48758273733 cancelada por el push siguiente (`cancel-in-progress`); APK correcta en la run 48758528905 (commit aa3ac68, mismo código del juego más documentación).
 > - Informe: `docs/fase6/INFORME_M6B2.md`. Prueba de experiencia: `docs/fase6/EXPERIENCIA_M6B2.md`. Propuesta online: `docs/fase6/ONLINE_PROPUESTA_M6B2.md`.
 > - Regresión final completa en verde (todas las `tools/test-*.mjs`, partidas antiguas de 3 versiones y `test-singlefile`). Rendimiento medido solo con SwiftShader, **nada en un móvil físico**.
 > - **Próxima acción: esperar a que el propietario pida la misión 6C** (ecosistemas avanzados, nuevas criaturas, inteligencia animal, encuentros especiales y expansión de la vida del laberinto). **No empezarla sin el encargo.**
