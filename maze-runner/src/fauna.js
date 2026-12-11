@@ -14,6 +14,7 @@
        diario con cómo reconocer el peligro;
      · métricas (§30): activas, por actividad, encuentros de día y de noche.
    ============================================================= */
+import { CRAFT_MATS } from './data/recipes.js';
 import { SPECIES, profileOf } from './data/species.js';
 import { Item } from './entities.js';
 import { rollLoot, rollLootAt } from './loot.js';
@@ -205,7 +206,8 @@ export class Fauna {
     if (m) for (const [mat, pr, a, b] of L.mats || []) {
       if (!lootRoll(game, pr)) continue;
       const k = a + Math.floor(Math.random() * (b - a + 1)) + (danger >= 4 && Math.random() < 0.3 ? 1 : 0);
-      m[mat] = (m[mat] || 0) + k; got.push(`${MATS[mat]?.icon || ''} ${k} ${MATS[mat]?.name || mat}`);
+      const info = MATS[mat] || CRAFT_MATS[mat];
+      m[mat] = (m[mat] || 0) + k; got.push(`${info?.icon || ''} ${k} ${info?.name || mat}`);
     }
     if (L.food && lootRoll(game, L.food) && game.addToBag?.('food')) got.push('● carne');
     if (L.meds && lootRoll(game, L.meds) && game.addToBag?.('medkit')) got.push('✚ setas curativas');
@@ -253,7 +255,7 @@ export class Fauna {
       st.lairs[q.id] = game.dayCount || 1;
     } else st.stash[q.id] = 1;
     const got = [];
-    const add = (k, n) => { if (n > 0) { p.mats[k] = (p.mats[k] || 0) + n; got.push(`${MATS[k]?.icon || ''}${n}`); } };
+    const add = (k, n) => { if (n > 0) { p.mats[k] = (p.mats[k] || 0) + n; got.push(`${MATS[k]?.icon || CRAFT_MATS[k]?.icon || ''}${n}`); } };
     const R = Math.random, tier = q.tier || 1;
     if (q.kind === 'lair') {
       // lo que arrastraron hasta su cubil: restos de corredores y de presas
@@ -264,13 +266,16 @@ export class Fauna {
       const gt = rollLootAt(game, 'chest', q.floor, q.x, q.y, { biome: q.biome, bonus: 1, force: R() < 0.55 });
       if (gt) got.push(`🗡 ${gt}`);
       if (R() < stageAt(game, q.floor, q.x, q.y).frag) add('vestigio', 1);
+      add('hueso', 1 + (R() < 0.5 ? 1 : 0));   // M6B-2: huesos para flechas, cepos y armas de hueso
       game.progress?.discover?.('lair1', '🦴 Has registrado una guarida. Los huesos, los arañazos y el olor la delatan: lo que arrastran hasta aquí suele valer la pena.', 25);
       game.progress?.gainXp?.(12 + tier * 6, 'guarida');
     } else {
       if (R() < 0.6 && game.addToBag('food')) got.push('●');
       if (p.weapons?.includes('bow') && R() < 0.7) { const n = 3 + ((R() * 5) | 0); p.arrows = Math.min(60, p.arrows + n); got.push(`➶${n}`); }
       if (R() < 0.4) add(['hierro', 'cuero', 'circuito'][(R() * 3) | 0], 1);
-      if (R() < 0.25 && game.addToBag('flare')) got.push('🔥');
+      // M6B-2: las bengalas van a su contador (p.flares, tope 8), no a la mochila
+      // (antes caían en la mochila como un objeto «?» que no se podía usar)
+      if (R() < 0.25 && (p.flares | 0) < 8) { p.flares = (p.flares | 0) + 1; got.push('🎇'); }
       const coins = coinGain(game, 4 * tier + ((R() * 6) | 0)); p.coins = (p.coins || 0) + coins; got.push(`⚙${coins}`);
       const gt = rollLootAt(game, 'remains', q.floor, q.x, q.y, { biome: q.biome });
       if (gt) got.push(`🗡 ${gt}`);

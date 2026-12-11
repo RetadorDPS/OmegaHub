@@ -342,6 +342,12 @@ export function restoreRun(game, d) {
   applyPlain(p, d.player || {}, PLAYER_SKIP);
   p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0;
   if (!(p.health > 0)) p.health = 1;
+  // M6B2: antes, una bengala de un alijo acababa en la mochila como objeto
+  // inservible («?»). Al cargar se pasa al contador de bengalas (máx. 8).
+  if (Array.isArray(p.inv) && p.inv.some((s) => s?.type === 'flare')) {
+    for (const s of p.inv) if (s?.type === 'flare') p.flares = Math.min(8, (p.flares | 0) + (s.n | 0));
+    p.inv = p.inv.filter((s) => s?.type !== 'flare');
+  }
   // 4) objetos del suelo y Grievers
   if (Array.isArray(d.items)) {
     game.items = d.items.map((o) => { const it = new Item(o.x, o.y, o.floor, o.type); applyPlain(it, o); it.taken = false; return it; });

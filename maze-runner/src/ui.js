@@ -24,6 +24,7 @@ import { RESOURCES } from './data/exploration.js';
 import { CoopUI } from './coopui.js';
 import { SquadUI } from './squadui.js';
 import { CraftUI } from './craftui.js';
+import { CRAFT_MATS } from './data/recipes.js';
 import { ownedLamps, selectLamp, lensMul, cellMul } from './lightsources.js';
 import { LIGHT_DEFS } from './data/lights.js';
 import { renderJournal } from './journal.js';
@@ -260,7 +261,7 @@ export class UI {
     const mt = this.el('bagMats');
     if (mt) {
       const m = p.mats || {};
-      mt.innerHTML = [...MAT_ORDER, ...RELIC_ORDER.filter((k) => m[k] > 0)].map((k) => `<div class="mat${m[k] ? ' on' : ''}" title="${MATS[k].desc}"><span class="ic">${MATS[k].icon}</span><span class="nm">${MATS[k].name}</span><b>${m[k] || 0}</b></div>`).join('')
+      mt.innerHTML = [...MAT_ORDER, ...RELIC_ORDER.filter((k) => m[k] > 0), ...Object.keys(CRAFT_MATS).filter((k) => m[k] > 0)].map((k) => { const I = MATS[k] || CRAFT_MATS[k]; return `<div class="mat${m[k] ? ' on' : ''}" title="${escapeHtml(I.desc)}"><span class="ic">${I.icon}</span><span class="nm">${I.name}</span><b>${m[k] || 0}</b></div>`; }).join('')
         + `<button type="button" class="mat chalk${p.chalk ? ' on' : ''}" id="bagChalk" title="Marca el muro que miras (tecla H)"><span class="ic">✏</span><span class="nm">Tiza · marcar</span><b>${p.chalk || 0}</b></button>`
         + (p.eddaTag ? '<div class="mat edda on"><span class="ic">🔵</span><span class="nm">Chapa de Edda</span><b>1</b></div>' : '');
       this.el('bagChalk')?.addEventListener('click', () => { this.resumeFromOverlay(); setTimeout(() => this.game.explore?.chalk(), 60); });

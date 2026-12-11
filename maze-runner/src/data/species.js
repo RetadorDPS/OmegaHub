@@ -68,6 +68,7 @@ export const ACTS = {
  *       ambushR  alcance de la emboscada
  *       terrR    radio del territorio
  *   loot   { mats: [[mat, prob, min, max]], food, meds, scrap: [min, max], gear }
+ *          (M6B-2: el hueso de las bestias va al final de `mats` para no mover las tiradas de antes)
  *   tell   cómo reconocer el peligro (bestiario)
  */
 export const SPECIES = {
@@ -80,7 +81,7 @@ export const SPECIES = {
       atk: { near: 'bite', nearR: 2.1, far: 'leap', farR: [3.6, 7], farSee: true } },
     night: { beh: ['depredador', 'cazador_manada'], act: 'roam', see: 1.25, hear: 1.2, glow: 'eyes',
       atk: { near: 'bite', nearR: 2.1, far: 'leap', farR: [3.6, 9.5], farSee: true } },
-    loot: { mats: [['cuero', 0.85, 1, 2]], food: 0.3, scrap: [2, 5], gear: 0.6 },
+    loot: { mats: [['cuero', 0.85, 1, 2], ['hueso', 0.6, 1, 2]], food: 0.3, scrap: [2, 5], gear: 0.6 },
     tell: 'Huesos roídos y arañazos en la entrada de su madriguera. Si uno aúlla, el resto viene.',
   },
   jabali: {
@@ -92,7 +93,7 @@ export const SPECIES = {
       atk: { near: 'swipe', nearR: 2.3, far: 'charge', farR: [4.5, 12], farSee: true } },
     night: { beh: ['territorial', 'solitario'], act: 'sleep', terrR: 7, see: 0.6, hear: 0.8,
       atk: { near: 'swipe', nearR: 2.3, far: 'charge', farR: [4.5, 10], farSee: true } },
-    loot: { mats: [['cuero', 0.75, 1, 2]], food: 0.85, scrap: [1, 3], gear: 0.4 },
+    loot: { mats: [['cuero', 0.75, 1, 2], ['hueso', 0.7, 1, 2]], food: 0.85, scrap: [1, 3], gear: 0.4 },
     tell: 'Tierra levantada y raíces mordidas. Escarba con la pata antes de embestir: apártate de lado y que se estampe contra el muro.',
   },
   liebre: {
@@ -104,7 +105,7 @@ export const SPECIES = {
       atk: { near: 'bite', nearR: 1.4 } },
     night: { beh: ['presa', 'nocturno'], act: 'sleep', see: 0.7, hear: 1.4, fearR: 9,
       atk: { near: 'bite', nearR: 1.4 } },
-    loot: { mats: [['cuero', 0.4, 1, 1]], food: 0.95, scrap: [0, 0], gear: 0 },
+    loot: { mats: [['cuero', 0.4, 1, 1], ['hueso', 0.35, 1, 1]], food: 0.95, scrap: [0, 0], gear: 0 },
     tell: 'Inofensiva. Acércate agachado y despacio, o usa el arco.',
   },
   caiman: {
@@ -116,7 +117,7 @@ export const SPECIES = {
       atk: { near: 'bite', nearR: 2.6, far: 'lunge', farR: [3, 5.5], farSee: true } },
     night: { beh: ['emboscador'], act: 'hide', hidden: 'sub', ambushR: 6.5, see: 0.9, hear: 1.1, glow: 'eyes',
       atk: { near: 'bite', nearR: 2.6, far: 'lunge', farR: [2.5, 6.5], farSee: false } },
-    loot: { mats: [['cuero', 1, 1, 3]], food: 0.5, scrap: [2, 6], gear: 0.8 },
+    loot: { mats: [['cuero', 1, 1, 3], ['hueso', 0.8, 1, 3]], food: 0.5, scrap: [2, 6], gear: 0.8 },
     tell: 'Placas duras por delante: rodéalo. De noche sólo se le ven los ojos sobre el agua.',
   },
   sapo: {
@@ -163,7 +164,7 @@ export const SPECIES = {
       atk: { near: 'bite', nearR: 2.1, far: 'lunge', farR: [3, 5.5], farSee: true } },
     night: { beh: ['carronero', 'depredador'], act: 'roam', see: 1.1, hear: 1.2, glow: 'eyes',
       atk: { near: 'bite', nearR: 2.1, far: 'lunge', farR: [3, 6.5], farSee: true } },
-    loot: { mats: [['cuero', 0.6, 1, 1]], food: 0.2, scrap: [3, 7], gear: 0.6 },
+    loot: { mats: [['cuero', 0.6, 1, 1], ['hueso', 0.5, 1, 2]], food: 0.2, scrap: [3, 7], gear: 0.6 },
     tell: 'Si te sigue a distancia es que te ve débil. Cúrate o plántale cara: es cobarde mientras estés entero.',
   },
   ciempies: {
@@ -187,7 +188,7 @@ export const SPECIES = {
       atk: { near: 'bite', nearR: 2.2 } },
     night: { beh: ['solitario', 'depredador'], act: 'roam', see: 0, hear: 1.9, blind: true,
       atk: { near: 'bite', nearR: 2.2, far: 'lunge', farR: [3, 6], farSee: false } },
-    loot: { mats: [['cuero', 0.6, 1, 2], ['circuito', 0.25, 1, 1]], food: 0, scrap: [2, 5], gear: 0.5 },
+    loot: { mats: [['cuero', 0.6, 1, 2], ['circuito', 0.25, 1, 1], ['hueso', 0.4, 1, 1]], food: 0, scrap: [2, 5], gear: 0.5 },
     tell: 'Ciego: la luz no le importa, el ruido sí. Agachado y quieto no te encuentra.',
   },
   escarabajo: {
@@ -211,7 +212,7 @@ export const SPECIES = {
       atk: { near: 'swipe', nearR: 2.6, far: 'charge', farR: [5, 14], farSee: true } },
     night: { beh: ['solitario'], act: 'sleep', see: 0.5, hear: 0.7,
       atk: { near: 'swipe', nearR: 2.6, far: 'charge', farR: [5, 10], farSee: true } },
-    loot: { mats: [['cuero', 1, 2, 3]], food: 0.75, scrap: [2, 5], gear: 0.6 },
+    loot: { mats: [['cuero', 1, 2, 3], ['hueso', 0.75, 2, 3]], food: 0.75, scrap: [2, 5], gear: 0.6 },
     tell: 'Baja la cabeza y escarba antes de embestir. Si falla y da contra un muro, queda aturdido.',
   },
   guardia: {
@@ -235,7 +236,7 @@ export const SPECIES = {
       atk: { near: 'bite', nearR: 1.7, far: 'leap', farR: [2.5, 6], farSee: true } },
     night: { beh: ['cazador_manada', 'depredador'], act: 'roam', see: 1, hear: 1.3, fly: 1.8,
       atk: { near: 'bite', nearR: 1.7, far: 'leap', farR: [2.5, 6], farSee: true } },
-    loot: { mats: [['cuero', 0.3, 1, 1]], food: 0, scrap: [0, 1], gear: 0.05 },
+    loot: { mats: [['cuero', 0.3, 1, 1], ['hueso', 0.25, 1, 1]], food: 0, scrap: [0, 1], gear: 0.05 },
     tell: 'Guano en el suelo: hay colonia encima. No apuntes la linterna al techo.',
   },
   hongo: {
