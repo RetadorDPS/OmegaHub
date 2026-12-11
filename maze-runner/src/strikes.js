@@ -68,19 +68,21 @@ export const STRIKES_2H = {
     end: K(d(0.26, -0.3, 0.26), d(0.88, -0.35, -0.2), d(-0.6, -0.7, 0.3)),
   },
   rise: {
-    load: K(d(0.2, -0.36, 0.24), d(0.66, -0.55, 0.5), d(-0.6, -0.7, 0.2)),
+    load: K(d(0.24, -0.22, 0.32), d(0.8, -0.2, 0.56), d(-0.6, -0.7, 0.2)),
     path: [K(d(0.06, -0.18, 0.44), d(0.06, 0.2, 0.98), d(-0.8, -0.5, 0.0), 0.5)],
-    end: K(d(-0.14, 0.04, 0.34), d(-0.64, 0.64, 0.42), d(-0.8, -0.4, -0.3)),
+    end: K(d(-0.16, 0.06, 0.36), d(-0.45, 0.72, 0.53), d(-0.8, -0.4, -0.3)),
   },
   chop: {
-    load: K(d(0.02, 0.24, 0.06), d(0.0, 0.78, -0.62), d(-0.9, -0.2, -0.3)),
-    path: [K(d(0.04, 0.06, 0.44), d(0.02, 0.5, 0.86), d(-0.9, -0.3, 0.1), 0.45), K(d(0.05, -0.18, 0.48), d(0.02, -0.2, 0.98), d(-0.8, -0.5, 0.2), 0.72)],
-    end: K(d(0.06, -0.4, 0.36), d(0.02, -0.8, 0.6), d(-0.7, -0.6, 0.2)),
+    load: K(d(0.0, 0.2, 0.18), d(0.05, 0.95, -0.3), d(-0.9, -0.2, -0.3)),
+    // al dar, las manos bajan junto al cuerpo y el mango queda casi horizontal
+    // (la cabeza cae delante): así la muñeca no se tuerce
+    path: [K(d(0.04, 0.06, 0.44), d(0.02, 0.5, 0.86), d(-0.9, -0.3, 0.1), 0.45), K(d(0.04, -0.42, 0.34), d(0.02, -0.15, 0.99), d(-0.8, -0.5, 0.2), 0.72)],
+    end: K(d(0.06, -0.38, 0.42), d(0.02, -0.6, 0.8), d(-0.7, -0.6, 0.2)),
   },
   sweep: {
     load: K(d(-0.16, -0.24, 0.12), d(-0.82, 0.1, -0.56), d(-0.8, -0.5, -0.3)),
     path: [K(d(-0.03, -0.3, 0.4), d(-0.6, -0.02, 0.8), d(-0.8, -0.5, 0.0), 0.4), K(d(0.18, -0.3, 0.38), d(0.62, -0.04, 0.78), d(-0.7, -0.6, 0.2), 0.72)],
-    end: K(d(0.28, -0.26, 0.2), d(0.86, 0.04, -0.5), d(-0.6, -0.7, 0.3)),
+    end: K(d(0.28, -0.26, 0.28), d(0.9, 0.04, -0.42), d(-0.6, -0.7, 0.3)),
   },
   thrust: {
     load: K(d(-0.08, -0.3, 0.08), d(0.02, 0.15, 0.99), d(-0.7, -0.5, -0.4)),
@@ -109,6 +111,13 @@ export function tipLength(cfg) {
 /* ---------------------------------------------------------------- recorrido */
 
 const cache = new Map();
+export let BULGE2 = 0.26;
+export let WRIST2 = 1.0;   // a dos manos: cuánto se aparta el arma de la línea del brazo
+export const _tune3 = (k) => { WRIST2 = k; cache.clear(); };
+export const _tune2 = (k) => { BULGE2 = k; };
+export let DAGGER_ARM = 0.42;   // dagas: cuánto se acerca cada punto del arco a la guardia
+/** Calibración (tools/armas.html, pruebas): cambia un ajuste y vacía la caché. */
+export const _tune = (k) => { DAGGER_ARM = k; cache.clear(); };
 /** Arco de golpe de un arma (cfg de gripFor) para una animación. Los golpes
     propios que ya trae la familia (lanza: estocadas y barrido) se respetan. */
 export function strikeOf(cfg, anim) {
@@ -123,9 +132,32 @@ export function strikeOf(cfg, anim) {
     const T = two ? STRIKES_2H : STRIKES_1H;
     S = T[anim] || (anim === 'chop2h' ? T.chop : null) || T.slashR;
   }
+  // las dagas cortan con la muñeca más recta: la hoja sigue más la línea
+  // del brazo (del hombro a la mano) que en un tajo de espada
+  const db = cfg?.family === 'dagger' && !own && cfg.poses?.ready ? DAGGER_ARM : 0;
+  if (db) {
+    // golpes cortos: cada punto del arco, un tanto más cerca de la guardia
+    const R = cfg.poses.ready, mix = (a, b) => [a[0] + (b[0] - a[0]) * db, a[1] + (b[1] - a[1]) * db, a[2] + (b[2] - a[2]) * db];
+    const fix = (k) => k && ({ ...k, at: mix(k.at, R.at), dir: norm(mix(k.dir, R.dir)), pole: k.pole && R.pole ? mix(k.pole, R.pole) : k.pole });
+    S = { ...S, load: fix(S.load), path: S.path.map(fix), end: fix(S.end) };
+  }
+  // a dos manos el agarre es de martillo: el mango va casi perpendicular al
+  // antebrazo. Cada punto del arco se corrige para que el arma no siga la
+  // línea del brazo (hombro → mano): si no, la muñeca se doblaría imposible
+  if (cfg?.off && !own && WRIST2 > 0) {
+    const fix = (k) => {
+      if (!k) return k;
+      const a = norm([...k.at]), dt = k.dir[0] * a[0] + k.dir[1] * a[1] + k.dir[2] * a[2];
+      if (dt <= 0.2) return k;
+      const q = WRIST2 * (dt - 0.2);
+      return { ...k, dir: norm([k.dir[0] - q * a[0], k.dir[1] - q * a[1], k.dir[2] - q * a[2]]) };
+    };
+    // (el impacto no: ahí manda que la cabeza del arma baje sobre el blanco)
+    S = { ...S, load: fix(S.load), end: fix(S.end), rec: S.rec ? fix(S.rec) : S.rec };
+  }
   // secuencia del impacto: carga → puntos → final (s crecientes)
   const seq = [{ ...S.load, s: 0 }, ...S.path, { ...S.end, s: 1 }];
-  const out = { ...S, seq };
+  const out = { ...S, seq, two: !!cfg?.off };
   cache.set(key, out);
   return out;
 }
@@ -149,6 +181,11 @@ export function strikePose(S, ph, u, ready, out, low = 0) {
   if (ph === 'wind') {
     const e = smooth(x);
     lerp(R.at, S.load.at, e, out.at); lerp(R.dir, S.load.dir, e, out.dir);
+    // al cargar, la mano pasa por fuera (hacia su lado y algo adelante), no
+    // por dentro del pecho: un arco, no una recta
+    const b = Math.sin(Math.PI * e);
+    if (S.two) out.at[2] += BULGE2 * b;   // a dos manos: el arma pasa por delante
+    else { out.at[0] -= 0.13 * b; out.at[2] += 0.05 * b; }
     lerp(R.pole || S.load.pole || [-0.7, -0.5, -0.2], S.load.pole || R.pole || [-0.7, -0.5, -0.2], e, out.pole);
   } else if (ph === 'act') {
     const e = actEase(x), q = S.seq;

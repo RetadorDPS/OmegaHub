@@ -636,7 +636,8 @@ export function animateActor(g, p, t) {
     const k = Math.min(1, p.dodge.t / (p.dodge.dur || DODGE.dur));
     u.dodgeT = back ? 0.05 + 0.5 * k : 0.06 + 0.6 * k;
     u.yawT = back ? 0 : Math.atan2(-str, fwd);
-    u.over.dodge = Math.min(1, u.over.dodge + dt * 20);
+    // el paso lateral es corto: apenas un amago del clip, el resto lo pone el desplazamiento
+    u.over.dodge = Math.min(p.dodge.kind === 'side' ? 0.4 : 1, u.over.dodge + dt * 20);
   } else {
     if (u.over.dodge > 0 && u.dodgeT !== undefined) u.dodgeT = Math.min(0.95, u.dodgeT + dt * 0.9);
     u.over.dodge = Math.max(0, u.over.dodge - dt * 7);

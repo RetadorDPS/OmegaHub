@@ -413,7 +413,25 @@ export class Combat {
     }
     this.threatG = best;
     p.threat = best;
+    // pistas la primera vez (sin botones nuevos: lo dicen los avisos)
+    if (best && p.weapon !== 'bow' && !g.intro) {
+      this.hint('melee', '⚔ Toca ATACAR para golpear; mantenlo para un golpe pesado. 💨 sin joystick = guardia', 4);
+      const a = best.atk;
+      if (a && a.phase === 'wind' && !a.foe) {
+        const K = ATTACKS[a.kind];
+        if (K?.unblock || (K?.shieldOnly && !p.gear?.on?.shield)) this.hint('red', '⚠ Rombo ROJO: ese ataque no se para. ¡Esquívalo con dirección!', 3.4);
+        else this.hint('amber', '◆ Rombo ámbar: mantén 💨 sin joystick justo antes del golpe para PARARLO', 3.4);
+      }
+    }
     return best;
+  }
+
+  /** M7A: una pista la primera vez que surge cada situación (sin XP ni diario). */
+  hint(key, msg, dur = 3.2) {
+    const pr = this.game.progress;
+    if (!pr?.flags || pr.flags.has('h7a_' + key)) return;
+    pr.flags.add('h7a_' + key);
+    this.game.toast(msg, dur);
   }
 
   /** Datos de la guardia que tienes ahora (escudo o arma). */

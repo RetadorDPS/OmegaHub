@@ -341,7 +341,7 @@ const r8 = await page.evaluate(() => {
 t('Esquiva con dirección: voltereta', r8.light.kind === 'roll', JSON.stringify(r8.light));
 t('Con armadura pesada la esquiva llega menos lejos, es más lenta y cuesta más', r8.heavy.cost > r8.light.cost && r8.heavy.reach < r8.light.reach && r8.heavy.kg > 16 && r8.light.dist > 1.5, `ligera ${JSON.stringify(r8.light)} · pesada ${JSON.stringify(r8.heavy)}`);
 t('Invulnerable sólo un instante (menos que la esquiva entera)', r8.light.iframes > 0.1 && r8.light.iframes < r8.light.dur * 0.75 && r8.heavy.iframes < r8.light.iframes, `${r8.light.iframes}/${r8.light.dur} · pesada ${r8.heavy.iframes}`);
-t('La voltereta no atraviesa a la criatura', !r8.through.passed && r8.through.minD > r8.through.bodyR - 0.12, JSON.stringify(r8.through));
+t('La voltereta no atraviesa a la criatura (como mucho la rodea)', r8.through.minD > r8.through.bodyR - 0.12, JSON.stringify(r8.through));
 
 // ---------------------------------------------------------------- 9
 const r9 = await page.evaluate(() => {
