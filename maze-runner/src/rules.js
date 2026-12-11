@@ -67,13 +67,37 @@ export function tryLastBreath(game, dmg) {
 
 /** ¿Puede este Griever empezar un ataque? (límite de atacantes a la vez) */
 export function attackSlotFree(game, g) {
-  const max = D_OF(game).enemy.maxAttackers || 99;
+  let max = D_OF(game).enemy.maxAttackers || 99;
+  // C0: en un sitio estrecho no caben varios atacando a la vez: uno (dos en
+  // un pasillo medio) y los demás esperan su turno detrás, sin amontonarse
+  // ni encerrarte de forma injusta. Pesadilla deja uno más.
+  const p = game.player;
+  if (p && g.floor === p.floor && Math.hypot(g.x - p.x, g.y - p.y) < 5) {
+    const wd = spaceWidth(game);
+    const bonus = game.difficulty === 'pesadilla' ? 1 : 0;
+    if (wd < 2.3) max = Math.min(max, 1 + bonus);
+    else if (wd < 3.4) max = Math.min(max, 2 + bonus);
+  }
   let n = 0;
   for (const o of game.grievers || []) {
-    if (o === g || !o.atk || o.dead || o.floor !== g.floor) continue;
+    if (o === g || !o.atk || o.dead || o.floor !== g.floor || o.atk.foe) continue;
     if (++n >= max) return false;
   }
   return true;
+}
+
+/** C0: anchura libre del sitio donde está el jugador (m), medida a sus dos
+    lados en la rejilla y en las dos diagonales; se recalcula 4 veces por segundo. */
+export function spaceWidth(game) {
+  const p = game.player, w = game.world;
+  const c = game._spaceW || (game._spaceW = { t: -1, w: 9 });
+  if (game.time != null && Math.abs(game.time - c.t) < 0.25) return c.w;
+  c.t = game.time ?? 0;
+  if (!w?.circleBlocked) return (c.w = 9);
+  const free = (sx, sy) => { let d = 0; for (let k = 0.3; k <= 3.5; k += 0.3) { if (w.circleBlocked(p.floor, p.x + sx * k, p.y + sy * k, 0.12)) break; d = k; } return d; };
+  let best = 99;
+  for (let a = 0; a < Math.PI; a += Math.PI / 4) { const cx = Math.cos(a), cy = Math.sin(a); best = Math.min(best, free(cx, cy) + free(-cx, -cy) + 0.3); }
+  return (c.w = best);
 }
 
 /** M5B: ¿puede este Griever lanzarse a perseguirte? Como mucho maxAttackers + 2

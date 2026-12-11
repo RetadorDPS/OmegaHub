@@ -2176,8 +2176,23 @@ export class Renderer {
     // M4.1: altura ajustable; en guardia (peleando o con el arco) la cámara
     // se acerca un poco y baja para encuadrar al rival
     const stanceK = ease('_stanceK', p.stance && !this.orbit ? 1 : 0, 3);
-    const camDist = (this.orbit ? 3.4 : 4.2) * (this.camDistMul || 1) * (1 - 0.1 * stanceK) * (1 - 0.12 * crouchK) * (1 + 0.12 * climbK);
-    const camHeight = Math.min((this.orbit ? 1.7 : 2.4) * (this.camHeightMul || 1) - 0.25 * stanceK - 0.45 * crouchK + 0.2 * climbK, ceilMargin);
+    // C0 · cámara que se adapta al sitio: anchura del pasillo a los lados del
+    // personaje (muestreo barato en la rejilla, 8 veces por segundo), lado
+    // más abierto y enemigos cercanos. Estrecho: algo más cerca y alta,
+    // mirando por encima de los hombros a lo largo del pasillo, con un poco
+    // más de campo; con un muro a un lado, el hombro se va hacia el abierto;
+    // en combate, se abre un poco y encuadra también al rival.
+    const ctx = this._camCtx(game, p, dt);
+    const narrowK = ease('_narrowK', this.orbit ? 0 : ctx.narrow, 2.5);
+    const sideK = ease('_sideK', this.orbit ? 0 : ctx.side, 2);
+    const fightK = ease('_fightK', this.orbit ? 0 : ctx.fight, 2.5);
+    const camDist = (this.orbit ? 3.4 : 4.2) * (this.camDistMul || 1) * (1 - 0.1 * stanceK) * (1 - 0.12 * crouchK) * (1 + 0.12 * climbK)
+      * (1 - 0.16 * narrowK) * (1 + 0.1 * fightK * (1 - narrowK));
+    const camHeight = Math.min((this.orbit ? 1.7 : 2.4) * (this.camHeightMul || 1) - 0.25 * stanceK - 0.45 * crouchK + 0.2 * climbK + 0.35 * narrowK * (1 - crouchK), ceilMargin);
+    {
+      const wf = baseFov + this._fovKick + (6 * narrowK + 4 * fightK) * (1 - 0.5 * crouchK);
+      if (Math.abs(this.camera.fov - wf) > 0.01) { this.camera.fov = wf; this.camera.updateProjectionMatrix(); }
+    }
     // dirección de la cámara desde el jugador: detrás (= -dir) girada oa
     const ca = Math.cos(oa), sa = Math.sin(oa);
     const bx = -dirX, bz = -dirZ;
@@ -2231,7 +2246,10 @@ export class Renderer {
     const finalDist = this._camD;
     const tight = Math.max(0, Math.min(1, (1.9 - finalDist) / 0.9));
     const camY = Math.max(0.3, Math.min(originY + this._camFwd.y * finalDist + tight * 0.3, ceilMargin));
-    const tx = p.x + this._camFwd.x * finalDist, tz = p.y + this._camFwd.z * finalDist;
+    // hombro hacia el lado abierto (sólo si hay sitio; el tramo se comprueba en _camGuard)
+    const shoulder = 0.55 * sideK * (1 - narrowK);
+    const sx0 = -dirZ * shoulder, sz0 = dirX * shoulder;
+    const tx = p.x + this._camFwd.x * finalDist + sx0, tz = p.y + this._camFwd.z * finalDist + sz0;
     // la cámara persigue su objetivo con suavidad (más rápido si se acerca a un muro)
     if (!this._camPos) this._camPos = new THREE.Vector3(tx, camY, tz);
     const kk = Math.min(1, dt * (arm.hit ? 16 : 9));
@@ -2244,7 +2262,7 @@ export class Renderer {
     this._camPos.y = Math.max(0.3, Math.min(this._camPos.y, ceilMargin));
     this._camGuard(p.floor, p.x, originY, p.y, this._camPos);
     this.camera.position.set(this._camPos.x, this._camPos.y + dodgeY * 0.3, this._camPos.z);
-    this.camStats = { d: finalDist, want: arm.L, lift: arm.fy, hit: arm.hit };
+    this.camStats = { d: finalDist, want: arm.L, lift: arm.fy, hit: arm.hit, width: ctx.width, narrow: narrowK, side: sideK, fight: fightK, fov: this.camera.fov };
     // 5) nunca dentro del personaje: si un muro o una puerta la empujan
     //    contra él, el cuerpo se oculta ese instante (no se ve por dentro)
     {
@@ -2256,10 +2274,12 @@ export class Renderer {
     // personaje, no 2 m por delante: si no, quedaría fuera del encuadre
     const steep = ease('_steepK', Math.max(0, Math.min(1, (this._camFwd.y - 0.35) / 0.45)), 6);
     const lead = (front ? 0.2 : 2) * (1 - 0.6 * climbK) * (1 - 0.9 * steep);
-    const lx = p.x + dirX * lead - this.camera.position.x;
+    // en combate la mirada se corre hacia el rival (que se vea a los dos)
+    const fx0 = ctx.fx * fightK * (1 - steep), fz0 = ctx.fz * fightK * (1 - steep);
+    const lx = p.x + dirX * lead + sx0 * 0.6 + fx0 - this.camera.position.x;
     const lookY = (front ? 1.45 : this._eyeY + (p.fallY || 0) - 0.3 * crouchK - 0.5 * steep) + cz + 0.55 * climbK;
     const ly = lookY - this.camera.position.y;
-    const lz = p.y + dirZ * lead - this.camera.position.z;
+    const lz = p.y + dirZ * lead + sz0 * 0.6 + fz0 - this.camera.position.z;
     this.camera.rotation.order = 'YXZ';
     this.camera.rotation.y = Math.atan2(lx, lz) + Math.PI + kx;
     this.camera.rotation.x = Math.atan2(ly, Math.hypot(lx, lz)) + ky;
@@ -2304,6 +2324,42 @@ export class Renderer {
       // se ve el personaje de espaldas, un poco transparente si tapa la mira
       if (dd < 0.9) this.charGroup.visible = false;
     }
+  }
+
+  /** C0: contexto de la cámara (anchura del sitio, lado abierto, rivales).
+      Se recalcula 8 veces por segundo; entre medias se reutiliza. */
+  _camCtx(game, p, dt) {
+    const c = this._ctxC || (this._ctxC = { t: 0, narrow: 0, side: 0, fight: 0, fx: 0, fz: 0, width: 9 });
+    if ((c.t -= dt) > 0) return c;
+    c.t = 0.125;
+    const w = game.world, f = p.floor, dx = Math.cos(p.dir), dy = Math.sin(p.dir), rx = -dy, ry = dx;
+    const free = (ox, oy, sx, sy) => { let d = 0; for (let k = 0.3; k <= 4; k += 0.3) { if (w.circleBlocked(f, ox + sx * k, oy + sy * k, 0.12)) break; d = k; } return d; };
+    // a los lados, en el sitio y un poco por detrás (donde va la cámara)
+    let L = 0, R = 0;
+    for (const b of [0, -1.2]) {
+      const bx = p.x + dx * b, by = p.y + dy * b;
+      L += free(bx, by, -rx, -ry); R += free(bx, by, rx, ry);
+    }
+    L /= 2; R /= 2;
+    c.width = L + R + 0.3;
+    c.narrow = Math.max(0, Math.min(1, (3.4 - c.width) / 2.0));
+    // lado abierto: + derecha, − izquierda (sólo si un lado está cerca de verdad)
+    const near = Math.min(L, R);
+    c.side = near < 1.6 && Math.abs(R - L) > 0.8 ? Math.sign(R - L) * Math.min(1, (1.6 - near) / 1.0) : 0;
+    // rivales despiertos cerca: el más cercano manda
+    let best = null, bd = 9;
+    for (const g of game.grievers || []) {
+      if (g.dead || g.parked || g.floor !== f || (g.state === 0 && !g.atk)) continue;
+      const d = Math.hypot(g.x - p.x, g.y - p.y);
+      if (d < bd) { bd = d; best = g; }
+    }
+    if (best) {
+      const k = Math.max(0, Math.min(1, (9 - bd) / 4));
+      c.fight = Math.max(k, p.stance ? 0.5 : 0);
+      const m = Math.min(1.3, bd * 0.4);
+      c.fx = (best.x - p.x) / Math.max(bd, 0.01) * m; c.fz = (best.y - p.y) / Math.max(bd, 0.01) * m;
+    } else { c.fight = p.stance ? 0.35 : 0; c.fx = c.fz = 0; }
+    return c;
   }
 
   /** M4.1: si el tramo (ox,oy,oz) → pos atraviesa geometría, mueve `pos`
