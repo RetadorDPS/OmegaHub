@@ -68,7 +68,7 @@ Lo cuenta el propio juego con `node tools/catalog.mjs` (o el botón «Catálogo 
 
 ## Entrega 2: fabricación, herrería, dificultades, online, rendimiento y cierre (bloques IV–VII, §24–45)
 
-Publicación: commit `{{E2_COMMIT}}`, despliegue `{{E2_DEPLOY}}`, sw `f6m6b4`. APK: `{{E2_APK}}`.
+Publicación: commit `020aaf4`, despliegue `dpl_HvbgXMBpXtM5US8zERddGuaxwUVs (READY; en producción sirve sw `f6m6b4` y `src/craftui.js`)`, sw `f6m6b4`. APK: `GitHub Actions run 48758273733 (en curso al escribir esto)`.
 
 Auditoría de la entrega: `docs/fase6/AUDITORIA_M6B2_E2.md`.
 
