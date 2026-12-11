@@ -26,6 +26,7 @@ import { rollLoot, rollLootAt } from './loot.js';
 import { FL, DIL } from './world.js';
 import { Griever, VARIANTS } from './entities.js';
 import { scaleGriever } from './rpg.js';
+import { applyAlpha } from './creatures.js';
 import { coinGain, zoneRequirement } from './rules.js';
 import { MATS } from './explore.js';
 import { sectorByN, NO_SECTOR } from './sectors.js';
@@ -148,6 +149,7 @@ export class Expansion {
       g.dayActive = S.day.hidden !== 'park';
       g.parked = true; g.dormant = true;
       scaleGriever(game, g);
+      applyAlpha(g, w.pop.alphas?.[sp.id]);   // M6C (E2): excepcional
       game.grievers.push(g);
       n++;
     }
@@ -162,16 +164,23 @@ export class Expansion {
   _unpark(g) {
     const game = this.game;
     const k = this.state.kills[g.cid];
-    if (k != null && (g.guardian || (game.dayCount || 0) - k < FAUNA_REGEN)) return false;
+    if (k != null && (g.guardian || this.world.pop?.alphas?.[g.cid] || (game.dayCount || 0) - k < FAUNA_REGEN)) return false;   // M6C (E2): un alfa abatido no vuelve
     if (game.disc?.guardSleeps?.(g)) return false; // M4B: en Fácil los guardianes duermen
+    // M6C (§24): una criatura que vuelve (regeneración) no aparece delante de ti
+    if (k != null) {
+      const p = game.player, h = g.home;
+      const d = p && g.floor === p.floor ? Math.hypot(h.x - p.x, h.y - p.y) : 1e9;
+      if (d < 50 && game.world.hasLineOfSight(p.floor, p.x, p.y, h.x, h.y, d + 1)) return false;
+    }
     g.wake(g.home.x, g.home.y, 110);
     scaleGriever(game, g);
     if (g.guardian) { g.maxHp = g.hp = Math.round(g.maxHp * 2.4); g.xpVal = Math.round(g.xpVal * 3); }
     // M4B: en Pesadilla los guardianes de cámaras y raros aguantan más
     if (g.guards && (game.disc?.diff?.guard ?? 1) >= 2) { g.maxHp = g.hp = Math.round(g.maxHp * 1.5); g.xpVal = Math.round(g.xpVal * 1.5); }
+    if (g.spec) applyAlpha(g, this.world.pop?.alphas?.[g.cid]);   // M6C (E2): el alfa vuelve a ser alfa (también en partidas viejas)
     g.parked = false;
     if (g.spec) { g.sleeping = false; g.retreatT = 0; g.warnT = 0; g.stone = false; g.wakeT = 0; g.act = g.spawnAct && !game.isNight ? g.spawnAct : profileOf(g.spec, !!game.isNight).act;
-      g.foe = null; g.ecoFlee = null; g.ecoEat = null; g.ecoWarn = null; g.ecoAfterFreeze = null; g.freezeT = 0; g.carcass = null; g.fatigue = 0; g.fear = 0; g._tx = null; }   // M6C: vuelve sin el estado del ecosistema de antes
+      g.foe = null; g.ecoFlee = null; g.ecoEat = null; g.ecoWarn = null; g.ecoAfterFreeze = null; g.freezeT = 0; g.carcass = null; g.fatigue = 0; g.fear = 0; g._tx = null; g.wound = null; g.curlT = 0; g.burstT = 0; g.dirGoal = null; }   // M6C: vuelve sin el estado del ecosistema (ni las heridas) de antes
     return true;
   }
 

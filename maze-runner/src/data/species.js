@@ -251,6 +251,45 @@ export const SPECIES = {
     loot: { mats: [], food: 0.6, meds: 0.2, scrap: [0, 1], gear: 0 },
     tell: 'Inmóvil. De día, un golpe por sorpresa lo revienta; de noche, mátalo de lejos o rodéalo a más de cuatro pasos.',
   },
+  /* ---- M6C (E2, §2): especies nuevas de la capa 2 de población (src/population.js,
+     flujo de azar propio 'm6c:pop', ids `${sector}.e…`). layer: 2 = no entran en
+     el reparto de la capa 1, así que las criaturas de antes no cambian de sitio. ---- */
+  arana: {
+    name: 'Araña tejedora', plural: 'Arañas tejedoras', base: 'acechador', plan: 'arana', layer: 2,
+    desc: 'Una araña del tamaño de un perro, de patas largas y abdomen veteado. Teje telas entre los muros y espera en lo alto; de noche baja a cazar y lanza hilos que pegan.',
+    hp: 0.6, dmg: 0.78, spd: 1.08, sense: 1.05, xp: 0.85, scale: 1, rad: 0.75,
+    biomes: ['cavernas', 'ruinas', 'bosque'], danger: [2, 4], group: [1, 2], lair: 'telar',
+    day: { beh: ['emboscador', 'guardian'], act: 'hide', hidden: 'wall', ambushR: 5, see: 0.7, hear: 1.1,
+      atk: { near: 'bite', nearR: 1.9, far: 'web', farR: [3.5, 9], farSee: true } },
+    night: { beh: ['depredador', 'errante'], act: 'roam', see: 1.15, hear: 1.2, glow: 'eyes',
+      atk: { near: 'bite', nearR: 1.9, far: 'web', farR: [3.5, 11], farSee: true } },
+    loot: { mats: [['seda', 0.85, 1, 2], ['aguijon', 0.45, 1, 1]], food: 0, scrap: [1, 3], gear: 0.35 },
+    tell: 'Hilos blancos entre los muros y bultos colgando. Su tela pega: si te alcanza un hilo, corre en zigzag hasta soltarte.',
+  },
+  serpiente: {
+    name: 'Serpiente de ciénaga', plural: 'Serpientes de ciénaga', base: 'acechador', plan: 'serpiente', layer: 2,
+    desc: 'Una serpiente gruesa como un brazo, verde oliva con anillos negros. Toma el sol en las piedras y muerde con veneno si la pisas.',
+    hp: 0.42, dmg: 0.62, spd: 1.0, sense: 0.95, xp: 0.6, scale: 1, rad: 0.55, critter: true,
+    biomes: ['pantano', 'bosque'], danger: [1, 4], group: [1, 2], lair: null,
+    day: { beh: ['territorial', 'solitario'], act: 'rest', terrR: 4, see: 0.7, hear: 0.6,
+      atk: { near: 'poison', nearR: 2.0, far: 'lunge', farR: [2.4, 4.2], farSee: true } },
+    night: { beh: ['emboscador', 'solitario'], act: 'hide', hidden: 'sub', ambushR: 2.6, see: 0.5, hear: 1.1,
+      atk: { near: 'poison', nearR: 2.0 } },
+    loot: { mats: [['cuero', 0.55, 1, 1], ['veneno', 0.6, 1, 1]], food: 0.35, scrap: [0, 1], gear: 0.1 },
+    tell: 'Sisea y se enrosca antes de morder. Su veneno quema un rato: no la pises y rodéala a más de dos pasos.',
+  },
+  rata: {
+    name: 'Rata de cloaca', plural: 'Ratas de cloaca', base: 'comun', plan: 'rata', layer: 2,
+    desc: 'Ratas grandes como gatos, sarnosas y de cola pelada. Una sola huye; en enjambre se envalentonan y te comen los talones.',
+    hp: 0.16, dmg: 0.3, spd: 1.18, sense: 1.1, xp: 0.18, scale: 1, rad: 0.42, critter: true,
+    biomes: ['ruinas', 'fortaleza', 'cavernas'], danger: [1, 4], group: [3, 5], lair: 'basurero',
+    day: { beh: ['carronero', 'nocturno'], act: 'sleep', see: 0.6, hear: 1,
+      atk: { near: 'bite', nearR: 1.5 } },
+    night: { beh: ['carronero', 'cazador_manada'], act: 'roam', see: 1, hear: 1.25, glow: 'eyes',
+      atk: { near: 'bite', nearR: 1.5, far: 'leap', farR: [2, 4], farSee: true } },
+    loot: { mats: [['cuero', 0.25, 1, 1], ['hueso', 0.2, 1, 1]], food: 0.15, scrap: [0, 1], gear: 0 },
+    tell: 'Excrementos y basura removida. Solas huyen; en grupo atacan: pégate a un muro y que no te rodeen.',
+  },
 };
 
 /** Las cinco criaturas que ya existían (su propia silueta y su IA): cuentan en el catálogo. */
@@ -279,10 +318,10 @@ export function profileOf(id, night) {
 }
 
 /** Especies de un bioma para un sector de cierto peligro. */
-export function speciesFor(biome, danger) {
+export function speciesFor(biome, danger, layer = 1) {
   return SPECIES_IDS.filter((id) => {
     const S = SPECIES[id];
-    return S.biomes.includes(biome) && danger >= S.danger[0] && danger <= S.danger[1];
+    return (S.layer || 1) === layer && S.biomes.includes(biome) && danger >= S.danger[0] && danger <= S.danger[1];
   });
 }
 

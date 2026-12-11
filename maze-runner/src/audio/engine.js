@@ -48,6 +48,7 @@ export class AudioEngine {
     this.mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '');
     // M4.3: menos voces simultáneas en el móvil (el hilo de audio no se ahoga)
     this.maxVoices = this.mobile ? 16 : 36;
+    this.maxCreature = this.mobile ? 6 : 12;   // M6C: voces de criatura a la vez
     this.memBudget = (/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent || '') ? 40 : 90) * 1e6;
     this.vol = { master: 0.8, music: 0.6, sfx: 0.9, amb: 0.8, ui: 0.7 };
     this.muted = false;
@@ -392,6 +393,16 @@ export class AudioEngine {
     const pri = S.pri + audible * 0.5;
     const same = this.voices.filter((v) => v.id === id);
     if (same.length >= S.max) this._stop(same.reduce((a, b) => (a.start < b.start ? a : b)));
+    // M6C (§28): con muchas criaturas cerca, cupo propio de voces de criatura (las más
+    // flojas y lejanas ceden): una manada no tapa tus pasos ni el resto del mundo
+    if (id.startsWith('cr.')) {
+      const crv = this.voices.filter((v) => v.id.startsWith('cr.'));
+      if (crv.length >= this.maxCreature) {
+        const low = crv.reduce((a, b) => (a.pri < b.pri || (a.pri === b.pri && a.start < b.start) ? a : b));
+        if (low.pri > pri) { this.stats.culled++; this.stats.crCulled = (this.stats.crCulled || 0) + 1; return null; }
+        this._stop(low); this.stats.stolen++;
+      }
+    }
     if (this.voices.length >= this.maxVoices) {
       const victim = this.voices.reduce((a, b) => (a.pri < b.pri || (a.pri === b.pri && a.start < b.start) ? a : b));
       if (victim.pri > pri) { this.stats.culled++; return null; }

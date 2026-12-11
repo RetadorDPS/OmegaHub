@@ -13,6 +13,7 @@ import { AI, PERSONA, perceive } from './ai/perception.js';
 import { PathFollower } from './ai/nav.js';
 import { speciesV } from './data/species.js';
 import { speciesPre, speciesPerc, speciesWander, speciesChase, speciesAttack, speciesHit, hasBeh } from './behaviors.js';
+import { familyHit, dotDamage } from './creatures.js';
 
 export const ITEM_DEFS = {
   battery: { sprite: 'battery', h: 0.8, yBase: 0.03, label: 'Batería' },
@@ -150,6 +151,9 @@ const ATK = {
   bite: { wind: [0.32, 0.26], dur: 0.1, rec: 0.3, reach: 1.15, hitR: 1.35, dmg: 'dmg', mul: 0.8, force: 0.6, cd: 0.7 },
   charge: { wind: [0.85, 0.7], dur: 0.62, rec: 1.0, reach: 1.2, hitR: 1.55, dmg: 'lunge', mul: 1.3, force: 2.6, cd: 3.2, dash: 15.5, wallStun: 1.4 },
   spore: { wind: [0.9, 0.72], dur: 0.3, rec: 0.9, reach: 0, hitR: 3.6, dmg: 'dmg', mul: 0.55, force: 0.3, cd: 3.4, aoe: true, cloud: true },
+  // M6C (E2): la araña lanza un hilo que pega (frena, no quema); la serpiente muerde con veneno
+  web: { wind: [0.7, 0.55], dur: 0.16, rec: 0.5, cd: 3.8, ranged: true, web: true },
+  poison: { wind: [0.4, 0.32], dur: 0.1, rec: 0.42, reach: 1.2, hitR: 1.4, dmg: 'dmg', mul: 0.7, force: 0.4, cd: 1.2, poison: 6 },
 };
 export const ATTACKS = ATK;
 
@@ -221,7 +225,8 @@ export class Griever {
     const pen = hitOpts?.pen || 0, crack = hitOpts?.crack || 1;
     this.lastBlock = false;
     // M6B-1: golpe por sorpresa (dormida, comiendo) o contra una estatua de piedra
-    if (this.spec) { const d0 = dmg; dmg = speciesHit(this, dmg); this.sneakHit = dmg > d0; if (this.stone) { this.lastBlock = true; stagger *= 0.2; knock *= 0.1; } }
+    if (this.spec) { const d0 = dmg; dmg = speciesHit(this, dmg); this.sneakHit = dmg > d0; if (this.stone) { this.lastBlock = true; stagger *= 0.2; knock *= 0.1; }
+      dmg = familyHit(this, dmg, { type: hitOpts?.type, fx: fromX, fy: fromY }); }   // M6C (E2): familia (tipo de golpe, punto débil)
     const recov = this.atk && this.atk.phase === 'recover';
     const bruto = this.variant === 'bruto';
     // M5B: tras su embestida el Bruto queda muy expuesto (×1,6; el resto ×1,35)
@@ -298,6 +303,7 @@ export class Griever {
       if (a.t >= a.wind) {
         a.phase = 'strike'; a.t = 0; game.audio.creature?.(this, 'strike');
         if (a.kind === 'spit') this.spit(game, S);
+        else if (a.kind === 'web') this.spit(game, S, true);   // M6C: hilo de araña
       }
       return;
     }
@@ -348,6 +354,8 @@ export class Griever {
             const dmg = S[K.dmg] * K.mul * (this.elite ? 1.35 : 1) * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
             const kx = K.aoe ? p.x - hx : a.dx, ky = K.aoe ? p.y - hy : a.dy;
             game.damagePlayer(dmg, kx, ky, K.force, this);
+            // M6C (E2): mordisco venenoso: quema unos segundos (src/game.js updateSpits)
+            if (K.poison && !(p.health <= 0)) { if (!(p.poisonT > 0)) game.toast?.('🐍 ¡Veneno! Te arde unos segundos: un botiquín lo corta', 2); p.poisonT = Math.max(p.poisonT || 0, K.poison); }
           }
         }
       }
@@ -416,7 +424,7 @@ export class Griever {
 
   /** El Escupidor lanza una bola de ácido en parábola hacia donde vas a
       estar (anticipa un poco tu movimiento). */
-  spit(game, S) {
+  spit(game, S, web = false) {
     const p = game.player;
     const vx0 = p.vx || 0, vy0 = p.vy || 0;
     let tx = p.x, ty = p.y;
@@ -428,9 +436,11 @@ export class Griever {
     const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy) || 1;
     const T = Math.max(0.25, d / H), g = 14, h0 = 2.4 * this.V.scale, h1 = 0.9;
     const vh = (h1 - h0 + 0.5 * g * T * T) / T;
-    const dmg = S.dmg * 0.95 * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
+    const dmg = S.dmg * (web ? 0.25 : 0.95) * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
     const ox = this.x + (dx / d) * 0.6, oy = this.y + (dy / d) * 0.6;
-    (game.spits || (game.spits = [])).push(new Spit(ox, oy, h0, this.floor, (dx / d) * H, (dy / d) * H, vh, dmg));
+    const sp = new Spit(ox, oy, h0, this.floor, (dx / d) * H, (dy / d) * H, vh, dmg);
+    if (web) sp.web = true;
+    (game.spits || (game.spits = [])).push(sp);
     game.audio.creature?.(this, 'spit');
   }
 
@@ -459,8 +469,9 @@ export class Griever {
       if (this.bleedT > 0) this.bleedT -= dt;
       if (this._dotT >= 0.5) {
         this._dotT = 0;
-        const dmg = (this.burnT > 0 ? 4 : 0) + (this.bleedT > 0 ? 2 : 0);
-        if (dmg && game.combat) game.combat.damageGriever(this, dmg, 0, 0);
+        // M6C (E2): el fuego y el sangrado según la familia (los constructos no sangran, los blandos arden)
+        const dmg = this.spec ? dotDamage(this, this.burnT > 0, this.bleedT > 0) : (this.burnT > 0 ? 4 : 0) + (this.bleedT > 0 ? 2 : 0);
+        if (dmg && game.combat) game.combat.damageGriever(this, dmg, 0, 0, { type: 'dot' });
         if (this.dead) return;
       }
     }

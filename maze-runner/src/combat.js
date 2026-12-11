@@ -26,6 +26,7 @@ import { handsBusy, isAir } from './moveset.js';
 import { weaponStats, bowMods } from './gearcalc.js';
 import { wear } from './inventory.js';
 import { WEAPON_DEFS } from './data/items.js';
+import { hitTypeOfMoves, familyOf, afterHit, alphaTitle } from './creatures.js';
 
 // M6A: arcos únicos hechos sobre un diseño de siempre (Arco del Vigía…)
 const WEAPON_BOWS = Object.fromEntries(Object.values(WEAPON_DEFS).filter((d) => d.bowBase).map((d) => [d.id, { base: d.bowBase, stats: d.stats }]));
@@ -455,7 +456,8 @@ export class Combat {
       if (finisher && S) dmg *= S.finisher;
       const c = S && Math.random() < S.crit;
       if (c) { dmg *= S.critMul; crit = true; }
-      this.damageGriever(gr, dmg, m.stagger * (S?.stagger ?? 1), finisher ? 1.6 : 1, S ? { pen: S.pen, crack: S.crack, back: S.back } : null);
+      const htype = hitTypeOfMoves(p.weapon === 'machete' ? weaponStats(p, 'blade').moves || 'machete' : p.weapon === 'spear' ? 'spear' : 'fists');   // M6C (E2)
+      this.damageGriever(gr, dmg, m.stagger * (S?.stagger ?? 1), finisher ? 1.6 : 1, S ? { pen: S.pen, crack: S.crack, back: S.back, type: htype } : { type: htype });
       // M6B-2: armas que hacen sangrar (dentadas, ganchos) o queman (brasas del guardián)
       if (S?.bleed && !gr.dead && Math.random() < S.bleed) gr.bleedT = Math.max(gr.bleedT || 0, 3.5);
       if (S?.burn && !gr.dead && Math.random() < S.burn) gr.burnT = Math.max(gr.burnT || 0, 3);
@@ -482,6 +484,15 @@ export class Combat {
       }
     }
     const killed = gr.takeHit(dmg, p.x, p.y, g.world, stagger, knock, hitOpts);
+    // M6C (E2): punto débil (aviso la primera vez; el diario lo apunta) y reacción al quedar malherida
+    if (gr.spec && hitOpts?.type !== 'dot') {
+      if (gr.lastWeak) {
+        g.hitMarker = 0.3;
+        g.eco?.know?.(gr.spec, 'weak');
+        if (!(this._weakMsgT > g.time)) { this._weakMsgT = g.time + 8; const F = familyOf(gr); g.toast(`🎯 ¡Punto débil! ${F ? F.weak.text[0].toUpperCase() + F.weak.text.slice(1) : ''}`, 1.8); }
+      }
+      if (!killed) afterHit(gr, g, p.x, p.y);
+    }
     if (gr.cracked) {
       // M5B: la coraza cede tras varios golpes: unos segundos para golpear de frente
       g.audio.clank?.(); g.hitStop = Math.max(g.hitStop, 0.09);
@@ -506,7 +517,7 @@ export class Combat {
       g.kills++;
       g.audio.gdie();
       g.slowMo = 0.35;
-      g.toast(`☠ ${gr.V?.name || "Griever"} abatido (${g.kills})`, 2.2);
+      g.toast(`☠ ${gr.alpha ? alphaTitle(gr, gr.V) : gr.V?.name || "Griever"} abatido (${g.kills})`, 2.2);
       g.onKill?.(gr);
     }
     return killed;
@@ -658,7 +669,7 @@ export class Combat {
             if (a.crit) { g.hitMarker = 0.32; if (!(this._critMsgT > g.time)) { this._critMsgT = g.time + 5; g.toast('✦ ¡Flecha crítica!', 1); } }
             const eff = ARROWS[a.type]?.stats.effect;
             // M6B-2: la reforzada empuja (más retroceso y aturdimiento)
-            this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0) + (eff === 'empuje' ? 0.4 : 0), eff === 'empuje' ? 2.2 : 0.6);
+            this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0) + (eff === 'empuje' ? 0.4 : 0), eff === 'empuje' ? 2.2 : 0.6, { type: 'perfora' });
             g.audio.arrowFlesh?.(a.x, a.y);
             this.sparkBurst(a.x, a.y, a.h, a.floor, 6, 0xff9a5a);
             this.arrowEffect(a, gr);

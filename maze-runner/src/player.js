@@ -267,6 +267,7 @@ export class Player {
     const slow = (this.z || 0) > 0.2 ? 1 : (w.bio ? w.bio.slowAt(this.floor, this.x, this.y) : 1) * (game?.disc?.slowAt?.() ?? 1);
     this._slowK = (this._slowK ?? 1) + (slow - (this._slowK ?? 1)) * Math.min(1, dt * 6);
     speed *= this._slowK;
+    if (this.webT > 0) speed *= 0.55;   // M6C (E2): pegado por un hilo o una tela de araña
     this.ambling = gz === 1 && speed < 1.6;
 
     // --- cuerpo y velocidad deseada ---

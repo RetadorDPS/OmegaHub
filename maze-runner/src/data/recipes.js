@@ -74,6 +74,9 @@ export const RECIPES = [
   R({ id: 'c_flecha_aguijon', name: 'Flechas de aguijón ×3', icon: '🦂', cat: 'municion', station: 'portatil', time: 2,
       out: { k: 'arrows', id: 'flecha_aguijon', n: 3 }, ammo: { flecha_comun: 3 }, mats: { aguijon: 1 },
       desc: 'Flecha + aguijón con su veneno: lo que toca se frena.' }),
+  R({ id: 'c_flecha_veneno', name: 'Flechas de veneno ×4', icon: '🧪', cat: 'municion', station: 'portatil', time: 2,
+      out: { k: 'arrows', id: 'flecha_aguijon', n: 4 }, ammo: { flecha_comun: 4 }, mats: { veneno: 1 },
+      desc: 'Flecha + glándula de serpiente: el veneno frena lo que toca (cuatro puntas por glándula).' }),
   R({ id: 'c_flecha_silbadora', name: 'Flechas silbadoras ×2', icon: '🎐', cat: 'municion', station: 'banco', time: 3,
       out: { k: 'arrows', id: 'flecha_silbadora', n: 2 }, ammo: { flecha_comun: 2 }, mats: { engranaje: 1 },
       desc: 'Flecha + rueda de mecanismo con ranuras: silba al volar y atrae a las criaturas lejos de ti.' }),
@@ -85,6 +88,9 @@ export const RECIPES = [
   R({ id: 'r_botiquin_hongo', name: 'Botiquín (hongos)', icon: '❤', cat: 'consumible', station: 'banco', time: 3,
       out: { k: 'item', id: 'medkit', n: 1 }, mats: { hongo: 2, cuero: 1 },
       desc: 'Hongos del pantano hervidos y una tira de cuero limpio.' }),
+  R({ id: 'r_botiquin_seda', name: 'Botiquín (seda)', icon: '❤', cat: 'consumible', station: 'portatil', time: 3,
+      out: { k: 'item', id: 'medkit', n: 1 }, mats: { seda: 1, hierba: 1 },
+      desc: 'Vendas de seda de araña: cierran la herida con una sola hierba.' }),
   R({ id: 'r_racion', name: 'Ración', icon: '🍖', cat: 'consumible', station: 'banco', time: 2,
       out: { k: 'item', id: 'food', n: 1 }, mats: { raiz: 2 },
       desc: 'Raíces asadas en la hoguera. Saben a tierra, pero llenan.' }),
@@ -103,6 +109,9 @@ export const RECIPES = [
   R({ id: 'r_remiendos', name: 'Kit de remiendos', icon: '🧵', cat: 'herramienta', station: 'portatil', time: 2,
       out: { k: 'item', id: 'kit_remiendo', n: 1 }, mats: { cuero: 1, fibra: 2 },
       desc: 'Repara un 30 % de toda la armadura puesta, en cualquier sitio.' }),
+  R({ id: 'r_remiendos_seda', name: 'Kit de remiendos (seda)', icon: '🧵', cat: 'herramienta', station: 'portatil', time: 2,
+      out: { k: 'item', id: 'kit_remiendo', n: 1 }, mats: { seda: 2 },
+      desc: 'Hilo de seda de araña: repara un 30 % de toda la armadura puesta.' }),
   R({ id: 'r_cepo', name: 'Cepo', icon: '⛓', cat: 'herramienta', station: 'banco', time: 4,
       out: { k: 'item', id: 'cepo', n: 1 }, mats: { chatarra: 2, engranaje: 1 },
       desc: 'Una trampa de dientes que dejas en el suelo: atrapa y hiere a lo primero que la pisa.' }),
@@ -179,6 +188,9 @@ export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
    src/data/exploration.js (RESOURCES). Aquí, los que añade la fabricación. */
 export const CRAFT_MATS = {
   hueso: { name: 'Hueso', icon: '🦴', desc: 'De las bestias abatidas y de sus guaridas: puntas de flecha, armas y cepos.' },
+  // M6C (E2): botín con uso de las especies nuevas
+  seda: { name: 'Seda de araña', icon: '🕸', desc: 'De las arañas tejedoras y de sus telares: vendas que no se pudren y remiendos que aguantan.' },
+  veneno: { name: 'Glándula de veneno', icon: '🧪', desc: 'De las serpientes de ciénaga: puntas de flecha que frenan lo que tocan.' },
   placa: { name: 'Placa templada', icon: '🛡', desc: 'Componente forjado: mejora armaduras.', component: true },
   filo: { name: 'Filo de lumita', icon: '🔷', desc: 'Componente forjado: mejora armas en niveles altos.', component: true },
 };

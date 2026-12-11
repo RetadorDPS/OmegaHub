@@ -20,6 +20,7 @@
    otros comportamientos, otra actividad y otros ataques.
    ============================================================= */
 import { SPECIES, profileOf } from './data/species.js';
+import { creaturePre } from './creatures.js';
 
 const CHASE = 1, SEARCH = 2, ALERT = 3, INVESTIGATE = 4, RETURN = 5, PATROL = 0;
 
@@ -81,6 +82,8 @@ export function speciesPre(g, dt, game, d) {
   }
   // --- M6C: ecosistema (src/ecology.js): huir de un depredador o de la luz, quedarse helada, plantarse ante un rival ---
   if (game.eco?.pre(g, dt)) return true;
+  // --- M6C (E2): heridas de la familia (enroscado, saco que revienta) ---
+  if (creaturePre(g, dt, game)) return true;
   // --- estatua de piedra (centinela de día) ---
   if (P.hidden === 'stone' && !(g.wakeT > game.time)) {
     g.stone = true; g.posture = 'stone'; g.atk = null;
@@ -258,6 +261,8 @@ export function speciesWander(g, game) {
   if (S.sessile) return { x: g.x, y: g.y, stop: true };
   // M6C: ir a comer a un cadáver (o esperar turno, si eres carroñero)
   const ew = game.eco?.wander(g); if (ew) return ew;
+  // M6C (E2): el director de encuentros le ha dado un motivo para pasar cerca de ti
+  const dg = game.encounters?.goal(g); if (dg) return dg;
   const at = (x, y, r) => Math.hypot(g.x - x, g.y - y) < r;
   const a = g.act;
   if (a === 'sleep' || a === 'rest' || a === 'hide') {

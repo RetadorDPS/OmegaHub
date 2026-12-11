@@ -36,6 +36,8 @@ function mats() {
     guano: std({ color: 0xcac4b0, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }),
     reed: std({ color: 0x5a6a30 }),
     rune: new THREE.MeshBasicMaterial({ color: 0x60d0ff, toneMapped: false }),
+    silk: std({ color: 0xece8dc, roughness: 0.9, transparent: true, opacity: 0.6, depthWrite: false }),   // M6C (E2): telar de araña
+    trash: std({ color: 0x4a4236, roughness: 1 }),
   };
   return M;
 }
@@ -118,6 +120,18 @@ function buildLair(q) {
     for (let i = 0; i < 3; i++) K.add('metal', G.cyl, [(r() - 0.5) * 2, 0.04, (r() - 0.5) * 2], [r() * 0.4, 0, Math.PI / 2 - 0.1], [0.32, 0.04, 0.32]);
   } else if (look === 'guano') {
     for (let i = 0; i < 14; i++) K.add('guano', G.disc, [(r() - 0.5) * 3.4, 0.022 + i * 0.0006, (r() - 0.5) * 3], [0, 0, 0], [0.18 + r() * 0.35, 1, 0.15 + r() * 0.3]);
+  } else if (look === 'telar') {
+    // M6C (E2): hilos tendidos en abanico, una sábana de seda en el suelo y capullos colgando
+    for (let i = 0; i < 9; i++) { const a = -0.9 + i * 0.22; K.add('silk', G.cyl, [-0.4 + Math.cos(a) * 1.1, 1.3 + Math.sin(i * 1.7) * 0.5, Math.sin(a) * 1.4], [r() * 0.6, 0, Math.PI / 2 - 0.35 + r() * 0.7], [0.008, 2.6 + r(), 0.008]); }
+    K.add('silk', G.disc, [-0.6, 0.03, 0], [0, 0, 0], [1.7, 1, 1.5]);
+    for (let i = 0; i < 4; i++) { const x = -1.4 + r() * 1.6, z = (r() - 0.5) * 2; K.add('silk', G.cyl, [x, 1.75, z], [0, 0, 0], [0.006, 0.9, 0.006]); K.add('egg', G.sph, [x, 1.15, z], [0, 0, 0], [0.13, 0.24, 0.13]); }
+    for (let i = 0; i < 5; i++) K.bone(-1.6 + r() * 2, -1 + r() * 2, r() * 6.28, 0.2 + r() * 0.3, 0.025, 0.04);
+  } else if (look === 'basurero') {
+    // M6C (E2): montones de basura removida, trapos y huesos roídos
+    for (let i = 0; i < 8; i++) K.add('trash', G.sph, [-1.2 + r() * 2.2, 0.05, (r() - 0.5) * 2.4], [0, r() * 3, 0], [0.3 + r() * 0.35, 0.12 + r() * 0.12, 0.25 + r() * 0.3]);
+    for (let i = 0; i < 5; i++) K.add('cloth', G.box, [-1 + r() * 2, 0.04, (r() - 0.5) * 2], [0, r() * 3, 0], [0.3 + r() * 0.3, 0.02, 0.2 + r() * 0.2]);
+    for (let i = 0; i < 8; i++) K.bone(-1.6 + r() * 2.6, -1.4 + r() * 2.8, r() * 6.28, 0.15 + r() * 0.25, 0.02, 0.03);
+    K.add('dark', G.disc, [-1.3, 0.03, 0.6], [0, 0, 0], [0.45, 1, 0.35]);
   }
   // cráneo en una estaca a la entrada (depredadores)
   if (['madriguera', 'osario', 'santuario', 'armeria', 'grieta'].includes(look)) {

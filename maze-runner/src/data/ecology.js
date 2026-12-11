@@ -13,17 +13,20 @@
 
 /** Dieta: presas que caza cada depredador. `pack` = sólo con la manada (≥ 3). */
 export const DIET = {
-  lobo: { prey: ['liebre', 'jabali', 'carronero'], pack: ['jabali'], hunger: 1 / 260 },
+  lobo: { prey: ['liebre', 'jabali', 'carronero', 'rata'], pack: ['jabali'], hunger: 1 / 260 },
   caiman: { prey: ['liebre', 'jabali', 'sapo'], hunger: 1 / 420 },
   sapo: { prey: ['zancudo', 'murcielago'], hunger: 1 / 300 },
   carronero: { prey: ['liebre'], night: true, hunger: 1 / 200, scav: true },
   ciempies: { prey: ['liebre', 'murcielago'], night: true, hunger: 1 / 320 },
-  reptador: { prey: ['murcielago', 'sapo', 'ciempies'], hunger: 1 / 300 },
+  reptador: { prey: ['murcielago', 'sapo', 'ciempies', 'rata'], hunger: 1 / 300 },
+  // M6C (E2): especies nuevas
+  arana: { prey: ['murcielago', 'rata', 'zancudo'], night: true, hunger: 1 / 280 },
+  serpiente: { prey: ['liebre', 'sapo'], hunger: 1 / 360 },
   // herbívoros y construcciones: no cazan (el jabalí, el ariete y el escarabajo comen en su pasto)
 };
 
 /** Especies que comen carroña (además de la presa recién cazada por su cazador). */
-export const SCAVENGERS = ['carronero', 'lobo', 'jabali', 'reptador', 'caiman'];
+export const SCAVENGERS = ['carronero', 'lobo', 'jabali', 'reptador', 'caiman', 'rata'];
 
 /** Rivales de territorio: pelean por el sitio (casi nunca a muerte). */
 export const RIVALS = {
@@ -36,6 +39,8 @@ export const RIVALS = {
   guardia: ['carronero', 'ciempies'],
   centinela: ['carronero'],
   sapo: ['sapo'],
+  arana: ['ciempies'],
+  ciempies: ['arana'],
 };
 
 /**
@@ -51,15 +56,17 @@ export const LIGHT = {
   lobo: 'miedo', jabali: 'furia', liebre: 'paraliza', caiman: 'nada', sapo: 'atrae',
   zancudo: 'atrae', centinela: 'nada', carronero: 'miedo', ciempies: 'miedo', reptador: 'nada',
   escarabajo: 'curiosa', ariete: 'furia', guardia: 'curiosa', murcielago: 'miedo', hongo: 'nada',
+  arana: 'miedo', serpiente: 'nada', rata: 'miedo',
 };
 
 /** Olfato (u): de qué distancia te huele (más si estás herido o llevas carne). */
-export const SMELL = { lobo: 26, jabali: 16, carronero: 34, caiman: 10, reptador: 22, ciempies: 12, sapo: 6, ariete: 8 };
+export const SMELL = { lobo: 26, jabali: 16, carronero: 34, caiman: 10, reptador: 22, ciempies: 12, sapo: 6, ariete: 8, rata: 30, serpiente: 8, arana: 10 };
 
 /** Rastro que deja: huella (forma) o nada (vuela, es fija o apenas pesa). */
 export const TRACK = {
   lobo: 'pata', jabali: 'pezuna', liebre: 'pata_s', caiman: 'garra', sapo: 'pata_s', centinela: 'losa',
   carronero: 'pata', ciempies: 'surco', reptador: 'surco', escarabajo: 'garra', ariete: 'pezuna', guardia: 'losa',
+  serpiente: 'surco', rata: 'pata_s',
 };
 
 /** Textos de las señales (rastros que puedes leer). */
@@ -71,3 +78,12 @@ export const SIGN_TEXT = {
 
 /** Límite de presas que el ecosistema se cobra por sector y día (no vacía una zona). */
 export const ECO_KILLS_PER_DAY = 2;
+
+/** M6C (§17): diferencias regionales: la misma especie no se comporta igual en cada bioma. */
+export const BIOME_ECO = {
+  pantano: { smell: 0.7, text: 'El agua y el barro tapan el olor: aquí te huelen peor.' },
+  cavernas: { light: 1.35, text: 'Ojos hechos a la oscuridad: la luz se ve desde más lejos y asusta (o atrae) antes.' },
+  ruinas: { scav: 1.3, text: 'Mucha carroña entre los escombros: los carroñeros acuden desde más lejos.' },
+  bosque: { smell: 1.15, text: 'El viento entre los árboles lleva el olor: en el bosque te huelen antes.' },
+  fortaleza: { rival: 0.6, text: 'Poco sitio y mucho dueño: en la fortaleza las disputas de territorio son más frecuentes.' },
+};

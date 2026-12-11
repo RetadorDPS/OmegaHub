@@ -34,7 +34,8 @@
    la enciclopedia).
    ============================================================= */
 import { SPECIES, profileOf } from './data/species.js';
-import { DIET, SCAVENGERS, RIVALS, LIGHT, SMELL, TRACK, SIGN_TEXT, ECO_KILLS_PER_DAY } from './data/ecology.js';
+import { DIET, SCAVENGERS, RIVALS, LIGHT, SMELL, TRACK, SIGN_TEXT, ECO_KILLS_PER_DAY, BIOME_ECO } from './data/ecology.js';
+import { afterHit } from './creatures.js';
 import { MATS } from './explore.js';
 import { CRAFT_MATS } from './data/recipes.js';
 import { lootRoll } from './rules.js';
@@ -91,6 +92,12 @@ export class Ecology {
     if (k[key] == null) k[key] = this.game.dayCount || 1;
   }
 
+  /** Modificadores del bioma donde vive (src/data/ecology.js BIOME_ECO). */
+  bio(g) {
+    if (g._bio === undefined) g._bio = this.game.world?.sectorById?.get(g.sid)?.def?.biome || null;
+    return g._bio ? BIOME_ECO[g._bio] || null : null;
+  }
+
   _sector(g) { return g.sid ?? this.game.world?.regionAt?.(g.floor, g.x, g.y) ?? -1; }
 
   /** ¿Puede morir esta criatura a manos de otra? Límite diario por sector y nunca la última de su especie allí. */
@@ -99,9 +106,10 @@ export class Ecology {
     if (st.d !== day) { st.d = day; st.k = {}; }
     const sid = this._sector(prey);
     if ((st.k[sid] || 0) >= ECO_KILLS_PER_DAY) return false;
-    if (prey.guardian || prey.bossId || prey.elite) return false;
+    if (prey.guardian || prey.bossId || prey.elite || prey.alpha) return false;
     let same = 0;
-    for (const o of this.game.grievers) if (o !== prey && o.spec === prey.spec && !o.dead && this._sector(o) === sid) same++;
+    const K = this.game.wx?.state?.kills || {};
+    for (const o of this.game.grievers) if (o !== prey && o.spec === prey.spec && !o.dead && !(K[o.cid] != null && day - K[o.cid] < 2) && this._sector(o) === sid) same++;   // M6C: las cazadas lejos tampoco cuentan
     return same >= 1;
   }
 
@@ -146,7 +154,48 @@ export class Ecology {
       this.onKill(t, src);
       return;
     }
+    // M6C (E2): también entre criaturas, la herida cambia la pelea (huye al agua, se enrosca…)
+    const wnd = afterHit(t, game, src.x, src.y);
+    if (wnd === 'huye_agua' || wnd === 'enrosca') return;
     this.react(t, src);
+  }
+
+  /**
+   * M6C (§25): niveles de simulación. Cerca (≤ 90 m) todo es real; activas pero
+   * lejos, sólo su IA; aparcadas, este resumen una vez al día: en cada sector
+   * donde no estás, un depredador puede haber cazado una presa de su dieta (con
+   * el mismo límite por sector y día, y nunca la última de su especie). La presa
+   * no vuelve hasta que se regenera y deja huesos donde vivía.
+   */
+  _offscreen(day) {
+    const game = this.game, p = game.player, X = game.wx; if (!X?.state) return;
+    const kills = X.state.kills, regen = 2;
+    const gone = (o) => o.dead || (kills[o.cid] != null && day - kills[o.cid] < regen);
+    const bySec = new Map();
+    for (const o of game.grievers) {
+      if (!o.spec || !o.sid || !o.parked || gone(o)) continue;
+      (bySec.get(o.sid) || bySec.set(o.sid, []).get(o.sid)).push(o);
+    }
+    let n = 0;
+    for (const [sid, L] of bySec) {
+      if (n >= 6) break;
+      const s = game.world.sectorById?.get(sid);
+      if (s && s.floor === p.floor && Math.hypot(s.rect.x0 + s.rect.w / 2 - p.x, s.rect.y0 + s.rect.h / 2 - p.y) < 120) continue;
+      for (const pred of L) {
+        const D = DIET[pred.spec]; if (!D || pred.alpha || pred.guardian) continue;
+        if (Math.random() > (D.night ? 0.45 : 0.3)) continue;
+        const prey = L.find((o) => o !== pred && D.prey.includes(o.spec) && !o.alpha && !o.guardian && this.canKill(o));
+        if (!prey) continue;
+        kills[prey.cid] = day;
+        const st = this.st.eco; st.k[sid] = (st.k[sid] || 0) + 1;
+        this.addSign('huesos', prey.home.x, prey.home.y, prey.floor, 0, prey.spec, 4);
+        this.metrics.offscreen = (this.metrics.offscreen || 0) + 1;
+        const key = `${pred.spec}>${prey.spec}`; this.metrics.kills[key] = (this.metrics.kills[key] || 0) + 1;
+        n++;
+        break;
+      }
+    }
+    return n;
   }
 
   endFight(g) {
@@ -224,6 +273,9 @@ export class Ecology {
     if (p.flashOn && !this._flash.on) this._flash.t = t;
     this._flash.on = !!p.flashOn;
     const sudden = t - this._flash.t < 0.8;
+    // M6C (§25): simulación lejana: cada día nuevo, las cazas de los sectores donde no estás
+    const day = game.dayCount || 0;
+    if (this._day !== day) { if (this._day != null) { try { this._offscreen(day); } catch (e) { void e; } } this._day = day; }
     const list = [];
     for (const g of game.grievers) {
       if (!g?.spec || !valid(g) || g.floor !== p.floor) continue;
@@ -337,7 +389,7 @@ export class Ecology {
     if (!SCAVENGERS.includes(g.spec) || g.foe || g.ecoFlee || g.state === CHASE || g.sleeping || g.stone || g.ecoScavCd > t) return;
     const D = DIET[g.spec];
     if (!(D?.scav) && (g.hunger || 0) < 0.55) return;
-    let best = null, bd = 40;
+    let best = null, bd = 40 * (this.bio(g)?.scav ?? 1);   // M6C (§17): en las ruinas acuden desde más lejos
     for (const c of this.carcasses) {
       if (c.floor !== g.floor || c.meat <= 0.1) continue;
       const d = Math.hypot(c.x - g.x, c.y - g.y);
@@ -381,7 +433,7 @@ export class Ecology {
     for (const o of list) {
       if (o === g || !R.includes(o.spec) || (g.pack && o.pack === g.pack) || o.carcass || o.rivalCd > t) continue;
       if (Math.hypot(o.x - h.x, o.y - h.y) > TR || !this.game.world.hasLineOfSight(g.floor, g.x, g.y, o.x, o.y, TR + 4)) continue;
-      g.rivalCd = t + 120; o.rivalCd = t + 120;
+      const rc = 120 * (this.bio(g)?.rival ?? 1); g.rivalCd = t + rc; o.rivalCd = t + rc;   // M6C (§17): en la fortaleza, más disputas
       if (Math.random() < 0.45) return;      // a veces lo deja estar
       g.ecoWarn = { o, until: t + 1.4 };
       this.game.audio?.creature?.(g, 'growl', Math.max(0.2, 1 - g._ecoD / 30));
@@ -394,9 +446,10 @@ export class Ecology {
     const game = this.game, p = game.player, w = game.world, d = g._ecoD;
     if (g.sleeping && !(sudden && p.flashOn && d < 10)) return;   // dormida, sólo la despierta un foco de golpe y de cerca
     let src = null, k = 0, fromPlayer = false;
-    if (dark && p.flashOn && d < 14) {
+    const LR = 14 * (this.bio(g)?.light ?? 1);   // M6C (§17): en las cavernas la luz se ve desde más lejos
+    if (dark && p.flashOn && d < LR) {
       const dot = ((g.x - p.x) * Math.cos(p.dir) + (g.y - p.y) * Math.sin(p.dir)) / (d || 1);
-      if (dot > 0.85 && w.hasLineOfSight(g.floor, p.x, p.y, g.x, g.y, 14)) { src = p; k = 1; fromPlayer = true; }
+      if (dot > 0.85 && w.hasLineOfSight(g.floor, p.x, p.y, g.x, g.y, LR)) { src = p; k = 1; fromPlayer = true; }
     }
     if (!src && dark && p.lampOn && d < 6) { src = p; k = 0.6; fromPlayer = true; }
     if (!src) for (const f of game.flares || []) {
@@ -448,7 +501,7 @@ export class Ecology {
     if (!pred || p.health <= 0) return;
     const hurt = p.maxHealth ? p.health / p.maxHealth < 0.5 : false;
     const meat = (p.inv || []).some((b) => b?.type === 'food');
-    const R = R0 * (hurt ? 1.6 : 1) * (meat ? 1.2 : 1) * (1 - 0.5 * (game.rain || 0)) * (p.crouch ? 0.9 : 1);
+    const R = R0 * (hurt ? 1.6 : 1) * (meat ? 1.2 : 1) * (1 - 0.5 * (game.rain || 0)) * (p.crouch ? 0.9 : 1) * (this.bio(g)?.smell ?? 1);   // M6C (§17): según el bioma
     if (g._ecoD > R) return;
     g.smellCd = t + 30;
     if (game.huntSlotFree && !game.huntSlotFree(g)) return;
@@ -593,7 +646,7 @@ export class Ecology {
     g._tx = g.x; g._ty = g.y;
     if (d > 12 || g.fly || g.onWall) return;     // saltos de posición (aparcar, teletransporte) o sin pisar
     if (wounded) this.addSign('sangre', g.x, g.y, g.floor, a, g.spec);
-    else if (k) this.addSign(k, g.x, g.y, g.floor, a, g.spec);
+    else if (k) { this.addSign(k, g.x, g.y, g.floor, a, g.spec, g.alpha ? 2 : 1); if (g.alpha) this.signs[this.signs.length - 1].alpha = 1; }   // M6C (E2): huellas enormes del alfa
     void t;
   }
 
@@ -638,7 +691,8 @@ export class Ecology {
     const age = best.fixed ? '' : (t - best.t < 60 ? ', frescas' : t - best.t < 300 ? ', de hace unos minutos' : ', viejas');
     const dir = best.fixed || best.k === 'huesos' || best.k === 'cadaver' ? '' : `; van ${CARDINAL[((Math.round(best.a / (Math.PI / 4)) % 8) + 8) % 8]}`;
     const what = SIGN_TEXT[best.k] || 'un rastro';
-    const extra = best.k === 'sangre' ? ' Está herido: no irá lejos.' : best.k === 'arañazo' || best.k === 'excremento' ? ' Cerca hay una guarida.' : best.k === 'huesos' ? ' Aquí comió algo.' : '';
+    const extra = best.alpha ? ' Enormes: es un ALFA. Mejor no cruzarse con él sin preparación.' : best.k === 'sangre' ? ' Está herido: no irá lejos.' : best.k === 'arañazo' || best.k === 'excremento' ? ' Cerca hay una guarida.' : best.k === 'huesos' ? ' Aquí comió algo.' : '';
+    if (best.alpha) this.know(best.spec, 'alfa');
     game.toast?.(`🐾 Rastro: ${what} de ${S?.name.toLowerCase() || 'criatura'}${age}${dir}.${extra}`, 3);
     this.metrics.signsRead++;
     this.know(best.spec, 'rastro');

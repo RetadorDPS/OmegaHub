@@ -19,6 +19,7 @@ import { MATS, RELIC_ORDER } from './explore.js';
 import { ensureGear } from './inventory.js';
 import { LORE } from './legacy.js';
 import { BOSS } from './boss.js';
+import { speciesEntry } from './encyclopedia.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -46,7 +47,12 @@ export function journalData(game) {
   }
   const best = wx?.best || {};
   for (const id of SPECIES_IDS) {
-    if (best[id] != null || kills[id] > 0) out.creatures.known.push({ id, name: SPECIES[id].name, kills: kills[id] | 0, day: best[id] ?? null, desc: SPECIES[id].desc, kind: 'species' });
+    if (best[id] != null || kills[id] > 0) {
+      // M6C (§22): enciclopedia progresiva: lo que has aprendido de ella (lo demás, «???»)
+      const al = Object.values(game.world?.pop?.alphas || {}).find((x) => x.spec === id);
+      const E = speciesEntry(id, wx?.know?.[id], { kills: kills[id] | 0, alpha: al?.name });
+      out.creatures.known.push({ id, name: SPECIES[id].name, kills: kills[id] | 0, day: best[id] ?? null, desc: SPECIES[id].desc, kind: 'species', notes: E.lines, learned: E.known, facets: E.total });
+    }
     else out.creatures.unknown++;
   }
   // reliquias (las que has tenido alguna vez)
@@ -90,7 +96,7 @@ export function renderJournal(el, game) {
     h.push(`<div class="lore-entry"><b>${esc(R.name)}</b>${R.lore ? `<br><small>${esc(R.lore)}</small>` : ''}<br>${R.known.map((s) => `${esc(s.name)}${s.danger ? ` <small>· peligro ${s.danger}</small>` : ''}`).join(' · ') || '<small>nada aún</small>'}${R.unknown ? ` <small>· ${R.unknown} sin descubrir</small>` : ''}</div>`);
   }
   h.push(`<h3 class="bag-h">🐾 Criaturas <small>${J.creatures.known.length} conocidas · ${J.creatures.unknown} por conocer</small></h3>`);
-  h.push(J.creatures.known.map((c) => `<div class="lore-entry"><b>${esc(c.name)}</b>${c.kills ? ` <small>· ${c.kills} abatidos</small>` : ''}${c.desc ? `<br><small>${esc(c.desc)}</small>` : ''}</div>`).join('') || '<div class="tiny-note">Aún no has apuntado ninguna.</div>');
+  h.push(J.creatures.known.map((c) => `<div class="lore-entry"><b>${esc(c.name)}</b>${c.kills ? ` <small>· ${c.kills} abatidos</small>` : ''}${c.facets ? ` <small>· ${c.learned}/${c.facets} apuntado</small>` : ''}${c.desc ? `<br><small>${esc(c.desc)}</small>` : ''}${c.notes?.length ? `<ul class="enc-notes">${c.notes.map((l) => l === '???' ? '<li style="opacity:.45">???</li>' : `<li><small>${esc(l)}</small></li>`).join('')}</ul>` : ''}</div>`).join('') || '<div class="tiny-note">Aún no has apuntado ninguna.</div>');
   h.push(`<h3 class="bag-h">✧ Reliquias</h3>`);
   h.push(J.relics.known.map((r) => `<div class="lore-entry">${r.icon} <b>${esc(r.name)}</b> <small>· tienes ${r.n}</small><br><small>${esc(r.desc)}</small></div>`).join('') + (J.relics.unknown ? `<div class="tiny-note">${J.relics.unknown} reliquia${J.relics.unknown > 1 ? 's' : ''} sin descubrir.</div>` : ''));
   if (J.guardians.length) {

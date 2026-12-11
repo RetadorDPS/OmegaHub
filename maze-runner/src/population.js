@@ -30,6 +30,14 @@ import { makeRng, hashString } from './rng.js';
 import { SPECIES, speciesFor } from './data/species.js';
 
 export const POP_VERSION = 1;
+// M6C (E2): nombres de los alfas (uno por bioma), originales
+const ALPHA_NAMES = {
+  bosque: ['Corteza Vieja', 'Crin de Ceniza', 'el Musgoso'],
+  pantano: ['Boca de Lodo', 'la Viuda del Juncal', 'Ojo Turbio'],
+  ruinas: ['Rompehuesos', 'el Tuerto', 'Cicatriz'],
+  cavernas: ['la Madre Blanca', 'el Sordo', 'Colmillo Ciego'],
+  fortaleza: ['el Herrumbroso', 'Viejo Martillo', 'la Cerrojo'],
+};
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const streamRng = (seed, key) => makeRng((hashString(`${seed >>> 0}:m6b:pop:${key}`) ^ 0x2c1b3c6d) >>> 0);
 
@@ -62,13 +70,25 @@ class Population {
     this.encounters = [];
     this.dead = { total: 0, filled: 0, bySector: {} };
     this.byId = new Map();
+    // M6C (E2): capa 2 (especies nuevas), con su propio azar y sus ids `${sector}.e…`;
+    // se reúne aparte y va al FINAL de cada lista: nada de la capa 1 cambia de orden
+    this.spawns2 = {};
+    this._l2 = { lairs: [], encounters: [] };
     const prev = w.pkCtx; w.pkCtx = null;
     try { for (const s of w.sectors) this._sector(s); } finally { w.pkCtx = prev; }
+    this.lairs.push(...this._l2.lairs); this.encounters.push(...this._l2.encounters);
+    delete this._l2;
+    this._alphas();
     for (const q of [...this.lairs, ...this.stashes]) this.byId.set(q.id, q);
   }
 
-  /** Todos los puntos de aparición, en orden estable (sector, luego k). */
-  allSpawns() { const out = []; for (const s of this.w.sectors) for (const sp of this.spawns[s.id] || []) out.push(sp); return out; }
+  /** Todos los puntos de aparición, en orden estable (sector, luego k; la capa 2 al final). */
+  allSpawns() {
+    const out = [];
+    for (const s of this.w.sectors) for (const sp of this.spawns[s.id] || []) out.push(sp);
+    for (const s of this.w.sectors) for (const sp of this.spawns2[s.id] || []) out.push(sp);
+    return out;
+  }
 
   _sector(s) {
     const w = this.w, T = this.T, DIL = this.DIL, X = w.xl, f = s.floor, G = X.grid[f];
@@ -251,5 +271,120 @@ class Population {
     }
     this.dead.total += dead.length; this.dead.filled += filled; this.dead.before = (this.dead.before || 0) + before;
     this.dead.bySector[s.id] = { total: dead.length, filled };
+    this._layer2(s, { f, biome, danger, cells, free, clearOf, used, farEntry, remains, rIdx, sp });
+  }
+
+  /**
+   * M6C (E2, §16): criaturas EXCEPCIONALES. Un alfa por bioma, de una especie
+   * que ya vive allí, en un sector de peligro alto. No guardan nada obligatorio:
+   * se pueden evitar. Azar propio ('m6c:alpha'); se marcan por id (alphas[cid]),
+   * sin tocar los puntos de aparición, así que también salen en partidas viejas.
+   */
+  _alphas() {
+    const w = this.w, rng = makeRng((hashString(`${w.seed >>> 0}:m6c:alpha`) ^ 0x7a1fa) >>> 0);
+    this.alphas = {};
+    for (const biome of Object.keys(ALPHA_NAMES)) {
+      let cand = [];
+      for (const minD of [3, 2]) {
+        cand = [];
+        for (const s of w.sectors) {
+          if (s.def.biome !== biome || (s.def.danger || 1) < minD) continue;
+          for (const sp of [...(this.spawns[s.id] || []), ...(this.spawns2[s.id] || [])]) {
+            const S = SPECIES[sp.spec];
+            if (!S || S.critter || S.sessile || (sp.pack && !sp.leader) || sp.guardPt) continue;
+            cand.push(sp);
+          }
+        }
+        if (cand.length) break;
+      }
+      if (!cand.length) continue;
+      // especies distintas en cada bioma y, si se puede, de las grandes
+      const usedSp = new Set(Object.values(this.alphas).map((x) => x.spec));
+      for (const f of [(c) => !usedSp.has(c.spec) && SPECIES[c.spec].hp >= 0.7, (c) => !usedSp.has(c.spec)]) { const k = cand.filter(f); if (k.length) { cand = k; break; } }
+      const sp = cand[rng.int(cand.length)];
+      const names = ALPHA_NAMES[biome];
+      this.alphas[sp.id] = { name: names[rng.int(names.length)], biome, spec: sp.spec, sid: sp.sid, x: sp.x, y: sp.y, floor: sp.floor };
+    }
+  }
+
+  /**
+   * M6C (E2, §2): especies nuevas (araña tejedora, serpiente de ciénaga, rata
+   * de cloaca). Azar propio ('m6c:pop'): no consume nada del flujo de la capa 1.
+   */
+  _layer2(s, C) {
+    const pool = speciesFor(C.biome, C.danger, 2);
+    if (!pool.length) return;
+    const w = this.w, DIL = this.DIL, f = C.f;
+    const rng = makeRng((hashString(`${w.seed >>> 0}:m6c:pop:${s.id}`) ^ 0x51ed270b) >>> 0);
+    const list = (this.spawns2[s.id] = []);
+    let k = 0;
+    const nextId = (tag) => `${s.id}.${tag}${++k}`;
+    const near = (x, y, r, spread = 2.4) => {
+      if (C.free(x, y, r + 0.2)) return [x, y];
+      for (let t = 0; t < 10; t++) {
+        const a = rng.next() * Math.PI * 2, d = 0.8 + rng.next() * spread;
+        const nx = x + Math.cos(a) * d, ny = y + Math.sin(a) * d;
+        if (C.free(nx, ny, r + 0.2)) return [nx, ny];
+      }
+      return null;
+    };
+    const add = (spec, x, y, extra = {}) => {
+      const S = SPECIES[spec], at = near(x, y, (S.rad || 1) * 0.7, extra.spread ?? 2.4);
+      if (!at) return null;
+      const o = { id: nextId('e'), spec, x: at[0], y: at[1], floor: f, sid: s.id, ...extra };
+      delete o.spread;
+      list.push(o);
+      return o;
+    };
+    const pick = (minD) => {
+      for (let t = 0; t < 40; t++) {
+        const c = C.cells[rng.int(C.cells.length)];
+        const x = c[0] * DIL + 3, y = c[1] * DIL + 3;
+        if (!C.clearOf(x, y, minD) || !C.farEntry(x, y)) continue;
+        // celda con muro al lado: la guarida se apoya en él
+        return { x, y };
+      }
+      return null;
+    };
+    // la menos usada en el mundo primero (que las tres aparezcan repartidas), con algo de azar
+    const use = this._use2 || (this._use2 = {});
+    const key = Object.fromEntries(pool.map((id) => [id, (use[id] || 0) + rng.next() * 1.5]));
+    const order = [...pool].sort((a, b) => key[a] - key[b]);
+    const nEnc = Math.min(order.length, C.danger >= 3 ? 2 : 1);
+    let r2 = C.rIdx;
+    for (let e = 0; e < nEnc; e++) {
+      const spec = order[e], S = SPECIES[spec];
+      use[spec] = (use[spec] || 0) + 1;
+      const enc = { id: `${s.id}.enc2_${e + 1}`, type: '', spec, sid: s.id, floor: f, x: 0, y: 0, n: 0, members: [], layer: 2 };
+      const push = (o) => { if (o) { enc.n++; enc.members.push(o.id); } return o; };
+      const c = pick(12);
+      if (!c) continue;
+      C.used.push([c.x, c.y]);
+      const n = S.group[0] + rng.int(S.group[1] - S.group[0] + 1);
+      let lq = null;
+      if (S.lair && (spec !== 'rata' || rng.chance(0.7))) {
+        lq = { id: nextId('lair'), kind: 'lair', look: S.lair, spec, sid: s.id, floor: f, x: c.x, y: c.y, ox: 1, oy: 0, tier: Math.min(4, 1 + Math.floor(C.danger / 2)), biome: C.biome, danger: C.danger, layer: 2 };
+        this._l2.lairs.push(lq);
+      }
+      if (spec === 'rata' && !lq && r2 < C.remains.length) {
+        // un enjambre comiendo de unos restos que ya existían
+        const r = C.remains[r2++];
+        enc.type = 'carrona';
+        for (let m = 0; m < n; m++) push(add(spec, r.x + 1.4 * Math.cos(m * 1.3), r.y + 1.4 * Math.sin(m * 1.3), { act: 'feed', feedAt: { x: r.x, y: r.y }, pack: enc.id, leader: m === 0, spread: 1.5 }));
+        enc.x = r.x; enc.y = r.y;
+      } else {
+        enc.type = lq ? 'guarida' : spec === 'serpiente' ? 'sol' : 'pasto';
+        const pack = n > 1 && (S.day.beh.includes('cazador_manada') || S.night.beh.includes('cazador_manada')) ? enc.id : null;
+        for (let m = 0; m < n; m++) {
+          push(add(spec, c.x + (m ? (rng.next() - 0.5) * 3 : 0), c.y + (m ? (rng.next() - 0.5) * 3 : 0), {
+            pack, leader: !!pack && m === 0, lair: lq?.id || null, spread: 2.2,
+            act: spec === 'serpiente' ? 'rest' : null,
+            guardPt: spec === 'arana' && lq ? { x: lq.x, y: lq.y } : undefined,
+          }));
+        }
+        enc.x = c.x; enc.y = c.y;
+      }
+      if (enc.n) this._l2.encounters.push(enc);
+    }
   }
 }

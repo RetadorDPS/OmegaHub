@@ -2032,13 +2032,31 @@ export class Renderer {
     this.poolMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2), this.poolMat, 16);
     this.shockMat = new THREE.MeshBasicMaterial({ color: 0xb8a68a, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
     this.shockMesh = new THREE.InstancedMesh(new THREE.RingGeometry(0.82, 1, 40).rotateX(-Math.PI / 2), this.shockMat, 6);
-    for (const m of [this.spitMesh, this.spitTrail, this.poolMesh, this.shockMesh]) { m.count = 0; m.frustumCulled = false; this.scene.add(m); }
+    // M6C (E2): hilos y telas de araña (blancos, sin luz verde)
+    const webTex = (() => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      g.strokeStyle = 'rgba(240,240,232,.85)'; g.lineWidth = 1.4;
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(a) * 62, 64 + Math.sin(a) * 62); g.stroke(); }
+      g.lineWidth = 1;
+      for (let r = 8; r < 62; r += 7) { g.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.283, rr = r + (i % 2) * 1.5; const x = 64 + Math.cos(a) * rr, y = 64 + Math.sin(a) * rr; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    })();
+    this.webMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 16).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: webTex, transparent: true, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2 }), 16);
+    this.webBall = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xf2f0e6, transparent: true, opacity: 0.85, depthWrite: false }), 12 * 4);
+    for (const m of [this.spitMesh, this.spitTrail, this.poolMesh, this.shockMesh, this.webMesh, this.webBall]) { m.count = 0; m.frustumCulled = false; this.scene.add(m); }
   }
 
   _renderAcidFx(game, f, now) {
     const M = this._bm, P = this._bp, Q = this._bq.identity(), S = this._bs;
-    let n = 0, tn = 0, lit = null;
+    let n = 0, tn = 0, lit = null, wn = 0;
     for (const s of game.spits || []) {
+      if (s.web) {
+        // M6C (E2): hilo de araña: una bola blanca con estela fina
+        if (s.floor !== f || wn >= 44) continue;
+        for (let k = 0; k < 4; k++) { const dt = k * 0.03, r = 0.09 * (1 - k / 5); M.compose(P.set(s.x - s.vx * dt, s.h - s.vh * dt, s.y - s.vy * dt), Q, S.set(r, r, r)); this.webBall.setMatrixAt(wn++, M); }
+        continue;
+      }
       if (s.floor !== f || n >= 12) continue;
       const wob = 1 + 0.15 * Math.sin(now * 40 + s.t * 30);
       M.compose(P.set(s.x, s.h, s.y), Q, S.set(0.17 * wob, 0.17 / wob, 0.17 * wob));
@@ -2062,6 +2080,15 @@ export class Renderer {
       if (!lit) lit = { x: pl.x, h: 0.4, y: pl.y, pool: fade };
     }
     this.poolMesh.count = pn; this.poolMesh.instanceMatrix.needsUpdate = true;
+    this.webBall.count = wn; this.webBall.instanceMatrix.needsUpdate = true;
+    let ww = 0;
+    for (const wb of game.webs || []) {
+      if (wb.floor !== f || ww >= 16) continue;
+      const grow = Math.min(1, wb.t / 0.2), fade = Math.min(1, (wb.life - wb.t) / 1.5), r = wb.r * grow * (0.7 + 0.3 * fade);
+      M.compose(P.set(wb.x, 0.035, wb.y), Q, S.set(r, 1, r));
+      this.webMesh.setMatrixAt(ww++, M);
+    }
+    this.webMesh.count = ww; this.webMesh.instanceMatrix.needsUpdate = true;
     // reutiliza una luz de bengala libre para el resplandor verde (sin sumar luces)
     const free = this.flarePool[this.flarePool.length - 1];
     if (lit && free.intensity === 0) { free.color.setHex(0x8cff40); free.distance = 14; free.position.set(lit.x, lit.h + 0.2, lit.y); free.intensity = 5 * (lit.pool ?? 1); this._acidLit = true; }

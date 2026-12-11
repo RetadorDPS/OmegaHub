@@ -24,9 +24,24 @@ import { lootRoll, coinGain } from './rules.js';
 import { MATS } from './explore.js';
 import { sectorByN, NO_SECTOR } from './sectors.js';
 import { Ecology } from './ecology.js';
+import { Encounters } from './encounters.js';
+import { alphaTitle } from './creatures.js';
 
 const TICK = 0.25;
 const USE_R = 2.4;
+
+/** M6C (E2): lo propio de cada cubil, además de lo de siempre: [material, probabilidad, cantidad]. */
+const LAIR_EXTRA = {
+  telar: [['seda', 1, 2], ['seda', 0.5, 1]],
+  basurero: [['chatarra', 0.8, 2], ['hierro', 0.4, 1], ['food', 0.4, 1]],
+  madriguera: [['hueso', 0.6, 1]],
+  osario: [['hueso', 0.9, 2]],
+  nido: [['food', 0.7, 1]],
+  charca: [['hongo', 0.5, 1]],
+  grieta: [['aguijon', 0.5, 1]],
+  guano: [['mineral', 0.5, 1]],
+  armeria: [['hierro', 0.8, 1], ['chatarra', 0.6, 2]],
+};
 
 export class Fauna {
   constructor(game) {
@@ -37,6 +52,8 @@ export class Fauna {
     this._told = {};
     this.eco = new Ecology(game, this);   // M6C: el ecosistema (caza entre especies, cadáveres, luz, olfato, rastros)
     game.eco = this.eco;
+    this.enc = new Encounters(game, this);   // M6C (E2): encuentros dinámicos con criaturas reales
+    game.encounters = this.enc;
   }
 
   get world() { return this.game.world; }
@@ -159,6 +176,8 @@ export class Fauna {
     for (const v of Object.values(st.enc)) { if (v === 2) M.encNight++; else M.encDay++; }
     M.encTotal = this.pop.encounters.length;
     try { this.eco.update(TICK); } catch (e) { if (!this._ecoErr) { this._ecoErr = 1; console.warn('ecosistema:', e); } }
+    try { this._lairNotes(); this._alphaNotes(); } catch (e) { void e; }
+    try { this.enc.update(TICK); } catch (e) { if (!this._encErr) { this._encErr = 1; console.warn('encuentros:', e); } }
     M.ms = Math.round((performance.now() - t0) * 100) / 100;
   }
 
@@ -225,9 +244,17 @@ export class Fauna {
     if (L.gear > 0) {
       // M6B-2: el equipo queda junto al cuerpo, en una bolsa (src/lootdrop.js)
       const phys = physicalLoot(game), drop = [];
-      const gt = rollLootAt(game, 'beast', g.floor, g.x, g.y, { biome: g.sid ? sectorByN(game.world.regionAt(g.floor, g.x, g.y))?.biome : 'ruinas', variant: g.spec, chanceMul: L.gear, bonus: g.pack && g.leader ? 1 : 0, ...(phys ? { to: collector(drop) } : {}) });
+      const gt = rollLootAt(game, 'beast', g.floor, g.x, g.y, { biome: g.sid ? sectorByN(game.world.regionAt(g.floor, g.x, g.y))?.biome : 'ruinas', variant: g.spec, chanceMul: L.gear * (g.alpha ? 3 : 1), bonus: (g.pack && g.leader ? 1 : 0) + (g.alpha ? 2 : 0), ...(phys ? { to: collector(drop) } : {}) });
       if (phys && drop.length) dropLoot(game, g.x, g.y, g.floor, drop, { src: 'beast' });
       else if (gt) setTimeout(() => game.toast?.(`🗡 Botín: ${gt}`, 3.2), 1200);
+    }
+    // M6C (E2, §16): el alfa deja un trofeo con uso (vestigio para la herrería) y cuenta en el diario
+    if (g.alpha && m) {
+      m.vestigio = (m.vestigio || 0) + 1;
+      const main = (L.mats || [])[0]?.[0];
+      if (main) m[main] = (m[main] || 0) + 2;
+      game.progress?.discover?.('alpha_' + g.cid, `👑 Has abatido a ${alphaTitle(g, S)}. Su trofeo (✧ vestigio) sirve en la herrería.`, 40);
+      this.eco?.know?.(g.spec, 'alfa');
     }
     this.metrics.kills[g.spec] = (this.metrics.kills[g.spec] || 0) + 1;
     this.eco?.onKinDeath(g);   // M6C: las de su especie que lo ven se asustan
@@ -274,6 +301,13 @@ export class Fauna {
       if (gt) got.push(`🗡 ${gt}`);
       if (R() < stageAt(game, q.floor, q.x, q.y).frag) add('vestigio', 1);
       add('hueso', 1 + (R() < 0.5 ? 1 : 0));   // M6B-2: huesos para flechas, cepos y armas de hueso
+      // M6C (E2): cada cubil guarda lo suyo (seda en el telar, chatarra en el basurero, carne en el nido…)
+      const X = LAIR_EXTRA[q.look];
+      if (X) for (const [k, pr, n] of X) { if (R() < pr) { if (k === 'food') { if (game.addToBag('food')) got.push('●'); } else add(k, n); } }
+      // si sus dueños siguen vivos, vuelven al notar el destrozo
+      const back = game.grievers.filter((g) => g?.spec && g.lair === q.id && !g.dead && !g.parked && !g.dormant && Math.hypot(g.x - q.x, g.y - q.y) < 70);
+      for (const g of back) { g.sleeping = false; g.state = 4; g.invX = q.x; g.invY = q.y; g.stT = 0; g.sub = 0; g.alertTimer = 6; }
+      if (back.length) setTimeout(() => game.toast?.(`⚠ Algo viene hacia la guarida: sus dueños han notado el destrozo.`, 2.6), 900);
       game.progress?.discover?.('lair1', '🦴 Has registrado una guarida. Los huesos, los arañazos y el olor la delatan: lo que arrastran hasta aquí suele valer la pena.', 25);
       game.progress?.gainXp?.(12 + tier * 6, 'guarida');
     } else {
@@ -292,6 +326,45 @@ export class Fauna {
     game.audio?.pickup?.();
     game.toast?.(`${q.kind === 'lair' ? '🦴 Guarida' : '🎒 Alijo'}: ${got.join(' · ')}`, 3);
     return true;
+  }
+
+  /** M6C (E2): al acercarte a una guarida la «lees»: ocupada, vacía (han salido) o abandonada. */
+  _lairNotes() {
+    const P = this.pop, game = this.game, p = game.player; if (!P || !p) return;
+    const seen = this.st.lairSeen || (this.st.lairSeen = {});
+    for (const q of P.lairs) {
+      if (q.floor !== p.floor || Math.abs(q.x - p.x) > 11 || Math.abs(q.y - p.y) > 11) continue;
+      const d = Math.hypot(q.x - p.x, q.y - p.y); if (d > 10) continue;
+      const own = game.grievers.filter((g) => g?.spec && g.lair === q.id);
+      const alive = own.filter((g) => !g.dead && !(this.game.wx?.state?.kills?.[g.cid] != null && g.parked));
+      const home = alive.filter((g) => !g.parked && !g.dormant && Math.hypot(g.x - q.x, g.y - q.y) < 9);
+      const state = !alive.length ? 'abandonada' : home.length ? (home.every((g) => g.sleeping) ? 'dormidos' : 'ocupada') : 'vacia';
+      if (seen[q.id] === state) continue;
+      seen[q.id] = state;
+      const name = SPECIES[q.spec]?.plural.toLowerCase() || 'criaturas';
+      const txt = {
+        abandonada: `☗ Guarida de ${name} abandonada: no queda ninguno. Puedes registrarla tranquilo.`,
+        dormidos: `☗ Guarida de ${name}: duermen dentro. Agáchate y no hagas ruido… o vuelve más tarde.`,
+        ocupada: `☗ Guarida de ${name} ocupada. Échalos o espera a que salgan.`,
+        vacia: `☗ Guarida de ${name} vacía: han salido. Si la registras, volverán al notarlo.`,
+      }[state];
+      if (!this.isLooted(q)) game.toast?.(txt, 2.8);
+      this.eco?.know?.(q.spec, 'guarida');
+    }
+  }
+
+  /** M6C (E2, §16): la primera vez que ves a un alfa, te avisa (no es obligatorio pelear). */
+  _alphaNotes() {
+    const game = this.game, p = game.player, w = game.world;
+    const told = this._alphaTold || (this._alphaTold = {});
+    for (const g of game.grievers) {
+      if (!g.alpha || g.dead || g.parked || g.dormant || g.floor !== p.floor || told[g.cid]) continue;
+      const d = Math.hypot(g.x - p.x, g.y - p.y);
+      if (d > 26 || !w.hasLineOfSight(p.floor, p.x, p.y, g.x, g.y, d + 1)) continue;
+      told[g.cid] = 1;
+      game.toast?.(`👑 ${alphaTitle(g, SPECIES[g.spec])}: un ALFA, más grande y más fuerte que los suyos. No tienes por qué enfrentarte a él.`, 3.6);
+      this.eco?.know?.(g.spec, 'alfa');
+    }
   }
 
   /** Mapa: guaridas y alijos que has visto. */
@@ -314,7 +387,7 @@ export class Fauna {
       encounters: P?.encounters.length || 0, deadEnds: P ? `${P.dead.filled}/${P.dead.total}` : '0/0',
       active: M.active, sleeping: M.sleeping, bySpec: M.bySpec, byAct: M.byAct, encDay: M.encDay, encNight: M.encNight, ms: M.ms,
       packs: [...this.packs.values()].filter((x) => x.alive.length).length, kills: M.kills,
-      eco: this.eco?.report(),
+      eco: this.eco?.report(), director: this.enc?.report(), alphas: P?.alphas ? Object.keys(P.alphas).length : 0,
     };
   }
 }

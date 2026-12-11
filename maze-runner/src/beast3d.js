@@ -272,6 +272,11 @@ function insectRig(o) {
     R.add('body', geo.box(), 'dark', [0, 0.18, 0.12], [0, 0, 0], [0.02, 0.62, 1.95], false);   // línea de los élitros
     R.add('body', geo.sph(), 'skin', [0, 0.02, -0.92], [0, 0, 0], [0.58, 0.36, 0.32]);
     R.add('body', geo.sph(), 'belly', [0, -0.12, 0.1], [0, 0, 0], [0.78, 0.2, 0.98]);
+  } else if (o.spider) {
+    // M6C (E2): araña: cefalotórax y un abdomen grande y veteado detrás
+    R.add('body', geo.sph(), 'skin', [0, 0, -0.05], [0, 0, 0], [0.26, 0.2, 0.3]);
+    R.add('body', geo.sph(), 'belly', [0, 0.14, 0.52], [0.15, 0, 0], [0.42, 0.36, 0.5]);
+    for (let i = 0; i < 3; i++) R.add('body', geo.sph(), 'dark', [0, 0.47 - i * 0.02, 0.32 + i * 0.2], [0, 0, 0], [0.12 - i * 0.02, 0.04, 0.07], false);
   } else {
     R.add('body', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [0.22, 0.2, 0.26]);
     R.add('body', geo.sph(), 'belly', [0, 0.12, 0.55], [-0.5, 0, 0], [0.18, 0.17, 0.48]);
@@ -282,6 +287,10 @@ function insectRig(o) {
     R.add('head', geo.sph(), 'dark', [0, 0, -0.1], [0, 0, 0], [0.32, 0.24, 0.26]);
     R.add('head', geo.cone(), 'horn', [0, 0.12, -0.25], [-1.05, 0, 0], [0.09, 0.55, 0.09]);
     for (const s of [-1, 1]) R.add('head', geo.cone(), 'dark', [s * 0.16, -0.08, -0.3], [-1.35, s * 0.45, 0], [0.05, 0.3, 0.05]);
+  } else if (o.spider) {
+    R.add('head', geo.sph(), 'skin', [0, 0, -0.04], [0, 0, 0], [0.16, 0.13, 0.14]);
+    for (const s of [-1, 1]) R.add('head', geo.cone(), 'horn', [s * 0.07, -0.08, -0.14], [-2.4, 0, s * 0.2], [0.035, 0.16, 0.035]);   // quelíceros
+    for (const s of [-1, 1]) R.add('head', geo.sph(), 'eyeRed', [s * 0.05, 0.07, -0.13], [0, 0, 0], [0.035, 0.035, 0.035], false);
   } else {
     R.add('head', geo.sph(), 'skin', [0, 0, -0.06], [0, 0, 0], [0.12, 0.12, 0.12]);
     for (const s of [-1, 1]) R.add('head', geo.sph(), 'eyeRed', [s * 0.09, 0.03, -0.08], [0, 0, 0], [0.07, 0.08, 0.07], false);
@@ -292,12 +301,14 @@ function insectRig(o) {
   for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * (o.beetle ? 0.2 : 0.09), 0, -0.02], [0, 0, 0], [0.05, 0.05, 0.05], false);
   // 6 patas
   const legs = [];
-  for (const [i, z] of [[0, -0.45], [1, 0], [2, 0.42]]) for (const s of [-1, 1]) {
+  const rows = o.spider ? [[0, -0.5], [1, -0.17], [2, 0.17], [3, 0.5]] : [[0, -0.45], [1, 0], [2, 0.42]];   // M6C: la araña, 8 patas
+  for (const [i, z] of rows) for (const s of [-1, 1]) {
     const nm = 'l' + i + (s < 0 ? 'l' : 'r');
-    const zz = o.beetle ? z * 1.4 - 0.2 : z * 0.3;
-    R.pivot(nm, 'body', [s * (o.beetle ? 0.6 : 0.14), o.beetle ? -0.1 : -0.04, zz], [0, (o.beetle ? 0.4 : 0.5) * (i - 1) * -s, s * (o.beetle ? 1.0 : 2.2)]);
+    const zz = o.beetle ? z * 1.4 - 0.2 : o.spider ? z * 0.32 - 0.05 : z * 0.3;
+    const mid = o.spider ? 1.5 : 1;
+    R.pivot(nm, 'body', [s * (o.beetle ? 0.6 : o.spider ? 0.2 : 0.14), o.beetle ? -0.1 : -0.04, zz], [0, (o.beetle ? 0.4 : o.spider ? 0.42 : 0.5) * (i - mid) * -s, s * (o.beetle ? 1.0 : o.spider ? 1.55 : 2.2)]);
     R.add(nm, geo.seg(), o.beetle ? 'dark' : 'leg', [0, 0, 0], [0, 0, 0], [o.legR, o.l1, o.legR]);
-    R.pivot(nm + 'k', nm, [0, -o.l1, 0], [0, 0, -s * (o.beetle ? 1.7 : 2.6)]);
+    R.pivot(nm + 'k', nm, [0, -o.l1, 0], [0, 0, -s * (o.beetle ? 1.7 : o.spider ? 2.0 : 2.6)]);
     R.add(nm + 'k', geo.seg(), o.beetle ? 'dark' : 'leg', [0, 0, 0], [0, 0, 0], [o.legR * 0.7, o.l2, o.legR * 0.7]);
     legs.push(nm);
   }
@@ -305,7 +316,7 @@ function insectRig(o) {
     R.pivot('w' + (s < 0 ? 'l' : 'r'), 'body', [s * 0.12, 0.17, 0.02], [0.15, 0, 0]);
     R.add('w' + (s < 0 ? 'l' : 'r'), membraneGeo([[0, 0, 0], [s * 0.25, 0, -0.15], [s * 0.9, 0, 0.1], [s * 0.95, 0, 0.35], [s * 0.5, 0, 0.45], [s * 0.1, 0, 0.25]]), 'wing', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
   }
-  R.meta = { kind: 'insect', bodyY: o.bodyY, legs, beetle: !!o.beetle };
+  R.meta = { kind: 'insect', bodyY: o.bodyY, legs, beetle: !!o.beetle, spider: !!o.spider };
   return R;
 }
 
@@ -456,6 +467,10 @@ const LOOK = {
   ciempies: { tex: 'chitin', skin: 0x7a6a58, belly: 0x5a4a38, dark: 0x2a2018, eye: 0xff9030, rig: () => segRig({ n: 11, seg: 0.24, r: 0.2, taper: 0.4, legs: true, flat: 1.3, bands: true }) },
   reptador: { tex: 'flesh', skin: 0xd8ccc0, belly: 0xc0a8a0, dark: 0x6a5a58, eye: 0xffffff, rig: () => segRig({ n: 6, seg: 0.38, r: 0.42, taper: 0.55, palps: true, bands: true }) },
   murcielago: { tex: 'fur', skin: 0x4a3a34, dark: 0x1a1412, wingC: 0x3a2a26, eye: 0xff4020, rig: batRig },
+  // M6C (E2): especies nuevas (mismos esqueletos, otras proporciones)
+  arana: { tex: 'chitin', skin: 0x3a2e26, belly: 0x6a5238, dark: 0xd8c8a0, leg: 0x2a221c, eye: 0xff2a10, rig: () => insectRig({ bodyY: 0.62, legR: 0.03, l1: 0.6, l2: 0.78, spider: true }) },
+  serpiente: { tex: 'scale', skin: 0x5a6a34, belly: 0x1e2414, dark: 0x1a1a10, eye: 0xffc020, rig: () => segRig({ n: 14, seg: 0.21, r: 0.12, taper: 0.7, flat: 1.15, bands: true }) },
+  rata: { tex: 'fur', skin: 0x5a5048, belly: 0x8a7e70, dark: 0x2a2420, eye: 0xff5030, rig: () => quadRig({ len: 0.5, h: 0.28, hipH: 0.3, bodyR: [0.13, 0.13], neckLen: 0.08, neckR: 0.07, neckTilt: -0.3, headR: [0.07, 0.07, 0.1], snout: 0.1, snoutW: 0.55, ears: [0.06, 0.05], earSplay: 0.5, eyeK: 0.8, legR: 0.025, tail: { len: 0.5, r: 0.018, up: -0.1, mat: 'belly', tuft: false }, belly: true, step: 3.6 }) },
   hongo: { tex: 'flesh', skin: 0x9a5a3a, belly: 0xd8ccb0, dark: 0x5a4a38, gill: 0xb8a888, eye: 0xc0ff80, rig: fungusRig },
 };
 
@@ -512,7 +527,7 @@ export class BeastModel {
       this.base[pv.name] = { p: o.position.clone(), r: o.rotation.clone() };
     }
     this.walk = Math.random() * 10; this.heading = 0; this.prev = null; this.speed = 0;
-    this.leaderK = gv?.leader && ['lobo', 'carronero'].includes(spec) ? 1.14 : 1;
+    this.leaderK = gv?.alpha ? 1.3 : gv?.leader && ['lobo', 'carronero'].includes(spec) ? 1.14 : 1;   // M6C (E2): el alfa, bastante más grande
     this._trail = null;
   }
 
@@ -666,6 +681,9 @@ export class BeastModel {
     if (post === 'feed' && M.beetle) P.head.rotation.x = 0.25 + Math.sin(t * 3) * 0.1;
     if (kind === 'bite' || kind === 'leap') { P.head.rotation.x += 0.4 * wind - 0.5 * strike; P.body.position.z -= 0.4 * strike; P.body.rotation.x += 0.2 * wind; }
     if (kind === 'charge' || kind === 'swipe') { P.head.rotation.x += 0.25 * Math.max(wind, strike); P.body.rotation.x += 0.1 * wind; P.head.rotation.y = Math.sin(t * 20) * 0.15 * wind; }
+    // M6C (E2): la araña se alza sobre las patas de atrás y apunta el abdomen antes de lanzar el hilo; enroscada, se encoge
+    if (kind === 'web') { P.body.rotation.x -= 0.55 * wind - 0.3 * strike; P.body.position.y += 0.15 * wind; for (const nm of M.legs.slice(0, 2)) P[nm].rotation.x -= 0.8 * wind; }
+    if (post === 'curl') { P.body.position.y = M.bodyY * 0.45; for (const nm of M.legs) P[nm + 'k'].rotation.z *= 1.6; }
     if (dk) { P.body.rotation.z = Math.PI * dk; P.body.position.y = (M.bodyY + flyH * (1 - dk)) * (1 - 0.4 * dk); for (const nm of M.legs) P[nm + 'k'].rotation.z *= 1 + Math.sin(t * 20) * 0.2 * (1 - dk); }
   }
 
@@ -720,7 +738,7 @@ export class BeastModel {
     }
     if (!inch) P.head.position.x = Math.sin(w * 1.5) * amp * 0.3;
     for (let i = 0; i < 4 && inch; i++) if (P['p' + i]) P['p' + i].rotation.x = this.base['p' + i].r.x + Math.sin(t * 6 + i * 1.6) * 0.35 + 0.4 * wind;
-    if (kind === 'bite' || kind === 'leap' || kind === 'lunge') { P.head.rotation.x = -0.4 * wind + 0.3 * strike; P.head.position.y += 0.35 * wind * (inch ? 1.5 : 1); P.head.position.z -= 0.4 * strike; }
+    if (kind === 'bite' || kind === 'leap' || kind === 'lunge' || kind === 'poison') { P.head.rotation.x = -0.4 * wind + 0.3 * strike; P.head.position.y += 0.35 * wind * (inch ? 1.5 : kind === 'poison' ? 2.4 : 1); P.head.position.z -= 0.4 * strike * (kind === 'poison' ? 1.8 : 1); }   // M6C (E2): la serpiente se yergue en S antes de morder
     // pegado al muro (de día): de pie a lo largo de la pared
     if (gv.onWall && !dk) {
       const wd = ctx.wallDir?.(gv);

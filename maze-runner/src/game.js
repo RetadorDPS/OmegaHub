@@ -68,6 +68,7 @@ import * as Store from './storage.js';
 import { PROFILES, resolveProfile } from './profiles.js';
 import { Director } from './director.js';
 import { TouchUI, setIcon, weaponIcon } from './touchui.js';
+const SPIT_CTX = { who: 'player', z: 0, crouch: false };   // 6C: choque de proyectiles con la capa de parkour
 import { icon } from './icons.js';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
@@ -866,13 +867,21 @@ export class Game {
       s.vh -= 14 * dt;
       const nx = s.x + s.vx * dt, ny = s.y + s.vy * dt;
       s.h += s.vh * dt;
+      // 6C: los obstáculos de parkour (cajas, losas, túneles) sólo paran el proyectil si vuela por debajo de su altura
+      const pk0 = w.pkCtx; w.pkCtx = SPIT_CTX; SPIT_CTX.z = s.h;
       const wall = w.circleBlocked(s.floor, nx, ny, 0.15);
+      w.pkCtx = pk0;
       if (!wall) { s.x = nx; s.y = ny; }
       // impacto directo en el corredor
       if (s.floor === p.floor && p.health > 0 && s.h < 2.1 && Math.hypot(p.x - s.x, p.y - s.y) < 0.75) {
         s.dead = true;
         if (this.combat?.invulnerable) this.onDodged?.(null);
-        else {
+        else if (s.web) {
+          // M6C (E2): el hilo de la araña pega: frena unos segundos (player.js), casi no hace daño
+          this.damagePlayer(s.dmg, s.vx, s.vy, 0.2, { x: s.x - s.vx * 0.1, y: s.y - s.vy * 0.1 });
+          if (!(p.webT > 0)) this.toast('🕸 ¡Un hilo te ha pegado! Vas más lento unos segundos', 1.8);
+          p.webT = Math.max(p.webT || 0, 3.2);
+        } else {
           this.damagePlayer(s.dmg, s.vx, s.vy, 0.6, { x: s.x - s.vx * 0.1, y: s.y - s.vy * 0.1 });
           p.acidT = Math.max(p.acidT || 0, 3);
           this.toast('🧪 ¡Ácido! Te quema unos segundos', 1.6);
@@ -880,7 +889,8 @@ export class Game {
       }
       if (!s.dead && (s.h <= 0.05 || wall || s.t > 4)) {
         s.dead = true;
-        pools.push({ x: s.x, y: s.y, floor: s.floor, t: 0, life: 5.5, r: 1.35 });
+        if (s.web) (this.webs || (this.webs = [])).push({ x: s.x, y: s.y, floor: s.floor, t: 0, life: 14, r: 1.25 });
+        else pools.push({ x: s.x, y: s.y, floor: s.floor, t: 0, life: 5.5, r: 1.35 });
         this.audio.splat?.(s.x, s.y);
       }
     }
@@ -890,6 +900,20 @@ export class Game {
       if (pl.floor === p.floor && pl.t < pl.life - 0.6 && Math.hypot(p.x - pl.x, p.y - pl.y) < pl.r * 0.9) p.acidT = Math.max(p.acidT || 0, 0.8);
     }
     this.acidPools = pools.filter((pl) => pl.t < pl.life);
+    // M6C (E2): telas en el suelo (pegan al pisarlas) y veneno de serpiente
+    if (this.webs?.length) {
+      for (const wb of this.webs) {
+        wb.t += dt;
+        if (wb.floor === p.floor && (p.z || 0) < 0.4 && Math.hypot(p.x - wb.x, p.y - wb.y) < wb.r * 0.85) p.webT = Math.max(p.webT || 0, 0.6);
+      }
+      this.webs = this.webs.filter((wb) => wb.t < wb.life);
+    }
+    if (p.webT > 0) p.webT -= dt;
+    if (p.poisonT > 0 && p.health > 0) {
+      p.poisonT -= dt;
+      p.health = Math.max(0, p.health - 2.2 * dt * (1 - armorReduction(p) * 0.3));
+      p.hurtT = 8; p.regenT = 0;
+    }
     if (p.acidT > 0 && p.health > 0) {
       p.acidT -= dt;
       p.health = Math.max(0, p.health - 3.2 * dt * (1 - armorReduction(p) * 0.5));
@@ -1159,8 +1183,9 @@ export class Game {
     const label = ITEM_DEFS[type]?.label || type;
     if (i < 0) { this.toast(`No llevas ${label.toLowerCase()}`, 1.6); return false; }
     if (type === 'medkit') {
-      if (p.health >= p.maxHealth) { this.toast('Ya tienes la vida al máximo', 1.6); return false; }
-      p.health = Math.min(p.maxHealth, p.health + 40); this.toast('❤ Botiquín: +40 vida', 1.8);
+      if (p.health >= p.maxHealth && !(p.poisonT > 0)) { this.toast('Ya tienes la vida al máximo', 1.6); return false; }
+      const cured = p.poisonT > 0; p.poisonT = 0;   // M6C (E2): el botiquín corta el veneno
+      p.health = Math.min(p.maxHealth, p.health + 40); this.toast(cured ? '❤ Botiquín: +40 vida y fuera el veneno' : '❤ Botiquín: +40 vida', 1.8);
     } else if (type === 'battery') {
       if (p.battery >= 99) { this.toast('La linterna ya está cargada', 1.6); return false; }
       p.battery = Math.min(100, p.battery + 55); this.toast('🔋 Linterna recargada', 1.8);

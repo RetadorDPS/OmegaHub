@@ -194,7 +194,7 @@ export function respawnAtCamp(game, healthK) {
   const f = w.nearestFloor(0, spot.x, spot.y) || spot;
   p.floor = 0; p.x = f.x; p.y = f.y;
   p.health = Math.max(1, Math.round(p.maxHealth * healthK)); p.stamina = p.maxStamina;
-  p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0; p.hurtT = 0; p.acidT = 0;
+  p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0; p.hurtT = 0; p.acidT = 0; p.poisonT = 0; p.webT = 0;
   p.fall = null; p.fallY = 0; p.vx = 0; p.vy = 0;
   for (const g of game.grievers || []) { if (g.state === 1) { g.state = 2; g.alertTimer = 0; } g.atk = null; }
 }

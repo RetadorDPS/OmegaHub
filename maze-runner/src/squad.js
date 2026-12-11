@@ -36,6 +36,7 @@ import { MOVES } from './combat.js';
 import { WEAPON_DEFS, movesKey, oneHanded } from './data/items.js';
 import { isLegacy } from './sectors.js';
 import { installTeams } from './squadteams.js';
+import { SPECIES } from './data/species.js';
 
 export const SQUAD = [
   { id: 'capitana', roleId: 'capitan', name: 'Arden', role: 'Capitana', icon: '🧭', color: '#f3c75e', kind: 'player_f',
@@ -507,6 +508,8 @@ export class Squad {
     else if (this.clearT > 0) { this.clearT -= BRAIN; if (this.clearT <= 0) this.members[1].alive && this.members[1].speak(pick(LINES.clear), false, 2); }
     // noche
     this._nightLogic();
+    // M6C (§23): la escuadra se fija en el ecosistema (cazas, cadáveres, rastros frescos, alfas)
+    try { this._ecoLogic(); } catch (e) { void e; }
     // regroup terminado
     if (this.mode === 'regroup') {
       this.regroupT = (this.regroupT || 0) + BRAIN;
@@ -687,6 +690,34 @@ export class Squad {
     const g = this.game, p = g.player, w = g.world;
     if (p.floor === 0 && w.regionAt(0, p.x, p.y) === 0) return 'area';
     return g.wx?.refugeAt?.(p.floor, p.x, p.y, 1) ? 'refuge' : null;
+  }
+
+  /** M6C (§23): comentan lo que pasa alrededor y lo que han leído en el suelo. Sin spam: una frase por cosa. */
+  _ecoLogic() {
+    const g = this.game, E = g.eco, p = g.player; if (!E || this.engaged) return;
+    const seen = this._ecoSeen || (this._ecoSeen = new Set());
+    if ((this._ecoT || 0) > g.time) return;
+    const alive = this.members.filter((m) => m.alive && m !== this.leader);
+    const who = alive[0] || this.leader; if (!who) return;
+    const near = (o, r) => o.floor === p.floor && Math.hypot(o.x - p.x, o.y - p.y) < r;
+    const name = (sp) => (SPECIES[sp]?.name || 'bicho').toLowerCase();
+    let line = null;
+    for (const o of g.grievers) {
+      if (o.dead || o.parked || o.dormant || !o.spec || !near(o, 26)) continue;
+      if (o.alpha && !seen.has('a' + o.cid)) { seen.add('a' + o.cid); line = `Eso es un alfa: ${name(o.spec)} «${o.alpha.name}». Mejor rodearlo… o ir a por él todos a la vez.`; break; }
+      if (o.foe?.isEco && o.foe.mode === 'hunt' && !seen.has('h' + o.cid)) { seen.add('h' + o.cid); line = `Mira: el ${name(o.spec)} está cazando. Dejadlo, no va a por nosotros.`; break; }
+    }
+    if (!line) for (const c of E.carcasses || []) {
+      if (!near(c, 16) || seen.has('c' + c.id)) continue;
+      seen.add('c' + c.id); line = c.looted ? 'Restos ya despiezados. Aquí no queda nada.' : `Un ${name(c.spec)} muerto. Algo lo ha cazado… y puede volver a por él.`; break;
+    }
+    if (!line) for (const sg of E.liveSigns?.() || []) {
+      if (!sg.spec || sg.k === 'huesos' || !near(sg, 5) || g.time - sg.t > 60) continue;
+      const key = 's' + sg.spec + Math.round(sg.x / 20) + Math.round(sg.y / 20);
+      if (seen.has(key)) continue;
+      seen.add(key); line = sg.k === 'sangre' ? `Sangre fresca: un ${name(sg.spec)} herido anda cerca.` : `Huellas frescas de ${name(sg.spec)}. Atentos.`; break;
+    }
+    if (line) { who.speak(line, true, 3); this._ecoT = g.time + 25; }
   }
 
   _nightLogic() {
