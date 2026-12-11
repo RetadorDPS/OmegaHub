@@ -101,11 +101,31 @@ Auditoría de la entrega: `docs/fase6/AUDITORIA_M6B2_E2.md`.
 
 ### Rendimiento medido
 
-{{E2_PERF}}
+Medido con Chrome sin GPU (SwiftShader) en el entorno de los agentes. **No es un móvil.** Sirve para comparar versiones, no para saber los FPS reales en un teléfono.
+
+- **`tools/bench-fps.mjs`**, misma escena y 6 muestras de 1,5 s, contra la entrega 1 (commit 5c672ac, servida aparte):
+  | | FPS estables | Llamadas de dibujo | Triángulos | Geometrías | Texturas |
+  |---|---|---|---|---|---|
+  | Entrega 1 | ~16–18,5 | 150 | 42 701 | 783–889 | 116–126 |
+  | Entrega 2 | ~14–17 | 150 | 42 701 | 791–885 | 125–130 |
+  
+  Las llamadas de dibujo y los triángulos son idénticos. La diferencia de FPS (~1) está dentro del ruido entre ejecuciones: la misma versión dio 15,1–16,9 en una tanda y 14–16,5 en otra. Las texturas suben en 4–9 por los yunques y los iconos nuevos.
+- **`tools/test-perf.mjs`**: carga 6,0 s, título 8,2 s, partida 18,2 s. Geometrías (595) y texturas (114) estables tras varios reinicios de partida. Memoria (heap) 145 → 144 MB, sin fuga. 0 errores de JavaScript.
+- **Prueba de experiencia** (`tools/test-experiencia.mjs`): 40 min en solitario y 25 min en escuadra, sin errores.
 
 ### Regresión final
 
-{{E2_REG}}
+`_tmp/final.sh` ejecuta **todas** las pruebas `tools/test-*.mjs`, más `test-oldsave` contra los servidores de las versiones de la M3 y la M4. Además se pasó `test-singlefile` aparte. Resultado: **todas en verde.**
+
+- Región 1 intacta (`test-sectors`), mundo, navegación y partidas antiguas (`test-oldsave`, contra 3 versiones anteriores).
+- Cooperativo 26/26 y ranuras del cooperativo 7/7: la fabricación en cooperativo no toca las ranuras individuales.
+- Además: `test-craft` (12 bloques), `test-experiencia` (solitario y escuadra), `test-journal` (repetida después del cambio del catálogo), controles 17/17, ranuras 22/22, especies 41/41, parkour 46/46, exploración 45/45, dificultad 56/56 y todas las demás.
+- `test-singlefile`: `MazeRunner.html` funciona desde `file://` con los 348 recursos incrustados, sin archivos externos y sin errores.
+- **Dos fallos intermitentes de `test-expedition`.** Venían del propio arnés, no del juego:
+  - un punto de ruta caía dentro de la hoguera sólida del Área, y la colisión empujaba al jugador;
+  - una criatura huía con 1 de vida y el arnés no la seguía.
+  
+  Corregidos (commit 505710f). La prueba pasó después 3 de 3 veces.
 
 ### Limitaciones conocidas
 
