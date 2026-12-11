@@ -1,7 +1,7 @@
 > **[2026-12-11] MISIÓN 6C: EL ECOSISTEMA VIVO DEL LABERINTO. EN EJECUCIÓN.**
 > - Encargo literal: `misiones/M06_C_ecosistema_vivo.md` (33 puntos más la directriz final). Publicación automática autorizada **por entregas**. Al terminar, el mensaje final pedido y **esperar la misión 7**.
-> - Checkpoints: `checkpoints/M06C.md`. Auditoría (cuando exista): `docs/fase6/AUDITORIA_M6C.md`.
-> - Estado: U0 (encargo guardado). Siguiente: U1, auditoría de criaturas.
+> - Checkpoints: `checkpoints/M06C.md`. Auditoría: `docs/fase6/AUDITORIA_M6C.md` (20 especies jugables, limitaciones L1–L17, plan E1/E2/E3).
+> - Estado: U1 hecha (auditoría). Siguiente: **E1, ecología** (`src/ecology.js`: necesidades, caza entre especies con `foe` generalizado, cadáveres, límite por sector y día, territorio, luz por especie, olfato, huellas) y publicación 1.
 
 > **[2026-12-11] INTERVENCIÓN C0 (REALISMO VISUAL, PERSONAJES, COLISIONES Y CÁMARA): COMPLETADA, VERIFICADA Y PUBLICADA.**
 > - Commit de cierre `e66575d` → despliegue `dpl_D6X7sPfQnyC1sw5spUsa9JioZUxG`; `sw.js` `f6c0`; APK correcta (run 48786415824). Informe: `docs/fase6/INFORME_C0.md`.
