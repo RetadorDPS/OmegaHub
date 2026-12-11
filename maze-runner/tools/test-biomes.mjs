@@ -182,6 +182,11 @@ await page.evaluate(() => {
         held: { stream: R.stream?.loaded?.size ?? 0, dress: R.bioDress?.chunks?.size ?? 0, flora: R.wallFlora?.chunks?.size ?? 0, pk: R.pk3d?.built?.size ?? 0, ex: R.exploreView?.built?.size ?? null, scene: (() => { let n = 0; R.scene.traverse(() => n++); return n; })() },
         heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
         bc: window.__beastCache ? window.__beastCache() : { geos: 0, tex: 0, species: 0 },   // M6B-1: plantillas de especie (caché permanente)
+        // C0: geometrías propias de los bloques de vestido cargados. El vestido
+        // guarda los bloques que quedan a menos de 20 m de su alcance (histéresis
+        // para no crear y borrar en el borde), y cuáles quedan depende del camino
+        // por el que vuelves: no es una fuga, se descuenta (y se acota aparte)
+        dressGeos: (() => { const set = new Set(); R.bioDress?.group.traverse((o) => { if (o.isMesh && o.geometry && !o.userData.sharedGeo) set.add(o.geometry); }); return set.size; })(),
       };
     },
   };
@@ -273,9 +278,17 @@ const home = async () => {
 };
 const back1 = await home();
 t('Al volver a El Área se liberan los bloques lejanos', back1.dress.freed > 0 && back1.dress.chunks <= base.dress.chunks + 4, `liberados ${back1.dress.freed}; bloques ${back1.dress.chunks} (al empezar ${base.dress.chunks})`);
-for (const [bio, id] of Object.entries(SECT)) { const sp = await page.evaluate((id) => window.__bt.spot(id, 3), id); await page.evaluate((s) => window.__bt.go(s.f, s.x, s.y, s.dir, false), sp); await wait(3000); }
+// C0: una vuelta de calentamiento antes de medir. La primera vez que se pasa
+// por ciertos sitios se llenan cachés compartidas y acotadas (geometrías de
+// variantes de vegetación, materiales…): medido con 4 vueltas, el neto queda
+// quieto a partir de la segunda (810 → 818 → 820 → 818). Una fuga de verdad
+// crecería en cada vuelta; aquí se comparan dos vueltas iguales seguidas.
+const lapAll = async () => { for (const [bio, id] of Object.entries(SECT)) { const sp = await page.evaluate((id) => window.__bt.spot(id, 3), id); await page.evaluate((s) => window.__bt.go(s.f, s.x, s.y, s.dir, false), sp); await wait(3000); } };
+await lapAll();
+const backW = await home();
+await lapAll();
 const back2 = await home();
-t('Segunda vuelta por los 5 biomas sin fugas de geometría', back2.geos - back2.bc.geos <= back1.geos - back1.bc.geos + 12, `geometrías ${back1.geos} → ${back2.geos} (plantillas de especie en caché ${back1.bc.geos} → ${back2.bc.geos}, ${back1.bc.species} → ${back2.bc.species} especies); texturas ${back1.tex} → ${back2.tex}; montón ${back1.heap} → ${back2.heap} MB; retenido ${JSON.stringify(back1.held)} → ${JSON.stringify(back2.held)}`);
+t('Otra vuelta por los 5 biomas sin fugas de geometría', back2.geos - back2.bc.geos - back2.dressGeos <= backW.geos - backW.bc.geos - backW.dressGeos + 12 && back2.held.dress <= base.dress.chunks + 4, `geometrías ${back1.geos} → ${backW.geos} (calentamiento) → ${back2.geos}; neto sin cachés de especie ni bloques de vestido ${back1.geos - back1.bc.geos - back1.dressGeos} → ${backW.geos - backW.bc.geos - backW.dressGeos} → ${back2.geos - back2.bc.geos - back2.dressGeos}; bloques de vestido ${backW.held.dress} → ${back2.held.dress} (tope ${base.dress.chunks + 4}); texturas ${backW.tex} → ${back2.tex}; montón ${backW.heap} → ${back2.heap} MB; retenido ${JSON.stringify(backW.held)} → ${JSON.stringify(back2.held)}`);
 results.memoria = { inicio: base, vuelta1: back1, vuelta2: back2 };
 
 // las 4 dificultades: partida nueva, pantano y fortaleza, sin errores
