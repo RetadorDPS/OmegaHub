@@ -37,7 +37,9 @@ t('La página carga sin errores', errors.length === 0, errors[0] || '');
 
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Prueba');
 await page.click('#btnStart');
-await page.waitForFunction(() => window.__maze && window.__maze.game.state === 'play', { timeout: 6000 });
+// 6C: 15 s (antes 6): el arranque espera hasta 2 s la semilla diaria del servidor y, con la
+// regresión completa en marcha (4 núcleos, GL por software), 6 s se quedaban cortos alguna vez
+await page.waitForFunction(() => window.__maze && window.__maze.game.state === 'play', { timeout: 15000 });
 t('La partida arranca (state=play)', true);
 const introOn = await page.evaluate(() => !!window.__maze.game.intro);
 t('La partida empieza con la subida en la Caja', introOn);
@@ -663,7 +665,7 @@ await page.evaluate(() => { document.getElementById('btnNewGame').click(); docum
 await wait(250);
 // con partida guardada, «Nueva partida» pide un segundo toque
 if (await page.evaluate(() => window.__maze.game.state !== 'play')) await page.evaluate(() => document.getElementById('cfYes').click());
-await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 6000 });
+await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 15000 });
 await page.evaluate(() => window.__maze.game.skipIntro(true));
 const win = await page.evaluate(async () => {
   const g = window.__maze.game, w = g.world;
