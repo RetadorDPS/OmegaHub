@@ -141,7 +141,44 @@ export class SnareView {
     return g;
   }
 
-  update(game, floor) {
+  /** Yunque de forja: tocón de madera, cuerpo de hierro con cuerno y un
+      martillo apoyado. Hace visible la estación «forja» fuera del Área. */
+  _anvil() {
+    const T = this.THREE, g = new T.Group(), M = this.mats;
+    if (!this.geo.stump) {
+      this.geo.stump = new T.CylinderGeometry(0.36, 0.42, 0.5, 9);
+      this.geo.body = new T.BoxGeometry(0.62, 0.2, 0.28);
+      this.geo.waist = new T.BoxGeometry(0.34, 0.14, 0.2);
+      this.geo.horn = new T.ConeGeometry(0.1, 0.34, 6);
+      this.geo.handle = new T.CylinderGeometry(0.02, 0.02, 0.42, 5);
+      this.geo.head = new T.BoxGeometry(0.16, 0.08, 0.08);
+      M.wood = M.wood || new T.MeshStandardMaterial({ color: 0x5a3b22, roughness: 0.9 });
+      M.anvil = new T.MeshStandardMaterial({ color: 0x3c3a38, roughness: 0.4, metalness: 0.75 });
+    }
+    const st = new T.Mesh(this.geo.stump, M.wood); st.position.y = 0.25; g.add(st);
+    const w = new T.Mesh(this.geo.waist, M.anvil); w.position.y = 0.57; g.add(w);
+    const b = new T.Mesh(this.geo.body, M.anvil); b.position.y = 0.74; g.add(b);
+    const h = new T.Mesh(this.geo.horn, M.anvil); h.rotation.z = -Math.PI / 2; h.position.set(0.47, 0.76, 0); g.add(h);
+    const hd = new T.Mesh(this.geo.handle, M.wood); hd.rotation.z = 1.2; hd.position.set(-0.2, 0.9, 0.08); g.add(hd);
+    const hh = new T.Mesh(this.geo.head, M.dark); hh.position.set(-0.38, 0.84, 0.08); g.add(hh);
+    this.scene.add(g);
+    return g;
+  }
+
+  update(game, floor, anvilList = null) {
+    // yunques de forja (fijos; se dibujan solo los cercanos)
+    if (anvilList?.length) {
+      this.anvils = this.anvils || new Map();
+      if (this._anvSrc !== anvilList) { for (const m of this.anvils.values()) this.scene.remove(m); this.anvils.clear(); this._anvSrc = anvilList; }
+      const p = game.player;
+      for (const a of anvilList) {
+        const near = a.floor === floor && Math.hypot(a.x - p.x, a.y - p.y) < 45;
+        let m = this.anvils.get(a.id);
+        if (!m && !near) continue;
+        if (!m) { m = this._anvil(); m.position.set(a.x, 0, a.y); m.rotation.y = (a.x * 7.3 + a.y) % 6.28; this.anvils.set(a.id, m); }
+        m.visible = near;
+      }
+    }
     // antorchas clavadas (luces del mundo)
     this.torches = this.torches || new Map();
     const tseen = new Set(), now = performance.now() * 0.001;
@@ -170,5 +207,5 @@ export class SnareView {
     for (const [s, m] of this.meshes) if (!seen.has(s)) { this.scene.remove(m); this.meshes.delete(s); }
   }
 
-  hideAll() { for (const m of this.meshes.values()) m.visible = false; for (const m of (this.torches || new Map()).values()) m.visible = false; }
+  hideAll() { for (const mp of [this.meshes, this.torches, this.anvils]) for (const m of (mp || new Map()).values()) m.visible = false; }
 }

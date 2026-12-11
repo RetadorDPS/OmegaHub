@@ -321,6 +321,7 @@ export class AudioEngine {
 
   /** x,y = plano del laberinto; z = altura; yaw = hacia dónde mira la cámara. */
   setListener(x, y, z, yaw, floor = 0) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) || !Number.isFinite(yaw)) return;   // posición rota: no tumba el bucle
     const L = this.listener;
     L.x = x; L.y = y; L.z = z; L.yaw = yaw; L.floor = floor;
     if (!this.ctx) return;

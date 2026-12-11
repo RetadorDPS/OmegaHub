@@ -15,6 +15,10 @@
    · Memoria JS: medida sólo donde el navegador la expone
      (performance.memory, Chrome/Android); si no, «no medible».
    · Bloques cargados, criaturas y entidades: recuento real del juego.
+   · M6B2: compañeros (escuadra y en el Área), luces dinámicas encendidas
+     (bengalas, flechas luminosas, antorchas, linterna, farol), cepos,
+     eventos recientes del juego y «Marcar»: guarda una foto de las
+     métricas y el informe dice qué cambió desde entonces (antes/después).
    Las caídas de FPS se apuntan solas con su contexto (lugar, enemigos,
    dibujo) y «Copiar informe» lo deja en el portapapeles.
    ============================================================ */
@@ -40,6 +44,9 @@ export class Diag {
     this.sum = 0; this.n = 0;  // para la media desde que se abrió
     this.drops = [];           // caídas de FPS con contexto
     this.events = [];          // últimos avisos del juego (contexto del informe)
+    this.gameEvents = [];      // M6B2: últimos eventos del bus del juego
+    this.mark = null;          // M6B2: foto de métricas para comparar
+    this._bus = null; this._busOff = null;
     this._raf = 0; this._last = 0; this._paint = 0; this._dropCd = 0;
   }
 
@@ -67,11 +74,12 @@ export class Diag {
     if (!el) {
       el = document.createElement('div'); el.id = 'diagPanel';
       el.innerHTML = `<div id="diagHead"><b>📊 Diagnóstico</b><span id="diagFps">–</span></div><div id="diagBody"><pre id="diagTxt">…</pre>
-        <div class="dg-row"><button id="diagCopy" type="button">Copiar informe</button><button id="diagReset" type="button">Reiniciar</button><button id="diagX" type="button">✕</button></div></div>`;
+        <div class="dg-row"><button id="diagCopy" type="button">Copiar informe</button><button id="diagMark" type="button">Marcar</button><button id="diagReset" type="button">Reiniciar</button><button id="diagX" type="button">✕</button></div></div>`;
       document.body.appendChild(el);
       for (const ev of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(ev, (e) => e.stopPropagation());
       el.querySelector('#diagHead').addEventListener('click', () => el.classList.toggle('min'));
       el.querySelector('#diagCopy').addEventListener('click', () => this.copy());
+      el.querySelector('#diagMark').addEventListener('click', () => this.setMark());
       el.querySelector('#diagReset').addEventListener('click', () => { this.sum = 0; this.n = 0; this.drops = []; this.frames = []; });
       el.querySelector('#diagX').addEventListener('click', () => this.toggle(false));
     }
@@ -88,7 +96,55 @@ export class Diag {
 
   _clock() { const t = this.game.time || 0; return `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; }
 
+  /** Escucha el bus de eventos de la partida actual (cambia al empezar otra). */
+  _watchBus() {
+    const bus = this.game.events;
+    if (bus === this._bus) return;
+    this._busOff?.(); this._bus = bus; this._busOff = null;
+    if (!bus?.on) return;
+    const skip = /^(ui\.|tick|frame)/;
+    this._busOff = bus.on('*', (data, type) => {
+      if (!this.on || skip.test(type)) return;
+      const last = this.gameEvents[this.gameEvents.length - 1];
+      if (last && last.type === type && last.at === this._clock()) { last.n++; return; }
+      this.gameEvents.push({ at: this._clock(), type, n: 1 });
+      if (this.gameEvents.length > 16) this.gameEvents.shift();
+    });
+  }
+
+  /** Luces dinámicas encendidas ahora (contadas en el renderizador). */
+  _lights() {
+    const R = this.game.renderer, g = this.game, p = g.player;
+    const pool = (R?.flarePool || []).filter((l) => l.intensity > 0).length;
+    const fl = g.flares || [];
+    const by = { bengala: 0, luz: 0, antorcha: 0 };
+    for (const f of fl) { const k = f.kind || 'bengala'; by[k] = (by[k] || 0) + 1; }
+    const red = (R?.lampLights || []).filter((l) => l.intensity > 0).length;
+    return { pool, poolMax: R?.flarePool?.length ?? 0, by, linterna: !!(R?.flash && R.flash.intensity > 0), farol: !!p?.lampOn, rojas: red };
+  }
+
+  setMark() {
+    const m = this.metrics();
+    this.mark = { at: this._clock(), fps: m.fps, ms: m.ms, calls: m.calls, tris: m.tris, geos: m.geos, tex: m.tex, activas: m.activas, luces: m.luces?.pool ?? 0, lugar: m.lugar };
+    this.game.toast?.('📊 Métricas marcadas: el informe comparará con este momento', 2);
+    return this.mark;
+  }
+
+  /** Diferencias entre la marca y ahora (texto). */
+  compare() {
+    const a = this.mark; if (!a) return null;
+    const b = this.metrics(), d = (x, y, k = 0) => (x == null || y == null ? 'n/d' : `${x.toFixed(k)} → ${y.toFixed(k)} (${y - x >= 0 ? '+' : ''}${(y - x).toFixed(k)})`);
+    return [
+      `Antes/después (marca ${a.at}, ${a.lugar || '—'} → ahora ${this._clock()}, ${b.lugar || '—'}):`,
+      `  FPS ${d(a.fps, b.fps, 1)} · fotograma ${d(a.ms, b.ms, 1)} ms`,
+      `  dibujo ${d(a.calls, b.calls)} · triángulos ${d(a.tris, b.tris)}`,
+      `  geometrías ${d(a.geos, b.geos)} · texturas ${d(a.tex, b.tex)}`,
+      `  criaturas activas ${d(a.activas, b.activas)} · luces ${d(a.luces, b.luces?.pool ?? 0)}`,
+    ];
+  }
+
   _frame(t) {
+    this._watchBus();
     const dt = t - this._last; this._last = t;
     if (dt <= 0 || dt > 2000) return;              // pestaña oculta / pausa del navegador
     const playing = this.game.state === 'play';
@@ -130,10 +186,16 @@ export class Diag {
       m.enemigos = this._ctx().enemigos;
       m.objetos = (g.items || []).filter((it) => !it.taken).length;
       m.equipo = g.squad?.active ? g.squad.members.filter((x) => !x.down).length + '/4' : null;
+      if (g.crew) {
+        const L = g.crew.list || [];
+        m.compas = { escuadra: L.filter((c) => c.state === 'squad').length, caidos: L.filter((c) => c.state === 'down').length, area: L.filter((c) => c.state === 'base').length };
+      }
+      m.cepos = g.snares ? `${g.snares.armedCount?.() ?? 0} armados / ${g.snares.list?.length ?? 0}` : null;
     }
     const S = R?.stream?.stats || {};
     m.bloques = S.loaded ?? null; m.cola = S.queue ?? null;
     if (info) { const fi = R.frameInfo; m.calls = fi ? fi.calls : info.render.calls; m.tris = fi ? fi.tris : info.render.triangles; m.geos = info.memory.geometries; m.tex = info.memory.textures; }
+    m.luces = R ? this._lights() : null;
     const pm = performance.memory;
     m.mem = pm ? `${Math.round(pm.usedJSHeapSize / 1048576)} / ${Math.round(pm.jsHeapSizeLimit / 1048576)} MB` : null;
     m.calidad = R ? `${R.profileName || '?'} · escala ${(R.quality ?? 1).toFixed(2)}${R.renderer ? ` · ${Math.round(R.renderer.getPixelRatio() * 100) / 100}× px` : ''}` : '—';
@@ -152,13 +214,17 @@ export class Diag {
       `sector ${m.sector || '—'} · ${m.pos || '—'}`,
       `criaturas ${f(m.criaturas)} (activas ${f(m.activas)}, cerca ${f(m.enemigos)})`,
       `objetos ${f(m.objetos)}${m.equipo ? ` · equipo ${m.equipo}` : ''}`,
+      m.compas ? `compañeros ${m.compas.escuadra} contigo · ${m.compas.area} en el Área${m.compas.caidos ? ` · ${m.compas.caidos} caídos` : ''}` : 'compañeros —',
+      m.luces ? `luces ${m.luces.pool}/${m.luces.poolMax} (beng ${m.luces.by.bengala || 0} · luz ${m.luces.by.luz || 0} · antor ${m.luces.by.antorcha || 0})${m.luces.linterna ? ' · linterna' : ''}${m.luces.farol ? ' · farol' : ''}` : 'luces n/d',
+      m.cepos ? `cepos ${m.cepos}` : null,
       `bloques cargados ${f(m.bloques)}${m.cola ? ` (cola ${m.cola})` : ''}`,
       `dibujo ${f(m.calls)} llamadas · ${m.tris != null ? (m.tris / 1000).toFixed(0) + ' k' : 'n/d'} tri`,
       `geometrías ${f(m.geos)} · texturas ${f(m.tex)}`,
       `memoria JS ${m.mem || 'no medible en este navegador'}`,
       `calidad ${m.calidad}`,
       this.drops.length ? `caídas: ${this.drops.length} (última ${this.drops[this.drops.length - 1].at}, ${this.drops[this.drops.length - 1].fps} FPS)` : 'caídas: ninguna',
-    ].join('\n');
+      this.mark ? `marca ${this.mark.at}: FPS ${this.mark.fps.toFixed(0)} → ${f(m.fps)} · dibujo ${f(this.mark.calls)} → ${f(m.calls)}` : null,
+    ].filter((x) => x != null).join('\n');
   }
 
   report() {
@@ -174,9 +240,15 @@ export class Diag {
       `  dibujo ${m.calls ?? 'n/d'} llamadas · ${m.tris ?? 'n/d'} triángulos · geometrías ${m.geos ?? 'n/d'} · texturas ${m.tex ?? 'n/d'}`,
       `  memoria JS ${m.mem || 'no medible en este navegador'}`,
       `  criaturas ${m.criaturas ?? 'n/d'} (activas ${m.activas ?? 'n/d'}, cerca ${m.enemigos ?? 'n/d'}) · objetos ${m.objetos ?? 'n/d'} · bloques ${m.bloques ?? 'n/d'}`,
+      `  compañeros: ${m.compas ? `${m.compas.escuadra} contigo, ${m.compas.area} en el Área, ${m.compas.caidos} caídos` : 'sin compañía (expedición o cooperativo)'}`,
+      `  luces dinámicas: ${m.luces ? `${m.luces.pool} de ${m.luces.poolMax} del grupo de bengalas encendidas (bengalas ${m.luces.by.bengala || 0}, flechas luminosas ${m.luces.by.luz || 0}, antorchas ${m.luces.by.antorcha || 0}) · linterna ${m.luces.linterna ? 'sí' : 'no'} · farol ${m.luces.farol ? 'sí' : 'no'} · lámparas rojas ${m.luces.rojas}` : 'n/d'}`,
+      `  cepos: ${m.cepos || '—'}`,
       `Calidad: ${m.calidad}`,
+      ...(this.compare() || ['Antes/después: sin marca (pulsa «Marcar» para comparar)']),
       `Caídas de FPS (${this.drops.length}):`,
       ...this.drops.map((d) => `  ${d.at} · ${d.fps} FPS · fotograma ${d.ms} ms · ${d.lugar} (${d.x}, ${d.y}, piso ${d.piso}) · enemigos ${d.enemigos} · dibujo ${d.dibujo} · ${d.tri} tri`),
+      'Eventos recientes del juego:',
+      ...(this.gameEvents.length ? this.gameEvents.map((e) => `  ${e.at} ${e.type}${e.n > 1 ? ` ×${e.n}` : ''}`) : ['  (ninguno desde que se abrió el panel)']),
       'Avisos recientes:',
       ...this.events.map((e) => '  ' + e),
     ];

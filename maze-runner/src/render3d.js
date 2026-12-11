@@ -43,6 +43,7 @@ import { attachLantern, setLanternGlow, swingLantern } from './designs/lantern.j
 import { lampDef, lampRangeMul, isDark } from './lightsources.js';
 import { LIGHT_DEFS, LIGHT_PRIORITY } from './data/lights.js';
 import { SnareView } from './snares.js';
+import { anvils as forgeAnvils } from './crafting.js';
 import { buildWallDecor, wallDecorMaterials } from './walldecor.js';
 import { Visibility, VIS_CHUNK } from './visibility.js';
 import { PROFILES, PROFILE_ORDER, profileFromQuality } from './profiles.js';
@@ -1998,9 +1999,10 @@ export class Renderer {
       this.exploreView.update(game, now, this._dt ?? 0.016);
     } else this.exploreView?.hideAll();
     // M6B-2: cepos que pone el jugador
-    if (game.snares?.list.length || this.snareView || (game.flares || []).some((x) => x.kind === 'antorcha')) {
+    const anv = game.world ? forgeAnvils(game) : null;
+    if (anv?.length || game.snares?.list.length || this.snareView || (game.flares || []).some((x) => x.kind === 'antorcha')) {
       if (!this.snareView) this.snareView = new SnareView(THREE, this.scene);
-      this.snareView.update(game, f);
+      this.snareView.update(game, f, anv);
     }
   }
 

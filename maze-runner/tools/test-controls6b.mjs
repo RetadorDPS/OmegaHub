@@ -72,7 +72,7 @@ for (const [W, H] of [[640, 360], [844, 390], [932, 430], [1280, 800]]) {
     const lamp0 = await page.evaluate(() => !!window.__maze.game.player.lampOn);
     await page.touchscreen.tap(mb.x, mb.y); await sleep(250);
     const m1 = await page.evaluate(() => { const m = document.getElementById('moreMenu'), q = m.getBoundingClientRect(); const it = [...m.querySelectorAll('[data-more]')]; return { open: !m.classList.contains('hidden'), inside: q.left >= 0 && q.top >= 0 && q.right <= innerWidth && q.bottom <= innerHeight, n: it.length, svg: it.every((b) => b.querySelector('svg')) }; });
-    t('Menú «más»: se abre dentro de la pantalla con 11 acciones e iconos SVG', m1.open && m1.inside && m1.n === 11 && m1.svg, JSON.stringify(m1));
+    t('Menú «más»: se abre dentro de la pantalla con 12 acciones (M6B2: «Fabricar») e iconos SVG', m1.open && m1.inside && m1.n === 12 && m1.svg, JSON.stringify(m1));
     const lb = await page.evaluate(() => { const q = document.querySelector('#moreMenu [data-more="lamp"]').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
     await page.touchscreen.tap(lb.x, lb.y); await sleep(500);
     const m2 = await page.evaluate(() => ({ open: !document.getElementById('moreMenu').classList.contains('hidden'), lamp: !!window.__maze.game.player.lampOn, state: window.__maze.game.state }));

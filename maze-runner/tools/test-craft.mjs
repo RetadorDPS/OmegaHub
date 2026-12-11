@@ -10,6 +10,7 @@
    9. Fusión: exige confirmación, crea la pieza nueva antes de consumir las dos, no duplica.
   10. Reparación en forja; lo forjado respeta el techo de rareza de la dificultad.
   11. Guardar y cargar conserva lo fabricado (munición, mejoras, luces, cepos).
+  12. Yunques visibles en el mundo y en suelo libre; diagnóstico ampliado; migración de bengalas antiguas.
    Uso: node tools/test-craft.mjs (servidor en :8010) */
 import puppeteer from 'puppeteer-core';
 
@@ -240,6 +241,46 @@ const E = await page.evaluate(async () => {
   return { before, has: !!d, snap: d ? { ref: d.player?.ammo?.flecha_reforzada | 0, lum: d.player?.ammo?.flecha_luminosa | 0, lens: d.player?.upgrades?.lens | 0, cell: d.player?.upgrades?.cell | 0, lights: (d.player?.lights || []).join(','), snares: (d.snares || []).length, upg: d.player?.gear?.on?.blade?.upg | 0 } : null };
 });
 ok(E.has && JSON.stringify(E.before) === JSON.stringify(E.snap), '11 el guardado conserva munición, mejoras, luces, cepos y +N', JSON.stringify(E.snap));
+
+// ---------------------------------------------------------------- 12 yunques, diagnóstico y migración de bengalas
+const F = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, ui = window.__maze.ui;
+  const C = await import('/src/crafting.js');
+  const list = C.anvils(g);
+  const out = { nAnvils: list.length, blockedAnvils: list.filter((q) => g.world.circleBlocked(q.floor, q.x, q.y, 0.5)).map((q) => q.id) };
+  const a = list[0];
+  if (a) {
+    p.floor = a.floor; p.x = a.x + 1.4; p.y = a.y + 0.6;
+    for (let i = 0; i < 20; i++) await new Promise((r) => requestAnimationFrame(r));
+    const m = g.renderer?.snareView?.anvils?.get(a.id);
+    out.anvilMesh = !!m && m.visible && Math.abs(m.position.x - a.x) < 0.01;
+    out.forjaHere = C.stationsHere(g).forja?.kind === 'yunque';
+    out.dbg = { a, p: [p.x, p.y, p.floor], st: g.state, sv: !!g.renderer?.snareView, keys: [...(g.renderer?.snareView?.anvils?.keys() || [])], fin: [p.x, p.y].every(Number.isFinite) };
+  }
+  // diagnóstico ampliado
+  const d = ui.diag; d.toggle(true);
+  d.setMark();
+  g.events.emit('snare.trigger', { test: 1 });
+  for (let i = 0; i < 6; i++) await new Promise((r) => requestAnimationFrame(r));
+  g.events.emit('loot.test', {});
+  const rep = d.report();
+  out.rep = { compas: /compañeros: \d+ contigo/.test(rep), luces: /luces dinámicas: \d+ de \d+/.test(rep), cepos: /cepos: \d+ armados/.test(rep), cmp: /Antes\/después \(marca/.test(rep), ev: /loot\.test/.test(rep) };
+  out.panel = /luces \d+\/\d+/.test(document.getElementById('diagTxt')?.textContent || '');
+  d.toggle(false);
+  // una bengala de alijo de una versión anterior (en la mochila) pasa al contador al cargar
+  const S = await import('/src/save.js');
+  g.saveNow();
+  const data = S.loadRunData();
+  data.player.inv = [...(data.player.inv || []), { type: 'flare', n: 3 }];
+  data.player.flares = 6;
+  S.restoreRun(g, data);
+  out.mig = { flares: p.flares, inBag: (g.player.inv || []).some((s) => s.type === 'flare') };
+  return out;
+});
+ok(F.nAnvils >= 1 && F.anvilMesh && F.forjaHere, '12 el yunque se ve en el mundo y es una forja', JSON.stringify(F.dbg));
+ok(!F.blockedAnvils.length, '12 todos los yunques están en suelo libre (no dentro de un muro)', `${F.nAnvils} yunques · ${F.blockedAnvils.join(',')}`);
+ok(F.panel && Object.values(F.rep).every(Boolean), '12 el diagnóstico muestra compañeros, luces, cepos, eventos y antes/después', JSON.stringify(F.rep));
+ok(F.mig.flares === 8 && !F.mig.inBag, '12 una bengala antigua en la mochila pasa al contador (máx. 8)', JSON.stringify(F.mig));
 
 ok(!errors.length, 'sin errores de JavaScript', errors.slice(0, 3).join(' | '));
 console.log(fail ? `\n❌ ${fail} fallos` : '\n✅ Todo correcto');

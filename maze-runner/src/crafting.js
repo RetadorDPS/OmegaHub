@@ -76,12 +76,24 @@ function pay(p, cost) {
 
 /** Yunques del Laberinto: la antesala de la Cámara del Custodio y los campamentos de exploradores. */
 export function anvils(game) {
-  if (game._anvils) return game._anvils;
+  const layer = game.disc?.layer || null;
+  if (game._anvils && game._anvilsKey === game.world && game._anvilsLayer === layer) return game._anvils;
+  game._anvilsKey = game.world; game._anvilsLayer = layer;
   const out = [];
   const ch = game.world?.chamber;
-  if (ch?.ante) out.push({ id: 'yunque_camara', x: ch.ante.x + 3, y: ch.ante.y, floor: ch.floor, name: 'Yunque de los exploradores' });
-  for (const q of game.disc?.layer?.pois || []) if (q.kind === 'camp') out.push({ id: 'yunque_' + q.id, x: q.x + 1.6, y: q.y + 0.4, floor: q.floor, name: 'Yunque del campamento' });
-  return (game._anvils = out);
+  // la antesala es un rectángulo {x0,y0,x1,y1}: los restos del explorador
+  // están en la esquina oeste y el mural en la pared y0; el yunque va en la
+  // esquina este del lado y1
+  if (ch?.ante) out.push({ id: 'yunque_camara', x: ch.ante.x1 - 3, y: ch.ante.y1 - 1.6, floor: ch.floor, name: 'Yunque de los exploradores' });
+  // campamentos: el primer hueco libre alrededor (si ninguno lo está, no hay yunque)
+  const w = game.world, free = (f, x, y) => !w?.circleBlocked || !w.circleBlocked(f, x, y, 0.55);
+  const OFF = [[1.6, 0.4], [-1.6, 0.4], [0.4, 1.6], [0.4, -1.6], [1.3, 1.3], [-1.3, -1.3], [1.3, -1.3], [-1.3, 1.3], [2.4, 0], [0, 2.4], [-2.4, 0], [0, -2.4]];
+  for (const q of game.disc?.layer?.pois || []) {
+    if (q.kind !== 'camp') continue;
+    const o = OFF.find(([dx, dy]) => free(q.floor, q.x + dx, q.y + dy));
+    if (o) out.push({ id: 'yunque_' + q.id, x: q.x + o[0], y: q.y + o[1], floor: q.floor, name: 'Yunque del campamento' });
+  }
+  return (game._anvils = out.filter((a) => Number.isFinite(a.x) && Number.isFinite(a.y)));
 }
 
 /** Estaciones que tienes a mano ahora. */
