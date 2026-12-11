@@ -232,9 +232,10 @@ export const WEAPON_GRIPS = {
   la_paciente: { family: 'blade1h', len: 0.94, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } },
   // espadas a dos manos: la otra mano va en el mango, hacia el pomo
   // mandobles: empuñadura larga (la izquierda junto al pomo); en guardia y
-  // agotado, las manos más adelantadas para que el pomo no toque el tronco
-  mandoble_ruinas: { family: 'heavy2h', len: 1.45, balance: 0.4, off: { at: -0.2 }, poses: { ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
-  eco_laberinto: { family: 'heavy2h', len: 1.5, balance: 0.4, off: { at: -0.2 }, poses: { ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
+  // agotado, las manos más adelantadas para que el pomo no toque el tronco;
+  // al andar y correr, 4 cm más adelante para no rozar el muslo (cuerpo femenino, 6C)
+  mandoble_ruinas: { family: 'heavy2h', len: 1.45, balance: 0.4, off: { at: -0.2 }, poses: { walk: { at: d(0.12, -0.42, 0.29) }, run: { at: d(0.10, -0.35, 0.27) }, ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
+  eco_laberinto: { family: 'heavy2h', len: 1.5, balance: 0.4, off: { at: -0.2 }, poses: { walk: { at: d(0.12, -0.42, 0.29) }, run: { at: d(0.10, -0.35, 0.27) }, ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
   hachuela: { family: 'heavy1h', len: 0.57, balance: 0.75, weight: 0.45 },
   hacha_barbada: { family: 'heavy2h', len: 1.0, balance: 0.8 },
   maza_clavos: { family: 'heavy1h', len: 0.7, balance: 0.78, weight: 0.6 },
@@ -252,7 +253,7 @@ export const WEAPON_GRIPS = {
   espada_dentada: { family: 'blade1h', len: 0.72, balance: 0.3 },
   espada_bastarda: { family: 'blade1h', len: 1.05, balance: 0.27, weight: 0.42, socket: { tilt: 0.42 } },
   filo_custodio: { family: 'blade1h', len: 0.95, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } },
-  montante_hierro: { family: 'heavy2h', len: 1.36, balance: 0.4, off: { at: -0.2 }, poses: { ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
+  montante_hierro: { family: 'heavy2h', len: 1.36, balance: 0.4, off: { at: -0.2 }, poses: { walk: { at: d(0.12, -0.42, 0.29) }, run: { at: d(0.10, -0.35, 0.27) }, ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
   hacha_hueso: { family: 'heavy1h', len: 0.62, balance: 0.75, weight: 0.45 },
   hacha_verdugo: { family: 'heavy2h', len: 1.0, balance: 0.82 },
   lucero_alba: { family: 'heavy1h', len: 0.76, balance: 0.82, weight: 0.65 },

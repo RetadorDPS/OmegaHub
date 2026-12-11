@@ -164,6 +164,9 @@ function pose() {
   const p = fakePlayer();
   // dos pasadas: la primera fija los pesos de la mezcla sin transición
   u._t = undefined;
+  // 6C: el actor nace con un reloj aleatorio (autoT) para que los PNJ no vayan sincronizados;
+  // el banco lo fija para que cada medida sea reproducible (antes daba 1,5–1,6 cm según el azar)
+  u.autoT = 0;
   for (let i = 0; i < 8; i++) animateActor(actor, p, i * 0.1);
   actor.updateMatrixWorld(true);
   // la cuerda del arco va a los dedos de la mano que tensa (como render3d)
