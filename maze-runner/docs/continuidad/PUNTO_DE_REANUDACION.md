@@ -1,3 +1,8 @@
+> **[2026-12-11] MISIÓN 6C: EL ECOSISTEMA VIVO DEL LABERINTO. EN EJECUCIÓN.**
+> - Encargo literal: `misiones/M06_C_ecosistema_vivo.md` (33 puntos más la directriz final). Publicación automática autorizada **por entregas**. Al terminar, el mensaje final pedido y **esperar la misión 7**.
+> - Checkpoints: `checkpoints/M06C.md`. Auditoría (cuando exista): `docs/fase6/AUDITORIA_M6C.md`.
+> - Estado: U0 (encargo guardado). Siguiente: U1, auditoría de criaturas.
+
 > **[2026-12-11] INTERVENCIÓN C0 (REALISMO VISUAL, PERSONAJES, COLISIONES Y CÁMARA): COMPLETADA, VERIFICADA Y PUBLICADA.**
 > - Commit de cierre `e66575d` → despliegue `dpl_D6X7sPfQnyC1sw5spUsa9JioZUxG`; `sw.js` `f6c0`; APK correcta (run 48786415824). Informe: `docs/fase6/INFORME_C0.md`.
 > - **Próxima acción: esperar a que el propietario pida la misión 6C** (ecosistemas, criaturas nuevas, inteligencia animal, encuentros especiales y vida del laberinto). **No empezarla sin el encargo.** Al empezarla, tener en cuenta P-C0-1 (tramos vacíos en El Foso Seco y La Gran Plaza).
