@@ -30,6 +30,7 @@
 
 import * as THREE from '../vendor/three.module.js';
 import { gripFor } from './data/grips.js';
+import { strikeOf, strikePose } from './strikes.js';
 
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _f = V(), _g = V(), _h = V(), _t = V(), _u = V(), _w = V();
@@ -282,7 +283,6 @@ function weaponQuat(dir, up, out) {
 /* ---------------------------------------------------------------- capa */
 
 const STATES = ['idle', 'walk', 'run', 'ready', 'block', 'tired'];
-const lerp3 = (out, a, b, t) => out.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t);
 
 /** Pesos de cada postura según lo que hace el jugador (suman 1). */
 function stateWeights(p, v, out) {
@@ -311,6 +311,7 @@ function gripState(u, key = 'grip') {
 
 const _bodyQ = new THREE.Quaternion();
 const _tgt = { at: V(), dir: V(), up: V(), pole: V() };
+const _sp = { at: [0, 0, 0], dir: [0, 0, 0], pole: [0, 0, 0] };
 
 /**
  * Capa del tren superior para el arma `id` que empuña el personaje `u`.
@@ -338,15 +339,13 @@ export function applyGripLayer(g, u, p, id, slot, v, dt, k, stKey = 'grip') {
   }
   // golpe con postura propia de la familia (lanza: estocada y barrido): de la
   // guardia a la carga (wind), al golpe (act) y de vuelta a la guardia (rec)
-  const mv = u.aph && cfg.attack?.moves?.[u.aph.anim];
+  // M7A: el golpe sigue su arco (src/strikes.js), el mismo que usa el impacto
+  // (src/combat.js): de la guardia a la carga, el corte y la vuelta
+  const mv = !!(u.aph && slot !== 'shield' && cfg.socket?.kind !== 'bow' && cfg.socket?.kind !== 'shield');
   if (mv) {
-    const R = cfg.poses.ready, seq = [R, mv.wind, mv.act, mv.rec || R];   // rec: dónde acaba (si no, la guardia)
-    const i = u.aph.ph === 'wind' ? 0 : u.aph.ph === 'act' ? 1 : 2;
-    const x = Math.min(1, Math.max(0, u.aph.u));
-    const e = i === 1 ? 1 - (1 - x) * (1 - x) * (1 - x) : x * x * (3 - 2 * x);   // el golpe sale rápido
-    lerp3(_tgt.at, seq[i].at, seq[i + 1].at, e);
-    lerp3(_tgt.dir, seq[i].dir, seq[i + 1].dir, e);
-    _tgt.pole.set(...(seq[i + 1].pole || R.pole));
+    const SK = strikeOf(cfg, u.aph.anim);
+    strikePose(SK, u.aph.ph, u.aph.u, cfg.poses.ready, _sp, u.aph.low || 0);
+    _tgt.at.set(_sp.at[0], _sp.at[1], _sp.at[2]); _tgt.dir.set(_sp.dir[0], _sp.dir[1], _sp.dir[2]); _tgt.pole.set(_sp.pole[0], _sp.pole[1], _sp.pole[2]);
     upW = 0;
   }
   // el peso del arma: más caída y menos balanceo

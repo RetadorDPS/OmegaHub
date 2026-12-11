@@ -141,16 +141,18 @@ export const VARIANTS = {
 
 /** Parámetros de cada ataque: preparación (día/noche), golpe, recuperación
     (ventana para castigarlo), alcance del impacto y empuje. */
+/* M7A: unblock = no se para (hay que esquivar: aviso rojo); shieldOnly = sólo
+   lo para un escudo (con un arma, rompe la guardia). */
 const ATK = {
   swipe: { wind: [0.42, 0.34], dur: 0.13, rec: 0.35, reach: 1.3, hitR: 1.5, dmg: 'dmg', mul: 1, force: 0.9, cd: 0.8 },
   lunge: { wind: [0.72, 0.55], dur: 0.24, rec: 0.65, reach: 1.5, hitR: 1.35, dmg: 'lunge', mul: 1, force: 1.8, cd: 1.3, dash: 15, back: 0.5 },
-  leap: { wind: [0.62, 0.48], dur: 0.44, rec: 0.75, reach: 0.8, hitR: 1.55, dmg: 'lunge', mul: 0.85, force: 1.5, cd: 1.7, dash: 18, back: 0.8 },
-  slam: { wind: [0.95, 0.78], dur: 0.18, rec: 0.95, reach: 1.7, hitR: 3.1, dmg: 'lunge', mul: 1, force: 2.8, cd: 1.9, aoe: true },
+  leap: { wind: [0.62, 0.48], dur: 0.44, rec: 0.75, reach: 0.8, hitR: 1.55, dmg: 'lunge', mul: 0.85, force: 1.5, cd: 1.7, dash: 18, back: 0.8, shieldOnly: true },
+  slam: { wind: [0.95, 0.78], dur: 0.18, rec: 0.95, reach: 1.7, hitR: 3.1, dmg: 'lunge', mul: 1, force: 2.8, cd: 1.9, aoe: true, unblock: true },
   spit: { wind: [0.75, 0.6], dur: 0.16, rec: 0.45, cd: 2.4, ranged: true },
   // M6B-1: ataques de las especies (src/data/species.js)
   bite: { wind: [0.32, 0.26], dur: 0.1, rec: 0.3, reach: 1.15, hitR: 1.35, dmg: 'dmg', mul: 0.8, force: 0.6, cd: 0.7 },
-  charge: { wind: [0.85, 0.7], dur: 0.62, rec: 1.0, reach: 1.2, hitR: 1.55, dmg: 'lunge', mul: 1.3, force: 2.6, cd: 3.2, dash: 15.5, wallStun: 1.4 },
-  spore: { wind: [0.9, 0.72], dur: 0.3, rec: 0.9, reach: 0, hitR: 3.6, dmg: 'dmg', mul: 0.55, force: 0.3, cd: 3.4, aoe: true, cloud: true },
+  charge: { wind: [0.85, 0.7], dur: 0.62, rec: 1.0, reach: 1.2, hitR: 1.55, dmg: 'lunge', mul: 1.3, force: 2.6, cd: 3.2, dash: 15.5, wallStun: 1.4, unblock: true },
+  spore: { wind: [0.9, 0.72], dur: 0.3, rec: 0.9, reach: 0, hitR: 3.6, dmg: 'dmg', mul: 0.55, force: 0.3, cd: 3.4, aoe: true, cloud: true, unblock: true },
   // M6C (E2): la araña lanza un hilo que pega (frena, no quema); la serpiente muerde con veneno
   web: { wind: [0.7, 0.55], dur: 0.16, rec: 0.5, cd: 3.8, ranged: true, web: true },
   poison: { wind: [0.4, 0.32], dur: 0.1, rec: 0.42, reach: 1.2, hitR: 1.4, dmg: 'dmg', mul: 0.7, force: 0.4, cd: 1.2, poison: 6 },
@@ -282,6 +284,7 @@ export class Griever {
     const l = Math.hypot(this.atk.dx, this.atk.dy) || 1;
     this.atk.dx /= l; this.atk.dy /= l;
     this.atk.dist = l;
+    if (this.floor === p.floor) game.atkStartT = game.time;   // M7A: turnos (rules.attackSlotFree)
     game.audio.creature?.(this, 'windup');
   }
 
@@ -460,6 +463,7 @@ export class Griever {
     if (this.dormant) return;
     if (this.crackT > 0) this.crackT -= dt;
     if (this.hitT > 0) this.hitT -= dt;
+    if (this.exposedT > 0) this.exposedT -= dt;   // M7A: tras una parada o una esquiva justa
     if (this.attackCd > 0) this.attackCd -= dt;
     // v15: efectos de flechas especiales
     if (this.slowT > 0) this.slowT -= dt;
@@ -785,6 +789,18 @@ export class Griever {
         if (!w.circleBlocked(this.floor, this.x + rx * 1.2, this.y + ry * 1.2, this.rad)) { dirX = rx; dirY = ry; }
       }
     }
+    // M7A: sin turno de ataque, ronda alrededor (2,8–3,6 m) en vez de apilarse
+    // delante: los que esperan se reparten y entran cuando les toca
+    let circling = false;
+    if (this.state === CHASE && sees && this.waitT > game.time && !this.atk && d < 4.4 && p.floor === this.floor) {
+      const bx = this.x - p.x, by = this.y - p.y, bl = Math.hypot(bx, by) || 1;
+      if (!this.ringSide) this.ringSide = (this.id | 0) % 2 ? 1 : -1;
+      const want = 2.8 + ((this.id | 0) % 3) * 0.4;
+      const radial = bl < want - 0.3 ? 0.9 : bl > want + 0.4 ? -0.6 : 0;
+      let rx = (-by / bl) * this.ringSide * 0.85 + (bx / bl) * radial, ry = (bx / bl) * this.ringSide * 0.85 + (by / bl) * radial;
+      if (w.circleBlocked(this.floor, this.x + rx * 0.9, this.y + ry * 0.9, this.rad)) { this.ringSide = -this.ringSide; rx = (bx / bl) * Math.max(0, radial); ry = (by / bl) * Math.max(0, radial); }
+      dirX = rx; dirY = ry; circling = true;
+    }
     // v16: el Escupidor guarda las distancias (retrocede si te acercas)
     if (this.variant === 'escupidor' && this.state === CHASE && sees && d < 9 && d > 1.8) {
       const k = d < 6 ? -1 : 0;
@@ -813,6 +829,7 @@ export class Griever {
     }
     if (this.floor === FL.UNDER) sp *= 1.05;
     if (this.slowT > 0) sp *= 0.55;
+    if (circling) sp *= 0.5;
 
     let nx = this.x + dirX * sp * dt;
     let ny = this.y + dirY * sp * dt;
@@ -866,6 +883,7 @@ export class Griever {
     // esperan su turno, así una jauría no te encierra sin opción de huir
     if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe && game.attackSlotFree && !game.attackSlotFree(this)) {
       this.attackCd = 0.35 + Math.random() * 0.5;
+      this.waitT = game.time + 1.2;   // M7A: ronda mientras espera
     }
     if (this.state === CHASE && this.attackCd <= 0 && p.health > 0 && !pSafe && this.spec) {
       const k = speciesAttack(this, nd, sees, game);

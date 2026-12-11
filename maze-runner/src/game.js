@@ -1138,7 +1138,8 @@ export class Game {
     if (this.kills === 5) this.progress?.discover('kill5', '⚔ Cinco Grievers abatidos. En el Área ya hablan de ti.', 50);
   }
 
-  onDodged() {
+  onDodged(src = null) {
+    this.combat?.perfectDodge?.(src);   // M7A: esquiva justa → contraataque
     this.on.dodged?.();
     this.slowMo = Math.max(this.slowMo, 0.18);
   }
@@ -1384,29 +1385,10 @@ export class Game {
     if (p.mv && (p.mv.st === 'hang' || p.mv.st === 'climb')) { p.mv.st = 'air'; p.vz = 0; p.mv.peak = p.z || 0; this.toast('¡Te han hecho soltarte!', 1.2); }
     if (p.resting) this.pk?.stopRest();
     if (this.squad?.active) { n = this.squad.onPlayerHit(n, src); if (n <= 0) return; }   // EXTRA: el equipo te cubre
-    // M6A: el escudo para de frente (si llevas un arma de una mano o los puños),
-    // a cambio de aguante; agotado, la guardia se rompe
-    const sh = src && typeof src === 'object' ? shieldStats(p) : null;
-    if (sh?.usable && !p.atk && !p.dodge && !(p.draw > 0) && p.stamina > 1) {
-      const ax = src.x - p.x, ay = src.y - p.y, al = Math.hypot(ax, ay) || 1, face = p.body ?? p.dir;
-      if ((ax * Math.cos(face) + ay * Math.sin(face)) / al > 0.3) {
-        const guard = !p.moving;   // quieto, cubierto del todo
-        const cost = n * sh.cost * (guard ? 0.75 : 1);
-        const k = Math.min(1, p.stamina / cost);
-        const stop = n * Math.min(0.92, sh.block * (guard ? 1.15 : 1)) * k;
-        n -= stop; force *= 1 - 0.6 * k;
-        p.stamina = Math.max(0, p.stamina - cost);
-        wear(this, 'shield', 0.6 + stop / 20);
-        this.audio.clank?.();
-        this.combat.sparkBurst(p.x + ax / al * 0.6, p.y + ay / al * 0.6, 1.2, p.floor, 10, 0xffe0a0);
-        this.stats && (this.stats.blocks = (this.stats.blocks || 0) + 1);
-        p.blocks = (p.blocks || 0) + 1;
-        p.shieldUpT = 0.4;   // el brazo del escudo sube (src/actor3d.js)
-        if (k < 1) { p.hitT = 0.6; this.toast('🛡 ¡Guardia rota! Te has quedado sin aguante', 1.4); }
-        else if (!(this._blockMsgT > this.time)) { this._blockMsgT = this.time + 8; this.toast('🛡 Bloqueado', 0.8); }
-        if (n < 0.5) return;
-      }
-    }
+    // M7A: guardia activa (parada a tiempo, bloqueo con escudo o arma, guardia
+    // rota) y, sin guardia, el escudo colgado cubre a medias (src/combat.js defend)
+    const def = this.combat?.defend?.(n, force, src);
+    if (def) { n = def.n; force = def.force; if (n < 0.5) return; }
     // v13: la armadura absorbe parte del golpe; el suero de Mara, la mitad
     const red = armorReduction(p);
     wearArmor(this, n);
@@ -1417,8 +1399,11 @@ export class Game {
     if (!tryLastBreath(this, n)) p.health = Math.max(0, p.health - n);
     p.hurtT = 8; p.regenT = 0;
     p.hitT = 0.35;
-    p.atk = null; p.draw = 0;
-    this.damageFlash = 1;
+    // M7A: el pesado de un arma grande no se interrumpe en pleno golpe (aplomo)
+    const am = p.atk?.move;
+    if (!(p.atk?.heavy && am?.armor && p.atk.t > am.wind * 0.6 && p.atk.t < am.wind + am.act)) p.atk = null;
+    p.draw = 0; if (!def) p.guard = null;   // M7A: un golpe bloqueado no baja la guardia
+    this.damageFlash = def && p.guard ? 0.4 : 1;
     this.audio.hurt(); this.audio.flesh?.();
     const w = this.world;
     const kl = Math.hypot(kx, ky);

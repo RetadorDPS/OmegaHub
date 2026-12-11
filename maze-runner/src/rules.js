@@ -65,6 +65,9 @@ export function tryLastBreath(game, dmg) {
 
 /* ------------------------------------------------ enemigos */
 
+/** M7A: respiro mínimo entre dos ataques que empiezan contra ti (s). */
+export const ATK_GAP = { facil: 0.8, normal: 0.5, dificil: 0.35, pesadilla: 0.22 };
+
 /** ¿Puede este Griever empezar un ataque? (límite de atacantes a la vez) */
 export function attackSlotFree(game, g) {
   let max = D_OF(game).enemy.maxAttackers || 99;
@@ -79,6 +82,13 @@ export function attackSlotFree(game, g) {
     const bonus = game.difficulty === 'pesadilla' ? 1 : 0;
     if (wd < 2.3) max = Math.min(max, 1 + bonus);
     else if (wd < 3.4) max = Math.min(max, 2 + bonus);
+  }
+  // M7A: aunque haya sitio para varios, no arrancan a la vez: entre un ataque
+  // y el siguiente pasa un respiro (más corto cuanto más difícil) para que se
+  // puedan leer, parar o esquivar de uno en uno
+  if (p && g.floor === p.floor && game.atkStartT != null) {
+    const gap = ATK_GAP[game.difficulty] ?? 0.45;
+    if (game.time - game.atkStartT < gap && game.time >= game.atkStartT) return false;
   }
   let n = 0;
   for (const o of game.grievers || []) {

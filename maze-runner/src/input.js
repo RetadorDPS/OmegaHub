@@ -50,6 +50,7 @@ export class Input {
       attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
       crouch: false, cancelAim: false, arrowNext: false, chalk: false, jump: false, stone: false,
     };
+    this.dodgeHeld = false; this._dodgeSrc = new Set();   // M7A: ESQUIVA mantenida (guardia)
     this.attackHeld = false;   // ATACAR mantenido (arco: tensar; armas: golpes seguidos)
     this._holdSrc = new Set();
     this.keys = new Set();
@@ -214,7 +215,7 @@ export class Input {
       if (e.code === 'KeyK') this.press.stone = true;   // M5B: piedra-señuelo
       if (e.code === 'KeyV') this.press.lamp = true;   // M6A: farol (antes, cambiar de cámara)
       if (e.code === 'KeyR') { this.press.attack = true; this._hold('kR', true); }
-      if (e.code === 'KeyX' || e.code === 'AltLeft') { this.press.dodge = true; e.preventDefault(); }
+      if (e.code === 'KeyX' || e.code === 'AltLeft') { if (!e.repeat) this.press.dodge = true; this._dodgeSrc.add('k' + e.code); this.dodgeHeld = true; e.preventDefault(); }
       if (e.code === 'KeyB') this.press.camOrbit = true;
       if (e.code === 'KeyT') this.press.weaponNext = true;
       if (e.code === 'Digit1') this.press.useMed = true;
@@ -225,7 +226,7 @@ export class Input {
       if (e.code === 'Escape' && this.onPause) this.onPause();
       if (e.code === 'KeyM' && this.onToggleMap) this.onToggleMap();
     });
-    window.addEventListener('keyup', (e) => { this.keys.delete(e.code); if (e.code === 'KeyR') this._hold('kR', false); });
+    window.addEventListener('keyup', (e) => { this.keys.delete(e.code); if (e.code === 'KeyR') this._hold('kR', false); if (e.code === 'KeyX' || e.code === 'AltLeft') { this._dodgeSrc.delete('k' + e.code); this.dodgeHeld = this._dodgeSrc.size > 0; } });
     window.addEventListener('blur', () => { this.keys.clear(); });
 
     // ratón + pointer lock: el primer clic fija el ratón; con el ratón ya
@@ -270,6 +271,13 @@ export class Input {
     bind(this.els.btnFlare, 'flare', false);
     bind(this.els.btnAction, 'use', false);
     bind(this.els.btnDodge, 'dodge', false);
+    // M7A: ESQUIVA mantenida = guardia (sin mover el joystick)
+    if (this.els.btnDodge) {
+      const dg = this.els.btnDodge;
+      dg.addEventListener('pointerdown', (e) => { this._dodgeSrc.add('btn' + e.pointerId); this.dodgeHeld = true; dg.setPointerCapture?.(e.pointerId); });
+      const up = (e) => { this._dodgeSrc.delete('btn' + e.pointerId); this.dodgeHeld = this._dodgeSrc.size > 0; };
+      dg.addEventListener('pointerup', up); dg.addEventListener('pointercancel', up);
+    }
     bind(this.els.btnJump, 'jump', false);   // M5B
     // accesos rápidos: toque = acción; mantener ~0,5 s = cambiar qué hacen
     (this.els.slots || []).forEach((el, i) => {
@@ -399,6 +407,7 @@ export class Input {
 
   _releaseAll() {
     this._holdSrc.clear(); this.attackHeld = false; this.bowLock = false;
+    this._dodgeSrc?.clear(); this.dodgeHeld = false;
     this.els.btnCancelAim?.classList.remove('tap');
     this.stickId = null; this.lookId = null; this.lookPrev = null;
     this.moveX = 0; this.moveY = 0; this.stickPush = 0; this.stickZone = 0;

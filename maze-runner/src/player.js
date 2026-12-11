@@ -195,8 +195,12 @@ export class Player {
 
     // guardia: apuntando o peleando el cuerpo mira a la cámara y se puede
     // ir de lado o hacia atrás (en la Caja, la mirada manda)
-    if (this.atk || this.draw > 0) this.stanceT = LOCO.stance.hold;
+    if (this.atk || this.draw > 0 || this.guard) this.stanceT = LOCO.stance.hold;
     else if (this.stanceT > 0) this.stanceT -= dt;
+    // M7A: con una criatura persiguiéndote cerca, en guardia (andando: de cara
+    // a ella, de lado o hacia atrás); corriendo, no (huir sigue siendo huir)
+    const th = third && this.threat && !this.threat.dead ? this.threat : null;
+    if (th && (zone || 0) < 2 && !this.crouch) this.stanceT = Math.max(this.stanceT || 0, 0.35);
     if (!this.atk && !(this.stanceT > 0)) this.atkDir = null;   // acabó la guardia: se olvida el golpe
     const stance = !third || this.stanceT > 0;
     this.stance = stance;
@@ -257,7 +261,9 @@ export class Player {
     if (this.crouch) speed = Math.min(speed, SP.crouch);
     speed *= this.gearMods?.speed ?? 1;   // M6A: peso del equipo (src/gearcalc.js armorMods)
     if (this.draw > 0) speed *= 0.55;
-    else if (this.atk) speed *= 0.6;
+    else if (this.atk?.charging) speed *= 0.45;
+    else if (this.atk) speed *= this.atk.heavy ? 0.4 : 0.6;
+    if (this.guard) speed *= this.guard.t < 0.25 ? 0.3 : 0.55;   // M7A: cubriéndose, despacio
     if (this.hitT > 0) speed *= 0.5;
     if (this.mv?.landT > 0) speed *= this.mv.landK;    // M5B: aterrizaje
     if (this.stuckT > 0) { this.stuckT -= dt; speed *= 0.08; }
@@ -274,8 +280,14 @@ export class Player {
     let vx = 0, vy = 0;
     if (stance) {
       // con el arco, hacia la mira; peleando cuerpo a cuerpo, hacia el golpe
-      const face = this.draw > 0 || this.atkDir == null ? this.dir : this.atkDir;
-      this.body = third ? turnToward(this.body, face, dt, 30, LOCO.turn.stanceRate) : this.dir;
+      let face = this.draw > 0 || this.atkDir == null ? this.dir : this.atkDir;
+      // M7A: sin golpe en curso, de cara a la amenaza (o a la fijada); el giro
+      // es más pausado que el del golpe (sin giros instantáneos)
+      let rate = LOCO.turn.stanceRate;
+      if (!(this.draw > 0) && !this.atk && th) { face = Math.atan2(th.y - this.y, th.x - this.x); rate = this.guard ? 8 : 9.5; }
+      else if (this.atk && !(this.atk.t > this.atk.move.wind)) rate = 14;   // en la carga se corrige; en el impacto, comprometido
+      else if (this.atk) rate = 4;
+      this.body = third ? turnToward(this.body, face, dt, 30, rate) : this.dir;
       if (this.moving) {
         const c = Math.cos(normAngle(moveAng - this.body));
         const mul = !third ? 1 : c >= 0 ? 1 + (LOCO.stance.side - 1) * (1 - c) : LOCO.stance.side + (LOCO.stance.back - LOCO.stance.side) * -c;
@@ -348,7 +360,11 @@ export class Player {
     // --- resistencia (por segundo de simulación) ---
     // trotar/correr gasta en proporción a lo que avanzas; si apenas avanzas
     // (muro, giro en seco) se pasa de gastar a recuperar de forma continua
-    const regen = air ? 0 : (this.speedNow > 0.3 ? S.regenWalk : S.regenIdle) * mods.regen;
+    // M7A: tras golpear, esquivar o bloquear, el aliento tarda un poco en
+    // volver; cubriéndose, se recupera despacio (bajar la guardia es decisión)
+    if (this.stamPause > 0) this.stamPause -= dt;
+    const pause = this.stamPause > 0 || this.atk || this.dodge;
+    const regen = air || pause ? 0 : (this.speedNow > 0.3 ? S.regenWalk : S.regenIdle) * mods.regen * (this.guard ? 0.35 : 1);
     const drain = air ? 0 : this.sprinting ? S.drainSprint : this.running ? S.drainTrot : 0;
     if (drain > 0) {
       const f = Math.max(0, Math.min(1, (eff - 0.15) / 0.25));

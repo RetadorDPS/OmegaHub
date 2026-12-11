@@ -630,9 +630,10 @@ export function animateActor(g, p, t) {
     const by = p.body ?? p.dir;
     const fx = Math.cos(by), fy = Math.sin(by);
     const fwd = p.dodge.dx * fx + p.dodge.dy * fy, str = -fy * p.dodge.dx + fx * p.dodge.dy;
-    const back = fwd < -0.6;
+    // M7A: paso atrás y paso lateral (en guardia) sin rodar; voltereta si no
+    const back = fwd < -0.6 || p.dodge.kind === 'back' || p.dodge.kind === 'side';
     u.dodgeClip = back ? 'Hit_Knockback' : 'Roll'; u.act(u.dodgeClip);
-    const k = Math.min(1, p.dodge.t / DODGE.dur);
+    const k = Math.min(1, p.dodge.t / (p.dodge.dur || DODGE.dur));
     u.dodgeT = back ? 0.05 + 0.5 * k : 0.06 + 0.6 * k;
     u.yawT = back ? 0 : Math.atan2(-str, fwd);
     u.over.dodge = Math.min(1, u.over.dodge + dt * 20);
@@ -740,7 +741,9 @@ export function animateActor(g, p, t) {
     const aim = slot === 'bow' ? Math.min(1, (p.draw || 0) * 3) : 0;
     // golpes con postura propia (src/data/grips.js attack.moves): manda la
     // capa de agarre; si no, el clip de ataque con la capa a `layer`
-    const ownMove = !!(aph && cfg.attack?.moves?.[aph.anim]);
+    // M7A: TODOS los golpes con arma tienen su arco (src/strikes.js): manda la
+    // capa de agarre (el clip pone piernas y tronco); el arco no golpea
+    const ownMove = !!(aph && slot !== 'bow');
     const layerT = ownMove ? 1 : (cfg.attack?.layer || 0);
     u._atkLayer = (u._atkLayer ?? layerT) + (layerT - (u._atkLayer ?? layerT)) * Math.min(1, dt * 12);
     const atkK = 1 - u.over.atk * (1 - u._atkLayer);
@@ -761,7 +764,7 @@ export function animateActor(g, p, t) {
   // M6A: el brazo del escudo (su propia capa y estado); al parar un golpe, en alto
   if (shUse) {
     const was = p.blocking;
-    p.blocking = (p.shieldUpT || 0) > 0 || (p.stance && !p.atk && !p.moving);
+    p.blocking = (p.shieldUpT || 0) > 0 || !!p.guard || (p.stance && !p.atk && !p.moving);
     const kS = (1 - u.over.dodge) * (1 - 0.6 * u.over.hit);   // al golpear con la otra mano, el escudo se queda en su sitio
     applyGripLayer(g, u, p, 'escudo_tablas', 'shield', v, dt, kS, 'gripSh');
     p.blocking = was;
