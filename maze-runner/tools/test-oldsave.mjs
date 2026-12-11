@@ -83,7 +83,15 @@ else ok(after.r1[0] === before.W && after.r1[1] === before.H, `la Región 1 cons
 ok(after.x === before.x && after.y === before.y && after.label === before.label, `el corredor reaparece en el mismo sitio (${after.label})`);
 ok(after.coins === before.coins && after.hierro === before.hierro && after.level === before.level && after.day === before.day && after.kills === before.kills, 'piezas, materiales, nivel, día y abatidos intactos');
 ok(after.items === before.items, `objetos del suelo intactos (${after.items})`);
-if (oldX) ok(after.grievers - after.nSpec === before.grievers && after.expansion > 0 && (after.nSpec === 0 || after.firstSpec === before.grievers), `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.nSpec} especies nuevas añadidas al final desde el índice ${after.firstSpec})`);
+// (si la versión anterior ya tenía especies, M6B1 o posterior, vienen en la
+// partida guardada y el número de criaturas no cambia)
+if (oldX) {
+  const addedAtEnd = after.grievers - after.nSpec === before.grievers && (after.nSpec === 0 || after.firstSpec === before.grievers);
+  const sameList = after.grievers === before.grievers && after.nSpec > 0;
+  ok(after.expansion > 0 && (addedAtEnd || sameList), sameList && !addedAtEnd
+    ? `criaturas intactas (${before.grievers} → ${after.grievers}; la partida ya traía sus ${after.nSpec} especies)`
+    : `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.nSpec} especies nuevas añadidas al final desde el índice ${after.firstSpec})`);
+}
 else ok(after.grievers === before.grievers + after.expansion && after.expansion > 0, `Grievers de antes intactos (${before.grievers}) + ${after.expansion} nuevos al final`);
 // M5B: al cargar, la vista larga puede añadir lo que se ve desde ahí (unas pocas celdas): no se pierde nada
 ok(after.lost === 0 && after.seen >= before.seen && after.seen - before.seen < 400 && after.pct >= before.pct - 0.01, `el mapa cartografiado se recoloca con el ancho nuevo (${before.seen} celdas vistas → ${after.seen}, ninguna perdida; ${after.pct}% del Laberinto)`);
