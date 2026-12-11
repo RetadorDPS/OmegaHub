@@ -55,13 +55,16 @@ await page.evaluate(async () => {
     const p = g.player;
     const path = g.nav.find(p.floor, p.x, p.y, tx, ty, { force: true });
     if (!path) return res(false);
-    let i = 0, prev = performance.now();
+    let i = 0, prev = performance.now(), best = Infinity, stuck = 0;
     const step = () => {
       if (g.state !== 'play') return res(false);
       const now = performance.now(), dt = Math.min(0.05, (now - prev) / 1000); prev = now;
       const q = path[i];
       const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
-      if (d < 0.4) { i++; if (i >= path.length) return res(true); }
+      // la ruta de la navegación no esquiva los obstáculos bajos de parkour
+      // (se saltan): si no se avanza, el jugador salta como lo haría un humano
+      if (d < best - 0.05) { best = d; stuck = 0; } else if (++stuck > 12) { g.input.press.jump = true; stuck = 0; window.__walkJumps = (window.__walkJumps || 0) + 1; }
+      if (d < 0.4) { i++; best = Infinity; if (i >= path.length) return res(true); }
       else { const s = Math.min(d, speed * dt); p.x += (dx / d) * s; p.y += (dy / d) * s; p.dir = Math.atan2(dy, dx); }
       requestAnimationFrame(step);
     };
@@ -228,7 +231,7 @@ const walked3 = await page.evaluate((c) => window.__walk(c.x, c.y, 12), home);
 await wait(800);
 d = await D();
 L = await page.evaluate(() => window.__log);
-t('13 regreso al Área (vuelve_area, música de regreso, refugio)', walked3 && L.trans.includes('vuelve_area') && (L.ev['player.return'] || 0) > 0 && d.phase === 'refugio' && ['return', 'camp'].includes(d.music), `${JSON.stringify(d)} · música ${[...new Set(L.music)].join('→')}`);
+t('13 regreso al Área (vuelve_area, música de regreso, refugio)', walked3 && L.trans.includes('vuelve_area') && (L.ev['player.return'] || 0) > 0 && d.phase === 'refugio' && ['return', 'camp'].includes(d.music), `${JSON.stringify(d)} · saltos del arnés ${await page.evaluate(() => window.__walkJumps || 0)} · música ${[...new Set(L.music)].join('→')}`);
 await mark(13, 'regreso');
 
 t('sin errores de JavaScript', errors.length === 0, errors.slice(0, 3).join(' | '));
