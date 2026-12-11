@@ -1,4 +1,8 @@
-> **[2026-12-11] INTERVENCIÓN PRIORITARIA (antes de la 6C): REALISMO VISUAL, PERSONAJES, COLISIONES Y CÁMARA. EN EJECUCIÓN.**
+> **[2026-12-11] INTERVENCIÓN C0 (REALISMO VISUAL, PERSONAJES, COLISIONES Y CÁMARA): COMPLETADA, VERIFICADA Y PUBLICADA.**
+> - Commit de cierre `e66575d` → despliegue `dpl_D6X7sPfQnyC1sw5spUsa9JioZUxG`; `sw.js` `f6c0`; APK correcta (run 48786415824). Informe: `docs/fase6/INFORME_C0.md`.
+> - **Próxima acción: esperar a que el propietario pida la misión 6C** (ecosistemas, criaturas nuevas, inteligencia animal, encuentros especiales y vida del laberinto). **No empezarla sin el encargo.** Al empezarla, tener en cuenta P-C0-1 (tramos vacíos en El Foso Seco y La Gran Plaza).
+>
+> **Historial de la C0:**
 > - Encargo literal: `misiones/M06_C0_intervencion_realismo_visual.md` (9 puntos más la directriz final). Publicación automática autorizada cuando esté funcional y verificada. **Al terminar, esperar la 6C.**
 > - Checkpoints: `checkpoints/M06C0.md`. Auditoría (cuando exista): `docs/fase6/AUDITORIA_C0.md`.
 > - Estado (WIP 1): auditoría con capturas hecha (`tools/shots-c0.mjs`, capturas en `_tmp/c0/`, no se suben). Hecho y probado:
@@ -12,7 +16,7 @@
 > - WIP 3: parkour natural, suelo por bioma, fogata y agarres revisados.
 > - WIP 4: cámara adaptativa al sitio (`_camCtx` en `render3d.js`: pasillo estrecho → encuadre algo más alto y cercano y +5–6° de campo; pared a un lado → hombro hacia el lado abierto; combate → mira un poco hacia el rival) y turnos de ataque según el sitio (`rules.js spaceWidth`: < 2,3 m, un atacante; < 3,4 m, dos; pesadilla +1). Prueba nueva `tools/test-c0.mjs` (14 comprobaciones, verde).
 > - U8: regresión completa en verde salvo `test-experiencia` (P-C0-1, igual en la 6B2); arregladas `test-oldsave` y `test-biomes` (fallaban también en la 6B2). `sw.js` `f6c0`, `MazeRunner.html` regenerado, `test-singlefile` 5/5. Informe: `docs/fase6/INFORME_C0.md`.
-> - Siguiente: desplegar el commit de cierre en Vercel, comprobar producción (`sw.js` `f6c0`, `src/bodies.js`) y la APK; anotar en `ESTADO_ACTUAL.md`; informar y **esperar la 6C**.
+> - Desplegado y comprobado (ver arriba).
 
 # Punto exacto de reanudación
 
