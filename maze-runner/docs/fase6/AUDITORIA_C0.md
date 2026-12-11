@@ -9,13 +9,13 @@ Fecha: 2026-12-11. Herramienta: `tools/shots-c0.mjs` (Chrome con SwiftShader, pe
 | Mara, Brann, Silas y Teo salían **calvos y sin barba**. `look.hairStyle` era un texto y el constructor esperaba una lista: fallo antiguo. | Alta | Arreglado (`actor3d.js`) |
 | Se sentaban y se levantaban de golpe, de un fotograma a otro. | Alta | Arreglado: transiciones `Sitting_Enter` y `Sitting_Exit` con el estado nuevo `rise` en `camp.js` |
 | Cuerpos inertes en reposo: sin respiración, sin mirada y sin reaccionar a nadie. | Alta | Arreglado: capa de vida `src/actorlife.js` (respiración según el esfuerzo; miran al jugador, al que habla, a la fogata o a la amenaza; giro repartido columna/cuello/cabeza, con muelle crítico) |
-| Todos con la misma ropa: los colores `shirt` y `pants` de cada Primero no se usaban. | Media | Pendiente (U2) |
-| Piel con aspecto plástico bajo luz directa: sin dispersión subsuperficial. | Media | Pendiente (U2) |
-| Puntas de los dedos pálidas en el primer plano de los puños. | Baja | Pendiente de revisar (U2) |
+| Todos con la misma ropa: los colores `shirt` y `pants` de cada Primero no se usaban. | Media | Arreglado: ropa propia por personaje (`clothRecolor`) |
+| Piel con aspecto plástico bajo luz directa: sin dispersión subsuperficial. | Media | Arreglado: `skinShade` (wrap lighting cálido) |
+| Puntas de los dedos pálidas en el primer plano de los puños. | Baja | Sin cambio (limitación: textura del modelo) |
 
 ## 2. Agarres
 
-Se revisaron con capturas el machete y la espada de Brann (reposo, lado, andar, correr, golpe y salto). Las otras familias (hacha, lanza, arco y escudo) quedan para U3. La herramienta llamaba a una función de escudo que no existe y hay que corregirla.
+Se revisaron con capturas el machete y la espada de Brann (reposo, lado, andar, correr, golpe y salto). **U3:** revisadas también el hacha a dos manos, la lanza, el arco y el escudo con machete, en las mismas poses: correctas, sin cambios. La herramienta ya equipa con la API del inventario.
 
 ## 3. Colisiones
 
@@ -28,7 +28,7 @@ Se revisaron con capturas el machete y la espada de Brann (reposo, lado, andar, 
 
 ## 4. Parkour
 
-Obstáculos artificiales: un tronco cilíndrico apoyado en dos estacas, cajas, la caseta de tejado plano negro (paso bajo «shed») y losas en forma de caja. Los de estilo `rock`, `rootrock`, `ruinwall`, `column` y `brokenwall` se integran mejor. Pendiente en U5.
+Obstáculos artificiales: un tronco cilíndrico apoyado en dos estacas, cajas, la caseta de tejado plano negro (paso bajo «shed») y losas en forma de caja. Los de estilo `rock`, `rootrock`, `ruinwall`, `column` y `brokenwall` se integran mejor. **Hecho en U5** (`parkour3d.js`: tronco caído, sillar, techo derrumbado, rocas irregulares; ver `INFORME_C0.md` §4).
 
 ## 5. Suelos
 
@@ -36,7 +36,7 @@ Obstáculos artificiales: un tronco cilíndrico apoyado en dos estacas, cajas, l
 - El suelo de las Ruinas es marrón y monótono. El industrial está bien.
 - Los **«parches blancos»** que se veían en las capturas eran el foco del farol (62 cd, caída 1) contra la pared a 1–2 m. Arreglado: se atenúa con la distancia a lo que tiene delante y tiene una penumbra más suave (`render3d.js`).
 
-Pendiente en U6: shader por bioma (tierra pisada, guijarros, hojas, humedad, grietas y antirrepetición).
+**Hecho en U6:** sombreador por bioma (tierra pisada, guijarros, hojas, humedad, grietas y antirrepetición), corro de la fogata y piedras de río.
 
 ## 6 y 7. Cámara estrecha y combate
 
@@ -45,7 +45,7 @@ Pendiente en U6: shader por bioma (tierra pisada, guijarros, hojas, humedad, gri
 - En combate, dos criaturas traídas al punto estrecho quedaron a 0,83 y 1,24 m del jugador. Antes de `bodies.js` se solapaban con él.
 - Falta un límite de atacantes simultáneos según el espacio.
 
-Pendiente en U7.
+**Hecho en U7:** cámara adaptativa (`_camCtx`) y turnos de ataque según la anchura del sitio (`spaceWidth`). Ver `INFORME_C0.md` §6–7.
 
 ## 8. Fallos antiguos encontrados al pasar las pruebas
 
