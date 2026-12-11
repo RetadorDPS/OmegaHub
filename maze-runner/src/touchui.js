@@ -107,6 +107,7 @@ export class TouchUI {
         if (g.squad?.active) su?.toggle(true); else su?.openCrew();
         return;
       }
+      case 'craft': ui?.craft?.open(); return;
       case 'ctl': g.pause(); ui?.ctl?.open('panelPause'); return;
       default: inp.press[k] = true;
     }

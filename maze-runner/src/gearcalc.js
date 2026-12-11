@@ -23,6 +23,14 @@ import { WEAPON_DEFS, FAMILIES, RARITIES, AFFIXES, armorWeight, oneHanded } from
 import { ARMOR } from './camp.js';
 import { dmgMul, armorMul } from './variants.js';
 import { DEFAULT_BLADE, BLADE_BASE_DMG } from './gearstats.js';
+import { UPGRADE } from './data/recipes.js';
+
+/** M6B-2 §29: bono de las mejoras de la forja (+1…+5, tope por rareza). Va
+    DENTRO de los topes de siempre: no se apila sin límite. */
+function upg(inst, stat) {
+  const n = Math.min(inst?.upg | 0, UPGRADE.max[inst?.rar] ?? 1);
+  return n > 0 ? (UPGRADE.per[stat] || 0) * n : 0;
+}
 
 export const CAPS = { dmg: 2, speedMin: 0.6, speedMax: 1.6, crit: 0.35, pen: 0.6, stamina: 0.5, red: 0.7 };
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -68,7 +76,7 @@ export function weaponStats(p, slot = 'blade') {
   // base: como siempre (Machete del Área = 1) — la lanza, relativa a la tosca
   const base = slot === 'spear' ? s.dmg / 42 : s.dmg / BLADE_BASE_DMG;
   const vari = slot === 'blade' ? dmgMul(p, 'blade', p.runDiff) : 1;
-  const extra = cl(R.mul * (1 + affSum(inst, 'dmg')) * vari, 0, CAPS.dmg);
+  const extra = cl(R.mul * (1 + affSum(inst, 'dmg') + upg(inst, 'dmg')) * vari, 0, CAPS.dmg);
   const dmg = base * extra * wearMul(inst);
   const speed = cl((s.speed / (fam.refSpeed || 1)) * (1 + affSum(inst, 'speed')), CAPS.speedMin, CAPS.speedMax);
   const reach = slot === 'spear' ? s.reach : s.reach / (fam.refReach || 2.35);
@@ -100,7 +108,7 @@ export function bowMods(p) {
   const T = traitOf(p.bowId) || {};
   const fam = FAMILIES[WEAPON_DEFS[p.bowId]?.family] || FAMILIES.arco;
   return {
-    dmg: cl(R.mul * (1 + affSum(inst, 'dmg')), 0, CAPS.dmg) * wearMul(inst),
+    dmg: cl(R.mul * (1 + affSum(inst, 'dmg') + upg(inst, 'dmg')), 0, CAPS.dmg) * wearMul(inst),
     draw: Math.max(0.6, 1 + affSum(inst, 'draw')),
     crit: cl((fam.crit || 0) + affSum(inst, 'crit') + (T.crit || 0), 0, CAPS.crit), critMul: fam.critMul || 1.6,
     pen: cl((fam.pen || 0) + (T.pen || 0), 0, CAPS.pen),
@@ -115,7 +123,7 @@ export function pieceReduction(p, slot) {
   if (!a) return 0;
   const inst = p.gear?.on?.[slot];
   const R = RARITIES[inst?.rar] || RARITIES.comun;
-  return a.red * R.mul * (1 + affSum(inst, 'red')) * armorMul(p, slot, p.runDiff) * wearMul(inst, 0.4);
+  return a.red * R.mul * (1 + affSum(inst, 'red') + upg(inst, 'red')) * armorMul(p, slot, p.runDiff) * wearMul(inst, 0.4);
 }
 
 /** Reducción total de daño de lo que lleva puesto (tope 70 %). */

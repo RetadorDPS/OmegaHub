@@ -50,6 +50,9 @@ import { Coop } from './coop.js';
 import { Siege } from './siege.js';
 import { Escape } from './escape.js';
 import { Legacy } from './legacy.js';
+import { Snares } from './snares.js';
+import { fieldRepair } from './crafting.js';
+import { LIGHT_DEFS } from './data/lights.js';
 import { Navigation } from './ai/nav.js';
 import { NoiseField } from './ai/perception.js';
 import { Combat } from './combat.js';
@@ -352,6 +355,7 @@ export class Game {
     if (this.world) this.world.escapeAlarm = false;
     this.escape = new Escape(this);        // V22: la Huida por los túneles de CRUEL
     this.legacy = new Legacy(this);        // M6B-2: la Cámara del Custodio y las etapas
+    this.snares = new Snares(this, Flare, LIGHT_DEFS.antorcha?.duration || 240);   // M6B-2: cepos y antorchas que pone el jugador
     if (this.world?.chamber) this.world.chamber.gateShut = true;
     this.attract = null; // libera el mundo del título
     if (this._fadeEl) this._fadeEl.style.opacity = '0';
@@ -1160,10 +1164,23 @@ export class Game {
       p.battery = Math.min(100, p.battery + 55); this.toast('🔋 Linterna recargada', 1.8);
     } else if (type === 'food') {
       p.health = Math.min(p.maxHealth, p.health + 15); p.stamina = p.maxStamina; this.toast('🍖 Ración: resistencia al máximo', 1.8);
+    } else if (type === 'kit_afilar' || type === 'kit_remiendo') {
+      // M6B-2 §28: reparación de campo (sin estación, con un kit fabricado)
+      if (!fieldRepair(this, type)) { this.toast(type === 'kit_afilar' ? 'El arma que llevas no necesita afilado' : 'Tu armadura no necesita remiendos', 1.8); return false; }
+      this.syncGear?.();
+      this.toast(type === 'kit_afilar' ? '🪨 Arma afilada: recupera parte de su durabilidad' : '🧵 Armadura remendada: recupera parte de su durabilidad', 2);
+    } else if (type === 'antorcha') {
+      // M6B-2 §32: se clava en el suelo delante de ti y arde 4 minutos
+      // (src/data/lights.js · antorcha). Las criaturas evitan su fuego.
+      if (!this.snares?.plantTorch()) return false;
+      this.toast(`🔥 Antorcha clavada: ${Math.round((LIGHT_DEFS.antorcha?.duration || 240) / 60)} min de luz; las criaturas evitan su fuego`, 2.4);
+    } else if (type === 'cepo') {
+      if (!this.snares?.place()) return false;
+      this.toast('🪤 Cepo armado: la primera criatura que lo pise quedará atrapada', 2.2);
     } else return false;
     p.inv[i].n--;
     if (p.inv[i].n <= 0) p.inv.splice(i, 1);
-    if (type === 'medkit') this.audio.heal?.(); else if (type === 'food') this.audio.play?.('player.drink', this.audio._pos?.()); else this.audio.pickup();
+    if (type === 'medkit') this.audio.heal?.(); else if (type === 'cepo') { /* ya sonó */ } else if (type === 'food') this.audio.play?.('player.drink', this.audio._pos?.()); else this.audio.pickup();
     p.useAnim = { type, id: (p.useAnim?.id || 0) + 1 };   // extra M4.2: lo ves en la vista de brazos
     return true;
   }
@@ -1687,6 +1704,7 @@ export class Game {
     this.siege?.update(dt);
     this.escape?.update(dt);
     this.legacy?.update(dt);
+    this.snares?.update(dt);
     this._eliteT = (this._eliteT || 0) - dt;
     if (this._eliteT <= 0) { this._eliteT = 2; this.updateElite(); }
 

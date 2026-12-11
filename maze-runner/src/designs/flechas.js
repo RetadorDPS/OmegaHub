@@ -184,6 +184,8 @@ const MATS = {
   featherGrey: { c: '#8a8276', r: 0.9, m: 0, p: 'feather', t: '#8a8276' }, featherRed: { c: '#7c3826', r: 0.9, m: 0, p: 'feather', t: '#7c3826' },
   featherBlack: { c: '#232022', r: 0.8, m: 0, p: 'feather', t: '#2a2628' }, featherOrange: { c: '#a85a2a', r: 0.9, m: 0, p: 'feather', t: '#a85a2a' },
   featherWhite: { c: '#dcdcd8', r: 0.8, m: 0, p: 'feather', t: '#dcdcd8' },
+  // M6B-2: flechas fabricables
+  glowCrystal: { c: '#cfeea0', r: 0.2, m: 0, e: '#9ad050', ei: 1.4 }, featherGreen: { c: '#5e7a3a', r: 0.9, m: 0, p: 'feather', t: '#5e7a3a' },
 };
 function matOf(THREE, kit, key) {
   const C = _cache(THREE); if (C.mat[key]) return C.mat[key];
@@ -420,6 +422,38 @@ export default [
       for (let k = 0; k < 3; k++) { const a = k / 3 * TAU; P.add('ranuras', 'rubber', P.box(0.009, 0.0035, 0.004), [Math.sin(a) * 0.0098, Math.cos(a) * 0.0098, 0.714], [0, 0, -a]); }
       P.add('franja_azul', 'cruelBlue', P.cyl(0.0108, 0.0108, 0.005, 10, 1, true), [0, 0, 0.693], ZR);
       fletch(P, ['cruelBlue', 'featherWhite', 'featherWhite'], 0.1, 0.012);
+      return P.done();
+    },
+  },
+  // ---- M6B-2 · fabricables en el banco (src/data/recipes.js) ----
+  {
+    id: 'flecha_reforzada', name: 'Flecha reforzada', tier: 2,
+    desc: 'Astil atado con fibra y punta de acero en cuña: casi nunca se rompe y el golpe hace retroceder a lo que toca.',
+    lore: 'Se hace en el banco de la hoguera con el acero que sobra de la forja; pesa más y vuela un poco más bajo.',
+    stats: { dmg: 6, effect: 'empuje', breakChance: 0.12 },
+    recipe: { madera: 1, acero: 1, fibra: 1 },
+    icon: ICA(`${shaftIcon('#6e4a2a', '#56534e', '#9a9b93')}<path d="M32 -4 L38 9 L32 13 L26 9 Z" fill="#56534e" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><rect x="28.5" y="12" width="7" height="5" fill="#7a7870" stroke="${INK}" stroke-width="1.4"/>`),
+    build(THREE, kit) {
+      const P = piece(THREE, kit, 'flecha_reforzada'); shaftAndNock(P, 'bark', 'iron', 0.705);
+      P.add('punta', 'iron', P.cone(0.0078, 0.04, 4), [0, 0, 0.725], ZR);
+      P.add('virola', 'rivet', P.cyl(0.0062, 0.0062, 0.022, 7, 1, true), [0, 0, 0.7], ZR);
+      P.add('atadura_punta', 'tendon', P.cyl(0.0058, 0.0058, 0.008, 6, 1, true), [0, 0, 0.684], ZR);
+      fletch(P, ['featherBlack', 'featherGrey', 'featherGrey']);
+      return P.done();
+    },
+  },
+  {
+    id: 'flecha_luminosa', name: 'Flecha luminosa', tier: 3,
+    desc: 'Una astilla de cristal luminoso atada a la punta: donde se clava deja una luz verdosa durante casi un minuto.',
+    lore: 'Los cristales salen de las cavernas del subsuelo; brillan más cuanto más oscuro está, y nadie sabe por qué.',
+    stats: { dmg: 0, effect: 'luz', breakChance: 0.25 },
+    recipe: { flecha_comun: 3, cristal: 1 },
+    icon: ICA(`${shaftIcon('#a0703f', '#5e7a3a', '#cfeea0')}<path d="M32 -6 L37 6 L32 14 L27 6 Z" fill="#cfeea0" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M32 -2 L32 10" stroke="#ffffff" stroke-width="1.4"/><path d="M20 2 l-4 -2 M44 2 l4 -2 M20 10 l-4 2 M44 10 l4 2" stroke="#cfeea0" stroke-width="1.6" stroke-linecap="round"/>`),
+    build(THREE, kit) {
+      const P = piece(THREE, kit, 'flecha_luminosa'); shaftAndNock(P, 'wood', 'tendon', 0.7);
+      P.add('cristal', 'glowCrystal', P.lathe([[0.0001, 0.05], [0.0062, 0.026], [0.0058, 0.008], [0.0001, -0.002]], 6), [0, 0, 0.7], ZR);
+      P.add('atadura_punta', 'tendon', P.cyl(0.0056, 0.0056, 0.01, 6, 1, true), [0, 0, 0.696], ZR);
+      fletch(P, ['featherGreen', 'featherGreen', 'featherWhite']);
       return P.done();
     },
   },

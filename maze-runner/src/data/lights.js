@@ -41,24 +41,24 @@ export const LIGHT_DEFS = {
     fuel: 'battery', drain: 0.32, underMul: 1.5, duration: null, fear: 0.35, glow: 0xffa64a,
     available: true,
   },
-  // ---- previstas (la 6B decide cómo se fabrican y mejoran) ----
+  // ---- M6B-2: fabricables (recetas en src/data/recipes.js) ----
   farol_reforzado: {
     name: 'Farol reforzado', icon: '🏮', kind: 'area', mount: 'hip',
     color: 0xffc27e, intensity: 11, range: 12, decay: 1.3, flicker: 0.03,
     fuel: 'battery', drain: 0.3, underMul: 1.4, duration: null, fear: 0.45, glow: 0xffb45a,
-    available: false,
+    available: true,   // M6B-2: se fabrica (src/data/recipes.js)
   },
   antorcha: {
     name: 'Antorcha', icon: '🔥', kind: 'area', mount: 'hand',
     color: 0xff9440, intensity: 10, range: 10, decay: 1.4, flicker: 0.18,
     fuel: 'none', drain: 0, underMul: 1, duration: 240, fear: 0.7, glow: 0xff7a26,
-    available: false,
+    available: true,   // M6B-2: se fabrica (src/data/recipes.js)
   },
   cristal: {
     name: 'Cristal luminoso', icon: '💠', kind: 'area', mount: 'hip',
     color: 0x9fd8ff, intensity: 5, range: 7, decay: 1.6, flicker: 0,
     fuel: 'none', drain: 0, underMul: 1, duration: null, fear: 0.1, glow: 0x8fd0ff,
-    available: false,
+    available: true,   // M6B-2: se fabrica (src/data/recipes.js)
   },
   bengala: {
     name: 'Bengala', icon: '🎇', kind: 'area', mount: 'world',
@@ -70,7 +70,7 @@ export const LIGHT_DEFS = {
     name: 'Flecha luminosa', icon: '➶', kind: 'area', mount: 'world',
     color: 0xd8f0a0, intensity: 6, range: 8, decay: 1.5, flicker: 0.04,
     fuel: 'none', drain: 0, underMul: 1, duration: 45, fear: 0.4, glow: 0xc8f080,
-    available: false,
+    available: true,   // M6B-2: se fabrica (src/data/recipes.js)
   },
 };
 

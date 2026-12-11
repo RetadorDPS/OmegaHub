@@ -35,7 +35,7 @@ export function isDark(game, floor) {
 export function toggleLamp(game) {
   const p = game.player;
   if (!p) return false;
-  if (!p.lampOn && !(p.battery > 0)) { game.toast?.('🏮 El farol no enciende: sin batería (usa una de la mochila)', 2.4); return false; }
+  if (!p.lampOn && !(p.battery > 0) && lampDef(p).fuel === 'battery') { game.toast?.('🏮 El farol no enciende: sin batería (usa una de la mochila)', 2.4); return false; }
   p.lampOn = !p.lampOn;
   game.audio?.click?.();
   if (p.lampOn && !game._lampTip) {
@@ -43,6 +43,25 @@ export function toggleLamp(game) {
     game.toast?.('🏮 Farol encendido: luz cálida alrededor, con las manos libres', 2.2);
   }
   return p.lampOn;
+}
+
+/** M6B-2 §32: mejoras fabricadas (src/data/recipes.js · u_lente, u_pila). */
+export const lensMul = (p) => 1 + 0.15 * Math.min(2, p?.upgrades?.lens | 0);
+export const cellMul = (p) => 1 - 0.2 * Math.min(2, p?.upgrades?.cell | 0);
+
+/** Faroles que llevas (el farol de serie siempre; los fabricados se añaden). */
+export function ownedLamps(p) {
+  const own = new Set(['farol', ...(Array.isArray(p?.lights) ? p.lights : [])]);
+  return Object.keys(LIGHT_DEFS).filter((id) => own.has(id) && LIGHT_DEFS[id].kind === 'area' && LIGHT_DEFS[id].mount === 'hip');
+}
+
+/** Elige qué farol llevas a la cintura (solo uno de los tuyos). */
+export function selectLamp(game, id) {
+  const p = game.player;
+  if (!p || !ownedLamps(p).includes(id)) return false;
+  p.lampId = id;
+  game.toast?.(`${LIGHT_DEFS[id].icon} Llevas el ${LIGHT_DEFS[id].name.toLowerCase()}`, 1.8);
+  return true;
 }
 
 /** Consumo del farol (comparte la batería con la linterna). */
@@ -54,7 +73,7 @@ export function lampTick(game, dt) {
     if (d.fuel === 'battery') { p.lampOn = false; game.toast?.('⚠ El farol se apaga: sin batería — usa una de la mochila', 2.6); }
     return;
   }
-  const drain = d.drain * (p.floor === FL.UNDER ? d.underMul : 1);
+  const drain = d.drain * (p.floor === FL.UNDER ? d.underMul : 1) * cellMul(p);
   p.battery = Math.max(0, p.battery - drain * dt);
 }
 

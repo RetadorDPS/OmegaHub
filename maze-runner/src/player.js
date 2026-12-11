@@ -366,7 +366,7 @@ export class Player {
 
     // --- linterna ---
     if (this.flashOn && this.battery > 0) {
-      const drain = this.floor === FL.UNDER ? 1.5 : 0.85;
+      const drain = (this.floor === FL.UNDER ? 1.5 : 0.85) * (1 - 0.2 * Math.min(2, this.upgrades?.cell | 0));   // M6B-2: celdas de ámbar
       this.battery = Math.max(0, this.battery - drain * dt);
       if (this.battery === 0) game.toast?.('⚠ Linterna sin batería — usa una de la mochila (2 / 🎒)', 2.8);
     }

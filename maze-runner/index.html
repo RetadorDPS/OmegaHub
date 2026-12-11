@@ -134,6 +134,7 @@
       <button type="button" data-more="arrowNext"><span data-ico="arrow"></span><b>Flecha</b></button>
       <button type="button" data-more="map"><span data-ico="map"></span><b>Mapa</b></button>
       <button type="button" data-more="bag"><span data-ico="bag"></span><b>Mochila</b></button>
+      <button type="button" data-more="craft"><span data-ico="anvil"></span><b>Fabricar</b></button>
       <button type="button" data-more="squad"><span data-ico="squad"></span><b>Escuadra</b></button>
       <button type="button" data-more="ctl"><span data-ico="gear"></span><b>Controles</b></button>
     </div>
@@ -529,12 +530,23 @@
       <h3 class="bag-h">Equipo <span id="bagGearInfo" class="tiny-note"></span></h3>
       <div id="bagGear" class="bag-gear"></div>
       <div id="bagCmp" class="bag-cmp hidden"></div>
-      <h3 class="bag-h">Materiales <span class="tiny-note">· para la forja de Brann</span></h3>
+      <h3 class="bag-h">Materiales <span class="tiny-note">· para fabricar, reparar y forjar</span></h3>
       <div id="bagMats" class="bag-mats"></div>
       <div id="bagRes" class="bag-mats bag-res hidden"></div>
+      <div id="bagLights" class="bag-mats bag-res hidden"></div>
       <h3 class="bag-h">Objetos</h3>
       <div id="bagGrid" class="bag-grid"></div>
-      <div class="row wrap"><button id="btnBagSlots" class="ghost" type="button">✚ Accesos rápidos</button><button class="ghost" data-resume type="button">Cerrar</button></div>
+      <div class="row wrap"><button id="btnBagSlots" class="ghost" type="button">✚ Accesos rápidos</button><button id="btnCraft" class="ghost" type="button">⚒ Fabricar y forja</button><button class="ghost" data-resume type="button">Cerrar</button></div>
+    </section>
+
+    <section id="panelCraft" class="panel hidden">
+      <h2>FABRICAR Y FORJA</h2>
+      <div id="craftInfo" class="tiny-note"></div>
+      <div id="craftTabs" class="craft-tabs" role="tablist">
+        <button type="button" data-ctab="make" class="on">Fabricar</button><button type="button" data-ctab="repair">Reparar</button><button type="button" data-ctab="upgrade">Mejorar</button><button type="button" data-ctab="fusion">Fusionar</button>
+      </div>
+      <div id="craftBody" class="craft-body"></div>
+      <div class="row wrap"><button id="btnCraftBag" class="ghost" type="button">🎒 Mochila</button><button class="ghost" data-resume type="button">Cerrar</button></div>
     </section>
 
     <section id="panelCrew" class="panel hidden">

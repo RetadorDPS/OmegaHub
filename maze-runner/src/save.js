@@ -267,6 +267,8 @@ export function snapshot(game, version) {
     escape: game.escape ? game.escape.save() : null,
     // M6B-2: el legado (etapas, guardianes vencidos, recompensas ya dadas); opcional
     legacy: game.legacy ? game.legacy.save() : null,
+    // M6B-2: cepos armados (opcional)
+    snares: game.snares ? game.snares.save() : null,
     doors: game.world?.doors ? game.world.doors.map((d) => [+(d.open || 0).toFixed(3), d.target]) : null,
     slot: getActiveSlot(),
     seen: mm ? [packSeen(mm.seen[0]), packSeen(mm.seen[1])] : null,
@@ -378,6 +380,7 @@ export function restoreRun(game, d) {
   if (d.siege && game.siege) game.siege.load(d.siege);
   if (game.escape) game.escape.load(d.escape);
   if (game.legacy) game.legacy.load(d.legacy || null);
+  if (game.snares) game.snares.load(d.snares || null);
   if (!p.mats || typeof p.mats !== 'object') p.mats = { hierro: 0, cuero: 0, aguijon: 0, circuito: 0 };
   p.stuckT = 0;
   if (game.progress && !(game.progress.flags instanceof Set)) game.progress.flags = new Set(game.progress.flags || []);

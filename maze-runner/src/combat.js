@@ -657,7 +657,8 @@ export class Combat {
             const dmg = Math.max(5, (BOW.dmgMin + ((a.dmgMax ?? BOW.dmgMax) - BOW.dmgMin) * a.power)) * (g.player.upgrades?.bone ? 1.25 : 1) * (a.crit || 1);
             if (a.crit) { g.hitMarker = 0.32; if (!(this._critMsgT > g.time)) { this._critMsgT = g.time + 5; g.toast('✦ ¡Flecha crítica!', 1); } }
             const eff = ARROWS[a.type]?.stats.effect;
-            this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0), 0.6);
+            // M6B-2: la reforzada empuja (más retroceso y aturdimiento)
+            this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0) + (eff === 'empuje' ? 0.4 : 0), eff === 'empuje' ? 2.2 : 0.6);
             g.audio.arrowFlesh?.(a.x, a.y);
             this.sparkBurst(a.x, a.y, a.h, a.floor, 6, 0xff9a5a);
             this.arrowEffect(a, gr);
@@ -716,6 +717,17 @@ export class Combat {
       this.sparkBurst(a.x, a.y, Math.max(0.2, a.h), a.floor, 18, 0xff7a20);
       // arde en el suelo/muro un rato: los Grievers no cruzan el fuego
       if (g.flares) { const fl = new Flare(a.x - a.vx * 0.01, a.y - a.vy * 0.01, a.floor, 0, 0); fl.life = 6; fl.fire = true; g.flares.push(fl); }
+    }
+    if (eff === 'luz') {
+      // M6B-2: deja una luz verdosa donde se clava (45 s). Asusta poco: es un
+      // cristal, no una llama. Como mucho 4 a la vez (se apaga la más vieja).
+      if (g.flares) {
+        const lum = g.flares.filter((f) => f.kind === 'luz');
+        if (lum.length >= 4) lum[0].life = Math.min(lum[0].life, 0.5);
+        const fl = new Flare(a.x - a.vx * 0.01, a.y - a.vy * 0.01, a.floor, 0, 0);
+        Object.assign(fl, { life: 45, kind: 'luz', color: 0xd8f0a0, repel: 0.25, lightK: 7, range: 9 });
+        g.flares.push(fl);
+      }
     }
     if (eff === 'ruido') {
       // el silbido atrae a todos los Grievers cercanos al punto de impacto

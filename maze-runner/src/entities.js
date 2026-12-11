@@ -747,7 +747,8 @@ export class Griever {
       const fx = this.x - f.x, fy = this.y - f.y;
       const fd = Math.hypot(fx, fy);
       const fr = pal ? 15 : 9;
-      if (fd > 0.001 && fd < fr) { const k = pal ? 2.2 : 0.9; dirX += (fx / fd) * k; dirY += (fy / fd) * k; }
+      // M6B-2: cada luz asusta según lo que es (bengala 1; flecha luminosa 0,25)
+      if (fd > 0.001 && fd < fr) { const k = (pal ? 2.2 : 0.9) * (f.repel ?? 1); dirX += (fx / fd) * k; dirY += (fy / fd) * k; }
     }
 
     // v15.2: en persecución a media distancia, a veces flanquea (rodea en

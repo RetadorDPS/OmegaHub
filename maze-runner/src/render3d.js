@@ -42,6 +42,7 @@ import { LightRig } from './lightrig.js';                                       
 import { attachLantern, setLanternGlow, swingLantern } from './designs/lantern.js';
 import { lampDef, lampRangeMul, isDark } from './lightsources.js';
 import { LIGHT_DEFS, LIGHT_PRIORITY } from './data/lights.js';
+import { SnareView } from './snares.js';
 import { buildWallDecor, wallDecorMaterials } from './walldecor.js';
 import { Visibility, VIS_CHUNK } from './visibility.js';
 import { PROFILES, PROFILE_ORDER, profileFromQuality } from './profiles.js';
@@ -1271,9 +1272,10 @@ export class Renderer {
     // --- jugador
     const lt = this.charGroup.visible ? attachLantern(this.charGroup) : this.charGroup.userData.lanternObj;
     const d = lampDef(p);
-    const on = !!p.lampOn && p.battery > 0 && !game.intro;
+    // M6B-2: la antorcha y el cristal no gastan batería
+    const on = !!p.lampOn && (p.battery > 0 || d.fuel !== 'battery') && !game.intro;
     this._lampK += ((on ? 1 : 0) - this._lampK) * Math.min(1, dt * 5);   // encendido y apagado suaves
-    const low = p.battery < 12 ? 0.6 + 0.4 * Math.abs(Math.sin(now * 13)) : 1;
+    const low = d.fuel === 'battery' && p.battery < 12 ? 0.6 + 0.4 * Math.abs(Math.sin(now * 13)) : 1;
     const fF = this.flashFill, k = this._lampK;
     if (lt) {
       lt.visible = !game.intro;
@@ -1900,7 +1902,7 @@ export class Renderer {
       const tex = this.spriteTex.flare;
       const s = this._spriteFor(fl, tex);
       seen.add(fl);
-      s.visible = fl.floor === f;
+      s.visible = fl.floor === f && !fl.kind;   // M6B-2: la flecha luminosa y la antorcha tienen su propio dibujo
       s.scale.set(0.5 * tex.userData.ar, 0.5, 1);
       s.position.set(fl.x, 0.25, fl.y);
     }
@@ -1975,12 +1977,18 @@ export class Renderer {
     this.bloodMesh.instanceMatrix.needsUpdate = true;
 
     let fi = 0;
-    for (const fl of game.flares || []) {
+    // M6B-2: las pocas luces van a las fuentes más cercanas (bengalas, antorchas, flechas luminosas)
+    const fls = (game.flares || []).filter((x) => x.floor === f);
+    if (fls.length > this.flarePool.length) { const px = game.player.x, py = game.player.y; fls.sort((a, b) => Math.hypot(a.x - px, a.y - py) - Math.hypot(b.x - px, b.y - py)); }
+    for (const fl of fls) {
       if (fl.floor !== f || fi >= this.flarePool.length) continue;
       const pl = this.flarePool[fi++];
       if (this._acidLit && pl === this.flarePool[this.flarePool.length - 1]) { pl.color.setHex(0xffac55); this._acidLit = false; }
       pl.position.set(fl.x, 0.5, fl.y);
-      pl.intensity = Math.max(0, fl.intensity || 0) * 14;
+      // M6B-2: color, fuerza y alcance propios (flecha luminosa: verdosa y suave)
+      if (pl.color.getHex() !== (fl.color ?? 0xffac55)) pl.color.setHex(fl.color ?? 0xffac55);
+      pl.distance = fl.range ?? 14;
+      pl.intensity = Math.max(0, fl.intensity || 0) * (fl.lightK ?? 14);
     }
     for (; fi < this.flarePool.length; fi++) this.flarePool[fi].intensity = 0;
     this._renderAcidFx(game, f, now);
@@ -1989,6 +1997,11 @@ export class Renderer {
       if (!this.exploreView) this.exploreView = new ExploreView(this.scene);
       this.exploreView.update(game, now, this._dt ?? 0.016);
     } else this.exploreView?.hideAll();
+    // M6B-2: cepos que pone el jugador
+    if (game.snares?.list.length || this.snareView || (game.flares || []).some((x) => x.kind === 'antorcha')) {
+      if (!this.snareView) this.snareView = new SnareView(THREE, this.scene);
+      this.snareView.update(game, f);
+    }
   }
 
   /** v16: bolas de ácido del Escupidor (con estela), charcos que burbujean
@@ -2046,7 +2059,7 @@ export class Renderer {
     this.poolMesh.count = pn; this.poolMesh.instanceMatrix.needsUpdate = true;
     // reutiliza una luz de bengala libre para el resplandor verde (sin sumar luces)
     const free = this.flarePool[this.flarePool.length - 1];
-    if (lit && free.intensity === 0) { free.color.setHex(0x8cff40); free.position.set(lit.x, lit.h + 0.2, lit.y); free.intensity = 5 * (lit.pool ?? 1); this._acidLit = true; }
+    if (lit && free.intensity === 0) { free.color.setHex(0x8cff40); free.distance = 14; free.position.set(lit.x, lit.h + 0.2, lit.y); free.intensity = 5 * (lit.pool ?? 1); this._acidLit = true; }
     else if (this._acidLit && !lit) { free.color.setHex(0xffac55); this._acidLit = false; }
     let sn = 0, op = 0;
     for (const sh of game.combat?.shocks || []) {
@@ -2472,7 +2485,11 @@ export class Renderer {
     const flashOn = p.flashOn && p.battery > 0 && !game.intro;
     this._aimFlash(p);
     const low = p.battery < 12 ? 0.55 + 0.45 * Math.abs(Math.sin(performance.now() * 0.013)) : 1;
-    this.flash.intensity = flashOn ? 62 * low : 0;
+    // M6B-2: las lentes fabricadas alargan e intensifican el haz
+    const lens = 1 + 0.15 * Math.min(2, p.upgrades?.lens | 0);
+    if (this._flashDist0 == null) this._flashDist0 = this.flash.distance;
+    this.flash.distance = this._flashDist0 * lens;
+    this.flash.intensity = flashOn ? 62 * low * lens : 0;
     this._flashFillI = flashOn ? 1.6 * low : 0;   // M6A: lo aplica _updateCarriedLights (farol o relleno)
 
     // fogata: se enciende al atardecer (y hace de luz roja en la intro)

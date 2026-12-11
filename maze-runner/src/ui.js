@@ -23,6 +23,9 @@ import { MATS, MAT_ORDER } from './explore.js';
 import { RESOURCES } from './data/exploration.js';
 import { CoopUI } from './coopui.js';
 import { SquadUI } from './squadui.js';
+import { CraftUI } from './craftui.js';
+import { ownedLamps, selectLamp, lensMul, cellMul } from './lightsources.js';
+import { LIGHT_DEFS } from './data/lights.js';
 import { renderJournal } from './journal.js';
 import { Diag } from './diag.js';
 import { MapView } from './mapview.js';
@@ -31,6 +34,11 @@ const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
   battery: { icon: '🔋', name: 'Batería', use: '+55 linterna · tecla 2' },
   food: { icon: '🍖', name: 'Ración', use: 'resistencia llena · tecla 3' },
+  // M6B-2: lo que se fabrica (src/data/recipes.js)
+  kit_afilar: { icon: '🪨', name: 'Piedra de afilar', use: '+35 % durabilidad del arma en la mano' },
+  kit_remiendo: { icon: '🧵', name: 'Kit de remiendos', use: '+30 % durabilidad de la armadura puesta' },
+  antorcha: { icon: '🔥', name: 'Antorcha', use: 'se clava delante de ti · 4 min de luz' },
+  cepo: { icon: '🪤', name: 'Cepo', use: 'se arma delante de ti' },
 };
 
 const fmt = (t) => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}.${String(Math.floor((t % 1) * 100)).padStart(2, '0')}`;
@@ -90,7 +98,7 @@ export class UI {
     this.game = game;
     game.ui = this; // V19: el panel de la secuencia se abre desde el juego
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq', 'panelNew', 'panelSaves', 'panelCoop', 'panelCrew'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq', 'panelNew', 'panelSaves', 'panelCoop', 'panelCrew', 'panelCraft'];
     this.menuPanels = ['panelTitle', 'panelHelp', 'panelScores', 'panelNew', 'panelSaves', 'panelCoop'];
     this.seedMode = 'daily';
     this.difficulty = (() => { try { return localStorage.getItem('mazerunner.diff') || 'normal'; } catch { return 'normal'; } })();
@@ -237,6 +245,17 @@ export class UI {
       slots.push(`<button type="button" class="bag-slot" data-use="${s.type}"><span class="ic">${d.icon}</span><span class="nm">${d.name}</span><span class="n">x${s.n}</span><span class="use">${d.use}</span></button>`);
     }
     this.el('bagGrid').innerHTML = slots.join('');
+    // M6B-2 §32: faroles fabricados y mejoras de la linterna
+    const lb = this.el('bagLights');
+    if (lb) {
+      const own = ownedLamps(p), up = p.upgrades || {};
+      const extra = (up.lens ? ` · lentes ${up.lens} (+${Math.round((lensMul(p) - 1) * 100)} % haz)` : '') + (up.cell ? ` · celdas ${up.cell} (−${Math.round((1 - cellMul(p)) * 100)} % gasto)` : '') ;
+      lb.classList.toggle('hidden', own.length < 2 && !extra);
+      lb.innerHTML = own.length >= 2 || extra ? `<div class="res-h">Luces${escapeHtml(extra)}</div>` + (own.length >= 2 ? own.map((id) => {
+        const L = LIGHT_DEFS[id];
+        return `<button type="button" class="mat${p.lampId === id ? ' on' : ''}" data-lamp="${id}" title="${escapeHtml(`${L.range} m · ${L.fuel === 'battery' ? 'gasta batería' : 'no gasta nada'}`)}"><span class="ic">${L.icon}</span><span class="nm">${escapeHtml(L.name)}</span><b>${p.lampId === id ? '✓' : ''}</b></button>`;
+      }).join('') : '') : '';
+    }
     // v17: materiales para la forja de Brann + tiza
     const mt = this.el('bagMats');
     if (mt) {
@@ -281,7 +300,7 @@ export class UI {
       const fr = inst.durMax ? Math.max(0, inst.dur / inst.durMax) : 1;
       const fam = d?.kind === 'weapon' ? FAMILIES[d.family]?.name : `${SLOT_NAMES[slot]} · ${weightClass(d?.weight || 0)}`;
       return `<button type="button" class="gear-it${on ? ' on' : ''}" style="--rc:${R.color}" data-gear="${inst.uid}" data-slot="${slot}"${on ? ' data-on="1"' : ''}>`
-        + `<span class="gn">${escapeHtml(d?.name || inst.def)}</span><span class="gf">${escapeHtml(fam || '')}${R.id !== 'comun' ? ` · ${R.name}` : ''}</span>`
+        + `<span class="gn">${escapeHtml(d?.name || inst.def)}${inst.upg ? ` +${inst.upg}` : ''}</span><span class="gf">${escapeHtml(fam || '')}${R.id !== 'comun' ? ` · ${R.name}` : ''}</span>`
         + `<span class="gd"><i style="width:${Math.round(fr * 100)}%;background:${fr <= 0 ? '#c33' : fr < 0.25 ? '#e8a33c' : '#6fbf6a'}"></i></span></button>`;
     };
     const on = GEAR_SLOTS.filter((s) => G.on[s]).map((s) => card(G.on[s], s, true));
@@ -666,6 +685,9 @@ export class UI {
     // EXTRA: expedición asistida (portada y mandos del equipo)
     this.squadUi = new SquadUI(this);
     this.squadUi.boot();
+    // M6B-2 §26–30: fabricación, reparación, mejoras y fusión
+    this.craft = new CraftUI(this);
+    this.el('btnCraftBag')?.addEventListener('click', () => { this.renderBag(); this.showPanel('panelBag'); });
     // EXTRA: panel de diagnóstico (Pausa → Diagnóstico, ?diag=1 o F3)
     this.diag = new Diag(g);
     this.diag.boot();
@@ -744,8 +766,12 @@ export class UI {
     this.el('panelBag')?.addEventListener('click', (e) => {
       const use = e.target.closest('[data-use]');
       const eq = e.target.closest('[data-equip]');
-      if (use) g.useItem(use.dataset.use);
-      else if (eq) g.equip(eq.dataset.equip);
+      const lamp = e.target.closest('[data-lamp]');
+      if (use) {
+        // el cepo se arma delante de ti: vuelve a la partida para verlo
+        if (g.useItem(use.dataset.use) && (use.dataset.use === 'cepo' || use.dataset.use === 'antorcha')) { this.resumeFromOverlay(); return; }
+      } else if (eq) g.equip(eq.dataset.equip);
+      else if (lamp) selectLamp(g, lamp.dataset.lamp);
       else return;
       this.renderBag();
     });
