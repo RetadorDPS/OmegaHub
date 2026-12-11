@@ -57,7 +57,8 @@ const R = await page.evaluate(async () => {
       out.maxActive = Math.max(out.maxActive, X.active || 0);
       for (const x of xs) {
         if (x.parked || x.dead) continue;
-        if (w.circleBlocked(x.floor, x.x, x.y, 0.3)) { walls++; if (out.inWall.length < 5) out.inWall.push({ id: x.cid, x: +x.x.toFixed(1), y: +x.y.toFixed(1), f: x.floor }); }
+        if (w.circleBlocked(x.floor, x.x, x.y, Math.min(0.3, (x.rad || 0.3) * 0.92 - 0.005))) {   // 6C: con la rata (radio 0,294) el círculo fijo de 0,3 era mayor que la propia criatura; bodies.js admite el 8 % del radio contra el muro al separar cuerpos (2 cm en la rata)
+          walls++; if (out.inWall.length < 5) out.inWall.push({ id: x.cid, sp: x.spec || x.variant, rad: x.rad, x: +x.x.toFixed(2), y: +x.y.toFixed(2), f: x.floor, why: [w.isBlocked(x.floor, Math.floor(x.x), Math.floor(x.y)) ? 'celda' : '', w.bio?.blocked(x.floor, x.x, x.y, 0.25) ? 'bio' : '', w.pk?.blocked(x.floor, x.x, x.y, 0.25, w.pkCtx) ? 'pk' : ''].filter(Boolean).join('+') || 'borde' }); }
         if (x.sid !== s.id) continue;
         const l = last.get(x); if (l) path.set(x, (path.get(x) || 0) + Math.hypot(x.x - l[0], x.y - l[1]));
         last.set(x, [x.x, x.y]);

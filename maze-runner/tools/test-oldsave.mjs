@@ -39,7 +39,7 @@ const before = await page.evaluate(() => {
   g.saveNow();
   let seen = 0; const seenXY = []; const s0 = g.minimap.seen[0];
   for (let i = 0; i < s0.length; i++) if (s0[i]) { seen++; seenXY.push(i % w.W, Math.floor(i / w.W)); }
-  return { cells: seenXY, W: w.W, H: w.H, x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), r1: w.r1 ? [w.r1.W, w.r1.H] : null };
+  return { cells: seenXY, W: w.W, H: w.H, x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, sig: g.grievers.map((x) => `${x.cid || ''}:${x.spec || x.variant}`), seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), r1: w.r1 ? [w.r1.W, w.r1.H] : null };
 });
 const cellsBefore = before.cells; delete before.cells;
 console.log('antes  ', JSON.stringify(before));
@@ -59,7 +59,7 @@ const after = await page.evaluate((cells) => {
   const xs = g.grievers.filter((x) => x.sid).length;
   // M6B-1: las especies se añaden al final de la lista (los índices de antes no cambian)
   const nSpec = g.grievers.filter((x) => x.spec).length, firstSpec = g.grievers.findIndex((x) => x.spec);
-  return { nSpec, firstSpec, W: w.W, H: w.H, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, expansion: xs, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
+  return { nSpec, firstSpec, W: w.W, H: w.H, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, sig: g.grievers.map((x) => `${x.cid || ''}:${x.spec || x.variant}`), expansion: xs, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
 }, cellsBefore);
 console.log('después', JSON.stringify(after));
 // 3) y se vuelve a guardar con el formato nuevo y a cargar
@@ -88,7 +88,11 @@ ok(after.items === before.items, `objetos del suelo intactos (${after.items})`);
 if (oldX) {
   const addedAtEnd = after.grievers - after.nSpec === before.grievers && (after.nSpec === 0 || after.firstSpec === before.grievers);
   const sameList = after.grievers === before.grievers && after.nSpec > 0;
-  ok(after.expansion > 0 && (addedAtEnd || sameList), sameList && !addedAtEnd
+  // 6C: una partida que ya traía especies recibe al final la capa 2 (ids «.eN»); las de antes no cambian de índice
+  const samePrefix = JSON.stringify(after.sig.slice(0, before.grievers)) === JSON.stringify(before.sig);
+  const layer2 = after.grievers > before.grievers && samePrefix && after.sig.slice(before.grievers).every((k) => /\.e\d+:/.test(k));
+  if (layer2) ok(after.expansion > 0, `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.grievers - before.grievers} de la capa 2 de la 6C añadidas al final)`);
+  else ok(after.expansion > 0 && (addedAtEnd || sameList), sameList && !addedAtEnd
     ? `criaturas intactas (${before.grievers} → ${after.grievers}; la partida ya traía sus ${after.nSpec} especies)`
     : `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.nSpec} especies nuevas añadidas al final desde el índice ${after.firstSpec})`);
 }
