@@ -18,6 +18,7 @@ import { SOURCES } from './loot.js';
 import { WEAPON_GRIPS } from './data/grips.js';
 import ARSENAL, { SHIELD_IDS, SPEAR_LOOKS } from './designs/arsenal.js';
 import { ROLES, FUTURE_ROLES } from './data/crew.js';
+import { RECIPES, STATIONS, UPGRADE, FUSION } from './data/recipes.js';
 import { BOSS } from './boss.js';
 
 export function contentCatalog() {
@@ -48,13 +49,20 @@ export function contentCatalog() {
     loot: { sources: Object.keys(SOURCES), rarities: RARITY_ORDER.length, affixes: Object.keys(AFFIXES).length },
     poi: { total: poi.length, implemented: poi.filter(([, v]) => v.implemented).length, future: poi.filter(([, v]) => !v.implemented).map(([k]) => k) },
     crew: { roles: Object.keys(ROLES).length - FUTURE_ROLES.length, future: FUTURE_ROLES },
+    // M6B-2 (entrega 2): fabricación, herrería, reparación, mejoras y fusión
+    crafting: {
+      recipes: RECIPES.length,
+      byCat: RECIPES.reduce((o, r) => ((o[r.cat] = (o[r.cat] || 0) + 1), o), {}),
+      byStation: RECIPES.reduce((o, r) => ((o[r.station] = (o[r.station] || 0) + 1), o), {}),
+      stations: Object.keys(STATIONS).length,
+      upgradeMax: UPGRADE.max, fusion: !!FUSION,
+    },
     incomplete: [
       ...regions.filter((r) => !r.playable).map((r) => `Región «${r.name}»: preparada en el catálogo, sin generar`),
       ...FUTURE_ROLES.map((r) => `Rol de compañero «${ROLES[r]?.name || r}»: bloqueado (futuro)`),
       ...poi.filter(([, v]) => !v.implemented).map(([k, v]) => `Punto de interés «${v.name || k}»: sin implementar`),
       ...noModel.map((id) => `Arma ${id}: sin modelo propio`),
       ...noGrip.map((id) => `Arma ${id}: sin agarre calibrado`),
-      'Fabricación avanzada, herrería y mejoras: entrega 2 de la misión 6B',
     ],
   };
 }
@@ -71,6 +79,7 @@ export function catalogText(C = contentCatalog()) {
   L.push(`BOTÍN ${C.loot.sources.length} fuentes · ${C.loot.rarities} rarezas · ${C.loot.affixes} afijos`);
   L.push(`PUNTOS DE INTERÉS ${C.poi.implemented}/${C.poi.total} implementados`);
   L.push(`COMPAÑEROS ${C.crew.roles} roles (futuros: ${C.crew.future.join(', ')})`);
+  if (C.crafting) L.push(`FABRICACIÓN ${C.crafting.recipes} recetas en ${C.crafting.stations} estaciones (${Object.entries(C.crafting.byStation).map(([k, v]) => `${STATIONS[k]?.name || k} ${v}`).join(', ')}) · ${Object.entries(C.crafting.byCat).map(([k, v]) => `${k} ${v}`).join(', ')} · reparar, mejorar (+N) y fundir`);
   L.push('PENDIENTE:');
   for (const s of C.incomplete) L.push(`  · ${s}`);
   return L.join('\n');
