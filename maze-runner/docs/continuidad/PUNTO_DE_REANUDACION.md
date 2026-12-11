@@ -9,7 +9,9 @@
 >   - foco del farol atenuado cerca de las paredes (era el «parche blanco» de las capturas);
 >   - fallo antiguo: el botín raro de la escuadra daba +10 de experiencia al jugador (`loot.js`).
 > - WIP 2: piel con dispersión y ropa propia por personaje (Primeros y escuadra). Auditoría en `docs/fase6/AUDITORIA_C0.md`.
-> - Siguiente: U3 agarres/escudo, U5 parkour natural, U6 suelos, U7 cámara estrecha y turnos de ataque, U8 cierre.
+> - WIP 3: parkour natural, suelo por bioma, fogata y agarres revisados.
+> - WIP 4: cámara adaptativa al sitio (`_camCtx` en `render3d.js`: pasillo estrecho → encuadre algo más alto y cercano y +5–6° de campo; pared a un lado → hombro hacia el lado abierto; combate → mira un poco hacia el rival) y turnos de ataque según el sitio (`rules.js spaceWidth`: < 2,3 m, un atacante; < 3,4 m, dos; pesadilla +1). Prueba nueva `tools/test-c0.mjs` (14 comprobaciones, verde).
+> - Siguiente: U8 cierre (regresión completa, capturas antes/después, sw, build-single, despliegue, docs e informe).
 
 # Punto exacto de reanudación
 

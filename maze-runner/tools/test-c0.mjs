@@ -38,8 +38,9 @@ await page.evaluate(() => { const g = window.__maze.game; return g.startRun({ na
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 30000 });
 // deja cargar los modelos (personajes) con el juego en marcha
 await page.evaluate(() => { const g = window.__maze.game; g.skipIntro(true); g.player.health = g.player.maxHealth = 1e6; });
-await page.waitForFunction(() => { const R = window.__maze.game.renderer; return R.vendorModels && [...R.vendorModels.values()].some((v) => v.g?.userData?.bones || v.g?.children?.length); }, { timeout: 60000 }).catch(() => {});
-await new Promise((r) => setTimeout(r, 3000));
+// los personajes con esqueleto sustituyen a los provisionales cuando terminan de cargar
+await page.waitForFunction(() => { const R = window.__maze.game.renderer; return R.vendorModels && [...R.vendorModels.values()].every((v) => v.g?.userData?.actor) && R.charGroup?.userData?.actor; }, { timeout: 90000, polling: 500 }).catch(() => {});
+await new Promise((r) => setTimeout(r, 1500));
 await page.evaluate(() => {
   const g = window.__maze.game; g.pause();
   window.__step = (sec, render = false) => {
@@ -53,17 +54,21 @@ await page.evaluate(() => {
   };
   // un sitio despejado y otro estrecho (pasillo de < 2 m) de la superficie
   const w = g.world;
+  // anchura libre de lado a lado en la dirección (c, s)
+  const span = (x, y, c, s) => { let d1 = 0, d2 = 0; for (let k = 0.3; k <= 4; k += 0.3) { if (w.circleBlocked(0, x + c * k, y + s * k, 0.12)) break; d1 = k; } for (let k = 0.3; k <= 4; k += 0.3) { if (w.circleBlocked(0, x - c * k, y - s * k, 0.12)) break; d2 = k; } return d1 + d2 + 0.3; };
   window.__spots = () => {
     let open = null, narrow = null;
-    const W = (x, y) => { let best = 99; for (let a = 0; a < Math.PI; a += Math.PI / 4) { const c = Math.cos(a), s = Math.sin(a); let d1 = 0, d2 = 0; for (let k = 0.3; k <= 4; k += 0.3) { if (w.circleBlocked(0, x + c * k, y + s * k, 0.12)) break; d1 = k; } for (let k = 0.3; k <= 4; k += 0.3) { if (w.circleBlocked(0, x - c * k, y - s * k, 0.12)) break; d2 = k; } best = Math.min(best, d1 + d2 + 0.3); } return best; };
-    for (let y = 20; y < w.H - 20 && !(open && narrow); y += 3) for (let x = 20; x < w.W - 20 && !(open && narrow); x += 3) {
+    for (let y = 20; y < w.H - 20 && !(open && narrow); y += 2) for (let x = 20; x < w.W - 20 && !(open && narrow); x += 2) {
       if (w.circleBlocked(0, x, y, 0.4) || w.pk?.groundAt?.(0, x, y) > 0.05) continue;
-      const wd = W(x, y);
-      if (!open && wd > 7.5) open = { x, y, wd };
-      if (!narrow && wd < 2.2 && wd > 1.2) {
-        // un pasillo de verdad: libre a lo largo (algún eje con 3 m libres)
-        const along = [[1, 0], [0, 1]].some(([c, s]) => [1, 2, 3].every((k) => !w.circleBlocked(0, x + c * k, y + s * k, 0.3)));
-        if (along) narrow = { x, y, wd };
+      let mn = 99; for (let a = 0; a < Math.PI; a += Math.PI / 4) mn = Math.min(mn, span(x, y, Math.cos(a), Math.sin(a)));
+      if (!open && mn > 7.5) open = { x, y, wd: mn, dir: 0 };
+      if (narrow) continue;
+      // un pasillo de verdad: estrecho de lado a lado y libre a lo largo
+      // (≥ 3 m por delante y 2 m por detrás, donde va la cámara)
+      for (const [c, s, dir] of [[1, 0, 0], [0, 1, Math.PI / 2], [-1, 0, Math.PI], [0, -1, -Math.PI / 2]]) {
+        const wd = span(x, y, -s, c), wdB = span(x - c * 1.2, y - s * 1.2, -s, c);
+        if (wd > 2.2 || wd < 1.3 || wdB > 2.4) continue;
+        if ([-2, -1, 1, 2, 3].every((k) => !w.circleBlocked(0, x + c * k, y + s * k, 0.3))) { narrow = { x, y, wd, dir }; break; }
       }
     }
     return { open, narrow };
@@ -80,12 +85,13 @@ const r1 = await page.evaluate(async () => {
   const cs = g.grievers.filter((o) => !o.dead && !o.bossId && !o.spec && o.variant === 'comun').slice(0, 2);
   if (cs.length < 2) return { skip: true };
   const [a, b] = cs;
-  for (const o of cs) { o.floor = 0; o.wake(p.x + 0.1, p.y, 0); o.parked = false; o.active = true; o.state = 0; o.atk = null; o.attackCd = 99; o.speed0 = o.speed; }
+  for (const o of cs) { o.floor = 0; o.wake(p.x + 0.1, p.y, 110); o.parked = false; o.active = true; o.state = 0; o.atk = null; o.attackCd = 99; o.speed0 = o.speed; }
   a.x = p.x + 0.1; a.y = p.y; b.x = p.x + 0.15; b.y = p.y + 0.05;
   // sin que se muevan por su cuenta: sólo la resolución de cuerpos
   let wall = 0;
   for (let k = 0; k < 20; k++) { B.resolveBodies(g); for (const o of [a, b]) if (g.world.circleBlocked(0, o.x, o.y, o.rad * 0.5)) wall++; }
   const need = 0.3 + B.creatureBodyR(a);
+  for (const o of cs) { o.sleep?.(); o.parked = true; o.atk = null; o.state = 0; }
   return { dPA: Math.hypot(a.x - p.x, a.y - p.y), dPB: Math.hypot(b.x - p.x, b.y - p.y), dAB: Math.hypot(a.x - b.x, a.y - b.y), need, needAB: B.creatureBodyR(a) + B.creatureBodyR(b), wall, pWall: g.world.circleBlocked(0, p.x, p.y, 0.3) };
 });
 t('Cuerpos sólidos: el jugador y la criatura no se solapan', !r1.skip && r1.dPA > r1.need * 0.85 && r1.dPB > r1.need * 0.85, `jugador–A ${r1.dPA?.toFixed(2)} m, jugador–B ${r1.dPB?.toFixed(2)} m (mínimo ${r1.need?.toFixed(2)})`);
@@ -126,9 +132,13 @@ const r4 = await page.evaluate(() => {
   const a = v.dir - 0.9;
   p.floor = 0; p.x = v.x + Math.cos(a) * 2.5; p.y = v.y + Math.sin(a) * 2.5;
   window.__step(2.0, true);
-  return { id: v.id, k: u._lookK, yaw: u.lookYaw };
+  // hacia dónde mira la cabeza (cuerpo + giro de la mirada) frente a dónde estás
+  const wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+  const bearing = Math.atan2(p.x - v.x, p.y - v.y);
+  const err = Math.abs(wrap(bearing - (vm.g.rotation.y + (u.lookYaw || 0) * u._lookK)));
+  return { id: v.id, k: u._lookK, yaw: u.lookYaw, err };
 });
-t('Capa de vida: un Primero gira la cabeza hacia ti', !r4.skip && r4.k > 0.5 && Math.abs(r4.yaw || 0) > 0.15, `${r4.id}: peso ${r4.k?.toFixed(2)}, giro ${r4.yaw?.toFixed(2)} rad`);
+t('Capa de vida: un Primero te mira (cabeza y cuerpo hacia ti)', !r4.skip && r4.k > 0.5 && r4.err < 0.35, `${r4.id}: peso ${r4.k?.toFixed(2)}, giro de cabeza ${r4.yaw?.toFixed(2)} rad, desvío ${r4.err?.toFixed(2)} rad`);
 
 // ---------------------------------------------------------------- 5
 const r5 = await page.evaluate((sp) => {
@@ -137,9 +147,7 @@ const r5 = await page.evaluate((sp) => {
   for (const [k, s] of Object.entries(sp)) {
     if (!s) { out[k] = null; continue; }
     p.floor = 0; p.x = s.x; p.y = s.y; p.z = 0; p.crouch = false;
-    // mirando a lo largo (el eje más libre)
-    let best = 0, bd = -1;
-    for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) { let d = 0; for (let r = 0.3; r < 6; r += 0.3) { if (w.circleBlocked(0, s.x + Math.cos(a) * r, s.y + Math.sin(a) * r, 0.2)) break; d = r; } if (d > bd) { bd = d; best = a; } }
+    const best = s.dir;
     p.dir = best; p.body = best; p.pitch = 0;
     R._ctxC = null;
     window.__step(2.5, true);
@@ -160,17 +168,27 @@ const r6 = await page.evaluate(async (s) => {
   p.floor = 0; p.x = s.x; p.y = s.y; p.z = 0;
   const cs = g.grievers.filter((o) => !o.dead && !o.bossId && !o.spec && o.variant === 'comun').slice(0, 3);
   cs.forEach((o, i) => { o.floor = 0; const sp = g.world.nearestFloor(0, s.x + (i - 1) * 1.5, s.y + 2.5, 4) || { x: s.x, y: s.y + 2 }; o.wake(sp.x, sp.y, 110); o.parked = false; o.active = true; o.state = 1; o.target = p; o.attackCd = 0; });
-  let maxAtk = 0, wd = Ru.spaceWidth(g);
-  for (let k = 0; k < 120; k++) {
+  // cada ataque que empieza: ¿cuánto sitio había y cuántos atacaban ya?
+  let maxAtk = 0, starts = 0, bad = 0, wd = Ru.spaceWidth(g);
+  const prev = new Map();
+  for (let k = 0; k < 160; k++) {
+    p.x = s.x; p.y = s.y; p.vx = p.vy = 0;
     window.__step(0.05);
-    const n = g.grievers.filter((o) => o.atk && !o.atk.foe && !o.dead && Math.hypot(o.x - p.x, o.y - p.y) < 5).length;
-    maxAtk = Math.max(maxAtk, n);
+    const act = g.grievers.filter((o) => o.atk && !o.atk.foe && !o.dead && o.floor === p.floor);
+    for (const o of act) {
+      if (prev.get(o) === o.atk) continue;
+      starts++;
+      const w0 = g._spaceW?.w ?? 9, others = act.filter((q) => q !== o && prev.get(q) === q.atk).length;
+      if (w0 < 2.3 && others >= 1) bad++;
+    }
+    prev.clear(); for (const o of act) prev.set(o, o.atk);
+    maxAtk = Math.max(maxAtk, act.length);
   }
-  const anyAtk = cs.some((o) => o.atk) || maxAtk > 0;
+  const anyAtk = starts > 0;
   for (const o of cs) { o.sleep?.(); o.parked = true; o.atk = null; }
-  return { maxAtk, wd, anyAtk, max: Ru.D_OF ? null : null };
+  return { maxAtk, wd, anyAtk, starts, bad };
 }, spots.narrow);
-t('Combate en pasillo estrecho: un solo atacante a la vez (los demás esperan turno)', !r6.skip && r6.maxAtk <= 1 && r6.anyAtk, `máximo a la vez ${r6.maxAtk} · anchura ${r6.wd?.toFixed(1)} m`);
+t('Combate en pasillo estrecho: un solo atacante a la vez (los demás esperan turno)', !r6.skip && r6.anyAtk && r6.bad === 0, `${r6.starts} ataques, ${r6.bad} con otro ya en curso en < 2,3 m · máximo a la vez ${r6.maxAtk} (tras empujones a sitios más anchos) · anchura ${r6.wd?.toFixed(1)} m`);
 
 // ---------------------------------------------------------------- 7-8
 const r7 = await page.evaluate(async (sp) => {

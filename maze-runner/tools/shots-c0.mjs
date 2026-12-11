@@ -328,6 +328,7 @@ if (ONLY.has('narrow')) {
   for (const s of spots.slice(0, 4)) {
     await place(s.x, s.y, s.a); await waitGame(1.2);
     await snap(`estrecho${i}_w${s.width}_quieto`);
+    notes['estrecho' + i + '_quieto'] = await page.evaluate(() => window.__maze.game.renderer.camStats);
     await keys(true, 'KeyW'); await waitGame(0.8); await snap(`estrecho${i}_andando`); await keys(false, 'KeyW');
     // girarse hacia la pared
     await page.evaluate((a) => { const p = window.__maze.game.player; p.dir = a + Math.PI / 2; p.body = p.dir; }, s.a); await waitGame(0.8);

@@ -72,7 +72,9 @@ export function attackSlotFree(game, g) {
   // un pasillo medio) y los demás esperan su turno detrás, sin amontonarse
   // ni encerrarte de forma injusta. Pesadilla deja uno más.
   const p = game.player;
-  if (p && g.floor === p.floor && Math.hypot(g.x - p.x, g.y - p.y) < 5) {
+  // (vale para cualquier ataque contra el jugador: también la embestida o
+  // el salto que empiezan a varios metros)
+  if (p && g.floor === p.floor) {
     const wd = spaceWidth(game);
     const bonus = game.difficulty === 'pesadilla' ? 1 : 0;
     if (wd < 2.3) max = Math.min(max, 1 + bonus);
@@ -90,9 +92,11 @@ export function attackSlotFree(game, g) {
     lados en la rejilla y en las dos diagonales; se recalcula 4 veces por segundo. */
 export function spaceWidth(game) {
   const p = game.player, w = game.world;
-  const c = game._spaceW || (game._spaceW = { t: -1, w: 9 });
-  if (game.time != null && Math.abs(game.time - c.t) < 0.25) return c.w;
-  c.t = game.time ?? 0;
+  const c = game._spaceW || (game._spaceW = { t: -1, w: 9, x: 0, y: 0 });
+  // se rehace cada 0,25 s o en cuanto el jugador se mueve medio metro (un
+  // empujón lo saca del pasillo, o lo mete en él)
+  if (game.time != null && Math.abs(game.time - c.t) < 0.25 && Math.abs(p.x - c.x) + Math.abs(p.y - c.y) < 0.5) return c.w;
+  c.t = game.time ?? 0; c.x = p.x; c.y = p.y;
   if (!w?.circleBlocked) return (c.w = 9);
   const free = (sx, sy) => { let d = 0; for (let k = 0.3; k <= 3.5; k += 0.3) { if (w.circleBlocked(p.floor, p.x + sx * k, p.y + sy * k, 0.12)) break; d = k; } return d; };
   let best = 99;

@@ -2341,7 +2341,14 @@ export class Renderer {
       L += free(bx, by, -rx, -ry); R += free(bx, by, rx, ry);
     }
     L /= 2; R /= 2;
-    c.width = L + R + 0.3;
+    // la anchura del sitio no depende de hacia dónde mires: de cara a la
+    // pared de un pasillo, el pasillo sigue siendo estrecho (mínimo de 4 ejes)
+    let wMin = L + R + 0.3;
+    for (let a = 0; a < Math.PI; a += Math.PI / 4) {
+      const ca = Math.cos(a), sa = Math.sin(a);
+      wMin = Math.min(wMin, free(p.x, p.y, ca, sa) + free(p.x, p.y, -ca, -sa) + 0.3);
+    }
+    c.width = wMin;
     c.narrow = Math.max(0, Math.min(1, (3.4 - c.width) / 2.0));
     // lado abierto: + derecha, − izquierda (sólo si un lado está cerca de verdad)
     const near = Math.min(L, R);
