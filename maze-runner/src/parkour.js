@@ -48,7 +48,8 @@ export const MOVE = {
   hangOver: 1.35,      // por encima de esto, primero te cuelgas del borde
   climbUp: 1.05,       // u/s escalando
   climbSide: 0.75,
-  radius: 0.16,        // radio de colisión con la capa (ver _hit)
+  radius: 0.16,        // radio de APOYO: dónde está el pie (bordes, groundAt)
+  bodyR: 0.28,         // C0: radio del CUERPO contra la capa (hombros): choque lateral
   stam: { jump: 6, jumpRun: 8, vault: 4, mantle: 7, climb: 9, hang: 5, ledgeUp: 6 },
   fall: { soft: 0.7, hard: 1.8, hurt: 3.2, k: 9, kSevere: 15, severe: 6 },
   dur: { vault: 0.55, mantle: 0.62, ledgeUp: 0.95, land: 0.16, landHard: 0.42 },
@@ -141,29 +142,35 @@ export class ParkourLayer {
 
   /* ---------------------------------------------------------- consultas */
 
-  /** ¿Choca un círculo? ctx: { who: 'player'|'npc'|'griever'|'cam', v, z, crouch }.
-      El jugador usa un radio propio pequeño con la capa (MOVE.radius) para
-      que «apoyarse» y «chocar» usen la misma medida: al bajarse del borde de
-      una plataforma no queda encajado en su canto. */
+  /** ¿Choca un círculo? ctx: { who: 'player'|'npc'|'griever'|'cam', v, z, crouch, px, py }.
+      C0: el jugador choca con su cuerpo de verdad (MOVE.bodyR, hombros) y no
+      con el radio pequeño de apoyo (MOVE.radius): antes, de pie, la cabeza y
+      los hombros entraban 15 cm en la losa de un paso bajo o en el canto de
+      una plataforma antes de que algo lo parase. Para que al bajarse de un
+      borde no quede encajado en el canto (por eso se usaba el radio
+      pequeño), un paso que YA solapaba un rasgo puede seguir si no se mete
+      más hondo (ctx.px/py = dónde está ahora): sale deslizando. */
   blocked(f, x, y, r, ctx) {
     const c = ctx || DEF_CTX, who = c.who;
     if (who === 'cam') return false;
-    if (who === 'player') r = Math.min(r, MOVE.radius);
+    if (who === 'player') r = Math.min(r, MOVE.bodyR);
     const L = this.near(f, x - r, y - r, x + r, y + r);
     if (!L.length) return false;
     for (const ft of L) {
       if (!hitBox(ft, x, y, r)) continue;
+      let blocks;
       if (ft.k === PK.CRAWL) {
-        if (who === 'player') { if (c.crouch || (c.z || 0) >= ft.top - MOVE.step) continue; return true; }
-        if (who === 'npc') continue;
-        if (c.v === 'bruto' || c.v === 'escupidor') return true;
-        continue;
-      }
-      if (who === 'player') { if ((c.z || 0) >= ft.h - MOVE.step) continue; return true; }
-      if (who === 'npc') { if (ft.k === PK.PLAT) return true; continue; }
-      // criaturas
-      if (ft.k === PK.STONE) continue;
-      if (ft.k === PK.LOW) { if (c.v === 'bruto') return true; continue; }
+        if (who === 'player') blocks = !(c.crouch || (c.z || 0) >= ft.top - MOVE.step);
+        else if (who === 'npc') blocks = false;
+        else blocks = c.v === 'bruto' || c.v === 'escupidor';
+      } else if (who === 'player') blocks = (c.z || 0) < ft.h - MOVE.step;
+      else if (who === 'npc') blocks = ft.k === PK.PLAT;
+      else if (ft.k === PK.STONE) blocks = false;
+      else if (ft.k === PK.LOW) blocks = c.v === 'bruto';
+      else blocks = true;
+      if (!blocks) continue;
+      if (who === 'player' && c.px != null && hitBox(ft, c.px, c.py, r)
+        && boxDist(ft, x, y) >= boxDist(ft, c.px, c.py) - 1e-4) continue;
       return true;
     }
     return false;
@@ -585,6 +592,11 @@ const TEMPLATES = {
 const EMPTY = [];
 function now() { return (typeof performance !== 'undefined' ? performance : Date).now(); }
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+/** Distancia de un punto a la caja (0 si está dentro). */
+function boxDist(ft, x, y) {
+  const dx = x - clamp(x, ft.x0, ft.x1), dy = y - clamp(y, ft.y0, ft.y1);
+  return Math.hypot(dx, dy);
+}
 function hitBox(ft, x, y, r) {
   const nx = clamp(x, ft.x0, ft.x1), ny = clamp(y, ft.y0, ft.y1);
   const dx = x - nx, dy = y - ny;

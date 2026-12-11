@@ -37,6 +37,7 @@ import { buildEscape } from './escape3d.js';
 import { atkPhase } from './combat.js';
 import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade, setCharacterShield } from './character3d.js';
 import { loadActors, onActorsLoaded, buildActor, animateActor } from './actor3d.js';
+import { setLifeContext } from './actorlife.js';
 import { makeWeapon, makeArrow, makeDesignArrow, bowDraw, wearBucket } from './weaponmodels.js';
 import { LightRig } from './lightrig.js';                                       // M6A (complemento)
 import { attachLantern, setLanternGlow, swingLantern } from './designs/lantern.js';
@@ -665,7 +666,7 @@ export class Renderer {
     // donde mira, con un haz que llega lejos y un relleno suave alrededor.
     this.flashTarget = new THREE.Object3D();
     this.scene.add(this.flashTarget);
-    this.flash = new THREE.SpotLight(0xfff0cf, 0, 34, 0.44, 0.5, 1.0);
+    this.flash = new THREE.SpotLight(0xfff0cf, 0, 34, 0.44, 0.72, 1.0);
     this.flash.target = this.flashTarget;
     this.scene.add(this.flash);
     this.flashFill = new THREE.PointLight(0xffe8c4, 0, 7, 1.6);
@@ -687,6 +688,7 @@ export class Renderer {
     try {
       const g = buildActor('player', { makeWeapon });
       if (!g) return;
+      g.userData.isMain = true;   // C0: su mirada sigue a la cámara (src/actorlife.js)
       const npcs = [];
       for (const [id, vm] of this.vendorModels) { const a = buildActor(id, { look: vm.def.look }); if (a) npcs.push([vm, a]); }
       if (this.compModel) { const a = buildActor(COMPANION.id, { runner: true }); if (a) npcs.push([this.compModel, a]); }
@@ -2491,7 +2493,18 @@ export class Renderer {
     const lens = 1 + 0.15 * Math.min(2, p.upgrades?.lens | 0);
     if (this._flashDist0 == null) this._flashDist0 = this.flash.distance;
     this.flash.distance = this._flashDist0 * lens;
-    this.flash.intensity = flashOn ? 62 * low * lens : 0;
+    // C0: a pocos pasos de una pared el haz (62 cd, caída 1) quemaba un disco blanco plano.
+    // Se mide la distancia a lo que tiene delante y se atenúa de forma suave (como el ojo se adapta).
+    let near = 1;
+    if (flashOn) {
+      const f0 = p.floor | 0, c = Math.cos(p.dir), s = Math.sin(p.dir);
+      let d = 4.2;
+      for (let k = 0.45; k <= 4.2; k += 0.35) { if (w.circleBlocked?.(f0, p.x + c * k, p.y + s * k, 0.08)) { d = k; break; } }
+      const want = Math.max(0.22, Math.min(1, Math.pow(d / 4.2, 1.35)));
+      this._flashNear = this._flashNear == null ? want : this._flashNear + (want - this._flashNear) * Math.min(1, (this._dt ?? 0.016) * 6);
+      near = this._flashNear;
+    }
+    this.flash.intensity = flashOn ? 62 * low * lens * near : 0;
     this._flashFillI = flashOn ? 1.6 * low : 0;   // M6A: lo aplica _updateCarriedLights (farol o relleno)
 
     // fogata: se enciende al atardecer (y hace de luz roja en la intro)
@@ -2715,6 +2728,24 @@ export class Renderer {
     if (gv._sink > 0.005) m.root.position.y -= gv._sink;
   }
 
+  /** C0: lo que miran los humanos (src/actorlife.js): el jugador, las
+      amenazas despiertas cercanas, el fuego y quién habla. */
+  _lifeCtx(game) {
+    const p = game.player;
+    const th = this._lifeThreats || (this._lifeThreats = []);
+    th.length = 0;
+    for (const o of game.grievers || []) {
+      if (!o.active || o.dead || o.hp <= 0 || o.parked || o.floor !== p.floor) continue;
+      if (Math.abs(o.x - p.x) + Math.abs(o.y - p.y) > 24) continue;
+      if (o.state === 0 && !o.atk) continue;      // patrullando tranquilo: no se mira
+      th.push(o);
+    }
+    const sp = this._lifeSpk || (this._lifeSpk = []);
+    sp.length = 0;
+    for (const v of game.camp?.vendors || []) if (v.sayT > 0) sp.push(v);
+    setLifeContext({ player: p, threats: th, fire: game.camp?.fire || null, speakers: sp });
+  }
+
   render(game) {
     const w = game.world;
     if (w !== this._builtWorld) { this._buildLevel(w); this._builtWorld = w; }
@@ -2731,6 +2762,7 @@ export class Renderer {
     // detrás de un muro que aún no estaba cargado.
     if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf });
     this.stream.update(game, this._dt ?? 0.016);
+    this._lifeCtx(game);
     this._updateCamera(game);
     this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;

@@ -23,6 +23,7 @@ import { Fauna } from './fauna.js';
 import { Player } from './player.js';
 import { saveRun, clearRun, restoreRun, commitDeath, writeTombstone, getActiveSlot, snapshot } from './save.js';
 import { Squad, writeExpedition } from './squad.js';
+import { resolveBodies } from './bodies.js';
 import { Crew } from './crew.js';
 // E2: dificultad, muerte, variantes e integridad (docs/fase2/INFORME_E2.md)
 import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, chaseSlotFree, huntSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
@@ -1144,6 +1145,7 @@ export class Game {
     if (p.crouch && !canStand(p, this)) { this.toast('🧎 No cabes de pie: sal de debajo primero', 1.4); return; }   // M5B: techo bajo
     if (isLocked(p)) return;
     p.crouch = !p.crouch;
+    p._autoCrouch = false;   // C0: a mano manda el jugador
     if (p.crouch) p.runToggleWas = this.input.runToggle;
     this.input.runToggle = false;
     this.input.els.btnRun?.classList.remove('on');
@@ -1747,6 +1749,8 @@ export class Game {
     this._updateStones(dt);
     this.wx?.update(dt);
     this.fauna?.update(dt);
+    // C0: cuerpos sólidos (jugador, criaturas, compañeros y Primeros no se atraviesan)
+    resolveBodies(this);
     this.disc?.update(dt);
 
     // los Primeros: puestos de día, fogata al atardecer; la Caja sube cada mañana

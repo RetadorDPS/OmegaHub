@@ -39,6 +39,7 @@ import { bodyMaterials, buildQuiver } from './body3d.js';
 import { gripFor } from './data/grips.js';
 import { handFrame, buildSocket, updateSocket, offSocketCfg, buildStow, fingerRig, curlFingers, applyGripLayer, applyOffHand, placeGrip } from './grips.js';
 import { moveAnim, handsBusy } from './moveset.js';
+import { applyLife } from './actorlife.js';
 
 /* ------------------------------------------------------------ carga */
 
@@ -134,7 +135,10 @@ export function buildActor(kind, opts = {}) {
   const L0 = LOOKS[kind] || LOOKS.player;
   const look = opts.look || {};
   // M4.3: peinado propio (personajes del cooperativo)
-  const L = look.hairStyle ? { ...L0, hair: look.hairStyle } : L0;
+  // C0: solo una LISTA de mallas cambia el peinado. Los Primeros traen
+  // `hairStyle` en texto ('long', 'bun', 'bald'…) para el cuerpo procedural
+  // de reserva; tomarlo como lista de mallas los dejaba calvos y sin barba.
+  const L = Array.isArray(look.hairStyle) ? { ...L0, hair: look.hairStyle } : L0;
   const isPlayer = kind === 'player' || !!L.asPlayer;
   const src = L.body === 'f' ? LIB.f : LIB.m;
   const root = skClone(src);
@@ -287,10 +291,11 @@ export function buildActor(kind, opts = {}) {
   Object.assign(u, {
     actor: true, kind, root, mixer, act, actions, meshes, bones: {
       pelvis, sp1, sp2: B('spine_02'), sp3: B('spine_03'), neck: B('neck_01'), head, root: B('root'),
+      clavL: B('clavicle_l'), clavR: B('clavicle_r'),
     },
     pelvisRest: pelvis.position.clone(),
     // huesos que se retocan después del mezclador (ver applyMixer)
-    touched: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'upperarm_l', 'lowerarm_l', 'hand_l',
+    touched: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'lowerarm_l', 'hand_l',
       'upperarm_r', 'lowerarm_r', 'hand_r'].concat(fingers ? [...fingers.r, ...fingers.l].map((f) => f.b.name) : [])
       .map((n) => ({ b: B(n), q: B(n).quaternion.clone(), p: B(n).position.clone() })),
     hips, spine, head: headA, chest: spine, armL, armR, legL, legR, bag, weapons, quiver, sockets, offSockets, gripIds, stows, fingers,
@@ -409,7 +414,15 @@ function baseTargets(u, p, out) {
   const v = actorSpeed(p, u);
   if (u.look) {
     const look = u.look, talking = p.sayT > 0;
+    u.script = null;
     if (p.moving) { out.set('Walk_Loop', 1); return 'loco'; }
+    // C0: sentarse y levantarse con sus clips (antes saltaba de una pose a otra)
+    if (p.pose === 'sit' && (u.sitT ?? 9) < 1.25) {
+      u.script = { clip: 'Sitting_Enter', t: Math.min(0.98, u.sitT / 1.25) }; out.set('Sitting_Enter', 1); return 'script';
+    }
+    if (p.pose === 'rise') {
+      u.script = { clip: 'Sitting_Exit', t: Math.min(0.97, 0.12 + 0.85 * Math.min(1, (u.riseK || 0))) }; out.set('Sitting_Exit', 1); return 'script';
+    }
     if (p.pose === 'sit') { out.set(talking ? 'Sitting_Talking_Loop' : 'Sitting_Idle_Loop', 1); return 'auto'; }
     if (p.pose === 'work') {
       const c = { hammer: 'TreeChopping_Loop', mortar: 'Farm_Harvest', whittle: 'Fixing_Kneeling', map: 'Idle_Loop' }[look.prop] || 'Idle_Loop';
@@ -517,6 +530,15 @@ export function animateActor(g, p, t) {
   const first = u._t === undefined;
   const dt = Math.min(0.1, Math.max(0, t - (u._t ?? t)));
   u._t = t;
+  // C0: reloj de las transiciones sentarse / levantarse de los Primeros
+  if (u.look) {
+    const sit = p.pose === 'sit', rise = p.pose === 'rise';
+    if (sit && !u._wasSit) u.sitT = 0;
+    if (sit) u.sitT = (u.sitT || 0) + dt;
+    if (rise && !u._wasRise) u.riseK = 0;
+    if (rise) u.riseK = Math.min(1, (u.riseK || 0) + dt / 1.05);
+    u._wasSit = sit; u._wasRise = rise;
+  }
   const mode = baseTargets(u, p, _targets);
   const v = actorSpeed(p, u);
 
@@ -592,6 +614,13 @@ export function animateActor(g, p, t) {
     const pe = u.bones.pelvis, r = u.pelvisRest, k = 1 - 0.55 * u.over.atk;
     pe.position.x = r.x + (pe.position.x - r.x) * k;
     pe.position.y = r.y + (pe.position.y - r.y) * k;
+  }
+  // C0: respiración y mirada (src/actorlife.js), por encima de los clips
+  {
+    const sitting = p.pose === 'sit' || p.pose === 'rise' || !!p.resting;
+    const lifeK = mode === 'death' || (mode === 'script' && !sitting) ? 0
+      : (1 - u.over.atk) * (1 - u.over.dodge) * (1 - 0.7 * u.over.hit) * (sitting ? 0.7 : 1);
+    applyLife(g, u, p, v, dt, lifeK);
   }
   g.updateMatrixWorld(true);
 

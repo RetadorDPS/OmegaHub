@@ -222,7 +222,21 @@ export class Player {
     }
     // tras agotarse: hasta el 25 % y aflojando el dedo (o hasta el 40 %)
     if (this.exhausted && (frac >= S.rearmFull || (frac >= S.recover && zone <= 1))) { this.exhausted = false; this._fatCap = null; }
-    if (zone > 0 && this.crouch && zone >= 2 && canStand(this, game)) this.crouch = false;   // trotar o correr te levanta (si hay sitio)
+    if (zone > 0 && this.crouch && zone >= 2 && canStand(this, game) && !this._autoCrouch) this.crouch = false;   // trotar o correr te levanta (si hay sitio)
+    // C0: ante un paso bajo, el corredor se agacha ANTES de tocar la losa
+    // (antes había que pulsar agacharse y, de pie, la cabeza entraba en la
+    // piedra); al salir se incorpora solo si fue él quien se agachó
+    if (w.pk && !air && zone > 0 && (this.z || 0) < 0.3) {
+      const ax = Math.cos(moveAng), ay = Math.sin(moveAng), z0 = this.z || 0;
+      let low = false;
+      for (const dd of [0.5, 1.0]) {
+        const c = w.pk.ceilAt(this.floor, this.x + ax * dd, this.y + ay * dd, 0.3);
+        if (c < z0 + 1.75 && c > z0 + 0.85) { low = true; break; }
+      }
+      if (low && !this.crouch) { this.crouch = true; this._autoCrouch = true; game?.events?.emit('player.autocrouch', {}); }
+      else if (!low && this.crouch && this._autoCrouch && canStand(this, game)) { this.crouch = false; this._autoCrouch = false; }
+    }
+    if (!this.crouch) this._autoCrouch = false;
     let gz = zone;
     if (this.exhausted && gz > 1) gz = 1;
     if (this.crouch || this.draw > 0 || this.atk) gz = Math.min(gz, 1);
@@ -421,13 +435,21 @@ export class Player {
    *  4. empuje lateral para rodear el obstáculo (sólo con asistencia)
    */
   moveWithAssist(dx, dy, w, dt) {
+    // C0: la capa de parkour sabe desde dónde se mueve (para dejar salir de
+    // un solape sin dejar meterse más: ver ParkourLayer.blocked)
+    const pc = this._pkCtx;
+    try { this._moveAssist(dx, dy, w, dt, pc); }
+    finally { if (pc) { pc.px = null; pc.py = null; } }
+  }
+
+  _moveAssist(dx, dy, w, dt, pc) {
     const r = this.radius;
     // V19: andando, el borde del Acantilado frena (se pisa con cuidado); al
     // trotar o correr, la inercia puede llevarte más allá del canto. Si ya
     // se está asomado (parte del cuerpo sobre el vacío) se puede seguir
     // moviendo para volver a la losa.
     const vf = this.gait >= 1 || (w.cliff && w.circleBlocked(this.floor, this.x, this.y, r) && !w.circleBlocked(this.floor, this.x, this.y, r, true));
-    const free = (x, y) => !w.circleBlocked(this.floor, x, y, r, vf);
+    const free = (x, y) => { if (pc) { pc.px = this.x; pc.py = this.y; } return !w.circleBlocked(this.floor, x, y, r, vf); };
     if (dx === 0 && dy === 0) return;
 
     if (free(this.x + dx, this.y + dy)) { this.x += dx; this.y += dy; return; }

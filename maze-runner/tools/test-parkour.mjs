@@ -133,9 +133,20 @@ const crawl = await page.evaluate(() => {
   // por el lado corto: entra por uno y sale por el otro
   const cx = (ft.x0 + ft.x1) / 2, cy = (ft.y0 + ft.y1) / 2;
   const sx = long ? ft.x0 - 1.0 : cx, sy = long ? cy : ft.y0 - 1.0, dir = long ? 0 : Math.PI / 2;
+  // C0: andando de pie hacia el paso bajo, el corredor se agacha SOLO antes
+  // de tocar la losa (ninguna parte del cuerpo de pie dentro de la piedra),
+  // lo cruza y se incorpora al salir
+  const boxD = () => Math.hypot(p.x - Math.max(ft.x0, Math.min(ft.x1, p.x)), p.y - Math.max(ft.y0, Math.min(ft.y1, p.y)));
   H.reset(sx, sy, dir);
-  H.step(40, { my: -1 });
-  const standing = { x: p.x, y: p.y, inside: p.x > ft.x0 + 0.3 && p.x < ft.x1 - 0.3 && p.y > ft.y0 + 0.3 && p.y < ft.y1 - 0.3 };
+  let minStand = 9, crouchAt = null;
+  for (let i = 0; i < 160; i++) {
+    H.step(1, { my: -1 });
+    if (!p.crouch) minStand = Math.min(minStand, boxD());
+    else if (crouchAt === null) crouchAt = +boxD().toFixed(2);
+    if (long ? p.x > ft.x1 + 1.2 : p.y > ft.y1 + 1.2) break;
+  }
+  const standing = { minStandDist: +minStand.toFixed(2), crouchAt, autoThrough: long ? p.x > ft.x1 : p.y > ft.y1, autoUp: !p.crouch,
+    inside: minStand < 0.27 };
   H.reset(sx, sy, dir);
   H.step(1, { crouchAt: 0 }); g.toggleCrouch();   // el juego lo hace en update; aquí directo
   const crouched = p.crouch;
@@ -148,10 +159,11 @@ const crawl = await page.evaluate(() => {
   H.step(80, { my: -1 });
   const through = long ? p.x > ft.x1 : p.y > ft.y1;
   g.toggleCrouch();
-  return { style: ft.style, standingBlocked: !standing.inside, crouched, inside, stillCrouched, toast: toasts[0], through, upAfter: !p.crouch };
+  return { style: ft.style, standing, standingBlocked: !standing.inside, crouched, inside, stillCrouched, toast: toasts[0], through, upAfter: !p.crouch };
 });
 t('3. Agacharse y levantarse (y no levantarse bajo un techo bajo)', crawl && crawl.crouched && crawl.stillCrouched && crawl.upAfter, JSON.stringify(crawl));
 t('4. Paso bajo: de pie no se entra; agachado se atraviesa', crawl && crawl.standingBlocked && crawl.inside && crawl.through, JSON.stringify(crawl));
+t('4. C0: se agacha solo antes de tocar la losa, la cruza y se incorpora', crawl && crawl.standing.crouchAt !== null && crawl.standing.crouchAt > 0.2 && crawl.standing.autoThrough && crawl.standing.autoUp, JSON.stringify(crawl?.standing));
 
 // ---------------- 5/6/7/8. superar, escalar, agarrarse, subir ----------------
 const acts = await page.evaluate(() => {

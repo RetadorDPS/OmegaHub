@@ -321,7 +321,8 @@ class Vendor {
     this.def = def; this.id = def.id; this.i = i;
     this.x = 0; this.y = 0; this.dir = 0; this.floor = FL.SURFACE;
     this.moving = false; this.running = false; this.bob = Math.random() * 6;
-    this.pose = 'stand'; // stand | sit | work
+    this.pose = 'stand'; // stand | sit | work | rise (C0: levantándose)
+    this.riseT = 0;
     this.drink = 0; this.drinkT = 3 + Math.random() * 5;
     this.say = ''; this.sayT = 0;
     this.chapter = 0; this.lastTalkDay = -1; this.visits = 0;
@@ -865,6 +866,10 @@ export class Camp {
       v.sayT = Math.max(0, v.sayT - dt);
       if (v.sayT <= 0) v.say = '';
       const seat = this.seats[v.def.seat];
+      // C0: levantarse lleva su tiempo (apoya las manos y se incorpora): no
+      // sale andando desde sentado de golpe
+      if (v.pose === 'sit' && !gather) v.riseT = 1.05;
+      if (v.riseT > 0) { v.riseT -= dt; v.pose = 'rise'; v.drink = 0; continue; }
       const rt = gather ? null : this._routine(v, dt, game);
       const tgt = gather ? seat : rt.at;
       const arrived = this._walkTo(v, tgt.x, tgt.y, dt, game, rt?.hurry ? 2.3 : 1.5);

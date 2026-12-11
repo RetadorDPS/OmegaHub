@@ -1,7 +1,14 @@
 > **[2026-12-11] INTERVENCIÓN PRIORITARIA (antes de la 6C): REALISMO VISUAL, PERSONAJES, COLISIONES Y CÁMARA. EN EJECUCIÓN.**
 > - Encargo literal: `misiones/M06_C0_intervencion_realismo_visual.md` (9 puntos más la directriz final). Publicación automática autorizada cuando esté funcional y verificada. **Al terminar, esperar la 6C.**
 > - Checkpoints: `checkpoints/M06C0.md`. Auditoría (cuando exista): `docs/fase6/AUDITORIA_C0.md`.
-> - Estado: U0, encargo guardado. Siguiente: auditar personajes, agarres, colisiones, parkour, suelo y cámara.
+> - Estado (WIP 1): auditoría con capturas hecha (`tools/shots-c0.mjs`, capturas en `_tmp/c0/`, no se suben). Hecho y probado:
+>   - pelo y barba de los Primeros (fallo antiguo: `look.hairStyle` en texto los dejaba calvos);
+>   - cuerpos sólidos (`src/bodies.js`): jugador, criaturas, escuadra, compañera y Primeros no se solapan;
+>   - parkour: radio del cuerpo 0,28 (antes 0,16 dejaba meter medio cuerpo en la losa) y agacharse solo antes de un paso bajo;
+>   - Primeros: transiciones sentarse/levantarse y capa de vida (`src/actorlife.js`: respiración, mirada a la fogata, al que habla, a ti o a la amenaza);
+>   - foco del farol atenuado cerca de las paredes (era el «parche blanco» de las capturas);
+>   - fallo antiguo: el botín raro de la escuadra daba +10 de experiencia al jugador (`loot.js`).
+> - Siguiente: U2 (piel SSS, tintes de ropa por personaje), U3 agarres/escudo, U5 parkour natural, U6 suelos, U7 cámara estrecha y turnos de ataque, U8 cierre.
 
 # Punto exacto de reanudación
 
