@@ -164,7 +164,9 @@ export class Ecology {
     const presa = P?.beh?.includes('presa') || SPECIES[t.spec]?.critter;
     const strong = t.hp > t.maxHp * 0.5 && t.maxHp >= src.maxHp * 0.6;
     if (presa || !strong || SPECIES[t.spec]?.sessile) { if (!SPECIES[t.spec]?.sessile) this.flee(t, src, 5 + Math.random() * 2); return; }
-    t.foe = new EcoFoe(this, src, src.foe?.mode || 'hunt'); t.foeT = this.game.time;
+    // sólo es a muerte si de verdad la estaban cazando; si no, es una pelea por el sitio
+    const mode = src.foe?.isEco && src.foe.t === t && src.foe.mode === 'hunt' ? 'hunt' : 'fight';
+    t.foe = new EcoFoe(this, src, mode); t.foeT = this.game.time;
   }
 
   flee(g, from, secs) {
@@ -296,7 +298,21 @@ export class Ecology {
       if (!w.hasLineOfSight(g.floor, g.x, g.y, o.x, o.y, R)) continue;
       best = o; bd = dd;
     }
-    if (!best) { g.ecoCd = t + 4; return; }
+    if (!best) {
+      // con hambre y sin nada a la vista, sale a buscar: va hacia la presa más cercana que huele (70 u)
+      g.ecoCd = t + 4;
+      if (!(g.ecoSeekT > t)) {
+        let seek = null, sd = 70;
+        for (const o of this.game.grievers) {
+          if (!valid(o) || o.floor !== g.floor || !D.prey.includes(o.spec) || o.carcass || (D.pack?.includes(o.spec) && packN < 3)) continue;
+          const dd = Math.hypot(o.x - g.x, o.y - g.y);
+          if (dd < sd) { sd = dd; seek = o; }
+        }
+        g.ecoSeek = seek; g.ecoSeekT = t + (seek ? 30 : 15);
+      }
+      return;
+    }
+    g.ecoSeek = null;
     if (g.ecoHuntT0 && t - g.ecoHuntT0 < 26 && g._ecoPrey === best) { /* sigue la misma caza */ } else g._ecoPrey = best;
     if (!this.canKill(best)) { g.ecoCd = t + 60; return; }
     const hunters = [g, ...(g.pack ? (this.fauna.pack(g.pack) || []).filter((m) => m !== g && m.state !== CHASE && !m.sleeping) : [])];
@@ -393,8 +409,13 @@ export class Ecology {
     const M = this.metrics.light;
     if (kind === 'miedo') {
       const packN = g.pack ? (this.fauna.pack(g.pack)?.length || 1) : 1;
+      if (g.state === CHASE && k < 1) return;                 // el farol no basta para frenar una caza: hace falta el foco en la cara
       if (packN >= 3 && !s && g.state === CHASE) return;     // la manada grande se envalentona
-      g.lightCd = t + 8;
+      // se acostumbra: tras tres sustos seguidos, una luz que no cambia deja de asustarla un rato (el cambio brusco, sí)
+      if (g.lightHabT > t && !s) return;
+      g.lightN = g.lightLastT != null && t - g.lightLastT < 60 ? (g.lightN || 0) + 1 : 1; g.lightLastT = t;
+      if (g.lightN >= 3) { g.lightHabT = t + 60; g.lightN = 0; }
+      g.lightCd = t + (k >= 1 ? 8 : 12);
       this.flee(g, { x: src.x, y: src.y, floor: g.floor, light: true }, 2 + k + (s ? 1 : 0));
       g.fear = Math.min(1, (g.fear || 0) + 0.3);
     } else if (kind === 'atrae') {
@@ -473,7 +494,14 @@ export class Ecology {
 
   /** Rutina: ir a comer al cadáver (o esperar a que el fuerte acabe). null = la de siempre. */
   wander(g) {
-    const E = g.ecoEat; if (!E) return null;
+    const E = g.ecoEat;
+    if (!E) {
+      // de caza: rastrea hacia la presa que huele (cuando la vea, _hunt la persigue)
+      const q = g.ecoSeek;
+      if (!q || !valid(q) || q.floor !== g.floor || this.game.time > (g.ecoSeekT || 0) || g.foe || g.state !== PATROL) { if (q) g.ecoSeek = null; return null; }
+      g.posture = 'stalk';
+      return { x: q.x, y: q.y };
+    }
     const c = E.c;
     if (!this.carcasses.includes(c)) { g.ecoEat = null; return null; }
     const d = Math.hypot(g.x - c.x, g.y - c.y);
