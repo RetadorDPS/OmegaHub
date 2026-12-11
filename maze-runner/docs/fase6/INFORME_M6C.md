@@ -10,8 +10,8 @@ Presupuesto: 0 €. No hay recursos nuevos de terceros: todo es código propio p
 
 | Entrega | Contenido | Commit | Despliegue | `sw.js` | APK |
 |---|---|---|---|---|---|
-| 1 (E1) | Ecología: necesidades, caza entre especies, cadáveres, carroña, territorio, luz, olfato, vegetación y rastros | `7d7d117` | `dpl_EuCo3iaRLbGm76y5cMZSBiypf5is` | `f6c1` | run 48826753819 |
-| 2 (E2 + E3) | Familias, puntos débiles, heridas, 3 especies nuevas, alfas, director de encuentros, guaridas vivas, enciclopedia, escuadra, simulación lejana, regeneración fuera de la vista, sonido, online, pruebas largas | _(ver `ESTADO_ACTUAL.md`)_ | _(ídem)_ | `f6c2` | _(ídem)_ |
+| 1 (E1) | Ecología: necesidades, caza entre especies, cadáveres, carroña, territorio, luz, olfato, vegetación y rastros | `7d7d117` | `dpl_EuCo3iaRLbGm76y5cMZSBiypf5is` | `f6c1` | run 48827076773 correcta (commit `e4f8f15`, mismo código; la 48826753819 se canceló por el push siguiente) |
+| 2 (E2 + E3) | Familias, puntos débiles, heridas, 3 especies nuevas, alfas, director de encuentros, guaridas vivas, enciclopedia, escuadra, simulación lejana, regeneración fuera de la vista, sonido, online, pruebas largas | `70edf0a` | `dpl_J2S97B14S3ZaCd6EQtrPqb6ozkVv` | `f6c2` | run 48845377498 correcta |
 
 ## Punto por punto
 
@@ -97,3 +97,4 @@ En pesadilla el arnés devolvió la vida al corredor 18 veces: no pelea ni esqui
 - **Recursos gratuitos:** los candidatos siguen sin descargar ni medir.
 - **Siseo de la serpiente:** no hay muestra propia; usa la voz sintetizada.
 - **Alfas:** uno por bioma de la expansión actual (5). Las regiones 3 y 4 siguen sin generar.
+- **`test-squad` intermitente** desde antes de la 6C: la orden «Reagrupaos» falla a veces bajo carga. Con el código de la E1 falló 1 de 6 ejecuciones; con la E2, 0 de 6. La E2 no la causa: la criatura de combate de esa prueba no tiene especie.
