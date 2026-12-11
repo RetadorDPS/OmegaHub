@@ -260,10 +260,10 @@ export class Fauna {
       add('cuero', 1 + (R() < 0.5 ? 1 : 0)); add('hierro', tier > 1 && R() < 0.6 ? 1 : 0); add('aguijon', tier > 2 && R() < 0.5 ? 1 : 0);
       if (R() < 0.5 && game.addToBag('medkit')) got.push('✚');
       const coins = coinGain(game, 8 * tier + ((R() * 10) | 0)); p.coins = (p.coins || 0) + coins; got.push(`⚙${coins}`);
-      // M6B-2: nivel y techo por la etapa territorial; en las etapas altas, fragmentos de reliquia
+      // M6B-2: nivel y techo por la etapa territorial; en las etapas altas, vestigios de los exploradores
       const gt = rollLootAt(game, 'chest', q.floor, q.x, q.y, { biome: q.biome, bonus: 1, force: R() < 0.55 });
       if (gt) got.push(`🗡 ${gt}`);
-      if (R() < stageAt(game, q.floor, q.x, q.y).frag) add('fragmento', 1);
+      if (R() < stageAt(game, q.floor, q.x, q.y).frag) add('vestigio', 1);
       game.progress?.discover?.('lair1', '🦴 Has registrado una guarida. Los huesos, los arañazos y el olor la delatan: lo que arrastran hasta aquí suele valer la pena.', 25);
       game.progress?.gainXp?.(12 + tier * 6, 'guarida');
     } else {

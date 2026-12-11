@@ -1073,7 +1073,7 @@ export class Game {
         // E2: reliquias de la dificultad (nunca en Fácil; el corazón, sólo en Pesadilla)
         if (gr.elite && crateRelic(this)) got.push('◆ esquirla templada');
         if (gr.elite && grantRelic(this, 'corazon')) got.push('🩸 corazón de Acorazado');
-        if ((gr.elite || gr.guards) && Math.random() < (gr.elite ? 1 : stageAt(this, gr.floor, gr.x, gr.y).frag * 2)) { m.fragmento = (m.fragmento || 0) + 1; got.push('✧ fragmento de reliquia'); }
+        if ((gr.elite || gr.guards) && Math.random() < (gr.elite ? 1 : stageAt(this, gr.floor, gr.x, gr.y).frag * 2)) { m.vestigio = (m.vestigio || 0) + 1; got.push('✧ vestigio de los exploradores'); }
         if (got.length) this.toast(`Arrancas ${got.join(' · ')}`, 2.2);
       }
       // M6A: Brutos, élites y guardianes pueden dejar equipo (y las armas únicas ligadas a ellos)

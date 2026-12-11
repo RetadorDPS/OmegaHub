@@ -43,7 +43,7 @@ Lo cuenta el propio juego con `node tools/catalog.mjs` (o el botón «Catálogo 
 | **§12–13 La Huida transformada** | La Huida ya no acaba la partida. Los códigos de CRUEL y la secuencia abren el Agujero; la Huida por los túneles lleva a la **sala antigua de los exploradores**. | `test-escape`, `test-gameplay` y `test-boss` |
 | **§14 Cámara del guardián** | Una sala circular monumental tallada en roca maciza del subsuelo, fuera de la Región 1: 8 columnas, antesala, sello, reja, braseros y un mural. El techo alto está pensado para no estorbar a la cámara en 3.ª persona. | `test-boss` |
 | **§15 Primer jefe real** | **El Custodio de la Cámara**. Cuatro ataques que se anuncian en el suelo antes de golpear: mazazo, barrido, embestida y onda. Tiene aperturas: la maza clavada tras el mazazo, o el aturdimiento si su embestida acaba contra una columna. Le duele mucho más por la espalda o mientras está expuesto que de frente. Por debajo de la mitad pasa a la fase 2 (ruge y añade la onda; saltando la evitas). Con compañeros tiene más vida (+45 % por cada uno). La muerte sigue las reglas de la dificultad. | `test-boss`: todo correcto |
-| **§16 Recompensa** | Garantizada y una sola vez: el Arcón del Custodio, con 5 piezas de su conjunto y su arma (respetando el techo de la dificultad), más materiales y monedas. | `test-boss` (sin duplicados al guardar y cargar) |
+| **§16 Recompensa** | Garantizada y una sola vez: el Arcón del Custodio, con 5 piezas de su conjunto y su arma (respetando el techo de la dificultad), más vestigios de los exploradores, materiales y monedas. | `test-boss` (sin duplicados al guardar y cargar) |
 | **§17 Progresión futura** | Tras la victoria, el montacargas sube al Área y empieza la etapa 1: la zona temprana pasa a dar hasta épico. La cámara es una estructura reutilizable (`carveGuardianChamber`). | `test-boss` |
 | **§18 Partidas antiguas** | Una partida sin legado carga en la etapa 0 con la reja cerrada. Las partidas de las versiones anteriores siguen cargando. | `test-boss` y `test-oldsave` |
 | **§19 El legado de los exploradores** | Mural, restos de un explorador, sello y textos del legado. | `test-boss` y `test-journal` |
@@ -55,6 +55,7 @@ Lo cuenta el propio juego con `node tools/catalog.mjs` (o el botón «Catálogo 
 
 - **Las bajas no contaban con un golpe mortal contra armadura** (caparazón del Bruto o el Custodio de frente). El golpe volvía antes de contar la baja: no había ni botín ni recuento. Venía de la M6A (`combat.js`).
 - **El arma única Quiebramuros podía salir legendaria en los ocho primeros sectores**, saltándose el techo de la etapa temprana. Ahora una única espera a un sitio cuya etapa admita su rareza. Lo descubrió el recorrido real.
+- **Dos materiales compartían la clave `fragmento`**: los fragmentos antiguos (recurso común de las ruinas) y la reliquia nueva de esta entrega. La reliquia pasa a llamarse **vestigio de los exploradores**. No había llegado a producción, así que no necesita migración. De paso, los avisos de botín vuelven a mostrar el icono de los recursos del exterior.
 - **En la etapa temprana casi no salía equipo de las criaturas**: los Griever normales no soltaban nada. Corregido (§4).
 
 ### Limitaciones conocidas

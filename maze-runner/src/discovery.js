@@ -324,7 +324,7 @@ export class Discovery {
   _loot(q, tier, label) {
     const game = this.game, p = game.player, rng = this._rng(q, 'loot');
     const E = BIOME_EXPLORE[q.biome] || BIOME_EXPLORE.ruinas, got = [];
-    const add = (k, n) => { if (n > 0) { p.mats[k] = (p.mats[k] || 0) + n; got.push(`${MATS[k]?.icon || ''}${n}`); } };
+    const add = (k, n) => { if (n > 0) { p.mats[k] = (p.mats[k] || 0) + n; got.push(`${MATS[k]?.icon || RESOURCES[k]?.icon || ''}${n}`); } };
     const pick = () => E.resources[rng.int(E.resources.length)][0];
     add(pick(), tier + rng.int(2));
     const coins = coinGain(game, 4 * tier + rng.int(6));
@@ -345,7 +345,7 @@ export class Discovery {
     if (guard) { game.toast?.('⚠ El guardián de la cámara sigue aquí.', 2.4); return true; }
     st.done[q.id] = 1;
     const rng = this._rng(q, 'treasure'), E = BIOME_EXPLORE[q.biome] || BIOME_EXPLORE.ruinas, got = [];
-    const add = (k, n) => { n = Math.max(0, Math.round(n)); if (n > 0) { p.mats[k] = (p.mats[k] || 0) + n; got.push(`${MATS[k]?.icon || ''}${n}`); } };
+    const add = (k, n) => { n = Math.max(0, Math.round(n)); if (n > 0) { p.mats[k] = (p.mats[k] || 0) + n; got.push(`${MATS[k]?.icon || RESOURCES[k]?.icon || ''}${n}`); } };
     const vault = q.kind === 'vault', tier = q.tier || 1;
     for (let k = 0; k < (vault ? 3 : 2); k++) add(E.resources[rng.int(E.resources.length)][0], (1 + tier + rng.int(2)) * D.loot);
     if (E.rare && rng.next() < (vault ? D.rareChance : D.rareChance * 0.4)) add(E.rare, 1);

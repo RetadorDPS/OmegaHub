@@ -13,7 +13,7 @@
      4. la cámara   al entrar despierta el Custodio (src/boss.js) y la reja
                     cae a tu espalda;
      5. recompensa  al caer deja el Arcón de los exploradores: equipo del
-                    Custodio (que no cae en ningún otro sitio), fragmentos y
+                    Custodio (que no cae en ningún otro sitio), vestigios y
                     materiales. Una sola vez por partida;
      6. siguiente etapa  el montacargas te sube al Área. `legacy.stage`
                     pasa a 1: el Laberinto entero sube un escalón
@@ -251,7 +251,7 @@ export class Legacy {
       if (inst) entries.push({ k: 'inst', inst });
     }
     const k = bossReward(g);
-    entries.push({ k: 'mat', id: 'fragmento', n: 3 }, { k: 'mat', id: 'hierro', n: 4 }, { k: 'mat', id: 'circuito', n: 2 }, { k: 'coins', n: Math.round(120 * k) });
+    entries.push({ k: 'mat', id: 'vestigio', n: 3 }, { k: 'mat', id: 'hierro', n: 4 }, { k: 'mat', id: 'circuito', n: 2 }, { k: 'coins', n: Math.round(120 * k) });
     const at = { x: x ?? ch.center.x, y: y ?? ch.center.y };
     if (physicalLoot(g)) {
       const bag = dropLoot(g, at.x, at.y, ch.floor, entries, { src: 'guardian' });

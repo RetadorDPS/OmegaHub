@@ -34,10 +34,11 @@ export const MAT_ORDER = ['hierro', 'cuero', 'aguijon', 'circuito'];
 // E2: reliquias por dificultad (no se mezclan entre partidas: src/variants.js)
 MATS.esquirla = { name: 'Esquirla de CRUEL', icon: '◆', desc: 'Cajas de CRUEL del subsuelo. Brann templa con ella un arma o una armadura (+12 %).', relic: true };
 MATS.corazon = { name: 'Corazón de Pesadilla', icon: '🩸', desc: 'Sólo en Pesadilla: el corazón del Acorazado. Brann forja con él una pieza exclusiva.', relic: true };
-// M6B-2: fragmentos de reliquia (élites, guaridas y cámaras fuera de la etapa temprana).
+// M6B-2: vestigios de los exploradores (élites, guaridas y cámaras fuera de la etapa temprana).
+// Clave propia: «fragmento» ya es el recurso común de las ruinas (data/exploration.js).
 // Cuentan en el diario del explorador; la herrería de la entrega 2 los usa para mejorar piezas.
-MATS.fragmento = { name: 'Fragmento de reliquia', icon: '✧', desc: 'Un trozo de algo que hicieron los exploradores de antes. Sirve para mejorar piezas en la herrería.', relic: true };
-export const RELIC_ORDER = ['esquirla', 'corazon', 'sello', 'fragmento']; // M4B: sello = reliquia de Pesadilla de las cámaras
+MATS.vestigio = { name: 'Vestigio de los exploradores', icon: '✧', desc: 'Un fragmento de algo que hicieron los exploradores de antes (no confundir con los fragmentos antiguos de las ruinas). Sirve para mejorar piezas en la herrería.', relic: true };
+export const RELIC_ORDER = ['esquirla', 'corazon', 'sello', 'vestigio']; // M4B: sello = reliquia de Pesadilla de las cámaras
 export function matsText(m) {
   return [...MAT_ORDER, ...RELIC_ORDER].filter((k) => m[k]).map((k) => `${MATS[k].icon}${m[k]}`).join(' ');
 }
