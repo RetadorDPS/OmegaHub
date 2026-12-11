@@ -104,13 +104,17 @@ export const GRIP_FAMILIES = {
      la derecha cerca del extremo del mango y la izquierda 32 cm más arriba,
      hacia la cabeza; el arma se lleva cruzada delante del cuerpo. */
   heavy2h: {
-    hand: 'r', off: { at: 0.32 },
+    hand: 'r', off: { at: 0.32, states: ['ready', 'block'] },
     socket: { tilt: 0.05, roll: 0, along: 0.08, palm: 0.029 },
     curl: 1, weight: 0.9,
     poses: {
-      idle: { at: d(0.12, -0.42, 0.26), dir: d(0.55, 0.6, 0.58), pole: d(-0.7, -0.6, -0.3), swing: 0, lift: 0 },
-      walk: { at: d(0.12, -0.42, 0.25), dir: d(0.55, 0.62, 0.56), pole: d(-0.7, -0.6, -0.3), swing: 0.03, lift: 0.012 },
-      run: { at: d(0.13, -0.38, 0.27), dir: d(0.55, 0.55, 0.63), pole: d(-0.7, -0.6, -0.3), swing: 0.05, lift: 0.025 },
+      // M7A: explorando, el arma baja (relajada) en la mano derecha, al
+      // costado y con la cabeza por delante y abajo; la izquierda vuelve al
+      // mango en guardia, al bloquear y al golpear (off.states). Corriendo
+      // sube un poco para no rozar el suelo
+      idle: { at: d(0.1, -0.48, 0.24), dir: d(0.18, -0.5, 0.85), pole: d(-0.7, -0.6, -0.3), swing: 0, lift: 0 },
+      walk: { at: d(0.12, -0.47, 0.27), dir: d(0.18, -0.48, 0.86), pole: d(-0.7, -0.6, -0.3), swing: 0.03, lift: 0.012 },
+      run: { at: d(0.13, -0.41, 0.3), dir: d(0.22, -0.2, 0.95), pole: d(-0.7, -0.6, -0.3), swing: 0.05, lift: 0.025 },
       ready: { at: d(0.14, -0.3, 0.34), dir: d(0.25, 0.75, 0.6), pole: d(-0.7, -0.6, -0.2), swing: 0.015, lift: 0.01 },
       block: { at: d(0.16, -0.2, 0.32), dir: d(0.95, 0.25, 0.1), pole: d(-0.8, -0.4, 0.1), swing: 0, lift: 0 },
       tired: { at: d(0.05, -0.55, 0.18), dir: d(0.3, -0.6, 0.74), pole: d(-0.6, -0.5, -0.5), swing: 0.02, lift: 0.005 },
@@ -206,6 +210,17 @@ export const GRIP_FAMILIES = {
 };
 
 /* Armas que existen hoy (y modelos del paquete para cuando se usen). */
+/* M7A: los mandobles van a dos manos también explorando (la izquierda junto
+   al pomo): bajos, cruzando hacia la izquierda para que el pomo no toque el
+   tronco ni el muslo. */
+const MANDOBLE_POSES = {
+  idle: { at: d(0.1, -0.48, 0.26), dir: d(0.45, -0.3, 0.84) },
+  walk: { at: d(0.14, -0.43, 0.38), dir: d(0.45, -0.28, 0.85) },
+  run: { at: d(0.15, -0.37, 0.38), dir: d(0.5, -0.05, 0.86) },
+  ready: { at: d(0.14, -0.3, 0.45) },
+  tired: { at: d(0.03, -0.52, 0.22) },
+};
+
 export const WEAPON_GRIPS = {
   machete: { family: 'blade1h', len: 0.55, balance: 0.3 },
   // hojas del diseñador (src/designs/espadas.js)
@@ -234,8 +249,8 @@ export const WEAPON_GRIPS = {
   // mandobles: empuñadura larga (la izquierda junto al pomo); en guardia y
   // agotado, las manos más adelantadas para que el pomo no toque el tronco;
   // al andar y correr, 4 cm más adelante para no rozar el muslo (cuerpo femenino, 6C)
-  mandoble_ruinas: { family: 'heavy2h', len: 1.45, balance: 0.4, off: { at: -0.2 }, poses: { walk: { at: d(0.12, -0.42, 0.29) }, run: { at: d(0.10, -0.35, 0.27) }, ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
-  eco_laberinto: { family: 'heavy2h', len: 1.5, balance: 0.4, off: { at: -0.2 }, poses: { walk: { at: d(0.12, -0.42, 0.29) }, run: { at: d(0.10, -0.35, 0.27) }, ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
+  mandoble_ruinas: { family: 'heavy2h', len: 1.45, balance: 0.4, off: { at: -0.2 }, poses: MANDOBLE_POSES },
+  eco_laberinto: { family: 'heavy2h', len: 1.5, balance: 0.4, off: { at: -0.2 }, poses: MANDOBLE_POSES },
   hachuela: { family: 'heavy1h', len: 0.57, balance: 0.75, weight: 0.45 },
   hacha_barbada: { family: 'heavy2h', len: 1.0, balance: 0.8 },
   maza_clavos: { family: 'heavy1h', len: 0.7, balance: 0.78, weight: 0.6 },
@@ -253,7 +268,7 @@ export const WEAPON_GRIPS = {
   espada_dentada: { family: 'blade1h', len: 0.72, balance: 0.3 },
   espada_bastarda: { family: 'blade1h', len: 1.05, balance: 0.27, weight: 0.42, socket: { tilt: 0.42 } },
   filo_custodio: { family: 'blade1h', len: 0.95, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } },
-  montante_hierro: { family: 'heavy2h', len: 1.36, balance: 0.4, off: { at: -0.2 }, poses: { walk: { at: d(0.12, -0.42, 0.29) }, run: { at: d(0.10, -0.35, 0.27) }, ready: { at: d(0.14, -0.3, 0.45) }, tired: { at: d(0.03, -0.52, 0.22) } } },
+  montante_hierro: { family: 'heavy2h', len: 1.36, balance: 0.4, off: { at: -0.2 }, poses: MANDOBLE_POSES },
   hacha_hueso: { family: 'heavy1h', len: 0.62, balance: 0.75, weight: 0.45 },
   hacha_verdugo: { family: 'heavy2h', len: 1.0, balance: 0.82 },
   lucero_alba: { family: 'heavy1h', len: 0.76, balance: 0.82, weight: 0.65 },

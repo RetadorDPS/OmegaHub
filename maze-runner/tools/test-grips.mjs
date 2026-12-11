@@ -113,16 +113,17 @@ const st = await page.evaluate(() => {
 });
 check('las armas que no se empuñan van guardadas (vaina y espalda)', st.every((x) => x.stowed), st.map((x) => `${x.k}→${x.bone}`).join(', '));
 
-// hacha doble: la otra mano en el mango (a ≤ 6 cm del punto de agarre secundario)
+// hacha doble: en guardia, la otra mano en el mango (a ≤ 6 cm del punto de
+// agarre secundario). M7A: explorando la lleva baja con una mano.
 await page.evaluate(() => window.bench.set({ w: 'machete', blade: 'hacha_doble', bow: '' }));
 const two = await page.evaluate(() => {
-  window.bench.pose({ st: 'walk', ph: 0.25 });
+  window.bench.pose({ st: 'ready', ph: 0.25 });
   const u = window.bench.actor().userData;
   const a = u.offSockets.machete.getWorldPosition(u.offSockets.machete.position.clone());
   const main = u.sockets.machete, tip = main.localToWorld(main.position.clone().set(0, 0, -0.32));
   return a.distanceTo(tip);
 });
-check('hacha doble: la mano izquierda agarra el mango', two < 0.06, `${(two * 100).toFixed(1)} cm del punto de agarre`);
+check('hacha doble: en guardia la mano izquierda agarra el mango', two < 0.06, `${(two * 100).toFixed(1)} cm del punto de agarre`);
 
 // arco: después de soltar, la cuerda vuelve al reposo
 const rel = await page.evaluate(async () => {

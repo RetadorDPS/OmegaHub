@@ -13,7 +13,9 @@
 >   - Base de la 7B: `src/combatkit.js` (modificadores por fuente, recargas, efectos, registro de habilidades); el combate ya los consulta. No se guardan (excluidos en `save.js`).
 >   - Prueba nueva `tools/test-combate.mjs` (34 comprobaciones, verde); `test-arsenal` verde.
 >   - Pistas de la primera vez (golpe/pesado/guardia, rombo ámbar y rojo) y ayuda de `index.html` actualizada. Arcos revisados con `test-grips` (34/34): dagas con golpes más cortos (`DAGGER_ARM`), a dos manos el mango se aparta de la línea del brazo (`WRIST2`) salvo en el impacto, y la carga pasa por fuera del pecho.
-> - **Siguiente:** E2 (agarre relajado al explorar por familia —el mandoble va en diagonal hacia arriba en reposo—, arco, fijado de objetivo, cámara, controles con hueco para habilidades).
+> - **E2 (en curso):**
+>   - Hecho: armas a dos manos bajas al explorar (`data/grips.js`): hachas y martillos grandes con una mano al costado y la cabeza abajo, la izquierda vuelve en guardia/bloqueo/golpe (`off.states`); mandobles a dos manos en diagonal baja (`MANDOBLE_POSES`). Las de una mano ya iban bajas (−38° a −62°). `test-grips` 34/34, `test-arsenal` y `test-combate` verdes. Capturas `_tmp/m7a/e2` (no se suben).
+>   - **Siguiente:** arco (ver flecha en la cuerda al tensar, controles cerca del borde derecho, disparo rápido/preparado), fijado de objetivo (`p.lockOn`, el anillo ya se dibuja en `combatfx3d.js`), cámara de combate, hueco reservado para habilidades en los mandos.
 > - Versión recuperable anterior: commit `568bdee` (despliegue `dpl_J2S97B14S3ZaCd6EQtrPqb6ozkVv`, `f6c2`).
 
 > **[2026-12-11] MISIÓN 6C: EL ECOSISTEMA VIVO DEL LABERINTO. COMPLETADA, VERIFICADA Y PUBLICADA.**
