@@ -17,6 +17,7 @@
    ============================================================= */
 
 import { validateCatalog } from './sectors.js';
+import { catalogText } from './catalog.js';
 
 const css = `
 #devPanel{position:fixed;left:8px;top:8px;z-index:99999;max-width:min(360px,92vw);
@@ -36,7 +37,7 @@ export function installDevTools(game) {
   <div id="devBody"><pre id="devInfo">…</pre>
   <div><select id="devSec"></select><button id="devGo">Ir</button><button id="devHome">Área</button></div>
   <div><button id="devOpen">Abrir compuertas</button><button id="devClose">Cerrar</button>
-  <button id="devVal">Validar catálogo</button></div><pre id="devOut"></pre></div>`;
+  <button id="devVal">Validar catálogo</button><button id="devCat">Catálogo de contenido</button></div><pre id="devOut"></pre></div>`;
   document.body.appendChild(el);
   const $ = (id) => el.querySelector('#' + id);
   $('devHead').addEventListener('click', () => el.classList.toggle('min'));
@@ -103,6 +104,7 @@ export function installDevTools(game) {
   $('devHome').addEventListener('click', () => out(dev.goHome()));
   $('devOpen').addEventListener('click', () => out(`${dev.setAllGates(true)} compuertas abiertas`));
   $('devClose').addEventListener('click', () => out(`${dev.setAllGates(false)} compuertas cerradas`));
+  $('devCat').addEventListener('click', () => out(catalogText()));   // M6B-2 §21: sólo lee tablas
   $('devVal').addEventListener('click', () => { const r = dev.validate(); out(r.length ? r : `catálogo válido (${game.world.sectors?.length ?? 0} sectores generados)`); });
 
   let lastWorld = game.world;

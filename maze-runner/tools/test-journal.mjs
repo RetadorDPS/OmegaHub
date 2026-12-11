@@ -45,7 +45,7 @@ const A = await page.evaluate(async () => {
   g.visited.add(3);
   const first = Object.keys(g.wx.state ? (g.wx.state.best = g.wx.state.best || {}) : {}).length;
   g.wx.state.best.lobo = 2;
-  const sec = Object.values((await import('/src/data/regions.js')).SECTORS).find((s) => s.region === 'r02');
+  const sec = (await import('/src/sectors.js')).regionSectors('r02')[0];
   g.wx.state.disc[sec.id] = 2;
   g.player.mats.fragmento = 1;
   g.legacy.reached = true; g.legacy.read.mural = true;
@@ -111,12 +111,20 @@ const D = await page.evaluate(async () => {
   out.takeAgain = crew.takeEntry(c.id, idx);
   out.t4 = total();
   // el panel de la escuadra muestra su bolsa con «Coger» y «Guardar en su bolsa»
-  crew.giveInst(c.id, inst.uid);
+  out.give2 = crew.giveInst(c.id, inst.uid);
   window.__maze.ui.openCrew?.() ?? window.__maze.ui.squadUi?.openCrew?.();
   const html = document.getElementById('crewBody')?.innerHTML || '';
   out.ui = /data-takeone/.test(html);
+  G.bag.push(INV.makeInstance(p, 'estilete', { rar: 'comun', from: 'test' }));
+  window.__maze.ui.squadUi?.renderCrew?.();
   document.querySelector(`[data-give="${c.id}"]`)?.click();
   out.uiStore = /data-store/.test(document.getElementById('crewBody')?.innerHTML || '');
+  const est = G.bag.find((x) => x.def === 'estilete');
+  document.querySelector(`[data-store="${c.id}"][data-uid="${est?.uid}"]`)?.click();
+  out.clickStore = !G.bag.some((x) => x.uid === est?.uid) && c.bag.some((e) => e.k === 'inst' && e.inst.uid === est?.uid);
+  const iEst = c.bag.findIndex((e) => e.k === 'inst' && e.inst.uid === est?.uid);
+  document.querySelector(`[data-takeone="${c.id}"][data-i="${iEst}"]`)?.click();
+  out.clickTake = G.bag.some((x) => x.uid === est?.uid) && !c.bag.some((e) => e.k === 'inst' && e.inst.uid === est?.uid);
   g.resume(); window.__maze.ui.showPanel(null);
   // experiencia del Custodio repartida
   const ch = g.world.chamber, BOSS = await import('/src/boss.js');
@@ -134,7 +142,7 @@ ok(D.give && D.t1 === 1 && D.inBag, 'Le das una pieza para su bolsa (sale de tu 
 ok(!D.giveAgain && D.t2 === 1, 'Darla otra vez no la duplica');
 ok(D.take && D.back && D.t3 === 1, 'Recoges UNA pieza de su bolsa (vuelve a tu reserva)');
 ok(!D.takeAgain && D.t4 === 1, 'Recogerla otra vez no la duplica');
-ok(D.ui && D.uiStore, 'El panel de la escuadra deja coger una pieza suelta y guardar una en su bolsa');
+ok(D.ui && D.uiStore && D.clickStore && D.clickTake, 'El panel de la escuadra deja coger una pieza suelta y guardar una en su bolsa');
 ok(D.crewXp > 0 && D.playerXp > 0, `La experiencia del Custodio se reparte (tú +${D.playerXp}, compañero +${D.crewXp})`);
 ok(!errors.length, 'Sin errores de JavaScript', errors.slice(0, 3).join(' | '));
 await browser.close();

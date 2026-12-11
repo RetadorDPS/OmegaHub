@@ -209,7 +209,12 @@ export class Legacy {
 
   /** Lo llama game.onKill (no deja el botín de un Griever corriente). */
   onBossKill(gr) {
-    this.game.progress?.gainXp?.(gr.xpVal || 300, BOSS.name);
+    const g = this.game, ch = this.ch;
+    g.progress?.gainXp?.(gr.xpVal || 300, BOSS.name);
+    // §22: los compañeros que pelearon dentro de la cámara se llevan su parte
+    const mates = (g.squad?.mates?.() || []).filter((m) => m.rec && ch && inChamber(ch, m.floor, m.x, m.y));
+    for (const m of mates) g.crew?.gainXp?.(m.rec, (gr.xpVal || 300) * 0.5);
+    if (mates.length) g.toast?.(`⭐ ${mates.map((m) => m.rec.name).join(', ')} ganan experiencia por el Custodio`, 2.6);
     this._victory(gr);
   }
 

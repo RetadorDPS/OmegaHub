@@ -23,6 +23,7 @@ import { MATS, MAT_ORDER } from './explore.js';
 import { RESOURCES } from './data/exploration.js';
 import { CoopUI } from './coopui.js';
 import { SquadUI } from './squadui.js';
+import { renderJournal } from './journal.js';
 import { Diag } from './diag.js';
 import { MapView } from './mapview.js';
 
@@ -450,6 +451,7 @@ export class UI {
   renderLore() {
     this.renderFirst();
     this.game.seq?.renderNotebook(this.el('loreSeq'));
+    if (!this.el('loreAtlas')?.classList.contains('hidden')) renderJournal(this.el('loreAtlas'), this.game);
     const log = this.game.player?.loreLog || [];
     const el = this.el('loreList');
     if (!el) return;
@@ -731,6 +733,8 @@ export class UI {
         this.el('loreFirst').classList.toggle('hidden', b.dataset.lore !== 'first');
         this.el('loreList').classList.toggle('hidden', b.dataset.lore !== 'log');
         this.el('loreSeq')?.classList.toggle('hidden', b.dataset.lore !== 'seq');
+        this.el('loreAtlas')?.classList.toggle('hidden', b.dataset.lore !== 'atlas');
+        if (b.dataset.lore === 'atlas') renderJournal(this.el('loreAtlas'), this.game);   // M6B-2: diario del explorador
       });
     }
     this.el('btnSkip')?.addEventListener('click', () => g.skipIntro(false));

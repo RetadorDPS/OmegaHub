@@ -220,6 +220,33 @@ export class Crew {
     return true;
   }
 
+  /** M6B-2 §22: le das una pieza de tu reserva para que la lleve en su bolsa (no la equipa). */
+  giveInst(id, uid) {
+    const c = this.byId(id), g = ensureGear(this.p);
+    if (!c || c.state === 'dead') return false;
+    const i = g.bag.findIndex((x) => x.uid === uid);
+    if (i < 0) return false;                              // ya no la tienes: nada que duplicar
+    if (!this.addToBag(c, 'inst', g.bag[i])) return false;   // su bolsa está llena
+    g.bag.splice(i, 1);
+    g.ver = (g.ver || 0) + 1;
+    return true;
+  }
+
+  /** M6B-2 §22: recoges UNA entrada de su bolsa (la pieza vuelve a tu reserva). */
+  takeEntry(id, idx) {
+    const c = this.byId(id), g = this.game, p = this.p;
+    const e = c?.bag?.[idx];
+    if (!e) return false;
+    if (e.k === 'inst') { if (!stash(g, e.inst)) return false; }
+    else if (e.k === 'mat') p.mats[e.id] = (p.mats[e.id] || 0) + e.n;
+    else if (e.k === 'coins') p.coins = (p.coins || 0) + e.n;
+    else if (e.k === 'arrows') p.arrows = Math.min(60, (p.arrows || 0) + e.n);
+    else if (e.k === 'item') { let left = e.n; while (left > 0 && g.addToBag?.(e.id, true)) left--; if (left === e.n) return false; if (left > 0) { e.n = left; return true; } }
+    c.bag.splice(idx, 1);
+    ensureGear(p).ver = (ensureGear(p).ver || 0) + 1;
+    return true;
+  }
+
   /** Te entrega su bolsa. Devuelve el texto de lo recibido. */
   handOver(id) {
     const c = this.byId(id), g = this.game, p = this.p;

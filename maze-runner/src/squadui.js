@@ -232,7 +232,8 @@ export class SquadUI {
         const dur = inst.durMax > 0 ? Math.round(100 * inst.dur / inst.durMax) : null;
         return `<li><span>${SLOT_NAMES[k]}</span><b style="color:${rar.color || '#eee'}">${esc(d?.name || inst.def)}</b>${dur != null ? `<small class="${dur < 25 ? 'warn' : ''}">${dur}%</small>` : ''}${reach ? `<button type="button" class="mini" data-un="${c.id}" data-slot="${k}">Quitar</button>` : ''}</li>`;
       }).join('') || '<li><span>Sin equipo</span></li>';
-      const bag = c.bag.length ? c.bag.map((e) => esc(e.k === 'inst' ? defOf(e.inst.def)?.name || e.inst.def : e.k === 'coins' ? `⚙${e.n}` : e.k === 'arrows' ? `➶${e.n}` : `${e.n} ${e.id}`)).join(', ') : 'vacía';
+      // M6B-2 §22: cada cosa de su bolsa se puede coger por separado
+      const bag = c.bag.length ? c.bag.map((e, i) => `${esc(e.k === 'inst' ? defOf(e.inst.def)?.name || e.inst.def : e.k === 'coins' ? `⚙${e.n}` : e.k === 'arrows' ? `➶${e.n}` : `${e.n} ${e.id}`)}${reach ? ` <button type="button" class="mini" data-takeone="${c.id}" data-i="${i}">Coger</button>` : ''}`).join(', ') : 'vacía';
       const teams = s && m && act > 1 ? `<div class="crew-teams">${TEAM_NAMES.slice(0, Math.min(4, act)).map((n, i) => `<button type="button" class="mini ${(c.team | 0) === i ? 'on' : ''}" data-team-of="${c.id}" data-t="${i}">${n.slice(-1)}</button>`).join('')}</div>` : '';
       out.push(`<article class="crew-card" style="--cc:${R.color}">
         <header>${icon(R.icon)}<b>${esc(c.name)}</b><span>${esc(R.short)} · nv ${c.lvl}</span><small>${esc(state)}</small></header>
@@ -279,7 +280,7 @@ export class SquadUI {
     if (!items.length) return '<div class="tiny-note">No tienes piezas de equipo en tu reserva (Mochila → Equipo).</div>';
     return `<ul class="crew-give">${items.map((i) => {
       const d = defOf(i.def), rar = RARITIES[i.rar] || RARITIES.comun, sl = slotOf(i.def);
-      return `<li><span>${SLOT_NAMES[sl] || sl}</span><b style="color:${rar.color || '#eee'}">${esc(d?.name || i.def)}</b><small>${esc(rar.name || '')}</small><button type="button" class="mini" data-eq="${c.id}" data-uid="${i.uid}">Dar</button></li>`;
+      return `<li><span>${SLOT_NAMES[sl] || sl}</span><b style="color:${rar.color || '#eee'}">${esc(d?.name || i.def)}</b><small>${esc(rar.name || '')}</small><button type="button" class="mini" data-eq="${c.id}" data-uid="${i.uid}">Equipar</button><button type="button" class="mini" data-store="${c.id}" data-uid="${i.uid}">Guardar en su bolsa</button></li>`;
     }).join('')}</ul>`;
   }
 
@@ -294,6 +295,8 @@ export class SquadUI {
     else if (d.give) { this.giveTo = this.giveTo === d.give ? null : d.give; }
     else if (d.eq) { const r = crew.equip(d.eq, +d.uid); msg = r.ok ? 'Equipado.' : r.why; }
     else if (d.un) { crew.unequip(d.un, d.slot); msg = 'Vuelve a tu reserva.'; }
+    else if (d.store) { msg = crew.giveInst(d.store, +d.uid) ? 'Lo guarda en su bolsa.' : 'Su bolsa está llena (o ya no lo tienes).'; }
+    else if (d.takeone) { msg = crew.takeEntry(d.takeone, +d.i) ? 'Vuelve a tu reserva.' : 'No te cabe.'; }
     else if (d.item) { msg = crew.giveItem(d.item, d.type) ? 'Se lo das.' : 'No llevas eso (o su bolsa está llena).'; }
     else if (d.leave) { crew.leave(d.leave); msg = 'Se queda en el Área.'; }
     else if (d.rejoin) { const r = crew.rejoin(d.rejoin); msg = r.ok ? 'Vuelve a la escuadra.' : r.why; }
