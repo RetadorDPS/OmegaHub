@@ -38,7 +38,9 @@ export function matInfo(id) {
   return m ? { id, name: m.name, icon: m.icon || '•' } : { id, name: id, icon: '•' };
 }
 const have = (p, id) => Math.max(0, p.mats?.[id] | 0);
-const invCount = (p, type) => (p.inv || []).filter((s) => s.type === type).reduce((a, s) => a + (s.n | 0), 0);
+// las bengalas tienen su propio contador (p.flares, tope 8); el resto va en la mochila (p.inv)
+const FLARE_MAX = 8;
+const invCount = (p, type) => (type === 'flare' ? p.flares | 0 : (p.inv || []).filter((s) => s.type === type).reduce((a, s) => a + (s.n | 0), 0));
 const ammoCount = (p, id) => (id === 'flecha_comun' ? p.arrows | 0 : p.ammo?.[id] | 0);
 
 /** Materiales que te faltan para un coste { mats, items, ammo, coins }. */
@@ -56,6 +58,7 @@ function takeItems(p, type, n) { pay(p, { items: { [type]: n } }); }
 function pay(p, cost) {
   for (const [id, n] of Object.entries(cost.mats || {})) if (n > 0) p.mats[id] = have(p, id) - n;
   for (const [id, n] of Object.entries(cost.items || {})) {
+    if (id === 'flare') { p.flares = Math.max(0, (p.flares | 0) - n); continue; }
     let left = n;
     for (let i = p.inv.length - 1; i >= 0 && left > 0; i--) {
       const s = p.inv[i]; if (s.type !== id) continue;
@@ -143,7 +146,9 @@ export function craft(game, id, op = newOp('craft')) {
   if (!s.visible || !s.ok) return { ok: false, msg: s.reasons?.[0] || (s.missing?.length ? `Te falta: ${s.missing.map((m) => `${m.icon}${m.need - m.have} ${m.name}`).join(', ')}` : 'No se puede') };
   const o = r.out;
   // lo que va a la mochila tiene que caber: se mete primero y, si no cabe, se deshace
-  if (o.k === 'item') {
+  if (o.k === 'item' && o.id === 'flare') {
+    if ((p.flares | 0) + o.n > FLARE_MAX) return { ok: false, msg: `🎇 Ya llevas ${p.flares} bengalas (máximo ${FLARE_MAX})` };
+  } else if (o.k === 'item') {
     let n = 0;
     while (n < o.n && game.addToBag?.(o.id, true)) n++;
     if (n < o.n) { takeItems(p, o.id, n); return { ok: false, msg: '🎒 No te cabe en la mochila' }; }
@@ -155,6 +160,8 @@ export function craft(game, id, op = newOp('craft')) {
   if (o.k === 'arrows') {
     if (o.id === 'flecha_comun') p.arrows = Math.min(99, (p.arrows | 0) + o.n);
     else { p.ammo = p.ammo || {}; p.ammo[o.id] = (p.ammo[o.id] | 0) + o.n; }
+  } else if (o.k === 'item' && o.id === 'flare') {
+    p.flares = (p.flares | 0) + o.n;
   } else if (o.k === 'item') {
     for (let n = 0; n < o.n; n++) game.addToBag?.(o.id, true);   // ya comprobado que cabe
   } else if (o.k === 'inst') {
