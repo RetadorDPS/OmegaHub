@@ -72,7 +72,19 @@ await page.evaluate(async () => {
       // si algo más lo frena (el canto de un puesto del Área que la ruta
       // recta roza), el arnés lo pone en el siguiente punto y lo cuenta
       if (d < best - 0.05) { best = d; stuck = 0; }
-      else if (++stuck > 30) { stuck = 0; p.x = q.x; p.y = q.y; window.__walkJumps = (window.__walkJumps || 0) + 1; }
+      else if (++stuck > 30) {
+        stuck = 0;
+        // diagnóstico de atascos: dónde estaba, a dónde iba y en qué estado
+        (window.__walkDbg || (window.__walkDbg = [])).length < 6 && window.__walkDbg.push({ at: [+p.x.toFixed(2), +p.y.toFixed(2)], q: [+q.x.toFixed(2), +q.y.toFixed(2)], z: +(p.z || 0).toFixed(2), rest: !!p.resting, pk: p.pk?.state || p.move || null, dodge: !!p.dodge, atk: !!p.atk, st: g.state, night: !!g.isNight });
+        window.__walkJumps = (window.__walkJumps || 0) + 1;
+        // La navegación de la Región 1 (y del Área, que está dentro) va por los
+        // centros de las celdas lógicas, y uno coincide con la hoguera del Área:
+        // las criaturas lo rodean deslizándose, pero el arnés, que pone al
+        // jugador justo en el punto, se quedaba atrapado (fallo intermitente,
+        // según dónde acabara el paso 12). Un punto dentro de algo sólido se salta.
+        if (g.world.circleBlocked(p.floor, q.x, q.y, p.radius || 0.34)) { i++; best = Infinity; if (i >= path.length) return res(true); }
+        else { p.x = q.x; p.y = q.y; }
+      }
       if (d < 0.4) { i++; best = Infinity; if (i >= path.length) return res(true); }
       else { const s = Math.min(d, speed * dt); p.x += (dx / d) * s; p.y += (dy / d) * s; p.dir = Math.atan2(dy, dx); }
       requestAnimationFrame(step);
@@ -211,6 +223,14 @@ const fight = await page.evaluate(async () => {
   const t0 = performance.now(); let hits0 = window.__log.ev['combat.hit'] || 0;
   while (!gv.dead && performance.now() - t0 < 15000) {
     p.dir = Math.atan2(gv.y - p.y, gv.x - p.x);
+    // con la vida a 1 muchas criaturas huyen: como haría una persona, se la persigue
+    // (antes el arnés solo giraba y el paso fallaba de vez en cuando)
+    const dd = Math.hypot(gv.x - p.x, gv.y - p.y);
+    if (dd > 1.7) {
+      const s = Math.min(dd - 1.4, 0.8), nx = p.x + Math.cos(p.dir) * s, ny = p.y + Math.sin(p.dir) * s;
+      if (!g.world.circleBlocked(p.floor, nx, ny, p.radius || 0.34)) { p.x = nx; p.y = ny; }
+      else { p.x = gv.x - Math.cos(p.dir) * 1.4; p.y = gv.y - Math.sin(p.dir) * 1.4; }
+    }
     g.input.press.attack = true;
     if ((window.__log.ev['combat.hit'] || 0) - hits0 >= 2 && gv.hp > 1) gv.hp = 1;   // arnés: abrevia el combate
     await new Promise((r) => setTimeout(r, 120));
@@ -240,7 +260,7 @@ const walked3 = await page.evaluate((c) => window.__walk(c.x, c.y, 12), home);
 await wait(800);
 d = await D();
 L = await page.evaluate(() => window.__log);
-t('13 regreso al Área (vuelve_area, música de regreso, refugio)', walked3 && L.trans.includes('vuelve_area') && (L.ev['player.return'] || 0) > 0 && d.phase === 'refugio' && ['return', 'camp'].includes(d.music), `${JSON.stringify(d)} · atascos salvados por el arnés ${await page.evaluate(() => window.__walkJumps || 0)}${walked3 ? '' : ' · paseo: ' + await page.evaluate(() => window.__walkEnd)} · música ${[...new Set(L.music)].join('→')}`);
+t('13 regreso al Área (vuelve_area, música de regreso, refugio)', walked3 && L.trans.includes('vuelve_area') && (L.ev['player.return'] || 0) > 0 && d.phase === 'refugio' && ['return', 'camp'].includes(d.music), `${JSON.stringify(d)} · atascos salvados por el arnés ${await page.evaluate(() => window.__walkJumps || 0)}${walked3 ? '' : ' · paseo: ' + await page.evaluate(() => window.__walkEnd) + ' · ' + JSON.stringify(await page.evaluate(() => window.__walkDbg || []))} · música ${[...new Set(L.music)].join('→')}`);
 await mark(13, 'regreso');
 
 t('sin errores de JavaScript', errors.length === 0, errors.slice(0, 3).join(' | '));
