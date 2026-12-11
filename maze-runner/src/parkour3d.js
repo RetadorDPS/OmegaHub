@@ -34,7 +34,7 @@ function mats(R) {
     vine: L({ color: 0x4f7a34, side: THREE.DoubleSide }),
     hold: L({ color: 0xd8cfbd }),                       // asideros: claros, se leen de lejos
     rope: L({ color: 0xb79a63 }),
-    moss: L({ color: 0x3f5f2a }),
+    moss: L({ color: 0x2f4224 }),   // C0: más oscuro (antes se leía como una placa verde)
     gold: new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.7, roughness: 0.35 }),
     flag: L({ color: 0xc8402e, side: THREE.DoubleSide }),
   };
@@ -65,6 +65,32 @@ function cyl(r, len, x, y, z, axis = 'x', seg = 9) {
 function rock(sx, sy, sz, x, y, z, seed) {
   const g = new THREE.DodecahedronGeometry(0.5, 0);
   g.scale(sx, sy, sz); g.rotateY(seed * 1.7); g.translate(x, y, z);
+  return g;
+}
+
+/** C0: piedra o roca irregular (icosaedro deformado con ruido estable). */
+function boulder(sx, sy, sz, x, y, z, seed, detail = 1) {
+  const g = new THREE.IcosahedronGeometry(0.5, detail);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+    const n = Math.sin(vx * 7.1 + seed) * Math.cos(vz * 6.3 - seed * 0.7) * 0.5 + Math.sin(vy * 9.7 + seed * 1.3) * 0.5;
+    const k = 1 + 0.16 * n;
+    p.setXYZ(i, vx * k, vy < -0.2 ? -0.2 + (vy + 0.2) * 0.3 : vy * k, vz * k);   // base aplanada: asienta en el suelo
+  }
+  g.computeVertexNormals();
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (sx + sz), uv.getY(i) * sy);
+  g.scale(sx, sy, sz); g.rotateY(seed * 1.3); g.translate(x, y, z);
+  return g;
+}
+/** C0: rama o viga inclinada entre dos puntos (cilindro de a a b). */
+function beam(r, ax, ay, az, bx, by, bz, seg = 7) {
+  const len = Math.hypot(bx - ax, by - ay, bz - az);
+  const g = new THREE.CylinderGeometry(r * 0.85, r, len, seg);
+  const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * r * 6, uv.getY(i) * len * 0.5);
+  const dir = new THREE.Vector3(bx - ax, by - ay, bz - az).normalize();
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir));
+  g.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
   return g;
 }
 
@@ -116,9 +142,26 @@ function buildFeature(bag, M, ft) {
   switch (ft.style) {
     case 'log': case 'column': {
       const r = h / 2, len = long ? w : d;
-      bag.add(ft.style === 'log' ? M.wood : M.stone, cyl(r, len, cx, r, cy, long ? 'x' : 'z'));
-      if (ft.style === 'log') for (let k = 0; k < 2; k++) bag.add(M.woodDark, cyl(0.09, 0.6, cx + (long ? (k - 0.5) * len * 0.5 : 0), r * 1.6, cy + (long ? 0 : (k - 0.5) * len * 0.5), 'y', 6));
-      else { bag.add(M.stoneDark, box(long ? 0.5 : d * 0.9, h * 1.05, long ? d * 0.9 : 0.5, long ? ft.x0 + 0.25 : cx, h * 0.52, long ? cy : ft.y0 + 0.25)); }
+      if (ft.style === 'log') {
+        // C0: tronco caído de verdad. Sin estacas: asienta en el suelo (algo
+        // hundido), con muñones de ramas rotas, la cepa de raíces en un extremo
+        // y musgo por encima; alguna piedra calza la base.
+        const ax = long ? 1 : 0, ay = long ? 0 : 1, e0 = long ? ft.x0 : ft.y0;
+        const P = (t, up = 0, side = 0) => [long ? e0 + t * len : cx + side, up, long ? cy + side : e0 + t * len];
+        bag.add(M.wood, cyl(r * 1.04, len * 0.98, cx, r * 0.96, cy, long ? 'x' : 'z', 12));
+        for (let k = 0; k < 3; k++) {
+          const t = 0.22 + k * 0.27 + (((s >> (k * 3)) & 3) - 1.5) * 0.03, sd = ((s >> k) & 1) ? 1 : -1;
+          const [bx0, , bz0] = P(t, 0, 0);
+          bag.add(M.woodDark, beam(0.06 + 0.02 * (k & 1), bx0, r * 1.2, bz0, bx0 + ay * sd * 0.35 + ax * 0.12, r * 1.9 + 0.1 * k, bz0 + ax * sd * 0.35 + ay * 0.12, 6));
+        }
+        const [rx, , rz] = P(1.0);
+        bag.add(M.woodDark, boulder(r * 2.6, r * 2.5, r * 2.6, rx + ax * 0.05, r * 0.95, rz + ay * 0.05, s & 31, 1));     // cepa
+        bag.add(M.moss, cyl(r * 0.5, len * 0.6, cx, r * 1.88, cy, long ? 'x' : 'z', 6));
+        for (let k = 0; k < 2; k++) { const [qx, , qz] = P(0.3 + k * 0.4, 0, (k ? 1 : -1) * (r + 0.12)); bag.add(M.rock, boulder(0.32, 0.22, 0.28, qx, 0.08, qz, k + (s & 7), 0)); }
+        break;
+      }
+      bag.add(M.stone, cyl(r, len, cx, r, cy, long ? 'x' : 'z'));
+      { bag.add(M.stoneDark, box(long ? 0.5 : d * 0.9, h * 1.05, long ? d * 0.9 : 0.5, long ? ft.x0 + 0.25 : cx, h * 0.52, long ? cy : ft.y0 + 0.25)); }
       break;
     }
     case 'brokenwall': case 'ruinwall': {
@@ -128,25 +171,39 @@ function buildFeature(bag, M, ft) {
         const bx = long ? ft.x0 + (t0 + t1) / 2 * w : cx, by = long ? cy : ft.y0 + (t0 + t1) / 2 * d;
         bag.add(M.stone, box(long ? w / n * 0.98 : w, hh, long ? d : d / n * 0.98, bx, hh / 2, by));
       }
-      if (ft.style === 'ruinwall') bag.add(M.moss, box(w * 0.98, 0.05, d * 0.98, cx, h + 0.02, cy));
+      if (ft.style === 'ruinwall') for (let k = 0; k < 2; k++) bag.add(M.moss, boulder(w * (0.45 + 0.2 * k), 0.07, d * (0.5 + 0.15 * k), cx + (k - 0.5) * w * 0.25, h - 0.005, cy + (k - 0.5) * d * 0.2, (s >> k) & 31, 1));
       break;
     }
     case 'barricade': {
       const len = long ? w : d;
       for (let k = 0; k < 3; k++) bag.add(M.plank, box(long ? len : 0.12, 0.22, long ? 0.12 : len, cx + (long ? 0 : (k - 1) * 0.3), 0.25 + k * 0.32, cy + (long ? (k - 1) * 0.3 : 0)));
-      for (let k = 0; k < Math.max(2, len / 1.4); k++) { const t = (k + 0.5) / Math.max(2, len / 1.4); bag.add(M.woodDark, box(0.5, h, 0.5, long ? ft.x0 + t * w : cx, h / 2, long ? cy : ft.y0 + t * d)); }
+      for (let k = 0; k < Math.max(2, len / 1.4); k++) { const t = (k + 0.5) / Math.max(2, len / 1.4); const px = long ? ft.x0 + t * w : cx, pz = long ? cy : ft.y0 + t * d; bag.add(M.woodDark, beam(0.2, px, 0, pz, px + 0.04, h, pz - 0.03, 8)); bag.add(M.rock, boulder(0.5, 0.25, 0.45, px, 0.08, pz, k + (s & 15), 0)); }
       break;
     }
     case 'rock': case 'rockface': {
-      bag.add(M.rock, box(w, h, d, cx, h / 2, cy));
-      for (let k = 0; k < 3; k++) bag.add(M.rock, rock(Math.min(w, 1.4), h * 0.5, Math.min(d, 1.4), ft.x0 + ((s >> (k * 4)) & 15) / 15 * w, h * 0.85, ft.y0 + ((s >> (k * 4 + 2)) & 15) / 15 * d, k));
+      // C0: roca de verdad (no una caja): un bloque irregular que cubre la caja de
+      // colisión, con otra roca menor al pie y tierra suelta
+      bag.add(M.rock, boulder(w * 1.18, h * 1.16, d * 1.18, cx, h * 0.5, cy, s & 63, 1));
+      bag.add(M.rock, boulder(Math.min(w, 1.2) * 0.6, h * 0.45, Math.min(d, 1.2) * 0.6, long ? ft.x1 + 0.15 : cx + 0.2, h * 0.16, long ? cy + 0.25 : ft.y1 + 0.15, (s >> 6) & 31, 1));
+      if (h > 0.6) bag.add(M.moss, boulder(w * 0.7, 0.12, d * 0.7, cx, h * 1.02, cy, (s >> 3) & 31, 1));
       break;
     }
-    case 'crate': case 'plank': case 'boardwalk': {
-      bag.add(ft.style === 'crate' ? M.wood : M.plank, box(w, 0.18, d, cx, h - 0.09, cy));
+    case 'crate': {
+      // C0: en lugar de un cajón, un sillar caído de la muralla: piedra tallada
+      // gastada, con las esquinas rotas, musgo arriba y cascotes al pie
+      bag.add(M.stone, box(w * 0.98, h * 0.96, d * 0.98, cx, h * 0.48, cy, (((s & 7) - 3.5) * 0.012)));
+      bag.add(M.stoneDark, box(w * 1.02, 0.1, d * 1.02, cx, h * 0.97, cy));
+      for (let k = 0; k < 4; k++) {
+        const ex = k & 1 ? ft.x1 : ft.x0, ey = k & 2 ? ft.y1 : ft.y0;
+        bag.add(M.rock, boulder(0.36, 0.26, 0.32, ex + (k & 1 ? 0.12 : -0.12), 0.1, ey + (k & 2 ? 0.1 : -0.1), k + (s & 15), 0));
+      }
+      bag.add(M.moss, boulder(w * 0.6, 0.08, d * 0.55, cx - w * 0.1, h * 1.0, cy + d * 0.05, s & 31, 1));
+      break;
+    }
+    case 'plank': case 'boardwalk': {
+      bag.add(M.plank, box(w, 0.18, d, cx, h - 0.09, cy));
       const nx = Math.max(2, Math.round(w / 1.5)), ny = Math.max(2, Math.round(d / 1.5));
       for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) if (i === 0 || j === 0 || i === nx - 1 || j === ny - 1) bag.add(M.woodDark, box(0.18, h - 0.18, 0.18, ft.x0 + 0.15 + i * (w - 0.3) / (nx - 1), (h - 0.18) / 2, ft.y0 + 0.15 + j * (d - 0.3) / (ny - 1)));
-      if (ft.style === 'crate') bag.add(M.plank, box(w * 0.96, (h - 0.2) * 0.96, d * 0.96, cx, (h - 0.2) / 2, cy));
       break;
     }
     case 'stone': {
@@ -166,7 +223,7 @@ function buildFeature(bag, M, ft) {
     case 'roots': case 'rootrock': {
       bag.add(M.rock, box(w, h, d, cx, h / 2, cy));
       for (let k = 0; k < 5; k++) bag.add(M.woodDark, cyl(0.12 + ((s >> k) & 3) * 0.03, h * 1.1, ft.x0 + ((s >> (k * 3)) & 7) / 7 * w, h * 0.5, ft.y0 + ((s >> (k * 3 + 1)) & 7) / 7 * d, 'y', 6));
-      bag.add(M.moss, box(w * 0.98, 0.06, d * 0.98, cx, h + 0.03, cy));
+      bag.add(M.moss, boulder(w * 0.8, 0.08, d * 0.75, cx, h - 0.005, cy, s & 31, 1));
       break;
     }
     case 'tower': {
@@ -212,11 +269,32 @@ function buildFeature(bag, M, ft) {
     case 'shed': case 'bramble': {
       const t = (ft.top || h + 1) - h;
       if (ft.style === 'shed') {
-        const roof = box(w * 1.05, 0.12, d * 1.1, cx, h + 0.35, cy); bag.add(M.plank, roof);
-        bag.add(M.woodDark, box(0.16, h + 0.6, 0.16, ft.x0 + 0.1, (h + 0.6) / 2, ft.y0 + 0.1));
-        bag.add(M.woodDark, box(0.16, h + 0.2, 0.16, ft.x1 - 0.1, (h + 0.2) / 2, ft.y1 - 0.1));
-        bag.add(M.woodDark, box(0.16, t + h, 0.16, ft.x1 - 0.1, (t + h) / 2, ft.y0 + 0.1));
-        bag.add(M.plank, box(w * 0.5, 0.1, d * 0.6, cx + w * 0.2, h + 0.7, cy - d * 0.1));
+        // C0: no una caseta: un techo derrumbado que cruza el pasillo. Vigas de
+        // tronco de muro a muro (eje largo), algo inclinadas, que apoyan en un
+        // murete roto contra una pared y en dos pies derechos y cascotes contra
+        // la otra; tablas sueltas encima. Se pasa por el eje corto, por debajo
+        // de h (la entrada y la salida quedan libres).
+        const L2 = long ? w : d, S2 = long ? d : w, a0 = long ? ft.x0 : ft.y0, b0 = long ? ft.y0 : ft.x0;
+        const W3 = (a, b, y) => (long ? [a, y, b] : [b, y, a]);
+        const nb = Math.max(3, Math.round(S2 / 0.42));
+        for (let k = 0; k < nb; k++) {
+          const b = b0 + (k + 0.5) / nb * S2 + (((s >> (k % 12)) & 3) - 1.5) * 0.04;
+          const hi = h + 0.3 + ((s >> k) & 1) * 0.1, lo = h + 0.12 + (k % 2) * 0.05;
+          const [x1, y1, z1] = W3(a0 - 0.15, b - 0.03, hi), [x2, y2, z2] = W3(a0 + L2 + 0.15, b + 0.03, lo);
+          bag.add(k % 2 ? M.woodDark : M.wood, beam(0.1, x1, y1, z1, x2, y2, z2, 7));
+        }
+        // murete roto contra una pared
+        const [wx, , wz] = W3(a0 + 0.17, b0 + S2 / 2, 0);
+        bag.add(M.stone, box(long ? 0.35 : S2, h + 0.36, long ? S2 : 0.35, wx, (h + 0.36) / 2, wz));
+        bag.add(M.rock, boulder(0.45, 0.3, 0.4, wx, h + 0.42, wz, s & 31, 0));
+        // pies derechos (troncos rugosos) y cascotes contra la otra
+        for (const b of [b0 + 0.12, b0 + S2 - 0.12]) {
+          const [px, , pz] = W3(a0 + L2 - 0.14, b, 0);
+          bag.add(M.woodDark, beam(0.09, px, 0, pz, px + 0.02, h + 0.14, pz - 0.02, 6));
+          bag.add(M.rock, boulder(0.36, 0.26, 0.34, px, 0.1, pz, (s + Math.round(b * 7)) & 31, 0));
+        }
+        const [tx, ty, tz] = W3(a0 + L2 * 0.55, b0 + S2 * 0.5, h + 0.48);
+        bag.add(M.plank, box(long ? L2 * 0.5 : S2 * 0.8, 0.06, long ? S2 * 0.8 : L2 * 0.5, tx, ty, tz, 0.12));
       } else {
         bag.add(M.moss, box(w, t, d, cx, h + t / 2, cy));
         for (let k = 0; k < 4; k++) bag.add(M.vine, rock(1.1, 0.9, 1.1, ft.x0 + ((s >> (k * 4)) & 15) / 15 * w, h + t * 0.6, ft.y0 + ((s >> (k * 4 + 2)) & 15) / 15 * d, k));

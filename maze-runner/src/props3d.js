@@ -9,6 +9,7 @@
    ============================================================= */
 
 import * as THREE from '../vendor/three.module.js';
+import { mergeVertices } from '../vendor/BufferGeometryUtils.js';
 
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas');
@@ -125,20 +126,23 @@ function fireTexture() {
 
 /** Fusiona geometrías transformadas en una sola (no indexada). */
 function mergeGeos(list) {
-  const pos = [], nrm = [], uv = [];
+  const pos = [], nrm = [], uv = [], cols = [];
   const v = new THREE.Vector3();
   const nm = new THREE.Matrix3();
+  const anyCol = list.some((q) => q.geo.attributes.color);   // C0: colores por vértice (fogata)
   for (const { geo, m } of list) {
     const g = geo.index ? geo.toNonIndexed() : geo;
-    const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
+    const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, c = g.attributes.color;
     nm.getNormalMatrix(m);
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(m); pos.push(v.x, v.y, v.z);
       v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nrm.push(v.x, v.y, v.z);
       uv.push(u.getX(i), u.getY(i));
+      if (anyCol) cols.push(c ? c.getX(i) : 1, c ? c.getY(i) : 1, c ? c.getZ(i) : 1);
     }
   }
   const out = new THREE.BufferGeometry();
+  if (anyCol) out.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -295,13 +299,38 @@ function buildGarden(garden) {
 function buildCampfire(cf) {
   const group = new THREE.Group();
   if (!cf) return { group, fire: null };
-  const stone = new THREE.MeshLambertMaterial({ color: 0x77736d, flatShading: true });
+  // C0: piedras de río redondeadas y distintas entre sí (no dodecaedros
+  // iguales), tiznadas por dentro y por arriba, y un lecho de ceniza.
+  const stone = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
   const parts = [];
-  const rock = new THREE.DodecahedronGeometry(0.28, 0);
-  for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * Math.PI * 2;
-    parts.push({ geo: rock, m: mat4(cf.x + Math.cos(a) * 0.85, 0.12, cf.y + Math.sin(a) * 0.85, a, 1, 0.7, 1) });
+  const N = 13;
+  for (let k = 0; k < N; k++) {
+    const a = (k / N) * Math.PI * 2 + Math.sin(k * 2.3) * 0.12;
+    const sz = 0.22 + 0.09 * ((k * 7) % 5) / 4, rr = 0.86 + 0.06 * Math.sin(k * 1.7);
+    const g0 = new THREE.IcosahedronGeometry(sz, 1); g0.deleteAttribute('normal'); g0.deleteAttribute('uv');
+    const g = mergeVertices(g0); g0.dispose();          // vértices compartidos: sombreado suave
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    const P = g.attributes.position, col = new Float32Array(P.count * 3);
+    const base = [0.19, 0.16, 0.12].map((c) => c * (0.75 + 0.5 * ((k * 5) % 7) / 6));   // albedo lineal
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      const n = 1 + 0.13 * Math.sin(x * 19 + k) * Math.cos(z * 17 - k) + 0.08 * Math.sin(y * 23 + k * 3);
+      P.setXYZ(i, x * n * 1.15, (y < -sz * 0.3 ? -sz * 0.3 : y) * n * 0.75, z * n);
+      // hollín: la cara hacia el fuego (x local −, tras girar) y la parte alta
+      const soot = Math.min(1, Math.max(0, -x / sz) * 0.8 + Math.max(0, y / sz) * 0.35);
+      for (let c = 0; c < 3; c++) col[i * 3 + c] = base[c] * (1 - 0.72 * soot);
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeVertexNormals();
+    parts.push({ geo: g, m: mat4(cf.x + Math.cos(a) * rr, sz * 0.32, cf.y + Math.sin(a) * rr, -a, 1, 1, 1) });
   }
+  // lecho de ceniza y brasas (disco con el centro gris claro y el borde negro)
+  const ash = new THREE.CircleGeometry(0.78, 20);
+  ash.rotateX(-Math.PI / 2);
+  { const P = ash.attributes.position, col = new Float32Array(P.count * 3);
+    for (let i = 0; i < P.count; i++) { const r = Math.hypot(P.getX(i), P.getZ(i)) / 0.78; const v = 0.05 + 0.13 * (1 - r) * (1 - r); col.set([v * 1.05, v, v * 0.95], i * 3); }
+    ash.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+  parts.push({ geo: ash, m: mat4(cf.x, 0.02, cf.y, 0, 1, 1, 1) });
   const rocks = shadowed(new THREE.Mesh(mergeGeos(parts), stone));
   const logMat = new THREE.MeshLambertMaterial({ map: barkTexture() });
   const logGeo = new THREE.CylinderGeometry(0.09, 0.1, 1.3, 6);

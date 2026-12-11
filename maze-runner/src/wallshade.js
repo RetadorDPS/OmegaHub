@@ -146,11 +146,32 @@ export function buildWallMask(world, floor) {
   return tex;
 }
 
-/** Uniformes compartidos por todos los suelos (se cambia el mapa al bajar). */
-export const floorUniforms = { uWallMask: { value: null }, uMaskSize: { value: new THREE.Vector2(1, 1) } };
+/** Uniformes compartidos por todos los suelos (se cambia el mapa al bajar).
+    C0: uCamp = (x, z, radio, activo) de la fogata del Área (tierra pisada). */
+export const floorUniforms = { uWallMask: { value: null }, uMaskSize: { value: new THREE.Vector2(1, 1) }, uCamp: { value: new THREE.Vector4(0, 0, 0, 0) } };
+
+/** C0: carácter del suelo de cada casilla (src/data/biomes.js TILES).
+    dirt: claros de tierra pisada · peb: guijarros · leaf: hojarasca ·
+    crack: grietas · wet: charcos/humedad (oscurece) · dcol: color de la tierra
+    (albedo LINEAL: el sombreador trabaja en lineal). */
+export const GROUND = {
+  0: { dirt: 0.55, peb: 0.35, leaf: 0.1, crack: 0, wet: 0.15, dcol: [0.113, 0.088, 0.059] },    // El Área (pradera)
+  1: { dirt: 0.25, peb: 0.45, leaf: 0.35, crack: 0.3, wet: 0.3, dcol: [0.092, 0.080, 0.063] },   // Clásico
+  2: { dirt: 0.15, peb: 0.15, leaf: 0, crack: 0.8, wet: 0.45, dcol: [0.050, 0.050, 0.055] },     // Industrial (manchas de aceite)
+  3: { dirt: 0.45, peb: 0.7, leaf: 0.45, crack: 0.45, wet: 0.25, dcol: [0.126, 0.101, 0.071] },   // Ruinas
+  4: { dirt: 0, peb: 0.2, leaf: 0, crack: 0.6, wet: 0.2, dcol: [0.042, 0.021, 0.017] },          // CRUEL
+  5: { dirt: 0.35, peb: 0.4, leaf: 0.6, crack: 0.2, wet: 0.3, dcol: [0.092, 0.076, 0.050] },    // Ruinas verdes
+  6: { dirt: 0.5, peb: 0.15, leaf: 0.3, crack: 0, wet: 0.85, dcol: [0.067, 0.059, 0.038] },     // Pantano
+  7: { dirt: 0.2, peb: 0.8, leaf: 0, crack: 0.5, wet: 0.5, dcol: [0.067, 0.063, 0.059] },       // Caverna
+  8: { dirt: 0.3, peb: 0.4, leaf: 0.1, crack: 0.7, wet: 0.2, dcol: [0.101, 0.088, 0.076] },     // Fortaleza
+  9: { dirt: 0.3, peb: 0.3, leaf: 0.9, crack: 0, wet: 0.35, dcol: [0.084, 0.063, 0.038] },       // Bosque profundo
+};
 
 /** Suelo: se oscurece y se llena de musgo al pie de los muros. */
-export function enhanceFloor(mat, moss = 1) {
+export function enhanceFloor(mat, moss = 1, tile = -1) {
+  const G = GROUND[tile] || { dirt: 0, peb: 0, leaf: 0, crack: 0, wet: 0, dcol: [0.084, 0.071, 0.055] };
+  const uG = { value: new THREE.Vector4(G.dirt, G.peb, G.leaf, G.crack) };
+  const uG2 = { value: new THREE.Vector4(G.wet, ...G.dcol) };
   mat.onBeforeCompile = (sh) => {
     VERT(sh);
     noiseUniform.value = mzNoiseTexture();
@@ -158,12 +179,71 @@ export function enhanceFloor(mat, moss = 1) {
     sh.uniforms.uMzDetail = detailUniform;
     Object.assign(sh.uniforms, floorUniforms);
     sh.uniforms.uMossF = { value: moss };
-    sh.fragmentShader = 'uniform sampler2D uWallMask; uniform vec2 uMaskSize; uniform float uMossF; uniform float uMzDetail;\n' + NOISE
+    sh.uniforms.uG = uG; sh.uniforms.uG2 = uG2;
+    sh.fragmentShader = 'uniform sampler2D uWallMask; uniform vec2 uMaskSize; uniform float uMossF; uniform float uMzDetail; uniform vec4 uG; uniform vec4 uG2; uniform vec4 uCamp;\n' + NOISE
       + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     {
       float w = texture2D(uWallMask, vWPos.xz / uMaskSize).r;
       float ao = smoothstep(0.04, 0.62, w);
+      vec2 P = vWPos.xz;
+      // C0 · antirrepetición: segunda lectura de la textura, girada y a otra
+      // escala, mezclada a rodales (se pierde la rejilla de baldosas)
+      #ifdef USE_MAP
+      {
+        vec2 uv2 = mat2(0.8, -0.6, 0.6, 0.8) * vMapUv * 0.47 + vec2(0.31, 0.17);
+        vec3 alt = diffuse * texture2D(map, uv2).rgb;
+        #ifdef USE_COLOR
+        alt *= vColor.rgb;
+        #endif
+        float bl = smoothstep(0.38, 0.62, mzFbm(P * 0.085 + 2.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, alt, bl * 0.55);
+      }
+      #endif
       if (uMzDetail > 0.5) {
+      float lum0 = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+      // claros de tierra pisada (y el corro gastado alrededor de la fogata)
+      float cd = uCamp.w > 0.5 ? length(P - uCamp.xy) / max(uCamp.z, 0.01) : 9.0;
+      float camp = (1.0 - smoothstep(0.55, 1.05, cd + 0.35 * (mzFbm(P * 0.6) - 0.5))) * uCamp.w;
+      float dn = mzFbm(P * 0.11 + 9.0);
+      float dirt = max(smoothstep(0.66 - 0.2 * uG.x, 0.8 - 0.2 * uG.x, dn) * uG.x, camp * 0.95);
+      vec3 dcol = uG2.yzw * (0.62 + 0.75 * mzN(P * 2.7)) * (0.75 + 0.6 * smoothstep(0.02, 0.2, lum0));
+      diffuseColor.rgb = mix(diffuseColor.rgb, dcol, clamp(dirt, 0.0, 1.0) * 0.85);
+      // humedad: rodales más oscuros y algo fríos (charcos secos, barro)
+      float wet = smoothstep(0.6, 0.72, mzFbm2(P * 0.07 + 4.0)) * uG2.x;
+      diffuseColor.rgb *= 1.0 - 0.38 * wet;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.85, 0.92, 1.0), wet * 0.5);
+      // guijarros: una piedra por celda (algunas), con su sombra de contacto
+      {
+        vec2 q = P * 3.1; vec2 c = floor(q);
+        float h1 = mzH21(c), h2 = mzH21(c + 17.3), h3 = mzH21(c + 5.1);
+        vec2 ctr = c + 0.25 + 0.5 * vec2(h1, h2);
+        vec2 dd = (q - ctr) * mat2(1.0, 0.0, 0.0, 1.35);
+        float r = 0.09 + 0.13 * h3, d = length(dd);
+        float on = step(1.0 - uG.y * 0.16 * (0.45 + dirt + 0.8 * ao), h2);
+        float stone = (1.0 - smoothstep(r * 0.7, r, d)) * on;
+        float shade = (smoothstep(r * 0.9, r * 1.1, d) - smoothstep(r * 1.15, r * 1.6, d)) * on;
+        // piedra del mismo tono que el suelo (algo más clara y gris), no un punto blanco
+        float lb = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+        vec3 scol = mix(diffuseColor.rgb, vec3(lb), 0.6) * (1.05 + 0.55 * h1) * (0.92 + 0.18 * (dd.y < 0.0 ? 1.0 : 0.0));
+        diffuseColor.rgb *= 1.0 - 0.35 * shade;
+        diffuseColor.rgb = mix(diffuseColor.rgb, scol, stone);
+      }
+      // hojarasca seca: hojas pequeñas, orientadas al azar, en rodales
+      {
+        float patchL = smoothstep(0.4, 0.62, mzFbm(P * 0.16 + 21.0)) * uG.z;
+        vec2 q = P * 5.3; vec2 c = floor(q);
+        float h1 = mzH21(c + 3.7), h2 = mzH21(c + 9.1), a = h1 * 6.283;
+        vec2 dd = q - c - 0.5 - 0.3 * vec2(h2 - 0.5, h1 - 0.5);
+        dd = mat2(cos(a), -sin(a), sin(a), cos(a)) * dd;
+        float leaf = (1.0 - smoothstep(0.85, 1.0, length(dd * vec2(3.2, 6.5)))) * step(1.0 - patchL * 0.85, h2);
+        vec3 lcol = mix(vec3(0.1, 0.045, 0.014), vec3(0.17, 0.09, 0.022), h1) * (0.75 + 0.4 * h2);
+        diffuseColor.rgb = mix(diffuseColor.rgb, lcol, leaf * 0.85);
+      }
+      // grietas finas (losas, asfalto, roca)
+      // (cortas y quebradas: el ruido fino corta la línea en tramos)
+      float cr = abs(mzN(P * 1.7 + 13.0) - 0.5) + 0.02 * mzN(P * 11.0);
+      float crack = (1.0 - smoothstep(0.004, 0.013, cr)) * smoothstep(0.58, 0.7, mzN(P * 0.21 + 1.0)) * smoothstep(0.35, 0.6, mzN(P * 3.3 + 5.0)) * uG.w;
+      diffuseColor.rgb *= 1.0 - 0.4 * crack;
       float n = mzFbm2(vWPos.xz * 0.45);
       float mossF = ao * smoothstep(0.35, 0.65, n + 0.15) * uMossF;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.17, 0.07) * (0.8 + 0.5 * n), mossF * 0.55);

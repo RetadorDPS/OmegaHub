@@ -141,14 +141,21 @@ if (ONLY.has('player')) {
 if (ONLY.has('grip')) {
   await quiet();
   const sp = await page.evaluate(() => window.__maze.game.world.spawn);
-  const list = (process.env.GRIP || 'machete,espada_brann,hacha_doble,spear,bow,escudo').split(',');
+  const list = (process.env.GRIP || 'machete_desbroce,espada_bastarda,hacha_barbada,lanza_hoja,arco_vigia,escudo_tablas').split(',');
   for (const wk of list) {
-    const ok = await page.evaluate((w) => {
-      const g = window.__maze.game, p = g.player;
-      const base = ['machete', 'spear', 'bow', 'fists'].includes(w);
-      if (w === 'escudo') { p.weapon = 'machete'; p.bladeId = null; return !!g.equipShieldForShots?.(); }
-      p.weapon = base ? w : 'machete'; p.bladeId = base ? null : w; return true;
+    const ok = await page.evaluate(async (w) => {
+      const g = window.__maze.game, p = g.player, I = await import('./src/inventory.js');
+      const put = (id) => {
+        const inst = I.makeInstance(p, id); if (!inst || I.equipNew(g, inst) === false) return false;
+        const sl = I.slotOf(id); if (sl !== 'shield') p.weapon = sl === 'blade' ? 'machete' : sl;
+        return true;
+      };
+      // escudo: con un arma de una mano (machete) en la otra
+      if (w.startsWith('escudo')) { put('machete_desbroce'); return put(w); }
+      if (p.shieldId) I.unequip(g, 'shield');
+      return put(w);
     }, wk);
+    notes['grip_' + wk] = { ok, weapon: await page.evaluate(() => { const p = window.__maze.game.player; return [p.weapon, p.bladeId, p.shieldId]; }) };
     await place(sp.x, sp.y, 0);
     await waitGame(1.2);
     await photo([sp.x + 2.2, 1.3, sp.y + 1.4], [sp.x, 1.0, sp.y], 45); await snap(`grip_${wk}_reposo`);
@@ -161,7 +168,7 @@ if (ONLY.has('grip')) {
     await keys(true, 'ShiftLeft'); await waitGame(0.6);
     await snap(`grip_${wk}_correr`);
     await keys(false, 'ShiftLeft', 'KeyW'); await waitGame(0.6);
-    if (wk !== 'bow' && wk !== 'escudo') {
+    if (!/arco|bow/.test(wk)) {
       await page.evaluate(() => window.__maze.game.combat.startMove(0));
       await page.evaluate(() => new Promise((res) => { const p = window.__maze.game.player; const tick = () => (!p.atk || p.atk.t >= p.atk.move.wind + p.atk.move.act * 0.5 ? res() : setTimeout(tick, 20)); tick(); }));
       await page.evaluate(() => { window.__photo = { rel: true, pos: [1.6, 1.4, 2.0], look: [0, 1.1, 0] }; });
@@ -228,9 +235,23 @@ if (ONLY.has('pk')) {
   let i = 0;
   for (const f of feats.slice(0, 14)) {
     const cx = (f.x0 + f.x1) / 2, cy = (f.y0 + f.y1) / 2, sz = Math.max(f.x1 - f.x0, f.y1 - f.y0);
-    await place(cx - sz - 2.2, cy, 0);
+    // la dirección más abierta (sin muros entre la cámara y el obstáculo)
+    const cam = await page.evaluate((cx, cy, sz, f) => {
+      const w = window.__maze.game.world; let best = null;
+      for (let k = 0; k < 16; k++) {
+        const a = k / 16 * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        const r0 = Math.max(f.x1 - f.x0, f.y1 - f.y0) / 2 + 0.6;
+        let free = 0;
+        for (let r = r0; r <= r0 + 5; r += 0.25) { if (w.circleBlocked(0, cx + c * r, cy + s * r, 0.3)) break; free = r; }
+        const sc = free + (k % 2 ? 0 : 0.01);
+        if (!best || sc > best.sc) best = { sc, a, free };
+      }
+      return best;
+    }, cx, cy, sz, f);
+    const dist = Math.min(cam.free, sz / 2 + 3.2), ca = Math.cos(cam.a), sa = Math.sin(cam.a);
+    await place(cx + ca * (dist + 1.2), cy + sa * (dist + 1.2), cam.a + Math.PI);
     await waitGame(0.5);
-    await photo([cx - sz - 1.5, 1.8, cy + sz + 1.5], [cx, (f.top || f.h || 1) * 0.5, cy], 55); await snap(`pk${String(i).padStart(2, '0')}_${f.k}_${f.style || ''}`);
+    await photo([cx + ca * dist + sa * 0.8, 1.6 + (f.h > 2 ? 1.2 : 0), cy + sa * dist - ca * 0.8], [cx, (f.top || f.h || 1) * 0.45, cy], 60); await snap(`pk${String(i).padStart(2, '0')}_${f.k}_${f.style || ''}`);
     i++;
   }
   await photo(null);
@@ -262,6 +283,20 @@ if (ONLY.has('ground')) {
   for (const b of bio.slice(0, 10)) {
     await place(b.x, b.y, 0); await waitGame(0.8);
     await photo([b.x - 2.5, 1.7, b.y - 1], [b.x + 2.5, 0, b.y + 1], 60); await snap(`suelo_bioma_${b.id}`);
+    // qué se ve en la parte baja de la imagen (para cazar parches blancos)
+    notes['rayos_' + b.id] = await page.evaluate(async () => {
+      const THREE = await import('./vendor/three.module.js');
+      const R = window.__maze.game.renderer, rc = new THREE.Raycaster(), out = [];
+      for (const [x, y] of [[-0.75, -0.75], [-0.4, -0.85], [0, -0.85], [0.5, -0.7]]) {
+        rc.setFromCamera(new THREE.Vector2(x, y), R.camera);
+        const h = rc.intersectObjects(R.scene.children, true).find((i) => i.object.visible && i.object.material && !i.object.isSprite);
+        if (!h) { out.push(null); continue; }
+        const o = h.object, m = Array.isArray(o.material) ? o.material[0] : o.material;
+        const path = []; for (let q = o; q && path.length < 4; q = q.parent) path.push(q.name || q.type);
+        out.push({ at: [x, y], d: +h.distance.toFixed(2), path: path.join('<'), mat: m.type + ':' + (m.name || '') + ':' + (m.color?.getHexString?.() || '') + (m.map ? ':map' : '') + (m.emissive ? ':e' + m.emissive.getHexString() : '') });
+      }
+      return out;
+    });
   }
   await photo(null);
 }

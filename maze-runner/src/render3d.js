@@ -568,7 +568,7 @@ export class Renderer {
     // oclusión al pie de los muros (musgo según el sector)
     const MOSS = [0.9, 1, 0.25, 0.5, 0];
     this.wallMat.forEach((m, i) => enhanceWall(m, MOSS[i] ?? 0.5));
-    this.floorMat.forEach((m, i) => enhanceFloor(m, [0.35, 1, 0.2, 0.45, 0][i] ?? 0.3));
+    this.floorMat.forEach((m, i) => enhanceFloor(m, [0.35, 1, 0.2, 0.45, 0][i] ?? 0.3, i));
     // M3: «Ruinas verdes» (bioma 5) usa el suelo de pradera y la piedra de las ruinas
     this.floorMat[5] = this.floorMat[5] || this.floorMat[0];
     this.wallMat[5] = this.wallMat[5] || this.wallMat[3];
@@ -582,7 +582,7 @@ export class Renderer {
       this.floorMat[t.id] = tf ? mat(tf) : this.floorMat[3];
       this.ceilMat[t.id] = tc ? mat(tc) : this.ceilMat[3];
       if (tw) enhanceWall(this.wallMat[t.id], t.wall.moss ?? 0.5);
-      if (tf) enhanceFloor(this.floorMat[t.id], t.floor.moss ?? 0.3);
+      if (tf) enhanceFloor(this.floorMat[t.id], t.floor.moss ?? 0.3, t.id);
     }
     this._loadRealTextures();
   }
@@ -2498,9 +2498,9 @@ export class Renderer {
     let near = 1;
     if (flashOn) {
       const f0 = p.floor | 0, c = Math.cos(p.dir), s = Math.sin(p.dir);
-      let d = 4.2;
-      for (let k = 0.45; k <= 4.2; k += 0.35) { if (w.circleBlocked?.(f0, p.x + c * k, p.y + s * k, 0.08)) { d = k; break; } }
-      const want = Math.max(0.22, Math.min(1, Math.pow(d / 4.2, 1.35)));
+      let d = 6;
+      for (let k = 0.45; k <= 6; k += 0.4) { if (w.circleBlocked?.(f0, p.x + c * k, p.y + s * k, 0.08)) { d = k; break; } }
+      const want = Math.max(0.2, Math.min(1, Math.pow(d / 6, 1.25)));
       this._flashNear = this._flashNear == null ? want : this._flashNear + (want - this._flashNear) * Math.min(1, (this._dt ?? 0.016) * 6);
       near = this._flashNear;
     }
@@ -2611,6 +2611,7 @@ export class Renderer {
     this.stream.update(a, dt, { maxR: 150 });   // ligero: sólo alrededor del plano
     floorUniforms.uWallMask.value = this.wallMasks?.[0] || null;
     floorUniforms.uMaskSize.value.set(w.W, w.H);
+    floorUniforms.uCamp.value.w = 0;   // C0: sin fogata en el título
     windUniform.value = performance.now() * 0.001;
     if (this.wallFlora) this.wallFlora.update(cam.position);
     if (w.bio && this.bioDress?.world !== w) { this.bioDress?.dispose(); this.bioDress = new BiomeDress(w, this); }
@@ -2767,6 +2768,9 @@ export class Renderer {
     this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;
     floorUniforms.uMaskSize.value.set(w.W, w.H);
+    // C0: corro de tierra pisada alrededor de la fogata del Área
+    const cf = game.camp?.fire;
+    floorUniforms.uCamp.value.set(cf?.x || 0, cf?.y || 0, 6.8, cf && p.floor === FL.SURFACE ? 1 : 0);
     windUniform.value = performance.now() * 0.001;
     if (this.wallFlora && p.floor === FL.SURFACE) this.wallFlora.update(this.camera.position);
     // M5B: capa de parkour (obstáculos, plataformas, cofres en alto, miradores, refugios)
