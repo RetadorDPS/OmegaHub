@@ -64,6 +64,7 @@ Estado de partida: `docs/fase6/AUDITORIA_M6B2_E2.md` §3. Hoy hay un cooperativo
 - operaciones de fabricación idempotentes y separadas del DOM y de la red;
 - recompensas del guardián una sola vez;
 - la escuadra NPC no entra en el cooperativo, para no mezclar estados sin autoridad;
+- en el cooperativo, fabricar, reparar, mejorar y fundir son **locales**, como el resto del inventario: se gastan tus materiales, el resultado vive solo en la partida cooperativa (nunca en las 3 ranuras individuales, `test-coop-slots`) y no hay intercambio ni competición. Así no se abre ningún exploit de transferencia. Cuando haya servidor autoritativo, `coop_craft` recibirá la misma operación con su id (`crafting.js` ya las numera y no repite una operación hecha);
 - esta propuesta;
 - la migración del cupo de 4 jugadores (`Backend/Supabase/coop_m6b2_cupo4.sql`) y su vuelta atrás, **preparadas y sin aplicar**: se aplican cuando el cliente y `test-coop` se adapten al 4.º jugador.
 

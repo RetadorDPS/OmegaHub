@@ -65,3 +65,51 @@ Lo cuenta el propio juego con `node tools/catalog.mjs` (o el botón «Catálogo 
 - 5 de los 13 tipos de punto de interés siguen sin implementar: tesoro, puerta de guardián, mecanismo, refugio oculto y recurso raro. La cámara del Custodio es una estructura única, no un punto de interés repetible.
 - La fabricación avanzada, la herrería y las mejoras son la entrega 2.
 - Nada probado en un móvil físico.
+
+## Entrega 2: fabricación, herrería, dificultades, online, rendimiento y cierre (bloques IV–VII, §24–45)
+
+Publicación: commit `{{E2_COMMIT}}`, despliegue `{{E2_DEPLOY}}`, sw `f6m6b4`. APK: `{{E2_APK}}`.
+
+Auditoría de la entrega: `docs/fase6/AUDITORIA_M6B2_E2.md`.
+
+### Lo hecho
+
+| Pedido | Hecho | Prueba |
+|---|---|---|
+| **§24–25 Fabricación y estaciones** | **44 recetas** (`src/data/recipes.js`): munición 9, consumibles 5, luces 3, herramientas 4, componentes 5, armas 8, armadura 10. Panel «⚒ Fabricar» (menú «más» y mochila) con cuatro pestañas: fabricar, reparar, mejorar y fundir. Cada receta dice qué falta. Tres estaciones: **sobre la marcha**; **banco**, junto a una hoguera o en una forja; y **forja**, la de Brann en el Área o un **yunque del Laberinto** (antesala de la Cámara y campamentos de las Ruinas, visibles en 3D y siempre en suelo libre). | `test-craft` 1–4 y 12 |
+| **§26 Materiales** | Los de siempre más los de las especies (cuero, aguijón, hierro, circuito) y **huesos** de las bestias y sus guaridas. Las recetas piden poco de lo común: la fabricación acompaña a la aventura, no la sustituye. | `test-craft`, `test-species` |
+| **§27 Reparación** | Por pieza en la forja (monedas y materiales según la rareza) y de campo con **piedra de afilar** (arma) o **remiendos** (armadura). | `test-craft` 5 y 10 |
+| **§28 Mejoras +N** | +1 a +5 según la rareza (común +1 … legendaria +5). Cada nivel suma +6 % de daño o de protección **dentro de los topes** de siempre (`gearcalc.js`). Se ven en el nombre («+3»), se guardan con la pieza y una operación repetida no cobra dos veces. | `test-craft` 8 |
+| **§29–30 Fusión y combinaciones** | Dos piezas iguales de la misma rareza dan una de la rareza siguiente (como mucho épica, y nunca por encima del techo de la dificultad). Pide confirmación, crea la nueva antes de gastar las dos y no duplica. Las únicas no se funden. Combinaciones: por ejemplo, flecha luminosa = flechas comunes + cristal. | `test-craft` 9 |
+| **§31 Flechas especiales** | **Reforzada**: empuja y casi no se rompe. **Luminosa**: deja 45 s de luz verdosa que asusta un poco. Entran en el ciclo del arco. | `test-craft` 6 |
+| **§32–33 Herramientas e iluminación** | **Cepo**: se arma en el suelo, atrapa, hiere y frena; hasta 3. **Antorcha**: se clava, da 4 min de luz del mundo y asusta; hasta 3. **Farol reforzado** (más alcance) seleccionable en la mochila. **Lente** (más alcance) y **celda** (−20 % de gasto por nivel) para la linterna y el farol. | `test-craft` 5–7 |
+| **§34 Persistencia** | Munición, mejoras, luces, cepos, antorchas y +N se guardan. Las partidas anteriores cargan igual. | `test-craft` 11, `test-oldsave` (tres versiones) |
+| **§35 Cuatro dificultades** | Fácil, Normal, Difícil y Pesadilla, con sus reglas de siempre. Lo fabricado, mejorado o fundido respeta el techo de rareza de la dificultad. Las escuadras funcionan en todas. Las ventajas de diagnóstico solo con `?dev=1`. | `test-difficulty` 56/56, `test-craft` 10, `test-devtools` |
+| **§36 Cooperativo** | Auditado (estado real, sin adornos) en `AUDITORIA_M6B2_E2.md` §3: cooperativo privado de 2–3 jugadores, real, con anfitrión de confianza y sin migración de anfitrión. La fabricación en el cooperativo es local, como el resto del inventario, y nunca toca las ranuras individuales. | `test-coop`, `test-coop-slots` |
+| **§37 Arquitectura para 4 jugadores y NPC** | Propuesta técnica en `ONLINE_PROPUESTA_M6B2.md`: datos locales, compartidos y autoritativos; ids estables; operaciones idempotentes; costes reales del plan gratuito. La migración del cupo de 4 está **preparada y no aplicada** (`Backend/Supabase/coop_m6b2_cupo4*.sql`): cambia el servidor de producción y antes hay que adaptar el cliente y `test-coop` al 4.º jugador. | — |
+| **§38 Recursos gratuitos** | Investigados con su licencia en `RECURSOS_GRATUITOS_M6B2.md`. **No se incorpora ninguno**: la red del entorno no deja descargarlos para comprobar el peso y la calidad. Todo lo nuevo es código propio procedural. | — |
+| **§39 Rendimiento** | Las luces dinámicas usan un grupo fijo y se reparten por cercanía. Los yunques solo se dibujan a menos de 45 m. Cepos, antorchas y yunques comparten geometrías y materiales. Medidas abajo. | `test-perf`, `bench-fps` |
+| **§40 Diagnóstico** | Panel ampliado: compañeros (contigo, en el Área, caídos), luces dinámicas encendidas por tipo, cepos, eventos recientes del juego y **«Marcar»** para comparar antes y después en el informe copiable. | `test-craft` 12 |
+| **§41–42 Pruebas y experiencia completa** | Expediciones de 40 min en solitario y de 25 con escuadra sobre el juego real (`tools/test-experiencia.mjs`). Resultados y conclusiones en `docs/fase6/EXPERIENCIA_M6B2.md`. | `test-experiencia` |
+
+### Errores corregidos (algunos venían de antes)
+
+- **La bengala de un alijo iba a la mochila como un objeto inservible** («?»). Ahora suma al contador de bengalas (máximo 8). Las partidas con ese objeto lo convierten al cargar.
+- **El yunque de la antesala de la Cámara estaba en NaN**: la antesala es un rectángulo y se leía como un punto. Además, un yunque de campamento caía dentro de un muro: ahora se busca el primer hueco libre.
+- **El audio se rompía con una posición no finita** (`setListener`). Ahora la ignora en lugar de lanzar un error en el bucle.
+- El panel de fabricación no se abría (faltaba en la lista de paneles), y la descripción de la antorcha y la de la flecha reforzada no coincidían con lo que hacían.
+
+### Rendimiento medido
+
+{{E2_PERF}}
+
+### Regresión final
+
+{{E2_REG}}
+
+### Limitaciones conocidas
+
+- Sigue habiendo **un** guardián, y las regiones 3 y 4 siguen sin generar.
+- El online sigue siendo el cooperativo privado de 2–3 jugadores. El cupo de 4 está preparado y no aplicado. No hay migración de anfitrión ni inventario autoritativo.
+- La subida de nivel es rápida al matar criaturas de etapas altas (ver `EXPERIENCIA_M6B2.md`). Queda como decisión de equilibrio.
+- **Nada probado en un móvil físico.** Las medidas de rendimiento son de Chrome sin GPU (SwiftShader).
