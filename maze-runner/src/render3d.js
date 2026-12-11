@@ -62,6 +62,7 @@ import { TILES, TILE, BIOME_CATALOG } from './data/biomes.js';
 const TILE_CAVE = TILE.CAVERNA;
 import { BiomeDress, BiomeParticles } from './biome3d.js';
 import { Parkour3D } from './parkour3d.js';
+import { CombatFx3D } from './combatfx3d.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -2886,6 +2887,8 @@ export class Renderer {
     this._updateDoors();
     this._updateIntroProps(game);
     this._syncEntities(game);
+    // M7A: avisos de ataque (ámbar/rojo) y anillo del fijado
+    (this.combatFx || (this.combatFx = new CombatFx3D(this.scene))).update(game, performance.now() * 0.001);
     this._syncNpc(game);
     this._syncCompanion(game);
     this._syncMates(game);

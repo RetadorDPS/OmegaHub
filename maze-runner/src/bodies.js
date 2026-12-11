@@ -74,10 +74,11 @@ function collect(game) {
   // el jugador: en una acción con las dos manos (saltar un obstáculo,
   // trepar, colgarse) o cayendo al vacío no se le empuja (su trayectoria
   // está guiada), pero sigue ocupando sitio
-  // en plena esquiva (voltereta) se pasa entre los cuerpos: si no, dos
-  // criaturas en un pasillo encierran al jugador sin salida (bloqueo injusto)
-  if (!p.fall && p.health > 0 && !p.dead && !p.dodge) {
-    const locked = !!(p.mv && p.mv.st !== 'ground' && p.mv.st !== 'air');
+  // M7A: en plena esquiva sigue ocupando sitio (nada lo atraviesa) pero no
+  // se le empuja: su trayectoria la lleva la esquiva, que resbala por el
+  // lado de los cuerpos (combat.js shove) en vez de cruzarlos
+  if (!p.fall && p.health > 0 && !p.dead) {
+    const locked = !!(p.dodge || (p.mv && p.mv.st !== 'ground' && p.mv.st !== 'air'));
     addBody('player', p, p.x, p.y, p.floor, p.z || 0, p.crouch ? 1.15 : HUMAN.h, HUMAN.r, p.radius || 0.34, locked ? 0 : HUMAN.m, 1);
   }
   for (const o of game.grievers || []) {

@@ -1,7 +1,18 @@
 > **[2026-12-11] MISIÓN 7A: COMBATE AVANZADO, REALISMO FÍSICO Y CONTROL DEL PERSONAJE. EN EJECUCIÓN.**
 > - Encargo literal: `misiones/M07_A_combate_avanzado.md` (22 puntos más la directriz final). Publicación automática autorizada. Al terminar, el mensaje final pedido y **esperar la misión 7B**. No tocar la navegación de la escuadra, no ampliar el mapa, no hacer clases.
 > - Checkpoints: `checkpoints/M07A.md`. Auditoría hecha: `docs/fase7/AUDITORIA_M7A.md` (A1–A10 y plan E1–E3). Capturas: `tools/shots-m7a.mjs`.
-> - **Siguiente:** E1 (núcleo del combate: arcos del arma, pesado/contraataque, guardia y parada, esquiva por peso, aguante).
+> - **E1 casi cerrada (WIP, en la rama):**
+>   - `src/strikes.js`: un arco de golpe por animación (carga → puntos → final). Mueve el brazo con IK (`grips.js`) **y** es el impacto: `combat.sweep` recorre la hoja por subpasos y daña al cruzar el cuerpo de la criatura (`hurtOf`); un muro la frena (`stoneSeg`, con la altura de cada punto) y la criatura tras un muro fino no recibe nada (`stoneBetween`).
+>   - Paso del golpe ajustado al objetivo (`stepFor`): la punta llega, sin alcances mágicos.
+>   - Mantener ATACAR = pesado cargado (tabla `HEAVY` por familia; aplomo en las pesadas); contraataque tras parada o esquiva justa; golpe tras esquiva y en carrera.
+>   - Tocar ESQUIVA sin dirección = guardia (parada en la ventana `GUARD[..].parry` × dificultad; bloqueo con aguante; guardia rota; imparables marcados en `ATTACKS` con `unblock`/`shieldOnly`).
+>   - Esquivas por peso (`DODGES`: ligera/media/pesada; voltereta, paso lateral en guardia, paso atrás). Durante la esquiva el jugador ocupa sitio (`bodies.js`): ni atraviesa ni le atraviesan.
+>   - Aguante: no se recupera mientras golpeas, esquivas o tras gastar (`stamPause`).
+>   - Criaturas: respiro entre ataques por dificultad (`ATK_GAP` en `data/difficulty.js`) y los impactos no coinciden; las que esperan rondan (2,8–3,6 m).
+>   - Aviso visual: rombo ámbar (se para) / rojo «!» (imparable) sobre la criatura (`src/combatfx3d.js`). Pasillo estrecho: los tajos anchos pasan a estocada o tajo vertical.
+>   - Base de la 7B: `src/combatkit.js` (modificadores por fuente, recargas, efectos, registro de habilidades); el combate ya los consulta. No se guardan (excluidos en `save.js`).
+>   - Prueba nueva `tools/test-combate.mjs` (34 comprobaciones, verde); `test-arsenal` verde.
+> - **Siguiente:** cerrar E1 (pistas en el HUD, animación de la esquiva lateral) y pasar a E2 (agarre relajado al explorar por familia —el mandoble va en diagonal hacia arriba en reposo—, arco, fijado de objetivo, cámara, controles con hueco para habilidades).
 > - Versión recuperable anterior: commit `568bdee` (despliegue `dpl_J2S97B14S3ZaCd6EQtrPqb6ozkVv`, `f6c2`).
 
 > **[2026-12-11] MISIÓN 6C: EL ECOSISTEMA VIVO DEL LABERINTO. COMPLETADA, VERIFICADA Y PUBLICADA.**

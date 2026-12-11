@@ -10,7 +10,7 @@ import { execSync } from 'node:child_process';
 const BASE = process.env.BASE || 'http://localhost:8010/';
 const OUT = process.env.OUT || '_tmp/m7a/antes';
 const WEAPONS = (process.env.W || 'daga_corredor,espada_machete_area,espada_brann,mandoble_ruinas,hacha_area,hacha_doble,maza_clavos,martillo_forja,baston_viajero,lanza_tosca,arco_rama,espada_chapa+escudo_tablas').split(',');
-const POSES = new Set((process.env.P || 'reposo,andar,correr,guardia,wind,act,rec').split(','));
+const POSES = new Set((process.env.P || 'reposo,andar,correr,guardia,wind,mid,act,rec,pesado').split(','));
 fs.mkdirSync(OUT, { recursive: true });
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 900000,
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -93,12 +93,19 @@ for (const wk of WEAPONS) {
     await step(1.0);
   } else {
     if (POSES.has('guardia')) { await page.evaluate(() => { window.__maze.game.player.stanceT = 9; }); await step(0.6); await snap(`${wk}_4guardia`); }
-    for (const ph of ['wind', 'act', 'rec']) {
+    for (const ph of ['wind', 'mid', 'act', 'rec']) {
       if (!POSES.has(ph)) continue;
       await page.evaluate(() => { const g = window.__maze.game; g.player.atk = null; g.combat.startMove(0); });
-      await page.evaluate((ph) => { const g = window.__maze.game, p = g.player; for (let k = 0; k < 200; k++) { const A = g.combat.constructor && p.atk; if (!A) break; const m = A.move, t = A.t; const tgt = ph === 'wind' ? m.wind * 0.8 : ph === 'act' ? m.wind + m.act * 0.6 : m.wind + m.act + m.rec * 0.4; if (t >= tgt) break; g.state = 'play'; g.update(0.01); } g.renderer._dt = 0.01; g.renderer.render(g); g.state = 'paused'; }, ph);
+      await page.evaluate((ph) => { const g = window.__maze.game, p = g.player; for (let k = 0; k < 200; k++) { const A = g.combat.constructor && p.atk; if (!A) break; const m = A.move, t = A.t; const tgt = ph === 'wind' ? m.wind * 0.8 : ph === 'mid' ? m.wind + m.act * 0.22 : ph === 'act' ? m.wind + m.act * 0.6 : m.wind + m.act + m.rec * 0.4; if (t >= tgt) break; g.state = 'play'; g.update(0.01); } g.renderer._dt = 0.01; g.renderer.render(g); g.state = 'paused'; }, ph);
       await snap(`${wk}_5${ph}`);
       await step(1.0);
+    }
+    // M7A: golpe pesado cargando (arriba, al tope de la preparación)
+    if (POSES.has('pesado')) {
+      await page.evaluate(() => { const g = window.__maze.game, p = g.player; p.atk = null; g.input.attackHeld = true; g.combat.startHeavy(); for (let k = 0; k < 80; k++) { g.state = 'play'; g.update(0.01); } g.renderer._dt = 0.01; g.renderer.render(g); g.state = 'paused'; });
+      await snap(`${wk}_6pesado`);
+      await page.evaluate(() => { const g = window.__maze.game; g.input.attackHeld = false; });
+      await step(1.4);
     }
     await page.evaluate(() => { window.__maze.game.player.stanceT = 0; });
   }

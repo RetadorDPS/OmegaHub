@@ -15,10 +15,13 @@
        invulnerable sólo un instante; no atraviesa criaturas
      9 El aguante no se recupera mientras atacas
     10 Las criaturas sin turno de ataque rondan en vez de apilarse delante
+    11 Aviso de ataque sobre la criatura: ámbar (se para) / rojo (imparable)
+    12 En un pasillo estrecho los tajos anchos pasan a estocada o tajo vertical
    Requiere servidor en :8010. Uso: node tools/test-combate.mjs */
 import puppeteer from 'puppeteer-core';
 import { validateStrikes, STRIKES_1H, STRIKES_2H } from '../src/strikes.js';
 import { HEAVY, GUARD, DODGES, MOVES } from '../src/combat.js';
+import * as K from '../src/combatkit.js';
 
 let fails = 0;
 const t = (name, ok, extra = '') => { console.log(`${ok ? '✅' : '❌'} ${name}${extra ? ' — ' + extra : ''}`); if (!ok) fails++; };
@@ -34,6 +37,31 @@ const t = (name, ok, extra = '') => { console.log(`${ok ? '✅' : '❌'} ${name}
   t('Esquivas por peso: ligera rápida y barata, pesada lenta y cara', okD, JSON.stringify({ l: DODGES.light.roll, h: DODGES.heavy.roll }));
   const heavier = keys.filter((k) => HEAVY[k].dmg > Math.max(...MOVES[k].map((m) => m.dmg)));
   t('El pesado pega más que cualquier ligero de su familia', heavier.length === keys.length, `${heavier.length}/${keys.length}`);
+}
+
+{
+  // kit de la 7B: modificadores, recargas, efectos y registro de habilidades
+  const p = { stamina: 50 };
+  const base = K.mod(p, 'dmg');
+  K.addMod(p, 'clase:prueba', { dmg: 1.2, guardCost: 0.8 });
+  K.addMod(p, 'pasiva:prueba', { dmg: 1.5 });
+  const two = K.mod(p, 'dmg');
+  K.removeMod(p, 'pasiva:prueba');
+  const one = K.mod(p, 'dmg');
+  K.addEffect(p, 'animo', 2, { mods: { atkSpeed: 1.25 } });
+  const fxOn = K.hasEffect(p, 'animo') && K.mod(p, 'atkSpeed') === 1.25;
+  K.tickKit(p, 2.1);
+  const fxOff = !K.hasEffect(p, 'animo') && K.mod(p, 'atkSpeed') === 1;
+  let used = 0;
+  K.registerSkill({ id: 'prueba', cd: 3, cost: 10, use: () => { used++; } });
+  const game = { player: p, events: null };
+  const a = K.useSkill(game, 'prueba'), b = K.useSkill(game, 'prueba');
+  K.tickKit(p, 3.01);
+  const c = K.useSkill(game, 'prueba');
+  delete K.SKILLS.prueba;
+  t('Base de la 7B: modificadores por fuente (se suman y se quitan)', base === 1 && Math.abs(two - 1.8) < 1e-9 && one === 1.2, `${base} → ${two} → ${one}`);
+  t('Base de la 7B: efectos con duración y sus modificadores caducan', fxOn && fxOff);
+  t('Base de la 7B: habilidades con recarga y coste de aguante', a && !b && c && used === 2 && p.stamina === 30, JSON.stringify({ a, b, c, used, st: p.stamina }));
 }
 
 /* ============================================================ navegador */
@@ -60,6 +88,8 @@ await page.evaluate(async () => {
   window.__inv = await import('/src/inventory.js');
   // paso fijo (sin la cámara lenta ni la micro-pausa del bucle real)
   window.__step = (sec, each) => { for (let k = 0; k < Math.round(sec / 0.02); k++) { g.state = 'play'; g.update(0.02); each?.(); } g.state = 'paused'; };
+  // azar con semilla (críticos y variación del daño) para comparar golpes
+  window.__seed = (a) => { Math.random = () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   window.__ev = []; for (const k of ['combat.hit', 'combat.parry', 'combat.wall', 'combat.charged']) g.events.on(k, (d) => window.__ev.push([k, g.time, d]));
   window.__equip = (id) => {
     const p = g.player, inv = window.__inv;
@@ -77,10 +107,12 @@ await page.evaluate(async () => {
     gv.variant = 'comun'; gv.elite = false;
     gv.wake(p.x + Math.cos(ang) * dist, p.y + Math.sin(ang) * dist, 110);
     gv.hp = gv.maxHp = 5000; gv.atk = null; gv.attackCd = 99; gv.stun = 0; gv.exposedT = 0;
+    window.__pin = { gv, x: gv.x, y: gv.y };
     window.__ev.length = 0;
     return gv;
   };
-  window.__hold = (gv) => { gv.atk = null; gv.attackCd = 99; gv.vx = 0; gv.vy = 0; };
+  // la criatura del duelo se queda quieta donde se puso (su IA no la mueve)
+  window.__hold = (gv) => { gv.atk = null; gv.attackCd = 99; gv.vx = 0; gv.vy = 0; const P = window.__pin; if (P && P.gv === gv) { gv.x = P.x; gv.y = P.y; } };
 });
 
 // ---------------------------------------------------------------- 1
@@ -100,7 +132,7 @@ const r1 = await page.evaluate(() => {
   while (p.atk && tt < 2) { window.__step(0.02); tt += 0.02; window.__hold(gv); }
   const far = { dmg: Math.round(hp1 - gv.hp) };
   // de lado (90°): el golpe no corrige tanto → nada
-  gv = window.__duel(1.6, 0); gv.x = p.x; gv.y = p.y + 1.6; gv.wake(gv.x, gv.y, 110); window.__hold(gv);
+  gv = window.__duel(1.6, 0); gv.x = p.x; gv.y = p.y + 1.6; gv.wake(gv.x, gv.y, 110); window.__pin = { gv, x: gv.x, y: gv.y }; window.__hold(gv);
   const hp2 = gv.hp; g.combat.startMove(0); tt = 0;
   while (p.atk && tt < 2) { window.__step(0.02); tt += 0.02; window.__hold(gv); }
   const side = { dmg: Math.round(hp2 - gv.hp) };
@@ -109,6 +141,17 @@ const r1 = await page.evaluate(() => {
 t('El daño sale cuando la hoja llega (después de la preparación)', r1.near.dmg > 0 && r1.near.tHit > r1.near.wind, JSON.stringify(r1.near));
 t('A 4 m el golpe no alcanza: sin daño a distancia', r1.far.dmg === 0, JSON.stringify(r1.far));
 t('Una criatura a un lado (90°) no recibe el golpe dado al frente', r1.side.dmg === 0, JSON.stringify(r1.side));
+
+const r1b = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player;
+  const K = await import('/src/combatkit.js');
+  window.__equip('espada_peregrino');
+  const hit = () => { const gv = window.__duel(1.9); const hp0 = gv.hp; g.combat.startMove(0); let tt = 0; while (p.atk && tt < 2) { window.__step(0.02); tt += 0.02; window.__hold(gv); } return hp0 - gv.hp; };
+  let a = 0, b = 0; window.__seed(11); for (let k = 0; k < 4; k++) a += hit();
+  K.addMod(p, 'prueba', { dmg: 2 }); window.__seed(11); for (let k = 0; k < 4; k++) b += hit(); K.removeMod(p, 'prueba');
+  return { a: Math.round(a), b: Math.round(b) };
+});
+t('Los modificadores de la 7B llegan al golpe real (×2 daño)', r1b.b > r1b.a * 1.7 && r1b.b < r1b.a * 2.6, JSON.stringify(r1b));
 
 // ---------------------------------------------------------------- 2
 const r2 = await page.evaluate(() => {
@@ -143,7 +186,7 @@ const r2 = await page.evaluate(() => {
   if (!spot) return { spot: null };
   const gv = window.__duel(1.5);
   p.x = spot.px; p.y = spot.py; p.dir = p.body = spot.a2;
-  gv.wake(p.x + Math.cos(spot.a2) * spot.freeAt, p.y + Math.sin(spot.a2) * spot.freeAt, 110); window.__hold(gv);
+  gv.wake(p.x + Math.cos(spot.a2) * spot.freeAt, p.y + Math.sin(spot.a2) * spot.freeAt, 110); window.__pin = { gv, x: gv.x, y: gv.y }; window.__hold(gv);
   const hp0 = gv.hp;
   g.combat.startMove(0); let tt = 0;
   while (p.atk && tt < 2) { window.__step(0.02); tt += 0.02; window.__hold(gv); }
@@ -156,12 +199,12 @@ const r3 = await page.evaluate(() => {
   const g = window.__maze.game, p = g.player, inp = g.input;
   window.__equip('espada_peregrino');
   // ligero (tocar)
-  let gv = window.__duel(1.8); let hp0 = gv.hp, s0 = p.stamina;
+  let gv = window.__duel(1.8); let hp0 = gv.hp, s0 = p.stamina; window.__seed(5);
   inp.press.attack = true; inp.attackHeld = true; window.__step(0.06); inp.attackHeld = false;
   let tt = 0; while (p.atk && tt < 2) { window.__step(0.02); tt += 0.02; window.__hold(gv); }
   const light = { dmg: Math.round(hp0 - gv.hp), cost: +(s0 - p.stamina).toFixed(1) };
   // pesado cargado (mantener 1,2 s)
-  gv = window.__duel(1.8); hp0 = gv.hp; s0 = p.stamina;
+  gv = window.__duel(1.8); hp0 = gv.hp; s0 = p.stamina; window.__seed(5);
   inp.press.attack = true; inp.attackHeld = true;
   let heavy = false, charging = false;
   window.__step(1.2, () => { window.__hold(gv); if (p.atk?.heavy) heavy = true; if (p.atk?.charging) charging = true; });
@@ -282,20 +325,23 @@ const r8 = await page.evaluate(() => {
   out.heavy = run({ head: 'casco_brann', torso: 'alpha', arms: 'bracers', hands: 'guantes_brann', legs: 'pantalon_brann', feet: 'botas_brann' });
   // no atraviesa criaturas: voltereta contra una a 1,4 m
   p.armor = {}; window.__inv.reconcile(g); g.syncGear?.(true);
-  const gv = window.__duel(1.4);
+  const gv = window.__duel(6, Math.PI);
   inp.keys.add('KeyW'); inp.press.dodge = true;
-  let minD = 9, tt = 0;
   window.__step(0.02);
-  while (p.dodge && tt < 1.5) { minD = Math.min(minD, Math.hypot(p.x - gv.x, p.y - gv.y)); window.__step(0.02); tt += 0.02; window.__hold(gv); gv.x = gv.x; }
   inp.keys.delete('KeyW');
-  const ahead = (p.x - gv.x) * Math.cos(0) + (p.y - gv.y) * Math.sin(0);
-  out.through = { minD: +minD.toFixed(2), passed: ahead > 0.2 };
+  // la criatura, justo en la trayectoria de la voltereta (a 1,2 m), sin sujetarla
+  const ux = p.dodge.dx, uy = p.dodge.dy;
+  gv.wake(p.x + ux * 1.2, p.y + uy * 1.2, 110); window.__pin = null; window.__hold(gv);
+  let minD = 9, tt = 0;
+  while (p.dodge && tt < 1.5) { minD = Math.min(minD, Math.hypot(p.x - gv.x, p.y - gv.y)); window.__step(0.02); tt += 0.02; window.__hold(gv); }
+  const ahead = (p.x - gv.x) * ux + (p.y - gv.y) * uy;
+  out.through = { minD: +minD.toFixed(2), passed: ahead > 0.2, bodyR: +((p.radius || 0.28) + (gv.rad || 0.7) * 0.72 * 0.95).toFixed(2) };
   return out;
 });
 t('Esquiva con dirección: voltereta', r8.light.kind === 'roll', JSON.stringify(r8.light));
 t('Con armadura pesada la esquiva llega menos lejos, es más lenta y cuesta más', r8.heavy.cost > r8.light.cost && r8.heavy.reach < r8.light.reach && r8.heavy.kg > 16 && r8.light.dist > 1.5, `ligera ${JSON.stringify(r8.light)} · pesada ${JSON.stringify(r8.heavy)}`);
 t('Invulnerable sólo un instante (menos que la esquiva entera)', r8.light.iframes > 0.1 && r8.light.iframes < r8.light.dur * 0.75 && r8.heavy.iframes < r8.light.iframes, `${r8.light.iframes}/${r8.light.dur} · pesada ${r8.heavy.iframes}`);
-t('La voltereta no atraviesa a la criatura', !r8.through.passed && r8.through.minD > 0.5, JSON.stringify(r8.through));
+t('La voltereta no atraviesa a la criatura', !r8.through.passed && r8.through.minD > r8.through.bodyR - 0.12, JSON.stringify(r8.through));
 
 // ---------------------------------------------------------------- 9
 const r9 = await page.evaluate(() => {
@@ -338,6 +384,43 @@ const r10 = await page.evaluate(() => {
 });
 t('Con 4 criaturas los ataques llegan de uno en uno (respiro entre inicios)', r10.attacks >= 3 && r10.minGap >= 0.45 && r10.maxStriking <= 1, JSON.stringify(r10));
 t('Las que esperan turno rondan alrededor en vez de apilarse delante', r10.circled > 0, JSON.stringify(r10));
+
+// ---------------------------------------------------------------- 11 y 12
+const r11 = await page.evaluate(async () => {
+  const g = window.__maze.game, p = g.player, w = g.world;
+  const R = await import('/src/rules.js');
+  window.__equip('espada_peregrino');
+  // aviso: ámbar para un zarpazo, rojo para una embestida (imparable)
+  const gv = window.__duel(3);
+  const FX = () => { g.renderer._dt = 0.016; g.renderer.render(g); return g.renderer.combatFx; };
+  gv.atk = { kind: 'swipe', phase: 'wind', t: 0.2, wind: 0.42, dur: 0.13, rec: 0.35, dx: -1, dy: 0 };
+  let fx = FX(); const amber = { shown: fx.shown, red: fx.pool[0].material.map === fx.tex.red };
+  gv.atk = { kind: 'charge', phase: 'wind', t: 0.2, wind: 0.85, dur: 0.6, rec: 1, dx: -1, dy: 0 };
+  fx = FX(); const red = { shown: fx.shown, red: fx.pool[0].material.map === fx.tex.red };
+  gv.atk = null; fx = FX(); const none = fx.shown;
+  // pasillo estrecho: el tajo pasa a estocada
+  let spot = null;
+  for (let r = 4; r < 160 && !spot; r += 1) for (let k = 0; k < 32 && !spot; k++) {
+    const a = (k / 32) * Math.PI * 2;
+    p.x = w.spawn.x + Math.cos(a) * r; p.y = w.spawn.y + Math.sin(a) * r;
+    if (w.circleBlocked(0, p.x, p.y, 0.45)) continue;
+    g._spaceW = null; g.time += 1;
+    const wd = R.spaceWidth(g);
+    if (wd < 2.0) spot = { x: p.x, y: p.y, wd };
+  }
+  let narrow = null;
+  if (spot) {
+    for (const o of g.grievers) if (o.floor === 0) o.sleep();
+    p.atk = null; p.stamina = 100; g.combat.startMove(0);
+    narrow = { wd: +spot.wd.toFixed(2), anim: p.atk?.move.anim, flag: !!p.atk?.move.narrow };
+    p.atk = null;
+  }
+  p.x = w.spawn.x; p.y = w.spawn.y; g._spaceW = null; g.time += 1;
+  p.atk = null; g.combat.startMove(0); const open = p.atk?.move.anim; p.atk = null;
+  return { amber, red, none, narrow, open };
+});
+t('Aviso de ataque: ámbar si se puede parar, rojo si es imparable', r11.amber.shown === 1 && !r11.amber.red && r11.red.shown === 1 && r11.red.red && r11.none === 0, JSON.stringify(r11));
+t('En un pasillo estrecho el tajo ancho se vuelve estocada (en abierto, tajo)', r11.narrow && r11.narrow.anim === 'thrust' && r11.narrow.flag && r11.open === 'slashR', JSON.stringify({ narrow: r11.narrow, open: r11.open }));
 
 t('Sin errores en la consola', errors.length === 0, errors.slice(0, 5).join(' | '));
 await browser.close();

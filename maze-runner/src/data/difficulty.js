@@ -179,3 +179,7 @@ export function threatLines(D) {
   if (D.player.healthRegen !== 1 || D.player.staminaRegen !== 1) out.push(`Te recuperas ${D.player.healthRegen > 1 ? 'antes' : 'más despacio'} (vida ${x(D.player.healthRegen)}, aguante ${x(D.player.staminaRegen)}).`);
   return out;
 }
+
+/** M7A: respiro mínimo entre dos ataques contra ti (s): entre los inicios y,
+    algo menos, entre un impacto y el siguiente. Más corto cuanto más difícil. */
+export const ATK_GAP = { facil: 0.8, normal: 0.5, dificil: 0.35, pesadilla: 0.22 };

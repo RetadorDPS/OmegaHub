@@ -31,6 +31,8 @@ import { gripFor } from './data/grips.js';
 import { strikeOf, bladeAt, tipLength, strikeReach } from './strikes.js';
 import { creatureBodyR } from './bodies.js';
 import { ATTACKS } from './entities.js';
+import { spaceWidth } from './rules.js';
+import { mod, tickKit } from './combatkit.js';
 
 // M6A: arcos únicos hechos sobre un diseño de siempre (Arco del Vigía…)
 const WEAPON_BOWS = Object.fromEntries(Object.values(WEAPON_DEFS).filter((d) => d.bowBase).map((d) => [d.id, { base: d.bowBase, stats: d.stats }]));
@@ -194,6 +196,9 @@ export const DODGES = {
   medium: { roll: { dur: 0.45, speed: 10, iframes: 0.23, cost: 21 }, side: { dur: 0.26, speed: 11, iframes: 0.15, cost: 14 }, back: { dur: 0.28, speed: 11, iframes: 0.16, cost: 16 } },
   heavy: { roll: { dur: 0.52, speed: 8.2, iframes: 0.17, cost: 26 }, side: { dur: 0.3, speed: 9, iframes: 0.12, cost: 17 }, back: { dur: 0.3, speed: 9, iframes: 0.12, cost: 19 } },
 };
+const WIDE = new Set(['slashR', 'sweep', 'rise']);
+const THRUSTY = new Set(['daga', 'espada', 'baston', 'spear']);
+const NARROW_W = 2.3;     // m libres a los lados por debajo de los cuales se golpea «de pasillo»
 const HOLD_T = 0.2;        // s manteniendo ATACAR para pasar a un golpe pesado
 const TAP_T = 0.2;         // s: tocar ESQUIVA sin dirección y soltar antes = paso atrás
 const COUNTER_T = 1.1;     // s para contraatacar tras una parada o una esquiva justa
@@ -302,6 +307,7 @@ export class Combat {
     const held = inp.attackHeld && !busy;
     if (busy) { p.atk = null; p.draw = 0; p.guard = null; }
     // M7A: ventanas de contraataque, de golpe tras esquiva y de guardia rota
+    tickKit(p, dt);   // M7A: recargas, efectos y modificadores (base de la 7B, src/combatkit.js)
     if (p.counterT > 0) p.counterT -= dt;
     if (p.dodgeAtkT > 0) p.dodgeAtkT -= dt;
     if (p.guardBreakT > 0) p.guardBreakT -= dt;
@@ -414,10 +420,11 @@ export class Combat {
   guardStats(p = this.game.player) {
     const sh = shieldStats(p);
     const diff = DIFF_PARRY[this.game.difficulty] || 1;
-    if (sh?.usable) return { shield: true, block: Math.min(0.92, sh.block * 1.15), cost: sh.cost * 0.75, parry: 0.22 * diff, front: 0.15 };
+    const mb = mod(p, 'guardBlock'), mc = mod(p, 'guardCost'), mp = mod(p, 'parryWin');
+    if (sh?.usable) return { shield: true, block: Math.min(0.95, sh.block * 1.15 * mb), cost: sh.cost * 0.75 * mc, parry: 0.22 * diff * mp, front: 0.15 };
     const G = GUARD[movesKey(p)] || GUARD.fists;
     const S = heldStats(p);
-    return { shield: false, block: G.block, cost: G.cost * (S?.stamina ?? 1), parry: G.parry * diff, front: 0.35 };
+    return { shield: false, block: Math.min(0.95, G.block * mb), cost: G.cost * (S?.stamina ?? 1) * mc, parry: G.parry * diff * mp, front: 0.35 };
   }
 
   raiseGuard() {
@@ -613,14 +620,14 @@ export class Combat {
     // de lado en guardia: paso lateral; hacia atrás: paso atrás; si no, voltereta
     const kind = neutral || fwd < -0.6 ? 'back' : p.stance && Math.abs(str) > Math.abs(fwd) ? 'side' : 'roll';
     const D = T[kind];
-    const cost = D.cost * (p.gearMods?.dodge ?? 1);
+    const cost = D.cost * (p.gearMods?.dodge ?? 1) * mod(p, 'dodgeCost');
     if (p.stamina < cost * 0.6) { g.toast('Sin resistencia para esquivar', 1.2); return; }
     // en tercera persona el joystick es relativo a la cámara (dir), como al andar
     const ref = p.inRef ?? p.dir;
     const base = p.stance && p.body != null ? p.dir : ref;
     const fx = Math.cos(base), fy = Math.sin(base);
     const dx = fx * fwd - fy * str, dy = fy * fwd + fx * str;
-    p.dodge = { t: 0, dx, dy, side: str, kind, dur: D.dur, speed: D.speed, iframes: D.iframes, cost };
+    p.dodge = { t: 0, dx, dy, side: str, kind, dur: D.dur, speed: D.speed, iframes: D.iframes * mod(p, 'dodgeIframes'), cost };
     p.dodgeCd = DODGE.cd;
     p.stamina = Math.max(0, p.stamina - cost);   // M6A: peso del equipo
     p.stamPause = Math.max(p.stamPause || 0, 0.6);
@@ -668,8 +675,15 @@ export class Combat {
     } else if (kind === 'run') {
       m = { ...list[0], lunge: list[0].lunge * 2 + 0.4, dmg: list[0].dmg * 1.2, cost: list[0].cost * 1.3, stagger: list[0].stagger + 0.2 }; special = 'run'; i = 0;
     }
+    // M7A: en un sitio estrecho los tajos anchos se convierten solos en
+    // estocada (hojas, bastón) o tajo vertical (hachas, mazas, martillos):
+    // el arma no se queda enganchada en la pared a cada golpe
+    if (WIDE.has(m.anim) && key !== 'fists' && spaceWidth(g) < NARROW_W) {
+      const anim = THRUSTY.has(key) ? 'thrust' : 'chop';
+      m = { ...m, anim, arc: Math.min(m.arc ?? 0.6, 0.55), narrow: true };
+    }
     // M6A: el coste depende de la familia (daga barata, martillo caro) y de los afijos
-    const cost = m.cost * (heldStats(p)?.stamina ?? 1);
+    const cost = m.cost * (heldStats(p)?.stamina ?? 1) * mod(p, 'atkCost');
     // M7A: sin aguante no te quedas indefenso: sale un golpe cansado (lento y flojo)
     const tired = p.stamina < cost * 0.5;
     p.stamina = Math.max(0, p.stamina - cost);
@@ -732,7 +746,7 @@ export class Combat {
     const g = this.game, p = g.player, w = g.world;
     const a = p.atk, m = a.move;
     if (a.weapon !== p.weapon) { p.atk = null; return; }
-    let rate = (heldStats(p, a.weapon)?.speed ?? 1) * (a.tired ? 0.8 : 1) * (a.recoil && a.t > m.wind + m.act ? 0.7 : 1);
+    let rate = (heldStats(p, a.weapon)?.speed ?? 1) * mod(p, 'atkSpeed') * (a.tired ? 0.8 : 1) * (a.recoil && a.t > m.wind + m.act ? 0.7 : 1);
     // M7A: cargando un pesado, el arma se queda arriba (tiembla un poco al tope)
     if (a.charging) {
       const H = m.charge || 0.8;
@@ -886,7 +900,8 @@ export class Combat {
     const up = (S ? S.dmg : 1) * (p.weapon === 'machete' && p.upgrades?.edge ? 1.3 : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
     let dmg = m.dmg * up * (p.upgrades?.temper ? 1.15 : 1) * (0.92 + Math.random() * 0.16);
     if (finisher && S) dmg *= S.finisher;
-    if (a.heavy) dmg *= 1 + 0.55 * (a.chargeK || 0);
+    if (a.heavy) dmg *= (1 + 0.55 * (a.chargeK || 0)) * mod(p, 'heavyDmg');
+    dmg *= mod(p, 'dmg') * (a.special === 'counter' ? mod(p, 'counterDmg') : 1);
     if (a.tired) dmg *= 0.7;
     if (gr.exposedT > 0) dmg *= 1.25;   // tras una parada o una esquiva justa
     let crit = false;
@@ -894,7 +909,7 @@ export class Combat {
     if (Math.random() < cc) { dmg *= S?.critMul || 1.5; crit = true; }
     const wgt = cfg?.weight ?? 0.15;
     const mass = Math.max(0.6, gr.V?.scale || 1) * (gr.V?.rad || 1);
-    let stagger = m.stagger * (S?.stagger ?? 1) * (a.heavy ? 1 + 0.5 * (a.chargeK || 0) : 1);
+    let stagger = m.stagger * (S?.stagger ?? 1) * mod(p, 'stagger') * (a.heavy ? 1 + 0.5 * (a.chargeK || 0) : 1);
     let knock = ((finisher ? 1.6 : 1) * (0.6 + wgt * 0.9) * (a.heavy ? 1.4 : 1) * (m.knock || 1)) / mass;
     const htype = hitTypeOfMoves(movesKey(p));   // M6C (E2)
     const crack = (S?.crack || 1) + (m.crack || 0);

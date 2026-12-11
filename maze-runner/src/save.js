@@ -231,7 +231,11 @@ const PLAYER_SKIP = ['world', 'mv', '_pkCtx', 'resting', 'vz', 'standT', 'atk', 
   // E2: derivados de la dificultad (se recalculan al cargar) e invulnerabilidad momentánea
   'dMods', 'graceT', 'runDiff',
   // M6A: derivados del equipo (se recalculan al cargar)
-  'gearMods', '_gearVer', 'shieldUpT', 'blocking'];
+  'gearMods', '_gearVer', 'shieldUpT', 'blocking',
+  // M7A: estado del instante del combate (guardia, amenaza, fijado, ventanas)
+  // y el kit de la 7B (modificadores, recargas y efectos: aún no se guardan)
+  'guard', 'threat', 'lockOn', 'counterT', 'dodgeAtkT', 'guardBreakT', 'stamPause', 'atkHold', 'comboNext', 'comboWin',
+  'mods', 'cds', 'fx'];
 const GAME_FIELDS = ['time', 'cycleT', 'isNight', 'dayFactor', 'sunT', 'warnStage', 'dayCount', 'darkAdapt', 'adaptMsg',
   'maxSector', 'kills', 'dayLen', 'rain', 'weather', 'reshuffled', 'reshuffleNews', 'reshuffleNight', 'exitRevealed',
   'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName', 'seqKnown', 'seqMoves', 'seqTries', 'holeOpen',
@@ -340,7 +344,7 @@ export function restoreRun(game, d) {
   // 3) corredor
   const p = game.player;
   applyPlain(p, d.player || {}, PLAYER_SKIP);
-  p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0;
+  p.atk = null; p.draw = 0; p.dodge = null; p.hitT = 0; p.guard = null; p.lockOn = null; p.threat = null;
   if (!(p.health > 0)) p.health = 1;
   // M6B2: antes, una bengala de un alijo acababa en la mochila como objeto
   // inservible («?»). Al cargar se pasa al contador de bengalas (máx. 8).

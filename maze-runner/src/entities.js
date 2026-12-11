@@ -14,6 +14,7 @@ import { PathFollower } from './ai/nav.js';
 import { speciesV } from './data/species.js';
 import { speciesPre, speciesPerc, speciesWander, speciesChase, speciesAttack, speciesHit, hasBeh } from './behaviors.js';
 import { familyHit, dotDamage } from './creatures.js';
+import { ATK_GAP } from './data/difficulty.js';
 
 export const ITEM_DEFS = {
   battery: { sprite: 'battery', h: 0.8, yBase: 0.03, label: 'Batería' },
@@ -284,7 +285,16 @@ export class Griever {
     const l = Math.hypot(this.atk.dx, this.atk.dy) || 1;
     this.atk.dx /= l; this.atk.dy /= l;
     this.atk.dist = l;
-    if (this.floor === p.floor) game.atkStartT = game.time;   // M7A: turnos (rules.attackSlotFree)
+    if (this.floor === p.floor) {
+      // M7A: turnos (rules.attackSlotFree) y, si otro golpe va a caer casi a
+      // la vez, éste se aguanta un poco más en la preparación (su aviso dura
+      // más): los impactos llegan de uno en uno y se pueden leer
+      game.atkStartT = game.time;
+      const gap = ATK_GAP[game.difficulty] ?? 0.5;
+      const at = game.time + this.atk.wind, prevEnd = (game.strikeEndT ?? -9) > game.time + 4 ? -9 : game.strikeEndT ?? -9;   // (otra partida: tiempo reiniciado)
+      if (prevEnd > game.time - 0.01 && at < prevEnd + gap * 0.6) this.atk.wind += prevEnd + gap * 0.6 - at;
+      game.strikeEndT = Math.max(prevEnd > game.time ? prevEnd : -9, game.time + this.atk.wind + K.dur);
+    }
     game.audio.creature?.(this, 'windup');
   }
 

@@ -11,7 +11,7 @@
    · «Último aliento» de Pesadilla.
    ============================================================= */
 
-import { diffDef, VARIANTS } from './data/difficulty.js';
+import { diffDef, VARIANTS, ATK_GAP } from './data/difficulty.js';
 import { DANGER_GATES } from './data/regions.js';
 import { sectorByN, NO_SECTOR } from './sectors.js';
 import { applyLevel, setXpCurve } from './rpg.js';
@@ -64,9 +64,6 @@ export function tryLastBreath(game, dmg) {
 }
 
 /* ------------------------------------------------ enemigos */
-
-/** M7A: respiro mínimo entre dos ataques que empiezan contra ti (s). */
-export const ATK_GAP = { facil: 0.8, normal: 0.5, dificil: 0.35, pesadilla: 0.22 };
 
 /** ¿Puede este Griever empezar un ataque? (límite de atacantes a la vez) */
 export function attackSlotFree(game, g) {
