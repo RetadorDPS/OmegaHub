@@ -418,6 +418,8 @@ html.force-land #fatal {
           mask: radial-gradient(circle, transparent calc(50% - 4px), #000 calc(50% - 3px));
   opacity: 0; transition: opacity .12s; }
 .tbtn.atk.drawing .draw-ring { opacity: 1; }
+/* M7A: arco a tope (disparo preparado): el anillo brilla */
+.tbtn.atk.bowready .draw-ring { background: #fff2c4; filter: drop-shadow(0 0 6px #ffd489); }
 /* extra M4.2: joystick de apuntar — el icono sigue al dedo y un anillo
    marca dónde empieza el giro continuo de la cámara */
 .tbtn.atk.drawing .ic { transform: translate(var(--padx, 0), var(--pady, 0)); transition: transform .05s linear; }

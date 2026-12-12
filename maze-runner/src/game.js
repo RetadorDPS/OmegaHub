@@ -2058,6 +2058,7 @@ export class Game {
       atkB.classList.toggle('drawing', bow && pl.draw > 0);
       atkB.parentElement?.classList.toggle('aiming', bow && pl.draw > 0);
       if (bow) atkB.style.setProperty('--draw', pl.draw.toFixed(3));
+      atkB.classList.toggle('bowready', bow && pl.draw >= 1 && (pl.drawFullT || 0) >= 0.25 && (pl.drawFullT || 0) <= 2.6);
       if (this._atkMode !== pl.weapon) {
         this._atkMode = pl.weapon;
         const wp = WEAPONS[pl.weapon] || WEAPONS.fists;

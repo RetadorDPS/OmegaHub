@@ -35,6 +35,8 @@ export const MOD_KEYS = {
   dodgeCost: 'aguante que cuesta esquivar',
   dodgeIframes: 'invulnerabilidad de la esquiva',
   counterDmg: 'daño del contraataque',
+  drawSpeed: 'velocidad al tensar el arco',
+  bowDmg: 'daño de las flechas',
 };
 
 /* ---------------------------------------------------------------- modificadores */

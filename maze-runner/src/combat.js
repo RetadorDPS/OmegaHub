@@ -147,7 +147,12 @@ export function atkPhase(p) {
    disparos y puede romperse al impactar (35% en un Griever, 10% en muro o
    suelo) dejando astillas. */
 export const BOW = {
-  drawTime: 0.85, minDraw: 0.15, speedMin: 15, speedMax: 33, dmgMin: 22, dmgMax: 75, gravity: 6.2,
+  drawTime: 0.85, minDraw: 0.15,
+  // M7A: rápido (poca tensión) = sale antes pero se desvía; preparado (a
+  // tope ≥ readyT) = ×prepDmg y exacto; a tope más de tireT, el brazo se
+  // cansa: gasta aguante y tiembla (desvío hasta tremble rad)
+  readyT: 0.25, prepDmg: 1.18, quickDev: 0.11, tireT: 2.6, tireCost: 7, tremble: 0.06,
+  speedMin: 15, speedMax: 33, dmgMin: 22, dmgMax: 75, gravity: 6.2,
   breakGriever: 0.35, breakWall: 0.1, maxShots: 2,
   assistCone: 0.13, assistRange: 42,
 };
@@ -348,12 +353,20 @@ export class Combat {
       if (inp.consume('cancelAim') && p.draw > 0) { p.draw = 0; p.drawCancel = true; this.aimTarget = null; g.audio.click?.(); g.toast('✕ Disparo cancelado', 0.9); }
       if (!held) p.drawCancel = false;
       if (held && !p.drawCancel && p.arrows > 0 && !p.dodge) {
-        if (p.draw === 0) g.audio.bowDraw?.();
-        p.draw = Math.min(1, p.draw + dt / bowStats(p).drawTime);
+        if (p.draw === 0) { g.audio.bowDraw?.(); p.drawFullT = 0; }
+        p.draw = Math.min(1, p.draw + dt * mod(p, 'drawSpeed') / bowStats(p).drawTime);
+        // M7A: disparo PREPARADO: a tope y quieto un instante (aviso); si se
+        // mantiene demasiado, el brazo se cansa (aguante y temblor)
+        if (p.draw >= 1) {
+          const was = p.drawFullT || 0;
+          p.drawFullT = was + dt;
+          if (was < BOW.readyT && p.drawFullT >= BOW.readyT) { g.audio.bowReady?.(); this.hint('bowready', '🏹 Arco a tope: suelta ahora para un disparo preparado (más daño y exacto)'); }
+          if (p.drawFullT > BOW.tireT) { p.stamina = Math.max(0, p.stamina - BOW.tireCost * dt); p.stamPause = Math.max(p.stamPause || 0, 0.4); }
+        }
         this.aimAssist(dt);
       } else if (p.draw > 0) {
-        if (p.draw >= BOW.minDraw && p.arrows > 0) this.fireArrow(p.draw);
-        p.draw = 0; this.aimTarget = null;
+        if (p.draw >= BOW.minDraw && p.arrows > 0) this.fireArrow(p.draw, p.drawFullT || 0);
+        p.draw = 0; p.drawFullT = 0; this.aimTarget = null;
       }
       if (pressed && p.arrows <= 0) g.toast('🏹 No te quedan flechas — búscalas en las chozas o recoge las clavadas', 2.4);
       if (p.shotT >= 0) { p.shotT += dt; if (p.shotT > 0.35) p.shotT = -1; }
@@ -1014,7 +1027,7 @@ export class Combat {
     if (this.blood.length > 260) this.blood.splice(0, this.blood.length - 260);
   }
 
-  fireArrow(draw) {
+  fireArrow(draw, fullT = 0) {
     const g = this.game, p = g.player;
     // flecha especial seleccionada (si quedan); si no, común
     let type = p.arrowType || 'flecha_comun';
@@ -1028,11 +1041,22 @@ export class Combat {
       p.arrowsWorn = Math.min(p.arrowsWorn, p.arrows);
     } else p.ammo[type]--;
     const L = this.launch(draw);
+    // M7A: rápido = desvío (cuanto menos tensado, más); preparado = exacto;
+    // mantenido de más = temblor
+    const prepared = draw >= 1 && fullT >= BOW.readyT && fullT <= BOW.tireT;
+    const tire = fullT > BOW.tireT ? Math.min(1, (fullT - BOW.tireT) / 2) : 0;
+    const dev = (prepared ? 0 : BOW.quickDev * Math.max(0, 0.6 - draw) / 0.45 + BOW.tremble * tire) * (Math.random() * 2 - 1);
+    if (dev) {
+      const c = Math.cos(dev), s = Math.sin(dev), vx = L.vx;
+      L.vx = vx * c - L.vy * s; L.vy = vx * s + L.vy * c;
+      L.vh += BOW.tremble * tire * (Math.random() - 0.5) * Math.hypot(L.vx, L.vy) * 0.5;
+    }
     const a = new Arrow(L.x, L.y, L.h, L.vx, L.vy, L.vh, p.floor, draw);
+    a.prepared = prepared;
     a.shots = worn ? 2 : 1;
     a.type = type;
     const BS = bowStats(p);
-    a.dmgMax = BS.dmgMax + (ARROWS[type]?.stats.dmg || 0);
+    a.dmgMax = (BS.dmgMax + (ARROWS[type]?.stats.dmg || 0)) * (prepared ? BOW.prepDmg : 1) * mod(p, 'bowDmg');
     // M6A: crítico del arco (se decide al soltar) y desgaste por disparo
     a.crit = BS.crit && Math.random() < BS.crit ? BS.critMul : 0;
     wear(g, 'bow', 0.5);

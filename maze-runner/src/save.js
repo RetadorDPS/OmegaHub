@@ -223,7 +223,7 @@ function unpackSeen(str, arr) {
 
 /* ---------------------------------------------------- guardar */
 
-const PLAYER_SKIP = ['world', 'mv', '_pkCtx', 'resting', 'vz', 'standT', 'atk', 'dodge', 'draw', 'moving', 'running', 'sprinting', 'gait', 'hitT', 'hurtT',
+const PLAYER_SKIP = ['world', 'mv', '_pkCtx', 'resting', 'vz', 'standT', 'atk', 'dodge', 'draw', 'drawFullT', 'moving', 'running', 'sprinting', 'gait', 'hitT', 'hurtT',
   'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted', 'fall', 'fallY',
   // M4.1: estado de locomoción del instante (se recalcula al cargar)
   'body', 'inRef', '_dirSeen', '_refAng', 'moveAng', 'moveRel', 'stance', 'stanceT', 'blockT', 'blocked', '_fatCap',

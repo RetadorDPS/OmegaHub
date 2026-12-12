@@ -422,6 +422,41 @@ const r11 = await page.evaluate(async () => {
 t('Aviso de ataque: ámbar si se puede parar, rojo si es imparable', r11.amber.shown === 1 && !r11.amber.red && r11.red.shown === 1 && r11.red.red && r11.none === 0, JSON.stringify(r11));
 t('En un pasillo estrecho el tajo ancho se vuelve estocada (en abierto, tajo)', r11.narrow && r11.narrow.anim === 'thrust' && r11.narrow.flag && r11.open === 'slashR', JSON.stringify({ narrow: r11.narrow, open: r11.open }));
 
+// ---------------------------------------------------------------- 13 · arco
+const r12 = await page.evaluate(() => {
+  const g = window.__maze.game, p = g.player, w = g.world, inp = g.input;
+  for (const o of g.grievers) if (o.floor === 0) o.sleep();
+  if (!p.weapons.includes('bow')) p.weapons.push('bow');
+  p.weapon = 'bow'; p.arrows = 99; p.arrowType = 'flecha_comun'; g.syncGear(true);
+  p.floor = 0; p.x = w.spawn.x; p.y = w.spawn.y; p.dir = p.body = 0; p.pitch = 0; p.dodge = null;
+  window.__seed(77);
+  const shoot = (hold) => {
+    p.stamina = p.maxStamina || 100; p.stamPause = 0; p.dir = 0;
+    inp._hold('cap', true); window.__step(hold, () => { p.dir = 0; });
+    g.state = 'play'; g.updateHud(0.02); g.state = 'paused';
+    const fullT = p.drawFullT || 0, st = p.stamina, ready = document.getElementById('btnAttack')?.classList.contains('bowready');
+    inp._hold('cap', false); window.__step(0.04);
+    const a = g.combat.arrows[g.combat.arrows.length - 1];
+    return { dev: Math.abs(Math.atan2(a.vy, a.vx)), prepared: !!a.prepared, dmg: a.dmgMax, fullT, st, ready };
+  };
+  const quick = [], prep = [];
+  for (let k = 0; k < 8; k++) quick.push(shoot(0.22));
+  for (let k = 0; k < 4; k++) prep.push(shoot(1.6));
+  const tired = shoot(5.5);
+  const R = inp.constructor.padRoom(880, 300, 900, 450);
+  p.weapon = 'machete'; g.syncGear(true);
+  const mx = (L, f) => Math.max(...L.map(f));
+  return {
+    quickMaxDev: +mx(quick, (x) => x.dev).toFixed(4), quickPrepared: quick.some((x) => x.prepared),
+    prepMaxDev: +mx(prep, (x) => x.dev).toFixed(4), prepAll: prep.every((x) => x.prepared), prepReady: prep.every((x) => x.ready),
+    dmgQuick: Math.round(quick[0].dmg), dmgPrep: Math.round(prep[0].dmg),
+    tiredPrepared: tired.prepared, tiredStam: Math.round(tired.st), padRight: R.r, padLeft: R.l,
+  };
+});
+t('Arco: disparo rápido (poca tensión) se desvía; preparado (a tope) sale exacto y con más daño', r12.quickMaxDev > 0.01 && !r12.quickPrepared && r12.prepAll && r12.prepMaxDev < 0.003 && r12.dmgPrep > r12.dmgQuick && r12.prepReady, JSON.stringify(r12));
+t('Arco: mantenerlo a tope demasiado cansa (aguante) y deja de ser preparado', !r12.tiredPrepared && r12.tiredStam < 95, JSON.stringify({ tiredPrepared: r12.tiredPrepared, stam: r12.tiredStam }));
+t('Arco: el joystick de apuntar se adapta al borde (ATACAR pegado a la derecha)', r12.padRight === 40 && r12.padLeft === 85, JSON.stringify({ r: r12.padRight, l: r12.padLeft }));
+
 t('Sin errores en la consola', errors.length === 0, errors.slice(0, 5).join(' | '));
 await browser.close();
 console.log(fails ? `\n${fails} FALLO(S)` : '\nTODO OK');

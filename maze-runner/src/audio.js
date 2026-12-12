@@ -318,6 +318,8 @@ export class Sfx {
   gWindup(big) { this.noise(big ? 0.55 : 0.3, 2600, 0.11, 1.6, 900); this.tone(big ? 70 : 90, big ? 0.5 : 0.3, 'sawtooth', 0.09, big ? 140 : 60); }
   gStrike() { this.noise(0.22, 900, 0.18, 0.8, 200); this.tone(65, 0.2, 'square', 0.08, 40); }
   bowDraw() { this.play('bow.draw', this._pos(), () => { this.noise(0.6, 300, 0.05, 3, 520); this.tone(140, 0.6, 'triangle', 0.025, 210); }); this.game?.events?.emit('bow.draw', {}); }
+  /** M7A: arco a tope, listo para el disparo preparado (un crujido suave de la madera). */
+  bowReady() { this.tone(330, 0.07, 'triangle', 0.05, 390); this.noise(0.08, 1400, 0.03, 1.2, 600); }
   bowShot(k = 1) {
     this.play('bow.release', this._pos({ vol: 0.7 + 0.3 * k }), () => { this.tone(180 + 120 * k, 0.12, 'triangle', 0.14, 70); this.noise(0.25, 2200, 0.08 + 0.06 * k, 0.6, 700); });
     this.play('arrow.fly', this._pos({ delay: 0.04, vol: 0.6 + 0.4 * k }));

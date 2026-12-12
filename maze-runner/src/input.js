@@ -309,6 +309,7 @@ export class Input {
         this.press.attack = true; this._hold('btn', true); at.classList.add('held');
         this._padPrev = { x: e.clientX, y: e.clientY }; this._padOverCancel = false;
         this._padO = { x: e.clientX, y: e.clientY }; this.padVec.x = this.padVec.y = 0;
+        this._padRoom = Input.padRoom(e.clientX, e.clientY, window.innerWidth, window.innerHeight);
       }, { passive: false });
       // con el arco, ATACAR es un joystick de apuntar: mantener = tensar,
       // arrastrar = apuntar fino, soltar = disparar; soltar sobre ✕ = cancelar
@@ -326,18 +327,24 @@ export class Input {
         // M4.3b: el giro empieza al borde del botón y va a tope a 85 px; si el
         // dedo sigue más allá, el centro le acompaña (joystick flotante): no
         // hace falta llegar al borde de la pantalla y volver atrás es inmediato
-        const R0 = 30, R1 = 85;
+        // M7A: el radio a tope se adapta al hueco hasta cada borde de la
+        // pantalla (ATACAR suele estar pegado a la derecha: antes no cabían
+        // los 85 px y girar a la derecha a tope era imposible)
+        const room = this._padRoom || { l: 85, r: 85, t: 85, b: 85 };
+        const r0 = 30 / 85;
+        let n, nx, ny;
         {
-          const cdx = e.clientX - this._padO.x, cdy = e.clientY - this._padO.y, cd = Math.hypot(cdx, cdy);
-          if (cd > R1) { this._padO.x = e.clientX - (cdx / cd) * R1; this._padO.y = e.clientY - (cdy / cd) * R1; }
+          const cdx = e.clientX - this._padO.x, cdy = e.clientY - this._padO.y;
+          const rx = cdx >= 0 ? room.r : room.l, ry = cdy >= 0 ? room.b : room.t;
+          nx = cdx / rx; ny = cdy / ry; n = Math.hypot(nx, ny);
+          if (n > 1) { this._padO.x = e.clientX - cdx / n; this._padO.y = e.clientY - cdy / n; nx /= n; ny /= n; n = 1; }
         }
-        let ox = e.clientX - this._padO.x, oy = e.clientY - this._padO.y;
+        let ox = nx, oy = ny;
         if (document.documentElement.classList.contains('force-land')) { const t = ox; ox = oy; oy = -t; }
-        const od = Math.hypot(ox, oy);
-        const v = Math.max(0, Math.min(1, (od - R0) / (R1 - R0)));
-        this.padVec.x = od > 0 ? (ox / od) * v : 0; this.padVec.y = od > 0 ? (oy / od) * v : 0;
-        at.style.setProperty('--padx', `${Math.max(-1, Math.min(1, ox / R1)) * 34}px`);
-        at.style.setProperty('--pady', `${Math.max(-1, Math.min(1, oy / R1)) * 34}px`);
+        const v = Math.max(0, Math.min(1, (n - r0) / (1 - r0)));
+        this.padVec.x = n > 0 ? (ox / n) * v : 0; this.padVec.y = n > 0 ? (oy / n) * v : 0;
+        at.style.setProperty('--padx', `${nx * 34}px`);
+        at.style.setProperty('--pady', `${ny * 34}px`);
         at.classList.toggle('turning', v > 0);
         const k = 0.0022 * this.sens * this.aimSens * 1.25;
         this.lookX += dx * k * this._curve(dx);
@@ -380,6 +387,13 @@ export class Input {
       e.preventDefault(); e.stopPropagation();
       this.press.cancelAim = true; this.setBowLock(false);
     }, { passive: false });
+  }
+
+  /** M7A: radio a tope (px) del joystick de apuntar hacia cada lado, según
+      el hueco hasta el borde de la pantalla (entre 40 y 85 px). */
+  static padRoom(x, y, W, H) {
+    const f = (d) => Math.max(40, Math.min(85, d - 12));
+    return { l: f(x), r: f(W - x), t: f(y), b: f(H - y) };
   }
 
   /** M6B-1: arco tensado y bloqueado (sin mantener el dedo en ATACAR). */

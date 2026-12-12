@@ -59,7 +59,7 @@ await page.evaluate(async () => {
 });
 const step = (s) => page.evaluate((s) => window.__step(s), s);
 const keys = (on, ...ks) => page.evaluate((on, ks) => { const k = window.__maze.game.input.keys; for (const c of ks) on ? k.add(c) : k.delete(c); }, on, ks);
-const VIEWS = { d: [[2.7, 1.7, 1.45], [0, 0, 1.0]], i: [[2.7, -1.7, 1.45], [0, 0, 1.0]] };
+const VIEWS = process.env.V ? JSON.parse(process.env.V) : { d: [[2.7, 1.7, 1.45], [0, 0, 1.0]], i: [[2.7, -1.7, 1.45], [0, 0, 1.0]] };   // V='{"x":[[f,r,h],[f,r,h]]}'
 const shots = [];
 const snap = async (name) => {
   for (const [v, [pos, look]] of Object.entries(VIEWS)) {
