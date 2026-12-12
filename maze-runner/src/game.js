@@ -60,8 +60,9 @@ import { Combat } from './combat.js';
 import { mod } from './combatkit.js';
 import { SkillRuntime, registerAll as registerSkills, implemented } from './skills.js';
 import { Spells } from './spells.js';   // M7B: hechizos del mago (registra sus IMPL antes de registerSkills)
+import './specskills.js';   // M7B (E2): habilidades exclusivas de especialización
 import { ensureCls, chooseClass, apply as clsApplyAll, api as clsApi, killXpFactor } from './classes.js';
-import { CLASSES } from './data/classes.js';
+import { CLASSES, SPECS } from './data/classes.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
 import { Progress } from './progress.js';
 import { Explore } from './explore.js';
@@ -2154,7 +2155,16 @@ export class Game {
     // v15.2: nivel + XP, y la vida del último Griever con el que peleaste
     if (e.lvlNum) {
       const L = p.level || 1;
-      if (e._lvl !== L) { if (e._lvl) { e.lvlChip.classList.remove('up'); void e.lvlChip.offsetWidth; e.lvlChip.classList.add('up'); } e._lvl = L; e.lvlNum.textContent = `Nv ${L}`; }
+      // M7B: la clase (o la especialización, cuando la tiene) junto al nivel, con su color
+      const ck = `${L}|${p.cls?.id || ''}|${p.cls?.spec || ''}`;
+      if (e._lvl !== ck) {
+        if (e._lvl && e._lvl.split('|')[0] !== String(L)) { e.lvlChip.classList.remove('up'); void e.lvlChip.offsetWidth; e.lvlChip.classList.add('up'); }
+        e._lvl = ck;
+        const C = CLASSES[p.cls?.id], S = p.cls?.spec ? SPECS[p.cls.spec] : null;
+        e.lvlNum.textContent = C ? `Nv ${L} · ${S ? S.name : C.name}` : `Nv ${L}`;
+        e.lvlChip.style.setProperty('--cc', C?.color || '');
+        e.lvlChip.classList.toggle('cls', !!C);
+      }
       e.lvlFill.style.width = `${Math.round((this.progress?.levelProgress() || 0) * 100)}%`;
     }
     if (e.foeBar) {

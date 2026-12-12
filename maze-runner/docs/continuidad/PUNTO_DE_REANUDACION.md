@@ -15,7 +15,9 @@
 >   - **aguante al dolor de las criaturas** (`entities.js` `STUN_FAT`): cada aturdimiento seguido pesa y empuja menos, y se recupera en unos segundos y vuelve a cero al despertar (`wake`);
 >   - el bot de la prueba: todas a 6 m, respeta el tensado, ranuras por daño, el guerrero usa la embestida para llegar.
 >   - Resultado: niveles 6 y 14, criterios 1–3 y 5 en verde (ninguna domina; cada una es la mejor en algo; todas sobreviven). Criterio 4 (tiempo medio ≤ ×1,8 del más rápido): nivel 14 verde; **nivel 6 en ×2,05** (guerrero 3,9 s, arquero 1,9 s, mago 2,8 s). Se sigue en la E2.
-> - **E2 preparada sin conectar:** `src/specskills.js` (baluarte, furia, danza de acero, tiro certero, trampa de cazador, patada y salto). Se importa en `game.js` tras publicar la E1. Pendiente E2: probar especializaciones, equilibrio contra todos los tipos de criatura, pulido de UI, cierre.
+> - **E1 PUBLICADA:** commit `3ff1868` → `dpl_6tkB5Lhe5ttNjozcRqH72iWsLzU3` (READY); en producción `sw.js` sirve `f7b1` y `src/spells.js` existe; APK correcta (run 49014408290).
+> - **E2 en curso:** `specskills.js` ya importado en `game.js` (especializaciones conectadas), prueba 10 de `test-clases` (9 especializaciones) verde, chip de nivel con clase/especialización. Pendiente: criterio 4 del equilibrio a nivel 6, pulido, regresión final, `test-perf` solo, `build-single`, `sw.js` `f7b2`, despliegue, APK, informe `docs/fase7/INFORME_M7B.md`, ESTADO_ACTUAL y mensaje final.
+> - (Histórico) E2 preparada sin conectar: `src/specskills.js` (baluarte, furia, danza de acero, tiro certero, trampa de cazador, patada y salto). Se importa en `game.js` tras publicar la E1. Pendiente E2: probar especializaciones, equilibrio contra todos los tipos de criatura, pulido de UI, cierre.
 > - Versión recuperable anterior: 7A `95c9f01` (`dpl_HF59yqqtGPVQhfbShYVeKtaijZmG`, `f7a1`).
 
 > **[2026-12-12] MISIÓN 7A: COMBATE AVANZADO, REALISMO FÍSICO Y CONTROL DEL PERSONAJE. COMPLETADA, VERIFICADA Y PUBLICADA.**

@@ -1563,3 +1563,6 @@ html.force-land .sk-tree { max-height: min(46vw, 420px); }
 #skTabs.hidden { display: none; }
 .cls-chip.soon { opacity: .5; cursor: not-allowed; }
 .cls-chip small { font-size: 10px; color: var(--dim); margin-left: 2px; }
+/* M7B: el nivel lleva la clase (o especialización) con su color */
+.lvl-chip.cls b { color: var(--cc, #f3e2ba); }
+.lvl-chip.cls i { box-shadow: 0 0 0 1px color-mix(in srgb, var(--cc, #e8a33c) 50%, transparent); }

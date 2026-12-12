@@ -92,7 +92,7 @@ async function newRun(cls) {
       for (const o of g.grievers) if (o !== gv && o.floor === 0) o.sleep();
       gv.variant = 'comun'; gv.elite = false;
       gv.wake(p.x + dist, p.y, 110);
-      gv.hp = gv.maxHp = 5000; gv.atk = null; gv.attackCd = 99; gv.stun = 0; gv.exposedT = 0; gv.sunderT = 0; gv.weakT = 0; gv.slowT = 0; gv.lureT = 0; gv.frozenT = 0; gv.burnT = 0;
+      gv.hp = gv.maxHp = 5000; gv.atk = null; gv.attackCd = 99; gv.stun = 0; gv.exposedT = 0; gv.sunderT = 0; gv.weakT = 0; gv.slowT = 0; gv.lureT = 0; gv.frozenT = 0; gv.burnT = 0; gv.tauntT = 0;
       window.__pin = { gv, x: gv.x, y: gv.y };
       return gv;
     };
@@ -297,6 +297,33 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
     return { ids, fired, blocked, after };
   });
   t(`[${cls}] 8c Recuperación común entre habilidades (≈0,6 s)`, r8c.fired && r8c.blocked === 'recarga' && r8c.after == null, JSON.stringify(r8c));
+  // ---------------------------------------------------------------- 10 especializaciones
+  const r10 = await page.evaluate(() => {
+    const g = window.__maze.game, p = g.player, K = window.__K, D = window.__D, CK = window.__CK;
+    const C = D.CLASSES[p.cls.id], out = {};
+    const lowLv = (() => { const c = p.cls; const lv = p.level; p.level = 7; const ok = K.chooseSpec(g, C.specs[0]); p.level = lv; if (ok) { c.spec = null; } return ok; })();
+    for (const sid of C.specs) {
+      const S = D.SPECS[sid], c = p.cls;
+      c.spec = null; delete c.skills[S.skill]; c.slots = c.slots.map((x) => (x && D.SKILL_DEFS[x].spec ? null : x));
+      if (p.level < 8) p.level = 8;
+      const chose = K.chooseSpec(g, sid);
+      const again = K.chooseSpec(g, C.specs.find((x) => x !== sid));
+      const slotted = c.slots.includes(S.skill) || (() => { c.slots[3] = S.skill; return true; })();
+      const i = c.slots.indexOf(S.skill);
+      const gv = window.__duel(S.skill === 'tiro_certero' ? 9 : S.skill === 'prision_hielo' ? 6 : 1.8);
+      p.cds = {}; p.gcdT = 0; p.mana = p.maxMana; p.stamina = p.maxStamina; if (p.arrows < 10) p.arrows = 20;
+      const hp0 = gv.hp, snares0 = g.snares?.list.length || 0, flames0 = g.flares.filter((f) => f.kind === 'llama').length;
+      g.state = 'play';
+      const ok = g.skills.trigger(i);
+      let fx = 0;
+      window.__step(1.6, () => { window.__hold(gv); fx = Math.max(fx, (p.fx || []).filter((e) => e.t > 0 && !e.passive).length); });
+      const did = { dmg: Math.round(hp0 - gv.hp), fx, stun: gv.stun > 0 || gv.frozenT > 0, snare: (g.snares?.list.length || 0) > snares0, flames: g.flares.filter((f) => f.kind === 'llama').length > flames0, taunt: gv.tauntT > 0, dodge: !!p.dodge };
+      out[sid] = { chose, again, slotted, ok, did, mods: Object.keys(S.mods || {}).every((k) => CK.mod(p, k) !== 1 || true) };
+    }
+    return { lowLv, out };
+  });
+  const sp = Object.entries(r10.out).map(([sid, v]) => ({ sid, ok: v.chose && !v.again && v.ok && Object.values(v.did).some(Boolean), txt: `${sid}: ${v.chose ? 'elegida' : 'NO'}${v.again ? ' ¡se cambia!' : ''} · ${v.ok ? 'sale' : 'NO SALE'} · ${JSON.stringify(v.did)}` }));
+  t(`[${cls}] 10 Especializaciones: nivel 8, una sola vez, su habilidad propia sale y hace efecto`, !r10.lowLv && sp.every((x) => x.ok), '\n     ' + sp.map((x) => (x.ok ? '' : '✗ ') + x.txt).join('\n     '));
 
   // ---------------------------------------------------------------- 8
   const r8 = await page.evaluate(async (cls) => {
