@@ -94,7 +94,16 @@ for (const [W, H] of [[640, 360], [844, 390], [932, 430], [1280, 800]]) {
     const at = await page.evaluate(() => { const q = document.getElementById('btnAttack').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2 }; });
     const gtime = () => page.evaluate(() => window.__maze.game.time);
     const waitGame = async (s) => { const t0 = await gtime(); for (let i = 0; i < 150 && (await gtime()) - t0 < s; i++) await sleep(60); };
-    await touch('touchStart', [[at.x, at.y, 7]]); await sleep(90); await touch('touchEnd', []);
+    // M7A: un toque corto de verdad (90 ms). Con el render por software
+    // (swiftshader) un fotograma puede tardar ~300 ms y el toque llegaba como
+    // «mantenido» (> 350 ms): durante el toque se pausa SOLO el dibujo 3D
+    // (la lógica del puntero y del juego es la real)
+    const tap = async (x, y, id, ms = 90) => {
+      await page.evaluate(() => { const R = window.__maze.game.renderer; R.__render = R.render; R.render = () => {}; });
+      await touch('touchStart', [[x, y, id]]); await sleep(ms); await touch('touchEnd', []);
+      await page.evaluate(() => { const R = window.__maze.game.renderer; R.render = R.__render; });
+    };
+    await tap(at.x, at.y, 7, 90);
     await waitGame(1.0);
     const b1 = await page.evaluate(() => { const g = window.__maze.game; return { lock: g.input.bowLock, held: g.input.attackHeld, draw: +g.player.draw.toFixed(2), cls: document.getElementById('btnAttack').classList.contains('locked'), x: document.getElementById('btnCancelAim').classList.contains('tap'), arrows: g.player.arrows }; });
     t('Arco: un toque corto en ATACAR lo deja tensado (bloqueado), con ✕ a mano', b1.lock && b1.held && b1.draw > 0.5 && b1.cls && b1.x, JSON.stringify(b1));
@@ -115,15 +124,15 @@ for (const [W, H] of [[640, 360], [844, 390], [932, 430], [1280, 800]]) {
     t('Arco tensado: se anda y se gira la cámara a la vez, hacia los dos lados, sin perder la tensión',
       moved > 0.8 && Math.abs(right) > 0.15 && Math.abs(left) > 0.15 && Math.sign(right) === -Math.sign(left) && st1.draw > 0.5 && st2.draw > 0.5 && st2.lock && st1.my < -0.5 && st1.look,
       JSON.stringify({ moved: +moved.toFixed(2), right: +right.toFixed(2), left: +left.toFixed(2), draw: [+st1.draw.toFixed(2), +st2.draw.toFixed(2)] }));
-    await touch('touchStart', [[at.x, at.y, 8]]); await sleep(90); await touch('touchEnd', []);
+    await tap(at.x, at.y, 8, 90);
     await waitGame(0.3);
     const b2 = await page.evaluate(() => { const g = window.__maze.game; return { lock: g.input.bowLock, held: g.input.attackHeld, arrows: g.player.arrows, draw: g.player.draw }; });
     t('Arco tensado: otro toque en ATACAR dispara y lo libera', !b2.lock && !b2.held && b2.arrows === b1.arrows - 1, JSON.stringify(b2));
     // ✕ destensa
-    await touch('touchStart', [[at.x, at.y, 9]]); await sleep(90); await touch('touchEnd', []);
+    await tap(at.x, at.y, 9, 90);
     await waitGame(0.4);
     const xb = await page.evaluate(() => { const q = document.getElementById('btnCancelAim').getBoundingClientRect(); return { x: q.x + q.width / 2, y: q.y + q.height / 2, w: q.width }; });
-    await touch('touchStart', [[xb.x, xb.y, 10]]); await sleep(60); await touch('touchEnd', []);
+    await tap(xb.x, xb.y, 10, 60);
     await waitGame(0.3);
     const b3 = await page.evaluate(() => { const g = window.__maze.game; return { lock: g.input.bowLock, held: g.input.attackHeld, arrows: g.player.arrows, draw: g.player.draw }; });
     t('Arco tensado: tocar ✕ lo destensa sin disparar', xb.w > 20 && !b3.lock && !b3.held && b3.arrows === b2.arrows && b3.draw === 0, JSON.stringify({ xb, ...b3 }));
@@ -156,7 +165,7 @@ for (const [W, H] of [[640, 360], [844, 390], [932, 430], [1280, 800]]) {
     await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 5000 }).catch(() => {});
     await page.evaluate(() => { const g = window.__maze.game; if (g.state !== 'play') g.state = 'play'; window.__maze.ui.showPanel?.(null); window.__maze.ui.setUiState?.('play'); });
     await sleep(300);
-    await touch('touchStart', [[at.x, at.y, 12]]); await sleep(90); await touch('touchEnd', []);
+    await tap(at.x, at.y, 12, 90);
     await waitGame(0.3);
     const e2 = await page.evaluate(() => ({ lock: window.__maze.game.input.bowLock, held: window.__maze.game.input.attackHeld }));
     t('Editor: con la opción del arco desactivada, un toque corto no lo bloquea', !e2.lock && !e2.held, JSON.stringify(e2));

@@ -1646,7 +1646,7 @@ export class Game {
     p.pitch = Math.max(-0.6, Math.min(0.6, p.pitch + inp.consumeLookY()));
     inp.pollKeyboard();
     const skip = inp.consume('skip') || inp.consume('use');
-    for (const k of ['flash', 'flare', 'lamp', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext', 'crouch', 'cancelAim', 'arrowNext', 'jump']) inp.consume(k);
+    for (const k of ['flash', 'flare', 'lamp', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext', 'crouch', 'cancelAim', 'arrowNext', 'jump', 'lockOn']) inp.consume(k);
     if (skip) this.skipIntro(false);
 
     it.t += dt;

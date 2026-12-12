@@ -81,7 +81,10 @@ export function addEffect(p, id, dur, data = {}) {
 }
 export const hasEffect = (p, id) => !!p?.fx?.some((e) => e.id === id && e.t > 0);
 
-/* ---------------------------------------------------------------- habilidades */
+/* ---------------------------------------------------------------- habilidades
+   Mandos (7B): sin botones nuevos fijos. Los botones de las habilidades
+   equipadas van en el hueco reservado #skillSlots (index.html/styles.css):
+   vacío no se ve. Cada botón llama a useSkill(game, id). */
 
 export const SKILLS = {};
 export function registerSkill(def) {

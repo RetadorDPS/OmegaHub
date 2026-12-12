@@ -156,6 +156,9 @@ export const BOW = {
   breakGriever: 0.35, breakWall: 0.1, maxShots: 2,
   assistCone: 0.13, assistRange: 42,
 };
+/** M7A: fijación de objetivo (alcance al fijar, distancia a la que se
+    suelta, segundos sin verlo, pausa tras mover la cámara a mano, giro rad/s). */
+export const LOCK = { range: 14, drop: 20, lostT: 1.5, manualPause: 0.45, turnMin: 1.2, turnMax: 5 };
 export const DODGE = { dur: 0.32, iframes: 0.26, speed: 13, cost: 20, cd: 0.55 };
 
 /* M7A: golpes PESADOS (mantener ATACAR): se cargan mientras se mantiene el
@@ -316,6 +319,7 @@ export class Combat {
     if (p.counterT > 0) p.counterT -= dt;
     if (p.dodgeAtkT > 0) p.dodgeAtkT -= dt;
     if (p.guardBreakT > 0) p.guardBreakT -= dt;
+    this.lockUpdate(dt);
     this.threat(dt);
 
     // ---- ESQUIVA: con dirección, esquiva; sin dirección, guardia (tocar y
@@ -429,12 +433,62 @@ export class Combat {
     // pistas la primera vez (sin botones nuevos: lo dicen los avisos)
     if (best && p.weapon !== 'bow' && !g.intro) {
       this.hint('melee', '⚔ Toca ATACAR para golpear; mantenlo para un golpe pesado. 💨 sin joystick = guardia', 4);
+      this._fightT = (this._fightT || 0) + 0.2;
+      if (this._fightT > 8 && !p.lockOn) this.hint('lock', '◎ Doble toque en la zona de la cámara (o L) fija a la criatura; repítelo para soltarla', 3.6);
       const a = best.atk;
       if (a && a.phase === 'wind' && !a.foe) {
         const K = ATTACKS[a.kind];
         if (K?.unblock || (K?.shieldOnly && !p.gear?.on?.shield)) this.hint('red', '⚠ Rombo ROJO: ese ataque no se para. ¡Esquívalo con dirección!', 3.4);
         else this.hint('amber', '◆ Rombo ámbar: mantén 💨 sin joystick justo antes del golpe para PARARLO', 3.4);
       }
+    }
+    return best;
+  }
+
+  /** M7A: fijación OPCIONAL del objetivo (doble toque en la zona de cámara,
+      L o rueda del ratón). La cámara se va girando hacia la criatura, pero
+      mover la cámara a mano manda (el giro se pausa un instante); se suelta
+      sola si muere, se aleja o se pierde de vista. */
+  lockUpdate(dt) {
+    const g = this.game, p = g.player, inp = g.input, w = g.world;
+    if (inp.consume('lockOn')) {
+      if (p.lockOn) { p.lockOn = null; g.toast('◎ Objetivo libre', 0.9); }
+      else {
+        const t = this.lockPick();
+        if (t) { p.lockOn = t; p.lockLosT = 0; g.audio.click?.(); g.toast('◎ Objetivo fijado · doble toque (L) para soltar', 1.4); }
+        else g.toast('◎ No hay nada que fijar delante', 1);
+      }
+    }
+    const L = p.lockOn;
+    if (!L) return;
+    const dx = L.x - p.x, dy = L.y - p.y, d = Math.hypot(dx, dy);
+    if (L.dead || L.active === false || L.parked || L.floor !== p.floor || d > LOCK.drop) { p.lockOn = null; return; }
+    this._lockLosT = (this._lockLosT || 0) - dt;
+    if (this._lockLosT <= 0) {
+      this._lockLosT = 0.25;
+      p.lockLosT = w.hasLineOfSight(p.floor, p.x, p.y, L.x, L.y, d + 1) ? 0 : (p.lockLosT || 0) + 0.25;
+      if (p.lockLosT > LOCK.lostT) { p.lockOn = null; g.toast('◎ Objetivo perdido de vista', 0.9); return; }
+    }
+    if ((p.lookT || 0) < LOCK.manualPause || p.dodge || d < 0.6) return;
+    let da = Math.atan2(dy, dx) - p.dir;
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    p.dir += Math.sign(da) * Math.min(Math.abs(da), dt * (LOCK.turnMin + LOCK.turnMax * Math.min(1, Math.abs(da))));
+  }
+
+  /** La criatura que se fijaría ahora: delante (±70° de la cámara), a la
+      vista y cerca; puntúa distancia y desvío. */
+  lockPick() {
+    const g = this.game, p = g.player, w = g.world;
+    let best = null, bs = Infinity;
+    for (const o of g.grievers) {
+      if (o.dead || !o.active || o.parked || o.floor !== p.floor) continue;
+      const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy);
+      if (d > LOCK.range) continue;
+      let da = Math.atan2(dy, dx) - p.dir; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
+      if (da > 1.22) continue;
+      const sc = d + da * 6;
+      if (sc >= bs || !w.hasLineOfSight(p.floor, p.x, p.y, o.x, o.y, d + 1)) continue;
+      best = o; bs = sc;
     }
     return best;
   }

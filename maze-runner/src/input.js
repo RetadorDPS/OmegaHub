@@ -48,7 +48,7 @@ export class Input {
     this.press = {
       flash: false, flare: false, use: false, lookBack: false, lamp: false,
       attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
-      crouch: false, cancelAim: false, arrowNext: false, chalk: false, jump: false, stone: false,
+      crouch: false, cancelAim: false, arrowNext: false, chalk: false, jump: false, stone: false, lockOn: false,
     };
     this.dodgeHeld = false; this._dodgeSrc = new Set();   // M7A: ESQUIVA mantenida (guardia)
     this.attackHeld = false;   // ATACAR mantenido (arco: tensar; armas: golpes seguidos)
@@ -137,7 +137,7 @@ export class Input {
 
     cv.addEventListener('pointerdown', (e) => {
       if (!this.enabled || this.editing) return;
-      cv.setPointerCapture?.(e.pointerId);
+      try { cv.setPointerCapture?.(e.pointerId); } catch { /* puntero ya soltado */ }
       const { x: px, y: py } = this._local(e);
       if (this._inStickZone(px) && this.stickId === null) {
         this.stickId = e.pointerId;
@@ -152,6 +152,9 @@ export class Input {
       } else if (this.lookId === null) {
         this.lookId = e.pointerId;
         this.lookPrev = this._local(e);
+        // M7A: doble toque corto en la zona de cámara = fijar/soltar objetivo
+        const now = e.timeStamp || performance.now(), q = this.lookPrev;
+        this._lookDown = { t: now, x: q.x, y: q.y, moved: 0 };
       }
       e.preventDefault();
     }, { passive: false });
@@ -181,6 +184,7 @@ export class Input {
         this.lookX += ddx * TOUCH_SENS * k * 1.6 * this._curve(ddx);
         const dy = ddy * TOUCH_SENS * k * 1.1 * this._curve(ddy);
         this.lookY += this.invertY ? dy : -dy;
+        if (this._lookDown) this._lookDown.moved += Math.abs(ddx) + Math.abs(ddy);
         this.lookPrev = q;
       }
       e.preventDefault();
@@ -218,6 +222,7 @@ export class Input {
       if (e.code === 'KeyX' || e.code === 'AltLeft') { if (!e.repeat) this.press.dodge = true; this._dodgeSrc.add('k' + e.code); this.dodgeHeld = true; e.preventDefault(); }
       if (e.code === 'KeyB') this.press.camOrbit = true;
       if (e.code === 'KeyT') this.press.weaponNext = true;
+      if (e.code === 'KeyL') this.press.lockOn = true;   // M7A: fijar/soltar objetivo
       if (e.code === 'Digit1') this.press.useMed = true;
       if (e.code === 'Digit2') this.press.useBat = true;
       if (e.code === 'Digit3') this.press.useFood = true;
@@ -233,6 +238,7 @@ export class Input {
     // fijado, el botón izquierdo ataca
     cv.addEventListener('mousedown', (e) => {
       if (this.enabled && e.button === 2) { this.press.cancelAim = true; return; }
+      if (this.enabled && e.button === 1) { this.press.lockOn = true; e.preventDefault(); return; }   // M7A: rueda = fijar
       if (!this.enabled || e.button !== 0) return;
       if (document.pointerLockElement === cv) { this.press.attack = true; this._hold('mouse', true); }
     });
@@ -410,7 +416,16 @@ export class Input {
       this.stickId = null; this.moveX = 0; this.moveY = 0; this.stickPush = 0; this.stickZone = 0;
       if (this.els.stick) { this.els.stick.style.display = 'none'; this._stickClass(0); }
     }
-    if (e.pointerId === this.lookId) { this.lookId = null; this.lookPrev = null; }
+    if (e.pointerId === this.lookId) {
+      this.lookId = null; this.lookPrev = null;
+      const D = this._lookDown, now = e.timeStamp || performance.now();
+      this._lookDown = null;
+      if (D && now - D.t < 260 && D.moved < 12) {
+        const T = this._lastTap;
+        if (T && D.t - T.t < 380 && Math.hypot(D.x - T.x, D.y - T.y) < 60) { this.press.lockOn = true; this._lastTap = null; }
+        else this._lastTap = { t: now, x: D.x, y: D.y };
+      } else this._lastTap = null;
+    }
   }
 
   /** Suelta el stick/mirada sin esperar al evento del navegador — ver _bind(). */

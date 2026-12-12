@@ -373,6 +373,13 @@ html.force-land #fatal {
   justify-items: center; align-items: center;
   gap: clamp(6px, calc(1.2 * var(--vh)), 12px);
 }
+/* M7A: hueco reservado para las habilidades de clase (7B): encima de la
+   rejilla de botones, pegado a ella; vacío no se muestra */
+#skillSlots { position: absolute; right: calc(12px + var(--safe-r));
+  bottom: calc(12px + var(--safe-b) + var(--btn) * 3.2 + 3 * clamp(6px, calc(1.2 * var(--vh)), 12px));
+  display: flex; gap: 8px; pointer-events: auto; }
+#skillSlots:empty { display: none; }
+#skillSlots .skill { width: calc(var(--btn) * .78); height: calc(var(--btn) * .78); }
 #btnQ0 { grid-area: q0; }
 #btnQ1 { grid-area: q1; }
 #btnQ2 { grid-area: q2; }

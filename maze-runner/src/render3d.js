@@ -2215,9 +2215,10 @@ export class Renderer {
     const narrowK = ease('_narrowK', this.orbit ? 0 : ctx.narrow, 2.5);
     const sideK = ease('_sideK', this.orbit ? 0 : ctx.side, 2);
     const fightK = ease('_fightK', this.orbit ? 0 : ctx.fight, 2.5);
+    const bigK = ease('_bigK', this.orbit ? 0 : (ctx.big || 0) * ctx.fight, 1.5);
     const camDist = (this.orbit ? 3.4 : 4.2) * (this.camDistMul || 1) * (1 - 0.1 * stanceK) * (1 - 0.12 * crouchK) * (1 + 0.12 * climbK)
-      * (1 - 0.16 * narrowK) * (1 + 0.1 * fightK * (1 - narrowK));
-    const camHeight = Math.min((this.orbit ? 1.7 : 2.4) * (this.camHeightMul || 1) - 0.25 * stanceK - 0.45 * crouchK + 0.2 * climbK + 0.35 * narrowK * (1 - crouchK), ceilMargin);
+      * (1 - 0.16 * narrowK) * (1 + (0.1 * fightK + 0.22 * bigK) * (1 - narrowK));
+    const camHeight = Math.min((this.orbit ? 1.7 : 2.4) * (this.camHeightMul || 1) - 0.25 * stanceK - 0.45 * crouchK + 0.2 * climbK + 0.35 * narrowK * (1 - crouchK) + 0.3 * bigK * (1 - narrowK), ceilMargin);
     {
       const wf = baseFov + this._fovKick + (6 * narrowK + 4 * fightK) * (1 - 0.5 * crouchK);
       if (Math.abs(this.camera.fov - wf) > 0.01) { this.camera.fov = wf; this.camera.updateProjectionMatrix(); }
@@ -2291,7 +2292,7 @@ export class Renderer {
     this._camPos.y = Math.max(0.3, Math.min(this._camPos.y, ceilMargin));
     this._camGuard(p.floor, p.x, originY, p.y, this._camPos);
     this.camera.position.set(this._camPos.x, this._camPos.y + dodgeY * 0.3, this._camPos.z);
-    this.camStats = { d: finalDist, want: arm.L, lift: arm.fy, hit: arm.hit, width: ctx.width, narrow: narrowK, side: sideK, fight: fightK, fov: this.camera.fov };
+    this.camStats = { d: finalDist, want: arm.L, lift: arm.fy, hit: arm.hit, width: ctx.width, narrow: narrowK, side: sideK, fight: fightK, big: bigK, fov: this.camera.fov };
     // 5) nunca dentro del personaje: si un muro o una puerta la empujan
     //    contra él, el cuerpo se oculta ese instante (no se ve por dentro)
     {
@@ -2382,15 +2383,19 @@ export class Renderer {
     // lado abierto: + derecha, − izquierda (sólo si un lado está cerca de verdad)
     const near = Math.min(L, R);
     c.side = near < 1.6 && Math.abs(R - L) > 0.8 ? Math.sign(R - L) * Math.min(1, (1.6 - near) / 1.0) : 0;
-    // rivales despiertos cerca: el más cercano manda
+    // rivales despiertos cerca: el más cercano manda (M7A: o el fijado)
     let best = null, bd = 9;
-    for (const g of game.grievers || []) {
+    const LK = p.lockOn && !p.lockOn.dead && p.lockOn.floor === f ? p.lockOn : null;
+    if (LK) { best = LK; bd = Math.hypot(LK.x - p.x, LK.y - p.y); }
+    else for (const g of game.grievers || []) {
       if (g.dead || g.parked || g.floor !== f || (g.state === 0 && !g.atk)) continue;
       const d = Math.hypot(g.x - p.x, g.y - p.y);
       if (d < bd) { bd = d; best = g; }
     }
+    // M7A: criaturas grandes: la cámara se separa algo más (big 0..1)
+    c.big = best ? Math.max(0, Math.min(1, ((best.rad || 0.7) - 0.75) / 0.6)) : 0;
     if (best) {
-      const k = Math.max(0, Math.min(1, (9 - bd) / 4));
+      const k = Math.max(LK ? 0.6 : 0, Math.min(1, (9 - bd) / 4));
       c.fight = Math.max(k, p.stance ? 0.5 : 0);
       const m = Math.min(1.3, bd * 0.4);
       c.fx = (best.x - p.x) / Math.max(bd, 0.01) * m; c.fz = (best.y - p.y) / Math.max(bd, 0.01) * m;

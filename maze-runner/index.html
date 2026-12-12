@@ -123,6 +123,10 @@
       <div id="btnCancelAim" aria-label="Cancelar disparo"><span data-ico="cancel"></span></div>
       <button id="btnAttack" class="tbtn atk" type="button"><span class="ic" id="btnAttackIc" data-ico="fist"></span><span class="lb" id="btnAttackLb">ATACAR</span><span class="draw-ring" id="drawRing"></span></button>
     </div>
+    <!-- M7A: hueco reservado para las habilidades de clase (misión 7B). Vacío
+         = no se ve ni ocupa la zona de cámara; combatkit.js (SKILLS) las
+         registra y la 7B pintará aquí sus botones pequeños (.skill). -->
+    <div id="skillSlots" aria-hidden="true"></div>
     <!-- M6B-1: menú «más» (acciones secundarias, compacto) -->
     <div id="moreMenu" class="hidden" role="menu">
       <button type="button" data-more="flare"><span data-ico="flare"></span><b>Bengala</b><i id="moreFlareN"></i></button>
@@ -417,8 +421,13 @@
             (ración, flecha, mapa, mirar atrás, bengala…). El número es lo que te queda. También
             desde la mochila o la pausa.<br>
             <b>Arco</b>: mantén 🏹 para tensar y arrastra el pulgar para apuntar fino; suelta
-            para disparar, o suelta sobre ✕ para no disparar. Toca el nombre del arma (arriba)
-            para cambiar de flecha.</div>
+            para disparar, o suelta sobre ✕ para no disparar. Un tiro con poca tensión sale
+            rápido pero se desvía; a tope, cuando el anillo brilla, es un <b>disparo preparado</b>
+            (exacto y más fuerte). Si lo mantienes demasiado, el brazo se cansa. Toca el nombre
+            del arma (arriba) para cambiar de flecha.<br>
+            <b>Fijar objetivo</b> (opcional): <b>doble toque</b> en la zona de la cámara fija a la
+            criatura de delante y la cámara la sigue; si mueves la cámara a mano, mandas tú. Otro
+            doble toque la suelta.</div>
           <div>Equipo</div>
           <div>Brann forja hojas, cascos, petos, guantes, pantalones y botas; Mara cose la ropa
             de cuero y saco; Silas vende arcos y flechas especiales (hueso, aguijón, fuego,
@@ -436,7 +445,7 @@
             atacar · T cambiar arma · I / Tab mochila · 1 botiquín · 2 batería · 3 ración ·
             Shift correr · F linterna · G bengala · E / Espacio interactuar · Q mirar
             atrás · C / Ctrl agacharse · Y tipo de flecha · H marcar con tiza · Z o clic derecho cancelar disparo ·
-            X esquivar (con dirección) o guardia (sin dirección, mantenida) · mantén clic/R para un golpe pesado · B vista alrededor del personaje · V farol (luz alrededor) · M mapa · Esc pausa · mantén clic/R con el arco para tensar</div>
+            X esquivar (con dirección) o guardia (sin dirección, mantenida) · mantén clic/R para un golpe pesado · B vista alrededor del personaje · V farol (luz alrededor) · M mapa · Esc pausa · mantén clic/R con el arco para tensar · L o rueda del ratón: fijar/soltar objetivo</div>
         </div>
       </div>
       <button class="ghost" data-back type="button">Volver</button>

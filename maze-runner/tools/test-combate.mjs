@@ -188,11 +188,13 @@ const r2 = await page.evaluate(() => {
   p.x = spot.px; p.y = spot.py; p.dir = p.body = spot.a2;
   gv.wake(p.x + Math.cos(spot.a2) * spot.freeAt, p.y + Math.sin(spot.a2) * spot.freeAt, 110); window.__pin = { gv, x: gv.x, y: gv.y }; window.__hold(gv);
   const hp0 = gv.hp;
-  g.combat.startMove(0); let tt = 0;
-  while (p.atk && tt < 2) { window.__step(0.02); tt += 0.02; window.__hold(gv); }
-  return { spot: { wall: +spot.wallAt.toFixed(2), behind: +spot.freeAt.toFixed(2) }, dmg: Math.round(hp0 - gv.hp), wall: window.__ev.some((e) => e[0] === 'combat.wall') };
+  g.combat.startMove(0); let tt = 0; const anim = p.atk?.move.anim, x0 = p.x, y0 = p.y; let stopped = false, maxH = 0;
+  while (p.atk && tt < 2) { window.__step(0.02); tt += 0.02; window.__hold(gv); if (p.atk?.bladeStopped) stopped = true; }
+  return { anim, moved: +Math.hypot(p.x - x0, p.y - y0).toFixed(2), stopped, seed: g.seed, spot: { wall: +spot.wallAt.toFixed(2), behind: +spot.freeAt.toFixed(2) }, dmg: Math.round(hp0 - gv.hp), wall: window.__ev.some((e) => e[0] === 'combat.wall') };
 });
-t('Un muro entre medias frena la hoja (chispas, sin daño detrás)', r2.spot && r2.dmg === 0 && r2.wall, JSON.stringify(r2));
+// (la semilla del mapa es la fecha: el muro cambia cada día; si choca cerca del
+// puño la hoja se frena igual, sin chispas: wallStrike con f < 0,4)
+t('Un muro entre medias frena la hoja (sin daño detrás)', r2.spot && r2.dmg === 0 && (r2.wall || r2.stopped), JSON.stringify(r2));
 
 // ---------------------------------------------------------------- 3
 const r3 = await page.evaluate(() => {
@@ -456,6 +458,41 @@ const r12 = await page.evaluate(() => {
 t('Arco: disparo rápido (poca tensión) se desvía; preparado (a tope) sale exacto y con más daño', r12.quickMaxDev > 0.01 && !r12.quickPrepared && r12.prepAll && r12.prepMaxDev < 0.003 && r12.dmgPrep > r12.dmgQuick && r12.prepReady, JSON.stringify(r12));
 t('Arco: mantenerlo a tope demasiado cansa (aguante) y deja de ser preparado', !r12.tiredPrepared && r12.tiredStam < 95, JSON.stringify({ tiredPrepared: r12.tiredPrepared, stam: r12.tiredStam }));
 t('Arco: el joystick de apuntar se adapta al borde (ATACAR pegado a la derecha)', r12.padRight === 40 && r12.padLeft === 85, JSON.stringify({ r: r12.padRight, l: r12.padLeft }));
+
+// ---------------------------------------------------------------- 14 · fijación
+const r13 = await page.evaluate(() => {
+  const g = window.__maze.game, p = g.player, inp = g.input;
+  window.__equip('espada_peregrino');
+  const gv = window.__duel(5, 0.7);
+  p.dir = p.body = 0; p.lookT = 9;
+  // doble toque en la zona de cámara (derecha) del lienzo
+  const cv = g.renderer.renderer?.domElement || document.querySelector('canvas');
+  const R = cv.getBoundingClientRect(), x = R.left + R.width * 0.75, y = R.top + R.height * 0.4;
+  const ev = (type, id) => cv.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch' }));
+  ev('pointerdown', 41); ev('pointerup', 41); ev('pointerdown', 42); ev('pointerup', 42);
+  const pressed = inp.press.lockOn;
+  window.__step(0.04, () => window.__hold(gv));
+  const locked = p.lockOn === gv;
+  window.__step(1.2, () => { window.__hold(gv); });
+  const want = Math.atan2(gv.y - p.y, gv.x - p.x);
+  const turned = Math.abs(Math.atan2(Math.sin(want - p.dir), Math.cos(want - p.dir)));
+  // mover la cámara a mano manda: el giro se pausa
+  const d0 = p.dir;
+  window.__step(0.6, () => { window.__hold(gv); inp.lookX -= 0.03; });
+  const manual = p.dir - d0;
+  // la cámara encuadra a la fijada
+  if (g.renderer._ctxC) g.renderer._ctxC.t = 0;
+  g.renderer._dt = 0.016; g.renderer.render(g);
+  const cam = g.renderer._ctxC ? { fight: +g.renderer._ctxC.fight.toFixed(2) } : null;
+  // si muere, se suelta sola
+  gv.dead = true; window.__step(0.1); const dropped = p.lockOn === null; gv.dead = false;
+  // L sin nada delante: no fija
+  for (const o of g.grievers) if (o.floor === 0) o.sleep();
+  inp.press.lockOn = true; window.__step(0.04); const none = p.lockOn;
+  return { pressed, locked, turned: +turned.toFixed(3), manual: +manual.toFixed(3), cam, dropped, none: none === null };
+});
+t('Fijación: doble toque en la zona de cámara fija la criatura y la cámara gira hacia ella', r13.pressed && r13.locked && r13.turned < 0.08 && r13.cam && r13.cam.fight >= 0.6, JSON.stringify(r13));
+t('Fijación: mover la cámara a mano manda; se suelta si muere; sin nada delante no fija', r13.manual < -0.2 && r13.dropped && r13.none, JSON.stringify(r13));
 
 t('Sin errores en la consola', errors.length === 0, errors.slice(0, 5).join(' | '));
 await browser.close();
