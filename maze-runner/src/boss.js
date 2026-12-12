@@ -19,7 +19,8 @@
        onda       (fase 2) levanta los brazos y golpea el suelo: un anillo
                   que se expande. Se salta (o se esquiva rodando).
    · Punto débil: el núcleo ámbar de la espalda. Por detrás ×2; de frente,
-     la coraza de piedra se queda casi todo (×0,35, mejor con penetración).
+     la coraza de piedra se queda casi todo (×0,35, mejor con penetración;
+     la ruptura de armadura del guerrero la agrieta: ×0,65 mientras dura).
      Durante una apertura el núcleo queda al aire: ×1,7 desde cualquier lado.
    · Fase 2 (por debajo de la mitad): ruge, se mueve y golpea más rápido y
      añade la onda.
@@ -122,7 +123,8 @@ export class BossBrain {
   takeHit(dmg, fromX, fromY, stagger, hitOpts) {
     const gr = this.gr, g = this.game;
     if (!gr.active || this.st === 'wake' || this.st === 'roar') { gr.lastBlock = true; return false; }
-    const pen = hitOpts?.pen || 0;
+    // M7B: la ruptura de armadura del guerrero agrieta también la coraza de piedra (penetración 0,5 mientras dura)
+    const pen = Math.min(1, (hitOpts?.pen || 0) + (gr.sunderT > 0 ? 0.5 : 0));
     const bx = fromX - gr.x, by = fromY - gr.y, bl = Math.hypot(bx, by) || 1;
     const dot = (bx * Math.cos(this.face) + by * Math.sin(this.face)) / bl;
     let k, where;
@@ -250,6 +252,10 @@ export class BossBrain {
   _attack(dt) {
     const a = this.atk, gr = this.gr, g = this.game, w = g.world, ph = this.phase - 1;
     a.t += dt;
+    // M7B: un coloso no se interrumpe. Aturdimientos de habilidades, paradas y
+    // cadenas de rayos dejan gr.atk a null en cualquier criatura; aquí antes
+    // eso rompía el cuadro (gr.atk.t sobre null). Su golpe sigue.
+    if (!gr.atk) gr.atk = { kind: a.kind, phase: a.phase, t: a.t };
     gr.atk.t = a.t; gr.atk.phase = a.phase;
     if (a.phase === 'wind') {
       // sigue con la mirada hasta el 70 % (luego se compromete)

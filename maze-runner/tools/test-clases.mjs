@@ -356,6 +356,51 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
   t(`[${cls}] 8b Partida antigua: carga sin clase, elige una vez con puntos de sus niveles, sin equipo gratis, y no puede cambiarla`,
     r8.pendingOk && r8.chose && r8.pts === r8.L - 1 && !r8.again && r8.gearSame, JSON.stringify({ pend: r8.pendingOk, nivel: r8.L, puntos: r8.pts, otraVez: r8.again, clase: r8.id, equipo: r8.gearSame }));
 
+  // ---------------------------------------------------------------- 11 dificultades (punto 23)
+  // en las 4 dificultades: morir con la clase la conserva (rangos, ranuras, atributos, especialización)
+  // y la recalcula; no se puede cambiar ni la clase ni la dificultad al volver a cargar; Pesadilla borra la partida
+  const r11 = await page.evaluate(async (cls) => {
+    const g = window.__maze.game, K = window.__K, D = window.__D, S = window.__save, out = {};
+    for (const diff of ['facil', 'normal', 'dificil', 'pesadilla']) {
+      S.setActiveSlot(3); S.clearRun();
+      if (g.state !== 'menu') g.state = 'menu';
+      await g.startRun({ name: 'Dificultad', seedMode: 'manual', seed: 4243, difficulty: diff, sound: false, cls });
+      g.skipIntro?.(true); g.pause();
+      const p = g.player, c = p.cls;
+      p.level = 12; g.cls.onLevel(12);
+      for (let k = 0; k < 40 && c.sp > 0; k++) { const d = Object.values(D.SKILL_DEFS).find((x) => x.cls === cls && !x.spec && !K.learnBlock(p, x.id)); if (!d) break; K.learn(g, d.id); }
+      while (c.ap > 0) K.spendAttr(g, Object.keys(c.attrs)[c.ap % 2]);
+      K.chooseSpec(g, D.CLASSES[cls].specs[1]);
+      const pick = () => JSON.stringify({ id: c.id, skills: c.skills, slots: c.slots, attrs: c.attrs, spec: c.spec, sp: c.sp, ap: c.ap });
+      const before = pick(), mana0 = p.maxMana, lv0 = p.level;
+      g.saveNow();
+      g.state = 'play'; p.health = 0; g.die();   // die() solo actúa en pleno juego
+      const rep = g.lastDeath, perma = !!rep?.permadeath;
+      const o = { died: g.state === 'dead' && !!rep, perma, lvl: [lv0, p.level], lost: (rep?.lost || []).slice(0, 4) };
+      if (!perma) {
+        o.revived = g.revive();
+        const q = g.player, cc = q.cls;
+        o.same = JSON.stringify({ id: cc.id, skills: cc.skills, slots: cc.slots, attrs: cc.attrs, spec: cc.spec, sp: cc.sp, ap: cc.ap }) === before;
+        o.stats = K.finalStats(g).maxHealth === q.maxHealth && (cls === 'mago' ? q.maxMana > 0 && q.maxMana >= mana0 * 0.7 : !q.maxMana);
+        o.noSwap = !K.chooseClass(g, cls === 'guerrero' ? 'mago' : 'guerrero', false) && !K.chooseSpec(g, D.CLASSES[cls].specs[0]) && cc.id === cls;
+        // volver a cargar pidiendo otra dificultad: manda la de la partida guardada
+        g.saveNow();
+        const snap = JSON.parse(JSON.stringify(S.snapshot(g, 'test')));
+        await g.startRun({ name: 'Dificultad', difficulty: diff === 'facil' ? 'pesadilla' : 'facil', sound: false, cls: cls === 'guerrero' ? 'arquero' : 'guerrero', resume: snap });
+        g.skipIntro?.(true); g.pause();
+        o.reload = g.difficulty === diff && g.player.cls.id === cls && g.player.cls.spec === D.CLASSES[cls].specs[1];
+      } else {
+        o.gone = !S.loadSlot(3) && !!S.readTomb(3);
+      }
+      out[diff] = o;
+    }
+    S.setActiveSlot(1);
+    return out;
+  }, cls);
+  const d11 = Object.entries(r11).map(([k, v]) => `${k}: ${v.perma ? (v.gone ? 'partida borrada (permanente)' : '¡SIGUE LA PARTIDA!') : `${v.same ? 'clase intacta' : 'CLASE CAMBIADA'} · ${v.stats ? 'cifras recalculadas' : 'CIFRAS MAL'} · ${v.noSwap ? 'sin cambio de clase' : 'SE CAMBIA'} · ${v.reload ? 'carga con su dificultad' : 'DIFICULTAD CAMBIADA'}`} · nivel ${v.lvl.join('→')}${v.died ? '' : ' · ¡NO MURIÓ!'}${v.perma || v.revived ? '' : ' · ¡NO REVIVE!'}${v.lost.length ? ' · pierde: ' + v.lost.join(', ') : ''}`);
+  t(`[${cls}] 11 Muerte en las 4 dificultades: la clase se conserva, no se cambia ni la clase ni la dificultad; Pesadilla es permanente`,
+    Object.entries(r11).every(([k, v]) => v.died && (k === 'pesadilla' ? v.perma && v.gone : !v.perma && v.revived && v.same && v.stats && v.noSwap && v.reload)), '\n     ' + d11.join('\n     '));
+
   // ---------------------------------------------------------------- 9
   if (cls === 'arquero') {
     const r9 = await page.evaluate(() => {

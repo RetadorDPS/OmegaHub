@@ -264,6 +264,23 @@ ok(/montacargas/.test(D.liftHint) && D.after.floor === 0 && D.after.stage === 1,
 ok(D.stillPlay, 'La partida sigue (no termina con la Huida ni con el jefe)');
 ok(D.stageEffect.maxRar === 'epico' && !D.stageEffect.basic, 'La nueva etapa sube el botín de la zona temprana (hasta épico)', `${D.stageEffect.name} · techo ${D.stageEffect.maxRar}`);
 
+// M7B: un aturdimiento de habilidad, una parada o una cadena de rayos ponen gr.atk a null en
+// cualquier criatura; el Custodio no se interrumpe (antes, error «gr.atk.t sobre null» y el cuadro roto)
+const INT = await page.evaluate(() => {
+  const g = window.__maze.game, ch = g.world.chamber, p = g.player, b = g.legacy.boss(), br = b._brain;
+  if (!b || !br) return { skip: true };
+  p.maxHealth = 100000; p.health = 100000;
+  b.dead = false; b.hp = b.maxHp; br.st = 'fight'; br.open = 0; br.atk = null; br.ring = null; br.cd = 99;
+  b.x = ch.center.x; b.y = ch.center.y; p.x = b.x + 3; p.y = b.y; p.z = 0; br.face = 0;
+  br._start('slam', { body: p, me: true });
+  for (let i = 0; i < 5; i++) g.update(1 / 30);
+  b.atk = null; b.stun = 0.5;   // lo que hace skills.js con un golpe que aturde
+  let err = null;
+  try { for (let i = 0; i < 50; i++) g.update(1 / 30); } catch (e) { err = e.message; }
+  return { err, st: br.st };
+});
+ok(INT.skip || (!INT.err && INT.st === 'stuck'), 'Un aturdimiento o una parada no rompen ni cortan el mazazo del Custodio', JSON.stringify(INT));
+
 // 11–12: partida antigua y escuadra
 const E = await page.evaluate(async () => {
   const g = window.__maze.game, out = {};

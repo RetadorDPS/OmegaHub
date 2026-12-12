@@ -23,7 +23,7 @@ import { defOf, makeInstance, equipNew } from './inventory.js';
 import { familyOf } from './data/items.js';
 import { armorReduction } from './gearcalc.js';
 
-const ADD_KEYS = new Set(['crit', 'arrowKeep', 'killStam']);
+const ADD_KEYS = new Set(['crit', 'arrowKeep', 'killStam', 'aplomo']);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------------------------------------------------------- estado */
@@ -256,7 +256,7 @@ export function apply(game) {
   const p = game.player;
   if (!p) return;
   const c = ensureCls(p), C = clsOf(p);
-  for (const s of ['attr', 'afin', 'spec', 'pas', 'dominio']) removeMod(p, s);
+  for (const s of ['attr', 'innato', 'afin', 'spec', 'pas', 'dominio']) removeMod(p, s);
   p.clsHp = 0; p.clsStam = 0;
   if (!C) {
     p.maxMana = 0; p.mana = 0;
@@ -275,6 +275,10 @@ export function apply(game) {
     }
   }
   addMod(p, 'attr', k, 0, add);
+  // rasgo innato de la clase (el guerrero: más vida por nivel y piel curtida)
+  const I = C.innate;
+  if (I?.hpLvl) p.clsHp += I.hpLvl * Math.max(0, (p.level || 1) - 1);
+  if (I?.mods || I?.add) addMod(p, 'innato', I.mods || {}, 0, I.add || {});
   // pasivas aprendidas + especialización (con topes)
   const pk = {}, pa = {};
   for (const [id, r] of Object.entries(c.skills)) {

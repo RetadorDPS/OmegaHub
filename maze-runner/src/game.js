@@ -57,7 +57,7 @@ import { LIGHT_DEFS } from './data/lights.js';
 import { Navigation } from './ai/nav.js';
 import { NoiseField } from './ai/perception.js';
 import { Combat } from './combat.js';
-import { mod } from './combatkit.js';
+import { mod, bonus } from './combatkit.js';
 import { SkillRuntime, registerAll as registerSkills, implemented } from './skills.js';
 import { Spells } from './spells.js';   // M7B: hechizos del mago (registra sus IMPL antes de registerSkills)
 import './specskills.js';   // M7B (E2): habilidades exclusivas de especialización
@@ -1432,9 +1432,11 @@ export class Game {
     if (!tryLastBreath(this, n)) p.health = Math.max(0, p.health - n);
     p.hurtT = 8; p.regenT = 0;
     p.hitT = 0.35;
-    // M7A: el pesado de un arma grande no se interrumpe en pleno golpe (aplomo)
+    // M7A: el pesado de un arma grande no se interrumpe en pleno golpe (aplomo).
+    // M7B: el guerrero tiene aplomo en todos sus golpes (rasgo innato, src/data/classes.js)
     const am = p.atk?.move;
-    if (!(p.atk?.heavy && am?.armor && p.atk.t > am.wind * 0.6 && p.atk.t < am.wind + am.act)) p.atk = null;
+    const swing = am && p.atk.t > am.wind * 0.6 && p.atk.t < am.wind + am.act;
+    if (!(swing && ((p.atk.heavy && am.armor) || bonus(p, 'aplomo') > 0))) p.atk = null;
     p.draw = 0; if (!def) p.guard = null;   // M7A: un golpe bloqueado no baja la guardia
     this.damageFlash = def && p.guard ? 0.4 : 1;
     this.audio.hurt(); this.audio.flesh?.();
