@@ -1,4 +1,9 @@
-> **[2026-12-11] MISIÓN 7A: COMBATE AVANZADO, REALISMO FÍSICO Y CONTROL DEL PERSONAJE. EN EJECUCIÓN.**
+> **[2026-12-12] MISIÓN 7A: COMBATE AVANZADO, REALISMO FÍSICO Y CONTROL DEL PERSONAJE. COMPLETADA, VERIFICADA Y PUBLICADA.**
+> - Cierre: commit `95c9f01` → `dpl_HF59yqqtGPVQhfbShYVeKtaijZmG` (READY); en producción `sw.js` sirve `f7a1` y `src/strikes.js` existe; APK correcta (run 48984857540). Informe final: `docs/fase7/INFORME_M7A.md`.
+> - **Próxima acción: esperar a que el propietario pida la misión 7B** (clases, habilidades y evolución del personaje). **No empezarla sin el encargo.** Base preparada: `src/combatkit.js` (modificadores, recargas, efectos, registro de habilidades) y el hueco `#skillSlots` en los controles.
+> - Abierto: P-M7A-1 (`test-xnav`, intermitente; ver `ESTADO_ACTUAL.md` §4). Nada probado en un móvil físico.
+>
+> **Historial de la 7A:**
 > - Encargo literal: `misiones/M07_A_combate_avanzado.md` (22 puntos más la directriz final). Publicación automática autorizada. Al terminar, el mensaje final pedido y **esperar la misión 7B**. No tocar la navegación de la escuadra, no ampliar el mapa, no hacer clases.
 > - Checkpoints: `checkpoints/M07A.md`. Auditoría hecha: `docs/fase7/AUDITORIA_M7A.md` (A1–A10 y plan E1–E3). Capturas: `tools/shots-m7a.mjs`.
 > - **E1 cerrada:**

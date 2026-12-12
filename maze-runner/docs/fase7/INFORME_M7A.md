@@ -64,7 +64,12 @@ Todo con los mismos botones de antes.
 
 ## 4. Publicación
 
-PENDIENTE.
+- Commit desplegado: `95c9f01` → despliegue de producción `dpl_HF59yqqtGPVQhfbShYVeKtaijZmG` (READY).
+- Comprobado en producción: `sw.js` sirve `VERSION = 'f7a1'` y `src/strikes.js` (nuevo en la 7A) se sirve.
+- APK Android: GitHub Actions run 48984857540 (commit `95c9f01`) correcta.
+- Enlace público: https://maze-runner-laberinto.vercel.app
+- Versión recuperable anterior: 6C (`70edf0a`/`568bdee`, `dpl_J2S97B14S3ZaCd6EQtrPqb6ozkVv`, `f6c2`).
+- `MazeRunner.html` (un solo archivo) regenerado en el mismo commit.
 
 ## 5. Límites y pendientes conocidos
 
