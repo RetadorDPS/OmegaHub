@@ -19,7 +19,8 @@
    lunge, charge, slam, spit, spore).
    ============================================================= */
 import * as THREE from '../vendor/three.module.js';
-import { tube, pawGeo, hoofGeo, earGeo, clawGeo, rockGeo } from './anatomy3d.js';
+import { setLod, tube, pawGeo, hoofGeo, earGeo, clawGeo, rockGeo } from './anatomy3d.js';
+import { speciesV } from './data/species.js';
 
 /* ------------------------------------------------------------------ texturas */
 let TEX = null;
@@ -585,7 +586,7 @@ const LOOK = {
 };
 
 const TEMPL = {};
-function template(spec) { if (!TEMPL[spec]) { const R = LOOK[spec].rig(); TEMPL[spec] = { parts: bake(R, LOOK[spec]), meta: R.meta }; } return TEMPL[spec]; }
+function template(spec) { if (!TEMPL[spec]) { setLod(0.35 + 0.45 * (speciesV(spec)?.rad ?? 1)); const R = LOOK[spec].rig(); setLod(1); TEMPL[spec] = { parts: bake(R, LOOK[spec]), meta: R.meta }; } return TEMPL[spec]; }
 
 function speciesMats(spec) {
   if (MATS[spec]) return MATS[spec];

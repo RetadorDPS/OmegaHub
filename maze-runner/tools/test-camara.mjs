@@ -178,14 +178,14 @@ const lamp = await page.evaluate(() => {
   p.flashOn = false; p.lampOn = false; p.battery = 100;
   for (let i = 0; i < 10; i++) window.__frame();
   let pl = 0; R.scene.traverse((o) => { if (o.isLight) pl++; });
-  const prog0 = R.renderer.info.programs.length;
+  const prog0 = R.renderer.info.programs.length, keys0 = new Set(R.renderer.info.programs.map((x) => x.cacheKey));
   const I = [];
   g.state = 'play';
   g.input.press.lamp = true; g.update(1 / 30);          // V / acceso rápido
   const on = p.lampOn;
   for (let i = 0; i < 20; i++) { window.__frame(); I.push(R.flashFill.intensity); }
   let pl2 = 0; R.scene.traverse((o) => { if (o.isLight) pl2++; });
-  const prog1 = R.renderer.info.programs.length;
+  const prog1 = R.renderer.info.programs.length, nuevos = R.renderer.info.programs.filter((x) => !keys0.has(x.cacheKey)).map((x) => x.name + ':' + x.cacheKey.slice(0, 60));
   const lt = R.charGroup.userData.lanternObj;
   const lpos = R.camera.position.clone(); lt?.getWorldPosition(lpos);
   const nearHip = lt ? Math.hypot(lpos.x - p.x, lpos.z - p.y) < 0.45 && lpos.y > 0.6 && lpos.y < 1.2 : false;
@@ -208,11 +208,11 @@ const lamp = await page.evaluate(() => {
   for (let i = 0; i < 3; i++) { g.state = 'play'; g.update(1 / 30); }
   const hiddenLit = !!p.hidden;
   p.crouch = false;
-  return { on, I: I.map((x) => +x.toFixed(2)), pl, pl2, prog0, prog1, nearHip, lampDrain, flashDrain, autoOff, far, near, hiddenLit, glow: !!lt?.userData.lantern.on };
+  return { on, I: I.map((x) => +x.toFixed(2)), pl, pl2, prog0, prog1, nearHip, lampDrain, flashDrain, autoOff, far, near, hiddenLit, glow: !!lt?.userData.lantern.on, nuevos };
 });
 t('Farol: se enciende con su acceso (V / 🏮)', lamp.on && lamp.glow);
 t('Farol: se enciende poco a poco (transición suave)', lamp.I[0] < lamp.I[5] && lamp.I[5] < lamp.I[19] && lamp.I[19] > 6, lamp.I.filter((_, i) => i % 4 === 0).join(' → '));
-t('Farol: no añade luces ni recompila sombreadores', lamp.pl === lamp.pl2 && lamp.prog1 === lamp.prog0, `luces ${lamp.pl} → ${lamp.pl2}, programas ${lamp.prog0} → ${lamp.prog1}`);
+t('Farol: no añade luces ni recompila sombreadores', lamp.pl === lamp.pl2 && lamp.prog1 === lamp.prog0, `luces ${lamp.pl} → ${lamp.pl2}, programas ${lamp.prog0} → ${lamp.prog1}${lamp.nuevos.length ? ' · nuevos: ' + lamp.nuevos.join(' | ') : ''}`);
 t('Farol: colgado en la cintura, visible', lamp.nearHip);
 t('Farol: gasta menos que la linterna; sin batería se apaga', lamp.lampDrain > 0 && lamp.lampDrain < lamp.flashDrain * 0.6 && lamp.autoOff, `${lamp.lampDrain.toFixed(2)}/s frente a ${lamp.flashDrain.toFixed(2)}/s`);
 t('Farol: alcance configurable', lamp.far > lamp.near * 1.6, `${lamp.near.toFixed(1)} m … ${lamp.far.toFixed(1)} m`);

@@ -72,6 +72,11 @@ if (await page.evaluate(() => !!window.__maze.game.world.sectorById?.get('r02.s0
   scenes.pantano_dia = at('r02.s08', false);
   scenes.fortaleza_dia = at('r02.s04', false);
   scenes.cavernas = at('r02.s12', false);
+  // M7C: fauna cerca: 8 especies distintas despiertas delante del jugador, en La Gran Plaza de día (mide el coste de los modelos de criatura)
+  scenes.fauna_cerca = `() => { (${at('r02.s05', false)})(); const g = window.__maze.game, p = g.player, w = g.world, X = g.wx; const seen = new Set(), list = [];
+    for (const c of g.grievers) { if (!c.spec || seen.has(c.spec) || c.spec === 'centinela') continue; seen.add(c.spec); list.push(c); if (list.length >= 8) break; }
+    let k = 0; for (const c of list) { if (c.parked || c.dormant) X._unpark?.(c); for (let t = 0; t < 40; t++) { const a = -0.9 + (k + t * 0.37) * 0.24, d = 5 + (k % 3) * 2 + t * 0.1, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d; if (!w.circleBlocked(p.floor, x, y, 0.7)) { c.floor = p.floor; c.x = x; c.y = y; c.home = { x, y }; break; } } c.attackCd = 99; c.dead = false; k++; }
+    window.__faunaN = list.filter((c) => !c.dormant && !c.parked).length; }`;
 }
 const res = { label, tLoad, tPlay, scenes: {} };
 for (const [name, fn] of Object.entries(scenes)) {
@@ -87,7 +92,7 @@ for (const [name, fn] of Object.entries(scenes)) {
       renderMs: +(P.r / Math.max(1, P.rn)).toFixed(2), updateMs: +(P.u / Math.max(1, P.un)).toFixed(2),
       pixelRatio: +R.renderer.getPixelRatio().toFixed(2), shadowLights: shadow,
       heapMB: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null,
-      far: Math.round(R.camera.far), profile: R.profileName || null, dynScale: R.dynScale };
+      far: Math.round(R.camera.far), profile: R.profileName || null, dynScale: R.dynScale, fauna: window.__faunaN };
   });
   res.scenes[name] = { ...f, ...info };
   console.log(name.padEnd(14), JSON.stringify(res.scenes[name]));

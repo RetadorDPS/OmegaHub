@@ -45,8 +45,12 @@ function smooth(knots, sub) {
  * opts: { seg=14, sub=3, upRef=[0,1,0] (qué es «arriba» de la sección), capA, capB (redondea los extremos),
  *         vK=1.6 (repeticiones de la textura por metro), sideRef=[1,0,0] }
  */
+// M7C (§19): nivel de detalle de la plantilla que se está construyendo (1 = máximo). Las especies pequeñas
+// y las medianas no necesitan 14 lados por sección a la distancia de juego: menos triángulos en el móvil.
+let LOD = 1;
+export function setLod(k) { LOD = Math.max(0.4, Math.min(1, k)); }
 export function tube(knots, opts = {}) {
-  const seg = opts.seg || 14, sub = opts.sub ?? 3;
+  const seg = Math.max(5, Math.round((opts.seg || 14) * LOD)), sub = Math.min(opts.sub ?? 3, LOD < 0.7 ? 2 : 3);
   const K = knots.map((k) => ({ x: k[0], y: k[1], z: k[2], w: k[3], up: k[4], dn: k[5] ?? k[4] }));
   let P = K.length > 2 && sub > 1 ? smooth(K, sub) : K;
   // extremos redondeados con anillos que se cierran (casquete): sin abanicos que estiren la textura
@@ -54,7 +58,7 @@ export function tube(knots, opts = {}) {
     if (!k) return [];
     const c = end ? P[P.length - 1] : P[0], n = end ? P[P.length - 2] : P[1];
     const d = new THREE.Vector3(c.x - n.x, c.y - n.y, c.z - n.z).normalize(), r = Math.min(c.w, (c.up + c.dn) / 2) * k;
-    return [0.45, 0.8, 0.97].map((f) => { const a = f * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a);
+    return (seg <= 8 ? [0.55, 0.93] : [0.45, 0.8, 0.97]).map((f) => { const a = f * Math.PI / 2, cs = Math.cos(a), sn = Math.sin(a);
       return { x: c.x + d.x * r * sn, y: c.y + d.y * r * sn, z: c.z + d.z * r * sn, w: c.w * cs, up: c.up * cs, dn: c.dn * cs }; });
   };
   const kA = opts.capA === false ? 0 : (opts.capA ?? 0.6), kB = opts.capB === false ? 0 : (opts.capB ?? 0.6);
@@ -119,10 +123,10 @@ export function tube(knots, opts = {}) {
 /** Pata con dedos: almohadilla ovalada y 4 dedos (lobo, carroñero, rata). */
 export function pawGeo(r) {
   const list = [];
-  list.push(tube([[0, 0.25 * r, 0.25 * r, r * 0.8, r * 0.45, r * 0.25], [0, 0.18 * r, -0.45 * r, r * 0.95, r * 0.4, r * 0.25], [0, 0.12 * r, -0.9 * r, r * 0.75, r * 0.3, r * 0.2]], { seg: 10, sub: 2, upRef: [0, 1, 0] }));
+  list.push(tube([[0, 0.25 * r, 0.25 * r, r * 0.8, r * 0.45, r * 0.25], [0, 0.18 * r, -0.45 * r, r * 0.95, r * 0.4, r * 0.25], [0, 0.12 * r, -0.9 * r, r * 0.75, r * 0.3, r * 0.2]], { seg: 8, sub: 1, upRef: [0, 1, 0] }));
   for (let i = 0; i < 4; i++) {
     const x = (i - 1.5) * r * 0.42, z = -r * (1.05 + (i === 1 || i === 2 ? 0.12 : 0));
-    list.push(tube([[x, 0.14 * r, z + 0.2 * r, r * 0.2, r * 0.18, r * 0.12], [x, 0.1 * r, z - 0.12 * r, r * 0.2, r * 0.17, r * 0.1], [x, 0.06 * r, z - 0.3 * r, r * 0.12, r * 0.09, r * 0.06]], { seg: 7, sub: 1, upRef: [0, 1, 0] }));
+    list.push(tube([[x, 0.14 * r, z + 0.2 * r, r * 0.2, r * 0.18, r * 0.12], [x, 0.08 * r, z - 0.2 * r, r * 0.17, r * 0.13, r * 0.08]], { seg: 5, sub: 1, upRef: [0, 1, 0], capA: false }));   // dedos: 5 lados (se ven a 3–10 m)
   }
   return list;
 }
@@ -130,7 +134,7 @@ export function pawGeo(r) {
 /** Pezuña partida (jabalí, carnero). */
 export function hoofGeo(r) {
   const list = [];
-  for (const s of [-1, 1]) list.push(tube([[s * r * 0.36, r * 0.65, 0.05 * r, r * 0.42, r * 0.42], [s * r * 0.36, r * 0.25, -0.12 * r, r * 0.46, r * 0.5, r * 0.4], [s * r * 0.3, 0.04 * r, -0.4 * r, r * 0.28, r * 0.3, r * 0.06]], { seg: 8, sub: 2, upRef: [0, 0, -1] }));
+  for (const s of [-1, 1]) list.push(tube([[s * r * 0.36, r * 0.65, 0.05 * r, r * 0.42, r * 0.42], [s * r * 0.36, r * 0.25, -0.12 * r, r * 0.46, r * 0.5, r * 0.4], [s * r * 0.3, 0.04 * r, -0.4 * r, r * 0.28, r * 0.3, r * 0.06]], { seg: 7, sub: 1, upRef: [0, 0, -1] }));
   return list;
 }
 
