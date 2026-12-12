@@ -428,7 +428,10 @@ const pal = await page.evaluate(() => {
   const L = pals.find((o) => o.dayLurker && !o.dead);
   L.x = L.home.x; L.y = L.home.y; L.state = 0; L.atk = null; L.attackCd = 0; L.stun = 0;
   const spot = (r0) => { for (let r = r0; r > 2.5; r -= 0.5) for (let k = 0; k < 64; k++) { const a = k * 0.0982, x = L.x + Math.cos(a) * r, y = L.y + Math.sin(a) * r; if (!w.circleBlocked(0, x, y, 1) && w.hasLineOfSight(0, L.x, L.y, x, y, 30)) return { x, y }; } return null; };
-  const run = (s, f) => { for (let t = 0; t < s; t += 1 / 30) { f?.(); L.update(1 / 30, g); } };
+  // M7A: el reloj de la partida avanza como en el bucle real: el turno de ataques
+  // (rules.attackSlotFree: game.time - game.atkStartT < ATK_GAP) se libera con el tiempo
+  // y, con el reloj parado, la primera embestida fallida lo retenía para siempre
+  const run = (s, f) => { for (let t = 0; t < s; t += 1 / 30) { f?.(); g.time += 1 / 30; L.update(1 / 30, g); } };
   let c = spot(9); p.x = c.x; p.y = c.y;
   run(2, () => { p.moving = true; p.crouch = true; p.sprinting = false; p.running = false; });
   out.crouch = L.state;
