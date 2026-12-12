@@ -19,7 +19,8 @@
 >   - Fijación de objetivo opcional (`combat.lockUpdate/lockPick`, tabla `LOCK`): doble toque corto en la zona de cámara, L o rueda del ratón; la cámara gira hacia la criatura salvo si mueves la cámara a mano (pausa `manualPause`); se suelta sola si muere, se aleja (> 20 m) o se pierde de vista 1,5 s. Pista la primera vez tras 8 s de pelea. Cámara (`render3d._camCtx`): la fijada manda en el encuadre, y con criaturas grandes (`rad`) se separa y sube algo (`bigK`).
 >   - Hueco reservado para las habilidades de la 7B: `#skillSlots` (vacío = invisible; encima de la rejilla de botones). Ayuda de `index.html` actualizada (disparo preparado, fijación, L).
 >   - Pruebas: `test-combate` 39/39 (el muro: la semilla del mapa es la fecha, así que ahora acepta la hoja frenada sin chispas, cuando choca cerca del puño); `test-controls6b` 17/17 ×3 (los toques cortos pausan solo el dibujo 3D: con swiftshader un fotograma de ~300 ms convertía el toque en «mantenido»); `test-bowpad` 7/7.
->   - **Siguiente:** capturas de familias restantes (lanza, bastón, maza, escudo), y cerrar E2. Después E3 (regresión completa, `sw.js` → `f7a1`, build, despliegue, informe).
+>   - Capturas de lanza, bastón, maza, espada con escudo y daga (`_tmp/m7a/e2b`, no se suben): correctas. Investigación de animaciones y licencias: `docs/fase7/ANIMACIONES_M7A.md` (no se añade nada nuevo; se siguen usando los clips CC0 de Quaternius más la capa de IK propia).
+> - **E2 cerrada. E3 en curso:** regresión completa en marcha (`_tmp/regr7a/summary.txt`, lanzada con un script fuera del repo). Falta: `test-oldsave` contra 6C `568bdee` y M4 `95cfc79`, `sw.js` → `f7a1`, `build-single` + `test-singlefile`, despliegue, APK, informe `docs/fase7/INFORME_M7A.md`, ESTADO_ACTUAL y el mensaje final.
 > - Versión recuperable anterior: commit `568bdee` (despliegue `dpl_J2S97B14S3ZaCd6EQtrPqb6ozkVv`, `f6c2`).
 
 > **[2026-12-11] MISIÓN 6C: EL ECOSISTEMA VIVO DEL LABERINTO. COMPLETADA, VERIFICADA Y PUBLICADA.**
