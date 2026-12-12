@@ -129,8 +129,9 @@ publica** en la web y en el APK. Versión CSV: \`docs/licencias.csv\`.
   aviso de copyright, que va en la cabecera de cada archivo de \`vendor/\`.
 - **SIL OFL 1.1** (fuentes de Google, remotas): uso en el juego permitido; no se
   redistribuyen los archivos de fuente.
-- **Sin documentar** (${pend.length} archivos): las **armas** y el **pack de naturaleza**
-  que aportó el dueño del proyecto. El repositorio no guarda su autor ni su
+- **Sin documentar** (${pend.length} archivos): el **pack de naturaleza** que aportó el
+  dueño del proyecto (las armas de \`models/weapons.glb\` ya no se publican desde la M7C:
+  ninguna parte del juego las cargaba desde la M6A; el original sigue en \`assets-originales/\`). El repositorio no guarda su autor ni su
   licencia. No se ha podido verificar el uso comercial: **hay que confirmarlo** (o
   sustituirlos por equivalentes CC0) antes de vender el juego.
 - Nada de Sonniss, Freesound, Pixabay, Archive.org ni bandas sonoras o voces de

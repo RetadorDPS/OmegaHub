@@ -24,7 +24,7 @@ const mem = () => page.evaluate(() => { window.gc?.(); const R = window.__maze.g
 
 // ---------------------------------------------------------------- carga
 const t0 = Date.now();
-await page.goto(`http://localhost:8010/index.html?x=${Date.now()}`, { waitUntil: 'load' });
+await page.goto(`${process.env.BASE || "http://localhost:8010/"}index.html?x=${Date.now()}`, { waitUntil: 'load' });
 const tLoad = Date.now() - t0;
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
 const tTitle = Date.now() - t0;
@@ -86,7 +86,7 @@ t('Reinicio: la memoria JS no se dispara', growHeap < 60, `${growHeap >= 0 ? '+'
 
 // ---------------------------------------------------------------- persistencia
 const st = await page.evaluate(() => { const g = window.__maze.game, p = g.player; p.x += 0; g.saveNow(); return { x: Math.round(p.x), y: Math.round(p.y), seed: g.seed, day: g.dayCount, level: p.level }; });
-await page.goto(`http://localhost:8010/index.html?x=${Date.now()}`, { waitUntil: 'load' });
+await page.goto(`${process.env.BASE || "http://localhost:8010/"}index.html?x=${Date.now()}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
 await wait(600);
 const hasCont = await page.evaluate(() => !document.getElementById('btnContinue')?.classList.contains('hidden'));
