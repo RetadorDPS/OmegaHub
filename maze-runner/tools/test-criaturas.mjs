@@ -218,7 +218,9 @@ const R = await page.evaluate(async () => {
       dbg.skipped = E.metrics.skipped; dbg.lastNear = Math.round(g.time - E.lastNear); dbg.cd = Math.round(E.cd - g.time);
       const moved = keep.filter((c) => c.dirGoal || c.ecoSeek);
       const d0 = moved.map((c) => Math.hypot(c.x - p.x, c.y - p.y));
-      for (let i = 0; i < 30 * 25; i++) { g.time += 1 / 30; for (const c of keep) c.update(1 / 30, g); if (i % 8 === 0) { F.t = 0; F.eco.update(0.25); } }
+      // M7A: se repone el presupuesto de A* en cada paso, como el bucle real (nav.frame); sin esto,
+      // gastado el primero, toda ruta quedaba aplazada y la criatura empujaba en recto contra un muro
+      for (let i = 0; i < 30 * 25; i++) { g.time += 1 / 30; g.nav?.frame?.(); for (const c of keep) c.update(1 / 30, g); if (i % 8 === 0) { F.t = 0; F.eco.update(0.25); } }
       const d1 = moved.map((c) => Math.hypot(c.x - p.x, c.y - p.y));
       out.dir = { total: E.metrics.total, last: E.metrics.last, moved: moved.length, closer: d1.some((d, i) => d < d0[i] - 4), near: d1.some((d) => d < 20), d0: d0.map(Math.round), d1: d1.map(Math.round), dbg };
       // con algo cerca no hace nada
