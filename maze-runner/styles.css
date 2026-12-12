@@ -1566,3 +1566,15 @@ html.force-land .sk-tree { max-height: min(46vw, 420px); }
 /* M7B: el nivel lleva la clase (o especialización) con su color */
 .lvl-chip.cls b { color: var(--cc, #f3e2ba); }
 .lvl-chip.cls i { box-shadow: 0 0 0 1px color-mix(in srgb, var(--cc, #e8a33c) 50%, transparent); }
+/* M7B (E2): en apaisado bajo (móvil) el árbol y el detalle van lado a lado
+   y aprovechan el alto; la cabecera se compacta */
+@media (orientation: landscape) and (max-height: 520px) {
+  #panelSkills h2 { margin-bottom: 2px; }
+  #panelSkills .sk-hd { margin: 0; }
+  #panelSkills .sk-emb { width: 30px; height: 30px; }
+  #panelSkills #skTabs { margin: 4px 0; }
+  .sk-body:has(> .sk-tree) { display: grid; grid-template-columns: minmax(0, 1fr) min(300px, 38%); gap: 10px; align-items: start; }
+  .sk-body:has(> .sk-tree) .sk-zoom { right: calc(min(300px, 38%) + 16px); }
+  .sk-body .sk-tree, html.force-land .sk-body .sk-tree { max-height: calc(100vh - 205px); max-height: calc(100dvh - 205px); }
+  .sk-body > .sk-detail { margin-top: 0; max-height: calc(100vh - 205px); max-height: calc(100dvh - 205px); overflow: auto; }
+}

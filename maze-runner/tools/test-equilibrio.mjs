@@ -18,6 +18,7 @@
      4 Diferencias moderadas: el tiempo medio de cada clase está dentro de
        ×1,8 del de la más rápida.
      5 Sin errores de página.
+   Cada duelo se repite REP veces (2) con su propio azar y se promedia.
    Requiere servidor en :8010. Uso: node tools/test-equilibrio.mjs */
 import puppeteer from 'puppeteer-core';
 
@@ -26,6 +27,7 @@ const t = (name, ok, extra = '') => { console.log(`${ok ? '✅' : '❌'} ${name}
 const CLASSES = (process.env.CLS || 'guerrero,arquero,mago').split(',');
 const FOES = (process.env.FOES || 'comun,acechador,bruto,escupidor,palido').split(',');
 const LEVELS = (process.env.LV || '6,14').split(',').map(Number);
+const REP = +(process.env.REP || 2);   // repeticiones de cada duelo con distinto azar (se promedian)
 
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 1800000,
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -49,7 +51,7 @@ for (const cls of CLASSES) {
   await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 15000 });
 
   for (const L of LEVELS) {
-    const r = await page.evaluate(async (cls, L, FOES) => {
+    const r = await page.evaluate(async (cls, L, FOES, REP) => {
       const g = window.__maze.game, p = g.player;
       g.skipIntro(true);
       const K = await import('/src/classes.js'), D = await import('/src/data/classes.js');
@@ -81,7 +83,12 @@ for (const cls of CLASSES) {
       K.apply(g);
       const out = {};
       const w = g.world;
+      const agg = (R) => ({ t: +(R.reduce((a, r) => a + r.t, 0) / R.length).toFixed(1), lost: Math.round(R.reduce((a, r) => a + r.lost, 0) / R.length),
+        pct: Math.round(R.reduce((a, r) => a + r.pct, 0) / R.length), alive: R.every((r) => r.alive), killed: R.every((r) => r.killed), foeHp: R[0].foeHp, runs: R.map((r) => r.t) });
       for (const foe of FOES) {
+       const runs = [];
+       for (let rep = 0; rep < REP; rep++) {
+        seed = 1234 + L * 97 + FOES.indexOf(foe) * 13 + rep * 7919;   // cada duelo con su propio azar: no depende del orden
         // arena: el centro del Área, todo lo demás dormido
         p.floor = 0; p.x = w.spawn.x; p.y = w.spawn.y; p.z = 0; p.dir = p.body = 0;
         p.health = p.maxHealth; p.stamina = p.maxStamina; p.mana = p.maxMana || 0; p.cds = {}; p.fx = (p.fx || []).filter((e) => e.passive);
@@ -134,15 +141,17 @@ for (const cls of CLASSES) {
           g.update(dt);
           T += dt;
         }
-        out[foe] = { t: +T.toFixed(1), lost: Math.round(hp0 - Math.max(0, p.health)), pct: Math.round((hp0 - Math.max(0, p.health)) / p.maxHealth * 100), alive: p.health > 0, killed: !!gv.dead, foeHp: gv.maxHp };
+        runs.push({ t: +T.toFixed(1), lost: Math.round(hp0 - Math.max(0, p.health)), pct: Math.round((hp0 - Math.max(0, p.health)) / p.maxHealth * 100), alive: p.health > 0, killed: !!gv.dead, foeHp: gv.maxHp });
+       }
+        out[foe] = agg(runs);
       }
       g.pause();
       return { out, hp: p.maxHealth, slots: c.slots, attrs: c.attrs };
-    }, cls, L, FOES);
+    }, cls, L, FOES, REP);
     results[L] = results[L] || {};
     results[L][cls] = r.out;
     console.log(`  ${cls} nv${L} (vida ${r.hp}; ranuras ${r.slots.filter(Boolean).join(', ')})`);
-    for (const f of FOES) { const v = r.out[f]; console.log(`     ${f.padEnd(10)} ${v.killed ? `abatida en ${String(v.t).padStart(5)} s` : `NO abatida (${v.t} s)`} · pierde ${String(v.pct).padStart(3)} % ${v.alive ? '' : '· MUERE'}`); }
+    for (const f of FOES) { const v = r.out[f]; console.log(`     ${f.padEnd(10)} ${v.killed ? `abatida en ${String(v.t).padStart(5)} s (${v.runs.join(' / ')})` : `NO abatida (${v.t} s)`} · pierde ${String(v.pct).padStart(3)} % ${v.alive ? '' : '· MUERE'}`); }
   }
   await page.close();
 }
