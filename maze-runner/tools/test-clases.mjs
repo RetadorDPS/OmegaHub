@@ -278,6 +278,26 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
   t(`[${cls}] 6 FUE sube el daño y VIT la vida (y las cifras finales coinciden)`, r5.dmg[1] > r5.dmg[0] && r5.hp[1] > r5.hp[0] && r5.final, `daño ×${r5.dmg[0].toFixed(3)}→×${r5.dmg[1].toFixed(3)} · vida ${r5.hp[0]}→${r5.hp[1]}`);
   t(`[${cls}] 7 Ranuras: bloqueadas en pleno combate, libres fuera`, r5.combat && !r5.setInCombat && r5.after1 === r5.before && r5.calm && r5.setCalm && r5.after2 === r5.want, JSON.stringify({ combat: r5.combat, set: r5.setInCombat, calm: r5.calm, set2: r5.setCalm }));
 
+  // ---------------------------------------------------------------- 8c
+  // recuperación común: tras una habilidad no instantánea, la siguiente espera ~0,6 s (no se encadenan 4 en un segundo)
+  const r8c = await page.evaluate(async () => {
+    const g = window.__maze.game, p = g.player, D = await import('/src/data/classes.js');
+    g.resume?.(); g.state = 'play';
+    p.cds = {}; p.gcdT = 0; p.mana = p.maxMana || 0; p.stamina = p.maxStamina || 100; p.atk = null; g.skills.reset();
+    const ids = Object.keys(p.cls.skills).filter((s) => D.SKILL_DEFS[s].kind === 'active' && !window.__CK.skillBlock(g, s)).slice(0, 2);   // (tras 8b la clase puede ser otra)
+    p.cls.slots[0] = ids[0]; p.cls.slots[1] = ids[1];
+    for (const o of g.grievers) if (o.floor === p.floor) o.sleep?.();
+    const fired = g.skills.trigger(0);
+    g.skills.acts.length = 0; p.atk = null;
+    const blocked = window.__CK.skillBlock(g, ids[1]);
+    for (let i = 0; i < 35; i++) { g.update(0.02); g.skills.acts.length = 0; p.atk = null; g.state = 'play'; }
+    p.mana = p.maxMana || 0; p.stamina = p.maxStamina || 100;
+    const after = window.__CK.skillBlock(g, ids[1]);
+    g.pause();
+    return { ids, fired, blocked, after };
+  });
+  t(`[${cls}] 8c Recuperación común entre habilidades (≈0,6 s)`, r8c.fired && r8c.blocked === 'recarga' && r8c.after == null, JSON.stringify(r8c));
+
   // ---------------------------------------------------------------- 8
   const r8 = await page.evaluate(async (cls) => {
     const g = window.__maze.game, p = g.player, sv = window.__save, K = window.__K;
@@ -308,26 +328,6 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
   t(`[${cls}] 8a Guardar y cargar conserva clase, rangos, ranuras, atributos y dominio`, r8.same, r8.same ? '' : `${r8.want} ≠ ${r8.got}`);
   t(`[${cls}] 8b Partida antigua: carga sin clase, elige una vez con puntos de sus niveles, sin equipo gratis, y no puede cambiarla`,
     r8.pendingOk && r8.chose && r8.pts === r8.L - 1 && !r8.again && r8.gearSame, JSON.stringify({ pend: r8.pendingOk, nivel: r8.L, puntos: r8.pts, otraVez: r8.again, clase: r8.id, equipo: r8.gearSame }));
-
-  // ---------------------------------------------------------------- 8c
-  // recuperación común: tras una habilidad no instantánea, la siguiente espera ~0,6 s (no se encadenan 4 en un segundo)
-  const r8c = await page.evaluate(async () => {
-    const g = window.__maze.game, p = g.player, D = await import('/src/data/classes.js');
-    g.resume?.(); g.state = 'play';
-    p.cds = {}; p.gcdT = 0; p.mana = p.maxMana || 0; p.stamina = p.maxStamina || 100; p.atk = null; g.skills.reset();
-    const ids = Object.keys(p.cls.skills).filter((s) => D.SKILL_DEFS[s].kind === 'active' && !window.__CK.skillBlock(g, s)).slice(0, 2);   // (tras 8b la clase puede ser otra)
-    p.cls.slots[0] = ids[0]; p.cls.slots[1] = ids[1];
-    for (const o of g.grievers) if (o.floor === p.floor) o.sleep?.();
-    const fired = g.skills.trigger(0);
-    g.skills.acts.length = 0; p.atk = null;
-    const blocked = window.__CK.skillBlock(g, ids[1]);
-    for (let i = 0; i < 35; i++) { g.update(0.02); g.skills.acts.length = 0; p.atk = null; g.state = 'play'; }
-    p.mana = p.maxMana || 0; p.stamina = p.maxStamina || 100;
-    const after = window.__CK.skillBlock(g, ids[1]);
-    g.pause();
-    return { ids, fired, blocked, after };
-  });
-  t(`[${cls}] 8c Recuperación común entre habilidades (≈0,6 s)`, r8c.fired && r8c.blocked === 'recarga' && r8c.after == null, JSON.stringify(r8c));
 
   // ---------------------------------------------------------------- 9
   if (cls === 'arquero') {
