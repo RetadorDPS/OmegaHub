@@ -16,6 +16,9 @@ import { speciesPre, speciesPerc, speciesWander, speciesChase, speciesAttack, sp
 import { familyHit, dotDamage } from './creatures.js';
 import { ATK_GAP } from './data/difficulty.js';
 
+/** M7B: aguante al dolor de las criaturas (ver takeHit): cuánto suma cada aturdimiento, tope, mínimo que conserva y recuperación por segundo. */
+export const STUN_FAT = { gain: 0.55, max: 0.7, floor: 0.3, decay: 0.22 };
+
 export const ITEM_DEFS = {
   battery: { sprite: 'battery', h: 0.8, yBase: 0.03, label: 'Batería' },
   flare: { sprite: 'flare', h: 0.8, yBase: 0.03, label: 'Bengala' },
@@ -250,6 +253,14 @@ export class Griever {
     } else if (this.variant === 'acechador') { knock *= 1.4; stagger *= 1.2; }
     // E2: defensa y aguante al dolor según la dificultad (src/data/difficulty.js)
     dmg /= 1 + ((this.defMul || 1) - 1) * (1 - pen); stagger /= this.resil || 1;
+    // M7B: aguante al dolor. Cada aturdimiento seguido pesa menos (y empuja
+    // menos): una lluvia de flechas o de golpes ya no la deja clavada sin
+    // llegar nunca. Se recupera sola en unos segundos (STUN_FAT).
+    if (stagger > 0 && !hitOpts?.dot) {
+      const fat = this.stunFat || 0, k = Math.max(STUN_FAT.floor, 1 - fat);
+      stagger *= k; knock *= 0.4 + 0.6 * k;
+      this.stunFat = Math.min(STUN_FAT.max, fat + stagger * STUN_FAT.gain);
+    }
     this.hp -= dmg;
     this.hitT = 0.25;
     if (!this.atk || stagger >= 0.4) {
@@ -493,6 +504,7 @@ export class Griever {
       }
     }
     this.growlCd -= dt;
+    if (this.stunFat > 0) this.stunFat = Math.max(0, this.stunFat - dt * STUN_FAT.decay);   // M7B: se recupera del aturdimiento
     if (this.stun > 0) { this.stun -= dt; return; }
 
     // M6B-1: pelea con un compañero de la escuadra que la ha hostigado o

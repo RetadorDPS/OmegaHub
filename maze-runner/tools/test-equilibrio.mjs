@@ -71,9 +71,11 @@ for (const cls of CLASSES) {
       }
       // ranuras: las 4 activas de más daño o utilidad para el duelo (excluye la de distraer)
       const act = Object.keys(c.skills).filter((s) => D.SKILL_DEFS[s].kind === 'active' && s !== 'distraccion' && s !== 'recuperacion_aguante');
-      // primero las que hacen daño (como pondría un jugador para un duelo), luego las de más nivel
-      const hurts = (s) => (D.SKILL_DEFS[s].r?.[0]?.dmg ? 1 : 0);
+      // las de más daño primero (como pondría un jugador para un duelo): daño × impactos
+      const hurts = (s) => { const r = D.SKILL_DEFS[s].r?.[0] || {}; return (r.dmg || 0) * (r.n || 1); };
       act.sort((a, b) => hurts(b) - hurts(a) || D.SKILL_DEFS[b].lvl - D.SKILL_DEFS[a].lvl);
+      // el guerrero lleva siempre su carga para acortar distancia (como lo haría un jugador)
+      if (cls === 'guerrero' && act.includes('embestida')) { act.splice(act.indexOf('embestida'), 1); act.splice(3, 0, 'embestida'); }
       for (let i = 0; i < 4; i++) c.slots[i] = act[i] || null;
       if (cls === 'mago' && !c.slots.includes('proyectil_magico')) c.slots[3] = 'proyectil_magico';
       K.apply(g);
@@ -116,6 +118,7 @@ for (const cls of CLASSES) {
               const id = c.slots[i]; if (!id) continue;
               const def = D.SKILL_DEFS[id];
               if (def.need === 'melee' && d > reach + 0.6) continue;
+              if (id === 'embestida' && (d < reach + 0.8 || d > 6.5)) continue;   // la carga, para llegar
               if (g.skills.trigger(i)) break;
             }
           }
