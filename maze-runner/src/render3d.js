@@ -29,6 +29,7 @@ import { loadNature, buildNature } from './nature3d.js';
 import { onWeaponsLoaded, decorateStall } from './weapons3d.js';
 import { GrieverModel } from './griever3d.js';
 import { BeastModel } from './beast3d.js';
+import { initEnv, setEnvLevel } from './matlib.js';
 import { Fauna3D } from './fauna3d.js';
 import { Signs3D } from './signs3d.js';
 import { PalidoModel, loadPalido } from './palido3d.js';
@@ -427,6 +428,7 @@ export class Renderer {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.autoClear = false;
+    initEnv(this.renderer);   // M7C (§18): entorno compartido para los metales
 
     this.camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 420);
     this.camera.rotation.order = 'YXZ';
@@ -2583,6 +2585,7 @@ export class Renderer {
 
     this._setSRGB(this.hemi.color, mix3([0.34, 0.42, 0.62], top.map((c) => Math.min(1, c * 1.4 + 0.25)), dayK));
     this.hemi.groundColor.setHex(a.hemiGround);
+    setEnvLevel(this.hemi.intensity / 2.4);   // M7C: el brillo del metal sigue a la luz (del fotograma anterior)
     this.hemi.color.r *= bm.tint[0]; this.hemi.color.g *= bm.tint[1]; this.hemi.color.b *= bm.tint[2];
     this.hemi.intensity = (under ? 0.9 : 0.75 + 1.65 * dayK) * bm.hemi * adaptMul * introK + (under ? 0 : (game.flashSky || 0) * 4 * (0.25 + 0.75 * this.fxAmb)); // v20: destellos según «Efectos ambientales»
 

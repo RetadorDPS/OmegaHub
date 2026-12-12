@@ -9,6 +9,8 @@ import * as THREE from '../vendor/three.module.js';
 import { BeastModel } from '../src/beast3d.js';
 import { SPECIES, SPECIES_IDS, speciesV } from '../src/data/species.js';
 const q = new URLSearchParams(location.search), pose = q.get('pose') || 'walk', night = q.get('night') === '1';
+// M7C: ?ids=lobo,arana&close=1 → sólo esas especies, en fila y con cámara cercana
+const IDS = q.get('ids') ? q.get('ids').split(',') : null, close = q.get('close') === '1';
 const W = innerWidth, H = innerHeight;
 const rnd = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 rnd.setSize(W, H); rnd.shadowMap.enabled = true; rnd.outputColorSpace = THREE.SRGBColorSpace; rnd.toneMapping = THREE.ACESFilmicToneMapping;
@@ -17,16 +19,19 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(night ? 0x0c
 scene.fog = new THREE.Fog(scene.background, 30, 60);
 const cam = new THREE.PerspectiveCamera(34, W / H, 0.1, 200);
 cam.position.set(0, 15, 27); cam.lookAt(0, 0.4, 1.5);
+if (close) { cam.fov = 30; cam.position.set(0, 4.6, 18.5); cam.lookAt(0, 0.7, 0); cam.updateProjectionMatrix(); }
+const zoom = +q.get('zoom') || 0;   // M7C: primer plano de una o dos especies (¾ de perfil)
+if (zoom) { cam.fov = 30; cam.position.set(zoom * 0.12, zoom * 0.26, zoom); cam.lookAt(0, zoom * 0.09, 0); cam.updateProjectionMatrix(); }
 scene.add(new THREE.HemisphereLight(night ? 0x4a5a7a : 0xdde8f0, 0x3a3020, night ? 0.5 : 1.1));
 const sun = new THREE.DirectionalLight(night ? 0x8090c0 : 0xfff0d8, night ? 0.6 : 2.2); sun.position.set(6, 14, 8); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 12, bottom: -12 }); scene.add(sun);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 60), new THREE.MeshStandardMaterial({ color: 0x5a5a48, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-const cols = 5, items = [];
-SPECIES_IDS.forEach((id, i) => {
+const cols = IDS ? IDS.length : 5, items = [];
+(IDS || SPECIES_IDS).forEach((id, i) => {
   const S = SPECIES[id];
   const c = i % cols, r = Math.floor(i / cols);
-  const gv = { id: i, spec: id, variant: S.base, x: (c - 2) * 4.6, y: (r - 1) * 5.6, fx: 1, fy: 0, state: pose === 'atk' || pose === 'warn' ? 1 : 0, hitT: 0, dead: false, deadT: 0,
+  const gv = { id: i, spec: id, variant: S.base, x: IDS ? (c - (cols - 1) / 2) * 4.4 : (c - 2) * 4.6, y: IDS ? 0 : (r - 1) * 5.6, fx: 1, fy: 0, state: pose === 'atk' || pose === 'warn' ? 1 : 0, hitT: 0, dead: false, deadT: 0,
     V: speciesV(id), leader: false, glow: night ? 'eyes' : null, fly: id === 'zancudo' ? 1.6 : id === 'murcielago' ? 1.8 : 0 };
   if (pose === 'sleep') { gv.posture = 'sleep'; gv.sleeping = true; }
   if (pose === 'feed') gv.posture = 'feed';

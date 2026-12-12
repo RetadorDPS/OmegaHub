@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><base href="../"><title>Armería (herramienta de desarrollo)</title>
+<style>html,body{margin:0;background:#111;overflow:hidden;font:13px/1.3 Georgia,serif;color:#eee}#lab{position:fixed;left:0;right:0;bottom:6px;display:flex;justify-content:space-around;text-shadow:0 1px 2px #000}</style></head>
+<body><div id="lab"></div>
+<!--
+  M7C · Armería: las armas del catálogo, aisladas y de pie, con la luz del juego (sol de tarde,
+  hemisferio y una antorcha) y el entorno de los metales (src/matlib.js). Herramienta de desarrollo:
+  no forma parte del juego. Parámetros: ids=a,b,c  (ids de src/data/weapons.js)   env=0 (sin entorno)
+-->
+<script type="module">
+import * as THREE from './vendor/three.module.js';
+import { makeWeapon } from './src/weaponmodels.js';
+import { WEAPON_DEFS, FAMILIES } from './src/data/items.js';
+const q = new URLSearchParams(location.search), W = innerWidth, H = innerHeight;
+const IDS = (q.get('ids') || 'cuchillo_monte,machete_desbroce,espada_peregrino,espada_bastarda,hacha_barbada,maza_rebordes,filo_custodio,colmillo_umbral').split(',');
+const rnd = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+rnd.setSize(W, H); rnd.outputColorSpace = THREE.SRGBColorSpace; rnd.toneMapping = THREE.ACESFilmicToneMapping; rnd.toneMappingExposure = 1.3; rnd.shadowMap.enabled = true;
+document.body.appendChild(rnd.domElement);
+// sin src/matlib.js (versiones anteriores a la M7C) se fotografía sin entorno
+if (q.get('env') !== '0') { try { (await import('./src/matlib.js')).initEnv(rnd); } catch (e) { /* f7b2 */ } }
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x1a1c20);
+const cam = new THREE.PerspectiveCamera(26, W / H, 0.05, 50);
+const n = IDS.length, span = n * 0.32;
+cam.position.set(0, 0.62, Math.max(2.2, span * 2.5)); cam.lookAt(0, 0.5, 0);
+scene.add(new THREE.HemisphereLight(0xcfdcea, 0x4a4230, 1.2));
+const sun = new THREE.DirectionalLight(0xffe0b8, 3.2); sun.position.set(2, 4, 3); sun.castShadow = true; scene.add(sun);
+const torch = new THREE.PointLight(0xff9a50, 2.5, 6, 1.6); torch.position.set(-1.2, 0.9, 1.0); scene.add(torch);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 10), new THREE.MeshStandardMaterial({ color: 0x2a2620, roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+IDS.forEach((id, i) => {
+  const d = WEAPON_DEFS[id], slot = FAMILIES[d?.family]?.slot;
+  let m = null;
+  if (slot === 'blade') m = makeWeapon('machete', { bladeId: id });
+  else if (slot === 'spear') m = makeWeapon('spear', { spearId: id });
+  else if (slot === 'bow') m = makeWeapon('bow', { bowId: id });
+  else if (slot === 'shield') m = makeWeapon('shield', { shieldId: id });
+  if (!m) return;
+  let box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3());
+  // de pie: el eje largo hacia arriba
+  if (size.z > size.y && size.z > size.x) m.rotation.x = q.get('flip') === '1' ? -Math.PI / 2 : Math.PI / 2;
+  else if (size.x > size.y) m.rotation.z = q.get('flip') === '1' ? Math.PI / 2 : -Math.PI / 2;
+  m.updateMatrixWorld(true); box = new THREE.Box3().setFromObject(m); size = box.getSize(new THREE.Vector3());
+  const k = Math.min(1, 0.95 / Math.max(size.y, 0.01));   // las largas se reducen para caber
+  const g = new THREE.Group(); g.add(m); m.position.y = -box.min.y; g.scale.setScalar(k);
+  g.position.set((i - (n - 1) / 2) * 0.32, 0.02, 0); g.rotation.y = 1.15; scene.add(g);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  const el = document.createElement('div'); el.textContent = d.name || id; document.getElementById('lab').appendChild(el);
+});
+rnd.render(scene, cam);
+window.__ready = true;
+</script></body></html>

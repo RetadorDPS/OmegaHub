@@ -15,6 +15,7 @@
    ============================================================= */
 
 import * as THREE from '../vendor/three.module.js';
+import { metalEnv } from './matlib.js';
 import { DESIGNS, HELMET_MODELS, CHEST_MODELS, BOOT_MODELS, GLOVE_MODELS, PANTS_MODELS } from './designs.js';
 import { ARMOR } from './camp.js';
 
@@ -122,6 +123,7 @@ export function gearMats() {
     iron: new THREE.MeshStandardMaterial({ color: 0x3a3a3c, metalness: 0.8, roughness: 0.45 }),
     ember: new THREE.MeshStandardMaterial({ color: 0xff7a2a, emissive: 0xff5a10, emissiveIntensity: 1.6 }),
   };
+  for (const m of Object.values(GM)) if (m && m.isMaterial && m.metalness >= 0.4) metalEnv(m);   // M7C (§18)
   return GM;
 }
 

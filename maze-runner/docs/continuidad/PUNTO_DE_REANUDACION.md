@@ -1,3 +1,12 @@
+> **[2026-12-12] MISIÓN 7C — PARTE 1/2 (reconstrucción artística de personajes, equipamiento y criaturas): EN CURSO.**
+> - Encargo literal: `misiones/M07_C1_reconstruccion_artistica.md`. Checkpoints: `checkpoints/M07C1.md`. **No empezar la parte 2 (ambiente) sin el encargo.**
+> - Hecho hasta ahora (sin publicar):
+>   - Capturas «antes» con la versión publicada f7b2 (árbol de trabajo `df7204f` servido en :8011): `_tmp/7c/antes/` con `tools/shots-7c.mjs`, `tools/shot-armeria.mjs` y `tools/bestiario.html?ids=…&zoom=…`.
+>   - Criaturas: `src/anatomy3d.js` (tubos anatómicos, patas, pezuñas, orejas, garras, rocas) y `src/beast3d.js` reescrito por familias (cuadrúpedos con tórax, cintura, cráneo y patas digitígradas; caimán; insectos con patas segmentadas; centinela de roca; serpiente sin huecos con cabeza propia; murciélago con dedos y membrana festoneada); contrasombreado por color de vértice y relieve sacado de las texturas.
+>   - Custodio (`src/boss3d.js`): bloques de piedra tallada, bronce con pátina, corona rota, liquen, runas que laten con el núcleo. Mismo esqueleto y animación.
+>   - Metales: `src/matlib.js` (entorno PMREM procedural, sin descargas, solo en metales, intensidad según la luz). Arsenal con sombreado suave y acero forjado.
+> - **Próxima acción:** humanos (piel, pelo, ropa), armaduras, regresión, capturas «después», informe, publicación y cierre (ver la lista del encargo §21–§23).
+>
 > **[2026-12-12] MISIÓN 7B: CLASES, HABILIDADES Y EVOLUCIÓN DEL PERSONAJE. COMPLETADA, VERIFICADA Y PUBLICADA.**
 > - Cierre: commit `df7204f` → `dpl_GL3xPFuXSkuAX28MDfXHksAyWUga` (READY). En producción `sw.js` sirve `f7b2` y `src/data/classes.js` lleva el rasgo innato del guerrero. APK correcta (run 49030955341). Informe final: `docs/fase7/INFORME_M7B.md`.
 > - **Próxima acción: esperar a que el propietario pida la misión 7C** (reconstrucción artística, realismo ambiental y calidad visual profesional). **No empezarla sin el encargo.**

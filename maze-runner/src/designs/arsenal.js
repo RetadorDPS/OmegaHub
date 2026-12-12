@@ -14,8 +14,24 @@ const MATS = new Map();    // `${color}|${metal}|${rough}` → material
 function mat(THREE, color, metal = 0.1, rough = 0.7, extra = null) {
   const k = `${color}|${metal}|${rough}|${extra ? JSON.stringify(extra) : ''}`;
   let m = MATS.get(k);
-  if (!m) { m = new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough, flatShading: true, ...(extra || {}) }); MATS.set(k, m); }
+  if (!m) {
+    // M7C: sombreado suave (el facetado de la M6A hacía de cada hoja un plástico de polígonos) y entorno en los metales
+    m = new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: rough, ...(extra || {}) }); MATS.set(k, m);
+    if (metal >= 0.4) { m.roughnessMap = forged(THREE); m.bumpMap = m.roughnessMap; m.bumpScale = 0.25; globalThis.__mrMetal?.(m); }
+  }
   return m;
+}
+/** M7C: acero forjado: rayado del pulido a lo largo de la hoja y pequeñas picaduras (rugosidad + relieve). */
+let FORGED = null;
+function forged(THREE) {
+  if (FORGED || typeof document === 'undefined') return FORGED;
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'); g.fillStyle = '#7a7a7a'; g.fillRect(0, 0, 128, 128);
+  let s = 9; const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let i = 0; i < 420; i++) { const v = 90 + r() * 90 | 0; g.strokeStyle = `rgba(${v},${v},${v},${0.25 + r() * 0.35})`; g.lineWidth = 0.5 + r(); const x = r() * 128, y = r() * 128; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 2, y + 10 + r() * 30); g.stroke(); }
+  for (let i = 0; i < 90; i++) { const v = 160 + r() * 90 | 0; g.fillStyle = `rgba(${v},${v},${v},.6)`; g.beginPath(); g.arc(r() * 128, r() * 128, 0.6 + r() * 1.6, 0, Math.PI * 2); g.fill(); }
+  FORGED = new THREE.CanvasTexture(c); FORGED.wrapS = FORGED.wrapT = THREE.RepeatWrapping; FORGED.repeat.set(9, 9);
+  return FORGED;
 }
 const PAL = {
   steel: [0xb7bec4, 0.75, 0.32], darkSteel: [0x6d7276, 0.7, 0.42], iron: [0x55585c, 0.65, 0.5], rust: [0x7a4a2c, 0.35, 0.8],

@@ -18,15 +18,22 @@
    ============================================================= */
 import * as THREE from '../vendor/three.module.js';
 import { BOSS } from './boss.js';
+import { rockGeo } from './anatomy3d.js';
+import { metalEnv } from './matlib.js';
+import { sharedTex } from './beast3d.js';
 
 const std = (o) => new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0, ...o });
 let M = null;
 function mats() {
   if (M) return M;
   M = {
-    stone: std({ color: 0x4a4640, roughness: 0.95 }),
-    stoneDk: std({ color: 0x2f2c29, roughness: 0.95 }),
-    bronze: std({ color: 0x8a6430, metalness: 0.75, roughness: 0.42 }),
+    // M7C (§15): piedra tallada con relieve y bronce antiguo con pátina
+    stone: std({ color: 0x5a554d, roughness: 0.92, ...sharedTex('stone'), normalScale: new THREE.Vector2(1.2, 1.2) }),
+    stoneDk: std({ color: 0x45403a, roughness: 0.95, ...sharedTex('stone'), normalScale: new THREE.Vector2(1.2, 1.2) }),
+    bronze: std({ color: 0x8a6a38, metalness: 0.7, roughness: 0.45, ...sharedTex('chitin') }),
+    patina: std({ color: 0x3a5446, metalness: 0.35, roughness: 0.72 }),
+    lichen: std({ color: 0x5f6a3e, roughness: 1, map: sharedTex('fur').map }),
+    rune: new THREE.MeshBasicMaterial({ color: 0xffb050, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
     core: new THREE.MeshStandardMaterial({ color: 0xffb040, emissive: 0xff8a1a, emissiveIntensity: 1.2, roughness: 0.4 }),
     eye: new THREE.MeshBasicMaterial({ color: 0xffc070 }),
     crack: new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0 }),
@@ -41,6 +48,7 @@ function mats() {
     gold: std({ color: 0xc9a24a, metalness: 0.75, roughness: 0.35 }),
     mark: new THREE.MeshBasicMaterial({ color: 0xc9a24a, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }),
   };
+  for (const k of ['bronze', 'gold', 'iron', 'patina']) metalEnv(M[k]);   // M7C (§18)
   return M;
 }
 
@@ -58,60 +66,87 @@ export class BossModel {
     root.name = 'custodio';
     const body = this.body = new THREE.Group();   // todo lo que se agacha / se arrodilla
     root.add(body);
+    // M7C (§15): el mismo esqueleto (cadera, rodillas, hombros, codos, manos), ahora con bloques de
+    // piedra tallada en lugar de cajas: siluetas irregulares, bandas de bronce con pátina, liquen en
+    // los hombros (edad), corona rota y runas talladas que laten con el núcleo (poder).
+    const R = (seed, rough = 0.16) => new THREE.Mesh(rockGeo(seed, rough, 1), m.stone);
+    const Rd = (seed, rough = 0.16) => new THREE.Mesh(rockGeo(seed, rough, 1), m.stoneDk);
+    const sc = (o, x, y, z) => { o.scale.set(x, y, z); return o; };
     // piernas (cadera a 2,0)
     this.legs = [-1, 1].map((s) => {
       const hip = at(new THREE.Group(), 0, 2.0, s * 0.62);
-      const thigh = at(cyl(0.34, 0.28, 1.05, m.stone, 6), 0, -0.52, 0); hip.add(thigh);
+      hip.add(sc(at(R(101 + s), 0, -0.5, 0), 0.4, 0.6, 0.38));                       // muslo
       const knee = at(new THREE.Group(), 0, -1.05, 0); hip.add(knee);
-      knee.add(at(cyl(0.26, 0.3, 0.95, m.stone, 6), 0, -0.48, 0));
-      knee.add(at(box(0.7, 0.24, 0.62, m.stoneDk), 0.12, -0.98, 0));            // pie
-      knee.add(at(box(0.46, 0.18, 0.5, m.bronze), 0.05, 0, 0));                 // rodillera
+      knee.add(sc(at(R(105 + s), 0, -0.46, 0), 0.32, 0.56, 0.32));                   // espinilla
+      knee.add(sc(at(Rd(109 + s, 0.1), 0.14, -0.98, 0), 0.42, 0.15, 0.36));          // pie
+      knee.add(sc(at(Rd(111 + s, 0.12), 0.42, -1.02, 0), 0.16, 0.1, 0.3));          // dedos
+      knee.add(sc(at(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8), m.bronze), 0.02, -0.04, 0), 0.3, 0.2, 0.3));   // rodillera
+      knee.add(sc(at(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8), m.bronze), 0, -0.78, 0), 0.31, 0.07, 0.31));    // tobillera
       body.add(hip);
       return { hip, knee };
     });
     // cadera y torso
-    const pelvis = at(box(0.9, 0.5, 1.5, m.stoneDk), 0, 2.1, 0); body.add(pelvis);
+    body.add(sc(at(Rd(121), 0, 2.1, 0), 0.5, 0.32, 0.82));
+    for (let k = 0; k < 5; k++) body.add(sc(at(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), k % 2 ? m.bronze : m.patina), 0.32, 1.85, (k - 2) * 0.3), 0.06, 0.55 - Math.abs(k - 2) * 0.08, 0.26));   // faldón de placas
     const torso = this.torso = at(new THREE.Group(), 0, 2.3, 0); body.add(torso);
-    const chest = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 0.7, 1.6, 6), m.stone);
-    chest.scale.set(0.72, 1, 1.15); chest.position.y = 0.85; torso.add(chest);
-    torso.add(at(box(1.1, 0.16, 2.1, m.bronze), 0, 1.45, 0));                    // banda de hombros
-    torso.add(at(box(0.95, 0.13, 1.55, m.bronze), 0, 0.42, 0));                  // cinturón
+    torso.add(sc(at(R(131, 0.1), 0.02, 0.75, 0), 0.62, 0.78, 0.95));               // pecho
+    torso.add(sc(at(R(133, 0.12), 0.25, 1.05, 0), 0.4, 0.45, 0.8));               // pectoral
+    torso.add(sc(at(Rd(135), -0.05, 1.42, 0), 0.5, 0.26, 1.1));                   // hombros
+    torso.add(sc(at(Rd(137, 0.1), 0, 0.3, 0), 0.5, 0.3, 0.75));                   // vientre
+    const band = (y, w, d, mat) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), mat); return sc(at(b, 0, y, 0), w, 0.14, d); };
+    torso.add(band(0.42, 0.56, 0.86, m.bronze));                                    // cinturón
+    torso.add(band(1.2, 0.62, 0.98, m.patina));                                     // banda del pecho
+    for (let k = 0; k < 6; k++) torso.add(sc(at(new THREE.Mesh(new THREE.SphereGeometry(1, 6, 4), m.bronze), 0.55, 0.42, -0.6 + k * 0.24), 0.045, 0.045, 0.045));   // remaches
+    // runas talladas del pecho (laten con el núcleo)
+    this.runes = new THREE.Group(); torso.add(this.runes);
+    for (const [y, z, h, rz] of [[1.0, 0, 0.5, 0], [1.12, -0.16, 0.22, 0.9], [1.12, 0.16, 0.22, -0.9], [0.78, -0.12, 0.2, -0.5], [0.78, 0.12, 0.2, 0.5]]) {
+      const r = at(new THREE.Mesh(new THREE.BoxGeometry(0.02, h, 0.035), m.rune), 0.64, y, z); r.rotation.x = rz; this.runes.add(r);
+    }
     // grietas que arden en la fase 2
     for (let k = 0; k < 4; k++) {
       const c = box(0.04, 0.5 + k * 0.08, 0.05, m.crack);
-      c.position.set(0.52, 0.55 + k * 0.22, -0.5 + k * 0.33); c.rotation.x = (k % 2 ? 0.5 : -0.4); torso.add(c);
+      c.position.set(0.6, 0.55 + k * 0.22, -0.5 + k * 0.33); c.rotation.x = (k % 2 ? 0.5 : -0.4); torso.add(c);
     }
     // núcleo de la espalda (punto débil) con su jaula de bronce
-    const core = this.core = at(new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), m.core), -0.55, 0.95, 0);
+    const core = this.core = at(new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), m.core), -0.58, 0.95, 0);
     torso.add(core);
-    const cage = at(new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 6, 14), m.bronze), -0.56, 0.95, 0);
+    const cage = at(new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.06, 6, 14), m.bronze), -0.6, 0.95, 0);
     cage.rotation.y = Math.PI / 2; torso.add(cage);
-    // cabeza
+    for (let k = 0; k < 4; k++) { const bar = at(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.8, 0.05), m.bronze), -0.66, 0.95, 0); bar.rotation.x = k * Math.PI / 4; torso.add(bar); }
+    // cabeza: yelmo de piedra con ceño, rendija del ojo y corona rota
     const head = this.head = at(new THREE.Group(), 0.1, 1.75, 0); torso.add(head);
-    head.add(at(box(0.62, 0.55, 0.56, m.stoneDk), 0, 0.22, 0));
-    head.add(at(box(0.7, 0.12, 0.64, m.bronze), 0, 0.02, 0));
-    this.eye = at(box(0.05, 0.07, 0.38, m.eye), 0.32, 0.28, 0); head.add(this.eye);
+    head.add(sc(at(Rd(141, 0.12), 0, 0.24, 0), 0.34, 0.32, 0.3));
+    head.add(sc(at(R(143, 0.1), 0.18, 0.36, 0), 0.18, 0.08, 0.3));               // ceño
+    head.add(sc(at(R(145, 0.14), 0.16, 0.06, 0), 0.2, 0.12, 0.24));              // mandíbula
+    head.add(band(0.48, 0.32, 0.29, m.bronze));
+    for (let k = 0; k < 5; k++) { if (k === 3) continue; const a = (k / 5) * Math.PI * 2; head.add(sc(at(new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), m.bronze), Math.cos(a) * 0.3, 0.62, Math.sin(a) * 0.27), 0.05, 0.22 - (k === 1 ? 0.1 : 0), 0.05)); }   // corona (una punta rota)
+    this.eye = at(box(0.05, 0.07, 0.38, m.eye), 0.33, 0.28, 0); head.add(this.eye);
     // brazos (hombro a 1,4 del torso)
     const arm = (s) => {
       const sh = at(new THREE.Group(), 0, 1.38, s * 1.12); torso.add(sh);
-      sh.add(at(box(0.7, 0.34, 0.62, m.bronze), 0, 0.12, 0));                    // hombrera
-      sh.add(at(cyl(0.24, 0.2, 0.95, m.stone, 6), 0, -0.5, 0));
+      sh.add(sc(at(new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), m.bronze), 0, 0.02, 0), 0.46, 0.3, 0.42));   // hombrera
+      sh.add(sc(at(new THREE.Mesh(rockGeo(151 + s, 0.25, 1), m.lichen), 0, 0.2, 0), 0.26, 0.06, 0.22));                                          // liquen
+      sh.add(sc(at(R(155 + s), 0, -0.48, 0), 0.3, 0.52, 0.3));
       const el = at(new THREE.Group(), 0, -0.98, 0); sh.add(el);
-      el.add(at(cyl(0.22, 0.26, 0.9, m.stone, 6), 0, -0.44, 0));
+      el.add(sc(at(R(159 + s), 0, -0.44, 0), 0.29, 0.5, 0.3));
+      el.add(sc(at(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8), m.bronze), 0, -0.62, 0), 0.31, 0.18, 0.31));   // brazal
       const hand = at(new THREE.Group(), 0, -0.95, 0); el.add(hand);
-      hand.add(at(box(0.36, 0.3, 0.34, m.stoneDk), 0, 0, 0));
+      hand.add(sc(at(Rd(163 + s, 0.12), 0, 0, 0), 0.24, 0.22, 0.23));
       return { sh, el, hand };
     };
     this.R = arm(1); this.L = arm(-1);
     // maza: mango hacia delante desde la mano derecha
     const maul = this.maul = new THREE.Group(); this.R.hand.add(maul);
     maul.add(at(cyl(0.08, 0.08, 2.2, m.wood, 6), 0, -0.6, 0));
-    const mh = at(box(0.8, 0.62, 0.62, m.stone), 0, -1.7, 0); maul.add(mh);
-    maul.add(at(box(0.84, 0.12, 0.66, m.bronze), 0, -1.45, 0));
+    maul.add(sc(at(R(171, 0.12), 0, -1.7, 0), 0.46, 0.36, 0.38));
+    maul.add(sc(at(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8), m.bronze), 0, -1.42, 0), 0.2, 0.1, 0.2));
+    maul.add(sc(at(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8), m.bronze), 0, -1.7, 0), 0.44, 0.08, 0.4));
     maul.rotation.z = Math.PI / 2 * 0.15;
-    // losa-escudo en el antebrazo izquierdo
-    const slab = at(box(0.18, 1.3, 0.95, m.stoneDk), 0.18, -0.35, 0); this.L.el.add(slab);
-    slab.add(at(box(0.05, 1.0, 0.7, m.bronze), 0.1, 0, 0));
+    // losa-escudo en el antebrazo izquierdo, con el emblema de los exploradores en bronce
+    const slab = sc(at(Rd(181, 0.08), 0.18, -0.35, 0), 0.12, 0.7, 0.5); this.L.el.add(slab);
+    const emb = at(new THREE.Group(), 0.3, -0.35, 0); this.L.el.add(emb);
+    emb.add(sc(at(new THREE.Mesh(new THREE.TorusGeometry(1, 0.12, 6, 18), m.bronze), 0, 0, 0), 0.32, 0.32, 0.32)).children[0].rotation.y = Math.PI / 2;
+    emb.add(sc(at(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), m.patina), 0, 0, 0), 0.03, 0.9, 0.06));
     // escala total ≈ BOSS.height
     root.scale.setScalar(BOSS.height / 4.3);
     root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = true; } });
@@ -192,6 +227,7 @@ export class BossModel {
     this.eye.visible = eye > 0.05;
     this.eye.scale.set(1, 0.6 + 0.4 * Math.min(1.5, eye), 1);
     mats().core.emissiveIntensity = core * flick;
+    mats().rune.opacity = (0.18 + 0.22 * Math.min(3, core) / 3) * flick;   // M7C: las runas laten con el núcleo
     this.core.scale.setScalar(0.9 + 0.12 * Math.min(3, core) * flick);
     mats().crack.opacity = v.phase === 2 && !v.dead ? 0.55 + 0.35 * Math.sin(now * 6) : 0;
     // destello al recibir un golpe

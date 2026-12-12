@@ -19,7 +19,7 @@
    lunge, charge, slam, spit, spore).
    ============================================================= */
 import * as THREE from '../vendor/three.module.js';
-import { mergeAll } from './griever3d.js';
+import { tube, pawGeo, hoofGeo, earGeo, clawGeo, rockGeo } from './anatomy3d.js';
 
 /* ------------------------------------------------------------------ texturas */
 let TEX = null;
@@ -28,11 +28,22 @@ function canvasTex(kind) {
   const c = document.createElement('canvas'); c.width = c.height = 128;
   const g = c.getContext('2d'), r = rnd({ fur: 3, scale: 5, stone: 7, chitin: 11, flesh: 13, wool: 17 }[kind] || 1);
   g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, 128, 128);
-  if (kind === 'fur' || kind === 'wool') {
-    for (let i = 0; i < (kind === 'wool' ? 500 : 900); i++) {
-      const x = r() * 128, y = r() * 128, l = kind === 'wool' ? 3 + r() * 4 : 4 + r() * 9, v = 150 + r() * 105 | 0;
-      g.strokeStyle = `rgba(${v},${v},${v},${0.35 + r() * 0.4})`; g.lineWidth = kind === 'wool' ? 2.5 : 1 + r();
-      g.beginPath(); if (kind === 'wool') g.arc(x, y, l, 0, Math.PI * 2); else { g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y + l); } g.stroke();
+  if (kind === 'fur') {
+    // M7C: mechones direccionales (a lo largo de v), con raíz oscura y punta clara
+    g.fillStyle = '#c4c4c4'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 40; i++) { const x = r() * 128, y = r() * 128, rad = 8 + r() * 18, v = 150 + r() * 80 | 0, gg = g.createRadialGradient(x, y, 0, x, y, rad); gg.addColorStop(0, `rgba(${v},${v},${v},.3)`); gg.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gg; g.fillRect(x - rad, y - rad, rad * 2, rad * 2); }
+    for (let i = 0; i < 1900; i++) {
+      const x = r() * 128, y = r() * 128, l = 3 + r() * 6, v = r() < 0.4 ? 95 + r() * 55 | 0 : 190 + r() * 65 | 0;
+      g.strokeStyle = `rgba(${v},${v},${v},${0.3 + r() * 0.45})`; g.lineWidth = 0.6 + r() * 0.9;
+      const cx = x + (r() - 0.5) * 2.5;
+      g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(cx, y + l * 0.5, x + (r() - 0.5) * 3, y + l); g.stroke();
+      if (y + l > 128) { g.beginPath(); g.moveTo(x, y - 128); g.quadraticCurveTo(cx, y - 128 + l * 0.5, x + (r() - 0.5) * 3, y - 128 + l); g.stroke(); }
+    }
+  } else if (kind === 'wool') {
+    for (let i = 0; i < 500; i++) {
+      const x = r() * 128, y = r() * 128, l = 3 + r() * 4, v = 150 + r() * 105 | 0;
+      g.strokeStyle = `rgba(${v},${v},${v},${0.35 + r() * 0.4})`; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(x, y, l, 0, Math.PI * 2); g.stroke();
     }
   } else if (kind === 'scale') {
     for (let y = 0; y < 128; y += 8) for (let x = 0; x < 128; x += 8) {
@@ -63,6 +74,23 @@ function canvasTex(kind) {
   return t;
 }
 function tex(kind) { TEX = TEX || {}; return TEX[kind] || (TEX[kind] = canvasTex(kind)); }
+/** M7C (§18): relieve sacado de la propia textura (pelo, escamas, piedra, quitina). */
+function nrm(kind) {
+  TEX = TEX || {}; const k = 'n_' + kind;
+  if (TEX[k]) return TEX[k];
+  const src = tex(kind).image, W = src.width, H = src.height, st = { fur: 2.2, wool: 3, scale: 4, stone: 3.5, chitin: 1.2, flesh: 2.5 }[kind] || 2;
+  const d = src.getContext('2d').getImageData(0, 0, W, H).data, h = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) h[i] = d[i * 4] / 255;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), img = g.createImageData(W, H), o = img.data, at = (x, y) => h[((y + H) % H) * W + ((x + W) % W)];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (at(x + 1, y) - at(x - 1, y)) * st, dy = (at(x, y + 1) - at(x, y - 1)) * st, l = Math.hypot(dx, dy, 1), q = (y * W + x) * 4;
+    o[q] = (-dx / l * 0.5 + 0.5) * 255; o[q + 1] = (dy / l * 0.5 + 0.5) * 255; o[q + 2] = (1 / l * 0.5 + 0.5) * 255; o[q + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 2;
+  return (TEX[k] = t);
+}
 
 /* ------------------------------------------------------------------ geometrías base */
 const G = {};
@@ -126,6 +154,8 @@ const SHARED = {
   bone: () => SHARED._bone || (SHARED._bone = std({ color: 0xe0d6bc, roughness: 0.7 })),
   dark: () => SHARED._dark || (SHARED._dark = std({ color: 0x1c1612, roughness: 0.9 })),
 };
+const ROCKS = {};
+const rock = (seed, rough = 0.2) => ROCKS[seed + '_' + rough] || (ROCKS[seed + '_' + rough] = rockGeo(seed, rough, 1));
 function glowMat(color) { const k = 'g' + color; return MATS[k] || (MATS[k] = new THREE.MeshBasicMaterial({ color, toneMapped: false })); }
 
 /* ------------------------------------------------------------------ plantillas */
@@ -136,20 +166,58 @@ class Rig {
   add(pv, g, mat, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1], shadow = true) { this.piv[pv].parts.push({ g, mat, pos, rot, scl, shadow }); return this; }
 }
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler();
-function bake(rig) {
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+/** M7C: une geometrías conservando el color de vértice (contrasombreado). */
+function mergeC(list) {
+  const geos = list.map((g) => (g.index ? g.toNonIndexed() : g));
+  let n = 0; for (const g of geos) n += g.attributes.position.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), col = new Float32Array(n * 3).fill(1);
+  let o = 0, anyC = false;
+  for (const g of geos) {
+    pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3);
+    if (g.attributes.uv) uv.set(g.attributes.uv.array, o * 2);
+    if (g.attributes.color) { col.set(g.attributes.color.array, o * 3); anyC = true; }
+    o += g.attributes.position.count;
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  void anyC; out.setAttribute('color', new THREE.BufferAttribute(col, 3));   // siempre: el material puede usar color de vértice
+  return out;
+}
+/** M7C (§13, §18): contrasombreado de la piel: lomo algo más oscuro, vientre del color del vientre. */
+function shade(g, K) {
+  if (!K || K.belly == null) return;
+  _c1.setHex(K.skin); _c2.setHex(K.belly);
+  const bR = [_c2.r / Math.max(0.02, _c1.r), _c2.g / Math.max(0.02, _c1.g), _c2.b / Math.max(0.02, _c1.b)];
+  _c2.setHex(K.dark ?? K.skin);
+  const dR = [_c2.r / Math.max(0.02, _c1.r), _c2.g / Math.max(0.02, _c1.g), _c2.b / Math.max(0.02, _c1.b)];
+  const nor = g.attributes.normal, col = new Float32Array(nor.count * 3);
+  const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  for (let i = 0; i < nor.count; i++) {
+    const ny = nor.getY(i), tb = ss(-0.15, -0.8, ny), td = ss(0.3, 0.95, ny) * 0.4;
+    let sp = 1;
+    if (K.spots) { const P = g.attributes.position, v = Math.sin(P.getX(i) * 23 + 1.3) * Math.sin(P.getY(i) * 19 + 0.7) * Math.sin(P.getZ(i) * 21 + 2.1); sp = v > 0.28 ? 0.55 : 1; }
+    for (let k = 0; k < 3; k++) col[i * 3 + k] = sp * Math.min(2.5, (1 - tb) * (1 - td) + tb * bR[k] + td * dR[k] * (1 - tb));
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+}
+function bake(rig, K) {
   const out = [];
   for (const name of rig.order) {
     const P = rig.piv[name], byMat = new Map();
     for (const pt of P.parts) {
       const k = pt.mat + (pt.shadow ? '' : '~');
       if (!byMat.has(k)) byMat.set(k, []);
-      const g = pt.g.clone();
+      let g = pt.g.clone();
       _q.setFromEuler(_e.set(pt.rot[0], pt.rot[1], pt.rot[2]));
       g.applyMatrix4(_m.compose(new THREE.Vector3(...pt.pos), _q, new THREE.Vector3(...pt.scl)));
+      if (pt.mat === 'skin') { if (g.index) g = g.toNonIndexed(); shade(g, K); }
       byMat.get(k).push(g);
     }
     const meshes = [];
-    for (const [k, list] of byMat) { const g = mergeAll(list); g.computeBoundingSphere(); meshes.push({ mat: k.replace('~', ''), shadow: !k.endsWith('~'), g }); }
+    for (const [k, list] of byMat) { const g = mergeC(list); g.computeBoundingSphere(); meshes.push({ mat: k.replace('~', ''), shadow: !k.endsWith('~'), g }); }
     out.push({ name, parent: P.parent, pos: P.pos, rot: P.rot, meshes });
   }
   return out;
@@ -157,107 +225,126 @@ function bake(rig) {
 
 /* ---- cuadrúpedo genérico (lobo, jabalí, liebre, carroñero, carnero, sapo) ---- */
 function quadRig(o) {
+  // M7C (§13): anatomía continua (tubos) en lugar de esferas y palos. Mismos pivotes,
+  // mismas medidas de apoyo (las patas siguen tocando el suelo en el mismo sitio).
   const R = new Rig();
-  const L = o.len, H = o.h, HB = o.hipH ?? o.h, br = o.bodyR;
+  const L = o.len, H = o.h, HB = o.hipH ?? o.h, br = o.bodyR, bw = br[0], bh = br[1];
   const bodyY = (H + HB) / 2;
   const pitch = Math.atan2(H - HB, L * 0.8);
   R.pivot('body', null, [0, bodyY, 0], [pitch, 0, 0]);
-  R.add('body', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [br[0], br[1], L * 0.52]);
-  if (o.belly) R.add('body', geo.sph(), 'belly', [0, -br[1] * 0.35, 0], [0, 0, 0], [br[0] * 0.82, br[1] * 0.7, L * 0.44]);
-  if (o.chest) R.add('body', geo.sph(), 'skin', [0, br[1] * 0.05, -L * 0.3], [0, 0, 0], [br[0] * o.chest, br[1] * o.chest, L * 0.28]);
-  if (o.hump) R.add('body', geo.sph(), 'skin', [0, br[1] * 0.45, -L * 0.18], [0.3, 0, 0], [br[0] * 0.75, br[1] * 0.6, L * 0.26]);
-  if (o.wool) for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2 * 3.1, z = -L * 0.38 + (i / 21) * L * 0.76, rr = 0.75 + (i % 3) * 0.08;
-    R.add('body', geo.sphLo(), 'wool', [Math.cos(a) * br[0] * 0.55, Math.abs(Math.sin(a)) * br[1] * 0.6, z], [0, 0, 0], [br[0] * 0.48 * rr, br[1] * 0.46 * rr, L * 0.16]);
-  }
-  if (o.moss) for (let i = 0; i < 9; i++) R.add('body', geo.sphLo(), 'moss', [(i % 3 - 1) * br[0] * 0.35, br[1] * 0.82, -L * 0.3 + i * L * 0.075], [0, 0, 0], [0.16 + (i % 2) * 0.05, 0.09, 0.2]);
-  if (o.mane) for (let i = 0; i < o.mane; i++) {
-    const z = -L * 0.42 + (i / (o.mane - 1)) * L * (o.maneLen ?? 0.55);
-    R.add('body', geo.cone(), o.maneMat || 'dark', [0, br[1] * 0.85, z], [-0.35, 0, 0], [0.05, 0.22 + 0.1 * Math.sin(i * 1.7), 0.06]);
-  }
-  if (o.spots) for (let i = 0; i < 12; i++) {
-    const a = i * 2.4, z = -L * 0.35 + (i / 11) * L * 0.7;
-    R.add('body', geo.sphLo(), 'dark', [Math.cos(a) * br[0] * 0.92, Math.sin(a) * br[1] * 0.5 + br[1] * 0.2, z], [0, 0, 0], [0.07, 0.07, 0.09], false);
+  const ch = o.chest ?? 1, tk = o.tuck ?? 0.22, hp = o.hump ? 1 : 0;
+  // perfil del tronco, de la grupa (+Z) al pecho (−Z): [t, ancho, alto dorsal, alto ventral, centro]
+  const prof = o.prof || [
+    [0.53, 0.4, 0.42, 0.4, 0.14], [0.42, 0.86, 0.8, 0.76, 0.1], [0.24, 0.78, 0.76, 0.8 - tk, 0.1 + tk * 0.35],
+    [0.02, 0.9, 0.84, 0.92, 0.02], [-0.22, 0.95 * ch, 0.9 + hp * 0.22, 1.0 * ch, 0], [-0.38, 0.86 * ch, 0.98 + hp * 0.28, 0.92 * ch, 0.07],
+    [-0.53, 0.52, 0.74 + hp * 0.12, 0.66, 0.18]];
+  const torso = prof.map(([tt, w, up, dn, cy]) => [0, cy * bh, tt * L, w * bw, up * bh, dn * bh]);
+  R.add('body', tube(torso, { seg: 16 }), 'skin');
+  if (o.wool) R.add('body', tube(torso.slice(1, -1).map(([x, y, z, w, up, dn]) => [x, y + 0.03, z, w * 1.16, up * 1.18, dn * 1.05]), { seg: 16, vK: 2.2 }), 'wool');
+  if (o.moss) for (let i = 0; i < 7; i++) R.add('body', geo.sphLo(), 'moss', [(i % 3 - 1) * bw * 0.28, bh * (0.78 + hp * 0.2), -L * 0.3 + i * L * 0.075], [0.2, i, 0], [0.11 + (i % 2) * 0.04, 0.05, 0.13]);
+  if (o.mane) {
+    // cresta de pelo erizado sobre la cruz y el lomo (sustituye a los conos)
+    const z0 = -L * 0.5, z1 = z0 + L * (o.maneLen ?? 0.55), mh = o.maneH ?? 0.07;
+    R.add('body', tube([[0, bh * (0.62 + hp * 0.12), z0, 0.03, mh * 0.5, 0.06], [0, bh * (0.8 + hp * 0.25), z0 + (z1 - z0) * 0.3, 0.035, mh, 0.08], [0, bh * (0.76 + hp * 0.1), z0 + (z1 - z0) * 0.7, 0.03, mh * 0.7, 0.08], [0, bh * 0.7, z1, 0.02, mh * 0.2, 0.06]], { seg: 6, vK: 3 }), o.maneMat || 'dark');
   }
   // cuello y cabeza
-  const nz = -L * 0.46, ny = br[1] * (o.neckY ?? 0.35);
-  R.pivot('neck', 'body', [0, ny, nz], [o.neckTilt ?? -0.5, 0, 0]);
-  R.add('neck', geo.segUp(), 'skin', [0, 0, 0], [-1.1, 0, 0], [o.neckR ?? br[0] * 0.42, o.neckLen, o.neckR ?? br[0] * 0.42]);
-  const hz = -o.neckLen * 0.89, hy = o.neckLen * 0.45;
-  R.pivot('head', 'neck', [0, hy, hz], [-(o.neckTilt ?? -0.5), 0, 0]);
-  const hr = o.headR;
-  R.add('head', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [hr[0], hr[1], hr[2]]);
-  R.add('head', geo.cyl(), 'skin', [0, -hr[1] * 0.18, -hr[2] - o.snout * 0.45], [Math.PI / 2, 0, 0], [hr[0] * (o.snoutW ?? 0.55), o.snout, hr[1] * 0.5]);
-  R.add('head', geo.sphLo(), 'dark', [0, -hr[1] * 0.1, -hr[2] - o.snout * 0.95], [0, 0, 0], [hr[0] * (o.snoutW ?? 0.55) * 0.9, hr[1] * 0.42, 0.06]);
-  for (const s of [-1, 1]) R.add('head', geo.sphLo(), 'eye', [s * hr[0] * 0.62, hr[1] * 0.32, -hr[2] * 0.62], [0, 0, 0], [0.055 * (o.eyeK ?? 1), 0.055 * (o.eyeK ?? 1), 0.04], false);
-  R.pivot('eyes', 'head', [0, hr[1] * 0.32, -hr[2] * 0.62]);
-  for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * hr[0] * 0.64, 0, -0.01], [0, 0, 0], [0.05 * (o.eyeK ?? 1), 0.05 * (o.eyeK ?? 1), 0.04], false);
-  if (o.ears) for (const s of [-1, 1]) R.add('head', geo.cone(), 'skin', [s * hr[0] * 0.5, hr[1] * 0.6, hr[2] * 0.15], [-0.25 + (o.earBack || 0), 0, -s * (o.earSplay ?? 0.25)], [o.ears[1], o.ears[0], o.ears[1] * 0.55]);
-  if (o.tusks) for (const s of [-1, 1]) R.add('head', geo.cone(), 'horn', [s * hr[0] * 0.5, -hr[1] * 0.35, -hr[2] - o.snout * 0.6], [-0.4, 0, -s * 0.5], [0.045, o.tusks, 0.045]);
-  if (o.horns) for (const s of [-1, 1]) R.add('head', hornGeo(s), 'horn', [0, hr[1] * 0.35, -hr[2] * 0.1], [0, 0, 0], [1.3, 1.3, 1.3]);
-  if (o.beard) R.add('head', geo.cone(), 'dark', [0, -hr[1] * 0.85, -hr[2] * 0.6], [Math.PI, 0, 0], [0.08, 0.32, 0.06]);
+  const nz = -L * 0.46, ny = bh * (o.neckY ?? 0.35), nt = o.neckTilt ?? -0.5;
+  R.pivot('neck', 'body', [0, ny, nz], [nt, 0, 0]);
+  const hz = -o.neckLen * 0.89, hy = o.neckLen * 0.45, nr = o.neckR ?? bw * 0.42, ruff = o.ruff ?? 1;
+  R.add('neck', tube([[0, -nr * 0.4, nr * 0.9, nr * 1.4, nr * 1.25, nr * 1.5], [0, hy * 0.35, hz * 0.35, nr * 1.15 * ruff, nr * 1.05 * ruff, nr * 1.2 * ruff], [0, hy * 0.95, hz * 0.95, nr * 0.82, nr * 0.8, nr * 0.85]], { seg: 14 }), 'skin');
+  R.pivot('head', 'neck', [0, hy, hz], [-nt - pitch * 0.85, 0, 0]);   // la cabeza no hereda la inclinación del lomo
+  const [hx, hh, hd] = o.headR, sn = o.snout, sw = (o.snoutW ?? 0.55) * hx;
+  R.add('head', tube([
+    [0, 0.05 * hh, 0.85 * hd, 0.55 * hx, 0.55 * hh, 0.5 * hh], [0, 0.06 * hh, 0.42 * hd, 0.95 * hx, 0.95 * hh, 0.8 * hh],
+    [0, 0, -0.15 * hd, hx, 0.88 * hh, 0.85 * hh], [0, -0.1 * hh, -0.7 * hd, 0.8 * hx, 0.6 * hh, 0.72 * hh],
+    [0, -0.18 * hh, -hd - sn * 0.45, sw, 0.44 * hh, 0.5 * hh], [0, -0.18 * hh, -hd - sn * 0.95, sw * 0.8, 0.36 * hh, 0.38 * hh]], { seg: 14, capB: 0.5 }), 'skin');
+  // nariz (trufa o disco del jabalí)
+  if (o.disc) R.add('head', geo.cyl(), 'nose', [0, -0.18 * hh, -hd - sn * 0.97], [Math.PI / 2, 0, 0], [sw * 0.62, 0.03, 0.3 * hh]);
+  else R.add('head', geo.sphLo(), 'nose', [0, -0.1 * hh, -hd - sn * 0.96], [0, 0, 0], [sw * 0.5, 0.2 * hh, 0.08 * hh + 0.015]);
+  const eyeK = (o.eyeK ?? 1) * hx / 0.17, ex = 0.7 * hx, ey = 0.3 * hh, ez = -0.6 * hd;
+  for (const s of [-1, 1]) R.add('head', geo.sph(), 'eye', [s * ex, ey, ez], [0, s * 0.5, 0], [0.026 * eyeK, 0.02 * eyeK, 0.03 * eyeK], false);
+  // arco de la ceja: sombrea el ojo (mirada de depredador)
+  R.pivot('eyes', 'head', [0, ey, ez]);
+  for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * (ex + 0.004), 0, -0.002], [0, s * 0.5, 0], [0.024 * eyeK, 0.018 * eyeK, 0.028 * eyeK], false);
+  if (o.ears) for (const s of [-1, 1]) R.add('head', earGeo(o.ears[0], o.ears[1]), 'skin', [s * hx * 0.52, hh * 0.62, hd * 0.2], [-0.2 - (o.earBack || 0) * 2, 0, -s * (o.earSplay ?? 0.25)]);
+  if (o.tusks) for (const s of [-1, 1]) R.add('head', clawGeo(o.tusks * 0.6, 0.024, -0.7), 'horn', [s * sw * 0.85, -0.28 * hh, -hd - sn * 0.6], [-0.5, 0, -s * 0.6]);
+  if (o.fangs) for (const s of [-1, 1]) R.add('head', clawGeo(o.fangs, 0.012, 0.25), 'bone', [s * sw * 0.55, -0.3 * hh, -hd - sn * 0.8], [Math.PI, 0, 0], [1, 1, 1], false);
+  if (o.horns) for (const s of [-1, 1]) R.add('head', hornGeo(s), 'horn', [0, hh * 0.35, -hd * 0.1], [0, 0, 0], [1.3, 1.3, 1.3]);
+  if (o.beard) R.add('head', tube([[0, -hh * 0.6, -hd * 0.5, 0.05, 0.05], [0, -hh * 1.2, -hd * 0.62, 0.04, 0.035], [0, -hh * 1.7, -hd * 0.6, 0.01, 0.01]], { seg: 6, upRef: [0, 0, -1] }), 'dark');
   // mandíbula
-  R.pivot('jaw', 'head', [0, -hr[1] * 0.42, -hr[2] * 0.3]);
-  R.add('jaw', geo.cyl(), 'skin', [0, -0.02, -o.snout * 0.55 - hr[2] * 0.45], [Math.PI / 2, 0, 0], [hr[0] * (o.snoutW ?? 0.55) * 0.75, o.snout * 0.95, hr[1] * 0.22]);
-  R.add('jaw', geo.box(), 'mouth', [0, 0.04, -o.snout * 0.55 - hr[2] * 0.45], [0, 0, 0], [hr[0] * 0.6, 0.02, o.snout * 0.8], false);
+  R.pivot('jaw', 'head', [0, -hh * 0.42, -hd * 0.3]);
+  R.add('jaw', tube([[0, 0, 0.2 * hd, 0.72 * hx, 0.22 * hh, 0.25 * hh], [0, 0.02, -0.4 * hd - sn * 0.4, sw * 0.88, 0.16 * hh, 0.18 * hh], [0, 0.05 * hh, -0.68 * hd - sn * 0.9, sw * 0.62, 0.1 * hh, 0.1 * hh]], { seg: 10 }), 'skin');
+  R.add('jaw', geo.box(), 'mouth', [0, 0.04 * hh, -o.snout * 0.45 - hd * 0.35], [0, 0, 0], [sw * 0.62, 0.01, o.snout * 0.7 + hd * 0.2], false);
   // cola
   if (o.tail) {
-    R.pivot('tail', 'body', [0, br[1] * 0.35, L * 0.47], [o.tail.up ?? 0.6, 0, 0]);
-    R.add('tail', geo.segUp(), o.tail.mat || 'skin', [0, 0, 0], [1.1, 0, 0], [o.tail.r, o.tail.len, o.tail.r]);
-    if (o.tail.tuft) R.add('tail', geo.sphLo(), 'dark', [0, o.tail.len * 0.45, o.tail.len * 0.9], [0, 0, 0], [o.tail.r * 1.6, o.tail.r * 1.6, o.tail.r * 2.4]);
+    const T = o.tail, tl = T.len, tr = T.r, d = [0, Math.cos(1.1), Math.sin(1.1)], dr = T.droop ?? 0;
+    R.pivot('tail', 'body', [0, bh * 0.35, L * 0.47], [T.up ?? 0.6, 0, 0]);
+    const prof = T.brush ? [1.0, 1.55, 1.45, 0.35] : [1.0, 0.7, 0.45, 0.12];
+    const kn = [0, 0.33, 0.66, 1].map((u, i) => [0, d[1] * tl * u - dr * tl * u * u, d[2] * tl * u, tr * prof[i], tr * prof[i]]);
+    R.add('tail', tube(kn, { seg: 9, capB: 0.4 }), T.mat || 'skin');
+    if (T.tuft) R.add('tail', geo.sphLo(), 'dark', [0, d[1] * tl - dr * tl, d[2] * tl], [0, 0, 0], [tr * 1.3, tr * 1.3, tr * 2]);
   }
-  // patas: 4 (pivote de cadera/hombro, rodilla)
-  const lx = br[0] * (o.legX ?? 0.62);
+  // patas: hombro/cadera y codo/rodilla; la trasera, digitígrada (corvejón alto y hacia atrás)
+  const lx = bw * (o.legX ?? 0.62), hop = o.gait === 'hop';
   for (const [nm, s, z, front] of [['fl', -1, -L * 0.36, 1], ['fr', 1, -L * 0.36, 1], ['bl', -1, L * 0.34, 0], ['br', 1, L * 0.34, 0]]) {
-    const top = -br[1] * 0.45, legH = (front ? H : HB) - br[1] * 0.55;
+    const top = -bh * 0.45, legH = (front ? H : HB) - bh * 0.55;
     const l1 = legH * (front ? 0.52 : (o.hindK ?? 0.55)), l2 = legH * (front ? 0.52 : 0.5);
-    const r1 = o.legR * (front ? 1 : (o.hindR ?? 1.15));
+    const r = o.legR * (front ? 1 : (o.hindR ?? 1.15)), th = !front && o.thigh ? 1.45 : 1;
+    const foot = o.hoof ? hoofGeo(r * 0.95) : pawGeo(r * (hop && !front ? 1.25 : 1.05));
+    const footS = hop && !front ? [1, 1, 1.9] : [1, 1, 1];
     R.pivot(nm, 'body', [s * lx, top, z], [-pitch, 0, 0]);
-    R.add(nm, geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [r1, l1, r1 * 1.1]);
-    if (!front && o.thigh) R.add(nm, geo.sph(), 'skin', [0, -l1 * 0.15, 0.02], [0, 0, 0], [r1 * 1.7, l1 * 0.55, r1 * 2]);
-    R.pivot(nm + 'k', nm, [0, -l1, 0], [front ? 0 : 0.0, 0, 0]);
-    R.add(nm + 'k', geo.seg(), front ? 'skin' : 'skin', [0, 0, 0], [0, 0, 0], [r1 * 0.72, l2, r1 * 0.72]);
-    R.add(nm + 'k', geo.sphLo(), o.hoof ? 'dark' : 'skin', [0, -l2, -0.04], [0, 0, 0], [r1 * 0.95, r1 * 0.6, r1 * 1.4]);
+    if (front) {
+      R.add(nm, tube([[0, l1 * 0.3, 0, r * 0.8, r * 1.0, r * 1.0], [0, -l1 * 0.12, 0.01, r * 1.2, r * 1.4, r * 1.55], [0, -l1 * 0.62, 0.02, r * 0.95, r * 0.9, r * 1.15], [0, -l1 * 1.02, 0.02, r * 0.75, r * 0.75, r * 1.0]], { seg: 12, upRef: [0, 0, -1], capA: 0.2, capB: 1.0 }), 'skin');
+      R.pivot(nm + 'k', nm, [0, -l1, 0], [0, 0, 0]);
+      R.add(nm + 'k', tube([[0, l2 * 0.06, 0.01, r * 0.74, r * 0.74, r * 0.85], [0, -l2 * 0.42, 0, r * 0.62, r * 0.6, r * 0.62], [0, -l2 * 0.8, 0, r * 0.5, r * 0.5, r * 0.5], [0, -l2 - r * 0.25, -r * 0.2, r * 0.55, r * 0.5, r * 0.45]], { seg: 9, upRef: [0, 0, -1], capA: 0.15 }), 'skin');
+      for (const g of foot) R.add(nm + 'k', g, o.hoof ? 'dark' : 'skin', [0, -l2 - r * 0.62, -r * 0.1], [0, 0, 0], footS);
+    } else {
+      const kz = -0.2 * l1, fz = 0.2 * l1;   // rodilla adelantada; el pie vuelve bajo la cadera
+      R.add(nm, tube([[0, l1 * 0.3, 0.04, r * 0.9 * th, r * 1.1 * th, r * 1.2 * th], [0, -l1 * 0.15, -0.05 * l1, r * 1.45 * th, r * 1.85 * th, r * 1.7 * th], [0, -l1 * 0.62, kz * 0.75, r * 1.0, r * 1.0, r * 1.0], [0, -l1 * 1.02, kz, r * 0.72, r * 0.75, r * 0.75]], { seg: 12, upRef: [0, 0, -1], capA: 0.2, capB: 1.0 }), 'skin');
+      R.pivot(nm + 'k', nm, [0, -l1, kz], [0, 0, 0]);
+      const fzr = fz - kz;
+      R.add(nm + 'k', tube([[0, l2 * 0.06, -0.01, r * 0.74, r * 0.8, r * 0.8], [0, -l2 * 0.3, fzr * 0.62 + 0.05 * l2, r * 0.6, r * 0.5, r * 0.62], [0, -l2 * 0.56, fzr + 0.12 * l2, r * 0.45, r * 0.4, r * 0.58], [0, -l2 * 0.86, fzr + 0.04 * l2, r * 0.42, r * 0.4, r * 0.4], [0, -l2 - r * 0.25, fzr - r * 0.1, r * 0.45, r * 0.45, r * 0.42]], { seg: 9, upRef: [0, 0, -1], capA: 0.15 }), 'skin');
+      for (const g of foot) R.add(nm + 'k', g, o.hoof ? 'dark' : 'skin', [0, -l2 - r * 0.62, fzr - r * 0.1], [0, 0, 0], footS);
+    }
   }
-  R.meta = { kind: 'quad', bodyY, pitch, L, H, HB, legH: H - br[1] * 0.55, gait: o.gait || 'walk', step: o.step ?? 2.2 };
+  R.meta = { kind: 'quad', bodyY, pitch, L, H, HB, legH: H - bh * 0.55, gait: o.gait || 'walk', step: o.step ?? 2.2 };
   return R;
 }
 
 /* ---- reptil (caimán) ---- */
 function reptileRig() {
+  // M7C (§13): tronco aplanado y continuo, hocico largo y plano, cola alta y estrecha con doble cresta.
   const R = new Rig();
   R.pivot('body', null, [0, 0.42, 0]);
-  R.add('body', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [0.55, 0.28, 0.95]);
-  R.add('body', geo.sph(), 'belly', [0, -0.12, 0], [0, 0, 0], [0.5, 0.18, 0.88]);
-  for (let i = 0; i < 9; i++) for (const s of [-1, 0, 1]) if (s === 0 || i % 2 === 0) R.add('body', geo.cone(), 'plate', [s * 0.22, 0.22, -0.8 + i * 0.2], [-0.2, 0, 0], [0.07, 0.12 + (s ? 0 : 0.04), 0.09]);
+  R.add('body', tube([[0, 0, 1.02, 0.3, 0.19, 0.17], [0, 0.02, 0.6, 0.5, 0.25, 0.21], [0, 0.03, 0, 0.6, 0.27, 0.23], [0, 0.02, -0.6, 0.52, 0.25, 0.2], [0, 0.03, -1.0, 0.34, 0.21, 0.18]], { seg: 16, vK: 2.4 }), 'skin');
+  for (let i = 0; i < 9; i++) for (const s of [-1, 0, 1]) if (s === 0 ? i % 2 : true) R.add('body', geo.cone(), 'plate', [s * (0.13 + 0.02 * Math.sin(i)), 0.26 - Math.abs(i - 4) * 0.004, -0.8 + i * 0.2], [-0.25, 0, s * 0.15], [0.045, 0.07 + (s ? 0 : 0.02), 0.07]);
   R.pivot('neck', 'body', [0, 0.02, -0.92]);
-  R.add('neck', geo.sph(), 'skin', [0, 0, -0.18], [0, 0, 0], [0.38, 0.22, 0.32]);
+  R.add('neck', tube([[0, 0.01, 0.2, 0.36, 0.21, 0.18], [0, 0.02, -0.15, 0.33, 0.2, 0.17], [0, 0.02, -0.42, 0.3, 0.17, 0.12]], { seg: 14, vK: 2.4 }), 'skin');
   R.pivot('head', 'neck', [0, 0.02, -0.35]);
-  R.add('head', geo.box(), 'skin', [0, 0.02, -0.45], [0, 0, 0], [0.42, 0.14, 0.9]);
-  R.add('head', geo.sph(), 'skin', [0, 0.02, -0.05], [0, 0, 0], [0.3, 0.17, 0.25]);
-  for (const s of [-1, 1]) { R.add('head', geo.sph(), 'skin', [s * 0.15, 0.12, -0.05], [0, 0, 0], [0.09, 0.08, 0.09]); R.add('head', geo.sphLo(), 'eye', [s * 0.15, 0.17, -0.08], [0, 0, 0], [0.05, 0.04, 0.05], false); }
-  R.pivot('eyes', 'head', [0, 0.17, -0.08]);
-  for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * 0.15, 0.005, -0.01], [0, 0, 0], [0.045, 0.035, 0.045], false);
-  for (let i = 0; i < 7; i++) for (const s of [-1, 1]) R.add('head', geo.cone(), 'bone', [s * 0.19, -0.05, -0.15 - i * 0.12], [Math.PI, 0, 0], [0.02, 0.07, 0.02], false);
+  R.add('head', tube([[0, 0.03, 0.1, 0.27, 0.13, 0.07], [0, 0.04, -0.15, 0.29, 0.14, 0.07], [0, 0.01, -0.5, 0.19, 0.08, 0.05], [0, 0.0, -0.86, 0.15, 0.065, 0.04], [0, 0.0, -0.95, 0.13, 0.06, 0.04]], { seg: 14, vK: 2.4, capB: 0.6 }), 'skin');
+  R.add('head', geo.sphLo(), 'skin', [0, 0.06, -0.9], [0, 0, 0], [0.07, 0.035, 0.05]);   // narinas
+  for (const s of [-1, 1]) { R.add('head', geo.sph(), 'skin', [s * 0.13, 0.13, -0.07], [0, 0, 0], [0.07, 0.06, 0.08]); R.add('head', geo.sph(), 'eye', [s * 0.14, 0.165, -0.1], [0, 0, 0], [0.035, 0.022, 0.035], false); }
+  R.pivot('eyes', 'head', [0, 0.165, -0.1]);
+  for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * 0.142, 0.004, -0.004], [0, 0, 0], [0.03, 0.02, 0.032], false);
+  for (let i = 0; i < 8; i++) for (const s of [-1, 1]) R.add('head', geo.cone(), 'bone', [s * (0.17 - i * 0.008), -0.045, -0.15 - i * 0.1], [Math.PI, 0, 0], [0.014, 0.05 + (i === 2 ? 0.025 : 0), 0.014], false);
   R.pivot('jaw', 'head', [0, -0.06, -0.02]);
-  R.add('jaw', geo.box(), 'belly', [0, -0.02, -0.45], [0, 0, 0], [0.38, 0.07, 0.86]);
-  R.add('jaw', geo.box(), 'mouth', [0, 0.02, -0.42], [0, 0, 0], [0.32, 0.01, 0.78], false);
-  // cola en 4 tramos
+  R.add('jaw', tube([[0, -0.02, 0.1, 0.27, 0.05, 0.08], [0, -0.02, -0.5, 0.18, 0.035, 0.05], [0, -0.01, -0.9, 0.13, 0.03, 0.04]], { seg: 12, vK: 2.4 }), 'skin');
+  R.add('jaw', geo.box(), 'mouth', [0, 0.02, -0.42], [0, 0, 0], [0.26, 0.008, 0.74], false);
+  // cola en 4 tramos: más alta que ancha, con doble cresta que se une en una
   let parent = 'body', z = 0.9, r = 0.3;
   for (let i = 0; i < 4; i++) {
-    const nm = 't' + i;
+    const nm = 't' + i, r2 = r * 0.72;
     R.pivot(nm, parent, [0, 0, z]);
-    R.add(nm, geo.sph(), 'skin', [0, 0, 0.32], [0, 0, 0], [r, r * 0.75, 0.42]);
-    R.add(nm, geo.cone(), 'plate', [0, r * 0.7, 0.3], [-0.2, 0, 0], [0.06, 0.12, 0.08]);
-    parent = nm; z = 0.62; r *= 0.72;
+    R.add(nm, tube([[0, 0, -0.05, r * 0.72, r * 0.8, r * 0.62], [0, 0, 0.35, r * 0.62, r * 0.72, r * 0.56], [0, 0, 0.7, r2 * 0.72, r2 * 0.8, r2 * 0.62]], { seg: 12, vK: 2.4, capA: false, capB: i === 3 ? 0.8 : false }), 'skin');
+    for (let k = 0; k < 3; k++) for (const s of i < 2 ? [-1, 1] : [0]) R.add(nm, geo.cone(), 'plate', [s * r * 0.3, r * 0.68, 0.1 + k * 0.2], [-0.3, 0, s * 0.1], [0.04, 0.08 * (1 - i * 0.15), 0.07]);
+    parent = nm; z = 0.62; r = r2;
   }
-  for (const [nm, s, z0, front] of [['fl', -1, -0.6, 1], ['fr', 1, -0.6, 1], ['bl', -1, 0.6, 0], ['br', 1, 0.6, 0]]) {
+  for (const [nm, s, z0] of [['fl', -1, -0.6], ['fr', 1, -0.6], ['bl', -1, 0.6], ['br', 1, 0.6]]) {
     R.pivot(nm, 'body', [s * 0.45, -0.05, z0], [0, 0, s * 1.15]);
-    R.add(nm, geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.11, 0.34, 0.12]);
+    R.add(nm, tube([[0, 0.08, 0, 0.1, 0.12, 0.12], [0, -0.15, 0, 0.09, 0.09, 0.1], [0, -0.36, 0, 0.065, 0.07, 0.07]], { seg: 10, vK: 2.4, upRef: [0, 0, -1] }), 'skin');
     R.pivot(nm + 'k', nm, [0, -0.34, 0], [0, 0, -s * 1.25]);
-    R.add(nm + 'k', geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.08, 0.26, 0.09]);
-    R.add(nm + 'k', geo.sphLo(), 'skin', [0, -0.27, -0.06], [0, 0, 0], [0.11, 0.04, 0.15]);
-    void front;
+    R.add(nm + 'k', tube([[0, 0.03, 0, 0.065, 0.07, 0.07], [0, -0.26, -0.02, 0.05, 0.05, 0.05]], { seg: 9, vK: 2.4, sub: 1, upRef: [0, 0, -1] }), 'skin');
+    for (let t = 0; t < 4; t++) { const a = (t - 1.5) * 0.35; R.add(nm + 'k', tube([[0, -0.27, -0.02, 0.03, 0.02, 0.015], [Math.sin(a) * 0.13, -0.29, -0.02 - Math.cos(a) * 0.13, 0.012, 0.01, 0.008]], { seg: 6, sub: 1, capB: 0.8 }), 'skin'); }
   }
   R.meta = { kind: 'reptile', bodyY: 0.42, L: 3 };
   return R;
@@ -274,8 +361,9 @@ function insectRig(o) {
     R.add('body', geo.sph(), 'belly', [0, -0.12, 0.1], [0, 0, 0], [0.78, 0.2, 0.98]);
   } else if (o.spider) {
     // M6C (E2): araña: cefalotórax y un abdomen grande y veteado detrás
-    R.add('body', geo.sph(), 'skin', [0, 0, -0.05], [0, 0, 0], [0.26, 0.2, 0.3]);
-    R.add('body', geo.sph(), 'belly', [0, 0.14, 0.52], [0.15, 0, 0], [0.42, 0.36, 0.5]);
+    R.add('body', tube([[0, 0, 0.26, 0.12, 0.08, 0.08], [0, 0.02, 0.05, 0.25, 0.17, 0.14], [0, 0, -0.25, 0.2, 0.13, 0.12]], { seg: 12, vK: 3 }), 'skin');
+    R.add('body', geo.sph(), 'skin', [0, 0.05, 0.25], [0, 0, 0], [0.07, 0.06, 0.08]);   // pedicelo
+    R.add('body', tube([[0, 0.1, 0.22, 0.18, 0.18, 0.15], [0, 0.2, 0.48, 0.42, 0.37, 0.33], [0, 0.17, 0.82, 0.3, 0.27, 0.25], [0, 0.1, 1.0, 0.08, 0.08, 0.07]], { seg: 14, vK: 2 }), 'belly');
     for (let i = 0; i < 3; i++) R.add('body', geo.sph(), 'dark', [0, 0.47 - i * 0.02, 0.32 + i * 0.2], [0, 0, 0], [0.12 - i * 0.02, 0.04, 0.07], false);
   } else {
     R.add('body', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [0.22, 0.2, 0.26]);
@@ -307,9 +395,10 @@ function insectRig(o) {
     const zz = o.beetle ? z * 1.4 - 0.2 : o.spider ? z * 0.32 - 0.05 : z * 0.3;
     const mid = o.spider ? 1.5 : 1;
     R.pivot(nm, 'body', [s * (o.beetle ? 0.6 : o.spider ? 0.2 : 0.14), o.beetle ? -0.1 : -0.04, zz], [0, (o.beetle ? 0.4 : o.spider ? 0.42 : 0.5) * (i - mid) * -s, s * (o.beetle ? 1.0 : o.spider ? 1.55 : 2.2)]);
-    R.add(nm, geo.seg(), o.beetle ? 'dark' : 'leg', [0, 0, 0], [0, 0, 0], [o.legR, o.l1, o.legR]);
+    R.add(nm, tube([[0, 0.02, 0, o.legR * 1.25, o.legR * 1.25], [0, -o.l1 * 0.5, 0, o.legR * 1.05, o.legR * 1.15], [0, -o.l1, 0, o.legR * 0.8, o.legR * 0.8]], { seg: 7, upRef: [0, 0, -1], capB: 1 }), o.beetle ? 'dark' : 'leg');
     R.pivot(nm + 'k', nm, [0, -o.l1, 0], [0, 0, -s * (o.beetle ? 1.7 : o.spider ? 2.0 : 2.6)]);
-    R.add(nm + 'k', geo.seg(), o.beetle ? 'dark' : 'leg', [0, 0, 0], [0, 0, 0], [o.legR * 0.7, o.l2, o.legR * 0.7]);
+    R.add(nm + 'k', tube([[0, 0, 0, o.legR * 0.75, o.legR * 0.75], [0, -o.l2 * 0.55, 0, o.legR * 0.62, o.legR * 0.62], [0, -o.l2 * 0.9, 0, o.legR * 0.35, o.legR * 0.35], [0, -o.l2 * 1.04, 0, o.legR * 0.12, o.legR * 0.12]], { seg: 6, upRef: [0, 0, -1], capB: 0.5 }), o.beetle ? 'dark' : 'leg');
+    if (o.beetle || o.spider) for (let k = 0; k < 3; k++) R.add(nm + 'k', geo.cone(), o.beetle ? 'dark' : 'leg', [0, -o.l2 * (0.25 + k * 0.22), 0.0], [0, 0, Math.PI * 0.6], [o.legR * 0.25, o.legR * 1.4, o.legR * 0.25], false);   // espinas
     legs.push(nm);
   }
   if (o.wings) for (const s of [-1, 1]) {
@@ -325,7 +414,8 @@ function bipedRig(o) {
   const R = new Rig(), S = o.size;
   const hipY = 1.05 * S;
   R.pivot('hips', null, [0, hipY, 0]);
-  R.add('hips', geo.box(), 'skin', [0, 0, 0], [0, 0, 0], [0.75 * S, 0.32 * S, 0.45 * S]);
+  if (o.iron) R.add('hips', geo.box(), 'skin', [0, 0, 0], [0, 0, 0], [0.75 * S, 0.32 * S, 0.45 * S]);
+  else R.add('hips', rock(3), 'skin', [0, 0, 0], [0, 0.3, 0], [0.42 * S, 0.2 * S, 0.27 * S]);   // M7C: bloques de roca tallada, no cajas
   R.pivot('torso', 'hips', [0, 0.16 * S, 0]);
   if (o.iron) {
     R.add('torso', geo.cyl(), 'skin', [0, 0.45 * S, 0], [0, 0, 0], [0.42 * S, 0.9 * S, 0.3 * S]);
@@ -334,12 +424,14 @@ function bipedRig(o) {
     R.add('torso', geo.box(), 'trim', [0, 0.25 * S, -0.32 * S], [0, 0, 0], [0.62 * S, 0.06 * S, 0.06 * S]);
     R.add('torso', geo.box(), 'trim', [0, 0.62 * S, -0.41 * S], [0, 0, 0], [0.08 * S, 0.5 * S, 0.04 * S]);
   } else {
-    R.add('torso', geo.box(), 'skin', [0, 0.5 * S, 0], [0.05, 0, 0], [0.95 * S, 0.85 * S, 0.55 * S]);
-    R.add('torso', geo.box(), 'skin', [0, 0.95 * S, 0.02 * S], [0, 0, 0], [1.2 * S, 0.3 * S, 0.6 * S]);
+    R.add('torso', rock(5, 0.1), 'skin', [0, 0.52 * S, 0], [0.05, 0.2, 0], [0.5 * S, 0.46 * S, 0.3 * S]);
+    for (const s of [-1, 1]) R.add('torso', rock(7 + s), 'skin', [s * 0.42 * S, 0.93 * S, 0.02 * S], [0.2, s, 0.3 * s], [0.34 * S, 0.22 * S, 0.33 * S]);
+    R.add('torso', rock(11), 'skin', [0, 1.0 * S, 0.06 * S], [0, 0.5, 0], [0.3 * S, 0.16 * S, 0.28 * S]);
+    R.add('torso', rock(13), 'skin', [0, 0.18 * S, 0.02 * S], [0, 0.9, 0], [0.38 * S, 0.18 * S, 0.25 * S]);
     R.add('torso', geo.sphLo(), 'moss', [0.25 * S, 1.12 * S, 0.1 * S], [0, 0, 0], [0.25 * S, 0.08 * S, 0.22 * S]);
     R.add('torso', geo.sphLo(), 'moss', [-0.4 * S, 0.3 * S, 0.2 * S], [0, 0, 0], [0.18 * S, 0.1 * S, 0.2 * S]);
   }
-  R.pivot('runes', 'torso', [0, 0.55 * S, -0.29 * S]);
+  R.pivot('runes', 'torso', [0, 0.55 * S, (o.iron ? -0.29 : -0.33) * S]);
   if (o.iron) R.add('runes', geo.box(), 'trim', [0, 0, -0.12 * S], [0, 0, 0], [0.01, 0.01, 0.01], false);
   else {
     R.add('runes', geo.box(), 'runeGlow', [0, 0.12 * S, 0], [0, 0, 0], [0.05 * S, 0.42 * S, 0.02 * S], false);
@@ -353,19 +445,20 @@ function bipedRig(o) {
     R.add('head', geo.cone(), 'trim', [0, 0.55 * S, 0.02 * S], [0, 0, 0], [0.04 * S, 0.28 * S, 0.12 * S]);
     R.add('head', geo.box(), 'dark', [0, 0.25 * S, -0.22 * S], [0, 0, 0], [0.32 * S, 0.05 * S, 0.06 * S], false);
   } else {
-    R.add('head', geo.box(), 'skin', [0, 0.2 * S, 0], [0, 0, 0], [0.48 * S, 0.42 * S, 0.44 * S]);
-    R.add('head', geo.box(), 'dark', [0, 0.24 * S, -0.22 * S], [0, 0, 0], [0.36 * S, 0.06 * S, 0.04 * S], false);
+    R.add('head', rock(17, 0.14), 'skin', [0, 0.2 * S, 0], [0, 0.4, 0], [0.26 * S, 0.23 * S, 0.24 * S]);
+    R.add('head', rock(19), 'skin', [0, 0.33 * S, -0.1 * S], [0.3, 0, 0], [0.24 * S, 0.08 * S, 0.14 * S]);   // ceño
+    R.add('head', geo.box(), 'dark', [0, 0.25 * S, -0.2 * S], [0, 0, 0], [0.34 * S, 0.06 * S, 0.06 * S], false);
   }
-  R.pivot('eyes', 'head', [0, 0.25 * S, -0.245 * S]);
+  R.pivot('eyes', 'head', [0, 0.25 * S, (o.iron ? -0.245 : -0.232) * S]);
   R.add('eyes', geo.box(), 'eyeGlow', [0, 0, 0], [0, 0, 0], [0.3 * S, 0.035 * S, 0.02 * S], false);
   for (const s of [-1, 1]) {
     const sh = s < 0 ? 'al' : 'ar';
     R.pivot(sh, 'torso', [s * (o.iron ? 0.62 : 0.72) * S, 0.95 * S, 0], [0, 0, s * 0.12]);
-    R.add(sh, geo.seg(), o.iron ? 'skin' : 'skin', [0, 0, 0], [0, 0, 0], [(o.iron ? 0.13 : 0.2) * S, 0.62 * S, (o.iron ? 0.13 : 0.2) * S]);
-    if (!o.iron) R.add(sh, geo.box(), 'skin', [0, -0.08 * S, 0], [0, 0, 0], [0.42 * S, 0.36 * S, 0.42 * S]);
+    if (o.iron) R.add(sh, geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.13 * S, 0.62 * S, 0.13 * S]);
+    else { R.add(sh, rock(23 + s), 'skin', [0, -0.08 * S, 0], [0, s, 0], [0.24 * S, 0.21 * S, 0.24 * S]); R.add(sh, rock(29 + s), 'skin', [0, -0.4 * S, 0], [0, s * 2, 0], [0.18 * S, 0.27 * S, 0.18 * S]); }
     R.pivot(sh + 'k', sh, [0, -0.62 * S, 0]);
-    R.add(sh + 'k', geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [(o.iron ? 0.12 : 0.18) * S, 0.58 * S, (o.iron ? 0.12 : 0.18) * S]);
-    R.add(sh + 'k', geo.box(), o.iron ? 'trim' : 'skin', [0, -0.68 * S, 0], [0, 0, 0], [(o.iron ? 0.2 : 0.34) * S, (o.iron ? 0.2 : 0.32) * S, (o.iron ? 0.2 : 0.34) * S]);
+    if (o.iron) { R.add(sh + 'k', geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.12 * S, 0.58 * S, 0.12 * S]); R.add(sh + 'k', geo.box(), 'trim', [0, -0.68 * S, 0], [0, 0, 0], [0.2 * S, 0.2 * S, 0.2 * S]); }
+    else { R.add(sh + 'k', rock(31 + s), 'skin', [0, -0.3 * S, 0], [0, s, 0], [0.17 * S, 0.3 * S, 0.17 * S]); R.add(sh + 'k', rock(37 + s, 0.16), 'skin', [0, -0.68 * S, 0], [0, s * 3, 0], [0.2 * S, 0.18 * S, 0.2 * S]); }
     if (o.iron && s > 0) {
       // maza en la mano derecha
       R.add(sh + 'k', geo.cyl(), 'trim', [0, -0.75 * S, -0.45 * S], [Math.PI / 2, 0, 0], [0.04 * S, 1.0 * S, 0.04 * S]);
@@ -374,10 +467,11 @@ function bipedRig(o) {
     }
     const lg = s < 0 ? 'll' : 'lr';
     R.pivot(lg, 'hips', [s * 0.26 * S, -0.1 * S, 0]);
-    R.add(lg, geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.19 * S, 0.5 * S, 0.21 * S]);
+    if (o.iron) R.add(lg, geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.19 * S, 0.5 * S, 0.21 * S]);
+    else R.add(lg, rock(41 + s), 'skin', [0, -0.24 * S, 0], [0, s, 0], [0.2 * S, 0.28 * S, 0.21 * S]);
     R.pivot(lg + 'k', lg, [0, -0.5 * S, 0]);
-    R.add(lg + 'k', geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.16 * S, 0.45 * S, 0.18 * S]);
-    R.add(lg + 'k', geo.box(), o.iron ? 'trim' : 'skin', [0, -0.46 * S, -0.08 * S], [0, 0, 0], [0.28 * S, 0.14 * S, 0.42 * S]);
+    if (o.iron) { R.add(lg + 'k', geo.seg(), 'skin', [0, 0, 0], [0, 0, 0], [0.16 * S, 0.45 * S, 0.18 * S]); R.add(lg + 'k', geo.box(), 'trim', [0, -0.46 * S, -0.08 * S], [0, 0, 0], [0.28 * S, 0.14 * S, 0.42 * S]); }
+    else { R.add(lg + 'k', rock(43 + s), 'skin', [0, -0.22 * S, 0], [0, s * 2, 0], [0.17 * S, 0.25 * S, 0.18 * S]); R.add(lg + 'k', rock(47 + s, 0.12), 'skin', [0, -0.45 * S, -0.07 * S], [0, 0, 0], [0.16 * S, 0.08 * S, 0.24 * S]); }
   }
   R.meta = { kind: 'biped', hipY, S, iron: !!o.iron };
   return R;
@@ -390,13 +484,20 @@ function segRig(o) {
   if (o.palps) {
     R.add('head', geo.sph(), 'skin', [0, 0, -0.05], [0, 0, 0], [o.r * 1.05, o.r * 0.95, o.r * 0.9]);
     R.add('head', geo.cyl(), 'mouth', [0, 0, -o.r * 0.85], [Math.PI / 2, 0, 0], [o.r * 0.42, 0.05, o.r * 0.42], false);
+  } else if (o.snake) {
+    // M7C: cabeza de serpiente: cuña ancha detrás, hocico romo, escamas supraoculares y lengua bífida
+    const r = o.r;
+    R.add('head', tube([[0, 0, r * 0.9, r * 0.75, r * 0.55, r * 0.5], [0, 0.01, 0, r * 1.15, r * 0.62, r * 0.5], [0, 0, -r * 0.9, r * 0.8, r * 0.45, r * 0.38], [0, -0.01, -r * 1.5, r * 0.45, r * 0.3, r * 0.25]], { seg: 12, vK: 4, capB: 0.7 }), 'skin');
+    for (const s of [-1, 1]) { R.add('head', geo.sph(), 'eye', [s * r * 0.72, r * 0.3, -r * 0.55], [0, 0, 0], [r * 0.2, r * 0.18, r * 0.22], false); R.add('head', geo.sphLo(), 'skin', [s * r * 0.62, r * 0.48, -r * 0.5], [0, 0, 0], [r * 0.3, r * 0.1, r * 0.3]); }
+    for (const s of [-1, 1]) R.add('head', geo.cone(), 'mouth', [s * r * 0.08, -r * 0.1, -r * 1.75], [-Math.PI / 2, 0, -s * 0.35], [r * 0.04, r * 0.55, r * 0.03], false);
   } else {
     R.add('head', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [o.r * 0.9, o.r * 0.6, o.r * 0.9]);
     for (const s of [-1, 1]) R.add('head', geo.cone(), 'dark', [s * o.r * 0.4, 0.05, -o.r * 0.6], [-1.3, s * 0.3, 0], [0.02, o.r * 2.2, 0.02], false);
     for (const s of [-1, 1]) R.add('head', geo.cone(), 'horn', [s * o.r * 0.3, -o.r * 0.2, -o.r * 0.7], [-1.6, -s * 0.6, 0], [0.05, o.r * 0.8, 0.04]);
   }
   R.pivot('eyes', 'head', [0, o.r * 0.25, -o.r * 0.6]);
-  if (!o.palps) for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * o.r * 0.35, 0, 0], [0, 0, 0], [0.04, 0.04, 0.04], false);
+  if (o.snake) for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * o.r * 0.74, o.r * 0.05, o.r * 0.05], [0, 0, 0], [o.r * 0.19, o.r * 0.17, o.r * 0.21], false);
+  else if (!o.palps) for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * o.r * 0.35, 0, 0], [0, 0, 0], [0.04, 0.04, 0.04], false);
   if (o.palps) for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
     R.pivot('p' + i, 'head', [Math.cos(a) * o.r * 0.45, Math.sin(a) * o.r * 0.45, -o.r * 0.75], [-1.2 - Math.sin(a) * 0.3, Math.cos(a) * 0.4, 0]);
@@ -405,31 +506,40 @@ function segRig(o) {
   for (let i = 0; i < o.n; i++) {
     const nm = 's' + i, k = 1 - (i / o.n) * o.taper;
     R.pivot(nm, null, [0, o.r * k, 0]);
-    R.add(nm, geo.sph(), i % 2 && o.bands ? 'belly' : 'skin', [0, 0, 0], [0, 0, 0], [o.r * k * (o.flat ?? 1), o.r * k * (o.palps ? 1 : 0.55), o.seg * 0.68]);
-    if (o.legs) for (const s of [-1, 1]) R.add(nm, geo.seg(), 'dark', [s * o.r * 0.7 * k, 0, 0], [0, 0, s * 1.2], [0.035, o.r * 1.4, 0.035], false);
+    // M7C: segmentos que se solapan (antes quedaban huecos: la serpiente era un collar de cuentas)
+    R.add(nm, geo.sph(), o.snake ? 'skin' : i % 2 && o.bands ? 'belly' : 'skin', [0, 0, 0], [0, 0, 0], [o.r * k * (o.flat ?? 1), o.r * k * (o.palps ? 1 : o.snake ? 0.8 : 0.55), o.seg * (o.snake ? 1.25 : 0.8)]);
+    if (o.snake && i === o.n - 1) R.add(nm, tube([[0, 0, 0, o.r * k * 0.9, o.r * k * 0.7], [0, 0, o.seg * 1.2, o.r * k * 0.5, o.r * k * 0.4], [0, 0, o.seg * 2.6, o.r * k * 0.08, o.r * k * 0.08]], { seg: 10 }), 'skin');   // punta de la cola
+    if (o.legs) for (const s of [-1, 1]) R.add(nm, tube([[s * o.r * 0.6 * k, 0, 0, 0.03, 0.03], [s * o.r * 1.3 * k, o.r * 0.35, -0.02, 0.025, 0.025], [s * o.r * 1.75 * k, -o.r * 0.55, -0.04, 0.012, 0.012]], { seg: 6, sub: 2, upRef: [0, 0, -1], sideRef: [0, 1, 0] }), 'dark', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
   }
-  R.meta = { kind: 'seg', n: o.n, seg: o.seg, r: o.r, inch: !!o.palps, taper: o.taper };
+  R.meta = { kind: 'seg', n: o.n, seg: o.seg, r: o.r, inch: !!o.palps, taper: o.taper, snake: !!o.snake };
   return R;
 }
 
 /* ---- murciélago ---- */
 function batRig() {
+  // M7C (§13): cuerpo peludo continuo, orejas grandes y alas con dedos y borde festoneado.
   const R = new Rig();
   R.pivot('body', null, [0, 0, 0]);
-  R.add('body', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [0.16, 0.15, 0.27]);
+  R.add('body', tube([[0, -0.01, 0.3, 0.06, 0.05, 0.05], [0, 0, 0.12, 0.15, 0.13, 0.14], [0, 0.01, -0.1, 0.15, 0.13, 0.13], [0, 0.03, -0.22, 0.1, 0.09, 0.09]], { seg: 12, vK: 5 }), 'skin');
+  for (const s of [-1, 1]) R.add('body', tube([[s * 0.06, -0.06, 0.22, 0.025, 0.025], [s * 0.1, -0.12, 0.34, 0.015, 0.015]], { seg: 6, sub: 1, capB: 0.8 }), 'dark', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);   // patas con garras
   R.pivot('head', 'body', [0, 0.05, -0.26]);
-  R.add('head', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [0.12, 0.11, 0.12]);
-  for (const s of [-1, 1]) R.add('head', geo.cone(), 'wing', [s * 0.07, 0.08, 0.02], [0, 0, -s * 0.3], [0.06, 0.2, 0.03], false);
-  R.add('head', geo.cone(), 'dark', [0, -0.02, -0.12], [-1.57, 0, 0], [0.04, 0.06, 0.03], false);
+  R.add('head', tube([[0, 0.01, 0.08, 0.08, 0.08, 0.07], [0, 0.01, -0.02, 0.1, 0.09, 0.08], [0, -0.01, -0.1, 0.06, 0.05, 0.05], [0, -0.02, -0.15, 0.035, 0.03, 0.03]], { seg: 12, vK: 5, capB: 0.6 }), 'skin');
+  R.add('head', geo.sphLo(), 'nose', [0, -0.005, -0.16], [0, 0, 0], [0.028, 0.02, 0.012]);
+  for (const s of [-1, 1]) R.add('head', earGeo(0.2, 0.06), 'wing', [s * 0.055, 0.06, 0.01], [-0.25, 0, -s * 0.45], [1, 1, 1], false);
+  for (const s of [-1, 1]) R.add('head', clawGeo(0.03, 0.007, 0.1), 'bone', [s * 0.018, -0.035, -0.13], [Math.PI, 0, 0], [1, 1, 1], false);
   R.pivot('eyes', 'head', [0, 0.03, -0.1]);
-  for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * 0.05, 0, 0], [0, 0, 0], [0.022, 0.022, 0.02], false);
+  for (const s of [-1, 1]) R.add('eyes', geo.sphLo(), 'eyeGlow', [s * 0.045, 0, 0], [0, 0, 0], [0.016, 0.016, 0.014], false);
   for (const s of [-1, 1]) {
     const a = s < 0 ? 'wl' : 'wr';
     R.pivot(a, 'body', [s * 0.12, 0.05, -0.05]);
-    R.add(a, geo.seg(), 'dark', [0, 0, 0], [0, 0, s * Math.PI / 2], [0.018, 0.45, 0.018], false);
-    R.add(a, membraneGeo([[0, 0, 0.18], [0, 0, -0.04], [s * 0.45, 0, -0.06], [s * 0.45, 0, 0.3]]), 'wing', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
+    // húmero y antebrazo, y la membrana entre el brazo y el flanco
+    R.add(a, tube([[0, 0, 0, 0.02, 0.02], [s * 0.22, 0.02, -0.04, 0.016, 0.016], [s * 0.45, 0, -0.05, 0.012, 0.012]], { seg: 6, sub: 2, sideRef: [0, 0, 1] }), 'dark', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
+    R.add(a, membraneGeo([[0, 0, 0.24], [0, 0, -0.04], [s * 0.45, 0, -0.06], [s * 0.42, 0, 0.12], [s * 0.3, 0, 0.2], [s * 0.15, 0, 0.27]]), 'wing', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
     R.pivot(a + 'k', a, [s * 0.45, 0, -0.05]);
-    R.add(a + 'k', membraneGeo([[0, 0, 0], [s * 0.4, 0, 0.02], [s * 0.3, 0, 0.25], [s * 0.05, 0, 0.36]]), 'wing', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
+    // tres dedos largos y la membrana festoneada entre ellos
+    const tips = [[s * 0.5, 0, -0.02], [s * 0.42, 0, 0.2], [s * 0.22, 0, 0.34]];
+    for (const t of tips) R.add(a + 'k', tube([[0, 0, 0, 0.01, 0.01], [t[0] * 0.5, 0.01, t[2] * 0.5, 0.008, 0.008], [t[0], 0, t[2], 0.004, 0.004]], { seg: 5, sub: 1, sideRef: [0, 0, 1] }), 'dark', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
+    R.add(a + 'k', membraneGeo([[0, 0, 0], tips[0], [s * 0.4, 0, 0.08], tips[1], [s * 0.26, 0, 0.24], tips[2], [s * 0.05, 0, 0.26], [0, 0, 0.18]]), 'wing', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
   }
   R.meta = { kind: 'bat' };
   return R;
@@ -453,11 +563,11 @@ function fungusRig() {
 /* ------------------------------------------------------------------ especies */
 // colores: skin, belly, dark, extra; textura de la piel; brillo de los ojos
 const LOOK = {
-  lobo: { tex: 'fur', skin: 0x6b6152, belly: 0x9a8f7a, dark: 0x2e2820, eye: 0xffd040, rig: () => quadRig({ len: 1.55, h: 0.88, hipH: 0.84, bodyR: [0.3, 0.32], chest: 1.25, neckLen: 0.42, neckR: 0.17, headR: [0.17, 0.17, 0.22], snout: 0.26, snoutW: 0.5, ears: [0.16, 0.07], legR: 0.07, tail: { len: 0.62, r: 0.08, up: 0.2, tuft: true }, mane: 9, maneLen: 0.45, belly: true, step: 2.4 }) },
-  jabali: { tex: 'fur', skin: 0x4a3c30, belly: 0x6a5a48, dark: 0x1e1812, moss: 0x5a7a30, eye: 0xff7a30, rig: () => quadRig({ len: 1.6, h: 0.92, hipH: 0.82, bodyR: [0.44, 0.45], hump: true, neckLen: 0.2, neckR: 0.32, neckTilt: -0.15, headR: [0.24, 0.24, 0.3], snout: 0.3, snoutW: 0.7, ears: [0.14, 0.08], earSplay: 0.6, tusks: 0.24, legR: 0.075, tail: { len: 0.25, r: 0.03, up: 0.3, tuft: true }, mane: 12, moss: true, hoof: true, belly: true, step: 2.8 }) },
+  lobo: { tex: 'fur', skin: 0x6b6152, belly: 0xa89c86, dark: 0x2e2820, eye: 0xffd040, rig: () => quadRig({ len: 1.55, h: 0.88, hipH: 0.84, bodyR: [0.22, 0.29], chest: 1.15, tuck: 0.38, neckLen: 0.42, neckR: 0.17, headR: [0.17, 0.17, 0.22], snout: 0.26, snoutW: 0.5, ears: [0.16, 0.07], legR: 0.07, tail: { len: 0.62, r: 0.07, up: 1.2, droop: 0.35, brush: true }, ruff: 1.35, fangs: 0.035, mane: 1, maneLen: 0.4, maneH: 0.05, belly: true, step: 2.4 }) },
+  jabali: { tex: 'fur', nose: 0x30201c, skin: 0x4a3c30, belly: 0x6a5a48, dark: 0x1e1812, moss: 0x5a7a30, eye: 0xff7a30, rig: () => quadRig({ len: 1.6, h: 0.92, hipH: 0.82, bodyR: [0.44, 0.45], hump: true, neckLen: 0.2, neckR: 0.32, neckTilt: -0.15, headR: [0.24, 0.24, 0.3], snout: 0.3, snoutW: 0.7, ears: [0.14, 0.08], earSplay: 0.6, tusks: 0.24, disc: true, legR: 0.075, tail: { len: 0.25, r: 0.03, up: 0.3, tuft: true }, mane: 12, moss: true, hoof: true, belly: true, step: 2.8 }) },
   liebre: { tex: 'fur', skin: 0x8a8580, belly: 0xc8c2b8, dark: 0x3a3632, eye: 0xd0d0a0, rig: () => quadRig({ len: 0.55, h: 0.36, hipH: 0.44, bodyR: [0.15, 0.17], neckLen: 0.1, neckR: 0.09, neckTilt: -0.8, headR: [0.09, 0.09, 0.11], snout: 0.06, snoutW: 0.7, ears: [0.32, 0.05], earBack: -0.35, earSplay: 0.12, eyeK: 0.6, legR: 0.03, hindK: 0.7, hindR: 1.4, thigh: true, tail: { len: 0.05, r: 0.05, up: 1.2, mat: 'belly', tuft: false }, gait: 'hop', belly: true, step: 3.4 }) },
-  carronero: { tex: 'fur', skin: 0x7a6a4a, belly: 0xa89870, dark: 0x2a2418, eye: 0xc0ff60, rig: () => quadRig({ len: 1.4, h: 1.0, hipH: 0.7, bodyR: [0.28, 0.32], chest: 1.3, neckLen: 0.38, neckR: 0.18, neckTilt: -0.25, headR: [0.2, 0.2, 0.22], snout: 0.22, snoutW: 0.62, ears: [0.13, 0.08], earSplay: 0.5, legR: 0.07, hindR: 0.9, tail: { len: 0.35, r: 0.05, up: -0.3, tuft: true }, mane: 14, maneLen: 0.75, spots: true, belly: true, step: 2.2 }) },
-  ariete: { tex: 'wool', skin: 0x8a7a62, belly: 0x6a5c4a, dark: 0x2a221a, wool: 0xb8ac94, eye: 0xffa020, rig: () => quadRig({ len: 1.85, h: 1.22, hipH: 1.15, bodyR: [0.48, 0.5], wool: true, neckLen: 0.38, neckR: 0.22, neckTilt: -0.4, headR: [0.2, 0.22, 0.3], snout: 0.18, snoutW: 0.6, ears: [0.12, 0.06], earSplay: 1.1, horns: true, beard: true, legR: 0.08, hoof: true, tail: { len: 0.2, r: 0.07, up: -0.4, mat: 'wool' }, step: 2.6 }) },
+  carronero: { tex: 'fur', spots: true, skin: 0x7a6a4a, belly: 0xa89870, dark: 0x2a2418, eye: 0xc0ff60, rig: () => quadRig({ len: 1.4, h: 1.0, hipH: 0.7, bodyR: [0.28, 0.32], chest: 1.3, neckLen: 0.38, neckR: 0.18, neckTilt: -0.25, headR: [0.2, 0.2, 0.22], snout: 0.22, snoutW: 0.62, ears: [0.13, 0.08], earSplay: 0.5, legR: 0.07, hindR: 0.9, tail: { len: 0.35, r: 0.05, up: -0.3, tuft: true }, mane: 1, maneLen: 0.7, maneH: 0.09, spots: true, belly: true, step: 2.2 }) },
+  ariete: { tex: 'fur', skin: 0x8a7a62, belly: 0x6a5c4a, dark: 0x2a221a, wool: 0xb8ac94, eye: 0xffa020, rig: () => quadRig({ len: 1.85, h: 1.22, hipH: 1.15, bodyR: [0.48, 0.5], wool: true, neckLen: 0.38, neckR: 0.22, neckTilt: -0.4, headR: [0.2, 0.22, 0.3], snout: 0.18, snoutW: 0.6, ears: [0.12, 0.06], earSplay: 1.1, horns: true, beard: true, legR: 0.08, hoof: true, tail: { len: 0.2, r: 0.07, up: -0.4, mat: 'wool' }, step: 2.6 }) },
   sapo: { tex: 'flesh', skin: 0x5a6a3a, belly: 0xc8b878, dark: 0x2a3218, eye: 0xb0ff40, rig: () => { const R = quadRig({ len: 0.9, h: 0.5, hipH: 0.62, bodyR: [0.45, 0.32], neckLen: 0.05, neckR: 0.3, neckTilt: -0.3, headR: [0.36, 0.22, 0.26], snout: 0.05, snoutW: 1.4, eyeK: 1.6, legR: 0.07, hindK: 0.6, hindR: 1.6, thigh: true, gait: 'hop', belly: true, step: 2 }); for (const s of [-1, 1]) R.add('head', geo.sph(), 'sac', [s * 0.36, -0.06, 0.02], [0, 0, 0], [0.16, 0.15, 0.16], false); for (const s of [-1, 1]) R.add('head', geo.sph(), 'skin', [s * 0.18, 0.2, -0.05], [0, 0, 0], [0.11, 0.1, 0.11]); return R; } },
   caiman: { tex: 'scale', skin: 0x4e5638, belly: 0xa89a70, dark: 0x22261a, plate: 0x3a3a28, eye: 0xffd020, rig: reptileRig },
   zancudo: { tex: 'chitin', skin: 0x5a4a3a, belly: 0x8a6a40, dark: 0x1a1410, leg: 0x3a3028, eye: 0xff3010, rig: () => insectRig({ bodyY: 1.25, legR: 0.018, l1: 0.75, l2: 1.15, wings: true }) },
@@ -466,33 +576,34 @@ const LOOK = {
   guardia: { tex: 'stone', skin: 0x7a7a80, trim: 0x6a5a40, dark: 0x0a0a0c, metal: true, eye: 0xff3018, rig: () => bipedRig({ size: 1.05, iron: true }) },
   ciempies: { tex: 'chitin', skin: 0x7a6a58, belly: 0x5a4a38, dark: 0x2a2018, eye: 0xff9030, rig: () => segRig({ n: 11, seg: 0.24, r: 0.2, taper: 0.4, legs: true, flat: 1.3, bands: true }) },
   reptador: { tex: 'flesh', skin: 0xd8ccc0, belly: 0xc0a8a0, dark: 0x6a5a58, eye: 0xffffff, rig: () => segRig({ n: 6, seg: 0.38, r: 0.42, taper: 0.55, palps: true, bands: true }) },
-  murcielago: { tex: 'fur', skin: 0x4a3a34, dark: 0x1a1412, wingC: 0x3a2a26, eye: 0xff4020, rig: batRig },
+  murcielago: { tex: 'fur', nose: 0x3a2622, skin: 0x4a3a34, dark: 0x1a1412, wingC: 0x3a2a26, eye: 0xff4020, rig: batRig },
   // M6C (E2): especies nuevas (mismos esqueletos, otras proporciones)
   arana: { tex: 'chitin', skin: 0x3a2e26, belly: 0x6a5238, dark: 0xd8c8a0, leg: 0x2a221c, eye: 0xff2a10, rig: () => insectRig({ bodyY: 0.62, legR: 0.03, l1: 0.6, l2: 0.78, spider: true }) },
-  serpiente: { tex: 'scale', skin: 0x5a6a34, belly: 0x1e2414, dark: 0x1a1a10, eye: 0xffc020, rig: () => segRig({ n: 14, seg: 0.21, r: 0.12, taper: 0.7, flat: 1.15, bands: true }) },
-  rata: { tex: 'fur', skin: 0x5a5048, belly: 0x8a7e70, dark: 0x2a2420, eye: 0xff5030, rig: () => quadRig({ len: 0.5, h: 0.28, hipH: 0.3, bodyR: [0.13, 0.13], neckLen: 0.08, neckR: 0.07, neckTilt: -0.3, headR: [0.07, 0.07, 0.1], snout: 0.1, snoutW: 0.55, ears: [0.06, 0.05], earSplay: 0.5, eyeK: 0.8, legR: 0.025, tail: { len: 0.5, r: 0.018, up: -0.1, mat: 'belly', tuft: false }, belly: true, step: 3.6 }) },
+  serpiente: { tex: 'scale', skin: 0x5a6a34, belly: 0x1e2414, dark: 0x1a1a10, eye: 0xffc020, rig: () => segRig({ n: 14, seg: 0.21, r: 0.12, taper: 0.7, flat: 1.15, bands: true, snake: true }) },
+  rata: { tex: 'fur', skin: 0x5a5048, belly: 0x8a7e70, dark: 0x2a2420, eye: 0xff5030, rig: () => quadRig({ len: 0.5, h: 0.28, hipH: 0.3, bodyR: [0.13, 0.13], neckLen: 0.08, neckR: 0.07, neckTilt: -0.3, headR: [0.07, 0.07, 0.1], snout: 0.1, snoutW: 0.55, ears: [0.06, 0.05], earSplay: 0.5, eyeK: 0.8, legR: 0.025, tail: { len: 0.5, r: 0.018, up: 1.4, droop: 0.12, mat: 'belly', tuft: false }, belly: true, step: 3.6 }) },
   hongo: { tex: 'flesh', skin: 0x9a5a3a, belly: 0xd8ccb0, dark: 0x5a4a38, gill: 0xb8a888, eye: 0xc0ff80, rig: fungusRig },
 };
 
 const TEMPL = {};
-function template(spec) { if (!TEMPL[spec]) { const R = LOOK[spec].rig(); TEMPL[spec] = { parts: bake(R), meta: R.meta }; } return TEMPL[spec]; }
+function template(spec) { if (!TEMPL[spec]) { const R = LOOK[spec].rig(); TEMPL[spec] = { parts: bake(R, LOOK[spec]), meta: R.meta }; } return TEMPL[spec]; }
 
 function speciesMats(spec) {
   if (MATS[spec]) return MATS[spec];
   const K = LOOK[spec], T = tex(K.tex);
   const metal = !!K.metal;
   const M = {
-    skin: std({ color: K.skin, map: T, roughness: metal ? 0.42 : K.tex === 'stone' ? 0.95 : 0.8, metalness: metal ? 0.22 : 0 }),
+    skin: std({ color: K.skin, map: T, normalMap: nrm(K.tex), normalScale: new THREE.Vector2(0.7, 0.7), vertexColors: K.belly != null, roughness: metal ? 0.42 : K.tex === 'stone' ? 0.95 : K.tex === 'scale' ? 0.62 : K.tex === 'chitin' ? 0.45 : 0.86, metalness: metal ? 0.22 : 0 }),
     belly: std({ color: K.belly ?? K.skin, map: T, roughness: 0.85 }),
     dark: std({ color: K.dark ?? 0x1a1a1a, roughness: 0.8, metalness: metal ? 0.3 : 0 }),
     moss: std({ color: K.moss ?? 0x506a30, roughness: 1, map: tex('fur') }),
-    wool: std({ color: K.wool ?? 0xb0a490, map: tex('wool'), roughness: 1 }),
+    wool: std({ color: K.wool ?? 0xb0a490, map: tex('wool'), normalMap: nrm('wool'), roughness: 1 }),
     plate: std({ color: K.plate ?? K.dark ?? 0x333333, map: tex('scale'), roughness: 0.7 }),
     leg: std({ color: K.leg ?? K.dark ?? 0x222222, roughness: 0.6 }),
     trim: std({ color: K.trim ?? 0x5a4a30, roughness: 0.45, metalness: 0.3 }),
     gill: std({ color: K.gill ?? 0xaa9988, roughness: 0.9 }),
     wing: new THREE.MeshStandardMaterial({ color: K.wingC ?? 0xc8d0d0, roughness: 0.4, transparent: true, opacity: K.wingC ? 0.95 : 0.42, side: THREE.DoubleSide, depthWrite: !!K.wingC }),
     mouth: std({ color: 0x4a1a18, roughness: 0.5 }),
+    nose: std({ color: K.nose ?? 0x1a1412, roughness: 0.35 }),
     sac: std({ color: 0x9ac040, roughness: 0.2, transparent: true, opacity: 0.9, emissive: new THREE.Color(0x203a08) }),
     eye: SHARED.eye(), horn: SHARED.horn(), bone: SHARED.bone(), eyeRed: std({ color: 0x5a0a06, roughness: 0.2, metalness: 0.3 }),
     eyeGlow: glowMat(K.eye ?? 0xffd040), runeGlow: glowMat(K.rune ?? 0x60d0ff),
@@ -731,7 +842,7 @@ export class BeastModel {
     for (let i = 0; i < n; i++) {
       const s = P['s' + i], k = 1 - (i / n) * M.taper;
       z += M.seg * (i ? 0.92 : 0.75) * (inch ? 1 - 0.18 * Math.max(0, Math.sin(w * 1.2 - i * 0.9)) * moving : 1);
-      const ph = w * 1.5 - i * 0.75 + t * 1.2 * (1 - moving);
+      const ph = w * 1.5 - i * (M.snake ? 0.42 : 0.75) + t * 1.2 * (1 - moving);   // M7C: la serpiente ondula en curvas largas (sin huecos entre tramos)
       s.position.z = z;
       if (inch) { s.position.y = M.r * k + Math.max(0, Math.sin(w * 1.2 - i * 0.9)) * 0.25 * moving; s.position.x = Math.sin(t * 0.8 - i * 0.6) * 0.05; }
       else { s.position.x = Math.sin(ph) * amp * (i / n + 0.3); s.position.y = M.r * k * 0.6; s.rotation.y = Math.cos(ph) * 0.4; }
@@ -783,6 +894,9 @@ export class BeastModel {
     if (dk) { P.cap.position.y = 1.0 * (1 - 0.6 * dk); P.cap.rotation.z = dk * 0.9; P.stalk.scale.y = 1 - 0.5 * dk; }
   }
 }
+
+/** M7C: texturas procedurales compartidas (piedra, quitina…) para otros modelos (el Custodio). */
+export function sharedTex(kind) { return { map: tex(kind), normalMap: nrm(kind) }; }
 
 /** ¿Hay silueta propia para esta especie? */
 export const hasBeast = (spec) => !!LOOK[spec];

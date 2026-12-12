@@ -10,6 +10,7 @@
    ============================================================= */
 
 import * as THREE from '../vendor/three.module.js';
+import { metalEnv } from './matlib.js';
 import { BOWS, ARROWS, SWORD_MODELS, buildDesign } from './designs.js';
 import { buildShield, SPEAR_LOOKS, spearMetal } from './designs/arsenal.js';
 import { WEAPON_DEFS } from './data/items.js';
@@ -65,6 +66,7 @@ function mats() {
     string: new THREE.MeshBasicMaterial({ color: 0xe8e0c8 }),
     feather: new THREE.MeshStandardMaterial({ color: 0x8c2a1c, roughness: 0.9, side: THREE.DoubleSide }),
   };
+  for (const m of Object.values(MATS)) if (m.metalness >= 0.4) metalEnv(m);   // M7C (§18)
   return MATS;
 }
 
@@ -171,7 +173,7 @@ function spearheadGeometry(L = 0.36, W = 0.05) {
     de cuero crudo, moharra de acero y regatón de hierro. */
 function buildSpear(M, look = null) {
   const g = new THREE.Group();
-  const iron = new THREE.MeshStandardMaterial({ color: 0x5d5a55, metalness: 0.7, roughness: 0.45 });
+  const iron = metalEnv(new THREE.MeshStandardMaterial({ color: 0x5d5a55, metalness: 0.7, roughness: 0.45 }));
   // asta algo más gruesa en el centro (como un asta torneada a mano)
   const prof = [];
   for (let i = 0; i <= 16; i++) { const t = i / 16; prof.push(new THREE.Vector2(0.021 + 0.004 * Math.sin(Math.PI * t), t * 1.98)); }

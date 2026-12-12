@@ -200,7 +200,9 @@ function matOf(THREE, kit, key) {
   const p = { color: d.c, roughness: d.r, metalness: d.m, side: THREE.DoubleSide };
   if (d.p) { const t = texOf(THREE, kit, d.p, d.s || 256); if (t) { p.map = t; p.color = d.t || '#ffffff'; } }
   if (d.e) { p.emissive = d.e; p.emissiveIntensity = d.ei; }
-  const m = new THREE.MeshStandardMaterial(p); m.name = key; m.userData.base = d.c; C.mat[key] = m; return m;
+  const m = new THREE.MeshStandardMaterial(p); m.name = key; m.userData.base = d.c; C.mat[key] = m;
+  if (d.m >= 0.4) globalThis.__mrMetal?.(m);   // M7C: los metales reflejan el entorno (src/matlib.js)
+  return m;
 }
 
 // ── Geometría ──
