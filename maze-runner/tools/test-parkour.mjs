@@ -90,7 +90,12 @@ const jump = await page.evaluate(() => {
   const cost = +(s0 - p.stamina).toFixed(1);
   log.push(...H.step(29, { log: true }));
   const peak = Math.max(...log.map((s) => +s.split(':')[1]));
-  H.reset(cf.x + 6, cf.y + 6, 0);
+  // M7A: la semilla es la fecha y a 6 m de la fogata puede haber algo sólido
+  // delante (el 12-12-2026, a 1,5 m): se busca una pista libre de 6 m hacia +x
+  const w = g.world, lineFree = (x, y) => { const prev = w.pkCtx; w.pkCtx = { who: 'player', z: 0, crouch: false }; let ok = true; for (let d = 0; d <= 6 && ok; d += 0.25) ok = !w.circleBlocked(0, x + d, y, p.radius + 0.1) && !(w.pk?.groundAt?.(0, x + d, y, 0) > 0.05); w.pkCtx = prev; return ok; };
+  let rx = cf.x + 6, ry = cf.y + 6;
+  for (const [ox, oy] of [[6, 6], [6, -6], [-12, 6], [-12, -6], [6, 0], [-12, 0], [0, 6], [0, -6], [6, 9], [6, -9]]) if (lineFree(cf.x + ox, cf.y + oy)) { rx = cf.x + ox; ry = cf.y + oy; break; }
+  H.reset(rx, ry, 0);
   const x0 = p.x;
   H.step(8, { my: -1 });
   const log2 = H.step(30, { my: -1, jumpAt: 0, log: true });

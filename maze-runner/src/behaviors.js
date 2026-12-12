@@ -21,6 +21,7 @@
    ============================================================= */
 import { SPECIES, profileOf } from './data/species.js';
 import { creaturePre } from './creatures.js';
+import { PathFollower } from './ai/nav.js';
 
 const CHASE = 1, SEARCH = 2, ALERT = 3, INVESTIGATE = 4, RETURN = 5, PATROL = 0;
 
@@ -183,6 +184,19 @@ function preyTick(g, dt, game, d, P) {
       g.attackCd = 1.2;
       game.damagePlayer?.(4 * (g.dmgMul || 1), (p.x - g.x) / l, (p.y - g.y) / l, 0.4, g);
     }
+    return true;
+  }
+  // M7A (fallo de la 6C): el director de encuentros la manda pasar cerca de
+  // ti («paso»): va a saltos por la ruta A* hasta allí. Antes esta rama sólo
+  // daba saltitos junto a su casa y la presa nunca llegaba a pasar
+  const dg = game.encounters?.goal(g);
+  if (dg) {
+    let fx = dg.x - g.x, fy = dg.y - g.y;
+    const s = game.nav && Math.hypot(fx, fy) > 1.2 ? (g.pf || (g.pf = new PathFollower())).steer(game.nav, g, dg.x, dg.y, dt) : null;
+    if (s) { fx = s.x; fy = s.y; }
+    const l = Math.hypot(fx, fy) || 1;
+    stepAway(g, w, fx / l, fy / l, 3.2 * (g.spdMul || 1) * dt);
+    g.posture = 'hop'; g.hopTo = null;
     return true;
   }
   // tranquila: come, y a ratos da saltitos por su zona
