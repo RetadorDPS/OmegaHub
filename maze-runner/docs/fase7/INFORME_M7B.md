@@ -115,11 +115,32 @@ Cada duelo se repite 2 veces, cada una con su propio azar.
 
 ### 3.3 Regresión
 
-REGRESION_PENDIENTE
+Toda la batería de pruebas de navegador se ejecutó seguida con el código de cierre (`_tmp/regr/`; prueba automática, Chrome sin pantalla con swiftshader; no es un móvil).
+
+- **En verde (43 pruebas):** ai 28, arsenal 57, audio 18, biomes 120, boss 39, bowpad 7, c0 14, cine, combate 37, controls6b 17, coop-slots 7, coop 26, craft 29, crew 25, devtools, difficulty, eco 32, ecolargo 24, escape 18, expansion, expedition 17, explore 45, gameplay 64, grips, journal 18, loco 49, loot 23, lootdrop 9, m42-ui, mobile 12, occlusion, parkour 47, slots, species 42, squad 26, stream, v19 26, walk6b2 9, xnav. Las pruebas sin contador terminan con código 0 y sin errores.
+- **Fallaron en la batería y se repitieron solas:**
+  - `test-camara` (25/1): «el farol recompila» contó 106 → 107 programas. Repetida sola: 26/0. Es P-M7B-1.
+  - `test-criaturas` (39/1): el director de encuentros no generó el rastro del lobo a tiempo. Repetida sola falló una vez más («paso lobo») y después dio 40/40. **La versión 7A, servida aparte en otro puerto, también la falla hoy** («olfato carronero»). Es anterior a la 7B e intermitente: P-M7B-3.
+  - `test-experiencia` (10/2): un hueco de 179 s en el que la partida automática no hizo nada. Repetida sola: 12/0. Intermitente.
+  - `test-equilibrio` (9/2): nivel 6, criterio 4 (guerrero 4,3 s, arquero 2,1 s, mago 4,1 s); nivel 14, criterio 6: esta vez **el mago perdió contra el Custodio**, que en la ejecución de §3.2 venció. Las cifras cambian de una ejecución a otra: P-M7B-2.
+- **Node:** `test-world`, `test-sectors` (Región 1 intacta) y `test-nav` en verde.
+- **Partidas guardadas:** `test-oldsave` contra la versión 7A en verde (las partidas antiguas cargan; las nuevas sin clase se abren con la selección de clase).
+- **Rendimiento (prueba automática, no móvil):** `test-perf` solo, todo en verde: carga 6,9 s, título 10,1 s, partida 24,6 s, 0 errores de JavaScript.
+- **Un solo archivo:** `node tools/build-single.mjs` (33,5 MB) y `test-singlefile` en verde: se abre desde file://, 348 recursos, la escena se dibuja y no hay errores.
 
 ## 4. Publicación
 
-PUBLICACION_PENDIENTE
+| | Entrega 1 (E1) | **Cierre (E1 + E2)** |
+|---|---|---|
+| Commit | `3ff1868` | `df7204f` |
+| Despliegue Vercel (producción) | `dpl_6tkB5Lhe5ttNjozcRqH72iWsLzU3` | `dpl_GL3xPFuXSkuAX28MDfXHksAyWUga` (READY) |
+| `sw.js` | `f7b1` | `f7b2` |
+| APK (GitHub Actions) | 49014408290 correcta | 49030955341 correcta |
+
+- **Comprobado en producción** (petición real al despliegue): `sw.js` sirve `VERSION = 'f7b2'`, y `src/data/classes.js` se sirve con el rasgo innato del guerrero de esta entrega.
+- **Enlace:** https://maze-runner-laberinto.vercel.app
+- **Versión recuperable anterior:** 7A (`95c9f01`, `dpl_HF59yqqtGPVQhfbShYVeKtaijZmG`, `f7a1`). En Vercel se recupera con «Promote» sobre ese despliegue. La E1 (`dpl_6tkB5Lhe5ttNjozcRqH72iWsLzU3`) también sigue disponible.
+- **`MazeRunner.html`** regenerado en este commit (33,5 MB, `test-singlefile` en verde).
 
 ## 5. Problemas conocidos y abiertos
 
@@ -128,7 +149,10 @@ PUBLICACION_PENDIENTE
   - **Nivel 14:** contra una manada de tres el guerrero gana unas veces y pierde otras.
   - **Cómo leer las cifras:** el bot dispara y retrocede a la vez de forma perfecta, cosa que en un móvil cuesta más. Las cifras son útiles para comparar, no son la experiencia real. Para seguir: un remate a distancia corta para el guerrero o revisar la huida herida de las criaturas.
 - **P-M7B-1 (`test-camara` «farol no recompila», intermitente):** el número de programas de sombreado varía entre 70 y 110 entre ejecuciones; pasa 6 de 6 en bucle y falla a veces bajo carga.
-- `test-eco` y `test-criaturas`: fallos sueltos bajo carga, verdes al repetirlos solos (ya conocidos).
+- **P-M7B-3 (`test-criaturas`, director de encuentros, intermitente):** a veces el rastro u olfato de una especie no aparece a tiempo. Falla también en la versión 7A, así que no lo ha traído la 7B. Hay que estudiar por qué el director tarda más en unas ejecuciones que en otras.
+- `test-experiencia`: un hueco largo sin actividad en la partida automática, una vez en la batería; verde al repetirla sola.
+- `test-eco`: fallos sueltos bajo carga, verde al repetirla sola (ya conocido).
+- **El equilibrio no es estable entre ejecuciones:** en la batería el mago perdió contra el Custodio a nivel 14, y en la ejecución de §3.2 lo venció en 38,2 s. Ninguna clase está bloqueada de forma sistemática, pero los márgenes son estrechos.
 - P-M7A-1 (`test-xnav`, intermitente) sigue abierto.
 - **Nada se ha probado en un móvil físico** (ni controles, ni rendimiento, ni legibilidad del panel en una pantalla real).
 

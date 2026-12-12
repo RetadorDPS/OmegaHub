@@ -1,4 +1,15 @@
-> **[2026-12-12] MISIÓN 7B: CLASES, HABILIDADES Y EVOLUCIÓN DEL PERSONAJE. EN EJECUCIÓN.**
+> **[2026-12-12] MISIÓN 7B: CLASES, HABILIDADES Y EVOLUCIÓN DEL PERSONAJE. COMPLETADA, VERIFICADA Y PUBLICADA.**
+> - Cierre: commit `df7204f` → `dpl_GL3xPFuXSkuAX28MDfXHksAyWUga` (READY). En producción `sw.js` sirve `f7b2` y `src/data/classes.js` lleva el rasgo innato del guerrero. APK correcta (run 49030955341). Informe final: `docs/fase7/INFORME_M7B.md`.
+> - **Próxima acción: esperar a que el propietario pida la misión 7C** (reconstrucción artística, realismo ambiental y calidad visual profesional). **No empezarla sin el encargo.**
+> - Abiertos (ver `ESTADO_ACTUAL.md` §4):
+>   - P-M7B-1: `test-camara`, intermitente;
+>   - P-M7B-2: equilibrio. A nivel 6 el guerrero es lento. A nivel 14 el guerrero contra la manada y el mago contra el Custodio a veces pierden. Las cifras son de un bot y cambian entre ejecuciones;
+>   - P-M7B-3: `test-criaturas` (director), intermitente, también en la 7A;
+>   - P-M7A-1: `test-xnav`.
+> - Nada se ha probado en un móvil físico.
+> - Versión recuperable anterior: 7A `95c9f01` (`dpl_HF59yqqtGPVQhfbShYVeKtaijZmG`, `f7a1`).
+>
+> **Historial de la 7B:**
 > - Encargo literal: `misiones/M07_B_clases_habilidades.md` (28 puntos más la directriz final). Publicación automática autorizada **por entregas** (E1: arquitectura, selección, atributos, experiencia, árboles, guerrero y arquero; E2: mago, especializaciones, evolución, equilibrio, interfaces). Al terminar, el mensaje final pedido y **esperar la 7C**. No tocar escuadras ni mapa.
 > - Checkpoints: `checkpoints/M07B.md`.
 > - **E1 hecha, en regresión** (commits `5e41d9b`, `c8112ca` y siguientes):
