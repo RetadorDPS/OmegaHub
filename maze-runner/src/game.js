@@ -415,7 +415,7 @@ export class Game {
     if (resume && this.player.cls.pending) setTimeout(() => this.state === 'play' && this.toast('✦ Novedad: elige la clase de tu corredor (Guerrero, Arquero o Mago) en el panel de habilidades (P o ✦). Tus niveles ya te dan sus puntos.', 7), 2500);
     this.runLock = diffLock(this.runId, this.difficulty, this.runCreated);
     // E2: registro del corredor en el servidor (sin bloquear: funciona sin red)
-    if (!this._coopRun && !this._expRun) { registerRun(this); flushDeaths(); }
+    if (!this.sanTrial && !this._coopRun && !this._expRun) { registerRun(this); flushDeaths(); }
     // M6A §17: expedición nueva → arsenal de prueba en la reserva (mochila → Equipo)
     if (this._expRun && !resume) { const n = grantTestArsenal(this); if (n) this.toast(`🗡 Arsenal de prueba: ${n} piezas en Mochila → Equipo`, 4); }
   }
@@ -496,6 +496,7 @@ export class Game {
 
   /** v15.2: guarda la partida (silencioso). */
   saveNow() {
+    if (this.sanTrial) return false;
     // M4.3: en cooperativo NUNCA se escribe en las ranuras individuales
     if (this.coop?.active || this._coopRun) return this.coop?.saveLocal?.() || false;
     if (this._expRun) return this.saveExpedition();
@@ -534,6 +535,7 @@ export class Game {
   }
 
   quit() {
+    if (this.sanTrial) { location.replace(location.pathname); return; }
     this.setMapLive(false);
     if (this.coop?.active) { this.saveNow(); this.coop.stopGame(); }
     if ((this.state === 'play' || this.state === 'paused') && this.player?.health > 0) { if (this.saveNow() && !this._expRun) checkpoint(this, true); }
@@ -1651,6 +1653,12 @@ export class Game {
       if (this.camKick) { this.camKick.t -= rdt; if (this.camKick.t <= 0) this.camKick = null; }
     }
     this.realDt = rdt;
+    if (this.sanRoom) {
+      this.sanRoom.frame(this.state === 'play' ? dt : 0);
+      this._fpsTick(ts);
+      requestAnimationFrame(t => this._frame(t));
+      return;
+    }
     const dt0 = dt;
     if (this.state === 'play') this.update(dt0);
     if (this.state === 'win' && this.outro && !this.outro.ended) this.updateOutro(rdt);
@@ -1661,6 +1669,7 @@ export class Game {
       if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
     } else if (this.world) this.renderer.render(this);
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
+    this.sanGate?.();
     this._fpsTick(ts);
     // v20: el director decide el ánimo (música, ambiente, viñeta) antes que el audio
     if (this.state !== 'paused') this.director.update(rdt);

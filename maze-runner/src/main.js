@@ -17,3 +17,6 @@ try {
     import('./devtools.js').then((m) => { window.__maze.dev = m.installDevTools(game); }).catch((e) => console.warn('devtools', e));
   }
 } catch { /* sin location */ }
+
+import { installGate } from './sanctuary/gate.js';
+installGate(game, ui);

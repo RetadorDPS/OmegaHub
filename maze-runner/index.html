@@ -169,6 +169,7 @@
             <button id="btnContinue" class="t-play cont" type="button"><b>⟲</b> CONTINUAR</button>
             <span id="contInfo" class="t-continfo"></span>
           </div>
+          <button id="sanTrial" type="button" class="t-item" style="color:#ffdc91">✧ Prueba del Santuario</button>
           <button id="btnNewGame" class="t-play" type="button"><b>▶</b> NUEVA PARTIDA</button>
           <div class="t-grid">
             <button id="btnLoadGame" class="t-item" type="button"><b>💾</b> Cargar partida</button>
@@ -723,6 +724,18 @@
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => r.update()).catch(() => {});
     });
+  }
+</script>
+<script>
+  // Una pestaña efímera. Se instala antes de cargar el guardado y la interfaz.
+  if (new URLSearchParams(location.search).has('santuario')) {
+    const data = new Map();
+    Object.defineProperty(window, 'localStorage', {value: {
+      getItem: k => data.get(k) ?? null, setItem: (k,v) => data.set(k,String(v)),
+      removeItem: k => data.delete(k), clear: () => data.clear(),
+      key: i => [...data.keys()][i] ?? null, get length(){return data.size}
+    }});
+    window.sanIsolated = true;
   }
 </script>
 <script type="module" src="src/main.js?v=15"></script>

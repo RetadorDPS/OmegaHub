@@ -492,6 +492,12 @@ export class Minimap {
     this.frame = { wx0, wy0, cell, f };
 
     // jugador: flecha de tinta roja con halo de papel (tamaño mínimo fijo)
+    if (game.sanPoint && p.floor === 0) {
+      ctx.save();
+      ctx.fillStyle = '#ffcf70'; ctx.font = 'bold 22px serif'; ctx.textAlign = 'center';
+      ctx.fillText('✧', toX(game.sanPoint.x), toY(game.sanPoint.y) + 6);
+      ctx.restore();
+    }
     const pxx = toX(p.x), pyy = toY(p.y);
     const R = Math.max(cell * 1.7, Math.min(W, H) * 0.045, 7);
     // M4.3b: quien va contigo (Ilan y los compañeros del cooperativo): flecha

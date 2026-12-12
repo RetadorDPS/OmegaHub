@@ -1,0 +1,1 @@
+2026-12-12 · Santuario 01 · Rama codex/santuario-guardian-01 sobre 8790b87. Cámara, tres clases, recompensas, HTML, pruebas y capturas en [informe](../../codex/santuario-01/README.md). No promover a producción.
