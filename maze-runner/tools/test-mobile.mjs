@@ -73,10 +73,10 @@ const fl1 = await page.evaluate(() => ({ flares: window.__maze.game.player.flare
 t('Bengala desde el menú «más»', fl1.flares === fl0 - 1 && fl1.activas >= 1, JSON.stringify(fl1));
 
 // accesos rápidos: tocar = usar (botiquín sin abrir la mochila); mantener = elegir
-await page.evaluate(() => { const g = window.__maze.game; g.input.applySettings({ slots: ['medkit', 'cam', 'battery', 'crouch'] }); g.player.health = 40; g.player.inv.push({ type: 'medkit', n: 1 }); });
+await page.evaluate(() => { const g = window.__maze.game; g.input.applySettings({ slots: ['medkit', 'cam', 'battery', 'crouch'] }); g.player.health = 40; window.__mk0 = g.player.inv.filter((s) => s.type === 'medkit').reduce((a, s) => a + (s.n || 1), 0); g.player.inv.push({ type: 'medkit', n: 1 }); });  // M7B: el guerrero ya empieza con un botiquín
 await page.tap('#btnQ0');
 await wait(250);
-const q1 = await page.evaluate(() => ({ hp: window.__maze.game.player.health, left: window.__maze.game.player.inv.filter((s) => s.type === 'medkit').length }));
+const q1 = await page.evaluate(() => ({ hp: window.__maze.game.player.health, left: window.__maze.game.player.inv.filter((s) => s.type === 'medkit').reduce((a, s) => a + (s.n || 1), 0) - window.__mk0 }));
 t('Acceso rápido: botiquín se usa sin abrir la mochila', q1.hp >= 80 && q1.left === 0, JSON.stringify(q1));
 const qb = await (await page.$('#btnQ3')).boundingBox();
 await page.touchscreen.touchStart(qb.x + qb.width / 2, qb.y + qb.height / 2);

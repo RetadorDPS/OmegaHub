@@ -353,6 +353,9 @@ export function applyGripLayer(g, u, p, id, slot, v, dt, k, stKey = 'grip') {
   swing *= 1 - 0.45 * heavy;
   // al cambiar de arma: se saca de donde se lleva guardada (desenvainar)
   if (S.init && S.id !== id && cfg.draw) { S.equip = 0; }
+  // M7B: sin postura de desenvainar (arco, escudo…) no hay transición: antes,
+  // pasar de un arma que se desenvaina a una que no en el mismo instante rompía el cuadro
+  if (S.equip < 1 && !cfg.draw) S.equip = 1;
   if (S.equip < 1) {
     S.equip = Math.min(1, S.equip + dt * 2.8);
     const e = 1 - (1 - S.equip) * (1 - S.equip), D = cfg.draw;

@@ -452,11 +452,11 @@ const r12 = await page.evaluate(() => {
     quickMaxDev: +mx(quick, (x) => x.dev).toFixed(4), quickPrepared: quick.some((x) => x.prepared),
     prepMaxDev: +mx(prep, (x) => x.dev).toFixed(4), prepAll: prep.every((x) => x.prepared), prepReady: prep.every((x) => x.ready),
     dmgQuick: Math.round(quick[0].dmg), dmgPrep: Math.round(prep[0].dmg),
-    tiredPrepared: tired.prepared, tiredStam: Math.round(tired.st), padRight: R.r, padLeft: R.l,
+    tiredPrepared: tired.prepared, tiredStam: Math.round(tired.st), tiredMax: Math.round(p.maxStamina || 100), padRight: R.r, padLeft: R.l,
   };
 });
 t('Arco: disparo rápido (poca tensión) se desvía; preparado (a tope) sale exacto y con más daño', r12.quickMaxDev > 0.01 && !r12.quickPrepared && r12.prepAll && r12.prepMaxDev < 0.003 && r12.dmgPrep > r12.dmgQuick && r12.prepReady, JSON.stringify(r12));
-t('Arco: mantenerlo a tope demasiado cansa (aguante) y deja de ser preparado', !r12.tiredPrepared && r12.tiredStam < 95, JSON.stringify({ tiredPrepared: r12.tiredPrepared, stam: r12.tiredStam }));
+t('Arco: mantenerlo a tope demasiado cansa (aguante) y deja de ser preparado', !r12.tiredPrepared && r12.tiredStam < r12.tiredMax - 5, JSON.stringify({ tiredPrepared: r12.tiredPrepared, stam: r12.tiredStam, max: r12.tiredMax }));  // M7B: el máximo depende de RES
 t('Arco: el joystick de apuntar se adapta al borde (ATACAR pegado a la derecha)', r12.padRight === 40 && r12.padLeft === 85, JSON.stringify({ r: r12.padRight, l: r12.padLeft }));
 
 // ---------------------------------------------------------------- 14 · fijación
