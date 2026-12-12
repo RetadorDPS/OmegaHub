@@ -60,7 +60,9 @@ export class Progress {
       // M4.1: la resistencia no se rellena al subir de nivel
       (this.game.audio.levelUp || this.game.audio.win)?.call(this.game.audio);
       this.game.levelUpFx = 1.6;
-      this.game.toast(`⬆ NIVEL ${L} — vida ${b.maxHealth} · resistencia ${Math.round(b.maxStamina)} · daño +${Math.round((b.dmg - 1) * 100)} %`, 4.5);
+      // M7B: puntos de habilidad y de atributo (sólo por niveles nuevos: src/classes.js onLevel)
+      const pts = this.game.cls?.onLevel(L) || 0;
+      this.game.toast(`⬆ NIVEL ${L} — vida ${p.maxHealth} · resistencia ${Math.round(p.maxStamina)} · daño +${Math.round((b.dmg - 1) * 100)} %${pts ? ` · +${pts} punto${pts > 1 ? 's' : ''} de habilidad y de atributo (P)` : ''}`, 4.5);
       this.addDiary(`⬆ Llegaste al nivel ${L}.`);
     }
     let r = this.rank;

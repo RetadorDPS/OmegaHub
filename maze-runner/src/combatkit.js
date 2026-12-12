@@ -37,14 +37,25 @@ export const MOD_KEYS = {
   counterDmg: 'daño del contraataque',
   drawSpeed: 'velocidad al tensar el arco',
   bowDmg: 'daño de las flechas',
+  // M7B
+  dmgTaken: 'daño que recibes',
+  stamRegen: 'recuperación de aguante',
+  healthRegen: 'regeneración de vida',
+  spellDmg: 'daño de los hechizos',
+  spellCd: 'recarga de los hechizos',
+  manaRegen: 'recuperación de maná',
+  manaMax: 'maná máximo',
+  drawMove: 'velocidad al moverte tensando',
+  poise: 'empuje que recibes',
 };
+/** M7B: claves ADITIVAS (bonus()): crit (probabilidad), arrowKeep (flechas que no se rompen), killStam (aguante por baja). */
 
 /* ---------------------------------------------------------------- modificadores */
 
-export function addMod(p, src, k, dur = 0) {
+export function addMod(p, src, k, dur = 0, add = null) {
   if (!p.mods) p.mods = [];
   removeMod(p, src);
-  p.mods.push({ src, k: { ...k }, t: dur > 0 ? dur : Infinity });
+  p.mods.push({ src, k: { ...k }, a: add ? { ...add } : null, t: dur > 0 ? dur : Infinity });
   p._modCache = null;
 }
 export function removeMod(p, src) {
@@ -63,12 +74,25 @@ export function mod(p, key) {
   for (const m of M) if (m.k[key] != null) v *= m.k[key];
   return (c[key] = v);
 }
+/** M7B: suma de una clave aditiva (crítico, flechas que no se rompen…) entre todas las fuentes. */
+export function bonus(p, key) {
+  const M = p?.mods;
+  if (!M || !M.length) return 0;
+  const c = p._modCache || (p._modCache = {});
+  const ck = '+' + key;
+  if (c[ck] !== undefined) return c[ck];
+  let v = 0;
+  for (const m of M) if (m.a && m.a[key] != null) v += m.a[key];
+  return (c[ck] = v);
+}
 
 /* ---------------------------------------------------------------- recargas */
 
 export const cdLeft = (p, id) => Math.max(0, p?.cds?.[id] || 0);
 export const cdReady = (p, id) => cdLeft(p, id) <= 0;
-export function cdStart(p, id, sec) { if (!p.cds) p.cds = {}; p.cds[id] = sec; }
+export function cdStart(p, id, sec) { if (!p.cds) p.cds = {}; p.cds[id] = sec; if (!p.cdMax) p.cdMax = {}; p.cdMax[id] = sec; }
+/** Fracción de la recarga que queda (0..1), para el HUD. */
+export const cdFrac = (p, id) => { const l = cdLeft(p, id); return l > 0 ? Math.min(1, l / (p.cdMax?.[id] || l)) : 0; };
 
 /* ---------------------------------------------------------------- efectos */
 
@@ -91,14 +115,36 @@ export function registerSkill(def) {
   if (!def?.id || typeof def.use !== 'function') throw new Error('habilidad sin id o sin use()');
   SKILLS[def.id] = { cd: 0, cost: 0, ...def };
 }
-/** Usa una habilidad registrada: comprueba recarga y aguante. Devuelve true si salió. */
+/** M7B: lo que cuesta ahora (aguante y maná) y su recarga; las habilidades
+    de la 7B lo calculan por rango (costOf/cdOf), las sencillas usan cost/cd. */
+export function skillCost(game, id) {
+  const S = SKILLS[id];
+  if (!S) return null;
+  const c = S.costOf ? S.costOf(game) : { stam: S.cost || 0, mana: 0 };
+  return { stam: c.stam || 0, mana: c.mana || 0 };
+}
+/** Motivo por el que no se puede usar ahora (null = se puede). */
+export function skillBlock(game, id) {
+  const p = game.player, S = SKILLS[id];
+  if (!S || !p) return 'no existe';
+  if (!cdReady(p, id)) return 'recarga';
+  const c = skillCost(game, id);
+  if (c.mana > 0 && !((p.mana || 0) >= c.mana)) return 'maná';
+  if (c.stam > 0 && p.stamina < c.stam) return 'aguante';
+  return S.block ? S.block(game) : null;
+}
+/** Usa una habilidad registrada: comprueba recarga, coste y requisitos. Devuelve true si salió. */
 export function useSkill(game, id) {
   const p = game.player, S = SKILLS[id];
-  if (!S || !cdReady(p, id) || p.stamina < (S.cost || 0)) return false;
+  if (skillBlock(game, id)) return false;
+  const c = skillCost(game, id);
   if (S.use(game) === false) return false;
-  p.stamina -= S.cost || 0;
-  if (S.cd) cdStart(p, id, S.cd);
-  game.events?.emit?.('skill.used', { id });
+  p.stamina = Math.max(0, p.stamina - c.stam);
+  if (c.stam) p.stamPause = Math.max(p.stamPause || 0, 0.6);
+  if (c.mana) { p.mana = Math.max(0, (p.mana || 0) - c.mana); p.manaPause = 0.8; }
+  const cd = S.cdOf ? S.cdOf(game) : S.cd;
+  if (cd) cdStart(p, id, cd);
+  game.events?.emit?.('skill.used', { id, x: p.x, y: p.y, dir: p.atkDir ?? p.dir });
   return true;
 }
 

@@ -275,6 +275,9 @@ export const WEAPON_GRIPS = {
   maza_hueso: { family: 'heavy1h', len: 0.7, balance: 0.76, weight: 0.5 },
   martillo_guerra: { family: 'heavy1h', len: 0.8, balance: 0.8, weight: 0.65 },
   baston_herrado: { family: 'staff', len: 1.31, balance: 0.5 },
+  baston_aprendiz: { family: 'staff', len: 1.33, balance: 0.5 },
+  vara_cristal: { family: 'staff', len: 1.34, balance: 0.5 },
+  baculo_brasas: { family: 'staff', len: 1.35, balance: 0.5 },
   pata_cabra: { family: 'heavy1h', len: 0.7, balance: 0.65, weight: 0.5 },
   escudo_hueso: { family: 'shield' }, paves_ruinas: { family: 'shield' }, egida_custodio: { family: 'shield' },
   // modelos del paquete (models/weapons.glb), aún no se empuñan en el juego

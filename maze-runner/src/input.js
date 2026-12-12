@@ -49,6 +49,7 @@ export class Input {
       flash: false, flare: false, use: false, lookBack: false, lamp: false,
       attack: false, bag: false, useMed: false, useBat: false, useFood: false, weaponNext: false, skip: false, dodge: false, camOrbit: false,
       crouch: false, cancelAim: false, arrowNext: false, chalk: false, jump: false, stone: false, lockOn: false,
+      skill0: false, skill1: false, skill2: false, skill3: false, skills: false,   // M7B: ranuras de habilidad y panel
     };
     this.dodgeHeld = false; this._dodgeSrc = new Set();   // M7A: ESQUIVA mantenida (guardia)
     this.attackHeld = false;   // ATACAR mantenido (arco: tensar; armas: golpes seguidos)
@@ -226,6 +227,12 @@ export class Input {
       if (e.code === 'Digit1') this.press.useMed = true;
       if (e.code === 'Digit2') this.press.useBat = true;
       if (e.code === 'Digit3') this.press.useFood = true;
+      // M7B: habilidades en las ranuras 1–4 (teclas 4–7) y panel de clase (P)
+      if (e.code === 'Digit4') this.press.skill0 = true;
+      if (e.code === 'Digit5') this.press.skill1 = true;
+      if (e.code === 'Digit6') this.press.skill2 = true;
+      if (e.code === 'Digit7') this.press.skill3 = true;
+      if (e.code === 'KeyP') this.press.skills = true;
       if (e.code === 'Enter') this.press.skip = true;
       if (e.code === 'KeyI' || e.code === 'Tab') { this.press.bag = true; e.preventDefault(); }
       if (e.code === 'Escape' && this.onPause) this.onPause();

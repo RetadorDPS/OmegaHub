@@ -451,6 +451,14 @@ function twoBoneIK(a, b, c, T, pole, k) {
 // recuperación); el hachazo es el golpe pesado; la lanza, estocadas.
 const ATK = {
   slashR: { wind: ['Sword_Regular_A', 0, 0.3], act: ['Sword_Regular_A', 0.3, 1], rec: ['Sword_Regular_A_Rec', 0, 0.75] },
+  // M7B: posturas de las habilidades (clips de la misma biblioteca gratuita)
+  cast: { wind: ['OverhandThrow', 0.05, 0.42], act: ['OverhandThrow', 0.42, 0.6], rec: ['OverhandThrow', 0.6, 0.95] },
+  brace: { wind: ['Sword_Block', 0, 0.35], act: ['Sword_Block', 0.35, 0.6], rec: ['Sword_Block', 0.6, 0.95] },
+  dash: { wind: ['Sword_Dash_RM', 0, 0.25], act: ['Sword_Dash_RM', 0.25, 0.7], rec: ['Sword_Dash_RM', 0.7, 0.98] },
+  spin: { wind: ['Sword_Regular_C', 0, 0.25], act: ['Sword_Regular_C', 0.25, 0.85], rec: ['Sword_Regular_C', 0.85, 1] },
+  kneel: { wind: ['Fixing_Kneeling', 0, 0.2], act: ['Fixing_Kneeling', 0.2, 0.45], rec: ['Fixing_Kneeling', 0.45, 0.6] },
+  breath: { wind: ['Consume', 0, 0.3], act: ['Consume', 0.3, 0.6], rec: ['Consume', 0.6, 0.95] },
+  kick: { wind: ['Melee_Hook', 0, 0.4], act: ['Melee_Hook', 0.4, 1], rec: ['Melee_Hook_Rec', 0, 0.7] },
   rise: { wind: ['Sword_Regular_B', 0, 0.3], act: ['Sword_Regular_B', 0.3, 1], rec: ['Sword_Regular_B_Rec', 0, 0.75] },
   chop: { wind: ['Sword_Attack', 0.04, 0.34], act: ['Sword_Attack', 0.34, 0.5], rec: ['Sword_Attack', 0.5, 0.86] },
   // M6A: hachazo a dos manos: la carga no llega tan atrás (con un arco a la
@@ -744,7 +752,7 @@ export function animateActor(g, p, t) {
     // capa de agarre; si no, el clip de ataque con la capa a `layer`
     // M7A: TODOS los golpes con arma tienen su arco (src/strikes.js): manda la
     // capa de agarre (el clip pone piernas y tronco); el arco no golpea
-    const ownMove = !!(aph && slot !== 'bow');
+    const ownMove = !!(aph && !aph.pose && slot !== 'bow');
     const layerT = ownMove ? 1 : (cfg.attack?.layer || 0);
     u._atkLayer = (u._atkLayer ?? layerT) + (layerT - (u._atkLayer ?? layerT)) * Math.min(1, dt * 12);
     const atkK = 1 - u.over.atk * (1 - u._atkLayer);

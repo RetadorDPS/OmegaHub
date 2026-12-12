@@ -170,6 +170,12 @@ const R = {
     shaft(THREE, g, -0.06, 1.21, 0.018, o?.wood || 'ash');
     for (const y of [1.21, -0.06]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, o?.cap || 0.06, 8), M(THREE, o?.metal || 'iron')); c.position.y = y; g.add(c); }
     if (o?.knob) { const k = new THREE.Mesh(new THREE.DodecahedronGeometry(0.04, 0), M(THREE, o.metal || 'iron')); k.position.y = 1.25; g.add(k); }   // M6B-2: bastón herrado
+    // M7B: foco arcano (cristal que brilla) en los bastones de mago, sujeto por tres garras
+    if (o?.crystal) {
+      const gm = new THREE.Mesh(new THREE.OctahedronGeometry(o.cs || 0.045, 0), mat(THREE, o.crystal, 0.25, 0.1, { emissive: o.crystal, emissiveIntensity: 0.9 }));
+      gm.position.y = 1.29; gm.scale.y = 1.5; g.add(gm);
+      for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.07, 0.008), M(THREE, o.metal || 'iron')); const a = i * 2.094; c.position.set(Math.sin(a) * 0.028, 1.25, Math.cos(a) * 0.028); c.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35); g.add(c); }
+    }
     bands(THREE, g, [0.05, 0.0, 0.5, 0.6], 0.02, 'leather');
   },
   tuberia({ THREE, g }) {
@@ -255,6 +261,10 @@ const LOOKS = {
   maza_hueso: ['femur', { stone: true }],
   martillo_guerra: ['martillo', { len: 0.66, hw: 0.065, hh: 0.065, hd: 0.11, pick: 0.13, metal: 'steel', trim: 'darkSteel' }],
   baston_herrado: ['baston', { wood: 'darkWood', metal: 'bronze', cap: 0.12, knob: true }],
+  // M7B: bastones de mago (foco arcano)
+  baston_aprendiz: ['baston', { crystal: 0x6fa8ff, cs: 0.038 }],
+  vara_cristal: ['baston', { wood: 'darkWood', metal: 'steel', crystal: 0x9ad8ff, cs: 0.05 }],
+  baculo_brasas: ['baston', { wood: 'darkWood', metal: 'gold', crystal: 0xff8a3a, cs: 0.055 }],
   pata_cabra: ['palanca', {}],
   filo_custodio: ['espada', { len: 0.74, w: 0.052, blade: 'black', metal: 'gold', grip: 'leatherRed', guard: 0.2, gem: 0xff7a2a }],
   // únicas

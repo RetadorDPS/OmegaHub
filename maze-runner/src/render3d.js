@@ -63,6 +63,7 @@ const TILE_CAVE = TILE.CAVERNA;
 import { BiomeDress, BiomeParticles } from './biome3d.js';
 import { Parkour3D } from './parkour3d.js';
 import { CombatFx3D } from './combatfx3d.js';
+import { SkillFx3D } from './skillfx3d.js';
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -1570,7 +1571,9 @@ export class Renderer {
         for (const [P, S, wv, tt] of quad) {
           pos[v * 3] = P.x + S.x * wv; pos[v * 3 + 1] = P.y + S.y * wv; pos[v * 3 + 2] = P.z + S.z * wv;
           const b = tt * tt * (0.4 + 0.6 * a.power);
-          cols[v * 3] = 1.0 * b; cols[v * 3 + 1] = 0.82 * b; cols[v * 3 + 2] = 0.55 * b;
+          const tc = a.trailCol;   // M7B: las flechas de habilidad dejan su color
+          if (tc) { cols[v * 3] = tc[0] * b; cols[v * 3 + 1] = tc[1] * b; cols[v * 3 + 2] = tc[2] * b; }
+          else { cols[v * 3] = 1.0 * b; cols[v * 3 + 1] = 0.82 * b; cols[v * 3 + 2] = 0.55 * b; }
           v++;
         }
       }
@@ -2894,6 +2897,7 @@ export class Renderer {
     this._syncEntities(game);
     // M7A: avisos de ataque (ámbar/rojo) y anillo del fijado
     (this.combatFx || (this.combatFx = new CombatFx3D(this.scene))).update(game, performance.now() * 0.001);
+    (this.skillFx || (this.skillFx = new SkillFx3D(this.scene))).update(game, performance.now() * 0.001);   // M7B: habilidades
     this._syncNpc(game);
     this._syncCompanion(game);
     this._syncMates(game);

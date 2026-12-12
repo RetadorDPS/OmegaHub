@@ -170,6 +170,9 @@ export class BossBrain {
     if (this.st === 'sleep') return;
     // sangrado y quemadura (src/combat.js) también le afectan
     if (gr.bleedT > 0) { gr.bleedT -= dt; gr.hp -= 4 * dt; }
+    if (gr.sunderT > 0) gr.sunderT -= dt;   // M7B
+    if (gr.weakT > 0) gr.weakT -= dt;
+    if (gr.frozenT > 0) gr.frozenT -= dt;
     if (gr.burnT > 0) { gr.burnT -= dt; gr.hp -= 5 * dt; }
     if (gr.hp <= 0) { gr.hp = 1; }
     this.t += dt;

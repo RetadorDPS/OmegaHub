@@ -341,7 +341,7 @@ export function applyGripLayer(g, u, p, id, slot, v, dt, k, stKey = 'grip') {
   // guardia a la carga (wind), al golpe (act) y de vuelta a la guardia (rec)
   // M7A: el golpe sigue su arco (src/strikes.js), el mismo que usa el impacto
   // (src/combat.js): de la guardia a la carga, el corte y la vuelta
-  const mv = !!(u.aph && slot !== 'shield' && cfg.socket?.kind !== 'bow' && cfg.socket?.kind !== 'shield');
+  const mv = !!(u.aph && !u.aph.pose && slot !== 'shield' && cfg.socket?.kind !== 'bow' && cfg.socket?.kind !== 'shield');
   if (mv) {
     const SK = strikeOf(cfg, u.aph.anim);
     strikePose(SK, u.aph.ph, u.aph.u, cfg.poses.ready, _sp, u.aph.low || 0);

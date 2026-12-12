@@ -11,6 +11,7 @@
 import { FL, T } from './world.js';
 import { strideAt } from './gait.js';
 import { LOCO, gaitFromPush, walkSpeed, turnToward, clampMods } from './locomotion.js';
+import { mod } from './combatkit.js';
 import { initMove, stepMoveset, stepVertical, isAir, isLocked, canStand, MOVE } from './moveset.js';
 
 // v15: velocidades de persona real (1 u ≈ 1 m). M4.1: los valores viven en
@@ -217,7 +218,7 @@ export class Player {
     const air = isAir(this);
 
     // --- resistencia: agotamiento y vuelta a correr ---
-    const S = LOCO.stamina, mods = clampMods({ ...(this.stamMods || {}), regen: ((this.stamMods && this.stamMods.regen) || 1) * (this.dMods?.staminaRegen ?? game.diffK?.stamRegen ?? 1) });
+    const S = LOCO.stamina, mods = clampMods({ ...(this.stamMods || {}), regen: ((this.stamMods && this.stamMods.regen) || 1) * (this.dMods?.staminaRegen ?? game.diffK?.stamRegen ?? 1) * mod(this, 'stamRegen') });
     const sMax = this.maxStamina || 100, frac = this.stamina / sMax;
     if (this.stamina <= 0.001 && !this.exhausted) {
       this.exhausted = true;
@@ -260,7 +261,7 @@ export class Player {
     }
     if (this.crouch) speed = Math.min(speed, SP.crouch);
     speed *= this.gearMods?.speed ?? 1;   // M6A: peso del equipo (src/gearcalc.js armorMods)
-    if (this.draw > 0) speed *= 0.55;
+    if (this.draw > 0) speed *= Math.min(1, 0.55 * mod(this, 'drawMove'));   // M7B: disparo en movimiento
     else if (this.atk?.charging) speed *= 0.45;
     else if (this.atk) speed *= this.atk.heavy ? 0.4 : 0.6;
     if (this.guard) speed *= this.guard.t < 0.25 ? 0.3 : 0.55;   // M7A: cubriéndose, despacio
@@ -407,7 +408,7 @@ export class Player {
     this.regenT = this.hurtT > 0 ? 0 : this.regenT + dt;
     // con el ungüento de Mara (misión) se empieza antes y se cura el doble
     const ung = this.upgrades && this.upgrades.regen;
-    if (this.regenT > (ung ? 5 : 8) && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + (ung ? 3.4 : 1.6) * (this.lvlRegen || 1) * dt);
+    if (this.regenT > (ung ? 5 : 8) && this.health < this.maxHealth) this.health = Math.min(this.maxHealth, this.health + (ung ? 3.4 : 1.6) * (this.lvlRegen || 1) * mod(this, 'healthRegen') * dt);
 
     // --- balanceo de cámara ---
     if (this.moving || this.speedNow > 0.3) {

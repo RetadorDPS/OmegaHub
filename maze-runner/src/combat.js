@@ -32,7 +32,7 @@ import { strikeOf, bladeAt, tipLength, strikeReach } from './strikes.js';
 import { creatureBodyR } from './bodies.js';
 import { ATTACKS } from './entities.js';
 import { spaceWidth } from './rules.js';
-import { mod, tickKit } from './combatkit.js';
+import { mod, bonus, tickKit, hasEffect } from './combatkit.js';
 
 // M6A: arcos únicos hechos sobre un diseño de siempre (Arco del Vigía…)
 const WEAPON_BOWS = Object.fromEntries(Object.values(WEAPON_DEFS).filter((d) => d.bowBase).map((d) => [d.id, { base: d.bowBase, stats: d.stats }]));
@@ -138,9 +138,10 @@ export function atkPhase(p) {
   if (!a) return null;
   const m = a.move;
   const low = a.low || 0;
-  if (a.t < m.wind) return { anim: m.anim, ph: 'wind', u: a.t / m.wind, id: a.id, low, heavy: !!a.heavy, charging: !!a.charging };
-  if (a.t < m.wind + m.act) return { anim: m.anim, ph: 'act', u: (a.t - m.wind) / m.act, id: a.id, low, heavy: !!a.heavy };
-  return { anim: m.anim, ph: 'rec', u: Math.min(1, (a.t - m.wind - m.act) / m.rec), id: a.id, low, heavy: !!a.heavy };
+  const pose = !!m.pose;   // M7B: postura de habilidad (lanzar, cubrirse, arrodillarse): el clip manda, no la capa de agarre
+  if (a.t < m.wind) return { anim: m.anim, ph: 'wind', u: a.t / m.wind, id: a.id, low, heavy: !!a.heavy, charging: !!a.charging, pose };
+  if (a.t < m.wind + m.act) return { anim: m.anim, ph: 'act', u: (a.t - m.wind) / m.act, id: a.id, low, heavy: !!a.heavy, pose };
+  return { anim: m.anim, ph: 'rec', u: Math.min(1, (a.t - m.wind - m.act) / m.rec), id: a.id, low, heavy: !!a.heavy, pose };
 }
 
 /* v15: flechas más lentas (se ven volar), con estela; cada flecha aguanta 2
@@ -264,7 +265,7 @@ export class Blood {
 /** Movimiento con colisión simple para impulsos (embestida, esquiva). */
 // M7A: en subpasos (una esquiva rápida no atraviesa una esquina) y sin meterse
 // dentro de una criatura: se desliza por su costado
-function shove(p, w, dx, dy, game = null) {
+export function shove(p, w, dx, dy, game = null) {
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 0.12));
   for (let i = 0; i < n; i++) {
     let sx = dx / n, sy = dy / n;
@@ -316,6 +317,8 @@ export class Combat {
     if (busy) { p.atk = null; p.draw = 0; p.guard = null; }
     // M7A: ventanas de contraataque, de golpe tras esquiva y de guardia rota
     tickKit(p, dt);   // M7A: recargas, efectos y modificadores (base de la 7B, src/combatkit.js)
+    g.skills?.update(dt);   // M7B: habilidades en curso (cargas, disparos, hechizos, zonas)
+    g.cls?.tick(dt);        // M7B: maná, afinidad y dominio del arma en la mano
     if (p.counterT > 0) p.counterT -= dt;
     if (p.dodgeAtkT > 0) p.dodgeAtkT -= dt;
     if (p.guardBreakT > 0) p.guardBreakT -= dt;
@@ -351,7 +354,10 @@ export class Combat {
     }
 
     // ---- arco: mantener para tensar, soltar para disparar
-    if (p.weapon === 'bow') {
+    if (p.weapon === 'bow' && g.skills?.acts.some((a) => a.k === 'shot')) {
+      // M7B: un disparo de habilidad tensa y suelta solo (src/skills.js)
+      p.atk = null; p.guard = null; inp.consume('cancelAim');
+    } else if (p.weapon === 'bow') {
       p.atk = null; p.guard = null;
       // ✕ / clic derecho / Z: destensar sin disparar
       if (inp.consume('cancelAim') && p.draw > 0) { p.draw = 0; p.drawCancel = true; this.aimTarget = null; g.audio.click?.(); g.toast('✕ Disparo cancelado', 0.9); }
@@ -538,6 +544,26 @@ export class Combat {
     const front = (ax * Math.cos(face) + ay * Math.sin(face)) / al;
     const G = this.guardStats(p);
     const fx = p.x + ax / al * 0.6, fy = p.y + ay / al * 0.6;
+    // M7B: guardia de réplica (habilidad Contraataque): el golpe de frente se para solo y se responde
+    if (hasEffect(p, 'riposte') && front > 0.2 && !unblock && !(K?.shieldOnly && !G.shield) && !p.dodge) {
+      const R = p.fx.find((e) => e.id === 'riposte').data;
+      p.fx = p.fx.filter((e) => e.id !== 'riposte');
+      src.stun = Math.max(src.stun || 0, big ? 0.8 : 1.3);
+      if (src.atk) { src.atk = null; src.attackCd = Math.max(src.attackCd || 0, 1.4); }
+      src.exposedT = Math.max(src.exposedT || 0, 1.6);
+      this.sparkBurst(fx, fy, 1.25, p.floor, 26, 0xfff4c0);
+      g.audio.clank?.(); g.audio.parry?.();
+      g.hitStop = Math.max(g.hitStop || 0, 0.12); g.slowMo = Math.max(g.slowMo || 0, 0.25);
+      p.parries = (p.parries || 0) + 1;
+      g.events?.emit?.('combat.parry', { shield: G.shield, skill: true });
+      p.counterT = COUNTER_T; p.guard = null; p.atk = null;
+      p.atkDir = Math.atan2(ay, ax);
+      this.startMove(0, 'counter');
+      if (p.atk) { p.atk.skill = { id: 'contraataque', dmg: R.mul || 1 }; }
+      if (R.heal) p.health = Math.min(p.maxHealth, p.health + R.heal);
+      g.toast('⚔ ¡Réplica!', 1);
+      return { n: 0, force: 0 };
+    }
     if (p.guard && front > G.front && !p.dodge) {
       const Gd = p.guard;
       if (unblock || (K?.shieldOnly && !G.shield)) {
@@ -722,7 +748,7 @@ export class Combat {
 
   get invulnerable() {
     const p = this.game.player;
-    return !!(p.dodge && p.dodge.t < (p.dodge.iframes ?? DODGE.iframes)) || p.graceT > 0;
+    return !!(p.dodge && p.dodge.t < (p.dodge.iframes ?? DODGE.iframes)) || p.graceT > 0 || p.skillIfr > 0;
   }
 
   /** Qué golpe sale al tocar ATACAR ahora mismo. */
@@ -791,6 +817,49 @@ export class Combat {
     if (special === 'counter' && !(this._ctrMsgT > g.time)) { this._ctrMsgT = g.time + 4; g.toast('⚔ ¡Contraataque!', 0.9); }
   }
 
+  /** M7B: golpe de habilidad con el MISMO barrido real de la hoja (sweep):
+      sólo daña lo que el arma toca. sk: { id, dmg, stagger, crack, speed,
+      spin, onHit(gr), onEnd(a), next(a) }. Devuelve false si no se puede. */
+  skillStrike(m, sk) {
+    const g = this.game, p = g.player;
+    if (handsBusy(p) || p.resting || p.weapon === 'bow' || p.dodge) return false;
+    let ad = p.body == null ? p.dir : p.moving && p.moveAng != null ? p.moveAng : p.body;
+    const tg = sk.spin ? null : this.aimMelee(ad);
+    let low = 0;
+    if (tg) { ad = tg.ang; const h = hurtOf(tg.gr).h; low = h < 1.1 ? Math.min(1, (1.1 - h) / 0.55) : 0; }
+    p.atkDir = ad; p.guard = null; p.draw = 0;
+    p.atk = { move: m, i: 0, t: 0, hitDone: false, queued: false, weapon: p.weapon, list: movesFor(p), id: (p.atkId = (p.atkId || 0) + 1),
+      heavy: !!sk.heavy, special: 'skill', skill: sk, tired: false, low, hits: new Set(), cleave: 0, charge: 0, chargeK: 0, lastT: null, step: m.lunge, tgt: tg?.gr || null, dir0: ad };
+    p.atk.step = sk.spin ? 0 : this.stepFor(p.atk, tg);
+    p.attackT = 0; p.comboNext = 0; p.comboWin = 0;
+    p.stamPause = Math.max(p.stamPause || 0, 0.9);
+    return true;
+  }
+
+  /** M7B: barrido circular: el cuerpo gira (atkDir) y golpea a cada criatura
+      cuando el arma pasa por su lado, si no hay piedra en medio. */
+  spinSweep(a, tA, tB) {
+    const g = this.game, p = g.player, m = a.move;
+    const turn = (t) => { const u = Math.min(1, Math.max(0, (t - m.wind) / m.act)); return a.dir0 + (a.skill.spin || 0) * u * u * (3 - 2 * u); };
+    const A0 = turn(tA), A1 = turn(tB);
+    p.atkDir = A1; p.body = A1;
+    const S2 = heldStats(p);
+    const reach = (m.reach || 2.6) * Math.min(1.2, Math.max(0.85, S2?.reach ?? 1));
+    for (const gr of g.grievers) {
+      if (!gr.active || gr.dead || gr.floor !== p.floor || a.hits.has(gr)) continue;
+      const dx = gr.x - p.x, dy = gr.y - p.y, d = Math.hypot(dx, dy), H = hurtOf(gr);
+      if (d > reach + H.r * 0.8) continue;
+      // ¿el ángulo de la criatura está entre el de antes y el de ahora?
+      const ang = Math.atan2(dy, dx);
+      const span = A1 - A0, rel = ang - A0;
+      const k = ((rel % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) * Math.sign(span || 1);
+      if (Math.abs(span) < 1e-4 || k > Math.abs(span) + 0.05) continue;
+      if (this.stoneBetween(p.x, p.y, 1.1, gr)) continue;
+      a.hits.add(gr);
+      this.applyHit(a, gr, gr.x - dx / (d || 1) * H.r, gr.y - dy / (d || 1) * H.r, 1.1, null);
+    }
+  }
+
   /** M7A: cuánto avanza el cuerpo con el golpe. Con una criatura apuntada, el
       paso se ajusta para que la punta llegue a su cuerpo (ni se queda corto
       ni la atraviesa), dentro de lo que da de sí ese golpe. Sin objetivo, el
@@ -831,7 +900,7 @@ export class Combat {
     const g = this.game, p = g.player, w = g.world;
     const a = p.atk, m = a.move;
     if (a.weapon !== p.weapon) { p.atk = null; return; }
-    let rate = (heldStats(p, a.weapon)?.speed ?? 1) * mod(p, 'atkSpeed') * (a.tired ? 0.8 : 1) * (a.recoil && a.t > m.wind + m.act ? 0.7 : 1);
+    let rate = (heldStats(p, a.weapon)?.speed ?? 1) * mod(p, 'atkSpeed') * (a.tired ? 0.8 : 1) * (a.recoil && a.t > m.wind + m.act ? 0.7 : 1) * (a.skill?.speed || 1);
     // M7A: cargando un pesado, el arma se queda arriba (tiembla un poco al tope)
     if (a.charging) {
       const H = m.charge || 0.8;
@@ -860,14 +929,18 @@ export class Combat {
       const ad = p.atkDir ?? p.dir;
       if (dd > 0) shove(p, w, Math.cos(ad) * dd, Math.sin(ad) * dd, g);
     }
-    if (t0 < m.wind && a.t >= m.wind) {
+    if (t0 < m.wind && a.t >= m.wind && a.skill?.onAct) a.skill.onAct(a);   // M7B: el momento de la habilidad (lanzar, rugir…)
+    if (t0 < m.wind && a.t >= m.wind && !m.pose) {
       g.audio.swing();
       g.explore?.meleeHit(m.reach, m.arc); // v17: escarabajos de CRUEL en los muros
       a.cleave = a.heavy ? 3 : (m.arc > 0.9 ? 2 : 1);
     }
     // M7A: la hoja barre de verdad: daña al cruzar a la criatura (y no antes)
-    if (a.t > m.wind && t0 < m.wind + m.act * 1.12 && !a.hitDone) this.sweep(a, Math.max(t0, m.wind), Math.min(a.t, m.wind + m.act * 1.12));
-    if (a.t >= m.wind + m.act * 1.12) a.hitDone = true;
+    // M7B: el giro (ataque circular) barre en círculo: el cuerpo gira con el arma
+    if (a.skill?.spin) {
+      if (a.t > m.wind && t0 < m.wind + m.act && !a.hitDone) this.spinSweep(a, Math.max(t0, m.wind), Math.min(a.t, m.wind + m.act));
+    } else if (!m.pose && a.t > m.wind && t0 < m.wind + m.act * 1.12 && !a.hitDone) this.sweep(a, Math.max(t0, m.wind), Math.min(a.t, m.wind + m.act * 1.12));
+    if (a.t >= m.wind + m.act * 1.12) { if (!a.hitDone && a.skill?.onEnd) a.skill.onEnd(a); a.hitDone = true; }
     const list = a.list || movesFor(p, a.weapon);
     const end = m.wind + m.act + m.rec;
     // encadenar: el siguiente golpe arranca durante la recuperación
@@ -877,6 +950,7 @@ export class Combat {
     }
     if (a.t >= end) {
       p.atk = null;
+      if (a.skill?.next) { const nx = a.skill.next(a); if (nx) return; }   // M7B: encadenados (giro doble, danza de acero)
       const fin = a.heavy || a.i >= list.length - 1;
       p.comboNext = fin ? 0 : a.i + 1;
       p.comboWin = fin ? 0 : 0.35;
@@ -981,24 +1055,27 @@ export class Combat {
     const g = this.game, p = g.player, m = a.move;
     const S = heldStats(p);
     const list0 = a.list || movesFor(p);
-    const finisher = !a.heavy && a.i === list0.length - 1;
+    const finisher = !a.heavy && !a.skill && a.i === list0.length - 1;
     const up = (S ? S.dmg : 1) * (p.weapon === 'machete' && p.upgrades?.edge ? 1.3 : 1) * (p.weapon === 'spear' && p.upgrades?.tip ? 1.35 : 1);
     let dmg = m.dmg * up * (p.upgrades?.temper ? 1.15 : 1) * (0.92 + Math.random() * 0.16);
     if (finisher && S) dmg *= S.finisher;
     if (a.heavy) dmg *= (1 + 0.55 * (a.chargeK || 0)) * mod(p, 'heavyDmg');
     dmg *= mod(p, 'dmg') * (a.special === 'counter' ? mod(p, 'counterDmg') : 1);
     if (a.tired) dmg *= 0.7;
-    if (gr.exposedT > 0) dmg *= 1.25;   // tras una parada o una esquiva justa
+    if (a.skill) dmg *= a.skill.dmg || 1;   // M7B: golpe de habilidad
+    // (M7B: la exposición, tras una parada o una ruptura, se aplica en damageGriever)
     let crit = false;
-    const cc = (S?.crit || 0) + (a.special === 'counter' ? 0.35 : 0);
+    const cc = (S?.crit || 0) + (a.special === 'counter' ? 0.35 : 0) + bonus(p, 'crit');
     if (Math.random() < cc) { dmg *= S?.critMul || 1.5; crit = true; }
     const wgt = cfg?.weight ?? 0.15;
     const mass = Math.max(0.6, gr.V?.scale || 1) * (gr.V?.rad || 1);
-    let stagger = m.stagger * (S?.stagger ?? 1) * mod(p, 'stagger') * (a.heavy ? 1 + 0.5 * (a.chargeK || 0) : 1);
+    let stagger = (m.stagger * (S?.stagger ?? 1) * mod(p, 'stagger') * (a.heavy ? 1 + 0.5 * (a.chargeK || 0) : 1)) * (a.skill?.stagger || 1);
     let knock = ((finisher ? 1.6 : 1) * (0.6 + wgt * 0.9) * (a.heavy ? 1.4 : 1) * (m.knock || 1)) / mass;
     const htype = hitTypeOfMoves(movesKey(p));   // M6C (E2)
-    const crack = (S?.crack || 1) + (m.crack || 0);
+    const crack = (S?.crack || 1) + (m.crack || 0) + (a.skill?.crack || 0);
+    if (a.skill?.knock) knock *= a.skill.knock;
     this.damageGriever(gr, dmg, stagger, knock, S ? { pen: S.pen, crack, back: S.back, type: htype } : { type: htype });
+    if (a.skill?.onHit) a.skill.onHit(gr, x, y, h);
     // M6B-2: armas que hacen sangrar (dentadas, ganchos) o queman (brasas del guardián)
     if (S?.bleed && !gr.dead && Math.random() < S.bleed) gr.bleedT = Math.max(gr.bleedT || 0, 3.5);
     if (S?.burn && !gr.dead && Math.random() < S.burn) gr.burnT = Math.max(gr.burnT || 0, 3);
@@ -1019,7 +1096,12 @@ export class Combat {
     // v15.2: el nivel del corredor sube el daño; por la espalda (o mientras
     // huye herido) el Griever no se protege: ×1.5 y se tambalea más
     dmg *= p.lvlDmg || 1;
-    if (gr.fx !== undefined) {
+    // M7B: expuesta (parada, esquiva justa, ruptura de armadura): recibe más de todo
+    if (gr.sunderT > 0) dmg *= gr.sunderK || 1.25;   // ruptura de armadura
+    else if (gr.exposedT > 0) dmg *= 1.25;
+    if (gr.frozenT > 0 && !hitOpts?.dot) { dmg *= 1.3; gr.frozenT = 0; }   // prisión de hielo: el primer golpe
+    if (hitOpts?.beast && gr.spec) dmg *= hitOpts.beast;                    // cazador: especies de las Ruinas
+    if (gr.fx !== undefined && !hitOpts?.noBack) {
       const bx = p.x - gr.x, by = p.y - gr.y, bl = Math.hypot(bx, by) || 1;
       if ((bx * gr.fx + by * gr.fy) / bl < -0.25 || gr.fleeT > 0) {
         const bk = hitOpts?.back || 1.5;
@@ -1027,7 +1109,8 @@ export class Combat {
         if (!(this._backMsgT > g.time)) { this._backMsgT = g.time + 6; g.toast(`🎯 ¡Por la espalda! ×${String(Math.round(bk * 10) / 10).replace('.', ',')}`, 1.2); }
       }
     }
-    const killed = gr.takeHit(dmg, p.x, p.y, g.world, stagger, knock, hitOpts);
+    const killed = gr.takeHit(dmg, hitOpts?.fromX ?? p.x, hitOpts?.fromY ?? p.y, g.world, stagger, knock, hitOpts);
+    g.cls?.onDamage(gr, dmg, killed, hitOpts);   // M7B: dominio de armas, furia, aguante por baja
     // M6C (E2): punto débil (aviso la primera vez; el diario lo apunta) y reacción al quedar malherida
     if (gr.spec && hitOpts?.type !== 'dot') {
       if (gr.lastWeak) {
@@ -1081,7 +1164,10 @@ export class Combat {
     if (this.blood.length > 260) this.blood.splice(0, this.blood.length - 260);
   }
 
-  fireArrow(draw, fullT = 0) {
+  /** o (M7B, disparos de habilidad): { L (salida), exact, crit, dmg (×), yaw
+      (desvío en abanico), pierce, knock (×), stun, pen, onImpact(a, gr),
+      trailCol, quiet }. Devuelve la flecha. */
+  fireArrow(draw, fullT = 0, o = null) {
     const g = this.game, p = g.player;
     // flecha especial seleccionada (si quedan); si no, común
     let type = p.arrowType || 'flecha_comun';
@@ -1094,12 +1180,14 @@ export class Combat {
       if (worn) p.arrowsWorn--;
       p.arrowsWorn = Math.min(p.arrowsWorn, p.arrows);
     } else p.ammo[type]--;
-    const L = this.launch(draw);
+    const L = o?.L ? { ...o.L } : this.launch(draw);
     // M7A: rápido = desvío (cuanto menos tensado, más); preparado = exacto;
-    // mantenido de más = temblor
-    const prepared = draw >= 1 && fullT >= BOW.readyT && fullT <= BOW.tireT;
+    // mantenido de más = temblor. M7B: disparo en movimiento = sin desvío
+    const prepared = !!o?.exact || (draw >= 1 && fullT >= BOW.readyT && fullT <= BOW.tireT);
     const tire = fullT > BOW.tireT ? Math.min(1, (fullT - BOW.tireT) / 2) : 0;
-    const dev = (prepared ? 0 : BOW.quickDev * Math.max(0, 0.6 - draw) / 0.45 + BOW.tremble * tire) * (Math.random() * 2 - 1);
+    const steady = hasEffect(p, 'disparo_en_movimiento');
+    let dev = (prepared || steady ? 0 : BOW.quickDev * Math.max(0, 0.6 - draw) / 0.45 + BOW.tremble * tire) * (Math.random() * 2 - 1);
+    if (o?.yaw) dev += o.yaw;
     if (dev) {
       const c = Math.cos(dev), s = Math.sin(dev), vx = L.vx;
       L.vx = vx * c - L.vy * s; L.vy = vx * s + L.vy * c;
@@ -1110,15 +1198,35 @@ export class Combat {
     a.shots = worn ? 2 : 1;
     a.type = type;
     const BS = bowStats(p);
-    a.dmgMax = (BS.dmgMax + (ARROWS[type]?.stats.dmg || 0)) * (prepared ? BOW.prepDmg : 1) * mod(p, 'bowDmg');
-    // M6A: crítico del arco (se decide al soltar) y desgaste por disparo
-    a.crit = BS.crit && Math.random() < BS.crit ? BS.critMul : 0;
+    a.dmgMax = (BS.dmgMax + (ARROWS[type]?.stats.dmg || 0)) * (prepared ? BOW.prepDmg : 1) * mod(p, 'bowDmg') * (o?.dmg || 1);
+    // M6A: crítico del arco (se decide al soltar) y desgaste por disparo. M7B: + precisión (bonus 'crit')
+    const cc = (BS.crit || 0) + bonus(p, 'crit');
+    a.crit = o?.crit ? Math.max(1.5, BS.critMul || 1.6) : cc && Math.random() < cc ? (BS.critMul || 1.5) : 0;
+    if (o) {
+      a.skill = o.skill || null; a.pierce = o.pierce || 0; a.knockMul = o.knock || 1; a.stunT = o.stun || 0;
+      a.pen = o.pen || 0; a.onImpact = o.onImpact || null; a.trailCol = o.trailCol || null;
+    }
     wear(g, 'bow', 0.5);
     this.arrows.push(a);
     if (type === 'flecha_silbadora') g.audio.whistle?.();
     p.shotT = 0;
-    g.audio.bowShot?.(draw);
-    g.camKick = { x: 0, y: -0.012 * draw, t: 0.12 };
+    if (!o?.quiet) g.audio.bowShot?.(draw);
+    g.camKick = { x: 0, y: -0.012 * draw * (o?.kick || 1), t: 0.12 };
+    return a;
+  }
+
+  /** M7B: salida de una flecha hacia un punto (compensa la caída). */
+  launchAt(tx, ty, th, draw = 1) {
+    const p = this.game.player;
+    const sp = BOW.speedMin + (bowStats(p).speedMax - BOW.speedMin) * draw;
+    const ang = Math.atan2(ty - p.y, tx - p.x);
+    const x0 = p.x + Math.cos(ang) * 0.5, y0 = p.y + Math.sin(ang) * 0.5, h0 = 1.45;
+    let dx = tx - x0, dy = ty - y0, dh = th - h0;
+    const dist = Math.hypot(dx, dy, dh);
+    const t = dist / sp;
+    dh += 0.5 * BOW.gravity * t * t;
+    const l = Math.hypot(dx, dy, dh) || 1;
+    return { x: x0, y: y0, h: h0, vx: dx / l * sp, vy: dy / l * sp, vh: dh / l * sp };
   }
 
   updateArrows(dt) {
@@ -1218,16 +1326,29 @@ export class Combat {
         if (g.explore?.arrowHit(a)) { a.vx *= 0.75; a.vy *= 0.75; }
         for (const gr of g.grievers) {
           if (!gr.active || gr.floor !== a.floor) continue;
+          if (a.hitSet?.has(gr)) continue;   // M7B: la perforante no golpea dos veces a la misma
           const sc = gr.V?.scale || 1, jh = gr.jumpH || 0;
           if (Math.hypot(gr.x - a.x, gr.y - a.y) < 1.25 * sc && a.h > 0.2 * sc + jh && a.h < 2.5 * sc + jh) {
             const dmg = Math.max(5, (BOW.dmgMin + ((a.dmgMax ?? BOW.dmgMax) - BOW.dmgMin) * a.power)) * (g.player.upgrades?.bone ? 1.25 : 1) * (a.crit || 1);
             if (a.crit) { g.hitMarker = 0.32; if (!(this._critMsgT > g.time)) { this._critMsgT = g.time + 5; g.toast('✦ ¡Flecha crítica!', 1); } }
             const eff = ARROWS[a.type]?.stats.effect;
             // M6B-2: la reforzada empuja (más retroceso y aturdimiento)
-            this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0) + (eff === 'empuje' ? 0.4 : 0), eff === 'empuje' ? 2.2 : 0.6, { type: 'perfora' });
+            const big = (gr.V?.scale || 1) >= 1.25 || gr.bossId;
+            const hopt = { type: 'perfora' };
+            if (a.pen) hopt.pen = a.pen;
+            if (g.player.cls?.spec === 'cazador') hopt.beast = 1.15;
+            this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0) + (eff === 'empuje' ? 0.4 : 0) + (a.knockMul > 1 ? 0.4 : 0), (eff === 'empuje' ? 2.2 : 0.6) * (a.knockMul || 1), hopt);
+            if (a.stunT && !gr.dead) gr.stun = Math.max(gr.stun || 0, a.stunT * (big ? 0.5 : 1));
             g.audio.arrowFlesh?.(a.x, a.y);
             this.sparkBurst(a.x, a.y, a.h, a.floor, 6, 0xff9a5a);
             this.arrowEffect(a, gr);
+            if (a.pierce > 0) {
+              // M7B: atraviesa y sigue volando (pierde algo de fuerza)
+              a.pierce--; (a.hitSet || (a.hitSet = new Set())).add(gr);
+              a.dmgMax = (a.dmgMax ?? BOW.dmgMax) * 0.85;
+              this.sparkBurst(a.x, a.y, a.h, a.floor, 8, 0xffe0b0);
+              continue;
+            }
             a.stuckTo = gr; a.ox = a.x - gr.x; a.oy = a.y - gr.y; a.oh = a.h;
             g.hitStop = 0.04;
             this.maybeBreak(a, ARROWS[a.type]?.stats.breakChance ?? BOW.breakGriever);
@@ -1256,6 +1377,7 @@ export class Combat {
   /** Al impactar, la flecha puede romperse: siempre en su 2º disparo; si no,
       con la probabilidad dada. Rota, deja astillas y no se recoge. */
   maybeBreak(a, chance) {
+    chance *= 1 - Math.min(0.5, bonus(this.game.player, 'arrowKeep'));   // M7B: flechas cuidadas (arquero)
     if (Math.random() >= (a.shots >= BOW.maxShots ? Math.max(chance, 0.55) : chance)) return false;
     a.dead = true;
     if (a.stuckTo) a.stuckTo = null;
@@ -1274,6 +1396,7 @@ export class Combat {
   /** Efecto especial de cada flecha al impactar (gr = Griever o null). */
   arrowEffect(a, gr) {
     const g = this.game;
+    if (a.onImpact) { const f = a.onImpact; if (!a.multiFx || !gr) a.onImpact = null; f(a, gr); }   // M7B: efecto de la habilidad (una vez, o en cada criatura si multiFx)
     const eff = ARROWS[a.type]?.stats.effect;
     if (!eff || eff === 'ninguno') return;
     if (eff === 'veneno' && gr) { gr.slowT = 7; g.toast('☣ Veneno: el Griever se mueve más lento', 1.6); }

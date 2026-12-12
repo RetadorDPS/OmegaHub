@@ -57,6 +57,10 @@ import { LIGHT_DEFS } from './data/lights.js';
 import { Navigation } from './ai/nav.js';
 import { NoiseField } from './ai/perception.js';
 import { Combat } from './combat.js';
+import { mod } from './combatkit.js';
+import { SkillRuntime, registerAll as registerSkills } from './skills.js';
+import { ensureCls, chooseClass, apply as clsApplyAll, api as clsApi, killXpFactor } from './classes.js';
+import { CLASSES } from './data/classes.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
 import { Progress } from './progress.js';
 import { Explore } from './explore.js';
@@ -80,6 +84,7 @@ const EARLY_KILL_GEAR = 0.35;   // M6B-2 §4: Griever normal en la etapa tempran
 const BAG_STACK = 5;
 const POCKET_SLOTS = 2;
 const BAG_SLOTS = 8;
+registerSkills();   // M7B: registra en el kit de combate las habilidades implementadas
 
 const LORE = [
   'Página 1: Desperté sin nombre, solo el eco metálico de la Caja cerrándose sobre mí.',
@@ -134,6 +139,8 @@ export class Game {
       btnCancelAim: document.getElementById('btnCancelAim'),
     });
     this.combat = new Combat(this);
+    this.skills = new SkillRuntime(this);   // M7B: habilidades en curso (src/skills.js)
+    this.cls = clsApi(this);                // M7B: progresión del personaje (src/classes.js)
     this.hitStop = 0;     // micro-pausa al impactar (s reales)
     this.slowMo = 0;      // cámara lenta tras abatir (s reales)
     this.camKick = null;  // retroceso de cámara {x,y,t}
@@ -311,6 +318,7 @@ export class Game {
     this.nav = new Navigation(this.world);
     this.player = new Player(this.world);
     this.player.runDiff = this.difficulty;
+    this.skills.reset();
     refreshPlayerStats(this); // E2: nivel 1 con los modificadores de la dificultad
     const settings = Store.getSettings();
     this.player.applySettings(settings);
@@ -390,6 +398,13 @@ export class Game {
         this.toast('⚠ La partida guardada no se pudo cargar del todo; empiezas desde el Área', 4);
       }
     }
+    // M7B: la clase del corredor. Partida nueva: la elegida al crearla (equipo
+    // inicial incluido). Partida de antes de la 7B: sin clase hasta que el
+    // jugador la elija una vez en el panel (P); sus niveles le dan los puntos.
+    ensureCls(this.player);
+    if (!resume && opts.cls && CLASSES[opts.cls] && !this.player.cls.id) chooseClass(this, opts.cls, true);
+    clsApplyAll(this);
+    if (resume && this.player.cls.pending) setTimeout(() => this.state === 'play' && this.toast('✦ Novedad: elige la clase de tu corredor (Guerrero, Arquero o Mago) en el panel de habilidades (P o ✦). Tus niveles ya te dan sus puntos.', 7), 2500);
     this.runLock = diffLock(this.runId, this.difficulty, this.runCreated);
     // E2: registro del corredor en el servidor (sin bloquear: funciona sin red)
     if (!this._coopRun && !this._expRun) { registerRun(this); flushDeaths(); }
@@ -1080,7 +1095,7 @@ export class Game {
       countKill(this, gr);
       this.fauna?.onKill(gr);
       if (this.coop?.active) { if (this.coop.host) this.coop.kill(gr, this.coop.me); }
-      else this.progress?.gainXp(gr.xpVal || 10, gr.level ? `${gr.V?.name} nv ${gr.level}` : '');
+      else this.progress?.gainXp((gr.xpVal || 10) * killXpFactor(this.player, gr), gr.level ? `${gr.V?.name} nv ${gr.level}` : '');
       this.progress?.discover('spkill1', `🗡 Tu primera presa de las Ruinas Exteriores: ${gr.V?.name}. Cada especie deja lo suyo (piel, carne, metal…).`, 15);
       return;
     }
@@ -1132,7 +1147,7 @@ export class Game {
     }
     // M4.3: en cooperativo la XP la registra el anfitrión una sola vez y la reparte
     if (this.coop?.active) { if (this.coop.host && gr) this.coop.kill(gr, this.coop.me); }
-    else this.progress?.gainXp(gr?.xpVal || 20, gr?.level ? `${gr.V?.name || 'Griever'} nv ${gr.level}` : '');
+    else this.progress?.gainXp((gr?.xpVal || 20) * killXpFactor(this.player, gr), gr?.level ? `${gr.V?.name || 'Griever'} nv ${gr.level}` : '');
     if (gr?.variant === 'palido') { this.progress?.discover('pal_kill', '🩶 Has abatido a un Pálido. Su piel gris sirve de cuero en la forja de Brann.', 25); return; }
     this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
     if (this.kills === 5) this.progress?.discover('kill5', '⚔ Cinco Grievers abatidos. En el Área ya hablan de ti.', 50);
@@ -1385,6 +1400,8 @@ export class Game {
     if (p.mv && (p.mv.st === 'hang' || p.mv.st === 'climb')) { p.mv.st = 'air'; p.vz = 0; p.mv.peak = p.z || 0; this.toast('¡Te han hecho soltarte!', 1.2); }
     if (p.resting) this.pk?.stopRest();
     if (this.squad?.active) { n = this.squad.onPlayerHit(n, src); if (n <= 0) return; }   // EXTRA: el equipo te cubre
+    // M7B: criatura debilitada (arquero) y daño recibido de la clase y las habilidades
+    if (src && typeof src === 'object' && src.weakT > 0) n *= src.weakK || 0.7;
     // M7A: guardia activa (parada a tiempo, bloqueo con escudo o arma, guardia
     // rota) y, sin guardia, el escudo colgado cubre a medias (src/combat.js defend)
     const def = this.combat?.defend?.(n, force, src);
@@ -1394,6 +1411,14 @@ export class Game {
     wearArmor(this, n);
     n *= 1 - red;
     force *= 1 - (p.gearMods?.poise || 0);   // M6A: la armadura pesada da aplomo
+    n *= Math.max(0.5, Math.min(1.3, mod(p, 'dmgTaken')));   // M7B: pasivas, especialización, defensa reforzada
+    force *= mod(p, 'poise');
+    if (p.barrier > 0) {   // M7B: barrera del mago
+      const took = Math.min(p.barrier, n);
+      p.barrier -= took; n -= took;
+      this.skills?.spells?.barrierHit(took, p.barrier <= 0);
+      if (n < 0.5) { this.audio.clank?.(); return; }
+    }
     if (p.serum > 0 && src) { n *= 0.5; p.serum--; if (!p.serum) this.toast('💉 El suero de Mara se ha agotado', 2); }
     if (red > 0 && n > 4) this.audio.thunk?.();
     if (!tryLastBreath(this, n)) p.health = Math.max(0, p.health - n);
@@ -1646,7 +1671,7 @@ export class Game {
     p.pitch = Math.max(-0.6, Math.min(0.6, p.pitch + inp.consumeLookY()));
     inp.pollKeyboard();
     const skip = inp.consume('skip') || inp.consume('use');
-    for (const k of ['flash', 'flare', 'lamp', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext', 'crouch', 'cancelAim', 'arrowNext', 'jump', 'lockOn']) inp.consume(k);
+    for (const k of ['flash', 'flare', 'lamp', 'camOrbit', 'dodge', 'attack', 'bag', 'lookBack', 'useMed', 'useBat', 'useFood', 'weaponNext', 'crouch', 'cancelAim', 'arrowNext', 'jump', 'lockOn', 'skill0', 'skill1', 'skill2', 'skill3', 'skills']) inp.consume(k);
     if (skip) this.skipIntro(false);
 
     it.t += dt;
@@ -1684,6 +1709,9 @@ export class Game {
     if (inp.consume('chalk')) this.explore?.chalk();
     if (inp.consume('stone')) this.throwStone();   // M5B
     if (inp.consume('lamp')) this.toggleLamp();   // M6A (complemento): farol de cintura
+    // M7B: habilidades (ranuras 1–4) y panel de clase y habilidades
+    for (let i = 0; i < 4; i++) if (inp.consume('skill' + i)) this.skills.trigger(i);
+    if (inp.consume('skills')) { this.on.skills?.(); return; }
     if (inp.consume('camOrbit')) {
       const v = this.renderer.cycleOrbit?.();
       if (v) this.toast(v, 1.4);

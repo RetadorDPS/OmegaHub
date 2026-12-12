@@ -235,7 +235,9 @@ const PLAYER_SKIP = ['world', 'mv', '_pkCtx', 'resting', 'vz', 'standT', 'atk', 
   // M7A: estado del instante del combate (guardia, amenaza, fijado, ventanas)
   // y el kit de la 7B (modificadores, recargas y efectos: aún no se guardan)
   'guard', 'threat', 'lockOn', 'counterT', 'dodgeAtkT', 'guardBreakT', 'stamPause', 'atkHold', 'comboNext', 'comboWin',
-  'mods', 'cds', 'fx'];
+  'mods', 'cds', 'fx',
+  // M7B: derivados de la clase (se recalculan al cargar: src/classes.js apply) y estado del instante
+  'cdMax', 'maxMana', 'clsHp', 'clsStam', 'manaPause', 'skillIfr', 'barrier', 'barrierMax'];
 const GAME_FIELDS = ['time', 'cycleT', 'isNight', 'dayFactor', 'sunT', 'warnStage', 'dayCount', 'darkAdapt', 'adaptMsg',
   'maxSector', 'kills', 'dayLen', 'rain', 'weather', 'reshuffled', 'reshuffleNews', 'reshuffleNight', 'exitRevealed',
   'revivesLeft', 'difficulty', 'reshuffleLog', 'graceTime', 'runName', 'seqKnown', 'seqMoves', 'seqTries', 'holeOpen',

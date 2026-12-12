@@ -32,7 +32,10 @@ export const diffOf = (id) => DIFFICULTY[id] || DIFFICULTY.normal;
 
 /* ---------------------------------------------------- niveles del corredor */
 
-export const MAX_LEVEL = 30;
+export const MAX_LEVEL = 30;          // tope de nivel de las CRIATURAS (y referencia de la curva)
+/* M7B: el corredor no tiene un tope artificial: más allá del 30 sigue
+   subiendo con rendimientos decrecientes (cada nivel da menos). */
+const PLAYER_LEVEL_GUARD = 400;
 /** Experiencia total necesaria para alcanzar el nivel L (N1 = 0, N2 = 45,
     N3 ≈ 123, N5 ≈ 336, N10 ≈ 1090, N20 ≈ 3220). */
 let XP_CURVE = 1; // E2: experiencia necesaria por nivel según la dificultad de la partida
@@ -42,18 +45,19 @@ export function xpForLevel(L) {
 }
 export function levelFromXp(xp) {
   let L = 1;
-  while (L < MAX_LEVEL && xp >= xpForLevel(L + 1)) L++;
+  while (L < PLAYER_LEVEL_GUARD && xp >= xpForLevel(L + 1)) L++;
   return L;
 }
 /** Lo que da cada nivel (acumulado). */
 export function levelStats(L) {
-  const k = Math.max(0, L - 1);
+  // M7B: hasta el 30, como siempre; después, cada nivel cuenta un 40 %
+  const k0 = Math.max(0, L - 1), k = Math.min(k0, MAX_LEVEL - 1) + 0.4 * Math.max(0, k0 - (MAX_LEVEL - 1));
   return {
     maxHealth: 100 + 7 * k,          // N10: 163
     // M4.1: resistencia con rendimientos decrecientes (src/locomotion.js):
     // N10 129 · N20 143 · N30 152 (antes 100 + 4 por nivel y, además, un
     // 2 % menos de gasto por nivel: a N30, 216 y −37 % → 44 s corriendo)
-    maxStamina: staminaMax(L),
+    maxStamina: staminaMax(Math.min(L, MAX_LEVEL)) + 0.6 * Math.max(0, L - MAX_LEVEL),
     dmg: 1 + 0.045 * k,              // N10: +40 % de daño
     regen: 1 + 0.05 * k,             // regeneración de vida
     stamEff: 1,                      // M4.1: el gasto ya no baja con el nivel
@@ -70,8 +74,9 @@ export function applyLevel(p, L) {
   const hk = p.maxHealth > 0 ? p.health / p.maxHealth : 1;
   const bonusHp = (p.upgrades && p.upgrades.tonic) ? 20 : 0;
   p.level = L;
-  p.maxHealth = Math.round((s.maxHealth + bonusHp) * M.maxHealth);
-  p.maxStamina = s.maxStamina * M.staminaMax;
+  // M7B: Vitalidad y Resistencia de la clase (p.clsHp, p.clsStam: src/classes.js)
+  p.maxHealth = Math.round((s.maxHealth + bonusHp + (p.clsHp || 0)) * M.maxHealth);
+  p.maxStamina = (s.maxStamina + (p.clsStam || 0)) * M.staminaMax;
   p.health = Math.min(p.maxHealth, Math.max(1, hk * p.maxHealth));
   p.stamina = Math.max(0, Math.min(p.maxStamina, p.stamina ?? p.maxStamina));
   p.lvlDmg = s.dmg * M.damage; p.lvlRegen = s.regen * M.healthRegen; p.lvlStam = s.stamEff;

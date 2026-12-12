@@ -474,6 +474,9 @@ export class Griever {
     if (this.crackT > 0) this.crackT -= dt;
     if (this.hitT > 0) this.hitT -= dt;
     if (this.exposedT > 0) this.exposedT -= dt;   // M7A: tras una parada o una esquiva justa
+    if (this.sunderT > 0) this.sunderT -= dt;     // M7B: ruptura de armadura
+    if (this.weakT > 0) this.weakT -= dt;         // M7B: debilitada (pega más flojo)
+    if (this.frozenT > 0) this.frozenT -= dt;     // M7B: prisión de hielo
     if (this.attackCd > 0) this.attackCd -= dt;
     // v15: efectos de flechas especiales
     if (this.slowT > 0) this.slowT -= dt;

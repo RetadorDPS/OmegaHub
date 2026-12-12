@@ -342,6 +342,32 @@ export class Sfx {
   spit() { this.noise(0.28, 900, 0.14, 1.2, 2400); this.tone(220, 0.18, 'sawtooth', 0.05, 90); }
   splat(x, y) { this.play('cr.escupidor.splat', x !== undefined ? { x, y, z: 0.3 } : this._pos(), () => { this.noise(0.35, 700, 0.12, 0.9, 260); this.noise(0.6, 3200, 0.03, 2.5, 1800, 0.1); }); }
   /** M7A: parada a tiempo: un tintineo largo y agudo sobre el choque (se distingue del bloqueo). */
+  /** M7B: sonidos de las habilidades (síntesis: sin archivos nuevos). */
+  skill(kind) {
+    const T = (...a) => this.tone(...a), N = (...a) => this.noise(...a);
+    switch (kind) {
+      case 'rush': N(0.35, 700, 0.14, 0.9, 260); T(120, 0.3, 'sawtooth', 0.05, 70); break;
+      case 'swing': N(0.4, 1400, 0.12, 1.3, 500); T(220, 0.35, 'triangle', 0.04, 110); break;
+      case 'thud': N(0.12, 400, 0.2, 1.2, 120); T(80, 0.16, 'sine', 0.14, 45); break;
+      case 'parry': T(1320, 0.2, 'sine', 0.04, 1500); break;
+      case 'steel': T(660, 0.5, 'triangle', 0.05, 640); T(990, 0.4, 'sine', 0.03, 980, 0.03); break;
+      case 'breath': N(0.6, 900, 0.06, 0.8, 400); T(300, 0.4, 'sine', 0.03, 420, 0.2); break;
+      case 'buff': T(520, 0.18, 'sine', 0.05, 780); T(780, 0.22, 'sine', 0.04, 1040, 0.08); break;
+      case 'roar': N(0.7, 300, 0.16, 0.8, 140); T(95, 0.6, 'sawtooth', 0.07, 70); break;
+      case 'trap': T(900, 0.04, 'square', 0.06); N(0.1, 2000, 0.06, 2, 800, 0.03); break;
+      case 'arcane': T(880, 0.22, 'sine', 0.05, 1320); T(1320, 0.18, 'triangle', 0.025, 1760, 0.02); break;
+      case 'fire': N(0.5, 600, 0.12, 0.7, 1400); T(140, 0.4, 'sawtooth', 0.04, 90); break;
+      case 'boom': N(0.7, 300, 0.22, 0.6, 80); T(60, 0.6, 'sine', 0.16, 34); break;
+      case 'zap': N(0.18, 5000, 0.1, 3, 2500); T(1800, 0.12, 'square', 0.03, 600); break;
+      case 'ice': T(2400, 0.2, 'sine', 0.035, 1600); N(0.2, 6000, 0.05, 2.5, 3000); break;
+      case 'shatter': N(0.25, 5200, 0.1, 2, 2200); T(3000, 0.1, 'triangle', 0.03, 1800); break;
+      case 'barrier': T(440, 0.5, 'sine', 0.05, 660); T(660, 0.5, 'sine', 0.03, 990, 0.05); break;
+      case 'wave': N(0.5, 500, 0.16, 0.7, 120); T(70, 0.5, 'sine', 0.12, 40); break;
+      case 'slow': T(300, 0.8, 'sine', 0.04, 160); N(0.8, 800, 0.04, 0.6, 300); break;
+      default: T(600, 0.12, 'sine', 0.04, 800);
+    }
+    this.game?.events?.emit('skill.sound', { kind });
+  }
   parry() { this.tone(1560, 0.42, 'sine', 0.06, 1480); this.tone(2340, 0.3, 'sine', 0.03, 2200, 0.02); }
   clank() { this.play('combat.clash', this._pos(), () => { this.tone(820, 0.18, 'square', 0.07, 610); this.tone(1260, 0.12, 'triangle', 0.05, 940); this.noise(0.08, 3800, 0.1, 2, 1200); }); this.game?.events?.emit('combat.block', {}); }
   chalk() { this.play('ui.chalk', this._pos(), () => [0, 0.09, 0.2].forEach((d) => this.noise(0.08, 3400, 0.05, 2.5, 2200, d))); }
