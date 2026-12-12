@@ -23,8 +23,8 @@ import puppeteer from 'puppeteer-core';
 
 let fails = 0;
 const t = (name, ok, extra = '') => { console.log(`${ok ? '✅' : '❌'} ${name}${extra ? ' — ' + extra : ''}`); if (!ok) fails++; };
-const CLASSES = ['guerrero', 'arquero', 'mago'];
-const FOES = ['comun', 'acechador', 'bruto', 'escupidor', 'palido'];
+const CLASSES = (process.env.CLS || 'guerrero,arquero,mago').split(',');
+const FOES = (process.env.FOES || 'comun,acechador,bruto,escupidor,palido').split(',');
 const LEVELS = (process.env.LV || '6,14').split(',').map(Number);
 
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 1800000,
@@ -71,7 +71,9 @@ for (const cls of CLASSES) {
       }
       // ranuras: las 4 activas de más daño o utilidad para el duelo (excluye la de distraer)
       const act = Object.keys(c.skills).filter((s) => D.SKILL_DEFS[s].kind === 'active' && s !== 'distraccion' && s !== 'recuperacion_aguante');
-      act.sort((a, b) => D.SKILL_DEFS[b].lvl - D.SKILL_DEFS[a].lvl);
+      // primero las que hacen daño (como pondría un jugador para un duelo), luego las de más nivel
+      const hurts = (s) => (D.SKILL_DEFS[s].r?.[0]?.dmg ? 1 : 0);
+      act.sort((a, b) => hurts(b) - hurts(a) || D.SKILL_DEFS[b].lvl - D.SKILL_DEFS[a].lvl);
       for (let i = 0; i < 4; i++) c.slots[i] = act[i] || null;
       if (cls === 'mago' && !c.slots.includes('proyectil_magico')) c.slots[3] = 'proyectil_magico';
       K.apply(g);
@@ -83,10 +85,11 @@ for (const cls of CLASSES) {
         p.health = p.maxHealth; p.stamina = p.maxStamina; p.mana = p.maxMana || 0; p.cds = {}; p.fx = (p.fx || []).filter((e) => e.passive);
         p.atk = null; p.dodge = null; p.guard = null; p.barrier = 0; p.hurtT = 0; p.arrows = 60; p.graceT = 0;
         for (const o of g.grievers) if (o.floor === 0) o.sleep();
-        g.flares.length = 0; g.skills.reset();
+        g.flares.length = 0; g.skills.reset(); g.combat.arrows.length = 0; p.gcdT = 0;   // nada del duelo anterior sigue volando
         const gv = g.grievers.find((x) => x.floor === 0 && !x.bossId);
         gv.variant = foe; gv.V = E.VARIANTS[foe]; gv.elite = false; gv.spec = null;
-        const start = cls === 'arquero' || cls === 'mago' ? 9 : 4;
+        // todas empiezan a la misma distancia: un encuentro típico al doblar una esquina del laberinto
+        const start = 6;
         gv.wake(p.x + start, p.y, 100);
         const S = RPG.grieverStats(L, RPG.diffOf(g.difficulty));
         gv.level = L; gv.maxHp = gv.hp = Math.round(S.hp * gv.V.hp); gv.dmgMul = S.dmg * gv.V.dmg; gv.spdMul = S.speed * gv.V.spd; gv.senseMul = 1;
@@ -122,7 +125,7 @@ for (const cls of CLASSES) {
             if (ranged) {
               if (p.weapon !== 'bow') p.weapon = 'bow';
               g.combat.fireArrow(1, 0, { L: g.combat.launchAt(gv.x, gv.y, Math.min(1.5, hurtOf(gv).h * 0.6), 1) });
-              basic = 1.05;
+              basic = Math.max(1.05, (CB.bowStats?.(p)?.drawTime || 0.9) + 0.25);   // tensar de verdad lleva su tiempo
             } else if (d < reach) { g.combat.startMove(0); basic = 0.1; }
           }
           g.update(dt);

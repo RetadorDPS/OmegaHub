@@ -125,7 +125,7 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
     for (const d of actives) {
       const ranged = d.need === 'bow';
       const gv = window.__duel(ranged ? 9 : 1.8);
-      p.cls.slots[0] = d.id; p.cds = {}; p.cdMax = {}; p.mana = p.maxMana; p.fx = (p.fx || []).filter((e) => e.passive);
+      p.cls.slots[0] = d.id; p.cds = {}; p.gcdT = 0; p.cdMax = {}; p.mana = p.maxMana; p.fx = (p.fx || []).filter((e) => e.passive);
       if (d.id === 'recuperacion_aguante') p.stamina = p.maxStamina * 0.3;
       if (p.arrows < 10) p.arrows = 20;
       const hp0 = gv.hp, st0 = p.stamina, mn0 = p.mana, ar0 = p.arrows;
@@ -158,7 +158,7 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
         let tot = 0;
         for (let s = 1; s <= 6; s++) {
           window.__seed(s * 11);
-          const gv = window.__duel(1.7); p.cds = {}; const hp0 = gv.hp;
+          const gv = window.__duel(1.7); p.cds = {}; p.gcdT = 0; const hp0 = gv.hp;
           g.state = 'play'; fn();
           window.__step(2.2, () => window.__hold(gv));
           tot += hp0 - gv.hp;
@@ -178,7 +178,7 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
     const r4 = await page.evaluate(() => {
       const g = window.__maze.game, p = g.player, CK = window.__CK;
       // a campo abierto: 3+ flechas reales en abanico
-      window.__duel(10); p.cls.slots[0] = 'flechas_multiples'; p.cds = {}; p.arrows = 20;
+      window.__duel(10); p.cls.slots[0] = 'flechas_multiples'; p.cds = {}; p.gcdT = 0; p.arrows = 20;
       const n0 = g.combat.arrows.length, a0 = p.arrows;
       g.state = 'play'; g.skills.trigger(0);
       let maxN = 0;
@@ -194,9 +194,16 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
       let beyond = 0, mine = 0;
       if (wallDir !== null) {
         const old = new Set(g.combat.arrows);
-        p.dir = p.body = wallDir; p.pitch = 0; p.lockOn = null; g.combat.aimTarget = null; p.cds = {}; g.state = 'play'; g.skills.trigger(0);
+        p.dir = p.body = wallDir; p.pitch = 0; p.lockOn = null; g.combat.aimTarget = null; p.cds = {}; p.gcdT = 0; g.state = 'play'; g.skills.trigger(0);
         window.__step(1.6);
-        for (const a of g.combat.arrows) { if (old.has(a)) continue; mine++; const d = Math.hypot(a.x - p.x, a.y - p.y); if (d > wallD + 1.2) beyond++; }
+        for (const a of g.combat.arrows) {
+          if (old.has(a)) continue; mine++;
+          // primera piedra en la línea jugador → flecha: la flecha no puede estar más allá
+          const d = Math.hypot(a.x - p.x, a.y - p.y), ux = (a.x - p.x) / (d || 1), uy = (a.y - p.y) / (d || 1);
+          let stone = Infinity;
+          for (let s = 0.5; s < d; s += 0.1) if (w.circleBlocked(p.floor, p.x + ux * s, p.y + uy * s, 0.02)) { stone = s; break; }
+          if (d > stone + 0.7) beyond++;
+        }
       }
       return { n0, maxN, spent, wallDir, wallD, mine, beyond };
     });
@@ -208,12 +215,12 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
       const g = window.__maze.game, p = g.player;
       const out = {};
       // bola de fuego: estalla, quema y deja llamas que son luz del juego (las criaturas se apartan)
-      let gv = window.__duel(8); p.cls.slots[0] = 'bola_fuego'; p.cds = {}; p.mana = p.maxMana;
+      let gv = window.__duel(8); p.cls.slots[0] = 'bola_fuego'; p.cds = {}; p.gcdT = 0; p.mana = p.maxMana;
       const hp0 = gv.hp; g.state = 'play'; g.skills.trigger(0);
       window.__step(1.5, () => window.__hold(gv));
       out.fire = { dmg: Math.round(hp0 - gv.hp), burn: gv.burnT > 0, flames: g.flares.filter((f) => f.kind === 'llama').length, zones: g.skills.zones.filter((z) => z.k === 'flame').length };
       // barrera: el daño se lo come la esfera antes que la vida
-      p.cls.slots[0] = 'barrera'; p.cds = {}; p.mana = p.maxMana; g.state = 'play'; g.skills.trigger(0);
+      p.cls.slots[0] = 'barrera'; p.cds = {}; p.gcdT = 0; p.mana = p.maxMana; g.state = 'play'; g.skills.trigger(0);
       window.__step(0.5);
       const h0 = p.health, b0 = p.barrier;
       p.graceT = 0; p.skillIfr = 0; p.dodge = null; g.damagePlayer(20, 0, 0, 0.2);
@@ -224,7 +231,7 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
       let wallDir = null, wallD = 0;
       for (let k = 0; k < 16 && wallDir === null; k++) { const a = k * Math.PI / 8; for (let d = 1; d < 12; d += 0.25) if (w.circleBlocked(p.floor, p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 0.05)) { wallDir = a; wallD = d; break; } }
       p.dir = p.body = wallDir; p.pitch = 0; p.lockOn = null; g.combat.aimTarget = null;
-      p.cls.slots[0] = 'proyectil_magico'; p.cds = {}; p.mana = p.maxMana; g.state = 'play'; g.skills.trigger(0);
+      p.cls.slots[0] = 'proyectil_magico'; p.cds = {}; p.gcdT = 0; p.mana = p.maxMana; g.state = 'play'; g.skills.trigger(0);
       let far = 0, seen = 0;
       window.__step(2, () => { for (const b of g.skills.spells.bolts) { seen++; far = Math.max(far, Math.hypot(b.x - p.x, b.y - p.y)); } });
       out.wall = { wallD, far: +far.toFixed(2), seen, left: g.skills.spells.bolts.length };
@@ -302,13 +309,33 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
   t(`[${cls}] 8b Partida antigua: carga sin clase, elige una vez con puntos de sus niveles, sin equipo gratis, y no puede cambiarla`,
     r8.pendingOk && r8.chose && r8.pts === r8.L - 1 && !r8.again && r8.gearSame, JSON.stringify({ pend: r8.pendingOk, nivel: r8.L, puntos: r8.pts, otraVez: r8.again, clase: r8.id, equipo: r8.gearSame }));
 
+  // ---------------------------------------------------------------- 8c
+  // recuperación común: tras una habilidad no instantánea, la siguiente espera ~0,6 s (no se encadenan 4 en un segundo)
+  const r8c = await page.evaluate(async () => {
+    const g = window.__maze.game, p = g.player, D = await import('/src/data/classes.js');
+    g.resume?.(); g.state = 'play';
+    p.cds = {}; p.gcdT = 0; p.mana = p.maxMana || 0; p.stamina = p.maxStamina || 100; p.atk = null; g.skills.reset();
+    const ids = Object.keys(p.cls.skills).filter((s) => D.SKILL_DEFS[s].kind === 'active' && !window.__CK.skillBlock(g, s)).slice(0, 2);   // (tras 8b la clase puede ser otra)
+    p.cls.slots[0] = ids[0]; p.cls.slots[1] = ids[1];
+    for (const o of g.grievers) if (o.floor === p.floor) o.sleep?.();
+    const fired = g.skills.trigger(0);
+    g.skills.acts.length = 0; p.atk = null;
+    const blocked = window.__CK.skillBlock(g, ids[1]);
+    for (let i = 0; i < 35; i++) { g.update(0.02); g.skills.acts.length = 0; p.atk = null; g.state = 'play'; }
+    p.mana = p.maxMana || 0; p.stamina = p.maxStamina || 100;
+    const after = window.__CK.skillBlock(g, ids[1]);
+    g.pause();
+    return { ids, fired, blocked, after };
+  });
+  t(`[${cls}] 8c Recuperación común entre habilidades (≈0,6 s)`, r8c.fired && r8c.blocked === 'recarga' && r8c.after == null, JSON.stringify(r8c));
+
   // ---------------------------------------------------------------- 9
   if (cls === 'arquero') {
     const r9 = await page.evaluate(() => {
       const g = window.__maze.game, p = g.player;
       g.resume?.(); g.state = 'play';
       p.cls.slots[0] = p.cls.slots[0] || 'disparo_preciso';
-      p.cds = {}; p.cdMax = {};
+      p.cds = {}; p.gcdT = 0; p.cdMax = {};
       window.__CK.cdStart(p, p.cls.slots[0], 8);
       g.hudT = 0; g.updateHud(0.2);
       const b = document.querySelector('#skillSlots [data-sk="0"]');
@@ -316,7 +343,7 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
       const cost = b.querySelector('.sk-cost').textContent;
       const visible = !document.getElementById('skillSlots').classList.contains('off');
       // multitáctil: un dedo en el joystick (puntero 1) y otro toca la ranura 2 (puntero 2)
-      p.cds = {};
+      p.cds = {}; p.gcdT = 0;
       const b2 = document.querySelector('#skillSlots [data-sk="0"]');
       const r = b2.getBoundingClientRect();
       const stick = document.getElementById('stickHint') || document.getElementById('touch');

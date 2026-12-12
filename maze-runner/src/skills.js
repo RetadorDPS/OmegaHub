@@ -54,11 +54,18 @@ export function registerAll() {
         return cd;
       },
       block: (game) => blockOf(game, d, I),
-      use: (game) => I.use(game, rankVals(game.player, id), d),
+      use: (game) => {
+        const ok = I.use(game, rankVals(game.player, id), d);
+        // recuperación común: una habilidad no instantánea deja un respiro antes
+        // de la siguiente (sin ella se encadenaban las 4 ranuras en un segundo)
+        if (ok !== false && !I.free) game.player.gcdT = GCD;
+        return ok;
+      },
     });
   }
 }
 export const implemented = (id) => !!IMPL[id];
+export const GCD = 0.6;   // s entre habilidades no instantáneas
 
 function blockOf(game, d, I) {
   const p = game.player;
@@ -66,6 +73,7 @@ function blockOf(game, d, I) {
   if (game.state !== 'play' || game.intro || p.health <= 0) return 'ahora no';
   if (p.resting || handsBusy(p) || p.fall) return 'manos ocupadas';
   if (game.skills?.busy && !I.free) return 'ocupado';
+  if (!I.free && p.gcdT > 0) return 'recarga';
   if (d.need === 'melee' && p.weapon === 'bow' && !meleeAvail(p)) return 'sin arma';
   if (d.need === 'bow') {
     if (!p.weapons.includes('bow')) return 'sin arco';
@@ -266,7 +274,7 @@ IMPL.recuperacion_aguante = {
 };
 
 /* ---------------------------------------------------------- arquero
-   Todos los disparos: se tensa solo (≈0,2–0,45 s, con el arco a la vista),
+   Todos los disparos: se tensa solo (≈0,2–0,85 s, como un tensado de verdad, con el arco a la vista),
    se apunta a la criatura fijada, a la de la mira o a la más centrada
    delante (si no hay, adonde mira la cámara) y salen flechas REALES. */
 
@@ -280,13 +288,13 @@ function shoot(game, R, o) {
   return true;
 }
 
-IMPL.disparo_preciso = { use: (game, R) => shoot(game, R, { range: 70, nock: 0.3, shot: { exact: true, crit: true, dmg: R.dmg, pen: R.pen, trailCol: [1, 0.86, 0.35] } }) };
-IMPL.disparo_cargado = { use: (game, R) => shoot(game, R, { range: 60, nock: 0.45, shot: { exact: true, dmg: R.dmg, knock: R.knock, stun: R.stun || 0, trailCol: [1, 0.55, 0.25], kick: 2.2 } }) };
-IMPL.disparo_rapido = { use: (game, R) => shoot(game, R, { range: 45, nock: 0.12, n: R.n, gap: 0.13, power: 0.8, jitter: 0.03, shot: { dmg: R.dmg, trailCol: [0.95, 0.95, 0.8] } }) };
-IMPL.flechas_multiples = { use: (game, R) => shoot(game, R, { range: 40, nock: 0.26, n: R.n, fan: R.spread, shot: { exact: true, dmg: R.dmg, trailCol: [0.8, 0.95, 1] } }) };
-IMPL.disparo_perforante = { use: (game, R) => shoot(game, R, { range: 60, nock: 0.3, shot: { exact: true, dmg: R.dmg, pierce: R.pierce, pen: 0.3, trailCol: [0.7, 1, 0.85] } }) };
+IMPL.disparo_preciso = { use: (game, R) => shoot(game, R, { range: 70, nock: 0.55, shot: { exact: true, crit: true, dmg: R.dmg, pen: R.pen, trailCol: [1, 0.86, 0.35] } }) };
+IMPL.disparo_cargado = { use: (game, R) => shoot(game, R, { range: 60, nock: 0.85, shot: { exact: true, dmg: R.dmg, knock: R.knock, stun: R.stun || 0, trailCol: [1, 0.55, 0.25], kick: 2.2 } }) };
+IMPL.disparo_rapido = { use: (game, R) => shoot(game, R, { range: 45, nock: 0.22, n: R.n, gap: 0.2, power: 0.8, jitter: 0.03, shot: { dmg: R.dmg, trailCol: [0.95, 0.95, 0.8] } }) };
+IMPL.flechas_multiples = { use: (game, R) => shoot(game, R, { range: 40, nock: 0.45, n: R.n, fan: R.spread, shot: { exact: true, dmg: R.dmg, trailCol: [0.8, 0.95, 1] } }) };
+IMPL.disparo_perforante = { use: (game, R) => shoot(game, R, { range: 60, nock: 0.5, shot: { exact: true, dmg: R.dmg, pierce: R.pierce, pen: 0.3, trailCol: [0.7, 1, 0.85] } }) };
 IMPL.disparo_debilitador = {
-  use: (game, R) => shoot(game, R, { range: 60, nock: 0.26, shot: { exact: true, dmg: 0.9, trailCol: [0.8, 0.45, 1],
+  use: (game, R) => shoot(game, R, { range: 60, nock: 0.45, shot: { exact: true, dmg: 0.9, trailCol: [0.8, 0.45, 1],
     onImpact(a, gr) {
       if (!gr) return;
       const k = game.player.cls?.spec === 'cazador' ? 1.4 : 1;
@@ -384,6 +392,7 @@ export class SkillRuntime {
     const g = this.game, p = g.player;
     if (!p) return;
     if (p.skillIfr > 0) p.skillIfr -= dt;
+    if (p.gcdT > 0) p.gcdT = Math.max(0, p.gcdT - dt);
     for (const a of this.acts) { a.t += dt; if (a.k === 'charge') this._charge(a, dt); else if (a.k === 'shot') this._shot(a, dt); }
     if (this.acts.length) this.acts = this.acts.filter((a) => !a.done);
     for (const z of this.zones) { z.t += dt; this._zone(z, dt); }
