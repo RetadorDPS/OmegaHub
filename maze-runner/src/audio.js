@@ -341,6 +341,8 @@ export class Sfx {
   flesh() { this.play('combat.hitFlesh', this._pos({ vol: 0.7 }), () => { this.noise(0.12, 380, 0.2, 1.4, 120); this.tone(90, 0.1, 'sine', 0.12, 50); }); }
   spit() { this.noise(0.28, 900, 0.14, 1.2, 2400); this.tone(220, 0.18, 'sawtooth', 0.05, 90); }
   splat(x, y) { this.play('cr.escupidor.splat', x !== undefined ? { x, y, z: 0.3 } : this._pos(), () => { this.noise(0.35, 700, 0.12, 0.9, 260); this.noise(0.6, 3200, 0.03, 2.5, 1800, 0.1); }); }
+  /** M7A: parada a tiempo: un tintineo largo y agudo sobre el choque (se distingue del bloqueo). */
+  parry() { this.tone(1560, 0.42, 'sine', 0.06, 1480); this.tone(2340, 0.3, 'sine', 0.03, 2200, 0.02); }
   clank() { this.play('combat.clash', this._pos(), () => { this.tone(820, 0.18, 'square', 0.07, 610); this.tone(1260, 0.12, 'triangle', 0.05, 940); this.noise(0.08, 3800, 0.1, 2, 1200); }); this.game?.events?.emit('combat.block', {}); }
   chalk() { this.play('ui.chalk', this._pos(), () => [0, 0.09, 0.2].forEach((d) => this.noise(0.08, 3400, 0.05, 2.5, 2200, d))); }
   paper() { this.play('player.page', this._pos(), () => { this.noise(0.18, 2600, 0.06, 1.2, 1400); this.noise(0.14, 1800, 0.05, 1.2, 3000, 0.16); }); }

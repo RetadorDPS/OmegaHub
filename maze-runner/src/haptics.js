@@ -12,7 +12,7 @@
    ============================================================= */
 
 const HAPTIC = {
-  'player.hurt': 55, 'combat.hit': 18, 'combat.hitHeavy': 32, 'combat.block': 26,
+  'player.hurt': 55, 'combat.hit': 18, 'combat.hitHeavy': 32, 'combat.block': 26, 'combat.parry': [16, 30, 28],
   'combat.kill': [20, 40, 30], 'player.landHeavy': 30, 'world.doors': [60, 80, 60, 80, 120],
 };
 
@@ -28,6 +28,7 @@ export class Haptics {
     ev.on('player.hurt', () => this.buzz('player.hurt'));
     ev.on('combat.hit', (d) => this.buzz(d?.heavy ? 'combat.hitHeavy' : 'combat.hit'));
     ev.on('combat.block', () => this.buzz('combat.block'));
+    ev.on('combat.parry', () => this.buzz('combat.parry'));   // M7A
     ev.on('combat.kill', () => this.buzz('combat.kill'));
     ev.on('player.land', (d) => { if ((d?.h || 0) > 1.5) this.buzz('player.landHeavy'); });
     ev.on('world.doors', (d) => { if (d?.closing) this.buzz('world.doors'); });
