@@ -49,7 +49,18 @@ Todo con los mismos botones de antes.
 
 - Nueva `tools/test-combate.mjs`: 39 comprobaciones (impacto real, muro, pesado, combo, guardia, parada, contraataque, guardia rota, imparables, esquivas por peso, invulnerabilidad, sin atravesar, aguante, turnos de 4 criaturas, aviso visual, pasillo estrecho, base 7B, arco rápido/preparado/cansancio, joystick junto al borde, fijación).
 - `test-grips` 34/34 (con las nuevas posturas de exploración y la segunda mano en guardia), `test-arsenal` en verde, `test-bowpad` 7/7, `test-controls6b` 17/17 ×3.
-- Regresión completa: PENDIENTE.
+- **Regresión completa** (48 `tools/test-*.mjs` en serie, script fuera del repo; registros en `_tmp/regr7a/`, que no se suben): todo en verde salvo los casos de abajo, todos resueltos o explicados:
+  - `test-gameplay` · Pálido «salta … y ataca»: **fallo del arnés que destapó la 7A**. La prueba movía al Pálido con el reloj de la partida parado, y la primera embestida fallida retenía para siempre el turno de ataques nuevo (`rules.attackSlotFree`: respiro `ATK_GAP` entre ataques). En el bucle real el tiempo avanza y el turno caduca. La prueba ahora avanza `game.time` como el bucle real: 64/64 dos veces seguidas.
+  - `test-gameplay` · «Esquivar a tiempo evita el golpe»: falló **una vez** mientras corría otra prueba a la vez (máquina cargada). La prueba pulsa ESQUIVA en cuanto ve la fase de golpe, que es una carrera con el fotograma. Aislado, 8 de 8; en la regresión y en dos repeticiones, verde. No se ha tocado.
+  - `test-criaturas` · director «paso liebre»: **fallo real del juego, de la 6C** (la 6C publicada fallaba igual con el mundo de hoy). `behaviors.preyTick` llevaba todo el movimiento de las presas y nunca leía el destino del director: la liebre daba saltitos junto a su casa. Ahora va a saltos por la ruta A* hasta el sitio (de 80 m a 14 m de ti en 25 s).
+  - `test-criaturas` · director «olfato carroñero» (intermitente): **fallo de la prueba**. Su bucle movía las criaturas sin reponer el presupuesto de A* (`nav.frame`, que el bucle real llama cada fotograma) y las rutas quedaban aplazadas para siempre. Arreglado: 40/40 en 2 de 2 y los dos casos forzados en verde.
+  - `test-parkour` · «Salto en movimiento»: **fallo de la prueba, de la 6C** (igual con la 6C y el mundo de hoy): a 6 m de la fogata había algo sólido a 1,5 m. Ahora busca una pista libre de 6 m: 47/47.
+  - `test-perf` · tiempo de carga (partida 34 s > 30 s): fue mientras yo corría dos pruebas a la vez. Sola: página 7,8 s, título 11,1 s, partida 24,3 s; verde.
+  - `test-biomes` · fugas de geometría: falló una vez por +18 (tolerancia 12) y pasó al repetir (632 → 623; hoy 638 → 681 → 680). Intermitente, ya conocido.
+  - `test-xnav` · «ninguna criatura dentro de un muro»: falló **una vez de cuatro** (un acechador, `r02.s02.c2`, rozando el borde de un muro en (463,98; 47,82)). Las otras tres pasaron, y la 6C también pasó hoy. La ronda nueva de la 7A mueve con la misma comprobación de colisión que el resto y en esta prueba el jugador no esquiva, así que no hay ningún cambio de la 7A que lo explique. **Queda abierto como intermitente (P-M7A-1).**
+- `test-oldsave`: partida guardada con la 6C (`568bdee`) y con la M4 (`95cfc79`) y continuada con la 7A: 9/9 en las dos (mundo y Región 1 idénticos, nada perdido, se vuelve a guardar).
+- `test-sectors` (Región 1 sin cambios), `test-world`, `test-nav`, `test-coop` 26/26, `test-coop-slots` 7/7, `test-squad`, `test-eco` 32/32, `test-ecolargo` 24/24, `test-species` 41/41: verde.
+- `test-singlefile` 5/5 con el `MazeRunner.html` nuevo (33,3 MB, 155 módulos y 348 recursos).
 
 ## 4. Publicación
 
