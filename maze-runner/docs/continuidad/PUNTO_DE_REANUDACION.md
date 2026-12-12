@@ -1,7 +1,14 @@
 > **[2026-12-12] MISIÓN 7B: CLASES, HABILIDADES Y EVOLUCIÓN DEL PERSONAJE. EN EJECUCIÓN.**
 > - Encargo literal: `misiones/M07_B_clases_habilidades.md` (28 puntos más la directriz final). Publicación automática autorizada **por entregas** (E1: arquitectura, selección, atributos, experiencia, árboles, guerrero y arquero; E2: mago, especializaciones, evolución, equilibrio, interfaces). Al terminar, el mensaje final pedido y **esperar la 7C**. No tocar escuadras ni mapa.
 > - Checkpoints: `checkpoints/M07B.md`.
-> - Estado: auditoría en curso.
+> - **E1 hecha, en regresión** (commits `5e41d9b`, `c8112ca` y siguientes):
+>   - Datos: `src/data/classes.js` (3 clases, 6 atributos FUE/DES/VIT/RES/INT/PRE con rendimiento decreciente, 43 habilidades con rangos, 9 especializaciones, dominio de armas). Estado y reglas: `src/classes.js` (`p.cls`, se guarda solo; elegir clase una vez; puntos por nivel nuevo con `peak`; ranuras bloqueadas en combate; XP con `killXpFactor`; `apply()` recalcula modificadores por fuente).
+>   - Habilidades: `src/skills.js` (guerrero y arquero: golpes reales con `combat.skillStrike`, flechas reales con `fireArrow`), `src/spells.js` (mago: proyectiles que chocan con la piedra, rayo encadenado con línea de visión, llamas = luces del juego que espantan, barrera, onda, círculo, niebla), `src/skillfx3d.js` (sprites aditivos, sin luces nuevas), `src/audio.js skill()`.
+>   - UI: `src/skillui.js` (elección de clase en «Nueva partida» con tarjetas; panel P/✦ con árbol con zoom, atributos y cifras finales, dominio; 4 ranuras en el HUD con recarga, coste, bloqueo y efecto; multitáctil). Estilos al final de `styles.css`. Barra de maná `#vbMana`.
+>   - Partidas antiguas: cargan sin clase (`pending`); se elige una vez en el panel con los puntos de sus niveles y sin equipo gratis. Cooperativo/expedición: la última clase elegida en portada.
+>   - Arreglado de paso: el chip del arma decía «Machete» con cualquier arma del catálogo M6A.
+>   - Pruebas: nueva `tools/test-clases.mjs` (verde en las 3 clases), `test-oldsave` contra 7A `95c9f01` verde, `test-world/sectors/nav` verdes. Regresión completa en marcha (`_tmp/regr/summary.txt`, script `_tmp/regr.sh`, fuera del repo).
+> - **E2 preparada sin conectar:** `src/specskills.js` (baluarte, furia, danza de acero, tiro certero, trampa de cazador, patada y salto). Se importa en `game.js` tras publicar la E1. Pendiente E2: probar especializaciones, equilibrio contra todos los tipos de criatura, pulido de UI, cierre.
 > - Versión recuperable anterior: 7A `95c9f01` (`dpl_HF59yqqtGPVQhfbShYVeKtaijZmG`, `f7a1`).
 
 > **[2026-12-12] MISIÓN 7A: COMBATE AVANZADO, REALISMO FÍSICO Y CONTROL DEL PERSONAJE. COMPLETADA, VERIFICADA Y PUBLICADA.**
