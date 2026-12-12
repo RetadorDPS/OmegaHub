@@ -212,7 +212,7 @@ export class Griever {
     this.dead = false; this.deadT = 0; this.dormant = false;
     this.maxHp = hp; this.hp = hp;
     this.state = PATROL; this.alertTimer = 0; this.stun = 0; this.hitT = 0; this.target = null; this.atk = null; this.jumpH = 0;
-    this.fled = false; this.fleeT = 0; this.enraged = false; this.slowT = 0; this.burnT = 0; this.bleedT = 0;
+    this.fled = false; this.fleeT = 0; this.enraged = false; this.slowT = 0; this.burnT = 0; this.bleedT = 0; this.stunFat = 0;
   }
 
   sleep() {
