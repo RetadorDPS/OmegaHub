@@ -2,7 +2,8 @@
    Duelos simulados en el juego real (g.update a paso fijo, la IA de la
    criatura ataca de verdad). El corredor lo lleva un bot sencillo e igual
    para todos: se encara, se acerca o mantiene distancia según su clase,
-   corre (gastando aguante) si la criatura huye lejos,
+   corre (gastando aguante) si la criatura huye, no lanza golpes «cansados»
+   (espera a tener aguante),
    usa sus ranuras cuando están listas y si no, el ataque básico (golpe,
    flecha o proyectil; sin maná, el bastón). No esquiva ni bloquea: mide
    la clase, no la habilidad del jugador.
@@ -147,12 +148,14 @@ for (const cls of CLASSES) {
           });
         }
         const hp0 = p.health, Tmax = cfg.boss ? 240 : cfg.foes.length > 1 ? 120 : 75;
-        let T = 0, basic = 0, meds = 0, died = false; const tr = [];
+        let T = 0, basic = 0, meds = 0, died = false, cur = null; const tr = [];
         const dt = 0.02;
         while (T < Tmax && p.health > 0) {
           const live = foes.filter((f) => !f.dead);
           if (!live.length) break;
-          const gv = live.reduce((m, f) => (Math.hypot(f.x - p.x, f.y - p.y) < Math.hypot(m.x - p.x, m.y - p.y) ? f : m));
+          // se centra en una criatura hasta abatirla (como un jugador); luego, la más cercana
+          if (!cur || cur.dead) cur = live.reduce((m, f) => (Math.hypot(f.x - p.x, f.y - p.y) < Math.hypot(m.x - p.x, m.y - p.y) ? f : m));
+          const gv = cur;
           const dx = gv.x - p.x, dy = gv.y - p.y, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
           if (!p.atk && !p.dodge) { p.dir = p.body = a; }
           p.lockOn = gv;
@@ -190,7 +193,7 @@ for (const cls of CLASSES) {
             if (kite && d < (ranged ? 6.5 : 4.5)) shove(p, w, -Math.cos(a) * 3.6 * dt, -Math.sin(a) * 3.6 * dt, g);
             else if (!kite && d > reach - 0.3) {
               // lejos (p. ej. una criatura que huye herida), corre como lo haría un jugador, gastando aguante
-              const run = d > reach + 0.4 && p.stamina > 12;
+              const run = d > reach - 0.1 && p.stamina > 12;
               const sp = run ? PL.SPRINT : 4.2;
               if (run) p.stamina = Math.max(0, p.stamina - PL.SPRINT_DRAIN * dt);
               shove(p, w, Math.cos(a) * sp * dt, Math.sin(a) * sp * dt, g);
@@ -214,7 +217,7 @@ for (const cls of CLASSES) {
               if (p.weapon !== 'bow') p.weapon = 'bow';
               g.combat.fireArrow(1, 0, { L: g.combat.launchAt(gv.x, gv.y, Math.min(1.5, hurtOf(gv).h * 0.6), 1) });
               basic = Math.max(1.05, (CB.bowStats?.(p)?.drawTime || 0.9) + 0.25);   // tensar de verdad lleva su tiempo
-            } else if (d < reach && !((cfg.boss || cfg.guard) && p.stamina < 35 && !(gv._brain?.open > 0))) { g.combat.startMove(0); basic = 0.1; }   // en los escenarios guarda aguante para cubrirse o esquivar
+            } else if (d < reach && p.stamina >= 12 && !((cfg.boss || cfg.guard) && p.stamina < 35 && !(gv._brain?.open > 0))) { g.combat.startMove(0); basic = 0.1; }   // sin golpes «cansados»; en los escenarios guarda aguante para cubrirse o esquivar
           }
           g.update(dt);
           T += dt;

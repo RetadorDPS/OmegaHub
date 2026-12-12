@@ -23,7 +23,7 @@ import { defOf, makeInstance, equipNew } from './inventory.js';
 import { familyOf } from './data/items.js';
 import { armorReduction } from './gearcalc.js';
 
-const ADD_KEYS = new Set(['crit', 'arrowKeep', 'killStam', 'aplomo']);
+const ADD_KEYS = new Set(['crit', 'arrowKeep', 'killStam', 'aplomo', 'remate']);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------------------------------------------------------- estado */

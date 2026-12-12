@@ -356,6 +356,41 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
   t(`[${cls}] 8b Partida antigua: carga sin clase, elige una vez con puntos de sus niveles, sin equipo gratis, y no puede cambiarla`,
     r8.pendingOk && r8.chose && r8.pts === r8.L - 1 && !r8.again && r8.gearSame, JSON.stringify({ pend: r8.pendingOk, nivel: r8.L, puntos: r8.pts, otraVez: r8.again, clase: r8.id, equipo: r8.gearSame }));
 
+  // ---------------------------------------------------------------- 9
+  if (cls === 'arquero') {
+    const r9 = await page.evaluate(() => {
+      const g = window.__maze.game, p = g.player;
+      g.resume?.(); g.state = 'play';
+      p.cls.slots[0] = p.cls.slots[0] || 'disparo_preciso';
+      p.cds = {}; p.gcdT = 0; p.cdMax = {};
+      window.__CK.cdStart(p, p.cls.slots[0], 8);
+      g.hudT = 0; g.updateHud(0.2);
+      const b = document.querySelector('#skillSlots [data-sk="0"]');
+      const cooling = b.classList.contains('cooling') && parseFloat(b.style.getPropertyValue('--cd')) > 0.5;
+      const cost = b.querySelector('.sk-cost').textContent;
+      const visible = !document.getElementById('skillSlots').classList.contains('off');
+      // multitáctil: un dedo en el joystick (puntero 1) y otro toca la ranura 2 (puntero 2)
+      p.cds = {}; p.gcdT = 0;
+      const b2 = document.querySelector('#skillSlots [data-sk="0"]');
+      const r = b2.getBoundingClientRect();
+      const stick = document.getElementById('stickHint') || document.getElementById('touch');
+      const ev = (el, type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+      ev(stick, 'pointerdown', 1, 80, 300);
+      ev(stick, 'pointermove', 1, 110, 270);
+      g.input.press.skill0 = false;
+      ev(b2, 'pointerdown', 2, r.x + r.width / 2, r.y + r.height / 2);
+      ev(b2, 'pointerup', 2, r.x + r.width / 2, r.y + r.height / 2);
+      const pressed = !!g.input.press.skill0;
+      const arrows0 = p.arrows;
+      g.update(0.02);
+      const fired = g.skills.acts.length > 0 || p.arrows < arrows0 || window.__CK.cdFrac(p, p.cls.slots[0]) > 0;
+      ev(stick, 'pointerup', 1, 110, 270);
+      g.pause();
+      return { cooling, cost, visible, pressed, fired };
+    });
+    t('[arquero] 9 HUD: ranura con recarga y coste; con un dedo en el joystick, otro dedo dispara la habilidad', r9.visible && r9.cooling && r9.pressed && r9.fired, JSON.stringify(r9));
+  }
+  // (al final: deja cargada otra partida)
   // ---------------------------------------------------------------- 11 dificultades (punto 23)
   // en las 4 dificultades: morir con la clase la conserva (rangos, ranuras, atributos, especialización)
   // y la recalcula; no se puede cambiar ni la clase ni la dificultad al volver a cargar; Pesadilla borra la partida
@@ -401,40 +436,6 @@ for (const cls of CLASS_IDS.filter((c) => !process.env.CLS || c === process.env.
   t(`[${cls}] 11 Muerte en las 4 dificultades: la clase se conserva, no se cambia ni la clase ni la dificultad; Pesadilla es permanente`,
     Object.entries(r11).every(([k, v]) => v.died && (k === 'pesadilla' ? v.perma && v.gone : !v.perma && v.revived && v.same && v.stats && v.noSwap && v.reload)), '\n     ' + d11.join('\n     '));
 
-  // ---------------------------------------------------------------- 9
-  if (cls === 'arquero') {
-    const r9 = await page.evaluate(() => {
-      const g = window.__maze.game, p = g.player;
-      g.resume?.(); g.state = 'play';
-      p.cls.slots[0] = p.cls.slots[0] || 'disparo_preciso';
-      p.cds = {}; p.gcdT = 0; p.cdMax = {};
-      window.__CK.cdStart(p, p.cls.slots[0], 8);
-      g.hudT = 0; g.updateHud(0.2);
-      const b = document.querySelector('#skillSlots [data-sk="0"]');
-      const cooling = b.classList.contains('cooling') && parseFloat(b.style.getPropertyValue('--cd')) > 0.5;
-      const cost = b.querySelector('.sk-cost').textContent;
-      const visible = !document.getElementById('skillSlots').classList.contains('off');
-      // multitáctil: un dedo en el joystick (puntero 1) y otro toca la ranura 2 (puntero 2)
-      p.cds = {}; p.gcdT = 0;
-      const b2 = document.querySelector('#skillSlots [data-sk="0"]');
-      const r = b2.getBoundingClientRect();
-      const stick = document.getElementById('stickHint') || document.getElementById('touch');
-      const ev = (el, type, id, x, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, clientX: x, clientY: y, bubbles: true, cancelable: true }));
-      ev(stick, 'pointerdown', 1, 80, 300);
-      ev(stick, 'pointermove', 1, 110, 270);
-      g.input.press.skill0 = false;
-      ev(b2, 'pointerdown', 2, r.x + r.width / 2, r.y + r.height / 2);
-      ev(b2, 'pointerup', 2, r.x + r.width / 2, r.y + r.height / 2);
-      const pressed = !!g.input.press.skill0;
-      const arrows0 = p.arrows;
-      g.update(0.02);
-      const fired = g.skills.acts.length > 0 || p.arrows < arrows0 || window.__CK.cdFrac(p, p.cls.slots[0]) > 0;
-      ev(stick, 'pointerup', 1, 110, 270);
-      g.pause();
-      return { cooling, cost, visible, pressed, fired };
-    });
-    t('[arquero] 9 HUD: ranura con recarga y coste; con un dedo en el joystick, otro dedo dispara la habilidad', r9.visible && r9.cooling && r9.pressed && r9.fired, JSON.stringify(r9));
-  }
   await page.close();
 }
 

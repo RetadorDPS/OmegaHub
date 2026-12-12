@@ -1067,6 +1067,9 @@ export class Combat {
     let crit = false;
     const cc = (S?.crit || 0) + (a.special === 'counter' ? 0.35 : 0) + bonus(p, 'crit');
     if (Math.random() < cc) { dmg *= S?.critMul || 1.5; crit = true; }
+    // M7B: remate del guerrero (rasgo innato): al cuerpo a cuerpo remata lo que ya está herido de muerte, antes de que huya
+    const rem = bonus(p, 'remate');
+    if (rem > 0 && !gr._brain && gr.hp < gr.maxHp * 0.3) dmg *= 1 + rem;
     const wgt = cfg?.weight ?? 0.15;
     const mass = Math.max(0.6, gr.V?.scale || 1) * (gr.V?.rad || 1);
     let stagger = (m.stagger * (S?.stagger ?? 1) * mod(p, 'stagger') * (a.heavy ? 1 + 0.5 * (a.chargeK || 0) : 1)) * (a.skill?.stagger || 1);

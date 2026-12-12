@@ -58,12 +58,12 @@ export const CLASSES = {
     tagline: 'Acero, aguante y primera línea.',
     desc: 'Aguanta el golpe y lo devuelve. Domina las armas cuerpo a cuerpo, el escudo y la guardia: cada habilidad suya es un golpe de verdad que hay que acertar.',
     style: 'Cuerpo a cuerpo · guardia y contraataque',
-    strengths: ['Mucha vida y aguante (+4 de vida por nivel, −10 % de daño recibido)', 'Aplomo: un golpe recibido no le corta el suyo ya lanzado', 'Golpes que aturden y rompen corazas', 'Aguanta manadas en pasillos'],
+    strengths: ['Mucha vida (+4 por nivel) y −10 % de daño recibido', 'Aguante: +25 % de recuperación, golpes −15 % de coste', 'Aplomo (no le cortan el golpe) y remate (+50 % a los heridos de muerte)', 'Rompe corazas y aguanta manadas en pasillos'],
     weaknesses: ['Poco alcance', 'Sufre contra lo que dispara de lejos', 'Depende del aguante'],
     base: { fue: 7, des: 3, vit: 6, res: 6, int: 1, pre: 2 },
     affinity: ['machete', 'espada_corta', 'espada_larga', 'espada_pesada', 'hacha_ligera', 'hacha_guerra', 'maza', 'martillo', 'escudo', 'lanza'],
     affinityMods: { dmg: 1.05, atkCost: 0.92 },
-    innate: { hpLvl: 4, mods: { dmgTaken: 0.9 }, add: { aplomo: 1 } },   // M7B: la primera línea de verdad (src/classes.js · apply)
+    innate: { hpLvl: 4, mods: { dmgTaken: 0.9, stamRegen: 1.25, atkCost: 0.85 }, add: { aplomo: 1, remate: 0.5 } },   // M7B: la primera línea de verdad (src/classes.js · apply)
     start: { gear: [['hachuela', 'comun']], items: { medkit: 1 }, arrows: 0, skills: ['golpe_poderoso', 'embestida'] },
     gearText: 'Hachuela · 1 botiquín',
     specs: ['guardian', 'berserker', 'maestro_armas'],
