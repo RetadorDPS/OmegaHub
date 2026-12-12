@@ -2197,11 +2197,12 @@ export class Game {
     if (e.weaponChip) {
       const wp = WEAPONS[p.weapon] || WEAPONS.fists;
       if (p.weapon === 'bow') {
-        const bn = BOWS[p.bowId]?.name || wp.name;
+        const bn = defOf(p.bowId)?.name || BOWS[p.bowId]?.name || wp.name;   // M7B: también los arcos del catálogo M6A
         const at = p.arrowType || 'flecha_comun';
         const left = at === 'flecha_comun' ? `${p.arrows} flechas${p.arrowsWorn ? ` (${p.arrowsWorn} gastadas)` : ''}` : `${p.ammo[at] || 0} ${ARROWS[at].name.toLowerCase()} · ${p.arrows} comunes`;
         e.weaponChip.textContent = `${wp.icon} ${bn} · ${left}`;
-      } else if (p.weapon === 'machete') e.weaponChip.textContent = `${wp.icon} ${SWORDS[p.bladeId || DEFAULT_BLADE]?.name || wp.name}`;
+      } else if (p.weapon === 'machete') e.weaponChip.textContent = `${wp.icon} ${defOf(p.bladeId)?.name || SWORDS[p.bladeId || DEFAULT_BLADE]?.name || wp.name}`;   // M7B: el nombre del arma del catálogo (antes salía «Machete»)
+      else if (p.weapon === 'spear') e.weaponChip.textContent = `${wp.icon} ${defOf(p.spearId)?.name || wp.name}`;
       else e.weaponChip.textContent = `${wp.icon} ${wp.name}`;
     }
     this.minimap?.drawCompass(e.compass, this);
