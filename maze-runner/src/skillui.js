@@ -90,8 +90,10 @@ export function classCardHtml(id) {
       <p class="cls-meta"><i>Especializaciones (nivel ${PROG.specLevel})</i> ${specs}</p>
     </div></div>`;
 }
+/** Una clase se puede elegir cuando sus habilidades iniciales ya funcionan (el mago llega en la entrega 2). */
+export const playable = (id) => !!CLASSES[id] && CLASSES[id].start.skills.every((s) => implemented(s));
 export function classPickHtml(sel) {
-  return CLASS_IDS.map((id) => { const C = CLASSES[id]; return `<button type="button" class="cls-chip${id === sel ? ' on' : ''}" data-cls="${id}" style="--cc:${C.color}" role="radio" aria-checked="${id === sel}">${svg(C.emblem)}<b>${esc(C.name)}</b></button>`; }).join('');
+  return CLASS_IDS.map((id) => { const C = CLASSES[id], ok = playable(id); return `<button type="button" class="cls-chip${id === sel ? ' on' : ''}${ok ? '' : ' soon'}" data-cls="${id}" style="--cc:${C.color}" role="radio" aria-checked="${id === sel}"${ok ? '' : ' disabled title="Llega en la próxima entrega"'}>${svg(C.emblem)}<b>${esc(C.name)}</b>${ok ? '' : '<small>pronto</small>'}</button>`; }).join('');
 }
 
 /* ---------------------------------------------------------- UI */
@@ -113,11 +115,11 @@ export class SkillUI {
     const pick = document.getElementById('clsPick');
     if (pick) {
       let sel = 'guerrero';
-      try { const s = localStorage.getItem('mazerunner.cls'); if (CLASSES[s]) sel = s; } catch { /* ignorar */ }
+      try { const s = localStorage.getItem('mazerunner.cls'); if (playable(s)) sel = s; } catch { /* ignorar */ }
       this.newCls = sel;
       const paint = () => { pick.innerHTML = classPickHtml(this.newCls); document.getElementById('clsCard').innerHTML = classCardHtml(this.newCls); };
       pick.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-cls]'); if (!b) return;
+        const b = e.target.closest('[data-cls]'); if (!b || !playable(b.dataset.cls)) return;
         this.newCls = b.dataset.cls;
         try { localStorage.setItem('mazerunner.cls', this.newCls); } catch { /* ignorar */ }
         paint();
@@ -342,9 +344,9 @@ export class SkillUI {
       if (chip) { this._choice = chip.dataset.cls; this.render(); }
       return;
     }
-    if (b.dataset.cls) { this._choice = b.dataset.cls; this.render(); return; }
+    if (b.dataset.cls) { if (playable(b.dataset.cls)) { this._choice = b.dataset.cls; this.render(); } return; }
     if (b.dataset.choose) {
-      if (K.chooseClass(g, b.dataset.choose, false)) { g.audio.reward?.(); g.toast?.(`✦ Ahora eres ${CLASSES[b.dataset.choose].name.toLowerCase()}`, 2.4); }
+      if (playable(b.dataset.choose) && K.chooseClass(g, b.dataset.choose, false)) { g.audio.reward?.(); g.toast?.(`✦ Ahora eres ${CLASSES[b.dataset.choose].name.toLowerCase()}`, 2.4); }
       this.tab = 'tree'; this.render(); return;
     }
     if (b.dataset.zoom) { this._setZoom(this.zoom * (b.dataset.zoom > 0 ? 1.15 : 0.87)); return; }

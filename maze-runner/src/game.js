@@ -58,7 +58,8 @@ import { Navigation } from './ai/nav.js';
 import { NoiseField } from './ai/perception.js';
 import { Combat } from './combat.js';
 import { mod } from './combatkit.js';
-import { SkillRuntime, registerAll as registerSkills } from './skills.js';
+import { SkillRuntime, registerAll as registerSkills, implemented } from './skills.js';
+import { Spells } from './spells.js';   // M7B: hechizos del mago (registra sus IMPL antes de registerSkills)
 import { ensureCls, chooseClass, apply as clsApplyAll, api as clsApi, killXpFactor } from './classes.js';
 import { CLASSES } from './data/classes.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
@@ -139,7 +140,8 @@ export class Game {
       btnCancelAim: document.getElementById('btnCancelAim'),
     });
     this.combat = new Combat(this);
-    this.skills = new SkillRuntime(this);   // M7B: habilidades en curso (src/skills.js)
+    this.skills = new SkillRuntime(this);
+    this.skills.spells = new Spells(this);   // M7B: hechizos (src/spells.js)
     this.cls = clsApi(this);                // M7B: progresión del personaje (src/classes.js)
     this.hitStop = 0;     // micro-pausa al impactar (s reales)
     this.slowMo = 0;      // cámara lenta tras abatir (s reales)
@@ -168,6 +170,7 @@ export class Game {
       vbBattery: document.getElementById('vbBattery'),
       barStamina: document.getElementById('barStamina'),
       barBattery: document.getElementById('barBattery'),
+      vbMana: document.getElementById('vbMana'), barMana: document.getElementById('barMana'), mnNum: document.getElementById('mnNum'),
       flareCount: document.getElementById('flareCount'),
       clock: document.getElementById('clock'),
       clockLabel: document.getElementById('clockLabel'),
@@ -402,7 +405,11 @@ export class Game {
     // inicial incluido). Partida de antes de la 7B: sin clase hasta que el
     // jugador la elija una vez en el panel (P); sus niveles le dan los puntos.
     ensureCls(this.player);
-    if (!resume && opts.cls && CLASSES[opts.cls] && !this.player.cls.id) chooseClass(this, opts.cls, true);
+    // cooperativo y expedición no pasan por «Nueva partida»: usan la última clase elegida en la portada
+    let wantCls = opts.cls;
+    if (!wantCls && (opts.coop || opts.expedition)) { try { wantCls = localStorage.getItem('mazerunner.cls'); } catch { /* ignorar */ } }
+    if (wantCls && !CLASSES[wantCls]?.start.skills.every((s) => implemented(s))) wantCls = null;   // clase aún no jugable
+    if (!resume && wantCls && CLASSES[wantCls] && !this.player.cls.id) chooseClass(this, wantCls, true);
     clsApplyAll(this);
     if (resume && this.player.cls.pending) setTimeout(() => this.state === 'play' && this.toast('✦ Novedad: elige la clase de tu corredor (Guerrero, Arquero o Mago) en el panel de habilidades (P o ✦). Tus niveles ya te dan sus puntos.', 7), 2500);
     this.runLock = diffLock(this.runId, this.difficulty, this.runCreated);
@@ -2114,8 +2121,15 @@ export class Game {
     if (this.hudT > 0) return;
     this.hudT = 0.1;
     this.touchUi?.update();
+    this.skillHud?.();   // M7B: ranuras de habilidad
 
     const p = this.player, w = this.world, e = this.hudEl;
+    // M7B: maná (solo si la clase lo usa)
+    if (e.vbMana) {
+      const mm = p.maxMana || 0;
+      e.vbMana.classList.toggle('hidden', !(mm > 0));
+      if (mm > 0) { e.barMana.style.width = `${Math.max(0, Math.min(100, (p.mana || 0) / mm * 100))}%`; e.mnNum.textContent = Math.round(p.mana || 0); e.vbMana.classList.toggle('low', (p.mana || 0) < 0.2 * mm); }
+    }
     const total = DAY_LEN + NIGHT_LEN;
     if (e.sectorName) { let lb = w.regionLabel(p.floor, p.x, p.y); if (this.siege?.active && lb === 'El Área · Zona segura') lb = 'El Área · Asedio'; if (this.escape?.active) lb = 'Túneles de CRUEL · Huida'; e.sectorName.textContent = lb; }
     if (e.doorState) {

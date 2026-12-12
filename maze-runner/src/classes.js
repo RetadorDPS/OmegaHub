@@ -19,7 +19,7 @@
 import { CLASSES, CLASS_IDS, SPECS, SKILL_DEFS, ATTRS, ATTR_IDS, ATTR_FLOORS, PROG, PASSIVE_CAPS, attrEff, maxRankOf, MASTERY_FAMILIES } from './data/classes.js';
 import { addMod, removeMod, mod, bonus } from './combatkit.js';
 import { refreshPlayerStats } from './rules.js';
-import { defOf, makeInstance, give } from './inventory.js';
+import { defOf, makeInstance, equipNew } from './inventory.js';
 import { familyOf } from './data/items.js';
 import { armorReduction } from './gearcalc.js';
 
@@ -90,7 +90,7 @@ function grantStart(game, C) {
   for (const [def, rar] of C.start.gear) {
     if (!defOf(def)) continue;
     const inst = makeInstance(p, def, { rar, from: 'clase', mode: game.difficulty });
-    if (inst) give(game, inst);
+    if (inst) equipNew(game, inst);   // el arma de la clase sustituye al machete de serie (sin ejemplar)
   }
   if (C.start.arrows) p.arrows = (p.arrows || 0) + C.start.arrows;
   for (const [k, n] of Object.entries(C.start.items || {})) for (let i = 0; i < n; i++) game.addToBag?.(k);

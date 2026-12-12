@@ -24,6 +24,7 @@ import { RESOURCES } from './data/exploration.js';
 import { CoopUI } from './coopui.js';
 import { SquadUI } from './squadui.js';
 import { CraftUI } from './craftui.js';
+import { SkillUI } from './skillui.js';
 import { CRAFT_MATS } from './data/recipes.js';
 import { ownedLamps, selectLamp, lensMul, cellMul } from './lightsources.js';
 import { LIGHT_DEFS } from './data/lights.js';
@@ -99,7 +100,7 @@ export class UI {
     this.game = game;
     game.ui = this; // V19: el panel de la secuencia se abre desde el juego
     this.el = (id) => document.getElementById(id);
-    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq', 'panelNew', 'panelSaves', 'panelCoop', 'panelCrew', 'panelCraft'];
+    this.panels = ['panelTitle', 'panelHelp', 'panelScores', 'panelPause', 'panelEnd', 'panelLore', 'panelBag', 'panelTalk', 'panelSettings', 'panelSlots', 'panelSeq', 'panelNew', 'panelSaves', 'panelCoop', 'panelCrew', 'panelCraft', 'panelSkills'];
     this.menuPanels = ['panelTitle', 'panelHelp', 'panelScores', 'panelNew', 'panelSaves', 'panelCoop'];
     this.seedMode = 'daily';
     this.difficulty = (() => { try { return localStorage.getItem('mazerunner.diff') || 'normal'; } catch { return 'normal'; } })();
@@ -688,6 +689,10 @@ export class UI {
     this.squadUi.boot();
     // M6B-2 §26–30: fabricación, reparación, mejoras y fusión
     this.craft = new CraftUI(this);
+    // M7B: clase, árbol de habilidades, atributos y ranuras del HUD
+    this.skillUi = new SkillUI(this);
+    this.skillUi.boot();
+    g.skillHud = () => this.skillUi.updateHud();
     this.el('btnCraftBag')?.addEventListener('click', () => { this.renderBag(); this.showPanel('panelBag'); });
     // EXTRA: panel de diagnóstico (Pausa → Diagnóstico, ?diag=1 o F3)
     this.diag = new Diag(g);
@@ -967,7 +972,7 @@ export class UI {
       seedMode = this.seedMode;
       seed = parseInt(this.el('inpSeed').value, 10) || 0;
     }
-    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty, slot: getActiveSlot() };
+    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty, slot: getActiveSlot(), cls: this.skillUi?.newCls };
     clearRun(); // partida nueva en la ranura activa (ya confirmada si estaba ocupada)
     this.lastOpts = opts;
     this.showPanel(null);

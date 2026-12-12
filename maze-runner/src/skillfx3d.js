@@ -12,7 +12,7 @@
    ============================================================= */
 import * as THREE from '../vendor/three.module.js';
 
-const RINGS = 14, GLOWS = 40, BEAM_SEG = 96;
+const RINGS = 14, GLOWS = 64, BEAM_SEG = 96;
 
 function glowTex() {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -91,6 +91,13 @@ export class SkillFx3D {
       for (const z of S.zones) {
         if (z.floor !== f) continue;
         const fade = Math.min(1, (z.dur - z.t) / 0.6, z.t / 0.25);
+        if (z.k === 'flame') {   // llamas: lenguas de luz que suben y titilan (sin luces nuevas)
+          for (let i = 0; i < 3; i++) {
+            const ph = (t * 1.7 + i * 0.33 + z.x * 0.1) % 1, ox = Math.sin(i * 2.1 + z.y) * z.r * 0.35, oy = Math.cos(i * 2.1 + z.x) * z.r * 0.35;
+            glow(z.x + ox, 0.25 + ph * 0.9, z.y + oy, (0.75 - ph * 0.45) * (0.9 + 0.2 * Math.sin(t * 19 + i)), i ? 0xff6a20 : 0xffb050, 0.85 * fade * (1 - ph * 0.6));
+          }
+          continue;
+        }
         ring(z.x, z.y, 0.05, z.r, z.col, 0.55 * fade);
         if (z.k !== 'caltrops') ring(z.x, z.y, 0.06, z.r * (0.4 + 0.6 * ((t * 0.8) % 1)), z.col, 0.4 * fade);
       }

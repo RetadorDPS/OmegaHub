@@ -82,7 +82,7 @@ export function arrowsLeft(p) {
 /* ---------------------------------------------------------- utilidades */
 
 /** Cambia el arma en la mano sin pasar por el ciclo (habilidad de arco o de cuerpo a cuerpo). */
-function ensureWeapon(game, kind) {
+export function ensureWeapon(game, kind) {
   const p = game.player;
   if (kind === 'bow' && p.weapon !== 'bow' && p.weapons.includes('bow')) { p.weapon = 'bow'; p.atk = null; game.audio.equip?.('bow'); }
   if (kind === 'melee' && p.weapon === 'bow') {
@@ -114,10 +114,10 @@ export function pickTarget(game, range, cone = 0.38) {
   return best;
 }
 const isBig = (gr) => (gr.V?.scale || 1) >= 1.25 || !!gr.bossId || !!gr.alpha;
-const aimH = (gr) => (gr.jumpH || 0) + Math.min(1.6, hurtOf(gr).h * 0.6 + 0.3);
+export const aimH = (gr) => (gr.jumpH || 0) + Math.min(1.6, hurtOf(gr).h * 0.6 + 0.3);
 
 /** Postura de habilidad (clip de la biblioteca) sin golpe. Con el arco en la mano, sin clip. */
-function pose(game, anim, onAct, t = { wind: 0.16, act: 0.12, rec: 0.25 }) {
+export function pose(game, anim, onAct, t = { wind: 0.16, act: 0.12, rec: 0.25 }) {
   const p = game.player;
   if (p.weapon === 'bow' || !game.combat.skillStrike({ anim, ...t, dmg: 0, reach: 0, arc: 0, lunge: 0, stagger: 0, cost: 0, pose: true }, { id: 'pose:' + anim, onAct: () => onAct() })) onAct();
   return true;
@@ -356,7 +356,7 @@ export class SkillRuntime {
     this.beams = [];   // rayos (src/spells.js)
     this._msgT = 0;
   }
-  reset() { this.acts.length = 0; this.zones.length = 0; this.fx.length = 0; this.bolts.length = 0; this.beams.length = 0; }
+  reset() { this.acts.length = 0; this.zones.length = 0; this.fx.length = 0; this.bolts = []; this.beams = []; this.spells?.reset(); }
   get busy() { return this.acts.some((a) => a.k === 'charge' || a.k === 'shot'); }
 
   /** Toca la ranura i del HUD (0..3). Devuelve true si salió. */
