@@ -1,3 +1,9 @@
+> **[2026-12-12] MISIÓN 7B: CLASES, HABILIDADES Y EVOLUCIÓN DEL PERSONAJE. EN EJECUCIÓN.**
+> - Encargo literal: `misiones/M07_B_clases_habilidades.md` (28 puntos más la directriz final). Publicación automática autorizada **por entregas** (E1: arquitectura, selección, atributos, experiencia, árboles, guerrero y arquero; E2: mago, especializaciones, evolución, equilibrio, interfaces). Al terminar, el mensaje final pedido y **esperar la 7C**. No tocar escuadras ni mapa.
+> - Checkpoints: `checkpoints/M07B.md`.
+> - Estado: auditoría en curso.
+> - Versión recuperable anterior: 7A `95c9f01` (`dpl_HF59yqqtGPVQhfbShYVeKtaijZmG`, `f7a1`).
+
 > **[2026-12-12] MISIÓN 7A: COMBATE AVANZADO, REALISMO FÍSICO Y CONTROL DEL PERSONAJE. COMPLETADA, VERIFICADA Y PUBLICADA.**
 > - Cierre: commit `95c9f01` → `dpl_HF59yqqtGPVQhfbShYVeKtaijZmG` (READY); en producción `sw.js` sirve `f7a1` y `src/strikes.js` existe; APK correcta (run 48984857540). Informe final: `docs/fase7/INFORME_M7A.md`.
 > - **Próxima acción: esperar a que el propietario pida la misión 7B** (clases, habilidades y evolución del personaje). **No empezarla sin el encargo.** Base preparada: `src/combatkit.js` (modificadores, recargas, efectos, registro de habilidades) y el hueco `#skillSlots` en los controles.
