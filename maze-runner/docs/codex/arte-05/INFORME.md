@@ -1,3 +1,5 @@
+> **Actualización del lote 2** · [Evidencias](lote2/PARA_CHATGPT.md) · [Informe](lote2/INFORME.md) · Ejecutable `a2a5ac7d0c8d7ef7d769d0b8060761343ab2c5b4`. A continuación se conserva el informe del lote 1.
+
 # Arte 05 · Primer lote de reconstrucción
 
 **Estado al 13 de diciembre de 2026** · Apto para validar en una Preview aislada. Queda pendiente la aprobación artística y técnica para el dominio principal. Codex no ha desplegado. [Índice de 56 imágenes y vídeo](PARA_CHATGPT.md) · [Guía de Claude](../../../DESPLEGAR_CON_CLAUDE.md)

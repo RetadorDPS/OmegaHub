@@ -1,4 +1,16 @@
-# Arte 05 · Reanudación del lote 1
+# Arte 05 · Reanudar desde el lote 2
+
+**Abierta.** Rama codex/produccion-artistica-05. Ejecutable `a2a5ac7d0c8d7ef7d769d0b8060761343ab2c5b4` sobre el lote 1. Comprobar la punta de Claude antes de integrar. Codex produce y verifica arte. Claude mantiene los sistemas, valida y publica. No se ha desplegado.
+
+[Comparaciones](../../codex/arte-05/lote2/PARA_CHATGPT.md) · [Informe](../../codex/arte-05/lote2/INFORME.md) · [Guía de publicación](../../../DESPLEGAR_CON_CLAUDE.md).
+
+- 43da558f introduce cinco modelos y tres asociaciones reales.
+- 643da8d0 modifica el claro y los Primeros. 28382262 interviene los sectores 1 y 2 y añade parkour.
+- 12de30fd incorpora colosos de taller y revisa el oso. El ejecutable de arriba incluye la revisión final de radios, oclusión, detalle facial, paquete único y pruebas. Caché f7c1-arte05-2.
+- Siguiente trabajo. Validar en móvil y cooperativo, corregir contactos y uniones, desarrollar interiores y secretos de S1 y S2 antes de extender a S3–S8. Definir con Claude el alta de zorro, oso y guardianes. Seguir la auditoría individual de equipo. Ningún cambio de economía o progresión autorizado por este checkpoint.
+
+## Histórico del lote 1
+
 
 Rama codex/produccion-artistica-05. Código probado `1fbc716742e779bc99c8589eb0ab8d9959c5dc82` sobre Arte 04 y M7C1 e3de2d8. El commit documental que contiene esta nota es posterior al código. Sin despliegue. Codex dirige arte, genera recursos y prueba. Claude Code mantiene sistemas, integra y despliega. No alterar producción ni progreso de territorio desde el taller.
 

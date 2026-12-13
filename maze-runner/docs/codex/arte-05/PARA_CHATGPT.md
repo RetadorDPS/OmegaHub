@@ -1,3 +1,5 @@
+> **Actualización del lote 2** · [Evidencias](lote2/PARA_CHATGPT.md) · [Informe](lote2/INFORME.md) · Ejecutable `a2a5ac7d0c8d7ef7d769d0b8060761343ab2c5b4`. A continuación se conserva el informe del lote 1.
+
 # Maze Runner · Arte 05 · revisión visual 1
 
 **Código y evidencias en [1fbc716742e779bc99c8589eb0ab8d9959c5dc82](https://github.com/RetadorDPS/OmegaHub/commit/1fbc716742e779bc99c8589eb0ab8d9959c5dc82).** Candidato de validación. [Informe](INFORME.md) · [271 dictámenes y 21 hojas](https://raw.githubusercontent.com/RetadorDPS/OmegaHub/1fbc716742e779bc99c8589eb0ab8d9959c5dc82/maze-runner/docs/codex/arte-05/AUDITORIA.md) · [Entrega de Claude](../../../DESPLEGAR_CON_CLAUDE.md).
