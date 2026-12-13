@@ -314,11 +314,12 @@ export function expression(g, surface, role = 'mara') {
     const x = 0.03165 * s,
       y = 0.041,
       z = 0.0796;
-    white.push(new T.SphereGeometry(0.0162, 20, 14).translate(x, y, z));
-    pupils.push(new T.CircleGeometry(0.0062, 32).translate(x, y + 0.00015, z + 0.0163));
+    white.push(new T.SphereGeometry(0.0162, 14, 10).translate(x, y, z));
+    pupils.push(new T.CircleGeometry(0.0062, 20).translate(x, y + 0.00015, z + 0.0163));
   }
   const p = new T.Mesh(mergeGeometries(pupils), ir);
-  g.add(new T.Mesh(mergeGeometries(white), sclera), p);
+  const eyes = new T.Mesh(mergeGeometries(white), sclera);
+  g.add(eyes, p);
   const a = skin.geometry.attributes.position;
   const lids = a.clone(),
     brow = a.clone();
@@ -341,7 +342,10 @@ export function expression(g, surface, role = 'mara') {
   skin.updateMorphTargets();
   return (t, angry) => {
     skin.morphTargetInfluences[0] = Math.max(0, 1 - Math.abs((t % 4.3) - 3.85) * 9);
-    skin.morphTargetInfluences[1] = angry ? 0.96 : 0.22;
+    skin.morphTargetInfluences[1] = angry ? 0.96 : .18+.13*Math.sin(t*1.63)+.07*Math.sin(t*3.71);
+    // El blanco se recoge sobre el eje del párpado en lugar de asomar al parpadear.
+    eyes.scale.y=1-.92*skin.morphTargetInfluences[0];
+    eyes.position.y=.041*(1-eyes.scale.y);
     p.position.x = 0.00133 * Math.tanh(5 * sin(t * 0.97)) + 0.00041 * sin(t * 2.7);
     p.position.y = 0.00047 * cos(t * 1.14);
     p.visible = skin.morphTargetInfluences[0] < 0.83;

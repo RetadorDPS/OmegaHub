@@ -608,7 +608,7 @@ const LOOK = {
   reptador: { tex: 'flesh', skin: 0xd8ccc0, belly: 0xc0a8a0, dark: 0x6a5a58, eye: 0xffffff, rig: () => segRig({ n: 6, seg: 0.38, r: 0.42, taper: 0.55, palps: true, bands: true }) },
   murcielago: { tex: 'fur', nose: 0x3a2622, skin: 0x4a3a34, dark: 0x1a1412, wingC: 0x3a2a26, eye: 0xff4020, rig: batRig },
   // M6C (E2): especies nuevas (mismos esqueletos, otras proporciones)
-  arana: { tex: 'chitin', skin: 0x493227, belly: 0x34262a, dark: 0xe9ba6b, leg: 0x50322c, eye: 0xd99042, rig: () => insectRig({ bodyY: 0.62, legR: 0.049, l1: 0.6, l2: 1.0, spider: true }) },
+  arana: { tex: 'chitin', skin: 0x493227, belly: 0x34262a, dark: 0xe9ba6b, leg: 0x50322c, eye: 0xd99042, rig: () => insectRig({ bodyY: 0.709, legR: 0.049, l1: 0.6, l2: 1.0, spider: true }) },
   serpiente: { tex: 'scale', skin: 0x5a6a34, belly: 0x1e2414, dark: 0x1a1a10, eye: 0xffc020, rig: () => segRig({ n: 14, seg: 0.21, r: 0.12, taper: 0.7, flat: 1.15, bands: true, snake: true }) },
   rata: { tex: 'fur', skin: 0x5a5048, belly: 0x8a7e70, dark: 0x2a2420, eye: 0xff5030, rig: () => quadRig({ len: 0.5, h: 0.28, hipH: 0.3, bodyR: [0.13, 0.13], neckLen: 0.08, neckR: 0.07, neckTilt: -0.3, headR: [0.07, 0.07, 0.1], snout: 0.1, snoutW: 0.55, ears: [0.06, 0.05], earSplay: 0.5, eyeK: 0.8, legR: 0.025, tail: { len: 0.5, r: 0.018, up: 1.4, droop: 0.12, mat: 'belly', tuft: false }, belly: true, step: 3.6 }) },
   hongo: { tex: 'flesh', skin: 0x9a5a3a, belly: 0xd8ccb0, dark: 0x5a4a38, gill: 0xb8a888, eye: 0xc0ff80, rig: fungusRig },
@@ -839,6 +839,16 @@ export class BeastModel {
       const tri = (Math.floor(i / 2) + (i % 2)) % 2;   // trípode
       const ph = w * 1.4 + tri * Math.PI;
       if (flyH > 0.2) { P[nm].rotation.x += 0.3; P[nm + 'k'].rotation.z *= 0.7; continue; }
+      if (M.spider) {
+        // Cuatro apoyos alternos. Las dos parejas centrales recogen antes que las largas.
+        const side = i % 2 ? 1 : -1;
+        const row = i >> 1, beat = ph + (row === 1 || row === 2 ? .29 : 0);
+        const lift = Math.max(0, Math.cos(beat)) ** 2 * moving;
+        P[nm].rotation.y += side * Math.sin(beat) * (.36 - .026 * row) * moving;
+        P[nm].rotation.z += side * .17 * lift;
+        P[nm + 'k'].rotation.z -= side * .095 * lift;
+        continue;
+      }
       P[nm].rotation.y += Math.sin(ph) * 0.4 * moving;
       P[nm].rotation.z *= 1 - Math.max(0, Math.cos(ph)) * 0.15 * moving;
     }

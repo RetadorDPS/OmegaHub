@@ -630,7 +630,7 @@ function applyMixer(u, dt, mode, v, first) {
 
 /** Anima un personaje con esqueleto (mismo contrato que animateCharacter). */
 export function animateActor(g, p, t) {
-  g.userData.face05?.(t,false);
+  g.userData.face05?.(t, !!(p.stance || p.pose === "rise"));
   const u = g.userData;
   const first = u._t === undefined;
   const dt = Math.min(0.1, Math.max(0, t - (u._t ?? t)));
@@ -714,6 +714,11 @@ export function animateActor(g, p, t) {
     rotAxis(u.bones.sp1, UP, u.legYaw * 0.45);
     rotAxis(u.bones.sp3, UP, u.legYaw * 0.4);
     rotAxis(u.bones.neck, UP, u.legYaw * 0.15);
+  }
+  // Contrapeso cervical al cambiar la dirección del paso. El mezclador
+  // restaura neck_01 al comienzo de cada fotograma. Sin alterar la puntería.
+  if (!u.look && u.bones.neck && !p.stance && !p.crouch && !p.aiming && !p.attack && !p.mv?.act) {
+    rotAxis(u.bones.neck, UP, Math.max(-.105,Math.min(.105,(u._turn || 0)*.043)));
   }
   // en los golpes, el cuerpo se adelanta la mitad de lo que marca el clip
   // (el combate ya desplaza al jugador con el "lunge")

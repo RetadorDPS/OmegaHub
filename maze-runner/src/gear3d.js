@@ -270,7 +270,11 @@ function buildArmorPieces(u, id) {
       const d = CHEST_MODELS[a.design];
       const c = safeBuild(d, 'build');
       if (c) {
-        put(u.spine, c, -0.02);
+        // El patrón de los tres sobrevestes sigue la base de la cintura.
+        // Elevar el canesú hasta la clavícula sin desplazar el cinturón ni los anclajes.
+        const fitted=u.actor && ['peto_guerrero','peto_explorador','peto_hueso'].includes(a.design);
+        if(fitted) c.scale.set(1.026,1.112,1.093);
+        put(u.spine, c, fitted ? 0.006 : -0.02);
         for (const [arm, side] of arms) put(arm.sh, safeBuild(d, 'buildPauldron', side));
       } else {
         const legacy = id === 'vest' ? buildVest() : buildPlate();

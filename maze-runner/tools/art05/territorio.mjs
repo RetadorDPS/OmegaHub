@@ -9,8 +9,8 @@ const browser = await chromium.launch({
 try {
   const tab = await browser.newPage({ viewport: { width: 1200, height: 720 }, serviceWorkers: 'block' });
   const errors = [];
-  tab.setDefaultTimeout(180000);
-  tab.setDefaultNavigationTimeout(180000);
+  tab.setDefaultTimeout(420000);
+  tab.setDefaultNavigationTimeout(420000);
   tab.on('console', (m) => {
     if (/reserva|THREE|Error/.test(m.text())) console.log(m.text().slice(0, 200));
   });
@@ -23,8 +23,13 @@ try {
   });
   await tab.route(/googleapis|gstatic|supabase/, (r) => r.abort());
   const old = process.argv.includes('--antes');
-  await tab.goto('http://127.0.0.1:' + (old ? 8053 : 8010) + '/index.html?diagnostico05=1');
-  await tab.waitForFunction(() => window.__maze?.diagnostico05, null, { timeout: 180000 });
+  await tab.goto(
+    'http://127.0.0.1:' +
+      (old ? 8053 : 8010) +
+      (process.argv.includes('--archivo') ? '/MazeRunner.html' : '/index.html') +
+      '?diagnostico05=1',
+  );
+  await tab.waitForFunction(() => window.__maze?.diagnostico05, null, { timeout: 420000 });
   const proof = await tab.evaluate(async () => {
     const g = __maze.game,
       r = g.renderer;
@@ -41,7 +46,7 @@ try {
     g.pause();
     const p = g.player,
       w = g.world,
-      i = await import('./src/inventory.js');
+      i = await import(window.__mrSingleFile ? 'mr:src/inventory.js' : './src/inventory.js');
     const render = r.render.bind(r);
     r.render = () => {};
     window.draw05 = () => {
@@ -80,6 +85,22 @@ try {
       const { x, y } = w.decor.campfire;
       let [u, v, d, h] = a;
       window.visitor = null;
+      if (name.startsWith('peto_')) {
+        const inst = i.makeInstance(p, name, { rar: 'comun', aff: [] });
+        if (!inst || !i.equipNew(g, inst) || p.gear.on.torso.def !== name) throw Error('Peto sin equipar ' + name);
+        u = 187;
+        v = 199;
+        d = 0.35;
+        h = 0;
+        r._updateCamera = (game) => {
+          base(game);
+          r.charGroup.visible = true;
+          r.camera.position.set(u + 2.15, 1.48, v - 0.51);
+          r.camera.lookAt(u, 1.19, v);
+          r.camera.fov = 36;
+          r.camera.updateProjectionMatrix();
+        };
+      }
       if (name.startsWith('fauna-') || name.startsWith('detalle-')) {
         const id = name.split('-')[1],
           e = g.grievers.find((x) => x.spec === id && x.floor === 0);
@@ -99,11 +120,11 @@ try {
         h = -0.23;
         Object.assign(e, { fx: Math.cos(angle + 1.12), fy: Math.sin(angle + 1.12), posture: 'warn' });
         if (name.startsWith('detalle-')) {
-          const k = { oso: 1.55, lince: 0.86, zorro: 0.79 }[id] || 1;
+          const k = { oso: 1.55, lince: 0.86, zorro: 0.79, caiman: 1.46, lobo: 1.14 }[id] || 1;
           r._updateCamera = (game) => {
             base(game);
-            r.camera.position.set(e.x + 3.46 * k * dx, 0.99 * k, e.y + 3.46 * k * dz);
-            r.camera.lookAt(e.x, k * 0.562, e.y);
+            r.camera.position.set(e.x + 3.46 * k * dx, (id === 'caiman' ? 1.43 : 0.99) * k, e.y + 3.46 * k * dz);
+            r.camera.lookAt(e.x, k * (id === 'caiman' ? 0.22 : 0.562), e.y);
             r.camera.fov = 32;
             r.camera.updateProjectionMatrix();
             r.charGroup.visible = false;
@@ -167,6 +188,17 @@ try {
       route['detalle-' + id] = [];
     }
   if (!old) for (const id of ['mara', 'teo', 'brann', 'silas']) route[id] = [];
+  if (process.argv.includes('--detalle054')) {
+    for (const id of [
+      'peto_explorador',
+      'peto_hueso',
+      'peto_guerrero',
+      'detalle-caiman',
+      'detalle-lobo',
+      'detalle-jabali',
+    ])
+      route[id] = [];
+  }
   const filter = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   if (filter.length && fs.existsSync(file)) proof.rows = JSON.parse(fs.readFileSync(file)).rows;
   for (const [name, a] of Object.entries(route)) {
@@ -175,7 +207,7 @@ try {
     if (name === 's1' && process.env.SONDA) {
       console.log(
         await tab.evaluate(async () => {
-          const T = await import('./vendor/three.module.js'),
+          const T = await import(window.__mrSingleFile ? 'mr:vendor/three.module.js' : './vendor/three.module.js'),
             r = __maze.game.renderer,
             c = new T.Raycaster(),
             list = [];
@@ -202,7 +234,9 @@ try {
       );
     }
     if (point.cid) {
-      await tab.waitForFunction(() => !!__maze.game.renderer.gModels.get(visitor)?.wild, null, { timeout: 50000 });
+      await tab.waitForFunction(() => !!__maze.game.renderer.gModels.get(visitor)?.wild, null, {
+        timeout: 145000,
+      });
       await tab.evaluate(() => {
         __maze.game.renderer.gModels.get(visitor).heading = Math.atan2(visitor.fy, visitor.fx);
         draw05();
@@ -223,7 +257,7 @@ try {
   if (!old) {
     const save = await tab.evaluate(async () => {
       const g = __maze.game,
-        { snapshot, restoreRun } = await import('./src/save.js');
+        { snapshot, restoreRun } = await import(window.__mrSingleFile ? 'mr:src/save.js' : './src/save.js');
       const list = () => g.grievers.filter((e) => e.cid?.includes('.wild.')).map((e) => [e.cid, e.spec, e.hp]);
       const before = list(),
         data = JSON.parse(JSON.stringify(snapshot(g, 'lote3')));
@@ -316,7 +350,7 @@ try {
       fs.writeFileSync(out + k + '.jpg', Buffer.from(v, 'base64'));
     console.log('Ascensos', ascents.rows.filter((r) => r.landed).length, ascents.rows.length);
     const steps = await tab.evaluate(async () => {
-      const { MOVE } = await import('./src/parkour.js');
+      const { MOVE } = await import(window.__mrSingleFile ? 'mr:src/parkour.js' : './src/parkour.js');
       const g = __maze.game,
         p = g.player,
         L = g.world.pk,
@@ -400,7 +434,7 @@ try {
     const target = await tab.evaluate(async () => {
       const g = __maze.game,
         p = g.player,
-        inv = await import('./src/inventory.js');
+        inv = await import(window.__mrSingleFile ? 'mr:src/inventory.js' : './src/inventory.js');
       const e = g.grievers.find((x) => x.spec === 'oso');
       Object.assign(p, {
         crouch: false,

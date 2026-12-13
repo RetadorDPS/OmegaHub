@@ -46,7 +46,16 @@ function rig(g, spec) {
   g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4));
   return g;
 }
-function mantle(shader) {
+// Duración de apoyo, desfase posterior/anterior, elevación del carpo y balanceo.
+export const tracks05 = {
+  lobo: [0.57, 0.412, 0.12, 0.021],
+  zorro: [0.546, 0.46, 0.106, 0.017],
+  lince: [0.606, 0.38, 0.119, 0.018],
+  jabali: [0.628, 0.33, 0.083, 0.027],
+  oso: [0.664, 0.214, 0.138, 0.041],
+  caiman: [0.687, 0.273, 0.041, 0.009],
+};
+function mantle(shader, reptile) {
   shader.vertexShader =
     'varying vec3 rest052;\n' +
     shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nrest052=position;');
@@ -54,7 +63,19 @@ function mantle(shader) {
     'varying vec3 rest052;\n' +
     shader.fragmentShader.replace(
       '#include <color_fragment>',
-      `#include <color_fragment>
+      reptile
+        ? `#include <color_fragment>
+    // Osteodermos escalonados. Muestreo en posición de reposo para acompañar la cola.
+    vec2 grid05=vec2(rest052.z*16.,(abs(rest052.x)-rest052.y*.78)*23.);
+    grid05.y+=.23*sin(12.*rest052.z)+.096*sin(29.*rest052.x);
+    float aa05=length(fwidth(grid05));
+    grid05.x+=.5*mod(floor(grid05.y),2.);
+    vec2 cell05=abs(fract(grid05)-.5);
+    float margin05=max(cell05.x,cell05.y)+.24*min(cell05.x,cell05.y);
+    float tint05=fract(1689.21*sin(dot(floor(grid05),vec2(12.92,73.64))));
+    float scale05=mix(1.09,.61,smoothstep(.39,.55,margin05))+.27*(tint05-.45);
+    diffuseColor.rgb*=mix(1.,scale05,1.-smoothstep(.19,.89,aa05));`
+        : `#include <color_fragment>
     vec3 grain=rest052*vec3(410.,340.,74.);
     grain.y+=12.*sin(rest052.z*16.)+2.3*sin(rest052.x*152.);
     float hair=fract(sin(dot(floor(grain),vec3(12.23,74.621,18.1)))*1571.62);
@@ -86,7 +107,7 @@ export async function wild05(spec) {
     reptile = spec === 'caiman';
   const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: reptile ? 0.62 : 0.87 });
   skin.onBeforeCompile = (shader) => {
-    if (!reptile) mantle(shader);
+    mantle(shader, reptile);
     // Luz difusa rebotada, modulada por el pigmento para recuperar el hocico a contraluz.
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
@@ -140,6 +161,7 @@ export async function wild05(spec) {
   );
   shade.position.y = 0.018;
   obj.add(shade);
+  const [stance, offset, rise, bob] = tracks05[spec];
   let phase = 0;
   return {
     obj,
@@ -158,17 +180,18 @@ export async function wild05(spec) {
       const low = gv.submerged ? 0.15 : rest ? height * 0.42 : wind * height * 0.126;
       const arc = spec === 'jabali' ? 0.29 : spec === 'oso' ? 0.18 : 0.11;
       const attack = strike * (gv.atk?.kind === 'leap' ? 0.27 : 0.1);
-      // En apoyo la pata retrocede la distancia realmente recorrida. Se
-      // recupera por el aire en la otra mitad, sin invertir las dos fases.
-      if (flex > 0) phase += Math.min(Math.PI, (step * Math.PI) / (2 * amplitude * scale * flex));
+      if (flex > 0)
+        phase =
+          (phase + Math.min(Math.PI, (step * Math.PI * stance) / (amplitude * scale * flex))) % (2 * Math.PI);
       shade.visible = !dk && !gv.submerged && distance < 15;
       shade.position.y = 0.018 - attack;
       shade.material.opacity = 1 - attack * 2;
       skin.emissive.copy(flash);
       obj.rotation.z = dk * 1.53;
       obj.position.y = attack + dk * (reptile ? 0.22 : 0.191) * scale;
-      torso.position.y = height + 0.008 * Math.sin(t * 2.7) + 0.024 * flex * Math.cos(2 * phase) - low;
+      torso.position.y = height + 0.008 * Math.sin(t * 2.7) + bob * flex * Math.cos(2 * phase) - low;
       torso.rotation.y = reptile ? 0.105 * flex * Math.sin(phase) : 0.026 * flex * Math.sin(phase);
+      torso.rotation.z = (reptile ? 0.012 : bob * 1.6) * flex * Math.sin(phase);
       head.position.y = torso.position.y + strike * 0.038;
       head.position.z = neck + 0.126 * strike - 0.048 * wind;
       head.rotation.x =
@@ -182,14 +205,16 @@ export async function wild05(spec) {
         const upper = bones[4 + 2 * j],
           lower = bones[5 + 2 * j];
         const f = j % 2 ? 1 : -1;
-        const a = phase + [0, Math.PI, Math.PI, 0][j] + (spec === 'oso' || reptile ? f * 0.59 : 0);
-        const cycle = (a / Math.PI) % 2;
-        const swing = amplitude * flex * (cycle < 1 ? -Math.cos(a) : 3 - 2 * cycle);
-        const lift = Math.max(0, Math.sin(a)) * flex;
+        const cycle = (phase / (2 * Math.PI) + (j >= 2 ? 0.5 : 0) + (j % 2 ? offset : 0)) % 1;
+        const air = Math.max(0, (cycle - stance) / (1 - stance));
+        // En apoyo la suela retrocede step/scale. El retorno empieza y termina en reposo.
+        const swing = amplitude * flex * (cycle <= stance ? 1 - (2 * cycle) / stance : -Math.cos(air * Math.PI));
+        const lift = Math.sin(air * Math.PI) ** 2 * flex;
+        lower.position.x = (j >= 2 ? 1 : -1) * lift * (reptile ? 0.057 : 0.012);
         upper.position.z = f * leg + 0.43 * swing + f * (reptile ? -0.05 : 0.063) * lift;
         upper.position.y = height - low * 0.68 + 0.046 * lift;
         lower.position.z = f * leg + swing + f * (rest ? 0.14 : 0);
-        lower.position.y = knee + lift * (reptile ? 0.046 : 0.107);
+        lower.position.y = knee + lift * rise;
       }
     },
   };

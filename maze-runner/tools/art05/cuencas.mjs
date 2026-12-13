@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const out = process.env.OUT054 || 'docs/codex/arte-05/lote4/';
 fs.mkdirSync(out, { recursive: true });
+const single = process.argv.includes('--archivo');
 const before = process.argv.includes('--antes'),
   only = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const base = before ? 'antes-' : '',
@@ -59,7 +60,7 @@ const browser = await chromium.launch({
 const errors = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 768 }, serviceWorkers: 'block' });
-  page.setDefaultTimeout(200000);
+  page.setDefaultTimeout(480000);
   page.on('pageerror', (e) => {
     errors.push(e.message);
     console.error(e.message);
@@ -68,7 +69,12 @@ try {
     if (/THREE|Error|WebGL:/.test(m.text())) console.log(m.text().slice(0, 200));
   });
   await page.route(/googleapis|gstatic|supabase/, (q) => q.abort());
-  await page.goto('http://127.0.0.1:' + (before ? 8454 : 8010) + '/index.html?diagnostico05=1');
+  await page.goto(
+    'http://127.0.0.1:' +
+      (before ? 8454 : 8010) +
+      (single ? '/MazeRunner.html' : '/index.html') +
+      '?diagnostico05=1',
+  );
   await page.waitForFunction(() => window.__maze?.diagnostico05);
   await page.evaluate(async (seed) => {
     const g = __maze.game;
@@ -98,6 +104,11 @@ try {
   await page.waitForFunction(() =>
     ['brann', 'silas', 'mara', 'teo'].every((id) => __maze.game.renderer.vendorModels.get(id).g.userData.face05),
   );
+  if (single) {
+    const files = await page.evaluate(() => window.__mrSingleFile?.files);
+    assert.ok(files > 100);
+    console.log('Autónomo', files, 'recursos y cuatro retratos');
+  }
   const file = out + base + 'vistas.json',
     rows = only.length && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : {};
   for (const [name, pose] of Object.entries(shots)) {
@@ -136,7 +147,7 @@ try {
         p = g.player,
         L = g.world.pk,
         i = g.input;
-      const { snapshot, restoreRun } = await import('./src/save.js');
+      const { snapshot, restoreRun } = await import(window.__mrSingleFile ? 'mr:src/save.js' : './src/save.js');
       const data = JSON.parse(JSON.stringify(snapshot(g, 'lote4')));
       restoreRun(g, data);
       const trials = [];
