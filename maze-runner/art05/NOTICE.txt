@@ -14,3 +14,12 @@ Revisión a8bc2d54ff0ac92e78ff71431b1023eda42bf482. Consulta art04/CC0-MakeHuman
 Herramientas de adaptación en tools/art04/blender/source.py y tools/art05/primeros.py.
 Nuevas anatomías animales y guardianes originales en tools/art05/fauna2.py y colosos.py.
 Suelo original en tools/art05/humus.py. No se incluyen fotografías de referencia.
+
+Arte 05 · Lote 3
+Órganos de piedra, frentes de los ocho sectores y mallas de apoyo originales del proyecto.
+Los tres GLB de juego nuevos se derivan de art05/lince-h.glb, zorro05.glb y oso05.glb
+mediante tools/art05/lod053.py y compactar.sh. No hay texturas fotográficas incorporadas.
+Los demás GLB conservan autoría y condiciones previas. Empaquetados con gltfpack 0.22
+(MIT, https://github.com/zeux/meshoptimizer/tree/v0.22). El decodificador ya existe en vendor/.
+MazeRunner.html y tools/art05/fflate/ contienen fflate 0.8.2, Arjun Barrett, MIT.
+El aviso completo está incluido en el HTML y en tools/art05/fflate/LICENSE.

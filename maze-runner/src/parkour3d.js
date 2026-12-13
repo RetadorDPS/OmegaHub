@@ -136,7 +136,98 @@ function climbFace(bag, M, ft, side, style) {
   }
 }
 
-function buildFeature(bag, M, ft) {
+// Cada remate acaba a la altura que entrega probe(). No puede haber
+// almenas ni barandillas atravesando los cuatro accesos desde el borde.
+function ledge053(bag, M, ft, kind) {
+  const { x0, x1, y0, y1, h } = ft,
+    w = x1 - x0,
+    d = y1 - y0,
+    cx = (x0 + x1) / 2,
+    cy = (y0 + y1) / 2;
+  const seed = seedOf(ft);
+  if (kind === 'estacion') {
+    // El antiguo cajón del cabrestante ha perdido el cierre de arriba.
+    for (const x of [x0 + 0.1, x1 - 0.1])
+      for (const y of [y0 + 0.1, y1 - 0.1]) bag.add(M.woodDark, box(0.18, h - 0.14, 0.18, x, (h - 0.14) / 2, y));
+    for (let i = 0; i < 6; i++)
+      bag.add(M.wood, box(w, 0.14, d / 6 - 0.009, cx, h - 0.07, y0 + ((i + 0.5) * d) / 6));
+    for (const sign of [-1, 1]) {
+      const x = cx + sign * (w * 0.5 - 0.035),
+        y = cy + sign * (d * 0.5 - 0.035);
+      bag.add(M.woodDark, beam(0.081, x, 0.1, y0 + 0.1, x, h - 0.14, y1 - 0.1));
+      bag.add(M.woodDark, beam(0.081, x0 + 0.1, 0.1, y, x1 - 0.1, h - 0.14, y));
+      for (let i = 0; i < 7; i++) {
+        const z = ((h - 0.14) * (i + 0.5)) / 7;
+        bag.add(M.wood, box(0.048, (h - 0.16) / 7 - 0.012, d - 0.26, x - sign * 0.096, z, cy));
+        bag.add(M.wood, box(w - 0.26, (h - 0.16) / 7 - 0.012, 0.048, cx, z, y - sign * 0.096));
+      }
+      for (const z of [0.22, h - 0.21]) {
+        bag.add(M.iron, box(0.055, 0.105, d, x + sign * 0.026, z, cy));
+        bag.add(M.iron, box(w, 0.105, 0.055, cx, z, y + sign * 0.026));
+      }
+      for (let i = 0; i < 5; i++) {
+        const z = ((i + 0.83) * h) / 5;
+        bag.add(M.wood, beam(0.049, x + sign * 0.08, z, cy - 0.34, x + sign * 0.08, z, cy + 0.34, 6));
+        bag.add(M.wood, beam(0.049, cx - 0.34, z, y + sign * 0.08, cx + 0.34, z, y + sign * 0.08, 6));
+      }
+      for (const k of [-0.25, 0.25]) {
+        bag.add(M.rope, beam(0.023, x + sign * 0.068, 0, cy + k, x + sign * 0.068, h, cy + k, 5));
+        bag.add(M.rope, beam(0.023, cx + k, 0, y + sign * 0.068, cx + k, h, y + sign * 0.068, 5));
+      }
+    }
+    return;
+  }
+  // Hiladas a rompejuntas. Las aristas expuestas conservan restos de cal.
+  // En el arrecife la caliza se fractura por estratos, sin cortes verticales.
+  const reef = kind === 'arrecife',
+    layers = Math.ceil(h / (reef ? 0.32 : 0.48)),
+    tall = h / layers,
+    long = w > d;
+  const span = long ? w : d,
+    mat = reef ? M.rock : M.stone;
+  const hash = (i) => Math.sin(seed * 0.011 + i * 7.735);
+  for (let row = 0; row < layers; row++) {
+    const n = reef || row === layers - 1 ? 1 : 2 + (row % 2);
+    let u = 0;
+    for (let col = 0; col < n; col++) {
+      const end = col === n - 1 ? span : ((col + 1 + hash(row * 5 + col) * 0.27) * span) / n;
+      const length = end - u - 0.008;
+      const x = long ? x0 + u + (end - u) / 2 : cx,
+        y = long ? cy : y0 + u + (end - u) / 2;
+      const over = row === layers - 1 ? 0.068 : 0.036 * hash(row + col);
+      const g = box(long ? length : w + over, tall - 0.009, long ? d + over : length, x, (row + 0.5) * tall, y);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const X = p.getX(i),
+          Y = p.getY(i),
+          Z = p.getZ(i);
+        const q = hash(
+          row * 7 + Math.sign(X - x) + 2 * Math.sign(Z - y) + 0.3 * Math.sign(Y - (row + 0.5) * tall),
+        );
+        p.setXYZ(
+          i,
+          X + q * (reef ? 0.092 : 0.016),
+          Y + (Y > h - 0.03 ? 0 : q * 0.017),
+          Z - q * (reef ? 0.071 : 0.014),
+        );
+      }
+      g.computeVertexNormals();
+      bag.add(hash(row + col) < -0.55 && row !== layers - 1 ? M.stoneDark : mat, g);
+      u = end;
+    }
+    // Piedras de paso gastadas por los pies. Empotrarlas en el frente, sin rejilla.
+    for (const sign of [-1, 1]) {
+      const j = hash(row * 3 + sign) * 0.25,
+        z = (row + 0.82) * tall;
+      bag.add(mat, boulder(0.58 + j * 0.5, 0.14, 0.32, cx + j, z, cy + sign * d * 0.5, row + sign, 0));
+      bag.add(mat, boulder(0.32, 0.14, 0.55 - j * 0.5, cx + sign * w * 0.5, z, cy - j, row + sign, 0));
+    }
+  }
+}
+
+function buildFeature(bag, M, ft, kind) {
+  if (ft.climb && ['estacion','campanario','meridiana','tribuna','arrecife'].includes(kind)) return ledge053(bag, M, ft, kind);
+
   const w = ft.x1 - ft.x0, d = ft.y1 - ft.y0, cx = (ft.x0 + ft.x1) / 2, cy = (ft.y0 + ft.y1) / 2, h = ft.h;
   const s = seedOf(ft), long = w >= d;
   switch (ft.style) {
@@ -276,9 +367,11 @@ function buildFeature(bag, M, ft) {
     }
     case 'portcullis': {
       const len = long ? w : d;
-      bag.add(M.stoneDark, box(long ? len : d, (ft.top || h + 1) - h, long ? d : len, cx, (h + (ft.top || h + 1)) / 2, cy));
-      for (let a = 0.25; a < len; a += 0.4) bag.add(M.iron, box(0.06, 0.55, 0.06, long ? ft.x0 + a : cx, h + 0.1, long ? cy : ft.y0 + a));
-      addSideSupports(bag, M.stoneDark, ft, long);
+      const high = (ft.top || h + 1) - h;
+      bag.add(M.stoneDark, box(w, high - 0.4, d, cx, h + (high + 0.4) / 2, cy));
+      bag.add(M.iron, box(long ? w : .12, .09, long ? .12 : d, cx, h + .21, cy));
+      for (let a = 0.25; a < len; a += 0.4) bag.add(M.iron, box(0.06, 0.55, 0.06, long ? ft.x0 + a : cx, h + 0.275, long ? cy : ft.y0 + a));
+      addSideSupports(bag, M.stoneDark, { ...ft, h: h+.4 }, long);
       break;
     }
     case 'tunnel': {
@@ -423,7 +516,7 @@ export class Parkour3D {
     const M = mats(this.R), entry = this.bySite.get(site.id); if (!entry) return;
     const group = new THREE.Group(); group.userData.site = site.id;
     const bag = new Bag();
-    for (const ft of entry.feats) buildFeature(bag, M, ft);
+    for (const ft of entry.feats) buildFeature(bag, M, ft, site.kind);
     bag.build(group);
     const caches = [];
     for (const c of entry.caches) { const g = buildCache(M, c); g.userData.cache = c; group.add(g); caches.push(g); }

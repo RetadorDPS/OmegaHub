@@ -1,7 +1,7 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const out = 'docs/codex/arte-05/lote3/';
+const out = process.env.OUT053 || 'docs/codex/arte-05/lote3/';
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
   args: ['--enable-unsafe-swiftshader'],
@@ -52,6 +52,9 @@ try {
     g.isNight = false;
     g.cycleT = 250;
     const base = r._updateCamera.bind(r);
+    window.restoreCamera05 = () => {
+      r._updateCamera = base;
+    };
     const gl = r.renderer,
       orig = gl.renderBufferDirect.bind(gl);
     window.groups = {};
@@ -107,6 +110,30 @@ try {
           };
         }
       }
+      const id = name;
+      if (['silas', 'brann', 'teo', 'mara'].includes(id)) {
+        const merchant = g.camp.vendor(id);
+        u = merchant.x + 2;
+        d = Math.PI;
+        v = merchant.y;
+        h = 0;
+        const m = r.vendorModels.get(id).g;
+        r._updateCamera = (game) => {
+          base(game);
+          const u = m.userData.head;
+          u.updateWorldMatrix(true, true);
+          const T = r.camera.position.constructor;
+          r.camera.position.copy(
+            u.localToWorld(new T(id === 'brann' ? 0.08 : 0.141, 0.072, id === 'brann' ? 0.54 : 0.728)),
+          );
+          r.camera.lookAt(u.localToWorld(new T(0, 0.04, 0)));
+          r.camera.fov = 36;
+          r.camera.updateProjectionMatrix();
+          m.visible = true;
+          for (const npc of r.vendorModels.values()) npc.bubble.visible = false;
+          r.charGroup.visible = false;
+        };
+      }
       if (name === 'fogata') {
         r._updateCamera = (game) => {
           base(game);
@@ -139,11 +166,41 @@ try {
       route['fauna-' + id] = [];
       route['detalle-' + id] = [];
     }
+  if (!old) for (const id of ['mara', 'teo', 'brann', 'silas']) route[id] = [];
   const filter = process.argv.slice(2).filter((a) => !a.startsWith('--'));
   if (filter.length && fs.existsSync(file)) proof.rows = JSON.parse(fs.readFileSync(file)).rows;
   for (const [name, a] of Object.entries(route)) {
     if (filter.length && !filter.includes(name)) continue;
     const point = await tab.evaluate(([id, pos]) => window.point(id, pos), [name, a]);
+    if (name === 's1' && process.env.SONDA) {
+      console.log(
+        await tab.evaluate(async () => {
+          const T = await import('./vendor/three.module.js'),
+            r = __maze.game.renderer,
+            c = new T.Raycaster(),
+            list = [];
+          r.scene.traverseVisible((o) => {
+            if (o.isMesh && !o.isSkinnedMesh) list.push(o);
+          });
+          c.setFromCamera(new T.Vector2(-0.04, -0.11), r.camera);
+          c.far = 5;
+          return [
+            r.camera.position.toArray(),
+            ...c
+              .intersectObjects(list, false)
+              .slice(0, 5)
+              .map(({ object: o, distance }) => [
+                o.name,
+                o.parent.name,
+                o.parent.parent?.name,
+                o.geometry.type,
+                distance,
+                o.material?.map?.image?.src?.slice(-36),
+              ]),
+          ];
+        }),
+      );
+    }
     if (point.cid) {
       await tab.waitForFunction(() => !!__maze.game.renderer.gModels.get(visitor)?.wild, null, { timeout: 50000 });
       await tab.evaluate(() => {
@@ -178,6 +235,197 @@ try {
     assert.equal(save.before.length, 3);
     assert.deepEqual(save.before, save.after);
     fs.writeFileSync(out + 'guardado.json', JSON.stringify(save, null, 2));
+  }
+  if (process.argv.includes('--juego') && !old) {
+    const ascents = await tab.evaluate(() => {
+      window.restoreCamera05();
+      const g = __maze.game,
+        p = g.player,
+        L = g.world.pk,
+        input = g.input;
+      const rows = [],
+        shots = {};
+      for (const site of L.sites.filter((s) =>
+        ['estacion', 'campanario', 'meridiana', 'tribuna', 'arrecife'].includes(s.kind),
+      )) {
+        const f = L.feats.find((o) => o.site === site.id && o.climb);
+        let landed = false;
+        for (const [dx, dy] of [
+          [0, 1],
+          [0, -1],
+          [1, 0],
+          [-1, 0],
+        ]) {
+          const x = (f.x0 + f.x1) * 0.5 - dx * ((f.x1 - f.x0) * 0.5 + 0.62),
+            y = (f.y0 + f.y1) * 0.5 - dy * ((f.y1 - f.y0) * 0.5 + 0.62);
+          if (g.world.circleBlocked(0, x, y, 0.3) || L.blocked(0, x, y, 0.3, { who: 'player', z: 0 })) continue;
+          const dir = Math.atan2(dy, dx);
+          Object.assign(p, {
+            x,
+            y,
+            dir,
+            body: dir,
+            pitch: 0.13,
+            z: 0,
+            floor: 0,
+            vz: 0,
+            crouch: false,
+            stamina: p.maxStamina,
+            moving: false,
+            moveAng: null,
+          });
+          Object.assign(p.mv, { st: 'ground', act: null, t: 0, landT: 0, buf: 0, cd: 0 });
+          const states = new Set();
+          for (let j = 0; j < 125; j++) {
+            input.keys.clear();
+            input.moveX = 0;
+            input.moveY = -1;
+            input.press.jump = j === 0;
+            input.press.crouch = false;
+            p.update(1 / 30, input, g);
+            g.time += 1 / 30;
+            states.add(p.mv.st);
+            if (j === 21 && !shots[site.kind] && ['estacion', 'meridiana'].includes(site.kind)) {
+              draw05();
+              for (let i = 0; i < 5; i++) g.renderer.pk3d.update(g, 1, g.renderer.camera);
+              draw05();
+              shots[site.kind] = g.renderer.renderer.domElement.toDataURL('image/jpeg', 0.94).split(',')[1];
+            }
+            if (
+              p.mv.st === 'ground' &&
+              Math.abs(p.z - f.h) < 0.015 &&
+              p.x >= f.x0 &&
+              p.x <= f.x1 &&
+              p.y >= f.y0 &&
+              p.y <= f.y1
+            ) {
+              landed = true;
+              rows.push({ id: site.id, kind: site.kind, states: [...states], x, y, dir, height: p.z, landed });
+              break;
+            }
+          }
+          input.moveY = 0;
+          if (landed) break;
+        }
+        if (!landed) rows.push({ id: site.id, kind: site.kind, landed });
+      }
+      return { rows, shots };
+    });
+    fs.writeFileSync(out + 'ascensos.json', JSON.stringify(ascents.rows, null, 2));
+    for (const [k, v] of Object.entries(ascents.shots))
+      fs.writeFileSync(out + k + '.jpg', Buffer.from(v, 'base64'));
+    console.log('Ascensos', ascents.rows.filter((r) => r.landed).length, ascents.rows.length);
+    const steps = await tab.evaluate(() => {
+      const g = __maze.game,
+        p = g.player,
+        L = g.world.pk,
+        input = g.input;
+      const results = [];
+      for (const site of L.sites.filter((s) => ['atrio', 'raiz', 'rastrillo'].includes(s.kind))) {
+        const f = L.feats.find((o) => o.site === site.id),
+          x = (f.x0 + f.x1) * 0.5,
+          y = (f.y0 + f.y1) * 0.5;
+        const dx = +(f.x1 - f.x0 < f.y1 - f.y0),
+          dy = 1 - dx,
+          dir = Math.atan2(dy, dx);
+        Object.assign(p, {
+          x: x - 1.82 * dx,
+          y: y - 1.82 * dy,
+          z: 0,
+          floor: 0,
+          dir,
+          body: dir,
+          pitch: 0,
+          crouch: false,
+          vz: 0,
+          stamina: p.maxStamina,
+        });
+        Object.assign(p.mv, { st: 'ground', act: null, t: 0, landT: 0, buf: 0, cd: 0 });
+        let low = false;
+        for (let j = 0; j < 90; j++) {
+          input.moveX = 0;
+          input.moveY = -1;
+          input.keys.clear();
+          input.press.crouch = j === 0;
+          p.update(1 / 30, input, g);
+          g.time += 1 / 30;
+          const d = (p.x - x) * dx + (p.y - y) * dy;
+          if (Math.abs(d) < 0.15 && p.crouch) low = true;
+          if (d > 1.41) break;
+        }
+        input.moveY = 0;
+        results.push({ id: site.id, kind: site.kind, low, distance: (p.x - x) * dx + (p.y - y) * dy });
+      }
+      return results;
+    });
+    fs.writeFileSync(out + 'pasos-bajos.json', JSON.stringify(steps, null, 2));
+    console.log('Pasos bajos', steps.filter((r) => r.low && r.distance > 1.36).length, steps.length);
+    const target = await tab.evaluate(async () => {
+      const g = __maze.game,
+        p = g.player,
+        inv = await import('./src/inventory.js');
+      const e = g.grievers.find((x) => x.spec === 'oso');
+      Object.assign(p, {
+        crouch: false,
+        atk: null,
+        health: p.maxHealth,
+        stamina: p.maxStamina,
+        graceT: 0,
+        dodge: null,
+        guard: null,
+      });
+      if (!p.weapons.includes('machete')) p.weapons.push('machete');
+      inv.equipNew(g, inv.makeInstance(p, 'espada_peregrino', { rar: 'comun', aff: [] }));
+      p.weapon = 'machete';
+      g.syncGear(true);
+      point('fauna-oso', []);
+      return e.cid;
+    });
+    await tab.waitForFunction(() => !!__maze.game.renderer.gModels.get(visitor)?.wild, null, { timeout: 65000 });
+    const [frame, result] = await tab.evaluate(() => {
+      const g = __maze.game,
+        r = g.renderer,
+        p = g.player,
+        e = visitor;
+      const a = Math.atan2(e.y - p.y, e.x - p.x);
+      Object.assign(p, {
+        x: e.x - 1.55 * Math.cos(a),
+        y: e.y - 1.55 * Math.sin(a),
+        dir: a,
+        body: a,
+        moving: false,
+        moveAng: null,
+        pitch: -0.07,
+      });
+      g.state = 'play';
+      g.combat.startMove(0);
+      const heading = p.atkDir - a;
+      const hp = e.hp;
+      let n = 0;
+      draw05();
+      for (; n < 40 && e.hp >= hp; n++) g.update(0.02);
+      draw05();
+      const frame = r.renderer.domElement.toDataURL('image/jpeg', 0.94).split(',')[1];
+      const health = p.health;
+      const phases = new Set();
+      for (let j = 0; j < 240; j++) {
+        g.update(0.02);
+        if (e.atk) phases.add(e.atk.phase);
+      }
+      g.state = 'paused';
+      return [
+        frame,
+        { heading, hp, hpFinal: e.hp, player: health, playerFinal: p.health, at: n * 0.02, phases: [...phases] },
+      ];
+    });
+    console.log('Combate', target, result);
+    fs.writeFileSync(out + 'duelo.jpg', Buffer.from(frame, 'base64'));
+    fs.writeFileSync(out + 'duelo.json', JSON.stringify({ target, ...result }, null, 2));
+    assert.ok(result.hpFinal < result.hp && result.playerFinal < result.player);
+    assert.deepEqual(result.phases, ['wind', 'strike', 'recover']);
+    assert.ok(ascents.rows.length === 30 && ascents.rows.every((r) => r.landed));
+    assert.equal(steps.length, 18);
+    assert.ok(steps.every((r) => r.low && r.distance > 1.36));
   }
   assert.deepEqual(errors, []);
 } finally {
