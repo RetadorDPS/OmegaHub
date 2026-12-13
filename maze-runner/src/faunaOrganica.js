@@ -1,0 +1,155 @@
+import * as T from '../vendor/three.module.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+
+// Nuca, grupa, carpo, cruz, eje de las patas, amplitud, talla. Metros de autor.
+export const anatomy05 = {
+  lobo: [0.57, 0.607, 0.23, 0.68, 0.362, 0.27, 1.08],
+  jabali: [0.52, 0.716, 0.23, 0.635, 0.413, 0.18, 1.15],
+  caiman: [0.577, 0.58, 0.105, 0.211, 0.399, 0.15, 1],
+  zorro: [0.558, 0.584, 0.222, 0.673, 0.369, 0.23, 0.69],
+  oso: [0.72, 0.742, 0.316, 0.81, 0.477, 0.279, 1.32],
+};
+const cache = new Map();
+const smooth = T.MathUtils.smoothstep;
+function rig(g, spec) {
+  const [neck, hip, knee, height, leg] = anatomy05[spec],
+    reptile = spec === 'caiman',
+    p = g.attributes.position;
+  const joints = [],
+    weights = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i),
+      y = p.getY(i),
+      z = p.getZ(i);
+    const head = smooth(z, neck - 0.114, neck + 0.16) * smooth(y, height * 0.44, height * 0.84);
+    const tail = smooth(-z, hip - 0.072, hip + 0.1),
+      tip = tail * smooth(-z, hip + 0.22, hip + 0.62);
+    const paw = reptile
+      ? smooth(Math.abs(x), 0.209, 0.361)
+      : (1 - smooth(y, height * 0.49, height * 1.013)) *
+        smooth(Math.abs(z), 0.09, leg * 0.8) *
+        smooth(Math.abs(x), 0.025, 0.115);
+    const ankle = 1 - smooth(y, knee * 0.41, knee * 1.53);
+    const n = 4 + (x > 0 ? 4 : 0) + (z > 0 ? 2 : 0);
+    if (tail > 0.65 || (tail > 0 && !paw)) {
+      joints.push(0, 2, 3, 0);
+      weights.push(1 - tail, tail - tip, tip, 0);
+    } else {
+      const k = paw * (1 - head) * (1 - tail);
+      joints.push(0, head ? 1 : 2, n, n + 1);
+      weights.push(1 - head - tail - k, head + tail, k * (1 - ankle), k * ankle);
+    }
+  }
+  g.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4));
+  g.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4));
+  return g;
+}
+function mantle(shader) {
+  shader.vertexShader =
+    'varying vec3 rest052;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nrest052=position;');
+  shader.fragmentShader =
+    'varying vec3 rest052;\n' +
+    shader.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+    vec3 grain=rest052*vec3(410.,340.,74.);
+    grain.y+=12.*sin(rest052.z*16.)+2.3*sin(rest052.x*152.);
+    float hair=fract(sin(dot(floor(grain),vec3(12.23,74.621,18.1)))*1571.62);
+    diffuseColor.rgb*=1.+(hair-.5)*.8/(1.+length(fwidth(grain))); `,
+    );
+}
+export async function wild05(spec) {
+  if (!cache.has(spec)) {
+    const dir = ['oso', 'zorro'].includes(spec) ? 'art05' : 'models';
+    cache.set(
+      spec,
+      new GLTFLoader()
+        .loadAsync(dir + '/' + spec + '05.glb')
+        .then(({ scene }) => {
+          const mesh = scene.getObjectByName('Cuerpo');
+          mesh.material.dispose();
+          return rig(mesh.geometry, spec);
+        })
+        .catch((e) => {
+          cache.delete(spec);
+          throw e;
+        }),
+    );
+  }
+  const geo = await cache.get(spec);
+  const [neck, hip, knee, height, leg, amplitude, scale] = anatomy05[spec],
+    reptile = spec === 'caiman';
+  const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: reptile ? 0.62 : 0.87 });
+  if (!reptile) skin.onBeforeCompile = mantle;
+  const obj = new T.Group(),
+    bones = [];
+  const bone = (y, z) => {
+    const b = new T.Bone();
+    b.position.set(0, y, z);
+    obj.add(b);
+    bones.push(b);
+    return b;
+  };
+  const torso = bone(height, 0),
+    head = bone(height, neck),
+    tail = bone(height, -hip),
+    tip = bone(height * 0.6, -hip - 0.28);
+  for (let n = 0; n < 4; n++) {
+    bone(height, n % 2 ? leg : -leg);
+    bone(knee, n % 2 ? leg : -leg);
+  }
+  const body = new T.SkinnedMesh(geo, skin);
+  body.castShadow = body.receiveShadow = true;
+  obj.add(body);
+  obj.updateMatrixWorld(true);
+  body.bind(new T.Skeleton(bones));
+  body.boundingSphere = geo.boundingSphere.clone();
+  body.boundingSphere.radius += 0.42;
+  obj.rotation.y = Math.PI;
+  obj.scale.setScalar(scale);
+  let phase = 0;
+  return {
+    obj,
+    body,
+    dispose() {
+      body.skeleton.dispose();
+      skin.dispose();
+      obj.removeFromParent();
+    },
+    update(gv, t, step, wind, strike, dk, flash) {
+      const rest = gv.sleeping || ['sleep', 'rest', 'stone'].includes(gv.posture);
+      const flex = rest || dk ? 0 : Math.min(1, step / 0.04);
+      const low = gv.submerged ? 0.15 : rest ? height * 0.42 : wind * height * 0.126;
+      const arc = spec === 'jabali' ? 0.29 : spec === 'oso' ? 0.18 : 0.11;
+      const attack = strike * (gv.atk?.kind === 'leap' ? 0.27 : 0.1);
+      phase += Math.min(0.5, (step * Math.PI) / (2 * amplitude * scale));
+      skin.emissive.copy(flash);
+      obj.rotation.z = dk * 1.53;
+      obj.position.y = attack + dk * (reptile ? 0.22 : 0.191) * scale;
+      torso.position.y = height + 0.008 * Math.sin(t * 2.7) + 0.024 * flex * Math.cos(2 * phase) - low;
+      torso.rotation.y = reptile ? 0.105 * flex * Math.sin(phase) : 0.026 * flex * Math.sin(phase);
+      head.position.y = torso.position.y + strike * 0.038;
+      head.position.z = neck + 0.126 * strike - 0.048 * wind;
+      head.rotation.x =
+        (rest ? 0.23 : gv.posture === 'feed' ? 0.32 : 0) + arc * wind - 0.16 * strike + 0.028 * Math.sin(2.17 * t);
+      head.rotation.y = 0.086 * Math.sin(t * 1.31) - torso.rotation.y;
+      tail.position.y = torso.position.y;
+      tail.rotation.y = (reptile ? 0.27 : 0.116) * Math.sin(t * 1.5 + phase);
+      tip.rotation.y = 1.5 * tail.rotation.y;
+      tip.position.x = -0.28 * Math.sin(tail.rotation.y);
+      for (let j = 0; j < 4; j++) {
+        const upper = bones[4 + 2 * j],
+          lower = bones[5 + 2 * j];
+        const f = j % 2 ? 1 : -1;
+        const a = phase + [0, Math.PI, Math.PI, 0][j] + (spec === 'oso' || reptile ? f * 0.59 : 0);
+        const swing = amplitude * flex * Math.cos(a);
+        const lift = Math.max(0, Math.sin(a)) * flex;
+        upper.position.z = f * leg + 0.43 * swing + f * (reptile ? -0.05 : 0.063) * lift;
+        upper.position.y = height - low * 0.68 + 0.046 * lift;
+        lower.position.z = f * leg + swing + f * (rest ? 0.14 : 0);
+        lower.position.y = knee + lift * (reptile ? 0.046 : 0.107);
+      }
+    },
+  };
+}

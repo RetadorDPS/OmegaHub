@@ -1865,6 +1865,7 @@ export class Renderer {
       if (occluded) this.occludedCreatures = (this.occludedCreatures || 0) + 1;
       const hidden = gv.floor !== f || gv.dormant || (gv.dead && gv.deadT > 2.4) || far || occluded;
       let m = this.gModels.get(gv);
+      if (hidden && far && m?.wild) { this.scene.remove(m.root); m.dispose(); this.gModels.delete(gv); continue; }
       if (hidden) { if (m) m.root.visible = false; if (m) gSeen.add(gv); continue; }
       if (m && (gv.spec ? m.spec !== gv.spec : m.spec || m.variant !== (gv.variant || 'comun'))) { this.scene.remove(m.root); m.dispose(); m = null; }
       if (!m) { m = gv.spec ? new BeastModel(gv.spec, gv) : gv.variant === 'palido' ? new PalidoModel() : new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
@@ -1879,7 +1880,9 @@ export class Renderer {
       }
       if (gv.spec) {
         // M6B-1: especies con silueta propia (src/beast3d.js); la escala la pone el modelo
-        m.update(gv, now, this._dt ?? 0.016, this._beastCtx || (this._beastCtx = { night: false, wallDir: (g) => this._wallDir(g) }));
+        this._beastCtx ||= { night:false, wallDir:(g)=>this._wallDir(g) };
+        this._beastCtx.distance05 = Math.hypot(gv.x-p.x, gv.y-p.y);
+        m.update(gv, now, this._dt ?? 0.016, this._beastCtx);
         this._beastCtx.night = !!game.isNight || gv.floor === FL.UNDER;
         this._sink(gv, m);
         continue;

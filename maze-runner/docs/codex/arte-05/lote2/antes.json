@@ -1,0 +1,139 @@
+{
+  "seed": 4242,
+  "rows": {
+    "area": {
+      "x": 188,
+      "y": 199,
+      "dir": 0,
+      "region": 0,
+      "calls": 371,
+      "tris": 138168,
+      "face": false,
+      "body": false
+    },
+    "paso": {
+      "x": 187,
+      "y": 199,
+      "dir": 0.35,
+      "region": 0,
+      "calls": 406,
+      "tris": 157737,
+      "face": false,
+      "body": false
+    },
+    "choza": {
+      "x": 150,
+      "y": 217,
+      "dir": 1.5707963267948966,
+      "region": 0,
+      "calls": 92,
+      "tris": 50546,
+      "face": false,
+      "body": false
+    },
+    "bosque": {
+      "x": 206,
+      "y": 221,
+      "dir": 0.8,
+      "region": 0,
+      "calls": 212,
+      "tris": 74051,
+      "face": false,
+      "body": false
+    },
+    "sector": {
+      "x": 158,
+      "y": 8,
+      "dir": 0,
+      "region": 1,
+      "calls": 72,
+      "tris": 72853,
+      "face": false,
+      "body": false
+    },
+    "nave": {
+      "x": 236,
+      "y": 92,
+      "dir": 0,
+      "region": 1,
+      "calls": 190,
+      "tris": 76667,
+      "face": false,
+      "body": false
+    },
+    "mara": {
+      "x": 200.75,
+      "y": 203,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 110,
+      "tris": 97424,
+      "face": true,
+      "body": false
+    },
+    "silas": {
+      "x": 197.75,
+      "y": 203,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 137,
+      "tris": 117104,
+      "face": false,
+      "body": false
+    },
+    "teo": {
+      "x": 197.75,
+      "y": 199,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 182,
+      "tris": 101634,
+      "face": false,
+      "body": false
+    },
+    "brann": {
+      "x": 200.75,
+      "y": 199,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 116,
+      "tris": 66339,
+      "face": false,
+      "body": false
+    },
+    "lobo": {
+      "x": 460.75,
+      "y": 197.73108891324551,
+      "dir": 4.1887902047863905,
+      "region": 9,
+      "cid": "r02.s01.p2",
+      "calls": 113,
+      "tris": 128654,
+      "face": false,
+      "body": false
+    },
+    "jabali": {
+      "x": 484.75,
+      "y": 24.031088913245537,
+      "dir": 4.1887902047863905,
+      "region": 10,
+      "cid": "r02.s02.p1",
+      "calls": 70,
+      "tris": 76485,
+      "face": false,
+      "body": false
+    },
+    "caiman": {
+      "x": 635.6192596079883,
+      "y": 585.9058666578588,
+      "dir": 6.021385919380437,
+      "region": 16,
+      "cid": "r02.s08.p3",
+      "calls": 63,
+      "tris": 115528,
+      "face": false,
+      "body": false
+    }
+  },
+  "errors": []
+}

@@ -1,3 +1,4 @@
+import {wild05} from './faunaOrganica.js';
 /* =============================================================
    Misión 6B (parte 1, §18, §28) — Modelos 3D de las especies.
 
@@ -671,7 +672,7 @@ export class BeastModel {
     this._trail = null;
   }
 
-  dispose() { this.skin.dispose(); }
+  dispose() { this.expired=true; this.wild?.dispose(); this.skin.dispose(); }
 
   _reset() { for (const k in this.p) { const o = this.p[k], b = this.base[k]; o.position.copy(b.p); o.rotation.copy(b.r); o.scale.set(1, 1, 1); } }
 
@@ -718,6 +719,20 @@ export class BeastModel {
     const eyes = this.p.eyes;
     if (eyes) eyes.visible = !dead && !gv.sleeping && !gv.stone && (gv.state === 1 || post === 'warn' || (ctx.night && !!gv.glow) || this.meta.kind === 'biped' && !gv.stone);
 
+    if (['lobo','jabali','caiman'].includes(this.spec) && ctx.distance05 < 36 && !this.loading05) {
+      this.loading05=true;
+      wild05(this.spec).then(view=>{
+        if(this.expired){view.dispose();return;}
+        this.wild=view;
+        for(const child of root.children) child.visible=false;
+        root.add(view.obj);
+      }).catch(e=>console.warn('Se conserva la malla de reserva',this.spec,e));
+    }
+    if(this.wild){
+      this.wild.update(gv,t,this.speed*dt/Math.max(.1,root.scale.x),wind,strike,dk,this.skin.emissive);
+      if(dead&&!gv.carcass&&gv.deadT>1.6) root.position.y-=Math.min(4,(gv.deadT-1.6)*.6);
+      return;
+    }
     const k = this.meta.kind;
     if (k === 'quad') this._quad(gv, t, moving, post, kind, wind, strike, rec, dk);
     else if (k === 'reptile') this._reptile(gv, t, moving, post, kind, wind, strike, rec, dk);
