@@ -36,6 +36,7 @@ export const staging = [
   })),
   ...large.map(([height, attack, note], i) => ({
     id: bosses[i].id,
+    cue: { phase: 'wind', src: 'art05/sonidos/' + ['nhal', 'ossia', 'urd', 'veyra'][i] + '.ogg' },
     chamber: 'a04.camara.0' + (i + 1),
     radius: bosses[i].visual05.clearance,
     height,

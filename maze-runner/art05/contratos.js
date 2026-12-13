@@ -71,10 +71,10 @@ export async function connectVisual(entry, quality = 0) {
     root: view.obj,
     socket,
     clearance: meta.clearance,
-    update({ time, pose, x, y, z, heading }) {
+    update({ time, pose, x, y, z, heading, atk }) {
       view.obj.position.set(x, y, z);
       view.obj.rotation.y = heading;
-      view.tick(time, Math.max(0, meta.poses.indexOf(pose)));
+      view.tick(time, Math.max(0, meta.poses.indexOf(pose)), atk);
     },
     release() {
       view.obj.removeFromParent();
