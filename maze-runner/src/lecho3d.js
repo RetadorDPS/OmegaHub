@@ -2,7 +2,7 @@ import * as T from '../vendor/three.module.js';
 const { sin, cos, PI } = Math,
   tau = 2 * PI;
 const shade = [0x243b2b, 0x354527, 0x4f6339, 0x6a7642, 0x968240];
-export function wildGround(kit, r) {
+export function* wildGround(kit, r) {
   const { body, detail, light, water, petals, bark, near, rand, block, drum, ribbon, arch, shadow, lamp } = kit;
   const s = r.sid;
   function rock(m, x, y, z, w, h, d, c, n = 0) {
@@ -152,6 +152,7 @@ export function wildGround(kit, r) {
     }
   }
   for (const a of r.parts) {
+    yield;
     const w = a.x1 - a.x0,
       d = a.y1 - a.y0,
       x = (a.x1 + a.x0) * 0.5 - r.x,

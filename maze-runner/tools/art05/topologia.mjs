@@ -61,6 +61,14 @@ for (const seed of [4242, 71, 120, 1234, 666, 93817, 31337, 123456789]) {
     }
     return delta;
   };
+  for (const a of w.courts.slice().filter((r) => r.sid <= 2)) {
+    const x = a.x - (a.sid === 2 ? 3 : 0),
+      y = a.z - (a.sid === 1 ? 3 : 0);
+    assert.equal(w.pk.ceilAt(0, x, y, 0.3, 0), 2.77);
+    assert.equal(w.pk.groundAt(0, x, y, 0), 0);
+    assert.equal(w.pk.ceilAt(0, x, y, 0.3, 3.24), Infinity);
+    assert.equal(w.pk.groundAt(0, x, y, 3.24), 3.24);
+  }
   const area = geometry();
   for (let sid = 1; sid <= 8; sid++) {
     w.reshuffleSector(sid, seed + 57);

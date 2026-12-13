@@ -2203,7 +2203,7 @@ export class Renderer {
     // M5B: bajo un techo bajo de la capa de parkour (paso bajo, losa, cobertizo)
     // la cámara de 3.ª persona se queda por debajo del techo, para que se vea
     // al personaje agachado en vez del tejado
-    const pkCeil = w.pk && p.crouch ? w.pk.ceilAt(p.floor, p.x, p.y, 0.6) : Infinity;
+    const pkCeil = w.pk && p.crouch ? w.pk.ceilAt(p.floor, p.x, p.y, 0.6,p.z || 0) : Infinity;
     const ceilMargin = Math.min(localCeil, pkCeil) - 0.2;
 
     // ---- M6A (complemento): cámara de 3.ª persona, la única jugable ----

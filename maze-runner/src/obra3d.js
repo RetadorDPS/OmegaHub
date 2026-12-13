@@ -12,7 +12,7 @@ const bone = 0xe0cfa7,
   dark = 0x443938,
   gold = 0xe6b55b,
   teal = 0x32756d;
-function build(r, walls, near) {
+function* build(r, walls, near) {
   const water = batch('Lámina'),
     body = batch('Mampostería'),
     detail = batch('Relieves'),
@@ -287,7 +287,8 @@ function build(r, walls, near) {
     landing,
     medallion,
   };
-  environment(kit, r);
+  yield* environment(kit, r);
+  yield true; // Nada ha llegado aún a la GPU.
   if (petals.ix.length) {
     const foliage = new T.CanvasTexture(leavesCanvas());
     foliage.colorSpace = T.SRGBColorSpace;
@@ -298,7 +299,7 @@ function build(r, walls, near) {
     g.computeVertexNormals();
     const m = new T.Mesh(
       g,
-      new T.MeshLambertMaterial({ color: 0xbace9f, map: foliage, alphaTest: 0.41, side: T.DoubleSide }),
+      new T.MeshLambertMaterial({ color: 0xf59ac2, map: foliage, alphaTest: 0.41, side: T.DoubleSide }),
     );
     m.userData.ownMap = true;
     m.position.set(r.x, 0, r.z);
@@ -426,6 +427,16 @@ export class Courts054 {
       const { room, meshes, tier } = chunk;
       const d = p.floor ? Infinity : Math.hypot(room.x - p.x, room.z - p.y);
       const q = d < (tier === 2 ? 34 : 29) ? 2 : d < (tier ? 69 : 56) ? 1 : 0;
+      // Anticipar sólo la aproximación. Entre dos radios consecutivos
+      // se construye una pieza por actualización. Un salto de ubicación
+      // termina la tarea antes de resolver la cámara. No se retienen mallas
+      // terminadas ni texturas si el jugador se aleja a mitad del proceso.
+      const warm = q === tier && !p.floor ? (!tier && d < 68 ? 1 : tier === 1 && d < 42 ? 2 : 0) : 0;
+      if (chunk.job && chunk.job.target !== (warm || q)) chunk.job = null;
+      if (warm) {
+        const job = (chunk.job ??= { target: warm, iter: build(room, this.maps, warm === 2) });
+        if (!job.ready) job.ready = job.iter.next().value === true;
+      }
       if (q !== tier) {
         for (const m of meshes) {
           const j = this.colliders.indexOf(m);
@@ -436,7 +447,16 @@ export class Courts054 {
           m.material.dispose();
         }
         chunk.tier = q;
-        chunk.meshes = q ? build(room, this.maps, q === 2) : [];
+        chunk.meshes = [];
+        if (q) {
+          const it = chunk.job?.iter || build(room, this.maps, q === 2);
+          let result;
+          do {
+            result = it.next();
+          } while (!result.done);
+          chunk.meshes = result.value;
+        }
+        chunk.job = null;
         for (const m of chunk.meshes) {
           this.parent.add(m);
           m.updateMatrixWorld(true);

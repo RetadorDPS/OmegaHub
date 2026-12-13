@@ -202,10 +202,13 @@ export class ParkourLayer {
   }
 
   /** Techo más bajo encima (pasos bajos): Infinity si no hay. */
-  ceilAt(f, x, y, r = 0.3) {
+  ceilAt(f, x, y, r = 0.3, z = 0) {
     const L = this.near(f, x - r, y - r, x + r, y + r);
     let c = Infinity;
-    for (const ft of L) if (ft.k === PK.CRAWL && hitBox(ft, x, y, Math.min(r, 0.25))) c = Math.min(c, ft.h);
+    for (const ft of L) {
+      if (ft.k === PK.CRAWL && hitBox(ft, x, y, Math.min(r, 0.25))) c = Math.min(c, ft.h);
+      if (ft.under && z < ft.under && hitBox(ft,x,y,Math.min(r,0.25))) c = Math.min(c,ft.under);
+    }
     return c;
   }
 
@@ -268,7 +271,7 @@ export class ParkourLayer {
     }
     if (rel <= MOVE.mantleMax) {
       const to = onTop(0.55);
-      if (!free(to.x, to.y, ft.h) || this.ceilAt(f, to.x, to.y) < ft.h + 1.6) return null;
+      if (!free(to.x, to.y, ft.h) || this.ceilAt(f, to.x, to.y, .3, ft.h) < ft.h + 1.6) return null;
       return { act: rel > MOVE.hangOver ? 'hang' : 'mantle', ft, side, from: { x, y, z }, to: { ...to, z: ft.h }, h: ft.h, face: { x: ex, y: ey } };
     }
     if (ft.climb & side) {

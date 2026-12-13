@@ -235,7 +235,7 @@ export class Player {
       const ax = Math.cos(moveAng), ay = Math.sin(moveAng), z0 = this.z || 0;
       let low = false;
       for (const dd of [0.5, 1.0]) {
-        const c = w.pk.ceilAt(this.floor, this.x + ax * dd, this.y + ay * dd, 0.3);
+        const c = w.pk.ceilAt(this.floor, this.x + ax * dd, this.y + ay * dd, 0.3, z0);
         if (c < z0 + 1.75 && c > z0 + 0.85) { low = true; break; }
       }
       if (low && !this.crouch) { this.crouch = true; this._autoCrouch = true; game?.events?.emit('player.autocrouch', {}); }

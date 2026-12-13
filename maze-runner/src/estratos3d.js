@@ -10,7 +10,7 @@ const bone = 0xd4c7a2,
   teal = 0x32776e,
   gold = 0xe6b55b,
   wine = 0x832c34;
-export function environment(kit, r) {
+export function* environment(kit, r) {
   const {
     body,
     detail,
@@ -50,6 +50,7 @@ export function environment(kit, r) {
     torus(detail, ...pt(0, 0, 0.18), rad * 0.24, 0.054, gold, 0, angle);
   }
   for (const a of r.parts) {
+    yield;
     const w = a.x1 - a.x0,
       d = a.y1 - a.y0,
       x = (a.x0 + a.x1) / 2 - r.x,
@@ -365,5 +366,5 @@ export function environment(kit, r) {
     }
   }
 
-  wildGround(kit, r);
+  yield* wildGround(kit, r);
 }
