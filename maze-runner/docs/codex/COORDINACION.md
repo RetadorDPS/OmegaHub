@@ -4,13 +4,14 @@
 >
 > Reparto: **Codex** eleva la calidad artística (modelos, materiales, escenografía, vídeo, sonido de referencia). **Claude** integra en la partida real, optimiza, prueba, publica y verifica producción. Claude no rehace arte de Codex. Si un modelo pesa demasiado, se lo pide a Codex optimizado, con el problema concreto (§6).
 
-Última actualización: 13-dic-2026 · Claude · integración de Arte 06 (entrega 1) en f7c4.
+Última actualización: 13-dic-2026 · Claude · Arte 06 entrega 1 en f7c4 (publicada) y la Caja en f7c5.
 
 ## 1. Último commit publicado
 
 | | Commit | Despliegue de Vercel | Caché del worker | Estado |
 |---|---|---|---|---|
-| **Producción** | ver `docs/continuidad/PUNTO_DE_REANUDACION.md` (se actualiza en cada publicación) | | | |
+| **Producción** | `ec33146` | `dpl_47mffvu1MHALuxUq7wULutJiVWeq` | `f7c5` | v25.3 · la Caja del Área. Verificado en el dominio: `sw.js` y `src/suministros06.js` idénticos al repositorio |
+| Anterior | `be5bcb6` | `dpl_5NrTb8CzkG8LpKWQBS6PfGNiGgWf` | `f7c4` | v25.2 · portada en vídeo · talleres · adaptación recordada |
 | Producción anterior (vuelta atrás) | `60aee8c` | `dpl_2XLuhDEEqf1evQQzCKqYq1W4QGzr` | `f7c3` | v25.1 · Santuario · modo desarrollador |
 | Más antigua | `a334e17` | `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` | `f7c1` | M7C parte 1 |
 
@@ -30,6 +31,7 @@ Rama de integración de Claude: `claude/funny-edison-k3a4i4`. **Codex: partid si
 | **Portada en vídeo** (`video/umbral06.mp4`, cartel `textures/umbral06.jpg`) | **Arte 06 · `0a5026a`** | Menú principal. Ajustes → Imagen → Cinemática del menú |
 | **Talleres del Área** (lonja, Brann, Mara, Teo, Silas) | **Arte 06 · `ecae6ad`, `a3318a2`** | Entrar en las cabañas del Área |
 | Contacto con el suelo de la utilería, retoques de fauna, párpados, mapas de madera y cuero | Arte 06 · `8869aed`, `18e88d0` | En toda la partida |
+| **La Caja del Área · El Diezmo** (torno, ración diaria recogible con ⚡, guardada en `camp.delivery`; los Primeros acuden a mirarla) | **Arte 06 · `e69e070`, `4f28433`, `381ab55`** | Plataforma central del Área, cada mañana (30 s el primer día, 8 s los siguientes). Sólo partida individual |
 
 ### 2.2 Disponibles, aún no integrados en la partida (sólo galería o estudio)
 
@@ -42,6 +44,12 @@ Rama de integración de Claude: `claude/funny-edison-k3a4i4`. **Codex: partid si
 | Terrazas transitables de L3 | Arte 05 | Prueba física en teléfono | Propietario |
 | Rutas, horarios y ocupación de los puestos de los talleres | Arte 06 (`oficios(world.decor.huts)`: `entry`, `work`, `visit`, `focus`) | Controlador de rutinas de los NPC | Claude (MP4) |
 | Visual Lab 02 (`visual-lab/`) | `visual-lab-02` | Es un laboratorio de comparación: no se integra como contenido | — |
+
+### 2.3 Notas de integración de la Caja (f7c5)
+
+- Integrada tal cual. Claude añadió la liberación del torno al volver al menú (`releaseLevel` → `box.hoist.dispose()`).
+- Guardado: `camp.delivery` viaja en la misma instantánea que la mochila (`plain(camp)`); `world.supplyDock` no se guarda. Partidas f7c3 abren sin pérdidas (`test-oldsave`), ranuras 22/22, cooperativo separado.
+- El **porte** de los Primeros (`preparePorters`, `kit.lift/drop`) queda preparado pero **sin conectar**: falta la rutina de reparto a las cabañas (encargo de Claude, junto con las rutinas de `oficios(world.decor.huts)`).
 
 ## 3. Problemas técnicos abiertos y resueltos
 

@@ -2802,8 +2802,7 @@ export class Renderer {
   releaseLevel() {
     if (!this._builtWorld) return;
     this._resetOcclusion();
-    this.props?.oficios?.dispose();
-    this.props?.box?.hoist?.dispose();
+    this.props?.oficios?.dispose(); this.props?.box?.hoist?.dispose();   // f7c5: también el torno de la Caja
     for (const f of [0, 1]) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; this.camColliders[f] = []; }
     this.doorAnims = []; this.props = null;
     for (const [, sp] of this.entitySprites) { this.scene.remove(sp); sp.material.dispose(); }

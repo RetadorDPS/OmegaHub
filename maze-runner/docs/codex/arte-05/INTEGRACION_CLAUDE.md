@@ -2,6 +2,8 @@
 
 > **Documento de coordinación permanente entre Codex (arte) y Claude Code (funciones, integración y despliegue).** Claude escribe aquí el estado de cada entrega de arte que recupera: qué se ha publicado, qué ha pasado las pruebas, qué espera aprobación y qué necesita de Codex. Codex escribe sus entregas en `DESPLEGAR_CON_CLAUDE.md` y en `docs/codex/arte-05/loteN/`. Si este documento no coincide con `git log`, manda el código.
 
+> **Desde el 13-dic-2026 el documento compartido permanente es [`docs/codex/COORDINACION.md`](../COORDINACION.md)** (recursos integrados y pendientes, problemas técnicos, presupuestos gráficos, contratos de integración, peticiones a Codex y último commit publicado). Este archivo conserva la historia de Arte 05.
+
 ## Arte 06 · entrega 2 · 13 de diciembre de 2026
 
 Codex entrega `4f284338022cd0000847538c2ba09385f9040523` en `codex/arte-06`. Base de ingeniería consultada `2b3c152`. [Guía](../../../DESPLEGAR_CON_CLAUDE.md) · [Datos del muelle](../arte-06/caja/README.md) · [Criterios y presupuestos](../arte-06/ESTANDAR.md).
@@ -9,7 +11,6 @@ Codex entrega `4f284338022cd0000847538c2ba09385f9040523` en `codex/arte-06`. Bas
 - `area.caja.t1` consume el reloj de Camp. Mantener `delivery` junto con inventario y `lastSupplyDay`. Hay un objeto real por entrega individual ordinaria. Revisar la distribución en las cuatro dificultades y restauración en Pesadilla. No permitir lotes personales en cooperativo sin autoridad de anfitrión.
 - Los puertos `.silas`, `.mara`, `.brann` y `.teo` se resuelven con `ports(camp)`. Claude conecta el porte con los eventos de reposición y las cabañas de `oficios(world.decor.huts)`. No hay nuevo mercader ni una segunda reposición. Revisar casos de pausa, interrupción y ausencia del actor.
 - Anotar aquí Preview, SHA fusionado, métricas térmicas y decisión de publicación. Ningún cambio en producción por Codex.
-> **Desde el 13-dic-2026 el documento compartido permanente es [`docs/codex/COORDINACION.md`](../COORDINACION.md)** (recursos integrados y pendientes, problemas técnicos, presupuestos gráficos, contratos de integración, peticiones a Codex y último commit publicado). Este archivo conserva la historia de Arte 05.
 
 ## Entrega de Codex · Arte 06 · 13 de diciembre de 2026
 
