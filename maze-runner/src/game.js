@@ -318,7 +318,12 @@ export class Game {
     this.runId = newRunId(); this.runCreated = Date.now(); this.saveSeq = 0;
     this.lastDeath = null;
     this.reshuffleLog = [];
-    const art053 = !this._coopRun && !this._expRun && (!resume || resume.wx?.art053 === true);
+    // Integración Arte 05 (Claude): las altas de Arte 05 L3 (zorro, lince, oso y
+    // terrazas transitables) esperan la validación de balance y la prueba física.
+    // Las partidas nuevas no las reciben; una partida que ya las guardó
+    // (wx.art053 === true, creada en la Preview de Codex) las conserva.
+    // Para activarlas en partidas nuevas: volver a (!resume || resume.wx?.art053 === true).
+    const art053 = !this._coopRun && !this._expRun && !!resume && resume.wx?.art053 === true;
     this.world = new World(this.seed, art053);
     // Piloto web optativo, únicamente en una nueva partida individual de prueba.
     this.renderer?.art04?.dispose();
