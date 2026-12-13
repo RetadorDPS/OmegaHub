@@ -245,21 +245,52 @@ def forge():
             rand(-0.55, 0.55),
             0.024,
         )
+    # Dos bandas de convección sobre el lecho de brasas. Los radios siguen
+    # la misma corriente, pero los extremos se separan por la turbulencia.
     for j in range(9):
         x = rand(-0.51, 0.51)
-        turn(
-            x,
-            0.85,
-            0.765,
-            [(0, 0.061), (0.156, 0.068), (rand(0.28, 0.565), 0.006)],
-            rng.choice([0xFFC256, 0xFF8421]),
-            6,
-        )
+        height = rand(0.28, 0.565)
+        pigment = rng.choice([0xFFC256, 0xFF8421])
+        skins = []
+        for t, r in [(0, 0.084), (0.23, 0.071), (0.5, 0.046), (0.73, 0.022), (1, 0.002)]:
+            dx = 0.034 * sin(t * 7 + j) * t + 0.057 * t * t
+            skins.append(
+                [
+                    (
+                        x + dx + r * cos(i * pi / 3),
+                        0.86 + t * height,
+                        0.78 + 0.026 * cos(j) - 0.64 * r * sin(i * pi / 3),
+                    )
+                    for i in range(6)
+                ]
+            )
+        skin(skins, pigment)
     lamps.append((Vector((0, -0.8, 1.04)), 2.3))
     for j in range(5):
         plank(0, 1.3 + j * 0.149, 0.658, 1.13, 0.027, 0.039, iron)
     for i in range(4):
         plank(1.23, 0.9 + 0.069 * i, 0.77, 0.39, 0.066, 0.132, 0x897878, 0.019 * i)
+
+
+def hearth_detail():
+    # Frente de piedra refractaria con cenicero remachado y parrilla negra.
+    for k in range(2):
+        for j in range(5):
+            plank(
+                (j - 2) * 0.24,
+                0.453 + 0.146 * k,
+                0.975,
+                0.234,
+                0.144,
+                0.04,
+                0x58372D if (j + k) % 2 else 0x6C4230,
+                b=0.008,
+            )
+    plank(0, 0.728, 0.956, 1.21, 0.112, 0.077, 0x31272A)
+    for i in range(-5, 6):
+        coin(0.108 * i, 0.728, 0.993, 0.014, 0x91694C, 6, 0.006)
+        plank(0.107 * i, 0.94, 0.956, 0.022, 0.256 + 0.045 * cos(i), 0.03, 0x26171B, 0.025 * i, b=0)
+    plank(0, 0.931, 0.958, 1.2, 0.032, 0.038, 0x23151A, b=0)
 
 
 def stock():
@@ -407,6 +438,11 @@ def sidewall():
 
 
 def export(name):
+    # Preservar el grano original de las demás casas. Las nueve llamas
+    # incorporan dos anillos de seis caras que no consumen números aleatorios.
+    pigment_limit = len(faces) - (9 * 2 * 6 if name == "brann" else 0)
+    if name == "brann":
+        hearth_detail()
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(v, [], faces)
     mesh.update()
@@ -423,7 +459,7 @@ def export(name):
     for f, c in zip(mesh.polygons, col):
         n = f.normal
         rays = [d for d in dirs if n.dot(d) > 0.018]
-        pigment = tone(c, rand(0.91, 1.09))
+        pigment = tone(c, rand(0.91, 1.09) if f.index < pigment_limit else 1)
         for li in f.loop_indices:
             p = mesh.vertices[mesh.loops[li].vertex_index].co.lerp(f.center, 0.065) + n * 0.003
             occ = sum(tree.ray_cast(p, d, 0.27)[0] is not None for d in rays) / max(1, len(rays))
@@ -432,9 +468,15 @@ def export(name):
             rgb = [a * (diffuse + light * b * (1 - 0.63 * occ)) for a, b in zip(pigment, (0.91, 0.54, 0.24))]
             if c in [0xFFE399, 0xFF8421, 0xFFC256]:
                 rgb = tone(c, 1.25)
+                if c != 0xFFE399:
+                    hot = max(0, min(1, (p.z - 0.907) * 2.71))
+                    rgb = (1 - 0.22 * hot, 0.82 - 0.74 * hot, 0.29 - 0.28 * hot)
             atlas.data[li].color = (*rgb, 1)
     bpy.ops.export_scene.gltf(
-        filepath=str(out / (name + ".glb")), export_materials="NONE", export_normals=False, export_vertex_color="ACTIVE"
+        filepath=str(out / (name + ".glb")),
+        export_materials="NONE",
+        export_normals=False,
+        export_vertex_color="ACTIVE",
     )
     print(name, len(v), len(faces))
 
