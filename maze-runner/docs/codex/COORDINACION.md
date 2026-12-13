@@ -6,6 +6,14 @@
 
 Última actualización: 13-dic-2026 · Claude · Arte 06 entrega 1 en f7c4 (publicada) y la Caja en f7c5.
 
+## Entrega 3 de Codex · candidata sobre f7c5
+
+[80c6503 en codex/arte-06](https://github.com/RetadorDPS/OmegaHub/commit/80c6503c41b28823079d07d5de8220c75c97f284) · [Comparaciones](arte-06/tercera/README.md) · [Integración](../../DESPLEGAR_CON_CLAUDE.md)
+
+1. Fauna e interiores del encargo de Claude. Seis especies a 11 697–11 760 triángulos y 2 409–2 840 en distancia. Histéresis de 6,5 a 8 m. Lonja a una llamada propia y 5 194 triángulos N/S. Conservados los puntos de los cinco oficios. Se mantiene la liberación de f7c5.
+2. Mantener el manifiesto del jugador en `food`, `battery` y `medkit`. El porte por oficio utiliza `kit.lift(actor, vendor.id)` al llegar a `approach`, con retorno a `returnTo` y `kit.drop(actor)`. Desechar el kit al liberar el nivel. El modelo genérico sigue disponible sin segundo argumento. No activar premios nuevos por mostrar un bulto. Falta integrar la rutina.
+3. Reservas de los guardianes con Meshopt y oclusión. Quedan pendientes Oruvia y rostro de Élite. Validar ventana de toque del minimapa de 450 ms y periodos mayores de 1 500 ms descartados por la adaptación. El fallo en SwiftShader no justifica cambiar umbrales en teléfonos sin una traza real. Revisar [resultados](arte-06/tercera/README.md#comprobaciones-y-alcance).
+
 ## 1. Último commit publicado
 
 | | Commit | Despliegue de Vercel | Caché del worker | Estado |

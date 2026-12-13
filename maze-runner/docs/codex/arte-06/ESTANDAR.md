@@ -10,7 +10,14 @@ Codex entrega dirección artística, activos, animaciones, anclajes, herramienta
 - **Utilidad.** Un objeto disponible se identifica con la misma fuente que lo concede. Verificar recogida, inventario lleno, error de escritura, reanudación, duplicación e interacción con otros modos. No añadir una segunda economía.
 - **Autoría.** Partir del original detallado y conservar fuente reproducible. Perfilar mallas, retirar caras ocultas, revisar UV, hornear normal, oclusión o luz cuando ahorre coste medible. Usar material compartido, compresión, instancias y LOD por distancia. Limitar transparencias, luces, sombras y huesos activos. Preferir recursos ya construidos. Probar cancelación de cargas tardías y descarga sin liberar recursos de otros usuarios.
 
-## Presupuesto por escena que comparten arte e ingeniería
+## Revisión de entrega 3
+
+- El [acuerdo de producción](../COORDINACION.md) fija presupuestos por activo y escena. Comprobarlos con `node tools/art06/tercera/control.mjs`, revisando también el resultado visual de cerca. Para interiores, una malla, un material, hasta 12 000 triángulos y 150 000 B de GLB por planta. Contabilizar por separado el atlas compartido y el coste de primera visita.
+- En fauna, medir cinco cuerpos juntos, ambas distancias, histéresis y sombras. Objetivo de 12 000 y 3 000 triángulos. Para guardianes, 30 000 y 8 000. Distinguir geometría de GPU, memoria de trabajo, buffer descodificado y transferencia.
+- Comparar semilla, pose, cámara, calidad y orden de visita. Adjuntar las diferencias y repetir el recorrido si han variado los estados de carga. El control de física aislado no sustituye al gesto en teléfono con WebGL activo.
+- Comprobar la continuidad visual entre mercancía, pictograma y recogida. No conceder existencias de un comerciante al jugador ni introducir objetos de misión en el manifiesto sin una regla funcional aprobada.
+
+## Presupuesto histórico de las entregas 1 y 2
 
 Los valores siguientes son referencias medibles del repositorio. Claude y Codex acordarán un margen por perfil con datos del teléfono. No se asigna un tope universal por objeto. Para cada vista, calcular el incremento de llamadas y triángulos para todos los ejemplares visibles y las pasadas de sombra. Medir aparte los bytes de geometría, mapas únicos con mipmaps, memoria transitoria y coste de animación y subida inicial. Una instancia reduce envíos pero sigue dibujando los triángulos de cada ejemplar.
 

@@ -1,0 +1,9 @@
+✅ Equipo sin memoria: empieza a resolución completa — {"prof":"alto","auto":true,"dyn":1,"mem":{}}
+❌ La partida baja la resolución y la recuerda — {"prof":"alto","auto":true,"dyn":1,"mem":{}}
+✅ Sesión nueva: Automático empieza en el perfil recordado y su resolución — {"prof":"medio","auto":true,"dyn":0.8,"mem":{"alto":0.7,"medio":0.8,"_auto":{"p":"medio","t":1797104657075}}}
+✅ Perfil elegido a mano: no lo cambia la memoria de Automático — {"prof":"alto","auto":false,"dyn":0.7,"mem":{"alto":0.7,"medio":0.8,"_auto":{"p":"medio","t":1797104657075}}}
+✅ Sin adaptación: resolución completa — {"prof":"alto","auto":false,"dyn":1,"mem":{"alto":0.7,"medio":0.8,"_auto":{"p":"medio","t":1797104657075}}}
+✅ Descenso de hace más de 7 días: caduca — {"prof":"alto","auto":true,"dyn":1,"mem":{"_auto":{"p":"bajo","t":1796499889001}}}
+✅ Sin errores de JS
+
+1 fallo(s)
