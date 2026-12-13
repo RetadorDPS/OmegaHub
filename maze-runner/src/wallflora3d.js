@@ -28,6 +28,9 @@ import { T, BIOME } from './world.js';
 
 const LIB = { ready: false, pieces: null };
 let promise = null;
+// Los tallos cercanos ceden hacia el suelo al cruzar el eje óptico.
+// Se modifica sólo la parte vegetal, nunca las paredes o sus colisiones.
+const eye05 = { value: new THREE.Vector2() };
 export const windUniform = { value: 0 };
 
 /** Altura objetivo [min, max] de cada pieza (m) y si es planta (viento). */
@@ -90,10 +93,13 @@ export function loadWallFlora() {
           if (src.map) src.map.colorSpace = THREE.SRGBColorSpace;
           if (leafy) {
             m.onBeforeCompile = (sh) => {
-              sh.uniforms.uWind = windUniform;
-              sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+              sh.uniforms.uWind = windUniform; sh.uniforms.eye05 = eye05;
+              sh.vertexShader = 'uniform vec2 eye05; uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
               #ifdef USE_INSTANCING
                 vec3 ip = instanceMatrix[3].xyz;
+                float nearEye = smoothstep(0.84, 2.85, distance(ip.xz, eye05));
+                transformed.y *= 0.045 + 0.955 * nearEye;
+                transformed.xz *= 0.45 + 0.55 * nearEye;
                 float hh = max(0.0, position.y);
                 float sway = sin(uWind * 1.6 + ip.x * 0.7 + ip.z * 0.53) + 0.5 * sin(uWind * 3.1 + ip.z * 1.3);
                 transformed.x += sway * 0.05 * hh * hh;
@@ -109,7 +115,7 @@ export function loadWallFlora() {
               {
                 vec3 c = diffuseColor.rgb; float l = dot(c, vec3(0.3, 0.59, 0.11));
                 float gr = smoothstep(0.0, 0.06, c.g - max(c.r, c.b) * 0.92);
-                diffuseColor.rgb = mix(l * vec3(0.8, 1.05, 0.48) * 1.15, c, gr);
+                diffuseColor.rgb = mix(l * vec3(0.91, 1.05, 0.52), c, gr * 0.39) * 0.86;
               }`);
             };
             m.customProgramCacheKey = () => 'flora-wind';
@@ -150,6 +156,7 @@ export class WallFlora {
   update(cam) {
     if (!LIB.ready) return;
     const cx = cam.x, cz = cam.z;
+    eye05.value.set(cx, cz);
     let best = null, bestD = Infinity;
     const want = new Set();
     const RANGE = this.range;
@@ -180,6 +187,29 @@ export class WallFlora {
       this.chunks.delete(key);
     }
     if (best) this.chunks.set(best[2], this._build(best[0], best[1]));
+  }
+
+  // Misma cuadrícula dilatada de la cámara. No se toca la esfera original,
+  // que sigue conteniendo todas las posiciones al invertir el recorrido.
+  trim(group, vis) {
+    const stamp = vis ? vis.stamp : -1;
+    if (group.userData.mask05 === stamp) return;
+    group.userData.mask05 = stamp;
+    for (const mesh of group.children) {
+      const buf = mesh.userData.source05;
+      if (!buf) continue;
+      const m = mesh.instanceMatrix, c = mesh.instanceColor;
+      let dst = 0;
+      for (let k = 0; k < buf.matrix.length; k += 16) {
+        if (vis && !vis.pointVisible(buf.matrix[k+12],buf.matrix[k+14])) continue;
+        m.array.set(buf.matrix.subarray(k,k+16), dst*16);
+        const j = (k>>4)*3;
+        c.array.set(buf.color.subarray(j,j+3), dst*3);
+        dst++;
+      }
+      mesh.count = dst;
+      m.needsUpdate = c.needsUpdate = true;
+    }
   }
 
   /** v20: cambia densidad/alcance (perfil gráfico): rehace los bloques. */
@@ -254,6 +284,7 @@ export class WallFlora {
         im.instanceMatrix.needsUpdate = true;
         if (im.instanceColor) im.instanceColor.needsUpdate = true;
         im.computeBoundingSphere();
+        im.userData.source05 = {matrix: im.instanceMatrix.array.slice(), color: im.instanceColor.array.slice()};
         im.receiveShadow = true; im.castShadow = false; im.userData.shared = true; im.userData.small = SMALL.has(name);
         g.add(im);
       }

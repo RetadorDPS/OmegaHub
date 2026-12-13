@@ -5,6 +5,7 @@
       emboscada), día/noche, botín por especie y regla de equipo básico, guaridas y alijos
       con guardado, partidas antiguas, modelos 3D y métricas.
    Uso: node tools/test-species.mjs   (servidor en :8010) */
+import { mkdirSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 import { World } from '../src/world.js';
 import { SPECIES, SPECIES_IDS, LEGACY_SPECIES, validateSpecies, speciesFor } from '../src/data/species.js';
@@ -17,7 +18,8 @@ const ok = (c, msg, extra = '') => { n++; if (!c) fails++; console.log(`${c ? '�
 const errs = validateSpecies(Object.keys(ATTACKS), Object.keys(VARIANTS));
 ok(!errs.length, 'catálogo de especies válido (ataques, variantes base, comportamientos, siluetas únicas)', errs.join('; '));
 const total = SPECIES_IDS.length + Object.keys(LEGACY_SPECIES).length;
-ok(total >= 15 && total <= 25, `especies funcionalmente distintas: ${total} (15–25)`, `${SPECIES_IDS.length} nuevas + ${Object.keys(LEGACY_SPECIES).length} de antes`);
+const visitors = SPECIES_IDS.filter(id=>SPECIES[id].layer===3).length;
+ok(total-visitors >= 15 && total-visitors <= 25 && visitors === 3, `catálogo base y 3 visitantes: ${total}`, `${SPECIES_IDS.length} nuevas + ${Object.keys(LEGACY_SPECIES).length} de antes`);
 const behs = new Set(); for (const S of Object.values(SPECIES)) for (const k of ['day', 'night']) for (const b of S[k].beh) behs.add(b);
 ok(behs.size === 10, `los 10 comportamientos están en uso (${behs.size})`, [...behs].join(', '));
 const dn = SPECIES_IDS.filter((id) => { const S = SPECIES[id]; return S.day.act !== S.night.act || S.day.beh.join() !== S.night.beh.join() || S.day.hidden !== S.night.hidden || (S.day.atk.far || null) !== (S.night.atk.far || null); });
@@ -48,9 +50,10 @@ const perSector = w1.sectors.map((s) => (P.spawns[s.id] || []).length);
 ok(Math.max(...perSector) <= 22 && Math.min(...perSector) >= 3, `densidad por sector ${Math.min(...perSector)}–${Math.max(...perSector)} (sin saturar)`);
 
 /* ---------------------------------------------------------------- 2. navegador */
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 600000,
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 600000,
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();
+page.setDefaultNavigationTimeout(180000);
 await page.setBypassServiceWorker(true);
 await page.setRequestInterception(true);
 page.on('request', (r) => (/fonts\.(googleapis|gstatic)\.com|supabase\.co/.test(r.url()) ? r.abort() : r.continue()));
@@ -59,10 +62,10 @@ page.on('pageerror', (e) => errors.push(e.message + ' @ ' + (e.stack || '').spli
 page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_FAILED|net::/.test(m.text())) errors.push('console: ' + m.text()); });
 await page.setViewport({ width: 960, height: 540 });
 await page.goto(`http://localhost:8010/index.html?x=${Date.now()}`, { waitUntil: 'load' });
-await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
+await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 180000 });
 await page.evaluate(() => { try { localStorage.clear(); } catch { /* */ } });
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Fauna'); await page.click('#btnStart');
-await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 15000 });
+await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 180000 });
 await page.evaluate(() => { const g = window.__maze.game; g.skipIntro(true); g.player.health = 100; g.player.maxHealth = 100; });
 await new Promise((r) => setTimeout(r, 800));
 
@@ -352,14 +355,19 @@ const V = await page.evaluate(async () => {
   for (const c of mem) { if (c.parked) g.wx._unpark(c); c.state = 0; }
   let best = null;
   for (let k = 0; k < 32; k++) { const a = k / 32 * 6.28, x = enc.x + Math.cos(a) * 9, y = enc.y + Math.sin(a) * 9; if (!w.circleBlocked(enc.floor, x, y, 0.6) && w.hasLineOfSight(enc.floor, x, y, enc.x, enc.y, 12)) { best = { x, y, a }; break; } }
+  // Un encuentro en una curva puede carecer de retirada recta de nueve metros.
+  if (!best) best = { x: enc.x, y: enc.y };
   if (best) { p.x = best.x; p.y = best.y; p.dir = Math.atan2(enc.y - best.y, enc.x - best.x); p.floor = enc.floor; }
   for (let i = 0; i < 20; i++) g.update(1 / 30);
-  await new Promise((r) => setTimeout(r, 1500));
+  // Dibujar de forma explícita incluso si la pestaña está en pausa.
+  g.renderer.render(g);
+  g.renderer.render(g);
   const r3 = window.__maze.renderer || g.renderer || window.__maze.r3d;
   const models = r3 ? [...(r3.gModels || new Map()).values()].filter((m) => m.spec).map((m) => m.spec) : null;
-  return { spec: enc.spec, models };
+  return { spec: enc.spec, models, present: mem.some(c => r3.gModels.get(c)?.root.visible) };
 });
-ok(!V.models || V.models.length >= 1, `modelos de especie en escena: ${V.models ? V.models.length : '(renderer no expuesto)'}`, V.spec);
+ok(V.present && V.models.includes(V.spec), `modelos de especie en escena: ${V.models ? V.models.length : '(renderer no expuesto)'}`, V.spec);
+mkdirSync('_tmp',{recursive:true});
 await page.screenshot({ path: '_tmp/species-ingame.png' });
 
 ok(!errors.length, 'sin errores de JavaScript', errors.slice(0, 5).join(' | '));

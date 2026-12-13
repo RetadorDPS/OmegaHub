@@ -6,6 +6,7 @@ const b = await chromium.launch({
 });
 try {
   const p = await b.newPage({ viewport: { width: 1512, height: 880 } });
+  p.setDefaultTimeout(180000);
   p.on('pageerror', console.error);
   p.on('console', (m) => {
     if (m.type() === 'error') console.error(m.text().slice(0, 320));
@@ -15,7 +16,11 @@ try {
   await p.waitForFunction(() => window.art04?.ready, null, { timeout: 60000 });
   for (const command of process.argv.slice(2)) {
     const [id, label, opts] = command.split('/');
-    const path = 'docs/codex/arte-05/' + (process.env.LOTE === '2' ? 'lote2/' : '') + (label || id) + '.jpg';
+    const path =
+      'docs/codex/arte-05/' +
+      (['2', '3'].includes(process.env.LOTE) ? 'lote' + process.env.LOTE + '/' : '') +
+      (label || id) +
+      '.jpg';
     await p.evaluate(([id, opts]) => art04.show('a04.' + id, opts), [id, JSON.parse(opts || '{}')]);
     const options = JSON.parse(opts || '{}');
     await p.waitForTimeout(450);

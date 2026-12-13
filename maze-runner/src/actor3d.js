@@ -250,6 +250,27 @@ export function buildActor(kind, opts = {}) {
         o.material = own(o.material); o.material.color.setHex(L.cloth);
       }
     }
+    // La trama se adhiere a las UV del traje deformado. Se atenúa con
+    // el tamaño del píxel para evitar muaré al correr o bajar la calidad.
+    if ((isPlayer || L.cloth) && /Peasant|Ranger/.test(mn) && o.material.map) {
+      if (![...mats.values()].includes(o.material)) o.material = own(o.material);
+      const mat = o.material;
+      if (!mat.userData.weave05) {
+        const original = mat.onBeforeCompile.bind(mat), key = mat.customProgramCacheKey();
+        mat.userData.weave05 = true;
+        mat.roughness = .86;
+        mat.customProgramCacheKey = () => key + '-fibra05';
+        mat.onBeforeCompile = (sh, renderer) => {
+          original(sh, renderer);
+          sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+            vec2 fibre05 = vMapUv * vec2(3760., 2980.);
+            float range05 = 1. - smoothstep(.7, 4.7, length(fwidth(fibre05)));
+            float thread05 = sin(fibre05.x + .7*sin(fibre05.y)) * sin(fibre05.y);
+            float worn05 = sin(vMapUv.x*57. + 2.4*sin(vMapUv.y*52.))*sin(vMapUv.y*79.);
+            diffuseColor.rgb *= .97 + range05 * .18 * thread05 + .043 * worn05;`);
+        };
+      }
+    }
     meshes.parts[name] = o;
   });
   if (isPlayer) {

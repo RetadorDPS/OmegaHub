@@ -131,7 +131,10 @@ export const people = series(
 export const fauna = series(
   'Criaturas',
   'nativa',
+  // El índice de las 271 fichas históricas debe permanecer estable.
+  // Los visitantes del lote 3 se resuelven desde native05 en el juego.
   Object.values(SPECIES)
+    .filter(s=>s.layer!==3)
     .map((s) => s.name)
     .join('|'),
   '../src/beast3d.js',
@@ -142,7 +145,7 @@ export const fauna = series(
     clips: ['update'],
     lod: ['LOD propio de especie'],
   },
-  (i) => ({ base: Object.keys(SPECIES)[i] }),
+  (i) => ({ base: Object.keys(SPECIES).filter(k=>SPECIES[k].layer!==3)[i] }),
 );
 const wild = { anchor: 'suelo', clips: ['respirar', 'avanzar', 'atacar'] };
 fauna.push(

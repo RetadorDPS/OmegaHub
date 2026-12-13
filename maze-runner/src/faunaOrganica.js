@@ -121,12 +121,33 @@ export async function wild05(spec) {
   body.boundingSphere.radius += 0.42;
   obj.rotation.y = Math.PI;
   obj.scale.setScalar(scale);
+  // Mancha de contacto graduada. Una sola malla, sin textura ni luz nueva.
+  const pad = new T.PlaneGeometry(spec === 'oso' ? 1.25 : 0.85, leg * 4.4, 8, 12).rotateX(-Math.PI / 2);
+  const uv = pad.attributes.uv,
+    rgba = [];
+  for (let n = 0; n < uv.count; n++)
+    rgba.push(0, 0, 0, 0.54 * Math.max(0, 1 - 4 * ((uv.getX(n) - 0.5) ** 2 + (uv.getY(n) - 0.5) ** 2)) ** 2);
+  pad.setAttribute('color', new T.Float32BufferAttribute(rgba, 4));
+  const shade = new T.Mesh(
+    pad,
+    new T.MeshBasicMaterial({
+      transparent: true,
+      vertexColors: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    }),
+  );
+  shade.position.y = 0.018;
+  obj.add(shade);
   let phase = 0;
   return {
     obj,
     body,
     dispose() {
       body.skeleton.dispose();
+      pad.dispose();
+      shade.material.dispose();
       skin.dispose();
       obj.removeFromParent();
     },
@@ -140,6 +161,9 @@ export async function wild05(spec) {
       // En apoyo la pata retrocede la distancia realmente recorrida. Se
       // recupera por el aire en la otra mitad, sin invertir las dos fases.
       if (flex > 0) phase += Math.min(Math.PI, (step * Math.PI) / (2 * amplitude * scale * flex));
+      shade.visible = !dk && !gv.submerged && distance < 15;
+      shade.position.y = 0.018 - attack;
+      shade.material.opacity = 1 - attack * 2;
       skin.emissive.copy(flash);
       obj.rotation.z = dk * 1.53;
       obj.position.y = attack + dk * (reptile ? 0.22 : 0.191) * scale;

@@ -98,7 +98,23 @@ function prims() {
   blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0, 1, 0], 3));
   blade.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
   blade.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2));
-  PRIM = { plane, floorQ, cyl, cylT, cone, box, boxC, rock, sph, oct, ban, shaft, blade };
+  // Curva local de la grieta al suelo. El tramo alto no entra en el
+  // espacio de la cámara. La raíz se adelgaza y acaba bajo la hojarasca.
+  const path = new THREE.CatmullRomCurve3([
+    [-.09,1,-.28], [.05,.78,.024], [0,.38,.068], [-.08,.12,.17],
+    [.09,.035,.36], [.16,.012,.67], [-.075,-.04,1]
+  ].map(p => new THREE.Vector3(...p)));
+  const root = new THREE.TubeGeometry(path, 8, .119, 5, false);
+  for (let i = 0; i <= 8; i++) {
+    const center = path.getPointAt(i / 8);
+    for (let j = 0; j < 6; j++) {
+      const k = i * 6 + j, p = root.attributes.position;
+      _v.fromBufferAttribute(p, k).lerp(center, .89 * i / 8);
+      p.setXYZ(k, _v.x, _v.y, _v.z);
+    }
+  }
+  root.computeVertexNormals();
+  PRIM = { root, plane, floorQ, cyl, cylT, cone, box, boxC, rock, sph, oct, ban, shaft, blade };
   return PRIM;
 }
 
@@ -358,12 +374,11 @@ export class BiomeDress {
         }
         case 'roots': {
           const W2 = acc(small, 'wood');
-          const n = 2 + (v % 3);
-          for (let j = 0; j < n; j++) {
-            const off = (j - (n - 1) / 2) * 0.32, len = 1.1 + ((v >> j) % 5) * 0.25;
-            // raíz que baja del muro: tronco fino inclinado hacia el pasillo
-            const px = x + (pr.dy ? off : 0) - (pr.dx || 0) * 0.15, pz = z + (pr.dx ? off : 0) - (pr.dy || 0) * 0.15;
-            W2.add(P.cylT, M(px, -0.05, pz, a, 0.07 + (j % 2) * 0.03, len, 0.07 + (j % 2) * 0.03, 0.85 + j * 0.06, (j - 1) * 0.15), [0.42, 0.36, 0.28]);
+          for (let j = 0; j <= v % 2; j++) {
+            const off = j ? .31 : 0;
+            const px = x + (pr.dy ? off : 0), pz = z + (pr.dx ? off : 0);
+            const h = (j ? .82 : 1.53) * s, span = .76 + ((v >> j) % 7) * .096;
+            W2.add(P.root, M(px, -.009, pz, a, .79 + .18 * Math.sin(v), h, span), [.57,.49,.35], null, .68, 1.91);
           }
           break;
         }

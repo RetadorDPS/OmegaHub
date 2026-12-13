@@ -16,6 +16,6 @@ for (let n = 1; n <= 8; n++) {
       (i) => !w.circleBlocked(0, x - i * dx, z - i * dz, 0.32) && !w.pk.solidAt(0, x - i * dx, z - i * dz, 0.3),
     ),
   );
-  route['s' + n] = [x - 2.5 * dx + 1.7 * dz, z - 2.5 * dz - 1.7 * dx, Math.atan2(dz, dx) + 0.13, 0.79];
+  route['s' + n] = [x - 2.5 * dx + 1.26 * dz, z - 2.5 * dz - 1.26 * dx, Math.atan2(dz, dx) + 0.051, 0.706];
 }
 fs.writeFileSync(f, JSON.stringify(route, null, 2));

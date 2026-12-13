@@ -18,6 +18,7 @@
    Lo que depende de red (cooperativo, registro de corredores, fuentes de
    Google) sigue intentándolo y, sin conexión, falla como en la web. */
 import fs from 'fs';
+import { gzipSync } from 'node:zlib';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -60,7 +61,9 @@ let assetBytes = 0;
 for (const f of assetFiles) {
   const buf = fs.readFileSync(path.join(root, f));
   assetBytes += buf.length;
-  assets[f] = [MIME[path.extname(f).toLowerCase()], buf.toString('base64')];
+  const zipped = f.endsWith('.glb') ? gzipSync(buf, {level: 9}) : buf;
+  const useZip = zipped.length < buf.length * 0.96;
+  assets[f] = [MIME[path.extname(f).toLowerCase()], (useZip ? zipped : buf).toString('base64'), +useZip];
 }
 
 // 3) arranque clásico: blobs, importmap, redirecciones y main.js
@@ -68,6 +71,9 @@ const boot = `
 (function () {
   'use strict';
   var FS = JSON.parse(document.getElementById('mr-fs').textContent);
+  var z = atob(FS.js), bytes = new Uint8Array(z.length);
+  for (var j = 0; j < z.length; j++) bytes[j] = z.charCodeAt(j);
+  FS.js = JSON.parse(new TextDecoder().decode(fflate.gunzipSync(bytes)));
   var URLS = Object.create(null), imports = {};
   Object.keys(FS.js).forEach(function (p) {
     var u = URL.createObjectURL(new Blob([FS.js[p]], { type: 'text/javascript' }));
@@ -76,6 +82,7 @@ const boot = `
   Object.keys(FS.bin).forEach(function (p) {
     var e = FS.bin[p], s = atob(e[1]), n = s.length, a = new Uint8Array(n);
     for (var i = 0; i < n; i++) a[i] = s.charCodeAt(i);
+    if(e[2]) a = fflate.gunzipSync(a);
     URLS[p] = URL.createObjectURL(new Blob([a], { type: e[0] }));
   });
   FS = null;
@@ -131,9 +138,12 @@ swap(/<link rel="manifest"[^>]*>\n?/, '', 'el manifiesto');
 swap(/  if \('serviceWorker' in navigator[\s\S]*?\n  \}\n/, '', 'el registro del service worker');
 swap(/<link rel="stylesheet" href="styles\.css">/, () => `<style>\n${css}\n</style>`, 'la hoja de estilos');
 // el JSON va en un <script type="application/json">: «</» se escapa para no cerrar la etiqueta
-const fsJson = JSON.stringify({ js: modules, bin: assets }).replace(/<\//g, '<\\/');
+const decoder = fs.readFileSync(path.join(root, 'tools/art05/fflate/fflate-0.8.2.min.js'), 'utf8');
+const notice = fs.readFileSync(path.join(root, 'tools/art05/fflate/LICENSE'), 'utf8');
+const sources = gzipSync(JSON.stringify(modules), { level: 9 }).toString('base64');
+const fsJson = JSON.stringify({ js: sources, bin: assets }).replace(/<\//g, '<\\/');
 swap(/<script type="module" src="src\/main\.js(\?v=[\w.]+)?"><\/script>/,
-  () => `<script id="mr-fs" type="application/json">${fsJson}</script>\n<script>${boot}</script>`, 'el guion src/main.js');
+  () => `<script id="mr-fs" type="application/json">${fsJson}</script>\n<script>/* fflate 0.8.2\n${notice} */\n${decoder}\n;${boot}</script>`, 'el guion src/main.js');
 html = html.replace('<title>', '<title>▶ ');
 
 const out = path.join(root, 'MazeRunner.html');

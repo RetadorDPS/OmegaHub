@@ -142,6 +142,18 @@ export function coiffure(i, q) {
       }
     }
 
+    // Mechones sueltos en la raya y sobre el pabellón de cada oreja.
+    for (const dir of [-1, 1])
+      for (let j = 0; j < 21; j++) {
+        strip((t, v) => {
+          const lift = 0.009 * sin(t * PI),
+            fringe = j % 4 === 0;
+          const a = -0.42 + dir * t * (dir > 0 ? 1.49 : 0.89) + 0.009 * v + 0.061 * cos(j * 71);
+          const y = 0.142 - t * (fringe ? 0.145 : 0.084) + 0.014 * sin(j * 91) + 0.014 * sin(t * PI * 2);
+          const scale = 0.73 + 0.29 * sin(t * 2.25) + 0.042 * sin(5 * j) + lift;
+          return [0.088 * scale * sin(a), y, 0.015 + 0.108 * scale * cos(a) + 0.0023 * cos(t * 13 + j)];
+        }, 12);
+      }
     for (let a = 0; a < 37; a++) {
       const angle = a * 2.399;
       strip((t, s) => {
@@ -246,17 +258,25 @@ function iris() {
   t.colorSpace = T.SRGBColorSpace;
   return t;
 }
-export function expression(g, surface) {
+export function expression(g, surface, role = 'mara') {
   const skin = g.getObjectByName('skin'),
     hair = g.getObjectByName('locks');
   skin.material = surface('skin');
   hair.material = surface('locks');
+  const tint = {
+    brann: [0.083, 0.044, 0.023],
+    silas: [0.27, 0.2, 0.139],
+    mara: [0.098, 0.041, 0.019],
+    teo: [0.07, 0.04, 0.019],
+  }[role];
   skin.material.onBeforeCompile = (shader) => {
+    shader.uniforms.browTint = { value: new T.Color(...tint) };
+    shader.uniforms.weather = { value: { mara: 0.13, brann: 0.78, silas: 1, teo: 0.2 }[role] };
     shader.vertexShader =
       'varying vec3 portrait;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nportrait=position;');
     shader.fragmentShader =
-      'varying vec3 portrait;\n' +
+      'varying vec3 portrait; uniform vec3 browTint; uniform float weather;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -266,12 +286,27 @@ export function expression(g, surface) {
  float cheek=smoothstep(.058,.096,q.z)*(1.-smoothstep(.004,.023,length(vec2(abs(q.x)-.048,q.y-.022))));
  diffuseColor.rgb*=1.-.4*step(.96,tiny)*cheek;
  float line=abs(q.x+.044-q.y*.233+.00032*sin(894.*q.y));
- diffuseColor.rgb*=1.-.24*(1.-smoothstep(.00035,.0016,line))*smoothstep(.013,.027,q.y)*(1.-smoothstep(.061,.079,q.y))*step(.075,q.z);
+ // Pigmentación bajo la ceja y en la línea de las pestañas. El ruido
+ // pierde contraste en la distancia, sin endurecer toda la cuenca.
+ float t=clamp((abs(q.x)-.011)*23.,0.,1.);
+ float arch=.056+.007*sin(t*3.14)-.003*t;
+ float mask=smoothstep(.052,.08,q.z)*smoothstep(.007,.014,abs(q.x))*(1.-smoothstep(.047,.056,abs(q.x)));
+ float fibre=sin((q.y-q.x*sign(q.x)*.31)*4527.+9.*sin(q.x*455.))/(1.+length(fwidth(q*2450.)));
+ float brow=1.-smoothstep(.0012,.0054-.002*t,abs(q.y-arch+.0006*fibre));
+ float socket=exp(-pow(abs((q.y-.035)/.016),2.))*mask;
+ float stipple=(tiny-.5)/(1.+length(fwidth(st)));
+ diffuseColor.rgb*=1.+stipple*.16-.31*socket;
+ diffuseColor.rgb=mix(diffuseColor.rgb,browTint*(.81+.34*fibre),brow*mask*.84);
+ float crease=abs(q.y-.025-.0017*sin(137.*q.x));
+ diffuseColor.rgb*=1.-weather*mask*.29*(1.-smoothstep(.00035,.00144,crease));
+ float chin=smoothstep(.04,.08,q.z)*(1.-smoothstep(-.055,-.02,q.y))*smoothstep(.012,.036,abs(q.x));
+ diffuseColor.rgb*=1.+weather*chin*(stipple*.64-.13);
+ diffuseColor.rgb*=1.-weather*.24*(1.-smoothstep(.00035,.0016,line))*smoothstep(.013,.027,q.y)*(1.-smoothstep(.061,.079,q.y))*step(.075,q.z);
  `,
       );
   };
 
-  const sclera = new T.MeshStandardMaterial({ color: 0xb99d8d, roughness: 0.29 }),
+  const sclera = new T.MeshStandardMaterial({ color: 0xaf9480, roughness: 0.29 }),
     ir = new T.MeshStandardMaterial({ map: iris(), roughness: 0.33, color: 0xd9c7a6 });
   const white = [],
     pupils = [];
@@ -279,7 +314,7 @@ export function expression(g, surface) {
     const x = 0.03165 * s,
       y = 0.041,
       z = 0.0796;
-    white.push(new T.SphereGeometry(0.0162, 32, 20).translate(x, y, z));
+    white.push(new T.SphereGeometry(0.0162, 20, 14).translate(x, y, z));
     pupils.push(new T.CircleGeometry(0.0062, 32).translate(x, y + 0.00015, z + 0.0163));
   }
   const p = new T.Mesh(mergeGeometries(pupils), ir);
@@ -307,7 +342,9 @@ export function expression(g, surface) {
   return (t, angry) => {
     skin.morphTargetInfluences[0] = Math.max(0, 1 - Math.abs((t % 4.3) - 3.85) * 9);
     skin.morphTargetInfluences[1] = angry ? 0.96 : 0.22;
-    p.position.x = 0.00067 * Math.sin(t * 2.3);
+    p.position.x = 0.00133 * Math.tanh(5 * sin(t * 0.97)) + 0.00041 * sin(t * 2.7);
+    p.position.y = 0.00047 * cos(t * 1.14);
+    p.visible = skin.morphTargetInfluences[0] < 0.83;
   };
 }
 
@@ -325,6 +362,7 @@ export async function dressFirst(u, role) {
   const tick = expression(
     group,
     () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79, side: T.DoubleSide }),
+    role,
   );
   if (role === 'silas' || role === 'mara') {
     const hair = coiffure({ mara: 1, silas: 2, teo: 0 }[role], 0);

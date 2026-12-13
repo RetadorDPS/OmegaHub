@@ -2810,10 +2810,10 @@ export class Renderer {
       }
       // Las instancias de copa y los dos lotes del Área tienen límites enormes.
       // No enviarlos a GPU cuando el trazado oculte hasta los bordes del claro.
-      // El margen cubre copas, aleros y el giro de la cámara sobre una puerta.
+      // El margen de dos metros se suma a la celda de seis que ya dilata Visibility.
       const area = w.blocks?.[4];
       if (f === FL.SURFACE && this.props && area) {
-        this.props.root.visible = v.rectVisible(area.x0 - 8, area.y0 - 8, area.x0 + area.w + 8, area.y0 + area.h + 8);
+        this.props.root.visible = v.rectVisible(area.x0 - 2, area.y0 - 2, area.x0 + area.w + 2, area.y0 + area.h + 2);
       }
       this._visLast = v;
       for (const m of this._xVis?.[f] || []) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1);
@@ -2835,9 +2835,10 @@ export class Renderer {
     if (!fl) return;
     const CHF = fl.chunkSize;
     for (const [key, g] of fl.chunks) {
-      if (!vis) { g.visible = true; continue; }
+      if (!vis) { g.visible = true; fl.trim(g, null); continue; }
       const ix = key % fl.nx, iy = Math.floor(key / fl.nx);
       g.visible = vis.rectVisible(ix * CHF, iy * CHF, (ix + 1) * CHF, (iy + 1) * CHF);
+      if (g.visible) fl.trim(g, vis);
     }
   }
 

@@ -336,6 +336,168 @@ export function carve({ add, cloth, beam }, { x, z, dx, dz, sector, hash, alcove
     place(new T.IcosahedronGeometry(0.74, 2).scale(1, 1, 0.45), deep, 0, h, 0.29);
     arc(0, h, 0.42, 0.71, 0.036, edge);
   }
+  // El recinto principal continúa por los laterales y sobre el suelo. En
+  // cruces abiertos el vuelo se acorta y nunca se plantan pilares sin muro.
+  if (alcove) {
+    for (const s of sides) {
+      const U = 2.98 * s;
+      if (sector === 2 || sector === 6) {
+        const y = sector === 2 ? 2.54 : 4.7;
+        for (let i = 0; i < 3; i++) {
+          const h = y + i * 0.42;
+          bar([U, h, -0.21], [U, h, 6.04], 0.142, iron, 0.142, 9);
+          for (const d of [1.71, 4.35]) bar([U, h, d], [U, h, d + 0.17], 0.194, i === 1 ? verd : bronze);
+        }
+        for (const d of [1.7, 4.42]) {
+          bar([U, 0, d], [U, 6.62, d], 0.122, deep);
+          bar([U, 2.77, d], [s * 1.56, 4.64, d], 0.139, iron);
+          block(s * 1.48, 4.67, d, 3.2, 0.22, 0.33, bronze);
+        }
+        for (const d of [2.4, 3.5]) block(s * 1.35, 0.007, d, 2.61, 0.012, 0.98, iron);
+        for (let j = 0; j < 12; j++) block(s * 1.38, 0.025, 1.97 + j * 0.17, 2.49, 0.018, 0.048, 0x765844);
+      } else if (sector === 3) {
+        tube(
+          [
+            [U, -0.16, 4.55],
+            [s * 2.88, 1.79, 4],
+            [s * 2.97, 2.44, 2.61],
+            [s * 1.89, 4.38, 1.61],
+            [s * 0.21, 4.52, 0.34],
+          ],
+          0.17,
+          0.368,
+          0x675441,
+        );
+        tube(
+          [
+            [U, 0, 3.11],
+            [U, 1.31, 2.17],
+            [s * 2.63, 2.71, 1.79],
+            [s * 1.65, 3.56, 0.12],
+          ],
+          0.088,
+          0.219,
+          0x4f4b30,
+        );
+        for (let j = 0; j < 7; j++) {
+          const u = U - s * 0.131 * j,
+            d = 1.09 + 0.35 * j;
+          tube(
+            [
+              [U, 0.33, d],
+              [u, 0.029, d + 0.08],
+              [u - 0.44 * s, 0.051, d + 0.59],
+              [u - 0.62 * s, 0, d + 1.93],
+            ],
+            0.069,
+            0.004,
+            0x706243,
+            7,
+          );
+        }
+      } else if (sector === 7) {
+        for (let j = 0; j < 6; j++) {
+          const d = 0.79 + j * 0.89,
+            h = 4.2 + 0.67 * cos(j * 1.33);
+          tube(
+            [
+              [U, -0.12, d],
+              [U, 1.38, d + 0.24],
+              [s * 2.81, 2.64, d],
+              [s * 1.38, h, d - 0.29],
+              [s * (j === 3 ? 0.08 : 0.36 + 0.17 * sin(j)), h + 0.22, d - 0.47],
+            ],
+            0.167,
+            0.052,
+            j % 2 ? 0xa9987a : ash,
+            10,
+          );
+        }
+      } else {
+        const steel = sector === 8 ? verd : ash;
+        for (const d of [1.07, 4.95]) {
+          const h = sector === 4 ? 2.82 : 3.26;
+          bar([U, 0, d], [U, h, d], 0.21, steel, 0.14, 9);
+          for (const [a, w] of [
+            [0.06, 0.21],
+            [h - 0.17, 0.22],
+            [h, 0.33],
+          ])
+            block(U, a, d, w * 1.6, 0.151, w * 2, bronze);
+          tube(
+            [
+              [U, h, d],
+              [s * 2.42, h + 1.03, d],
+              [s * 1.34, h + 1.62, d],
+              [0, h + 1.82, d],
+            ],
+            0.186,
+            0.145,
+            steel,
+            7,
+          );
+        }
+        if (sector === 1)
+          cloth(
+            (u, v) =>
+              at(U - 0.12 * s - 0.07 * s * sin(u * 31), 3.49 - v * (2.5 + 0.24 * sin(u * 27)), 1.44 + 3.1 * u),
+            19,
+            3,
+            0x7d2f29,
+          );
+        if (sector === 4)
+          for (let k = 0; k < 3; k++) {
+            const d = 1.83 + k * 1.18;
+            block(U, 1.16, d, 0.13, 2.29, 0.94, deep);
+            tube(
+              [
+                [U, 0.12, d - 0.5],
+                [U, 2.22, d - 0.5],
+                [U, 2.63, d],
+                [U, 2.22, d + 0.5],
+                [U, 0.12, d + 0.5],
+              ],
+              0.107,
+              0.11,
+              ash,
+              9,
+            );
+            bar([U, 0.25, d], [U, 1.68, d], 0.118, 0xaa9168, 0.032);
+          }
+      }
+    }
+  }
+  if ([1, 4, 5, 8].includes(sector)) {
+    const c = sector === 8 ? edge : 0xae936b;
+    for (const r of [1.83, 2, 2.36]) {
+      for (let j = 0; j < 9; j++) {
+        if ((hash + j * 53) % 11 === 0) continue;
+        cloth(
+          (u, v) => {
+            const a = ((j + 0.98 * u) * tau) / 9,
+              rad = r + v * 0.063;
+            return at(rad * cos(a), 0.018, 2.87 + rad * sin(a));
+          },
+          5,
+          1,
+          c,
+        );
+      }
+    }
+    for (let j = 0; j < 12; j++) {
+      const a = (j * PI) / 6;
+      cloth(
+        (u, v) => {
+          const t = a + 0.41 * (u - 0.5) * (1 - v),
+            r = 1.79 - v * (j % 3 ? 0.48 : 1.04);
+          return at(r * cos(t), 0.016, 2.87 + r * sin(t));
+        },
+        4,
+        1,
+        j % 3 ? verd : c,
+      );
+    }
+  }
   // Marcas de vigilia sólo en nichos sin salida.
   if (alcove)
     for (let j = 0; j < 7; j++) {

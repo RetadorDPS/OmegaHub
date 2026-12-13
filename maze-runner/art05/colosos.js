@@ -16,6 +16,16 @@ export async function guardian(i, q) {
     p = g.attributes.position,
     obj = new T.Group();
   base.material.dispose();
+  if (i < 3) {
+    g.computeBoundingBox();
+    g.translate(0, -g.boundingBox.min.y, 0);
+    // Corregir sólo la suela tras la reducción de polígonos.
+    for (let n = 0; n < p.count; n++) {
+      const y = p.getY(n);
+      if (y < 0.08) p.setY(n, y * ramp(y, 0.021, 0.08));
+    }
+    g.computeVertexNormals();
+  }
   const bones = [];
   function joint(name, x, y, z) {
     const b = new T.Bone();
@@ -60,6 +70,11 @@ export async function guardian(i, q) {
       k = u > 3.1 ? 1 : 0;
       tip = ramp(u, 1.52 + k * 1.58, 3.1 + k * 1.58);
     }
+    if (i < 3) {
+      const stance = 1 - ramp(y, 0.12, 0.47);
+      a *= 1 - stance;
+      b = Math.max(b, stance);
+    }
     b *= 1 - a;
     const j = 2 + k * 2 + (x > 0 ? 1 : 0);
     idx.push(0, 1, j, tip ? j + 2 : 0);
@@ -68,6 +83,15 @@ export async function guardian(i, q) {
   g.setAttribute('skinIndex', new T.Uint16BufferAttribute(idx, 4));
   g.setAttribute('skinWeight', new T.Float32BufferAttribute(ws, 4));
   const m = new T.MeshStandardMaterial({ vertexColors: true, metalness, roughness });
+  m.customProgramCacheKey = () => 'relieve053-' + id;
+  // Dirección del grano definida en la pose de enlace. Los surcos se
+  // deforman con la piel. Un perfil de material por criatura.
+  const surface = [
+    '13.*relief.x+1.6*sin(relief.y*2.+relief.z*7.)',
+    '13.*length(relief.zy-vec2(2.42,-.75))+.3*sin(5.*relief.x)',
+    'relief.y*9.+.47*sin(11.*relief.x)+.33*cos(5.*relief.z)',
+    '6.*relief.z+sin(relief.x*3.)+3.*relief.y',
+  ][i];
   m.onBeforeCompile = (s) => {
     s.vertexShader =
       'varying vec3 relief;\n' +
@@ -81,7 +105,13 @@ export async function guardian(i, q) {
  float pore=fract(673.23*sin(dot(floor(cells),vec3(18.9,71.17,44.38))))-.5;
  float grit=pore/(1.+length(fwidth(cells)));
  roughnessFactor=clamp(roughnessFactor+.3*grit,.21,.98);
- diffuseColor.rgb*=1.+grit*.52;`,
+ float phase05 = ${surface};
+ float vein05 = 1.-smoothstep(.015,.16,abs(fract(phase05)-.5));
+ float crevice05 = vein05/(1.+8.*fwidth(phase05));
+ float stain05 = smoothstep(.3,.72,sin(phase05*.47+relief.z*2.9)*.35+.44+grit*.3);
+ diffuseColor.rgb*=mix(vec3(.71,.64,.59),vec3(1.,.98,.93),stain05)*(1.+grit*.72-.29*crevice05);
+ diffuseColor.rgb*=mix(vec3(.48,.45,.43),vec3(1.),smoothstep(0.,.97,relief.y));
+ roughnessFactor=clamp(roughnessFactor+.1*stain05+.13*crevice05,.22,.96);`,
       );
   };
   const skin = new T.SkinnedMesh(g, m);
@@ -116,11 +146,11 @@ export async function guardian(i, q) {
           b.rotation.z = s * (0.38 * sin(cycle - 0.52 * row) + 0.24 * hit);
         } else if (i === 1) {
           b.rotation.y = s * (0.146 + 0.1 * step) * cos(cycle + j);
-          b.position.y = 0.89 + 0.09 * sin(f + j * 0.49) + hit * (row === 2 ? 0.56 : 0.13);
+          b.position.y = 0.89 + step * 0.16 * Math.max(0, sin(f + j * 0.49)) + hit * (row === 2 ? 0.56 : 0);
         } else {
           b.position.z = (row - 1) * 1.5 + 0.32 * step * cos(f) + (row === 2 ? hit * 0.45 : 0);
           b.position.y = (i === 0 ? 2.88 : 2.4) + step * 0.31 * Math.max(0, sin(f)) + (row === 2 ? 0.43 * hit : 0);
-          b.rotation.z = s * 0.029 * step * cos(f);
+          b.rotation.z = s * 0.029 * step * Math.max(0, sin(f));
         }
       }
     },

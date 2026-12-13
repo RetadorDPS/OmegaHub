@@ -437,6 +437,9 @@ export class Parkour3D {
     if (cols) for (const o of group.children) if (o.isMesh && o.userData.pk) { cols.push(o); group.userData.cols.push(o); }
     group.userData.caches = caches;
     group.userData.floor = site.f;
+    // La caja incluye cobertizo, escaleras, cofre y banderín. El margen
+    // cubre los elementos animados sin descartar todo un sitio por su centro.
+    group.userData.land05 = new THREE.Box3().setFromObject(group).expandByScalar(1.5);
     this.root.add(group);
     this.built.set(site.id, group);
     this.stats.built++;
@@ -470,7 +473,10 @@ export class Parkour3D {
     const taken = game.pkTaken;
     const now = performance.now() / 1000;
     for (const g of this.built.values()) {
-      g.visible = g.userData.floor === p.floor;
+      const {min, max} = g.userData.land05;
+      const vis = this.R?._visOn && this.R._visFloor === p.floor ? this.R._vis : null;
+      g.visible = g.userData.floor === p.floor && (!vis || vis.rectVisible(min.x,min.z,max.x,max.z));
+      if (!g.visible) continue;
       for (const c of g.userData.caches) {
         const open = taken?.[c.userData.cache.id] != null;
         const lid = c.userData.lid;
