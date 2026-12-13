@@ -1,3 +1,4 @@
+import { Torno06 } from './torno06.js';
 import { Oficios06 } from './oficios06.js';
 import {bole,carpentry,verge,woodLine} from './memoriaDelArea.js';
 import {foliage,crown} from './ramaje.js';
@@ -31,29 +32,6 @@ const noiseDots = (ctx, w, h, n, color, size = 2) => {
   ctx.fillStyle = color;
   for (let i = 0; i < n; i++) ctx.fillRect(Math.random() * w, Math.random() * h, size, size);
 };
-
-function woodTexture() {
-  return canvasTex(256, 256, (ctx, w, h) => {
-    const planks = 6;
-    for (let i = 0; i < planks; i++) {
-      const x = (i * w) / planks;
-      const tone = 70 + ((i * 37) % 30);
-      ctx.fillStyle = `rgb(${tone + 40},${tone + 18},${tone - 8})`;
-      ctx.fillRect(x, 0, w / planks, h);
-      ctx.strokeStyle = 'rgba(40,24,10,0.35)'; ctx.lineWidth = 1;
-      for (let k = 0; k < 7; k++) {
-        const gx = x + 4 + Math.random() * (w / planks - 8);
-        ctx.beginPath(); ctx.moveTo(gx, 0);
-        ctx.bezierCurveTo(gx + 4, h * 0.3, gx - 4, h * 0.7, gx + 2, h); ctx.stroke();
-      }
-      ctx.fillStyle = 'rgba(20,12,5,0.85)'; ctx.fillRect(x, 0, 3, h);
-      ctx.fillStyle = 'rgba(30,20,10,0.8)';
-      ctx.beginPath(); ctx.arc(x + w / planks / 2, h * 0.15, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(x + w / planks / 2, h * 0.85, 3, 0, Math.PI * 2); ctx.fill();
-    }
-    noiseDots(ctx, w, h, 900, 'rgba(0,0,0,0.12)');
-  });
-}
 
 function thatchTexture() {
   return canvasTex(256, 256, (ctx, w, h) => {
@@ -393,6 +371,12 @@ function buildBox(box) {
   };
   const lidL = mkLid(x0, 1), lidR = mkLid(x0 + size, -1);
   group.add(lidL, lidR);
+  // Fondo del hueco trasero. En la introducción se ve el pozo completo.
+  const well = new THREE.Mesh(new THREE.PlaneGeometry(size, 1.88), new THREE.MeshBasicMaterial({ color: 0x171516 }));
+  well.rotation.x = -Math.PI / 2;
+  well.position.set(cx, -0.012, y0 + 0.93);
+  well.visible = false;
+  group.add(well);
 
   // pozo (sólo durante la subida): muy profundo, con vigas, raíles y luces
   // rojas que pasan a toda velocidad — es lo que hace sentir que SUBES
@@ -438,7 +422,7 @@ function buildBox(box) {
   shaft.add(new THREE.Mesh(mergeGeos(lampParts2), new THREE.MeshBasicMaterial({ color: 0xffd9a0, fog: false })));
   shaft.visible = false;
 
-  // jaula que sube contigo: plataforma, postes, barandillas y cajas de suministros
+  // jaula que sube contigo: plataforma, postes y barandillas de la introducción
   const cage = new THREE.Group();
   const cageParts = [
     { geo: bar, m: mat4(0, 0, 0, 0, size - 0.2, 0.16, size - 0.2) },
@@ -457,17 +441,10 @@ function buildBox(box) {
     cageParts.push({ geo: bar, m: mat4(1.85, 1.85, k, 0, 0.05, 1.7, 0.05) });
   }
   cage.add(new THREE.Mesh(mergeGeos(cageParts), plate));
-  const crateMat = new THREE.MeshLambertMaterial({ map: woodTexture() });
-  const crates = mergeGeos([
-    { geo: bar, m: mat4(-1.2, 0.45, 1.2, 0.2, 0.9, 0.75, 0.9) },
-    { geo: bar, m: mat4(-1.25, 1.15, 1.15, -0.1, 0.7, 0.6, 0.7) },
-    { geo: bar, m: mat4(1.25, 0.4, 1.3, 0.5, 0.8, 0.65, 0.6) },
-  ]);
-  cage.add(new THREE.Mesh(crates, crateMat));
   cage.position.set(cx, -SHAFT_DEPTH + 2, cz);
   cage.visible = false;
 
-  return { group, lidL, lidR, shaft, cage, center: { x: cx, z: cz } };
+  return { group, lidL, lidR, well, shaft, cage, center: { x: cx, z: cz } };
 }
 
 /** Construye todo el decorado del Área a partir de world.decor. */
@@ -480,6 +457,7 @@ export function buildGladeProps(world) {
   const garden = buildGarden(d.garden);
   const camp = buildCampfire(d.campfire);
   const box = buildBox(d.box);
+  box.hoist = new Torno06(box.group, box.center);
   const exterior = new THREE.Group();
   exterior.add(trees, garden, camp.group, verge(world));
   root.add(exterior, huts, box.group, box.shaft, box.cage, carpentry(d));

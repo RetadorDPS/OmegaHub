@@ -333,6 +333,9 @@ export function verge(w) {
         b = z + sin(a) * r * k;
       if (w.grid[0][Math.floor(b) * w.W + Math.floor(u)] !== 0) continue;
       const h = (0.19 + 0.23 * rand()) * (1 - 0.38 * k);
+      const box = d.box;
+      if (box && Math.abs(u - box.x0 - box.size/2) < box.size/2 + 0.95 &&
+          Math.abs(b - box.y0 - box.size/2) < box.size/2 + 0.95) continue;
       for (let f = 0; f < 3; f++) {
         const t = a + 2.39 * f,
           s = sin(t),

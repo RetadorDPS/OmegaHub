@@ -830,6 +830,8 @@ export class World {
 
   /** voidFree: el vacío no frena (sólo el jugador: puede caerse). */
   circleBlocked(floor, x, y, r, voidFree = false) {
+    const dock = this.supplyDock;
+    if (dock && floor === FL.SURFACE && Math.abs(x - dock.x) < dock.halfX + r && Math.abs(y - dock.y) < dock.halfY + r) return true;
     const x0 = Math.floor(x - r), x1 = Math.floor(x + r);
     const y0 = Math.floor(y - r), y1 = Math.floor(y + r);
     for (let cy = y0; cy <= y1; cy++) {

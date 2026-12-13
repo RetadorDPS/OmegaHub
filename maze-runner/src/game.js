@@ -65,6 +65,7 @@ import { Spells } from './spells.js';   // M7B: hechizos del mago (registra sus 
 import './specskills.js';   // M7B (E2): habilidades exclusivas de especialización
 import { ensureCls, chooseClass, apply as clsApplyAll, api as clsApi, killXpFactor } from './classes.js';
 import { CLASSES, SPECS } from './data/classes.js';
+import { collect, nearby } from './suministros06.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
 import { Progress } from './progress.js';
 import { Explore } from './explore.js';
@@ -1091,6 +1092,7 @@ export class Game {
   interact() {
     const w = this.world, p = this.player;
     if (this.companion?.interact(p)) return;
+    if (this.camp && collect(this.camp, this)) return;
     const v = this.camp?.nearest(p);
     if (v) {
       this.audio.click();
@@ -2306,7 +2308,9 @@ export class Game {
     let hint = '';
     const vn = this.camp?.nearest(p);
     const ch = this.companion?.state === 'down' ? this.companion.hint(p) : '';
+    const cargo = this.camp && nearby(this.camp, this);
     if (ch) hint = ch;
+    else if (cargo) hint = 'Pulsa ⚡ para recoger · ' + cargo;
     else if (vn) hint = `Pulsa ⚡ para hablar con ${vn.def.name} · ${vn.def.title}`;
     else if (this.legacy?.hint()) hint = this.legacy.hint();
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
