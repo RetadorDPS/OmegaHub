@@ -101,7 +101,7 @@ export class Torno06 {
     }
     this.seated = progress === 3;
     const lift = ease((progress - 0.42) / 2.07);
-    const oscillation = Math.sin((progress - 2.49) * 19) * 0.039 * (1 - ease((progress - 2.49) / 0.5));
+    const oscillation = -Math.sin((progress - 2.49) * 17) * 0.049 * (1 - ease((progress - 2.49) / 0.5));
     n.position.set(this.dock.x, -3.04 * (1 - lift) + (lift === 1 ? oscillation : 0), this.dock.y);
     a.rueda.rotation.z = lift * 7.7;
     a.other.rotation.z = -lift * 7.7;
@@ -200,9 +200,9 @@ export async function preparePorters() {
     delete actor.userData.parcel06;
   }
   return {
-    lift(actor) {
+    lift(actor, vendor = 'fardo') {
       if (!actor.userData.look || active.has(actor)) return;
-      const item = scene.clone();
+      const item = (scene.getObjectByName(vendor) || scene.getObjectByName('fardo')).clone();
       item.position.set(0, 0.94, 0.46);
       actor.add(item);
       actor.userData.parcel06 = item;
@@ -215,4 +215,25 @@ export async function preparePorters() {
       material.dispose();
     },
   };
+}
+
+// Tres capturas ortográficas del mismo lote de Blender. El atlas se decodifica
+// una vez en CPU. Reciclamos las texturas de los sprites, también si la carga
+// termina después del arranque. Sin red se mantienen los pictogramas anteriores.
+export function bakePickups(sprites) {
+  new T.ImageLoader().load('textures/suministros06.webp', (image) => {
+    if (image.width !== 768 || image.height !== 256) return;
+    for (const [i, key] of ['food', 'medkit', 'battery'].entries()) {
+      const tex = sprites[key],
+        ctx = tex.image.getContext('2d');
+      ctx.clearRect(0, 0, 256, 256);
+      ctx.fillStyle = '#160f0991';
+      ctx.beginPath();
+      ctx.ellipse(128, 236, 82, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(image, i * 256, 0, 256, 256, 0, 0, 256, 256);
+      tex.userData.supply06 = true;
+      tex.needsUpdate = true;
+    }
+  });
 }

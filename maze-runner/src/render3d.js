@@ -24,6 +24,7 @@ import {footpaths,joinMarket} from './memoriaDelArea.js';
 import * as THREE from '../vendor/three.module.js';
 import { T, FL, DIL, DOOR_THICK, CLIFF_DEPTH } from './world.js';
 import { buildTextures, buildSprites, biomeTexture } from './textures.js';
+import { bakePickups } from './torno06.js';
 import { ITEM_DEFS, SAFE_R } from './entities.js';
 import { LootBags } from './lootdrop3d.js';
 import { ChamberView, chamberLamps } from './boss3d.js';
@@ -462,6 +463,7 @@ export class Renderer {
       const v = this.spriteSrc[k];
       this.spriteTex[k] = Array.isArray(v) ? v.map((t) => makeSpriteTexture(t)) : makeSpriteTexture(v);
     }
+    bakePickups(this.spriteTex);
 
     this._buildMaterials();
     this._buildLights();
