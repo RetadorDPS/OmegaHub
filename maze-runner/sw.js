@@ -11,7 +11,7 @@
    Nunca toca peticiones a otro origen (Supabase).
    ============================================================= */
 
-const VERSION = 'f7c3';
+const VERSION = 'f7c3-arte06';
 const CACHE = 'maze-runner-' + VERSION;
 // lo mínimo para que la app instalada abra aunque la red falle al arrancar
 const CORE = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
@@ -45,7 +45,7 @@ const fromCache = async (req, nav) => {
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET' || req.destination === 'video' || req.headers.has('Range')) return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // Supabase, fuentes…: siempre a la red
   const nav = req.mode === 'navigate';

@@ -1622,3 +1622,11 @@ html.force-land .sk-tree { max-height: min(46vw, 420px); }
 #panelBag .bag-slot .use { display: none; }
 #panelBag .bag-mats .mat { padding: 3px 7px; gap: 4px; }
 #panelBag .bag-mats .mat .nm { font-size: 10.5px; }
+
+/* El soporte fijo y el plano filmado comparten encuadre. */
+#portada06, #portada06 > * {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  object-fit: cover; object-position: 64% center;
+}
+#portada06 { background: #17191c; z-index: 1; }
+#portada06 video { opacity: 0; transition: opacity .32s ease; }

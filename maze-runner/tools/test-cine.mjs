@@ -18,7 +18,7 @@ const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('error de página:', e.message));
 await page.setViewport({ width: 844, height: 390 });
-await page.goto(URL + '?t=' + Date.now(), { waitUntil: 'load' });
+await page.goto(URL + '?rodaje=1&t=' + Date.now(), { waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze?.game?.attract?.cine, { timeout: 90000 });
 
 const res = await page.evaluate(async () => {
