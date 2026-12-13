@@ -30,7 +30,7 @@ import { Crew } from './crew.js';
 import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, chaseSlotFree, huntSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
 import { applyDeath, recoverPack, respawnAtCamp } from './death.js';
 import { sanitizeGear } from './variants.js';
-import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear, grantTestArsenal, stash, defOf } from './inventory.js';
+import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear, grantTestArsenal, grantFullArmory, stash, defOf } from './inventory.js';
 import { toggleLamp, lampTick } from './lightsources.js';   // M6A (complemento): farol
 import { armorMods, shieldStats } from './gearcalc.js';
 import { newRunId, isUuid, diffLock, registerRun, checkpoint, bury, flushDeaths } from './integrity.js';
@@ -286,6 +286,9 @@ export class Game {
     this._coopRun = !!opts.coop;          // M4.3: partida cooperativa (guardado aparte)
     this._scored = false;                  // M6B-2: marca de la clasificación ya apuntada en esta partida
     this._expRun = !!opts.expedition && !opts.coop;   // EXTRA: expedición asistida (guardado aparte)
+    // URG E1: partida de ensayo (armería). Nunca se guarda, no puntúa, no sube al servidor:
+    // nada de lo que se prueba en ella pasa a las partidas normales.
+    this._trialRun = !!opts.trial && !opts.coop && !opts.expedition && !resume;
     this.runName = ((resume && resume.runName) || opts.name || 'Corredor').slice(0, 16);
     this.quality = this.renderer.quality || opts.quality || 1;
     this._resizeRenderer();
@@ -308,7 +311,7 @@ export class Game {
     if (resume) seed = resume.seed;
     this.seed = seed >>> 0;
     if (resume) opts.difficulty = resume.difficulty;
-    if (this._expRun) opts.difficulty = 'normal';   // EXTRA: la expedición no usa las dificultades
+    if (this._expRun || this._trialRun) opts.difficulty = 'normal';   // EXTRA: la expedición no usa las dificultades
 
     // v15.2: dificultad elegida al empezar (o la de la partida guardada)
     this.difficulty = diffOf(opts.difficulty).id;
@@ -431,9 +434,14 @@ export class Game {
     if (resume && this.player.cls.pending) setTimeout(() => this.state === 'play' && this.toast('✦ Novedad: elige la clase de tu corredor (Guerrero, Arquero o Mago) en el panel de habilidades (P o ✦). Tus niveles ya te dan sus puntos.', 7), 2500);
     this.runLock = diffLock(this.runId, this.difficulty, this.runCreated);
     // E2: registro del corredor en el servidor (sin bloquear: funciona sin red)
-    if (!this._coopRun && !this._expRun) { registerRun(this); flushDeaths(); }
+    if (!this._coopRun && !this._expRun && !this._trialRun) { registerRun(this); flushDeaths(); }
     // M6A §17: expedición nueva → arsenal de prueba en la reserva (mochila → Equipo)
     if (this._expRun && !resume) { const n = grantTestArsenal(this); if (n) this.toast(`🗡 Arsenal de prueba: ${n} piezas en Mochila → Equipo`, 4); }
+    if (this._trialRun) {
+      const n = grantFullArmory(this);
+      this.player.coins = Math.max(this.player.coins || 0, 5000);
+      setTimeout(() => this._trialRun && this.state === 'play' && this.toast(`🧪 Partida de ensayo: ${n} piezas en Mochila → Equipo (examinar, comparar, equipar). Nada de aquí se guarda ni pasa a tus partidas.`, 8), 1200);
+    }
   }
 
   /** E2: tras cargar una partida: identidad, variantes válidas y estadísticas. */
@@ -515,6 +523,7 @@ export class Game {
     // M4.3: en cooperativo NUNCA se escribe en las ranuras individuales
     if (this.coop?.active || this._coopRun) return this.coop?.saveLocal?.() || false;
     if (this._expRun) return this.saveExpedition();
+    if (this._trialRun) return false;   // URG E1: la partida de ensayo no se guarda nunca
     const ok = saveRun(this, GAME_VERSION);
     if (ok) checkpoint(this); // E2: Pesadilla: punto de control en el servidor
     return ok;
@@ -591,6 +600,7 @@ export class Game {
     if (this.renderer) this.renderer.camHeightMul = typeof s.camHeight === 'number' && isFinite(s.camHeight) ? Math.max(0.8, Math.min(1.25, s.camHeight)) : 1;
     if (this.haptics) this.haptics.enabled = s.haptics !== false;
     this.showFps = s.showFps !== false;
+    this.fpsCap = s.fpsCap === 30 ? 30 : 60;   // URG E1: límite elegido en Ajustes (30 o 60)
     document.getElementById('fpsMeter')?.classList.toggle('hidden', !this.showFps);
     this._graphics(s);
   }
@@ -1520,12 +1530,12 @@ export class Game {
     if (this.state !== 'play') return;
     this.state = 'win';
     this.events.emit('game.end', { win: true });
-    if (!this._coopRun && !this._expRun) clearRun(); // Fase 1 · E1: el cooperativo no toca las ranuras
+    if (!this._coopRun && !this._expRun && !this._trialRun) clearRun(); // Fase 1 · E1: el cooperativo no toca las ranuras
     this.input.enabled = false;
     this.audio.win();
     // EXTRA: la expedición asistida no entra en la clasificación
-    if (!this._expRun) this.recordEscapeScore();
-    else this.saveExpedition(true);
+    if (this._expRun) this.saveExpedition(true);
+    else if (!this._trialRun) this.recordEscapeScore();
     // v14: escena de salida antes del epílogo (V22: según cómo fue la Huida)
     this.outro = { t: 0, start: performance.now(), line: -1, ended: false, lines: this._outroLines() };
     this.on.outro?.(true);
@@ -1535,7 +1545,7 @@ export class Game {
       M6B-2: la Huida ya no termina la partida; la marca se apunta al llegar a
       la Cámara (una sola vez por partida). */
   recordEscapeScore() {
-    if (this._scored) return false;
+    if (this._scored || this._trialRun) return false;   // la partida de ensayo no puntúa
     this._scored = true;
     const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
     Store.addScore(entry);
@@ -1557,7 +1567,7 @@ export class Game {
     // muerte ya no evita las pérdidas. En cooperativo nunca se tocan las
     // ranuras individuales (Fase 1 · E1).
     const payload = this._endPayload();
-    const report = this._expRun ? this._expeditionDefeat() : applyDeath(this);
+    const report = this._expRun || this._trialRun ? this._expeditionDefeat() : applyDeath(this);
     if (!this._expRun) this.squad?.onPlayerDeath?.();   // M6B-1: los que te escoltaban vuelven al Área
     this.lastDeath = report;
     let canRevive = !report.permadeath;
@@ -1568,6 +1578,8 @@ export class Game {
       this.coop?.saveLocal?.(true);
     } else if (this._expRun) {
       this.saveExpedition(true);
+    } else if (this._trialRun) {
+      /* ensayo: sin pérdidas ni guardado */
     } else if (!commitDeath(this, GAME_VERSION)) {
       // sin espacio para guardar: la partida sigue en memoria; se avisa
       this.toast('⚠ No se pudo guardar tras morir (almacenamiento lleno). No cierres el juego.', 5);
@@ -1617,7 +1629,7 @@ export class Game {
     this.damageFlash = 0;
     const lost = r.lost.length ? ` Perdiste: ${r.lost.slice(0, 3).join(', ')}${r.lost.length > 3 ? '…' : ''}.` : '';
     const pack = r.pack ? ' Tu mochila sigue donde caíste (🎒 en el mapa).' : '';
-    if (r.expedition) this.toast('✚ Despiertas junto a la fogata con todo el equipo. La expedición sigue.', 5);
+    if (r.expedition) this.toast(this._trialRun ? '✚ Ensayo: vuelves a la fogata con todo el equipo.' : '✚ Despiertas junto a la fogata con todo el equipo. La expedición sigue.', 5);
     else this.toast(`✚ Despiertas junto a la fogata. Los Medicuras te arrastraron de vuelta.${lost}${pack}`, 6);
     if (r.injury) setTimeout(() => this.toast(`${r.injury}: menos vida máxima, aguante y daño.`, 4), 2500);
     this.lastDeath = null;

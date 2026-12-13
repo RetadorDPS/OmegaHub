@@ -580,6 +580,46 @@ export class UI {
     });
   }
 
+  /** URG E1: elegir entre varias opciones con la caja de confirmación (null = cancelar). */
+  pick(title, msg, options) {
+    const box = this.el('confirm'), bar = box?.querySelector('.cf-b');
+    if (!box || !bar) return Promise.resolve(null);
+    this.el('cfTitle').textContent = title;
+    this.el('cfMsg').textContent = msg;
+    const y = this.el('cfYes'), n = this.el('cfNo');
+    y.style.display = 'none';
+    const extra = options.map(([v, label]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'primary'; b.textContent = label; b.dataset.pick = v;
+      bar.appendChild(b); return [b, v];
+    });
+    box.classList.remove('hidden');
+    return new Promise((res) => {
+      const done = (v) => { box.classList.add('hidden'); y.style.display = ''; for (const [b] of extra) b.remove(); n.onclick = box.onclick = null; res(v); };
+      for (const [b, v] of extra) b.onclick = (e) => { e.stopPropagation(); done(v); };
+      n.onclick = (e) => { e.stopPropagation(); done(null); };
+      box.onclick = (e) => { if (e.target === box) done(null); };
+    });
+  }
+
+  /** URG E1: partida de ensayo (armería). Semilla fija, dificultad normal, todo el
+      equipo en la mochila. No usa ninguna ranura: no borra ni escribe partidas. */
+  async startTrial(cls = null) {
+    if (!cls) {
+      cls = await this.pick('🧪 Partida de ensayo · armería',
+        'Empiezas en el Área con TODAS las armas, escudos, bastones y armaduras en Mochila → Equipo para examinarlas, compararlas y equipártelas. Nada de esta partida se guarda, puntúa ni pasa a tus partidas normales. ¿Con qué clase?',
+        [['guerrero', '⚔ Guerrero'], ['arquero', '🏹 Arquero'], ['mago', '✦ Mago']]);
+      if (!cls) return;
+    }
+    const name = (this.el('inpName')?.value || 'Corredor').slice(0, 16);
+    const quality = this.game.renderer?.quality || 1;
+    const sound = this.el('chkSound')?.checked !== false;
+    const opts = { name, seedMode: 'manual', seed: 4242, quality, sound, cfg: Store.getConfig(), difficulty: 'normal', cls, trial: true };
+    this.lastOpts = opts;
+    this.showPanel(null);
+    this.toggleFullscreenOnStart();
+    this.game.startRun(opts);
+  }
+
   /* ---------------------------------------------------------- ranuras de guardado */
 
   slotLabel(s) {
@@ -801,13 +841,15 @@ export class UI {
     this.el('btnPause').addEventListener('click', () => this.togglePause());
     this.el('btnResume').addEventListener('click', () => { g.resume(); this.showPanel(null); });
     this.el('btnRestart').addEventListener('click', async () => {
-      if (!(await this.ask('¿Reiniciar la partida?', `Empiezas de nuevo con la misma semilla en la ranura ${getActiveSlot()}: se pierde lo que llevas.`, 'Reiniciar'))) return;
+      const msg = g._trialRun ? 'Vuelves a empezar la partida de ensayo (no toca tus ranuras).' : `Empiezas de nuevo con la misma semilla en la ranura ${getActiveSlot()}: se pierde lo que llevas.`;
+      if (!(await this.ask('¿Reiniciar la partida?', msg, 'Reiniciar'))) return;
       this.showPanel(null); this.start('same');
     });
     this.el('btnQuit').addEventListener('click', () => { g.quit(); this.showPanel('panelTitle'); });
+    this.el('btnTrial')?.addEventListener('click', () => this.startTrial());
 
     const endRestart = async (mode) => {
-      if (!(await this.confirmOverwrite(getActiveSlot()))) return;
+      if (!(mode === 'same' && this.lastOpts?.trial) && !(await this.confirmOverwrite(getActiveSlot()))) return;
       this.showPanel(null); this.start(mode);
     };
     this.el('btnAgain').addEventListener('click', () => endRestart('same'));
@@ -868,6 +910,7 @@ export class UI {
     if (this.el('chkHaptics')) this.el('chkHaptics').checked = s.haptics !== false;
     if (this.el('chkFps')) this.el('chkFps').checked = s.showFps !== false;
     if (this.el('selCine')) this.el('selCine').value = ['full', 'reduced', 'off'].includes(s.cine) ? s.cine : 'full';
+    if (this.el('selFpsCap')) this.el('selFpsCap').value = s.fpsCap === 30 ? '30' : '60';
     // v20: imagen y accesibilidad
     const pct = (v) => `${Math.round(v * 100)}%`;
     if (this.el('selQuality')) this.el('selQuality').value = ['auto', 'bajo', 'medio', 'alto', 'ultra'].includes(s.gfx) ? s.gfx : 'auto';
@@ -910,6 +953,7 @@ export class UI {
         mmZoom: parseFloat(this.el('rngMmZoom')?.value ?? '34'),
         mapAlpha: parseFloat(this.el('rngMapAlpha')?.value ?? '0.72'),
         cine: this.el('selCine')?.value || 'full',
+        fpsCap: this.el('selFpsCap')?.value === '30' ? 30 : 60,
       };
       if (this.el('fxAmbVal')) this.el('fxAmbVal').textContent = pct(st.fxAmb);
       if (this.el('camShakeVal')) this.el('camShakeVal').textContent = pct(st.camShake);
@@ -929,6 +973,8 @@ export class UI {
     this.el('selQuality')?.addEventListener('change', apply);
     this.el('selCamAssist')?.addEventListener('change', apply);
     this.el('selCine')?.addEventListener('change', apply);
+    this.el('selFpsCap')?.addEventListener('change', apply);
+    this.el('btnPerfPanel')?.addEventListener('click', () => { this.diag?.toggle(true); this.toast?.('📊 Panel de rendimiento abierto (F3 o Pausa → Diagnóstico para cerrarlo)'); });
   }
 
   cfgStatus(t) {
@@ -960,6 +1006,7 @@ export class UI {
   /* ---------------------------------------------------------- partida */
 
   start(mode) {
+    if (mode === 'same' && this.lastOpts?.trial) { this.startTrial(this.lastOpts.cls); return; }   // el ensayo no toca ranuras
     const name = (this.el('inpName').value || 'Corredor').slice(0, 16);
     Store.setName(name);
     const quality = this.game.renderer?.quality || 1; // v20: lo fija el perfil gráfico

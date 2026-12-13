@@ -24,7 +24,7 @@ import { DEFAULT_BLADE } from './gearstats.js';
 
 export const BAG_CAP = 12;
 /** La expedición asistida (guardado aparte) lleva el arsenal de prueba: reserva mayor. */
-export const bagCap = (game) => (game?._expRun ? 24 : BAG_CAP);
+export const bagCap = (game) => (game?._trialRun ? 200 : game?._expRun ? 24 : BAG_CAP);
 
 /** M6A §17: un ejemplar de cada familia para probarlas en la expedición asistida.
     Solo se llama en una expedición nueva; su guardado nunca toca las ranuras. */
@@ -42,6 +42,23 @@ export function grantTestArsenal(game) {
     if (!defOf(id)) continue;
     g.bag.push(makeInstance(p, id, { rar, from: 'prueba', mode: game.difficulty }));
     n++;
+  }
+  g.ver = (g.ver || 0) + 1;
+  return n;
+}
+/** URG E1: partida de ensayo (armería): un ejemplar de CADA arma, escudo, bastón y pieza
+    de armadura del catálogo. Esa partida no se guarda nunca (game.saveNow), así que nada
+    de esto llega a las ranuras, a la clasificación ni a la economía. */
+export function grantFullArmory(game) {
+  const p = game.player, g = ensureGear(p);
+  let n = 0;
+  for (const id of [...Object.keys(WEAPON_DEFS), ...Object.keys(ARMOR)]) {
+    const d = defOf(id);
+    if (!d || !slotOf(id)) continue;
+    const inst = makeInstance(p, id, { rar: d.unique?.rar || (d.cat === 'excepcional' ? 'epico' : 'raro'), from: 'ensayo', mode: game.difficulty });
+    if (!inst) continue;
+    delete inst.only;   // p. ej. el Eco del Laberinto (sólo Pesadilla): aquí se puede examinar
+    g.bag.push(inst); n++;
   }
   g.ver = (g.ver || 0) + 1;
   return n;

@@ -173,6 +173,7 @@
           <div class="t-grid">
             <button id="btnLoadGame" class="t-item" type="button"><b>💾</b> Cargar partida</button>
             <button id="btnExpedition" class="t-item t-exp" type="button"><b>🧭</b> Expedición asistida <small id="expInfo" class="soon">equipo de 4 que te guía</small></button>
+            <button id="btnTrial" class="t-item" type="button"><b>🧪</b> Partida de ensayo <small class="soon">armería completa · no se guarda</small></button>
             <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo <small class="soon">2–3 amigos</small></button>
             <button id="btnSettings" class="t-item" type="button"><b>⚙</b> Ajustes</button>
             <button id="btnControls" class="t-item" type="button"><b>🎮</b> Personalizar controles</button>
@@ -183,7 +184,7 @@
           </div>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v24.0 · M4.2</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v25.0 · E1 · f7c2-e1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelNew" class="panel hidden" data-title="NUEVA PARTIDA">
@@ -283,6 +284,16 @@
           <p class="tiny-note" id="gfxInfo"></p>
           <div class="row wrap">
             <label class="check"><input id="chkGfxAdapt" type="checkbox" checked> Adaptación dinámica (baja la resolución si el juego va lento)</label>
+          </div>
+          <div class="field">
+            <span>Límite de fotogramas</span>
+            <select id="selFpsCap">
+              <option value="30">30 FPS (menos calor y batería)</option>
+              <option value="60" selected>60 FPS</option>
+            </select>
+          </div>
+          <div class="row wrap">
+            <button id="btnPerfPanel" class="ghost" type="button">📊 Panel de rendimiento (FPS, fotograma, dibujo, memoria · copiar informe)</button>
           </div>
           <div class="field">
             <span>Cinemática del menú</span>
@@ -658,7 +669,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v24.0';
+  window.MAZE_VERSION = 'v25.0-f7c2-e1';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
