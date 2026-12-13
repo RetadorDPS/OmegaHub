@@ -9,6 +9,7 @@ Codex entrega `4f284338022cd0000847538c2ba09385f9040523` en `codex/arte-06`. Bas
 - `area.caja.t1` consume el reloj de Camp. Mantener `delivery` junto con inventario y `lastSupplyDay`. Hay un objeto real por entrega individual ordinaria. Revisar la distribución en las cuatro dificultades y restauración en Pesadilla. No permitir lotes personales en cooperativo sin autoridad de anfitrión.
 - Los puertos `.silas`, `.mara`, `.brann` y `.teo` se resuelven con `ports(camp)`. Claude conecta el porte con los eventos de reposición y las cabañas de `oficios(world.decor.huts)`. No hay nuevo mercader ni una segunda reposición. Revisar casos de pausa, interrupción y ausencia del actor.
 - Anotar aquí Preview, SHA fusionado, métricas térmicas y decisión de publicación. Ningún cambio en producción por Codex.
+> **Desde el 13-dic-2026 el documento compartido permanente es [`docs/codex/COORDINACION.md`](../COORDINACION.md)** (recursos integrados y pendientes, problemas técnicos, presupuestos gráficos, contratos de integración, peticiones a Codex y último commit publicado). Este archivo conserva la historia de Arte 05.
 
 ## Entrega de Codex · Arte 06 · 13 de diciembre de 2026
 
@@ -27,7 +28,8 @@ El propietario probó producción (`a334e17`) en un POCO F7 Pro y no veía nada 
 |---|---|---|
 | **E1** | L4 de Codex fusionado (`b171e8f`). Zorro, lince, oso y terrazas (L3) en TODA partida individual; las anteriores migran sin mover índices. Recintos L4 sólo en partidas nuevas. **Partida de ensayo** «🧪» (menú): 63 armas y 56 piezas de armadura en Mochila → Equipo; no guarda, no puntúa, no se registra. Límite **30/60 FPS** y **panel de rendimiento** (copiar informe) en Ajustes → Imagen. Versión visible en la portada. | ver PUNTO_DE_REANUDACION |
 | **E2** | **Santuario de Irión** (`codex/santuario-guardian-01`) dentro de la partida normal: sello en el sector 1 (puerta norte del Área), sala, jefe con fases, derrota y victoria. La Aguja del Alba y el Manto de Irión son piezas reales del catálogo (`aguja_alba`, `manto_irion`) y se ven al equiparlas. Se guarda en `wx.state.irion`. Más variedad de variantes en la Región 1. | **publicada con v25.1 (`f7c3`)** |
-| **E3** | Rendimiento (muros blancos, apariciones, picos), cabañas con interior y rutinas. | pendiente |
+| **E3** | Rendimiento (muros blancos, apariciones, picos), cabañas con interior y rutinas. | Parte en **f7c4** (abajo); rutinas pendientes |
+| **E4 · f7c4** | Menú sin muros ni suelo **corregido** (oclusión por mundo y flora retenida hasta que llegan los muros). **Arte 06 de Codex integrado**: portada en vídeo (el menú no dibuja nada en WebGL y libera la partida terminada) y talleres del Área. 3 luces físicas en lugar de 10. Sin ráfagas de recompilación al bajar de calidad. | ver `COORDINACION.md` §1 |
 | **Orden del propietario** | «Publícalo todo, en partidas normales»: E1 + E2 + páginas de estudio (`arte.html`, `visual-lab.html`, `elite.html`) juntos en **v25.1 · `f7c3`**. **Modo desarrollador** en Ajustes (piezas infinitas, tienda de desarrollo con todo el catálogo, invulnerable, mapa entero, teletransporte; se apaga y todo vuelve a la normalidad). **Mochila y tiendas en cuadritos** con miniatura 3D del modelo real. | **Publicado**: `60aee8c`, `dpl_2XLuhDEEqf1evQQzCKqYq1W4QGzr` |
 
 **Para Codex:**

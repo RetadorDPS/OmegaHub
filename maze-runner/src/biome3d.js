@@ -247,7 +247,7 @@ export class BiomeDress {
       const c2 = this.chunks.get(key);
       if (c2) {
         const seen = !vis || vis.rectVisible(ix * CH, iy * CH, (ix + 1) * CH, (iy + 1) * CH);
-        c2.g.visible = seen;
+        c2.g.visible = seen && c2.ready !== false;
         if (c2.small) c2.small.visible = d < this.near;
         if (c2.far) { const nearT = d < this.treeNear; c2.trees.visible = nearT; c2.far.visible = !nearT; }
       } else if (d < bestD && data.props.length) { bestD = d; best = [ix, iy, key, data]; }
@@ -263,6 +263,13 @@ export class BiomeDress {
     if (best) {
       const t0 = performance.now();
       const ch = this._build(floor, best[0], best[1], best[3]);
+      // f7c4: los sombreadores nuevos se compilan en paralelo ANTES de enseñar
+      // el bloque (antes la primera vez de cada material paraba el fotograma)
+      const R = this.R;
+      if (R?.renderer?.compileAsync) {
+        ch.ready = false;
+        R.renderer.compileAsync(ch.g, R.camera, R.scene).then(() => { ch.ready = true; }, () => { ch.ready = true; });
+      } else ch.ready = true;
       const ms = performance.now() - t0;
       this.stats.built++; this.stats.buildMs += ms; this.stats.maxMs = Math.max(this.stats.maxMs, ms);
       this.chunks.set(best[2], ch);

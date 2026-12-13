@@ -91,6 +91,7 @@ export class Minimap {
 
   /** v13: un sector cambió de forma: se olvida lo cartografiado allí. */
   forget(floor, r) {
+    this._pctT = 0;   // f7c4: el porcentaje se recalcula a la próxima
     const W = this.world.W, seen = this.seen[floor];
     for (let y = r.y0; y < r.y0 + r.h; y++) seen.fill(0, y * W + r.x0, y * W + r.x0 + r.w);
     this._floorTotal = null;
@@ -98,6 +99,7 @@ export class Minimap {
 
   /** Teo te copia un sector entero en el mapa. */
   reveal_rect(floor, r) {
+    this._pctT = 0;   // f7c4: el porcentaje se recalcula a la próxima
     const W = this.world.W, seen = this.seen[floor];
     const b = this.bounds[floor] || (this.bounds[floor] = { x0: r.x0, y0: r.y0, x1: r.x0 + r.w, y1: r.y0 + r.h });
     b.x0 = Math.min(b.x0, r.x0); b.y0 = Math.min(b.y0, r.y0); b.x1 = Math.max(b.x1, r.x0 + r.w); b.y1 = Math.max(b.y1, r.y0 + r.h);
@@ -106,6 +108,15 @@ export class Minimap {
 
   /** Fracción (0..1) del laberinto ya cartografiado, en ambos pisos. */
   percentExplored() {
+    // f7c4: recorre ~2×500 000 casillas; lo piden el HUD de progreso y las
+    // misiones cada fotograma. Cambia despacio: se recalcula como mucho 1 vez/s
+    const now = performance.now();
+    if (this._pctW === this.world && now - (this._pctT || 0) < 1000) return this._pct;
+    this._pctT = now; this._pctW = this.world;
+    return (this._pct = this._percentExplored());
+  }
+
+  _percentExplored() {
     const w = this.world;
     // M3: «el Laberinto» es la Región 1 (las Ruinas Exteriores llevan su propia cuenta)
     const R = w.r1 || { x1: w.W, y1: w.H };

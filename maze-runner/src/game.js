@@ -255,6 +255,9 @@ export class Game {
     if (this.attract || this.state !== 'menu') return;
     // Mantener el rodaje antiguo sólo para la prueba de trayectorias M4.2.
     if (new URLSearchParams(location.search).get('rodaje') !== '1') {
+      // f7c4: detrás del vídeo no hace falta ningún mundo: se libera el de la
+      // partida que acaba de terminar (geometría, flora, ruinas, talleres)
+      this.renderer.releaseLevel?.();
       this.attract = portada(this.renderer.cineMode);
       return;
     }

@@ -1,0 +1,106 @@
+# Coordinación permanente · Codex (arte) ↔ Claude Code (ingeniería, integración y publicación)
+
+> **Documento vivo y compartido.** Las dos partes lo actualizan. Codex escribe sus entregas en `DESPLEGAR_CON_CLAUDE.md` y `docs/codex/<lote>/`. Claude escribe aquí qué se integró, qué se publicó, los presupuestos y lo que necesita de Codex. Si algo de aquí no coincide con `git log`, manda el código.
+>
+> Reparto: **Codex** eleva la calidad artística (modelos, materiales, escenografía, vídeo, sonido de referencia). **Claude** integra en la partida real, optimiza, prueba, publica y verifica producción. Claude no rehace arte de Codex. Si un modelo pesa demasiado, se lo pide a Codex optimizado, con el problema concreto (§6).
+
+Última actualización: 13-dic-2026 · Claude · integración de Arte 06 (entrega 1) en f7c4.
+
+## 1. Último commit publicado
+
+| | Commit | Despliegue de Vercel | Caché del worker | Estado |
+|---|---|---|---|---|
+| **Producción** | ver `docs/continuidad/PUNTO_DE_REANUDACION.md` (se actualiza en cada publicación) | | | |
+| Producción anterior (vuelta atrás) | `60aee8c` | `dpl_2XLuhDEEqf1evQQzCKqYq1W4QGzr` | `f7c3` | v25.1 · Santuario · modo desarrollador |
+| Más antigua | `a334e17` | `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` | `f7c1` | M7C parte 1 |
+
+Rama de integración de Claude: `claude/funny-edison-k3a4i4`. **Codex: partid siempre de su punta.** Arte 06 lo hizo bien (base `2b3c152`) y la fusión salió sin conflictos.
+
+## 2. Recursos: integrados, disponibles y pendientes
+
+### 2.1 Integrados en la partida real (se ven y se usan jugando)
+
+| Recurso | Origen | Dónde se ve en el juego |
+|---|---|---|
+| Fauna orgánica (lobo, jabalí, caimán; zorro, lince, oso en partidas con `art053`) con LOD a 15 m | Arte 05 | Región 1 y sectores. Bestiario. |
+| Retratos de Mara, Teo, Silas y Brann con LOD | Arte 05 | Fogata y puestos del Área |
+| Mercado agrupado, frentes y pasos S1–S8, apoyos de galerías, parkour | Arte 05 L1–L4 | Área y sectores |
+| Santuario de Irión, Aguja del Alba y Manto de Irión | `santuario-guardian-01` | Sello en el sector 1 (puerta norte del Área), botín de Irión |
+| 63 armas y 56 piezas de armadura | Arte 04/05 + catálogo | Mochila → Equipo; Modo desarrollador → Tienda de desarrollo |
+| **Portada en vídeo** (`video/umbral06.mp4`, cartel `textures/umbral06.jpg`) | **Arte 06 · `0a5026a`** | Menú principal. Ajustes → Imagen → Cinemática del menú |
+| **Talleres del Área** (lonja, Brann, Mara, Teo, Silas) | **Arte 06 · `ecae6ad`, `a3318a2`** | Entrar en las cabañas del Área |
+| Contacto con el suelo de la utilería, retoques de fauna, párpados, mapas de madera y cuero | Arte 06 · `8869aed`, `18e88d0` | En toda la partida |
+
+### 2.2 Disponibles, aún no integrados en la partida (sólo galería o estudio)
+
+| Recurso | Rama y archivos | Qué falta para integrarlo | Quién |
+|---|---|---|---|
+| **Yelmo de Pleamar** (`elite/helm-m.glb` 4.384 tri, `helm.glb` 12.712 tri) | `elite-visual-03`, publicado en `elite.html` | Anclarlo al hueso de cabeza del actor del juego (`src/actor3d.js`) y darlo de alta en `HELMET_MODELS` y el catálogo. Su material usa `alloy-n/-r.jpg`. | Claude (siguiente entrega) |
+| **Velaria** (`elite/sword-m.glb` 3.464 tri, `sword.glb` 9.696 tri) | `elite-visual-03` | Alta en `SWORD_MODELS` (cargador GLB asíncrono con caché) y empuñadura en `grips`. | Claude (siguiente entrega) |
+| Sierpe de ribera y Oruvia (`elite/beast*.glb`, `tide*.glb`) | `elite-visual-03` | IA, guarida, botín y progresión. Oruvia pesa 22–47 k tri: ver §6. | Claude + Codex |
+| Cuatro guardianes (Nhal, Ossia, Urd, Veyra) y doce alfas, sonidos `art05/sonidos/*.ogg` | Arte 05/06 (`art05/encuentros.js`, `colosos.js`) | Controlador, punto débil, guardado de derrota y recompensa. `approved: false`. | Claude |
+| Terrazas transitables de L3 | Arte 05 | Prueba física en teléfono | Propietario |
+| Rutas, horarios y ocupación de los puestos de los talleres | Arte 06 (`oficios(world.decor.huts)`: `entry`, `work`, `visit`, `focus`) | Controlador de rutinas de los NPC | Claude (MP4) |
+| Visual Lab 02 (`visual-lab/`) | `visual-lab-02` | Es un laboratorio de comparación: no se integra como contenido | — |
+
+## 3. Problemas técnicos abiertos y resueltos
+
+| Problema | Estado | Detalle |
+|---|---|---|
+| Menú: muros y suelo desaparecían; arcos y plantas flotaban | **Resuelto en f7c4** | Dos causas. (1) La oclusión de la partida anterior se aplicaba a las ruinas del título (495 de 524 mallas ocultas). (2) La flora y el vestido del bioma se construían antes que los muros de la carga dinámica. Pruebas: `test-title-after-run`, `test-stream-gate`. Además el menú ya no dibuja ningún mundo: reproduce el vídeo de Codex y se libera la partida terminada. |
+| 10 luces puntuales en escena (bengalas, fuego, faroles), cada una con su coste por píxel aunque estuviera apagada | **Resuelto en f7c4** | Ahora hay 3 luces físicas fijas y los focos lógicos se reparten entre ellas por cercanía e intensidad. |
+| Ráfagas de ~32 recompilaciones de sombreadores al bajar de calidad automáticamente | **Resuelto en f7c4** | Las sombras se atenúan con `shadow.intensity`; no se cambia `castShadow` ni el número de luces. Medido: de 46–48 compilaciones en 20 s a 7. |
+| Tirones y calentamiento en POCO F7 Pro | **Abierto: sin prueba física** | Todo lo medido es con SwiftShader. No se declara resuelto. Falta la medición del propietario con `?diagnostico05=1`. |
+| Coste de los interiores (Hacienda 212 llamadas · 153 k tri) | Abierto | Ver §6, petición 2 |
+| Arranque de partida a resolución completa con la portada en vídeo: el menú en vivo calibraba el equipo y ahora los primeros ~10 s de la partida iban a una resolución que el equipo no aguantaba | **Resuelto en f7c4** | La resolución dinámica aprendida por perfil y el descenso de «Automático» (válido 7 días) se recuerdan en `localStorage` (`maze_adapt_v1`); por debajo de 20 fps se baja el doble de rápido. Medido en SwiftShader: 4,2 → 7–8 fps en `test-gameplay` sin memoria; con memoria la sesión siguiente empieza ya calibrada. Prueba: `test-adapt-memoria`. No es lo mismo que un tirón: no hay compilaciones nuevas al empezar (4 en ambas versiones). |
+
+## 4. Presupuestos gráficos (calidad «alto», Adreno 750; objetivo 30 FPS sostenidos y 60 cuando se pueda)
+
+Cifras por fotograma en la pasada principal; la de sombras añade casi otro tanto en lo que proyecta sombra. **Son límites para entregar, no promedios.**
+
+| Categoría | Triángulos cerca | Triángulos lejos (LOD) | Distancia de cambio | Materiales por objeto | Texturas | Archivo |
+|---|---:|---:|---|---:|---|---:|
+| Criatura común | ≤ 12 k | ≤ 3 k | 6–8 m | 1 | sin texturas (color de vértice) o 1 × 512² | ≤ 350 KB |
+| Jefe o guardián | ≤ 30 k | ≤ 8 k | 12 m | ≤ 2 | ≤ 2 × 1024² | ≤ 1 MB |
+| Personaje humano (NPC) | ≤ 15 k | ≤ 4 k | 7 m (ya en `retratos.lod05`) | ≤ 3 | ≤ 3 × 1024² | ≤ 400 KB |
+| Arma | ≤ 4 k | — | — | ≤ 3 | compartidas | ≤ 120 KB |
+| Pieza de armadura | ≤ 6 k | — | — | ≤ 2 | compartidas | ≤ 200 KB |
+| Interior de taller (por casa) | ≤ 12 k | se libera a +13 m | — | 1 (`MeshBasicMaterial` horneado) | ≤ 1 × 512² | ≤ 150 KB |
+| Escena completa | ≤ 400 llamadas y ≤ 350 k tri en la pasada principal | | | | | |
+
+**Reglas de rendimiento para toda entrega:**
+
+1. **No añadir luces a la escena.** Una luz nueva recompila todos los sombreadores y cuesta en cada píxel. Iluminación local horneada en color de vértice (como los talleres), o una luz lógica del `LightRig` (`virtual`), que Claude reparte entre 3 luces físicas.
+2. **No cambiar `castShadow` de luces en marcha** ni el número de luces. Las mallas sí pueden cambiar su `castShadow`.
+3. `onBeforeCompile` siempre con `customProgramCacheKey` propio (Arte 06 corrigió cuatro que compartían clave por error).
+4. GLB con Meshopt, sin normales sin uso y una malla por material. Texturas WebP o JPG con potencia de dos.
+5. Nada se construye ni se descarga entero al empezar: carga perezosa por distancia y liberación con `dispose()` (geometría, material y textura).
+6. Sin asignaciones por fotograma (`new Vector3` dentro de `update`).
+7. Vídeo: H.264 High, `faststart`, sin audio y en bucle, con cartel de respaldo. Actual: 1,8 MB y 9 s a 12 Hz.
+
+## 5. Contratos de integración
+
+| Tipo de recurso | Punto de entrada | Requisitos |
+|---|---|---|
+| Arma | `src/designs.js` (`SWORD_MODELS` …) + `src/data/items.js` (`W({...model})`) | `build()` es síncrono: un GLB se precarga y se clona. Empuñadura en el origen y hoja hacia +Y. Si no es única, **no** va en `UNIQUES`. |
+| Armadura | `HELMET_MODELS`, `CHEST_MODELS`, `BOOT_MODELS` … + `src/camp.js` | Mismo esqueleto que `actor3d` (nombres de hueso del actor). Las miniaturas salen solas (`src/thumbs.js`). |
+| Criatura | `src/faunaOrganica.js` (`anatomy05`, `tracks05`) + `src/data/species.js`, `families.js`, `ecology.js` | Mallas `Cuerpo` y `Distancia` en el GLB. Sin familia no hay punto débil ni reacción a la herida. |
+| Taller o interior | `src/oficios06.js` (`oficios(huts)`) | No tocar la rejilla ni los colisionadores. Puntos `entry`, `work`, `visit` y `focus` por semilla. |
+| Portada | `src/portada06.js`, `video/umbral06.mp4`, `textures/umbral06.jpg` | El worker no guarda vídeo ni peticiones `Range`. `?rodaje=1` sólo para pruebas. Cambiar el vídeo = mismo nombre y nueva clave de caché. |
+| Sonido | `src/audio/engine.js` | Ogg mono, ≤ 30 KB por aviso, `cue` en segundos. |
+| Licencias | `docs/LICENCIAS.md`, `NOTICE.txt` | Sólo CC0, MIT o propio. Nada extraído de juegos comerciales. |
+| Ramas | Partir de la punta de `claude/funny-edison-k3a4i4`. Commits con `[skip ci]`. | No forzar sustitución de `game.js`, `render3d.js`, `props3d.js` ni `sw.js`: Claude fusiona. |
+
+## 6. Peticiones de Claude a Codex (optimizaciones)
+
+1. **Fauna: LOD intermedio.** Hoy cada criatura pasa de ~22 k triángulos (`Cuerpo`) a ~3 k (`Distancia`) a 15 m: una manada de cinco lobos cerca suma ~115 k en la pasada principal y otro tanto en la de sombras, con piel animada. Pedimos un `Media` de ~8 k para 6–15 m, o bajar `Cuerpo` a ≤ 12 k. Especies: lobo (23 k), lince (24 k), jabalí (22,6 k), oso (21 k), caimán (21 k) y zorro (17,9 k).
+2. **Hacienda (lonja).** El interior medido llega a 212 llamadas y 153 k triángulos. Pedimos fusionar las piezas de la lonja por material, hasta 2 llamadas como los laterales, y bajar a ≤ 12 k.
+3. **Oruvia (`elite/tide.glb`, 47 k tri y 1,4 MB).** Antes de integrarla como jefe hace falta una versión de juego ≤ 30 k con LOD ≤ 8 k.
+4. **Rostro de Élite (`elite/face.glb`, 123 k tri y 3,8 MB).** Sólo para estudio. Para la partida, ≤ 15 k (ya existe `face-m` con 27 k: bajarlo).
+
+## 7. Cómo comprobar cada mejora (propietario)
+
+- **Menú:** abre el juego. Debe verse el vídeo de Codex (claustro, soto y cenit), no el mundo 3D. Juega, sal al menú y vuelve a entrar: el vídeo vuelve y la partida carga con muros y suelo.
+- **Ajustes → Imagen → Cinemática del menú:** «Desactivada» deja la imagen fija; «Reducida» ralentiza el vídeo.
+- **Talleres:** entra en las cabañas del Área (lonja, Brann, Mara, Teo, Silas).
+- **Rendimiento:** `…/index.html?diagnostico05=1`, 10 minutos por calidad, y descarga el JSON. Compáralo con v25.1.

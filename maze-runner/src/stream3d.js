@@ -148,7 +148,7 @@ export class SectorStream {
   setWorld(world) {
     this.clear();
     this.world = world;
-    this.cells = [];
+    this.cells = []; this.cellKeys = null;
     if (!world?.r1 || world.W === world.r1.W && world.H === world.r1.H) return;
     const W = world.W, H = world.H, R1 = world.r1;
     const ncx = Math.ceil(W / CH), ncy = Math.ceil(H / CH);
@@ -173,6 +173,19 @@ export class SectorStream {
         this.cells.push({ key: `${f}:${cx}:${cy}`, f, cx, cy, x0, y0, x1, y1, rects });
       }
     }
+    this.cellKeys = new Set(this.cells.map((c) => c.key));
+  }
+
+  /** f7c4: ¿están construidos los muros y el suelo de TODO el rectángulo?
+      (los bloques sin nada nuevo o de la Región 1 cuentan como listos) */
+  rectReady(f, x0, y0, x1, y1) {
+    if (!this.cellKeys?.size) return true;
+    const ax = Math.floor(x0 / CH), bx = Math.floor((x1 - 0.001) / CH), ay = Math.floor(y0 / CH), by = Math.floor((y1 - 0.001) / CH);
+    for (let cy = ay; cy <= by; cy++) for (let cx = ax; cx <= bx; cx++) {
+      const k = `${f}:${cx}:${cy}`;
+      if (this.cellKeys.has(k) && !this.loaded.has(k)) return false;
+    }
+    return true;
   }
 
   clear() {
@@ -203,7 +216,7 @@ export class SectorStream {
       const loadR = Math.min(opts?.maxR ?? Infinity, Math.max(70, this.R.camera.far + (prof.streamMargin ?? 32)));
       const nearR = Math.min(loadR, prof.streamNear ?? 120);
       const freeR = loadR + 48;
-      const R = this.R, vis = R.occlusion && R._visOn && R._visFloor === f && R._visLast ? R._visLast : null;
+      const R = this.R, vis = R.occlusion && R._visOn && R._visFloor === f && R._visLast && R._visWorld === w ? R._visLast : null;
       const now = performance.now();
       this.stats.loadR = Math.round(loadR); this.stats.nearR = nearR;
       const want = [];
@@ -238,7 +251,7 @@ export class SectorStream {
       }
     }
     // construir dentro del presupuesto (al menos uno si hay algo muy cerca)
-    const budget = prof.streamMs ?? 3;
+    const budget = opts?.budget ?? prof.streamMs ?? 3;
     const t0 = performance.now();
     while (this.queue.length) {
       const c = this.queue[0];
