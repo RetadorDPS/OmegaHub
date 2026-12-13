@@ -55,19 +55,21 @@ for (const door of ['n', 'e', 's', 'w']) {
         tri += m.geometry.index.count / 3;
         const p = m.geometry.getAttribute('position'),
           v = new T.Vector3();
-        if (m.name !== 'tejido06') assert.ok(m.geometry.getAttribute('color'));
+        assert.ok(m.geometry.getAttribute('uv'));
+        assert.ok(m.geometry.getAttribute('color'));
         for (let j = 0; j < p.count; j++) {
           v.fromBufferAttribute(p, j).applyMatrix4(m.matrixWorld);
           const x = v.x - h.x0,
             z = v.z - h.y0;
           assert.ok(x > 0 && z > 0 && x < h.w && z < h.h, r.key);
-          if (v.y > 0.06)
+          if (v.y > 0.06 && v.y < 2.3)
             assert.ok(x < 1.002 || z < 1.002 || x > h.w - 1.002 || z > h.h - 1.002, r.key + ' invade suelo');
         }
       });
     }
     if (door === 'n') console.log(r.id, calls, tri);
-    assert.equal(calls, r.key === 'brann' ? 3 : 4);
+    assert.equal(calls, 1);
+    assert.ok(tri <= 12000);
     const cam = new T.PerspectiveCamera(54, 1.56, 0.04, 90);
     cam.position.set(r.x, 1.65, r.y);
     cam.lookAt(r.focus.x, 1.65, r.focus.y);

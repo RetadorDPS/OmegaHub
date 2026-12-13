@@ -138,7 +138,7 @@ export function carpentry(d) {
         const a = x + s * (w / 2 - 0.49),
           b = z + t * (h / 2 - 0.49);
         beam([a, 0, b], [a, H + 0.13, b], 0.39, wood, 0.33, 9);
-        add(new T.DodecahedronGeometry(0.63).scale(1, 1.51, 1), 0x6a6557, a, 0.19, b);
+        add(new T.DodecahedronGeometry(0.53).scale(1, 1.38, 1), 0x6a6557, a+s*.16, 0.19, b+t*.16);
         for (let l = 0; l < 3; l++)
           beam([a, H - 0.48 + l * 0.09, b], [a, H - 0.41 + l * 0.09, b], 0.361, rope, 0.361, 9);
         beam([a, H - 0.09, b], [x, H + R + 0.16, z], 0.17, bark, 0.082);

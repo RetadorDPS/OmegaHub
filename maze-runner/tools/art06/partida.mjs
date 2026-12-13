@@ -138,11 +138,7 @@ try {
     );
     if (!before && name !== 'area')
       await page.waitForFunction(
-        (key) =>
-          __maze.game.renderer.props.oficios.rooms.some(
-            (s) =>
-              s.key === key && s.node && (key === 'brann' || s.node.getObjectByName('tejido06')?.visible),
-          ),
+        (key) => __maze.game.renderer.props.oficios.rooms.some((s) => s.key === key && s.node),
         name.split('-')[0],
         { timeout: 240000, polling: 150 },
       );
