@@ -649,6 +649,14 @@ export class Renderer {
     apply(this.wallMat[0], 'rock_moss_diff', 'rock_nor', 0.25, 1.0, 0xe8ece6);     // El Área: roca colosal con musgo
     apply(this.wallMat[1], 'wall_stone_moss_diff', 'wall_stone_nor', 0.5, 1.0);     // Clásico: mampostería con musgo
     apply(this.wallMat[3], 'wall_stone_diff', 'wall_stone_nor', 0.5, 1.0, 0xe4dccf);        // Ruinas: mampostería seca
+    // Industrial. Las dos imágenes ya residen en la caché. Se conserva el programa básico sin otro muestreo.
+    for (const [m, tex, tint] of [[this.wallMat[2], 'wall_stone_diff', 0x998e86], [this.floorMat[2], 'floor_stone_diff', 0x817364]]) {
+      load(tex, true).then((map) => {
+        const old = m.map;
+        m.map = map;
+        m.color.setHex(tint); old?.dispose();
+      }).catch(() => {});
+    }
     apply(this.floorMat[0], 'humus', 'humus_nor', 0.41, 0.63, 0xd3c4af);
     apply(this.floorMat[1], 'floor_stone_diff', 'floor_stone_nor', 0.6, 0.9, 0x9c958c);     // Clásico: losas
     apply(this.floorMat[3], 'rock_diff', 'rock_nor', 0.5, 0.8, 0xa49a8c);             // Ruinas: roca polvorienta

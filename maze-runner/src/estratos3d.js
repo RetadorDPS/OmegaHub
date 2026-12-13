@@ -1,3 +1,4 @@
+import {crowns07} from "./bovedas07.js";
 import * as T from '../vendor/three.module.js';
 import { wildGround } from './lecho3d.js';
 const { sin, cos, PI } = Math,
@@ -41,10 +42,10 @@ export function* environment(kit, r) {
     torus(detail, x, y, z, rad, 0.104, bronze, 0, angle);
     torus(detail, x, y, z, rad * 0.81, 0.072, teal, 0, angle);
     torus(light, x, y, z, rad * 0.88, 0.013, 0xffd695, 0, angle);
-    for (let j = 0; j < 16; j++) {
-      const a = (tau * j) / 16;
-      detail.beam(pt(a, 0.19), pt(a + 0.17, rad * 0.82), 0.084, bronze, 0.037);
-      detail.beam(pt(a, rad), pt(a, rad * 1.12), 0.086, gold, 0.024);
+    for (let j = 0; j < 12; j++) {
+      const a = (tau * j) / 12;
+      detail.beam(pt(a, 0.19), pt(a + 0.17, rad * 0.82), 0.084, bronze, 0.037, 4);
+      detail.beam(pt(a, rad), pt(a, rad * 1.12), 0.086, gold, 0.024, 4);
     }
     detail.beam(pt(0, 0, -0.17), pt(0, 0, 0.17), rad * 0.24, iron, rad * 0.24, 12);
     torus(detail, ...pt(0, 0, 0.18), rad * 0.24, 0.054, gold, 0, angle);
@@ -114,7 +115,7 @@ export function* environment(kit, r) {
       case 'torre':
         for (let j = 0; j < 13; j++) {
           const H = h / 13;
-          drum(body, x, j * H, z, w * 0.51, H - 0.008, j % 4 ? ash : sand, w * 0.51, 8);
+          drum(body, x, j * H, z, w * 0.51, H, j % 4 ? ash : sand, w * 0.51, 8, j < 12);
           if (j % 4 === 0) drum(body, x, j * H, z, w * 0.57, H * 0.35, iron, w * 0.57, 8);
         }
         for (let j = 0; j < 8; j++) {
@@ -128,8 +129,8 @@ export function* environment(kit, r) {
         for (let j = 0; j < 11; j++) {
           const y = (j * h) / 11,
             u = w * (0.46 + 0.085 * sin(j * 0.47));
-          drum(body, x, y, z, u, h / 11, 0x793f2c, u, 14);
-          drum(body, x, y, z, u + 0.065, 0.162, iron, u + 0.065, 14);
+          drum(body, x, y, z, u, h / 11, 0x793f2c, u, 12, j < 10);
+          drum(body, x, y, z, u + 0.065, 0.162, iron, u + 0.065, 12);
         }
         for (let n = 0; n < 11; n++) {
           const a = (tau * n) / 11;
@@ -282,9 +283,9 @@ export function* environment(kit, r) {
     for (const z of [-5, 0, 5]) {
       detail.beam([0, 8.33, z], [0, 4.53, z], 0.05, iron);
       ring(detail, 0, 4.52, z, 0.86, 0.084, bronze);
-      for (let j = 0; j < 9; j++) {
-        const x = 0.86 * cos((tau * j) / 9),
-          y = z + 0.86 * sin((tau * j) / 9);
+      for (let j = 0; j < 6; j++) {
+        const x = 0.86 * cos((tau * j) / 6),
+          y = z + 0.86 * sin((tau * j) / 6);
         detail.beam([0, 4.96, z], [x, 4.52, y], 0.024, bronze);
         lamp(x, 4.52, y, 0.5);
       }
@@ -343,11 +344,11 @@ export function* environment(kit, r) {
       }
     }
     ring(detail, 0, 12.92, 0, 8.5, 0.15, bronze);
-    detail.add(new T.SphereGeometry(1.48, 24, 16), 0x1e2929, 0, 5.97, 0);
+    detail.add(new T.SphereGeometry(1.48, 20, 12), 0x1e2929, 0, 5.97, 0);
     torus(light, 0, 5.97, 0, 1.57, 0.055, 0xffd790, 0, 0.1, 48);
     for (let j = 0; j < 4; j++) {
       detail.add(
-        new T.TorusGeometry(1.77 + j * 0.39, 0.057, 6, 52).rotateX(0.45 + 0.44 * j).rotateZ(0.69 * j),
+        new T.TorusGeometry(1.77 + j * 0.39, 0.057, 4, 36).rotateX(0.45 + 0.44 * j).rotateZ(0.69 * j),
         j % 2 ? gold : bronze,
         0,
         5.97,
@@ -357,7 +358,7 @@ export function* environment(kit, r) {
     for (let j = 0; j < 10; j++) {
       const a = (tau * j) / 10;
       detail.add(
-        new T.IcosahedronGeometry(0.15 + 0.07 * sin(3 * a), 1),
+        new T.IcosahedronGeometry(0.15 + 0.07 * sin(3 * a), 0),
         gold,
         2.54 * cos(a),
         5.97 + 0.54 * sin(a),
@@ -367,4 +368,5 @@ export function* environment(kit, r) {
   }
 
   yield* wildGround(kit, r);
+  yield* crowns07(kit,s);
 }

@@ -22,7 +22,7 @@ export function* wildGround(kit, r) {
   function frond(x, z, h, n, marsh = false) {
     const phi = rand() * 6.2;
     for (let k = 0; k < n; k++) {
-      const a = phi + 2.39 * k,
+      const a = phi + 2.39 * k + .19 * sin(13*k+phi),
         co = cos(a),
         si = sin(a),
         tilt = (0.48 + rand() * 0.63) * (marsh ? 0.32 : 0.93),
@@ -95,7 +95,7 @@ export function* wildGround(kit, r) {
     ];
     ribbon(bark, knots, R * 0.94, 0.18, wood, 24);
     for (let a = 0; a < 11; a++) {
-      const q = (tau * a) / 11,
+      const q = (tau * a) / 11 + .16*sin(7*a+x),
         u = cos(q),
         v = sin(q);
       const d = R * (1.35 + rand() * 1.23);
@@ -125,12 +125,12 @@ export function* wildGround(kit, r) {
       const b = [x + u * reach * 0.59, y + 1, z + v * reach * 0.59],
         end = [x + u * reach, y + 2.56, z + v * reach];
       ribbon(bark, [origin, [x + u, y + 0.59, z + v], b, end], 0.37, 0.071, wood);
-      const count = near ? 5 : 2;
+      const count = near ? 4 : 2;
       for (let i = 0; i < count; i++) {
         const px = end[0] + sin(i * 4) * 1.12,
           pz = end[2] + cos(i * 4) * 1.03,
           py = end[1] - 0.82 + rand() * 1.42;
-        bark.beam(b, [px, py, pz], 0.126, wood, 0.026, 5);
+        bark.beam(b, [px, py, pz], 0.113, wood, 0.026, 4);
         leafCard(px, py, pz, a, 4 + rand(), 0.4 + rand() * 0.5);
         leafCard(px, py + 0.13, pz, a + 1.58, 3.8 + rand(), 1.15);
         if (near) leafCard(px, py - 0.38, pz, a + 0.62, 3.7 + rand(), 0.16);
@@ -222,14 +222,14 @@ export function* wildGround(kit, r) {
           rock(body, x, h * 0.45, z + (j - 1.5) * 0.51, w * 0.51, h * 0.58, d * 0.25, 0x696b69, 1);
         block(body, x, h - 0.135, z, w * 0.98, 0.27, d * 0.97, 0x696b69);
       }
-      for (let j = 0; j < 9; j++) {
+      for (let j = 0; j < 6; j++) {
         const q = rand() * tau;
         crystal(
           x + 0.44 * w * cos(q),
           0.09,
           z + 0.44 * w * sin(q),
           0.14 + rand() * 0.19,
-          0.73 + rand() * 2.33,
+          0.49 + rand() * (a.style === "cornisa" ? .68 : 2.33),
           0x4babab,
         );
       }
@@ -298,7 +298,7 @@ export function* wildGround(kit, r) {
           z = z0 + rand() * 8;
         const y = 3.25 + 7.19 * Math.sqrt(1 - (x * x) / (9.4 * 9.4));
         const h = 2 + rand() * 3.43;
-        body.beam([x, y + 1.76, z], [x + rand() * 0.5, y + 1.76 - h, z], 0.45 + rand() * 0.63, 0x5a5554, 0.014, 7);
+        body.beam([x, y + 1.76, z], [x + rand() * 0.5, y + 1.76 - h, z], 0.45 + rand() * 0.63, 0x5a5554, 0.014, 5);
       }
     }
   }

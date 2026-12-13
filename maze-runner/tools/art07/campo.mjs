@@ -68,7 +68,7 @@ try {
       r._camD = undefined;
       const submit = r.renderer.render;
       r.renderer.render = () => {};
-      for (let j = 0; j < 3; j++) {
+      for (let j = 0; j < 9; j++) {
         r._dt = 0.04;
         draw07(g);
         r.pk3d?.update(g, 1, r.camera);
