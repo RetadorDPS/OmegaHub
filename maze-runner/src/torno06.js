@@ -105,7 +105,8 @@ export class Torno06 {
     n.position.set(this.dock.x, -3.04 * (1 - lift) + (lift === 1 ? oscillation : 0), this.dock.y);
     a.rueda.rotation.z = lift * 7.7;
     a.other.rotation.z = -lift * 7.7;
-    a.tapa.rotation.x = (Math.PI / 2) * (1 - ease((progress - 2.28) / 0.7));
+    // La carga descansa sobre el arcón. Sólo se abate la protección en vacío.
+    a.tapa.rotation.x = d.taken ? (Math.PI / 2) * (1 - ease((progress - 2.28) / 0.7)) : 0;
 
     for (const k of items) a[k].visible = !d.taken && d.type === k;
     this.shade(profile, range, g.dayFactor, lift);

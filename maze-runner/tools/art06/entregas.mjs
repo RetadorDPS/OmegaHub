@@ -1,7 +1,7 @@
 import { Game } from '../../src/game.js';
 import { Camp } from '../../src/camp.js';
 import { restoreRun, loadRunData, saveRun } from '../../src/save.js';
-import { tickDelivery, nearby, collect, dispatch, ports } from '../../src/suministros06.js';
+import { clearDockHint, tickDelivery, nearby, collect, dispatch, ports } from '../../src/suministros06.js';
 import assert from 'node:assert/strict';
 const data = new Map();
 let fail = false;
@@ -53,6 +53,7 @@ g.cycleT = 31;
 p.y = -1;
 c.update(0.01, g);
 assert.equal(c.supplyT, 9);
+assert.match(clearDockHint(c, p), /plataforma/);
 assert.ok(!g.world.supplyDock);
 p.y = 0.6;
 c.update(0.05, g);

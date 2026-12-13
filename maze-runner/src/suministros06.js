@@ -14,6 +14,14 @@ export function dispatch(g) {
 export function dock(box) {
   return { id: 'area.caja.t1', x: box.x, y: box.y - 1.18, halfX: 1.88, halfY: 0.68 };
 }
+function occupies(b, p) {
+  return Math.abs(p.x - b.x) < b.halfX + 0.42 && Math.abs(p.y - b.y) < b.halfY + 0.42;
+}
+export function clearDockHint(c, p) {
+  if (p.floor || !c.delivery || c.supplyT !== 9) return '';
+  const b = (c._dock ||= dock(c.box));
+  return occupies(b, p) ? 'Da unos pasos fuera de la plataforma para que suba la Caja' : '';
+}
 export function ports(camp) {
   const d = dock(camp.box);
   return camp.vendors.map((v) => ({
@@ -78,9 +86,7 @@ export function tickDelivery(c, g, dt) {
   if (c.supplyT === 6 && w.supplyDock === bounds) return;
   if (c.supplyT === 9) {
     // No emerger bajo el jugador o un vendedor.
-    const inside = (q) =>
-      Math.abs(q.x - bounds.x) < bounds.halfX + 0.42 && Math.abs(q.y - bounds.y) < bounds.halfY + 0.42;
-    if ((!p.floor && inside(p)) || c.vendors.some(inside)) return;
+    if ((!p.floor && occupies(bounds, p)) || c.vendors.some((q) => occupies(bounds, q))) return;
   }
   const was = c.supplyT;
   c.supplyT = Math.max(was >= 6 ? 6 : 0, was - dt);

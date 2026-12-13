@@ -78,6 +78,7 @@ for (const motion of [true, false]) {
     for (let i = 0; i < 1000; i++) {
       g.camp.supplyT = motion ? 9 - (i % 91) / 30 : 6;
       t.update(g, PROFILES.medio, cols);
+      if (t.parts.battery.visible && t.parts.tapa.rotation.x !== 0) throw Error('Tapa sobre la carga');
     }
     samples.push(performance.now() - start);
   }
