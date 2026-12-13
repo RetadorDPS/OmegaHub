@@ -1,0 +1,80 @@
+[
+  {
+    "q": 0,
+    "helmet": true,
+    "calls": 85,
+    "triangles": 121128,
+    "actor": 24144,
+    "meshes": 10,
+    "extras": [
+      "/elite/helm-m.glb"
+    ],
+    "bytes": 128096
+  },
+  {
+    "q": 0,
+    "helmet": false,
+    "calls": 88,
+    "triangles": 146382,
+    "actor": 49398,
+    "meshes": 13,
+    "extras": [
+      "/elite/face-m.glb",
+      "/elite/skin-n.jpg",
+      "/elite/skin-r.jpg"
+    ],
+    "bytes": 924567
+  },
+  {
+    "q": 1,
+    "helmet": true,
+    "calls": 85,
+    "triangles": 236434,
+    "actor": 90498,
+    "meshes": 10,
+    "extras": [
+      "/elite/helm.glb"
+    ],
+    "bytes": 352628
+  },
+  {
+    "q": 1,
+    "helmet": false,
+    "calls": 88,
+    "triangles": 253360,
+    "actor": 107424,
+    "meshes": 13,
+    "extras": [
+      "/elite/face-m.glb",
+      "/elite/skin-n.jpg",
+      "/elite/skin-r.jpg"
+    ],
+    "bytes": 924567
+  },
+  {
+    "q": 2,
+    "helmet": true,
+    "calls": 85,
+    "triangles": 238274,
+    "actor": 90498,
+    "meshes": 10,
+    "extras": [
+      "/elite/helm.glb"
+    ],
+    "bytes": 352628
+  },
+  {
+    "q": 2,
+    "helmet": false,
+    "calls": 88,
+    "triangles": 351056,
+    "actor": 203280,
+    "meshes": 13,
+    "extras": [
+      "/elite/face.glb",
+      "/elite/skin-n.jpg",
+      "/elite/skin-r.jpg"
+    ],
+    "bytes": 4000883
+  }
+]

@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <link rel="icon" href="data:," />
+  <link rel="license" href="elite/NOTICE.txt" /><title>Maze Runner · La esclusa de nácar</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      margin: 0;
+      background: #0a1a22;
+      color: #fcf1d9;
+      user-select: none;
+      overflow: hidden;
+      font: 14px system-ui;
+      --gold: #e4ba80;
+      --ink: #07191ee3;
+      --line: #cba56475;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+    header,
+    footer,
+    aside,
+    #guide,
+    #pad,
+    #exam,
+    #meter,
+    #loading,
+    #tip {
+      position: fixed;
+    }
+    header {
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      align-items: start;
+      justify-content: space-between;
+      padding: 18px 3vw 58px;
+      background: linear-gradient(#001118eb, #00111887, transparent);
+      pointer-events: none;
+    }
+    nav,
+    .row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    nav {
+      pointer-events: auto;
+      justify-content: flex-end;
+    }
+    button,
+    select {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: inherit;
+      background: var(--ink);
+      font: inherit;
+      padding: 9px 13px;
+      min-height: 40px;
+      touch-action: none;
+      cursor: pointer;
+    }
+    button:active,
+    button.on {
+      background: #615034;
+      border-color: var(--gold);
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+      font:
+        normal 23px Georgia,
+        serif;
+      letter-spacing: 0.025em;
+      text-shadow: 0 2px 6px black;
+    }
+    small {
+      font: 600 10px system-ui;
+      color: var(--gold);
+      letter-spacing: 0.19em;
+    }
+    section {
+      min-width: 177px;
+    }
+    meter {
+      display: block;
+      width: 100%;
+      height: 13px;
+      border: 0;
+      background: transparent;
+    }
+    meter::-webkit-meter-bar {
+      border: 0;
+      border-radius: 1px;
+      background: #1a2224;
+    }
+    meter::-webkit-meter-optimum-value {
+      background: #79daca;
+    }
+    #energy::-webkit-meter-optimum-value {
+      background: #e5b870;
+    }
+    #enemy::-webkit-meter-optimum-value {
+      background: #eb805b;
+    }
+    aside {
+      text-align: center;
+      top: 24px;
+      width: min(34vw, 420px);
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    #tip {
+      top: 22%;
+      text-align: center;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--ink);
+      padding: 10px 20px;
+      font: 18px Georgia;
+      max-width: 70vw;
+      border-bottom: 1px solid var(--gold);
+      pointer-events: none;
+    }
+    #tip:empty,
+    [hidden],
+    body.exam :is(aside, #tip, #guide, #pad, footer, header section) {
+      display: none !important;
+    }
+    #pad {
+      bottom: max(7%, env(safe-area-inset-bottom));
+      left: 5%;
+      width: 122px;
+      height: 122px;
+      border-radius: 50%;
+      border: 1px solid #fff9;
+      background: #07191e59;
+      touch-action: none;
+      display: grid;
+      place-items: center;
+    }
+    #pad i {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: #e4d8bd9c;
+      box-shadow: 0 2px 8px #0006;
+    }
+    footer {
+      bottom: 6%;
+      right: 4%;
+      display: grid;
+      grid-template-columns: repeat(3, 76px);
+      gap: 8px;
+    }
+    footer button {
+      padding: 5px;
+      height: 57px;
+      background: #081822d9;
+      font-size: 13px;
+    }
+    #attack {
+      background: #753a24df;
+      border-color: #ffc577;
+      grid-column: 3;
+      grid-row: 2;
+      height: 100%;
+      font: bold 17px Georgia;
+    }
+    #guide {
+      bottom: 13px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      text-shadow: 0 1px 5px #000;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+    #exam {
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      width: max-content;
+      max-width: 95vw;
+      text-align: center;
+    }
+    #exam .row {
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .exam header {
+      justify-content: flex-end;
+    }
+    #meter {
+      top: 16%;
+      right: 3%;
+      background: var(--ink);
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      max-width: 94vw;
+      max-height: 68vh;
+      overflow: auto;
+    }
+    pre {
+      font: 12px/1.53 monospace;
+      white-space: pre-wrap;
+      user-select: text;
+      margin: 6px 0;
+    }
+    #loading {
+      inset: 0;
+      background: radial-gradient(ellipse at center, #1c3c45, #061219);
+      display: grid;
+      place-content: center;
+      text-align: center;
+      gap: 12px;
+      z-index: 4;
+    }
+    #loading h1 {
+      font-size: clamp(23px, 5vw, 55px);
+    }
+    #loading div {
+      font-size: 12px;
+    }
+    @media (max-width: 1100px), (pointer: coarse) {
+      button,
+      select {
+        padding: 6px;
+        font-size: 11px;
+        min-height: 34px;
+      }
+      header {
+        padding: 8px 2.5vw 54px;
+      }
+      h1,
+      h2 {
+        font-size: 17px;
+      }
+      small {
+        font-size: 8px;
+      }
+      section {
+        min-width: 139px;
+      }
+      aside {
+        top: 72px;
+        width: 40vw;
+      }
+      #guide {
+        display: none;
+      }
+      #tip {
+        top: 31%;
+        font-size: 14px;
+      }
+      footer {
+        grid-template-columns: repeat(3, 61px);
+        gap: 5px;
+      }
+      footer button {
+        height: 48px;
+        font-size: 11px;
+      }
+      #attack {
+        font-size: 14px;
+      }
+      #pad {
+        width: 102px;
+        height: 102px;
+      }
+    }
+    @media (max-width: 550px) {
+      header {
+        gap: 4px;
+      }
+      section {
+        min-width: 112px;
+      }
+      h1,
+      h2 {
+        font-size: 15px;
+      }
+      aside {
+        top: 98px;
+        width: 77vw;
+      }
+      nav {
+        gap: 4px;
+      }
+      #tip {
+        top: 23%;
+        width: max-content;
+      }
+      #exam {
+        bottom: 34px;
+      }
+      #meter {
+        top: 19%;
+      }
+    }
+    @media (max-height: 500px) {
+      aside {
+        top: 51px;
+      }
+      #tip {
+        top: 26%;
+      }
+      footer {
+        bottom: 4%;
+      }
+      #exam {
+        bottom: 6px;
+      }
+    }
+
+    @media (max-width: 365px) {
+      #pad {
+        width: 85px;
+        height: 85px;
+        left: 3%;
+      }
+      footer {
+        right: 3%;
+        grid-template-columns: repeat(3, 56px);
+      }
+      nav {
+        gap: 2px;
+      }
+      button,
+      select {
+        padding: 4px;
+      }
+    }
+    @media (hover: hover) {
+      button:hover {
+        background: #615034;
+      }
+    }
+  </style>
+  <body>
+    <canvas></canvas>
+    <header>
+      <section>
+        <small>ÉLITE &nbsp; / &nbsp; 03</small>
+        <h1>Ilan del Junco</h1>
+        <meter id="life" max="140" value="140"></meter><meter id="energy" max="100" value="100"></meter>
+      </section>
+      <nav>
+        <select id="quality" aria-label="Calidad">
+          <option>Móvil</option>
+          <option>Equilibrada</option>
+          <option>Élite</option></select
+        ><button id="sun">Luz diurna</button><button id="inspect">Examinar</button><button id="stats">FPS</button
+        ><button id="reset">Reiniciar</button>
+      </nav>
+    </header>
+    <aside>
+      <h2 id="target"></h2>
+      <meter id="enemy" value="1"></meter>
+    </aside>
+    <div id="tip"></div>
+    <div id="pad"><i></i></div>
+    <footer>
+      <button id="run">Correr</button><button id="duck">Agachar</button><button id="guard">Cubrir</button
+      ><button id="dodge">Esquivar</button><button id="attack">Atacar</button><button id="jump">Saltar</button>
+    </footer>
+    <div id="guide">
+      WASD · Mayús correr · Espacio saltar · F atacar · Q cubrir · E esquivar · C agacharse · Arrastra para girar
+    </div>
+    <div id="exam" hidden>
+      <p id="caption"></p>
+      <div class="row">
+        <select id="view" aria-label="Estudio"></select
+        ><button id="helm">Quitar casco</button><button id="old">Ver Lab 02</button
+        ><select id="pose" aria-label="Animación">
+          <option>Reposo</option>
+          <option>Andar</option>
+          <option>Correr</option>
+          <option>Atacar</option>
+          <option>Cubrirse</option>
+          <option>Saltar</option>
+          <option>Agacharse</option>
+          <option>Esquivar</option>
+          <option>Daño</option>
+        </select>
+      </div>
+    </div>
+    <div id="meter" hidden>
+      <small>DIAGNÓSTICO LOCAL</small>
+      <pre></pre>
+      <div class="row">
+        <button id="copy">Copiar</button><button id="clear">Nueva medición</button
+        ><button id="close">Cerrar</button>
+      </div>
+    </div>
+    <div id="loading">
+      <small>MAZE RUNNER &nbsp; / &nbsp; ÉLITE 03</small>
+      <h1>La esclusa de nácar</h1>
+      <div id="message">Cargando la calzada…</div>
+    </div>
+    <script type="module" src="elite/main.js"></script>
+  </body>
+</html>

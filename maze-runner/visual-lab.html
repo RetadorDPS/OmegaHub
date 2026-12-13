@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <link rel="icon" href="data:," /><title>Maze Runner — Visual Lab</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #0a131b;
+      color: #f1e7cf;
+      font: 13px system-ui;
+      overflow: hidden;
+      user-select: none;
+      --gold: #edc182;
+      --edge: #dbbd823d;
+      --ink: #091219db;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+    header,
+    footer,
+    aside,
+    main,
+    #status,
+    #walk,
+    #joystick {
+      position: fixed;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    header {
+      inset: 0 0 auto;
+      padding: 16px 3vw;
+      background: linear-gradient(#071017e8, transparent);
+      justify-content: space-between;
+    }
+    strong {
+      font: 600 16px Georgia;
+      letter-spacing: 3px;
+    }
+    em {
+      color: var(--gold);
+      font: 11px system-ui;
+      letter-spacing: 2px;
+    }
+    svg {
+      width: 36px;
+      color: var(--gold);
+    }
+    label {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    button,
+    select,
+    a {
+      font: inherit;
+      cursor: pointer;
+      background: var(--ink);
+      border: 1px solid var(--edge);
+      color: inherit;
+      border-radius: 6px;
+      padding: 10px 12px;
+      min-height: 36px;
+      text-decoration: none;
+    }
+    button:hover,
+    a:hover,
+    select:hover,
+    .active {
+      color: #ffdc99;
+      border-color: var(--gold);
+      background: #342d24;
+    }
+    nav {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    aside {
+      left: 3vw;
+      top: 50%;
+      transform: translateY(-50%);
+      flex-direction: column;
+      align-items: stretch;
+      width: 178px;
+    }
+    aside button {
+      text-align: left;
+      padding: 11px;
+      background: linear-gradient(90deg, #0b141ce6, #0b141c66);
+    }
+    b {
+      font: 11px monospace;
+      color: var(--gold);
+      margin-right: 12px;
+    }
+    main {
+      right: 3vw;
+      top: 50%;
+      transform: translateY(-50%);
+      flex-direction: column;
+      align-items: stretch;
+      width: 158px;
+    }
+    small {
+      font-size: 10px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-top: 9px;
+      text-shadow: 0 1px 5px #000;
+    }
+    footer {
+      bottom: 0;
+      left: 0;
+      right: 0;
+      flex-direction: column;
+      padding: 45px 8px max(16px, env(safe-area-inset-bottom));
+      background: linear-gradient(transparent, #030a10e8);
+      pointer-events: none;
+    }
+    footer > * {
+      pointer-events: auto;
+    }
+    #name {
+      font: 24px Georgia;
+      letter-spacing: 0.7px;
+      min-width: 260px;
+      text-align: center;
+    }
+    #status {
+      left: 3vw;
+      bottom: 15px;
+      font: 11px monospace;
+      color: #d9dad8;
+      white-space: pre;
+      line-height: 1.55;
+    }
+    #note {
+      position: fixed;
+      top: 16%;
+      left: 50%;
+      transform: translateX(-50%);
+      font: 13px system-ui;
+      background: var(--ink);
+      padding: 10px 15px;
+      border-radius: 4px;
+    }
+    #note:empty,
+    [hidden],
+    body.clean :is(header, main, aside, footer, #status, #walk, #joystick) {
+      display: none !important;
+    }
+    #walk {
+      right: 4%;
+      bottom: 8%;
+    }
+    #joystick {
+      border: 1px solid #fff8;
+      background: #0004;
+      border-radius: 100%;
+      width: 108px;
+      height: 108px;
+      bottom: 9%;
+      left: 6%;
+      justify-content: center;
+      touch-action: none;
+    }
+    #joystick i {
+      width: 43px;
+      height: 43px;
+      background: #ffe8b98c;
+      border-radius: 100%;
+    }
+    #cat {
+      display: none;
+    }
+    .play :is(main, aside, footer, #status, #cat) {
+      display: none !important;
+    }
+    @media (max-width: 980px), (max-height: 620px) {
+      header {
+        padding: 7px 10px;
+      }
+      aside,
+      main small,
+      header svg,
+      #status,
+      header em {
+        display: none;
+      }
+      strong {
+        font-size: 12px;
+        letter-spacing: 1px;
+      }
+      button,
+      a,
+      select {
+        font-size: 11px;
+        padding: 6px;
+        min-height: 32px;
+      }
+      #cat {
+        display: inline-block;
+      }
+      main {
+        top: 52px;
+        right: 9px;
+        transform: none;
+        width: 116px;
+        gap: 4px;
+      }
+      footer {
+        padding: 16px 4px 6px;
+      }
+      #name {
+        font-size: 17px;
+        min-width: 180px;
+      }
+      #note {
+        max-width: 60%;
+        font-size: 11px;
+      }
+      footer nav {
+        justify-content: center;
+      }
+    }
+    @media (orientation: portrait) and (max-width: 800px) {
+      header {
+        flex-wrap: wrap;
+      }
+      main {
+        top: 90px;
+        left: 8px;
+        right: 8px;
+        flex-direction: row;
+        width: auto;
+        flex-wrap: wrap;
+      }
+      main select {
+        max-width: 118px;
+      }
+      #note {
+        top: 22%;
+      }
+      footer {
+        bottom: 12px;
+      }
+      #name {
+        max-width: 60vw;
+      }
+      strong {
+        font-size: 14px;
+      }
+    }
+    #exit {
+      display: none;
+      position: fixed;
+      top: 7px;
+      right: 9px;
+      opacity: 0.6;
+    }
+    .clean #exit {
+      display: block;
+    }
+    dialog {
+      max-width: min(86vw, 440px);
+      padding: 24px;
+      color: #f1e7cf;
+      border: 1px solid #a68b57;
+      border-radius: 12px;
+      background: #0d1923;
+      line-height: 1.55;
+    }
+    dialog a {
+      display: inline;
+      padding: 0;
+      border: none;
+      text-decoration: underline;
+      color: var(--gold);
+    }
+    dialog::backdrop {
+      background: #010a13bb;
+    }
+    @media (max-width: 575px) {
+      header nav {
+        width: 100%;
+        justify-content: space-between;
+      }
+      #views {
+        gap: 3px;
+      }
+      #views button {
+        padding: 5px;
+      }
+    }
+  </style>
+  <body>
+    <canvas></canvas>
+    <header>
+      <label
+        ><svg viewBox="0 0 42 46" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M21 1 40 12v22L21 45 2 34V12Z M8 31V15l13-8 13 8v16l-13 8-7-4V19l7-5 7 5v9l-7 4V21" /></svg
+        ><strong>MAZE RUNNER</strong><em>VISUAL LAB</em></label
+      ><select id="cat" aria-label="Categoría"></select>
+      <nav>
+        <select id="style" aria-label="Dirección">
+          <option>A · Naturalista</option>
+          <option>B · Fantasía oscura</option>
+          <option selected>C · Estilizado</option></select
+        ><select id="quality" aria-label="Calidad">
+          <option>Baja</option>
+          <option selected>Media</option>
+          <option>Alta</option></select
+        ><a id="link" href="?play=1">▶ Recorrer</a>
+      </nav>
+    </header>
+    <aside></aside>
+    <main>
+      <small>Atmósfera</small
+      ><select id="light" aria-label="Iluminación"></select
+      ><small>Movimiento</small
+      ><select id="motion" aria-label="Animación"></select
+      ><button id="pause">Ⅱ Pausar</button><button id="base">Ver original</button><button id="wear">Equipar</button
+      ><button id="solo">Aislar piezas</button><button id="clean">Vista limpia</button
+      ><button id="about">Guía y créditos</button>
+    </main>
+    <footer>
+      <em id="count"></em
+      ><label
+        ><button id="prev" aria-label="Anterior">❮</button
+        ><select id="name" aria-label="Muestra"></select
+        ><button id="next" aria-label="Siguiente">❯</button></label
+      >
+      <nav id="views"></nav>
+    </footer>
+    <div id="status"></div>
+    <div id="joystick" hidden><i></i></div>
+    <div id="walk" hidden><button id="sprint">Correr</button><button id="jump">Saltar</button></div>
+    <div id="note">Preparando el taller…</div>
+    <button id="exit">Volver a controles</button>
+    <dialog id="credits">
+      <form method="dialog">
+        <h2>El taller del estuario</h2>
+        <p>
+          Arrastra para girar y pellizca o usa la rueda para acercarte. Toca el nombre para cambiar de pieza. «Ver
+          original» recupera modelos del juego. Elige a alguien en Personajes y pulsa «Recorrer». Busca tres sellos
+          con la palanca o WASD, Mayús y espacio.
+        </p>
+        <p>
+          A explora materiales naturales y proporciones humanas. B añade siluetas dentadas y contraluz de brasa. C
+          combina cobre, índigo y pigmentos de clan. El guerrero y los entornos muestran las diferencias más
+          claras.
+        </p>
+        <p>
+          <a
+            href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/Fox"
+            target="_blank"
+            rel="noopener"
+            >Fox</a
+          >
+          · PixelMannen (2014, CC0). Esqueleto y animaciones de tomkranis (2014), conversión de AsoboStudio y
+          scurest (2017),
+          <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.
+          Escala, pigmentos, ornamentos y movimiento adaptados para el zorro y Uro.
+        </p>
+        <p>
+          Quaternius, CDmir, Rick Hoppmann y Poly Haven (CC0). Three.js r169 y meshoptimizer (MIT). Diseño y
+          adaptación para Maze Runner · 02.
+        </p>
+        <button>Cerrar</button>
+      </form>
+    </dialog>
+    <script type="module" src="visual-lab/lab.js"></script>
+  </body>
+</html>
