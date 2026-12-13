@@ -68,16 +68,16 @@ for (const door of ['n', 'e', 's', 'w']) {
     }
     if (door === 'n') console.log(r.id, calls, tri);
     assert.equal(calls, r.key === 'brann' ? 3 : 4);
-    const cam = new T.PerspectiveCamera(54,1.56,.04,90);
-    cam.position.set(r.x,1.65,r.y);
-    cam.lookAt(r.focus.x,1.65,r.focus.y);
+    const cam = new T.PerspectiveCamera(54, 1.56, 0.04, 90);
+    cam.position.set(r.x, 1.65, r.y);
+    cam.lookAt(r.focus.x, 1.65, r.focus.y);
     props.visibility(cam);
     assert.ok(!props.exterior.visible && r.node.visible);
-    cam.lookAt(r.entry.x,1.65,r.entry.y);
+    cam.lookAt(r.entry.x, 1.65, r.entry.y);
     props.visibility(cam);
     assert.ok(props.exterior.visible);
-    cam.position.set(r.focus.x-Math.sin(r.yaw)*3,1.65,r.focus.y-Math.cos(r.yaw)*3);
-    cam.lookAt(r.x,1.65,r.y);
+    cam.position.set(r.focus.x - Math.sin(r.yaw) * 3, 1.65, r.focus.y - Math.cos(r.yaw) * 3);
+    cam.lookAt(r.x, 1.65, r.y);
     props.visibility(cam);
     assert.ok(props.exterior.visible);
     props.release(r);
