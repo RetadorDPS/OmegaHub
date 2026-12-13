@@ -11,7 +11,9 @@
 import puppeteer from 'puppeteer-core';
 import fs from 'node:fs';
 const SHOTS = process.argv.includes('--shots');
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new',
+// f7c4: ~1.000 fotogramas síncronos en una sola llamada; sin la portada en vivo la partida
+// empieza en su perfil real (alto) y en GL por software tarda más de los 180 s por defecto
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 600000,
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();
 await page.setBypassServiceWorker(true);

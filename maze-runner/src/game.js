@@ -1,3 +1,4 @@
+import { portada } from './portada06.js';
 /* =============================================================
    Maze Runner Mobile — bucle de juego, ciclo día/noche y reglas
 
@@ -242,7 +243,7 @@ export class Game {
     this._lastTs = 0;
     window.addEventListener('resize', () => this._resizeRenderer());
     requestAnimationFrame((t) => this._frame(t));
-    // la pantalla de título se rueda en vivo sobre un Área fija (tras el primer pintado)
+    // La portada se monta tras el primer pintado.
     this._fadeEl = document.getElementById('titleFade');
     setTimeout(() => this.initAttract(), 60);
   }
@@ -251,6 +252,14 @@ export class Game {
       con Los Primeros bebiendo junto a la fogata. */
   initAttract() {
     if (this.attract || this.state !== 'menu') return;
+    // Mantener el rodaje antiguo sólo para la prueba de trayectorias M4.2.
+    if (new URLSearchParams(location.search).get('rodaje') !== '1') {
+      // f7c4: detrás del vídeo no hace falta ningún mundo: se libera el de la
+      // partida que acaba de terminar (geometría, flora, ruinas, talleres)
+      this.renderer.releaseLevel?.();
+      this.attract = portada(this.renderer.cineMode);
+      return;
+    }
     try {
       const world = new World(0x5eed2013);
       const camp = new Camp(world);
@@ -391,7 +400,8 @@ export class Game {
     this.legacy = new Legacy(this);        // M6B-2: la Cámara del Custodio y las etapas
     this.snares = new Snares(this, Flare, LIGHT_DEFS.antorcha?.duration || 240);   // M6B-2: cepos y antorchas que pone el jugador
     if (this.world?.chamber) this.world.chamber.gateShut = true;
-    this.attract = null; // libera el mundo del título
+    this.attract?.dispose?.();
+    this.attract = null;
     if (this._fadeEl) this._fadeEl.style.opacity = '0';
     this.combat.reset();
     this.bloodFx?.clear();
@@ -663,6 +673,7 @@ export class Game {
     rs.setProperty('--mfA', String(num(s.mapAlpha, 0.72, 0.3, 1)));
     // M4.2: cinemática del menú (completa, reducida o desactivada)
     if (this.renderer) this.renderer.cineMode = ['full', 'reduced', 'off'].includes(s.cine) ? s.cine : 'full';
+    this.attract?.setMode?.(this.renderer?.cineMode);
     const R = this.renderer;
     if (!R) return;
     R.camShake = this.camShake; R.fxAmb = this.fxAmb;
@@ -1727,12 +1738,12 @@ export class Game {
     const dt0 = dt;
     if (this.state === 'play') this.update(dt0);
     if (this.state === 'win' && this.outro && !this.outro.ended) this.updateOutro(rdt);
-    if (this.state === 'menu' && this.attract) {
+    if (this.state === 'menu' && this.attract?.camp) {
       // título: rodaje en vivo del Área (ver Renderer.renderAttract)
       this.attract.camp.update(rdt, this.attract);
       const fade = this.renderer.renderAttract?.(this.attract) ?? 0;
       if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
-    } else if (this.world) this.renderer.render(this);
+    } else if (this.state !== 'menu' && this.world) this.renderer.render(this);
     this.sanGate?.();   // URG E2: el sello del Santuario de Irión (src/sanctuary/gate.js)
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
     this._fpsTick(ts);

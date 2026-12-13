@@ -79,11 +79,17 @@ for (let j = 0; j < 4; j++)
     assert.ok(rows.at(-1).radius < def[3], 'Radio de giro ' + def[0]);
     model.dispose();
   }
-await fs.writeFile('docs/codex/arte-05/lote4/deformacion.json', JSON.stringify(rows, null, 2));
+await fs.writeFile(process.env.SALIDA_DEFORMACION || 'docs/codex/arte-05/lote4/deformacion.json', JSON.stringify(rows, null, 2));
 const { staging, rehearse } = await import('../../art05/encuentros.js');
 for (const d of staging.filter((a) => a.chamber)) {
   const v = await rehearse(d.id, { chamber: d.chamber, height: d.height, radius: d.radius + 3 });
   v.sample({ time: 1, x: 1, y: 0, z: 0, speed: 1, heading: 0.5, atk: { phase: 'wind' } });
+  for(const phase of ['wind','strike','recover']){
+    for(let i=0;i<=10;i++){
+      v.sample({time:i*.03,x:0,y:0,z:0,speed:0,heading:0,atk:{phase,progress:i/10}});
+      assert.ok(Number.isFinite(v.anchorWorld(new T.Vector3()).length()));
+    }
+  }
   const pt = v.anchorWorld(new T.Vector3());
   assert.ok(Number.isFinite(pt.length()) && pt.y > 0);
   v.release();

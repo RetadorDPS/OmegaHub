@@ -92,6 +92,9 @@ export async function guardian(i, q) {
     'relief.y*9.+.47*sin(11.*relief.x)+.33*cos(5.*relief.z)',
     '6.*relief.z+sin(relief.x*3.)+3.*relief.y',
   ][i];
+  // Three usa la cadena de la función como clave por defecto, sin cerrar
+  // sobre surface. Cada relieve necesita su propio programa al compartir escena.
+  m.customProgramCacheKey = () => 'relieve06-' + id;
   m.onBeforeCompile = (s) => {
     s.vertexShader =
       'varying vec3 relief;\n' +
@@ -124,17 +127,40 @@ export async function guardian(i, q) {
   return {
     obj,
     dispose: () => skin.skeleton.dispose(),
-    tick(t, p) {
+    tick(t, p, atk) {
       const cycle = t * [1.78, 1.34, 1.09, 1.92][i] * (p === 2 ? 2 : 1);
-      const step = p === 1 || p === 2 ? 1 : 0,
-        hit = p === 3 ? Math.max(0, sin(cycle * 1.62)) ** 4 : 0;
-      const dy = i === 3 ? 0.241 * cos(cycle) - hit * 0.91 : 0.042 * sin(cycle) + step * 0.054 * cos(2 * cycle);
-      spine.position.y = h + dy;
-      spine.rotation.x = [0.21, -0.19, 0.071, 0.18][i] * hit;
-      core.position.y = h + dy;
-      core.position.z = z0 + [0.382, 0.41, 0, -0.08][i] * hit;
+      const step = p === 1 || p === 2 ? 1 : 0;
+      // Sin reloj externo, el ensayo repite un gesto completo. En combate
+      // se obedece el progreso normalizado de la fase que entrega la IA.
+      const u = (cycle / 4) % 1;
+      const ease = (x) => ramp(x, 0, 1);
+      const sync = Number.isFinite(atk?.progress) && ['wind', 'strike', 'recover'].includes(atk.phase);
+      const wind = sync
+        ? atk.phase === 'wind'
+          ? ease(atk.progress)
+          : atk.phase === 'strike'
+            ? 1 - ease(atk.progress * 2)
+            : 0
+        : p === 3
+          ? ease(u / 0.37) * (1 - ease((u - 0.37) / 0.15))
+          : 0;
+      const hit = sync
+        ? atk.phase === 'wind'
+          ? 0
+          : atk.phase === 'strike'
+            ? ease(atk.progress)
+            : 1 - ease(atk.progress)
+        : p === 3
+          ? ease((u - 0.37) / 0.18) * (1 - ease((u - 0.55) / 0.4))
+          : 0;
+      const dy =
+        i === 3 ? 0.241 * cos(cycle) - hit * 0.51 : 0.042 * sin(cycle) + step * 0.054 * cos(2 * cycle);
+      spine.position.y = h + dy + [-0.19, 0.13, -0.116, 0.38][i] * wind;
+      spine.rotation.x = [0.21, -0.19, 0.071, 0.18][i] * hit - [0.125, -0.084, 0.11, 0.18][i] * wind;
+      core.position.y = h + dy + [-0.23, 0.29, 0.17, 0.48][i] * wind;
+      core.position.z = z0 + [0.382, 0.41, 0, -0.08][i] * hit - [0.19, 0.12, 0.21, 0][i] * wind;
       core.rotation.x = [0.117, 0.18, 0, 0.24][i] * sin(cycle) - 0.15 * hit;
-      core.rotation.z = i === 2 ? 0.52 * sin(cycle * 2.39) : 0;
+      core.rotation.z = i === 2 ? 0.52 * sin(cycle * 2.39) - 0.46 * wind : 0;
       core.rotation.y = i === 3 ? 0.36 * cos(cycle) : 0.081 * sin(cycle * 0.61);
       for (let j = 0; j < 6; j++) {
         const b = bones[2 + j],
@@ -143,13 +169,14 @@ export async function guardian(i, q) {
           f = cycle * 2 + (j + row) * Math.PI;
         if (i === 3) {
           b.position.y = 2.57 + dy + 0.43 * row * sin(cycle - 0.39 * row);
-          b.rotation.z = s * (0.38 * sin(cycle - 0.52 * row) + 0.24 * hit);
+          b.rotation.z = s * (0.38 * sin(cycle - 0.52 * row) + 0.24 * hit - 0.27 * wind);
         } else if (i === 1) {
-          b.rotation.y = s * (0.146 + 0.1 * step) * cos(cycle + j);
+          b.rotation.y = s * (0.146 + 0.1 * step) * cos(cycle + j) - s * wind * 0.19;
           b.position.y = 0.89 + step * 0.16 * Math.max(0, sin(f + j * 0.49)) + hit * (row === 2 ? 0.56 : 0);
         } else {
           b.position.z = (row - 1) * 1.5 + 0.32 * step * cos(f) + (row === 2 ? hit * 0.45 : 0);
-          b.position.y = (i === 0 ? 2.88 : 2.4) + step * 0.31 * Math.max(0, sin(f)) + (row === 2 ? 0.43 * hit : 0);
+          b.position.y =
+            (i === 0 ? 2.88 : 2.4) + step * 0.31 * Math.max(0, sin(f)) + (row === 2 ? 0.43 * hit : 0);
           b.rotation.z = s * 0.029 * step * Math.max(0, sin(f));
         }
       }

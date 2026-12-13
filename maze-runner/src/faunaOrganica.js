@@ -37,7 +37,10 @@ function rig(g, spec) {
       joints.push(0, 2, 3, 0);
       weights.push(1 - tail, tail - tip, tip, 0);
     } else {
-      const k = paw * (1 - head) * (1 - tail);
+      // El oso es plantígrado. Toda la planta, incluido el talón
+      // interior, permanece en el hueso de apoyo cuando baja la grupa.
+      const sole = spec === 'oso' ? 1 - smooth(y, 0.058, 0.171) : 0;
+      const k = Math.max(sole, paw) * (1 - head) * (1 - tail);
       joints.push(0, head ? 1 : 2, n, n + 1);
       weights.push(1 - head - tail - k, head + tail, k * (1 - ankle), k * ankle);
     }
@@ -195,11 +198,20 @@ export async function wild05(spec) {
       head.position.y = torso.position.y + strike * 0.038;
       head.position.z = neck + 0.126 * strike - 0.048 * wind;
       head.rotation.x =
-        (rest ? 0.23 : gv.posture === 'feed' ? 0.32 : 0) + arc * wind - 0.16 * strike + 0.028 * Math.sin(2.17 * t);
+        (rest ? 0.23 : gv.posture === 'feed' ? 0.32 : 0) +
+        arc * wind -
+        0.16 * strike +
+        0.028 * Math.sin(2.17 * t);
       head.rotation.y = 0.086 * Math.sin(t * 1.31) - torso.rotation.y;
       tail.position.y = torso.position.y;
-      tail.rotation.y = (reptile ? 0.27 : 0.116) * Math.sin(t * 1.5 + phase);
-      tip.rotation.y = 1.5 * tail.rotation.y;
+      // La cola continúa el balanceo de la grupa con retardo distal.
+      const sweep = reptile ? 0.27 : spec === 'oso' ? 0.038 : spec === 'zorro' ? 0.182 : 0.116;
+      tail.rotation.y = sweep * Math.sin(t * 1.5 + phase);
+      tail.rotation.x = reptile ? 0 : (spec === 'zorro' ? 0.088 : 0.031) * Math.cos(phase + t * 1.35);
+      tip.rotation.y = 1.5 * sweep * Math.sin(t * 1.5 + phase - 0.46);
+      tip.rotation.x = 0.86 * tail.rotation.x;
+      tip.position.y =
+        height * 0.6 + (reptile ? 0 : torso.position.y - height + 0.28 * Math.sin(tail.rotation.x));
       tip.position.x = -0.28 * Math.sin(tail.rotation.y);
       for (let j = 0; j < 4; j++) {
         const upper = bones[4 + 2 * j],
@@ -208,13 +220,17 @@ export async function wild05(spec) {
         const cycle = (phase / (2 * Math.PI) + (j >= 2 ? 0.5 : 0) + (j % 2 ? offset : 0)) % 1;
         const air = Math.max(0, (cycle - stance) / (1 - stance));
         // En apoyo la suela retrocede step/scale. El retorno empieza y termina en reposo.
-        const swing = amplitude * flex * (cycle <= stance ? 1 - (2 * cycle) / stance : -Math.cos(air * Math.PI));
+        const swing =
+          amplitude * flex * (cycle <= stance ? 1 - (2 * cycle) / stance : -Math.cos(air * Math.PI));
         const lift = Math.sin(air * Math.PI) ** 2 * flex;
         lower.position.x = (j >= 2 ? 1 : -1) * lift * (reptile ? 0.057 : 0.012);
         upper.position.z = f * leg + 0.43 * swing + f * (reptile ? -0.05 : 0.063) * lift;
         upper.position.y = height - low * 0.68 + 0.046 * lift;
         lower.position.z = f * leg + swing + f * (rest ? 0.14 : 0);
         lower.position.y = knee + lift * rise;
+        // Sólo durante el vuelo. Mantener el plano de apoyo del pie al plantar.
+        lower.rotation.x = (reptile ? 0.042 : 0.142) * lift * Math.cos(air * Math.PI);
+        upper.rotation.x = (reptile ? 0.034 : 0.093) * lift * f;
       }
     },
   };

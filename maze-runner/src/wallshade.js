@@ -122,23 +122,31 @@ export function enhanceWall(mat, moss = 1) {
 /** Mapa de muros suavizado de una planta (para la oclusión del suelo). */
 export function buildWallMask(world, floor) {
   const W = world.W, H = world.H, g = world.grid[floor];
-  let a = new Float32Array(W * H), b = new Float32Array(W * H);
-  for (let i = 0; i < W * H; i++) a[i] = g[i] === T.WALL ? 1 : 0;
-  // dos pasadas de caja (≈ gaussiana) de radio 1
-  for (let pass = 0; pass < 2; pass++) {
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      let s = 0, n = 0;
-      for (let dx = -1; dx <= 1; dx++) { const xx = x + dx; if (xx < 0 || xx >= W) continue; s += a[y * W + xx]; n++; }
-      b[y * W + x] = s / n;
+  // Dos cajas de tres equivalen a [1,2,3,2,1] / 9 en cada eje.
+  // Una ventana de cinco filas evita reservar dos mapas de flotantes.
+  // El zócalo de chozas, árboles y otras celdas sólidas recibe una sombra
+  // más ligera que la de la roca. El perímetro replica la última muestra.
+  const data = new Uint8Array(W * H), src = new Uint8Array(W + 4);
+  const rows = Array.from({length:5}, () => new Uint8Array(W));
+  for (let j = 0; j < H + 4; j++) {
+    const start = Math.min(H - 1, Math.max(0, j - 2)) * W;
+    for (let x = 0; x < W; x++) {
+      const t = g[start + x];
+      src[x+2] = t === T.WALL ? 3 : t === T.PROP ? 2 : 0;
     }
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      let s = 0, n = 0;
-      for (let dy = -1; dy <= 1; dy++) { const yy = y + dy; if (yy < 0 || yy >= H) continue; s += b[yy * W + x]; n++; }
-      a[y * W + x] = s / n;
+    src[0] = src[1] = src[2];
+    src[W+2] = src[W+3] = src[W+1];
+    const last = rows[j%5];
+    for (let x = 0; x < W; x++) {
+      last[x] = src[x] + 2*src[x+1] + 3*src[x+2] + 2*src[x+3] + src[x+4];
+    }
+    if (j < 4) continue;
+    const a=rows[(j-4)%5], b=rows[(j-3)%5], c=rows[(j-2)%5], d=rows[(j-1)%5];
+    const offset=(j-4)*W;
+    for (let x = 0; x < W; x++) {
+      data[offset+x] = Math.round((a[x] + 2*b[x] + 3*c[x] + 2*d[x] + last[x]) * (255/243));
     }
   }
-  const data = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) data[i] = Math.round(Math.min(1, a[i]) * 255);
   const tex = new THREE.DataTexture(data, W, H, THREE.RedFormat, THREE.UnsignedByteType);
   tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
   tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;

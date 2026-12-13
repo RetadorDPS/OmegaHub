@@ -425,6 +425,11 @@ function makeSkyDome() {
   return m;
 }
 
+/* f7c4: memoria de la resolución dinámica por perfil (sólo este dispositivo) */
+const ADAPT_KEY = 'maze_adapt_v1';
+function adaptMemory() { try { return JSON.parse(localStorage.getItem(ADAPT_KEY)) || {}; } catch (e) { return {}; } }
+function rememberAdapt(profile, s) { try { const m = adaptMemory(); m[profile] = typeof s === 'number' ? +s.toFixed(2) : s; localStorage.setItem(ADAPT_KEY, JSON.stringify(m)); } catch (e) { /* sin almacenamiento */ } }
+
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -868,6 +873,12 @@ export class Renderer {
   /** v20: aplica un perfil gráfico (bajo/medio/alto/ultra). */
   setProfile(name, { auto = this.profileAuto, adaptive = this.adaptive, keepCast = false } = {}) {
     if (!PROFILES[name]) name = 'alto';
+    // f7c4: en Automático, el perfil al que bajó este equipo en los últimos 7 días
+    // (si no, cada sesión volvía a empezar alto y tardaba más de 12 s en bajar)
+    if (auto && !keepCast) {
+      const m = adaptMemory()._auto;
+      if (m && PROFILES[m.p] && Date.now() - m.t < 7 * 864e5 && PROFILE_ORDER.indexOf(m.p) < PROFILE_ORDER.indexOf(name)) name = m.p;
+    }
     if (!keepCast) this._castFixed = undefined;   // elección del jugador: las sombras siguen al perfil
     const prev = this.profileName;
     this._profileSet = true;
@@ -878,6 +889,10 @@ export class Renderer {
     this.farMul = this.profile.farMul;
     setSurfaceDetail(this.quality);
     if (!this.adaptive) this.dynScale = 1;
+    // f7c4: resolución aprendida en sesiones anteriores para este perfil. Antes la
+    // portada en vivo calibraba el equipo; con la portada en vídeo, sin esto los
+    // primeros ~10 s de cada partida iban a una resolución que el equipo no aguanta
+    else if (prev !== name || !this._adaptLoaded) { this._adaptLoaded = true; const m = adaptMemory()[name]; if (m) this.dynScale = Math.max(0.55, Math.min(1, m)); }
     if (prev !== name) {
       this.shadowsAuto = true;
       // la vegetación de los muros y del Área se rehace con la densidad nueva
@@ -963,15 +978,16 @@ export class Renderer {
     // M4.3: objetivo 60 sostenidos: baja en cuanto cae de 50 y sólo vuelve a
     // subir tras dos tandas seguidas holgadas (sin vaivén de resolución)
     this._hiN = fps > 57 ? (this._hiN || 0) + 1 : 0;
-    if (fps < 50 && s > 0.55) s = Math.max(0.55, s - (fps < 38 ? 0.12 : 0.06));
+    // f7c4: muy por debajo (< 20 fps) baja el doble de rápido
+    if (fps < 50 && s > 0.55) s = Math.max(0.55, s - (fps < 20 ? 0.24 : fps < 38 ? 0.12 : 0.06));
     else if (this._hiN >= 2 && s < 1) { s = Math.min(1, s + 0.06); this._hiN = 0; }
-    if (s !== this.dynScale) { this.dynScale = s; this._applyPixelRatio(); }
+    if (s !== this.dynScale) { this.dynScale = s; this._applyPixelRatio(); rememberAdapt(this.profileName, s); }
     if (fps < 26 && this.dynScale <= 0.55 && this.shadowsAuto) { this.shadowsAuto = false; this._applyShadows(); }
     // v20: en Automático, si ni así llega, baja un perfil (como mucho cada 12 s;
     // nunca sube solo, para no oscilar)
     if (this.profileAuto && fps < 24 && this.dynScale <= 0.55 && !this.shadowsAuto && now - (this._profDownT || 0) > 12000) {
       const i = PROFILE_ORDER.indexOf(this.profileName);
-      if (i > 0) { this._profDownT = now; this._castFixed = this.sun.castShadow; this.setProfile(PROFILE_ORDER[i - 1], { keepCast: true }); this.onProfileChange?.(this.profileName); }
+      if (i > 0) { this._profDownT = now; this._castFixed = this.sun.castShadow; this.setProfile(PROFILE_ORDER[i - 1], { keepCast: true }); rememberAdapt('_auto', { p: this.profileName, t: Date.now() }); this.onProfileChange?.(this.profileName); }
     }
     // v17.2: árboles/hierba reales sólo si sobra potencia; si luego no da, se quitan
     if (this.profile.nature !== 'auto') return;
@@ -1716,6 +1732,7 @@ export class Renderer {
   _buildLevel(world, only = null) {
     if (only === null) this._resetOcclusion();
     const floors = only === null ? [0, 1] : [only];
+    if (floors.includes(FL.SURFACE)) this.props?.oficios?.dispose();
     for (const f of floors) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; this.camColliders[f] = []; }
     if (only === null || only === FL.SURFACE) { this.doorAnims = []; this.props = null; }
     if (only === null) {
@@ -1821,7 +1838,7 @@ export class Renderer {
           if (this.props !== props) return; // el Área se reconstruyó mientras cargaba
           const nat = buildNature(lib, world, world.decor?.trees || [], { leafShadows: this.profile.leafShadows });
           nat.traverse((o) => { o.userData.shared = true; });
-          props.root.add(nat);
+          props.exterior.add(nat);
           props.nature = nat;
           // mejora progresiva: se enseña sólo si el aparato va sobrado (ver _adaptResolution)
           if (this.profile.nature === true) this._natureOn = true;
@@ -1845,7 +1862,7 @@ export class Renderer {
           stalls.add(buildSeats(seats, cf));
         }
         joinMarket(stalls);
-        this.props.root.add(stalls);
+        this.props.exterior.add(stalls);
       }
 
       this.scene.add(grp);
@@ -2780,6 +2797,7 @@ export class Renderer {
   releaseLevel() {
     if (!this._builtWorld) return;
     this._resetOcclusion();
+    this.props?.oficios?.dispose();
     for (const f of [0, 1]) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; this.camColliders[f] = []; }
     this.doorAnims = []; this.props = null;
     for (const [, sp] of this.entitySprites) { this.scene.remove(sp); sp.material.dispose(); }
@@ -3022,7 +3040,9 @@ export class Renderer {
     if(this.arcade?.changed){this._visGrp=null;this.arcade.changed=false;}
     this._lifeCtx(game);
     this.props?.trees?.userData.refresh?.(p.x,p.y);
+    this.props?.oficios?.update(p,game.dayFactor);
     this._updateCamera(game);
+    this.props?.oficios?.visibility(this.camera);
     this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;
     floorUniforms.uMaskSize.value.set(w.W, w.H);

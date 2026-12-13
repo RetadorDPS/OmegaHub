@@ -561,7 +561,9 @@ const strm = await page.evaluate(async () => {
   const WM = await import('./src/world.js');
   let L2 = null, buildMs = 1e9;   // la mejor de 3 (el hilo principal lo comparte SwiftShader)
   for (let k = 0; k < 3; k++) { const t0 = performance.now(); L2 = st.buildParkourLayer(w, { T: WM.T, FL: WM.FL }); buildMs = Math.min(buildMs, performance.now() - t0); }
-  const same = L2.feats.length === w.pk.feats.length && L2.caches.map((c) => c.id).join() === w.pk.caches.map((c) => c.id).join();
+  // f7c4: los recintos de Arte 05 L4 (src/recintos.js) se añaden a w.pk DESPUÉS de construir
+  // la capa: se compara sólo lo que construye la capa (stats.feats) y sus escondites
+  const same = L2.feats.length === w.pk.stats.feats && L2.feats.every((f, i) => f.k === w.pk.feats[i].k && f.x0 === w.pk.feats[i].x0 && f.y0 === w.pk.feats[i].y0) && L2.caches.map((c) => c.id).join() === w.pk.caches.map((c) => c.id).join();
   // consultas por fotograma
   const q0 = performance.now(); let n = 0;
   for (let i = 0; i < 20000; i++) { const x = 40 + (i * 37) % 700, y = 40 + (i * 53) % 700; if (w.pk.blocked(0, x, y, 0.4, null)) n++; }

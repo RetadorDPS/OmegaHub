@@ -281,10 +281,10 @@ export function expression(g, surface, role = 'mara') {
         '#include <color_fragment>',
         `#include <color_fragment>
  vec3 q=portrait;
- vec2 st=floor(q.xy*1153.);
- float tiny=fract(sin(dot(st,vec2(79.29,11.31)))*42785.);
+ vec2 st=q.xy*1153.;
+ float tiny=fract(sin(dot(floor(st),vec2(79.29,11.31)))*42785.);
  float cheek=smoothstep(.058,.096,q.z)*(1.-smoothstep(.004,.023,length(vec2(abs(q.x)-.048,q.y-.022))));
- diffuseColor.rgb*=1.-.4*step(.96,tiny)*cheek;
+ diffuseColor.rgb*=1.-.4*step(.96,tiny)*cheek/(1.+length(fwidth(st)));
  float line=abs(q.x+.044-q.y*.233+.00032*sin(894.*q.y));
  // Pigmentación bajo la ceja y en la línea de las pestañas. El ruido
  // pierde contraste en la distancia, sin endurecer toda la cuenca.
@@ -341,13 +341,16 @@ export function expression(g, surface, role = 'mara') {
   skin.geometry.morphAttributes.position = [lids, brow];
   skin.updateMorphTargets();
   return (t, angry) => {
-    skin.morphTargetInfluences[0] = Math.max(0, 1 - Math.abs((t % 4.3) - 3.85) * 9);
+    // Cierre rápido y recuperación más lenta. El iris sigue al párpado.
+    const blink = (t % 4.3) - 3.85;
+    skin.morphTargetInfluences[0] = 1 - T.MathUtils.smoothstep(Math.abs(blink), 0, blink<0?.081:.158);
     skin.morphTargetInfluences[1] = angry ? 0.96 : .18+.13*Math.sin(t*1.63)+.07*Math.sin(t*3.71);
     // El blanco se recoge sobre el eje del párpado en lugar de asomar al parpadear.
     eyes.scale.y=1-.92*skin.morphTargetInfluences[0];
     eyes.position.y=.041*(1-eyes.scale.y);
     p.position.x = 0.00133 * Math.tanh(5 * sin(t * 0.97)) + 0.00041 * sin(t * 2.7);
-    p.position.y = 0.00047 * cos(t * 1.14);
+    p.scale.y = eyes.scale.y;
+    p.position.y = eyes.position.y + 0.00047 * cos(t * 1.14) * eyes.scale.y;
     p.visible = skin.morphTargetInfluences[0] < 0.83;
   };
 }

@@ -1,3 +1,4 @@
+import { Oficios06 } from './oficios06.js';
 import {bole,carpentry,verge,woodLine} from './memoriaDelArea.js';
 import {foliage,crown} from './ramaje.js';
 /* =============================================================
@@ -209,12 +210,25 @@ function buildTrees(trees) {
 function buildHuts(huts) {
   const group = new THREE.Group();
   if (!huts.length) return group;
-  const wood = new THREE.MeshLambertMaterial({ map: woodTexture() });
+  // Un único mapa precalculado. La luz cálida de rebote mantiene el
+  // color de la madera bajo la luz cenital verdosa del Área.
+  const wood = new THREE.MeshLambertMaterial({ color:0x865132 });
+  let active = true;
+  wood.addEventListener('dispose', () => { active = false; });
+  new THREE.TextureLoader().load('textures/tablones06.webp', (map) => {
+    if (!active) { map.dispose(); return; }
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 4;
+    wood.color.setHex(0xffc1a0);
+    wood.emissive.setHex(0x714431);
+    wood.map = wood.emissiveMap = map;
+    wood.needsUpdate = true;
+  });
   const thatch = new THREE.MeshLambertMaterial({ map: thatchTexture(), color:0xc7805e });
   const box = new THREE.BoxGeometry(1, 1, 1);
   const cone = new THREE.ConeGeometry(1, 1, 4);
   const wallParts = [], roofParts = [], floorParts = [];
-  const T_ = 0.45;
+  const T_ = 0.26; // cara interior a 0,41 m, muebles dentro del metro sólido de World
   for (const hut of huts) {
     const { x0, y0, w, h, door } = hut;
     const WH = hut.kind === 'main' ? 3.6 : 2.9;
@@ -225,10 +239,10 @@ function buildHuts(huts) {
       if (hasGap) { cut(a, gapA); cut(gapA + 2, b); } else cut(a, b);
       if (hasGap) segs.push({ fixed, s0: gapA, s1: gapA + 2, horizontal, lintel: true });
     };
-    side(y0 + 0.5, x0, x0 + w, true, door === 'n');
-    side(y0 + h - 0.5, x0, x0 + w, true, door === 's');
-    side(x0 + 0.5, y0, y0 + h, false, door === 'w');
-    side(x0 + w - 0.5, y0, y0 + h, false, door === 'e');
+    side(y0 + 0.28, x0, x0 + w, true, door === 'n');
+    side(y0 + h - 0.28, x0, x0 + w, true, door === 's');
+    side(x0 + 0.28, y0, y0 + h, false, door === 'w');
+    side(x0 + w - 0.28, y0, y0 + h, false, door === 'e');
     for (const s of segs) {
       const len = s.s1 - s.s0, mid = (s.s0 + s.s1) / 2;
       const yc = s.lintel ? WH - 0.35 : WH / 2, hh = s.lintel ? 0.7 : WH;
@@ -243,7 +257,7 @@ function buildHuts(huts) {
     const rh = hut.kind === 'main' ? 3.4 : 2.7;
     roofParts.push({ geo: cone, m: mat4(x0 + w / 2, WH + rh / 2 - .16, y0 + h / 2, Math.PI / 4, (w + 1.8) / Math.SQRT2, rh, (h + 1.8) / Math.SQRT2) });
     // suelo de tablones dentro
-    floorParts.push({ geo: box, m: mat4(x0 + w / 2, 0.02, y0 + h / 2, 0, w - 1, 0.04, h - 1) });
+    floorParts.push({ geo: box, m: mat4(x0 + w / 2, 0.02, y0 + h / 2, 0, w - .6, 0.04, h - .6) });
   }
   const walls = shadowed(new THREE.Mesh(mergeGeos(wallParts), wood));
   const roofs = shadowed(new THREE.Mesh(mergeGeos(roofParts), thatch));
@@ -460,13 +474,15 @@ function buildBox(box) {
 export function buildGladeProps(world) {
   const d = world.decor;
   const root = new THREE.Group();
-  if (!d) return { root, colliders: [], box: null, fire: null };
+  if (!d) return { root, exterior: root, colliders: [], box: null, fire: null };
   const trees = buildTrees(d.trees);
   const huts = buildHuts(d.huts);
   const garden = buildGarden(d.garden);
   const camp = buildCampfire(d.campfire);
   const box = buildBox(d.box);
-  root.add(trees, huts, garden, camp.group, box.group, box.shaft, box.cage, carpentry(d), verge(world));
+  const exterior = new THREE.Group();
+  exterior.add(trees, garden, camp.group, verge(world));
+  root.add(exterior, huts, box.group, box.shaft, box.cage, carpentry(d));
   const colliders = [...(trees.userData.colliders || []), ...(huts.userData.colliders || [])];
-  return { root, colliders, box, fire: camp.fire, campfire: d.campfire, trees };
+  return { root, colliders, box, fire: camp.fire, campfire: d.campfire, trees, exterior, oficios: new Oficios06(d.huts,root,exterior) };
 }

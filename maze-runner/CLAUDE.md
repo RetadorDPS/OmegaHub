@@ -1,3 +1,5 @@
+> **Arte 06 · candidato de integración** en `codex/arte-06`, ejecución `a3318a2` sobre v25.1. Codex mantiene arte y recursos. Claude valida ingeniería, rendimiento físico y publicación. [Guía y pruebas](DESPLEGAR_CON_CLAUDE.md). La versión publicada sigue siendo independiente de este candidato.
+
 > **Arte 05 · lote 3 integrado, pendiente de aprobación.** Codex (rama `codex/produccion-artistica-05`) dirige arte, modelado, materiales, equipamiento, criaturas, arquitectura, biomas, animación y optimización visual. Claude Code mantiene las funciones, integra y despliega en Vercel. Coordinación permanente: [INTEGRACION_CLAUDE.md](docs/codex/arte-05/INTEGRACION_CLAUDE.md) (Claude) y [DESPLEGAR_CON_CLAUDE.md](DESPLEGAR_CON_CLAUDE.md) (Codex). Producción: `a334e17` hasta que el propietario apruebe.
 
 # Maze Runner: puerta de entrada para agentes

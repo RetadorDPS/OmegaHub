@@ -201,11 +201,16 @@ const r3 = await page.evaluate(() => {
   const g = window.__maze.game, p = g.player, inp = g.input;
   window.__equip('espada_peregrino');
   // ligero (tocar)
+  // f7c4: aguante lleno antes de cada golpe. Antes el ligero salía a veces «cansado» (×0,7,
+  // combat.js) según lo que dejaban las pruebas anteriores, y sólo así superaba el ×1,8.
+  const full = () => { p.stamina = p.maxStamina ?? p.staminaMax ?? p.stamina; };
+  full();
   let gv = window.__duel(1.8); let hp0 = gv.hp, s0 = p.stamina; window.__seed(5);
   inp.press.attack = true; inp.attackHeld = true; window.__step(0.06); inp.attackHeld = false;
   let tt = 0; while (p.atk && tt < 2) { window.__step(0.02); tt += 0.02; window.__hold(gv); }
   const light = { dmg: Math.round(hp0 - gv.hp), cost: +(s0 - p.stamina).toFixed(1) };
   // pesado cargado (mantener 1,2 s)
+  full();
   gv = window.__duel(1.8); hp0 = gv.hp; s0 = p.stamina; window.__seed(5);
   inp.press.attack = true; inp.attackHeld = true;
   let heavy = false, charging = false;
@@ -218,7 +223,8 @@ const r3 = await page.evaluate(() => {
 });
 t('Tocar ATACAR = golpe ligero', r3.light.dmg > 0, JSON.stringify(r3.light));
 t('Mantener ATACAR = pesado: se carga (sin daño mientras se mantiene) y suelta al soltar', r3.heavy.isHeavy && r3.heavy.charging && r3.heavy.noDmgWhileHolding && r3.heavy.charged, JSON.stringify(r3.heavy));
-t('El pesado cargado pega bastante más y cuesta más aguante', r3.heavy.dmg > r3.light.dmg * 1.8 && r3.heavy.cost > r3.light.cost, `ligero ${r3.light.dmg}/${r3.light.cost} · pesado ${r3.heavy.dmg}/${r3.heavy.cost}`);
+// diseño: pesado = su golpe base × hasta 1,55 por carga → ~1,75× el ligero fresco
+t('El pesado cargado pega bastante más y cuesta más aguante', r3.heavy.dmg > r3.light.dmg * 1.6 && r3.heavy.cost > r3.light.cost, `ligero ${r3.light.dmg}/${r3.light.cost} · pesado ${r3.heavy.dmg}/${r3.heavy.cost}`);
 
 // ---------------------------------------------------------------- 4
 const r4 = await page.evaluate(() => {
