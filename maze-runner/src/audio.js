@@ -314,6 +314,10 @@ export class Sfx {
     this.game?.events?.emit('combat.hit', { heavy, x, y });
   }
   gdie() { this.game?.events?.emit('combat.kill', {}); this.play('combat.kill', this._pos(), () => { this.tone(95, 1.3, 'sawtooth', 0.13, 28); this.noise(1.1, 320, 0.13, 0.7, 60); }); }
+  winch(down) {
+    this.noise(1.95, down ? 430 : 260, 0.057, 1.6, down ? 145 : 680);
+    this.tone(down ? 96 : 51, 2.3, 'triangle', 0.066, down ? 39 : 116);
+  }
   rumble() { this.play('world.quake', {}, () => { this.noise(1.5, 110, 0.13, 0.6, 70); this.tone(46, 1.4, 'sine', 0.11, 38); }); }
   gWindup(big) { this.noise(big ? 0.55 : 0.3, 2600, 0.11, 1.6, 900); this.tone(big ? 70 : 90, big ? 0.5 : 0.3, 'sawtooth', 0.09, big ? 140 : 60); }
   gStrike() { this.noise(0.22, 900, 0.18, 0.8, 200); this.tone(65, 0.2, 'square', 0.08, 40); }

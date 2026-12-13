@@ -1,3 +1,13 @@
+# Arte 06 · entrega 2 · la Caja del Área
+
+[Ejecutable 4f28433](https://github.com/RetadorDPS/OmegaHub/commit/4f284338022cd0000847538c2ba09385f9040523) · [Informe de la Caja](caja/README.md) · [Estándar permanente](ESTANDAR.md) · [Instrucciones para Claude](../../../DESPLEGAR_CON_CLAUDE.md)
+
+En partida individual, la Caja entrega una unidad antes del anochecer. La recogida guarda el objeto y la marca de entrega juntos. Se verificaron cinco reanudaciones. En la plaza se midieron 177 llamadas y 89.190 triángulos frente a 179 y 87.310. Falta validación física y económica.
+
+[Plaza anterior](caja/antes-plaza.jpg) · [Plaza actual](caja/plaza.jpg) · [Muelle anterior](caja/antes-muelle.jpg) · [Muelle actual](caja/muelle.jpg) · [Ración disponible](caja/carga.jpg) · [Después de recoger](caja/retirada.jpg) · [Ciclo en Bajo](caja/ciclo.mp4) · [Mediciones](caja/coste.json) · [Control del autónomo](caja/control-autonomo.json)
+
+---
+
 # Maze Runner · Arte 06 · entrega 1
 
 [Ejecutable a3318a224238dc9617e8a3a9cb55c43751636e97](https://github.com/RetadorDPS/OmegaHub/commit/a3318a224238dc9617e8a3a9cb55c43751636e97) · [Informe técnico](INFORME.md) · [Comparativa y coste](comparacion.md) · [Pruebas](pruebas.txt) · [Guía para Claude](../../../DESPLEGAR_CON_CLAUDE.md)

@@ -437,7 +437,7 @@ def sidewall():
     lantern(0.483, 0.76)
 
 
-def export(name):
+def export(name, batch=False):
     # Preservar el grano original de las demás casas. Las nueve llamas
     # incorporan dos anillos de seis caras que no consumen números aleatorios.
     pigment_limit = len(faces) - (9 * 2 * 6 if name == "brann" else 0)
@@ -472,6 +472,8 @@ def export(name):
                     hot = max(0, min(1, (p.z - 0.907) * 2.71))
                     rgb = (1 - 0.22 * hot, 0.82 - 0.74 * hot, 0.29 - 0.28 * hot)
             atlas.data[li].color = (*rgb, 1)
+    if batch:
+        return
     bpy.ops.export_scene.gltf(
         filepath=str(out / (name + ".glb")),
         export_materials="NONE",
@@ -481,12 +483,13 @@ def export(name):
     print(name, len(v), len(faces))
 
 
-for name in ["lonja", "brann", "mara", "teo", "silas", "lateral"]:
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    v, faces, col, lamps = [], [], [], []
-    if name == "lateral":
-        sidewall()
-    else:
-        room(name)
-    assert max(-y for x, y, z in v) < 1.001, name
-    export(name)
+if __name__ == "__main__":
+    for name in ["lonja", "brann", "mara", "teo", "silas", "lateral"]:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        v, faces, col, lamps = [], [], [], []
+        if name == "lateral":
+            sidewall()
+        else:
+            room(name)
+        assert max(-y for x, y, z in v) < 1.001, name
+        export(name)

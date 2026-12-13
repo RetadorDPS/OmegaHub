@@ -861,10 +861,27 @@ const _bwM = new THREE.Matrix4();
 function npcExtras(g, u, p, t) {
   const look = u.look, props = u.props || {};
   if (props.mug) props.mug.visible = p.pose === 'sit';
-  if (props.tool) props.tool.visible = p.pose === 'work';
+  if (props.tool) props.tool.visible = p.pose === 'work' && !u.parcel06;
   g.getWorldQuaternion(_bw.q);
   const right = _bw.t.set(1, 0, 0).applyQuaternion(_bw.q).clone();
   if (look.stoop && p.pose !== 'sit') rotAxis(u.bones.sp1, right, look.stoop);
+  if (p.inspect06) {
+    rotAxis(u.bones.sp1, right, 0.125);
+    rotAxis(u.bones.head, right, 0.31 + Math.sin(t * 2.2) * 0.066);
+  }
+  if (u.parcel06) {
+    // Recogida y marcha con dos asas. Estado visual efímero, ajeno a la mochila.
+    const box = u.parcel06;
+    if (box.userData.start06 == null) box.userData.start06 = t;
+    const k = sstep(0, 0.56, t - box.userData.start06);
+    box.position.set(0, 0.94 + 0.15 * k + (p.moving ? Math.sin(t * 9) * 0.014 : 0), 0.46 - 0.105 * k);
+    box.updateMatrixWorld(true);
+    const L = _bw.H.set(0.232, -0.02, 0).applyMatrix4(box.matrixWorld);
+    const R = _bw.A.set(-0.232, -0.02, 0).applyMatrix4(box.matrixWorld);
+    twoBoneIK(...u.armL.bones, L, _bw.pL.set(0,-1,0).addScaledVector(right, 0.4), 1);
+    twoBoneIK(...u.armR.bones, R, _bw.pR.set(0,-1,0).addScaledVector(right, -0.4), 1);
+    return;
+  }
   if (p.pose === 'sit' && p.drink > 0) {
     // sube la jarra a la boca
     const k = Math.sin(Math.min(1, (1.6 - p.drink) / 1.6) * Math.PI);

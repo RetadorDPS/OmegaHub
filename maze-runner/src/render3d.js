@@ -1732,7 +1732,7 @@ export class Renderer {
   _buildLevel(world, only = null) {
     if (only === null) this._resetOcclusion();
     const floors = only === null ? [0, 1] : [only];
-    if (floors.includes(FL.SURFACE)) this.props?.oficios?.dispose();
+    if (floors.includes(FL.SURFACE)) { this.props?.oficios?.dispose(); this.props?.box?.hoist?.dispose(); }
     for (const f of floors) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; this.camColliders[f] = []; }
     if (only === null || only === FL.SURFACE) { this.doorAnims = []; this.props = null; }
     if (only === null) {
@@ -2704,9 +2704,12 @@ export class Renderer {
     const intro = game.intro;
     let target = 0;
     if (intro) target = smooth(0.7, 0.82, intro.t / intro.dur);
-    // la Caja también se abre cuando sube con las provisiones de la mañana
-    const camp = game.camp;
-    if (!intro && camp && camp.supplyT > 0) target = 1;
+    // En servicio se retrae sólo la sección trasera. El frente sigue transitable.
+    const slide = box.hoist.update(game, this.profile, this.camColliders[FL.SURFACE]);
+    box.well.visible = slide > 0;
+    box.lidR.scale.z = box.lidL.scale.z = 1 - slide * 0.46;
+    box.lidR.position.z = box.lidL.position.z = box.center.z + slide * 0.92;
+    if (!intro && game.camp?.supplyT && !game.camp.delivery) target = 1;
     const speed = intro ? 4 : 0.7;
     this._lidOpen += Math.max(-speed * this._dt, Math.min(speed * this._dt, target - this._lidOpen));
     const ang = this._lidOpen * 1.9;
@@ -2715,8 +2718,10 @@ export class Renderer {
     box.shaft.visible = !!intro || this._lidOpen > 0.01;
     box.cage.visible = !!intro || this._lidOpen > 0.01;
     if (intro) box.cage.position.y = this.camera.position.y - EYE_H - 0.08;
-    else if (camp && camp.supplyT > 0) box.cage.position.y = Math.min(-0.08, -2.4 + Math.min(1, (9 - camp.supplyT) / 2.5) * 2.32 - Math.max(0, 1.6 - camp.supplyT) * 1.5);
-    if (box.crates) box.crates.visible = !intro && camp && camp.supplyT > 0;
+    else if (game.camp?.supplyT) {
+      const t = game.camp.supplyT;
+      box.cage.position.y = Math.min(-0.08, -2.4 + Math.min(1, (9 - t) / 2.5) * 2.32 - Math.max(0, 1.6 - t) * 1.5);
+    }
   }
 
   /* ---------------------------------------------------------- título */
@@ -2797,7 +2802,7 @@ export class Renderer {
   releaseLevel() {
     if (!this._builtWorld) return;
     this._resetOcclusion();
-    this.props?.oficios?.dispose();
+    this.props?.oficios?.dispose(); this.props?.box?.hoist?.dispose();   // f7c5: también el torno de la Caja
     for (const f of [0, 1]) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; this.camColliders[f] = []; }
     this.doorAnims = []; this.props = null;
     for (const [, sp] of this.entitySprites) { this.scene.remove(sp); sp.material.dispose(); }

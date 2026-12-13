@@ -1,3 +1,13 @@
+# Arte 06 · entrega 2 · la Caja del Área
+
+[Ejecutable 4f28433](https://github.com/RetadorDPS/OmegaHub/commit/4f284338022cd0000847538c2ba09385f9040523) · [Informe de la Caja](caja/README.md) · [Estándar permanente](ESTANDAR.md) · [Instrucciones para Claude](../../../DESPLEGAR_CON_CLAUDE.md)
+
+En partida individual, la Caja entrega una unidad antes del anochecer. La recogida guarda el objeto y la marca de entrega juntos. Se verificaron cinco reanudaciones. En la plaza se midieron 177 llamadas y 89.190 triángulos frente a 179 y 87.310. Falta validación física y económica.
+
+[Plaza anterior](caja/antes-plaza.jpg) · [Plaza actual](caja/plaza.jpg) · [Muelle anterior](caja/antes-muelle.jpg) · [Muelle actual](caja/muelle.jpg) · [Ración disponible](caja/carga.jpg) · [Después de recoger](caja/retirada.jpg) · [Mediciones](caja/coste.json) · [Control del autónomo](caja/control-autonomo.json)
+
+---
+
 # Arte 06 · los oficios de Los Primeros
 
 **Primera entrega incremental.** [Ejecutable a3318a2](https://github.com/RetadorDPS/OmegaHub/commit/a3318a224238dc9617e8a3a9cb55c43751636e97) en `codex/arte-06`. Base de Claude `2b3c152` con Arte 05 e Irión. [Capturas individuales](PARA_CHATGPT.md) · [Integración](../../../DESPLEGAR_CON_CLAUDE.md) · [Archivos](archivos.txt).

@@ -23,6 +23,7 @@ import { WEAPON_DEFS, FAMILIES } from './data/items.js';
 import { repairCost, repairAll, equipNew, makeInstance, slotOf } from './inventory.js';
 import { armorReduction as gcArmorReduction } from './gearcalc.js';
 import { armorMul, canApply, applyVariant, variantTag } from './variants.js';
+import { dispatch, tickDelivery, ports } from './suministros06.js';
 import { FL } from './world.js';
 import { MATS, matsText } from './explore.js';
 import { makeRng } from './rng.js';
@@ -363,7 +364,8 @@ export class Camp {
     this.restock();
     this.chat = null; this.chatT = 6; this.chatIdx = 0; this.usedChats = new Set();
     this.task = null; this.memIdx = 0; this.taskDay = -1;
-    this.supplyT = 0; // la Caja sube con provisiones (segundos que queda abierta)
+    this.delivery = null;
+    this.supplyT = 0; // 9→6 izado, 6 atracada, 3→0 descenso
     this.lastSupplyDay = -1;
     this.gathered = false;
     this.quests = {}; // id → { state: 'active'|'found'|'done', sector }
@@ -825,7 +827,9 @@ export class Camp {
             const a = Math.atan2(v.work.y - this.fire.y, v.work.x - this.fire.x) + (Math.random() - 0.5) * 1.6;
             r.dest = { x: this.fire.x + Math.cos(a) * 3.2, y: this.fire.y + Math.sin(a) * 3.2 }; r.look = this.fire; r.kind = 'fire';
           } else {
-            r.dest = { x: this.box.x + 3, y: this.box.y + 1.5 }; r.look = this.box; r.kind = 'box';
+            const port = this.delivery && this.supplyT === 6 ? ports(this)[v.i] : null;
+            r.dest = port?.approach || { x: this.box.x + 3, y: this.box.y + 1.5 };
+            r.look = port?.inspect || this.box; r.kind = 'box';
           }
           if (game.world.circleBlocked(FL.SURFACE, r.dest.x, r.dest.y, 0.3)) r.t = 8;
           else { r.st = 'break'; r.t = 14 + Math.random() * 12; }
@@ -856,11 +860,13 @@ export class Camp {
       this.lastSupplyDay = game.dayCount;
       this.supplyT = 9;
       if (game.dayCount > 0) this.restock();
-      game.audio.rumble(); setTimeout(() => game.audio.clang?.(), 900);
+      this.delivery = dispatch(game);
+      game.audio.rumble();
       const inGlade = p.floor === FL.SURFACE && game.world.regionAt(FL.SURFACE, p.x, p.y) === 0;
-      game.toast(inGlade ? '🔔 Suena la alarma: la Caja sube con provisiones. Los Primeros reponen sus puestos.' : '🔔 A lo lejos suena la alarma de la Caja: han llegado provisiones al Área.', 4);
+      const bell = inGlade ? '🔔 La Caja sube.' : '🔔 Suena la alarma del Área.';
+      game.toast(bell + (this.delivery ? ' Recoge tu entrega en la plataforma central antes del anochecer.' : ' Los Primeros reponen sus puestos.'), 5);
     }
-    this.supplyT = Math.max(0, this.supplyT - dt);
+    tickDelivery(this, game, dt);
 
     const near = Math.hypot(p.x - this.fire.x, p.y - this.fire.y);
     for (const v of this.vendors) {
@@ -897,6 +903,7 @@ export class Camp {
           if (dp < 6 && !v.say && Math.random() < dt * 0.06) v.speak(v.def.idle[(Math.random() * v.def.idle.length) | 0], 3);
         }
       } else v.pose = 'stand';
+      v.inspect06 = !!(arrived && rt?.st === 'break' && v.rt.kind === 'box' && this.delivery && this.supplyT === 6 && Math.hypot(v.x - v.rt.dest.x, v.y - v.rt.dest.y) < 0.45);
       v.drink = Math.max(0, v.drink - dt);
     }
 

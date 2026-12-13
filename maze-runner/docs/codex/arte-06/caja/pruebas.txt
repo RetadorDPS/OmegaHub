@@ -1,0 +1,52 @@
+
+Semilla 1: 726x630 · puertas=12 · escotillas=5 · salida=(82,379) sector 6
+
+Semilla 42: 750x618 · puertas=12 · escotillas=5 · salida=(355,5) sector 2
+
+Semilla 20261105: 714x606 · puertas=12 · escotillas=5 · salida=(277,5) sector 2
+
+Semilla 777777: 750x630 · puertas=12 · escotillas=5 · salida=(30,379) sector 6
+
+Semilla 999999: 726x618 · puertas=12 · escotillas=5 · salida=(334,5) sector 2
+
+Semilla 123456789: 750x606 · puertas=12 · escotillas=5 · salida=(294,355) sector 4
+
+✅ Todas las comprobaciones OK
+catálogo: 21 sectores, 20 enlaces — válido
+┌─────────┬──────┬─────┬─────┬───────┬────────┬─────────┬──────────┬───────┬──────┬──────┬────────┬────────┐
+│ (index) │ seed │ W   │ H   │ genMs │ r1Surf │ newSurf │ newUnder │ surfK │ totK │ pois │ spawns │ cycles │
+├─────────┼──────┼─────┼─────┼───────┼────────┼─────────┼──────────┼───────┼──────┼──────┼────────┼────────┤
+│ 0       │ 4242 │ 738 │ 618 │ 10061 │ 75308  │ 175703  │ 28728    │ 3.33  │ 2.38 │ 86   │ 49     │ 3      │
+│ 1       │ 42   │ 750 │ 618 │ 4087  │ 77720  │ 178219  │ 25740    │ 3.29  │ 2.33 │ 85   │ 42     │ 3      │
+└─────────┴──────┴─────┴─────┴───────┴────────┴─────────┴──────────┴───────┴──────┴──────┴────────┴────────┘
+OK — 2 semillas: Región 1 idéntica, enlaces, alcance, bucles, criaturas, puntos de interés y superficie
+area.oficio.lonja 4 9882
+area.oficio.brann 3 10592
+area.oficio.mara 4 16770
+area.oficio.teo 4 9874
+area.oficio.silas 4 12110
+OK · accesos, 20 montajes GLB, límites, cancelación y descarga
+OK · llegadas, progreso, ocupación, interacción, pilas, cuota, guardado/restauración ×5, noche, modos y legado
+{
+  all: { calls: 8, tris: 5454, materials: 1, bytes: 212456 },
+  variants: {
+    'food-near': { calls: 6, tris: 4886, materials: 1, bytes: 212456 },
+    'food-far': { calls: 5, tris: 3830, materials: 1, bytes: 212456 },
+    'medkit-near': { calls: 6, tris: 4716, materials: 1, bytes: 212456 },
+    'medkit-far': { calls: 5, tris: 3660, materials: 1, bytes: 212456 },
+    'battery-near': { calls: 6, tris: 4788, materials: 1, bytes: 212456 },
+    'battery-far': { calls: 5, tris: 3732, materials: 1, bytes: 212456 }
+  },
+  times: [
+    219.38249199999996,
+    13.219355999999948,
+    27.637607000000003,
+    147.3256859999999,
+    31.11373300000014,
+    35.98855400000002,
+    6.85521000000017,
+    24.417602000000215
+  ],
+  bench: { motionUs: 4.047397000000046, seatedUs: 0.12236200000006647 }
+}
+{ calls: 4, tris: 1008, materials: 1, bytes: 7188 }
