@@ -1,3 +1,4 @@
+import {specimen,revised} from '../art05/fauna.js';
 import * as T from '../vendor/three.module.js';
 import { sections, registry, people, helms, suits, slots, arsenal } from './registro.js';
 import { lighting } from './light.js';
@@ -104,8 +105,8 @@ function ui(d, world, dressed, hand, animal) {
   $('mix').hidden = !dressed || old;
   $('equip').hidden = !hand;
   $('equip').textContent = wear ? 'Aislar' : 'Equipar';
-  $('old').hidden = !((hand && d.base) || (dressed && !hand));
-  $('old').textContent = old ? 'Ver arte 04' : 'Ver M7C1';
+  $('old').hidden = !revised(d) && !((hand && d.base) || (dressed && !hand));
+  $('old').textContent = revised(d) ? (old ? 'Ver arte 05' : 'Ver arte 04') : old ? 'Ver arte 04' : 'Ver M7C1';
   $('moves').hidden = world || (!dressed && !animal && d.slot !== 'bow');
   for (const [i, x] of Array.from($('pose').options).entries())
     x.disabled = (animal && i > 3) || (!dressed && !animal && ![0, 3].includes(i));
@@ -117,7 +118,7 @@ function ui(d, world, dressed, hand, animal) {
     .filter(Boolean)
     .join(' · ');
   $('mark').textContent = old
-    ? 'MAZE RUNNER · M7C1'
+    ? (revised(d)?'ARTE 04':'MAZE RUNNER · M7C1')
     : d.section.toUpperCase() + '   /   ' + String(values().indexOf(d) + 1).padStart(2, '0');
   $('name').textContent = d.name;
   for (const s of slots) $(s).selectedIndex = selection[s];
@@ -178,7 +179,7 @@ async function rebuild(reset = true) {
           if (d.slot === 'bow') stretch(obj, p === 3 ? 0.5 - 0.5 * cos(3 * t) : 0);
         },
       };
-    } else if (animal) next = (await import('./fauna.js')).creature(d, q);
+    } else if (animal) next = !old ? await specimen(d,q) : (await import('./fauna.js')).creature(d, q);
     else next = { obj: (await import('./botin.js')).loot(d.i, q, $('rar').selectedIndex) };
     if (token !== mark) {
       next.dispose?.();

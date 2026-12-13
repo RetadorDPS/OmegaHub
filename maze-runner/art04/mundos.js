@@ -6,7 +6,7 @@ import { bosses, arsenal, champions, people } from './registro.js';
 import { habitats, steps } from './territorios.js';
 import { arch, tree, planting, stump, masonry } from './paisaje.js';
 import { actor, outfit } from './vestir.js';
-import { creature } from './fauna.js';
+import { specimen } from '../art05/fauna.js';
 import { loot } from './botin.js';
 
 class Stage extends ParkourLayer {
@@ -410,7 +410,7 @@ export async function land(d, q) {
   planting(obj, b, q, plants, tops, seed);
   const detail = k.mesh();
   obj.add(detail);
-  const animal = camp ? null : creature(hall ? bosses[d.i] : champions[b], q);
+  const animal = camp ? null : await specimen(hall ? bosses[d.i] : champions[b], q);
   if (animal) {
     animal.obj.position.set(hall ? 0 : 1.32, 0, hall ? -4 : -6);
     obj.add(animal.obj);
