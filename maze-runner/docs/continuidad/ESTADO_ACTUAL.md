@@ -1,6 +1,6 @@
 # Estado técnico actual
 
-> **Rama de arte · 13 de diciembre de 2026.** [Arte 05, lote 2](checkpoints/ARTE05.md) en `codex/produccion-artistica-05`, ejecutable `a2a5ac7d`, caché `f7c1-arte05-2`. Cambios nativos y estudios separados. Codex produce y verifica, Claude Code integra y despliega. Pendiente de validación. El estado funcional de Claude y la entrega 04 que siguen son referencias anteriores.
+> **Rama de arte · 13 de diciembre de 2026.** [Arte 05, lote 3](checkpoints/ARTE05.md) en `codex/produccion-artistica-05`, ejecutable `0bba1cbb`, caché `f7c1-arte05-3`. Cambios nativos y estudios separados. Codex produce y verifica, Claude Code integra y despliega. Pendiente de validación. El estado funcional de Claude y la entrega 04 que siguen son referencias anteriores.
 
 > Se actualiza en cada punto de control.
 >

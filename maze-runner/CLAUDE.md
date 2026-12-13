@@ -1,4 +1,4 @@
-> **Arte 05 · lote 2 en validación.** En `codex/produccion-artistica-05` Codex dirige arte, modelado, materiales, equipamiento, criaturas, arquitectura, biomas, animación y optimización visual. Claude Code mantiene las funciones, integra y despliega en Vercel. Lee el [checkpoint](docs/continuidad/checkpoints/ARTE05.md) y [DESPLEGAR_CON_CLAUDE.md](DESPLEGAR_CON_CLAUDE.md). El ejecutable `a2a5ac7d` modifica partidas normales en esta rama. Sin promoción a producción.
+> **Arte 05 · lote 3 en validación.** En `codex/produccion-artistica-05` Codex dirige arte, modelado, materiales, equipamiento, criaturas, arquitectura, biomas, animación y optimización visual. Claude Code mantiene las funciones, integra y despliega en Vercel. Lee el [checkpoint](docs/continuidad/checkpoints/ARTE05.md) y [DESPLEGAR_CON_CLAUDE.md](DESPLEGAR_CON_CLAUDE.md). El ejecutable `0bba1cbb` modifica partidas normales en esta rama. Sin promoción a producción.
 
 # Maze Runner: puerta de entrada para agentes
 

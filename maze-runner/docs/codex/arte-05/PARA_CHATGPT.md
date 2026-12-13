@@ -1,3 +1,5 @@
+> **Lote 3 en validación** · [Capturas y pruebas](lote3/PARA_CHATGPT.md) · [Informe](lote3/INFORME.md) · [Integración](../../../DESPLEGAR_CON_CLAUDE.md)
+
 > **Actualización del lote 2** · [Evidencias](lote2/PARA_CHATGPT.md) · [Informe](lote2/INFORME.md) · Ejecutable `a2a5ac7d0c8d7ef7d769d0b8060761343ab2c5b4`. A continuación se conserva el informe del lote 1.
 
 # Maze Runner · Arte 05 · revisión visual 1
