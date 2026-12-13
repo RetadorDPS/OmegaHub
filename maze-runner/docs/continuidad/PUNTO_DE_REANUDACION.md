@@ -1,5 +1,7 @@
 # Punto exacto de reanudación
 
+> **Rama de arte · 13 de diciembre de 2026.** [Arte 05, lote 1](checkpoints/ARTE05.md) en `codex/produccion-artistica-05`, ejecutable `1fbc716`, caché `f7c1-arte05-1`. Cambios nativos y estudios separados. Codex produce y verifica, Claude Code integra y despliega. Pendiente de validación. El estado funcional de Claude y la entrega 04 que siguen son referencias anteriores.
+
 > **El documento más importante del relevo.** Arriba está el estado actual. Se sobrescribe en cada punto de control. El detalle de cada paso está en `checkpoints/<misión>.md`. Los bloques antiguos (de la 6B a la 7B) están archivados, literalmente, en `archivo/PUNTO_DE_REANUDACION_hasta_7B.md`. Si este documento no coincide con `git log` o con `git status`, manda el código.
 
 ## 1. Estado actual
@@ -59,4 +61,4 @@
 
 > Arte 04 · Rama independiente sobre e3de2d8. [Volver a la entrega de arte](checkpoints/ARTE04.md). No sustituye el estado funcional anterior.
 
-> Entrega Arte 04 para Preview · `58c8afddb5b76f727d348a18c3a28e8100f0f64c` · [Procedimiento de Claude](../../DESPLEGAR_CON_CLAUDE.md) · [Galería y datos](../codex/arte-04/PARA_CHATGPT.md). Sin publicar, independiente de la rama funcional.
+> Entrega Arte 04 para Preview · `58c8afddb5b76f727d348a18c3a28e8100f0f64c` · [Guía histórica](https://github.com/RetadorDPS/OmegaHub/blob/90f7d3963843f8f7312a04eb9078aa5371ff1ca8/maze-runner/DESPLEGAR_CON_CLAUDE.md) · [Galería y datos](../codex/arte-04/PARA_CHATGPT.md). Sin publicar, independiente de la rama funcional.

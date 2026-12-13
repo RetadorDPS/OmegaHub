@@ -1,98 +1,110 @@
-# Claude Code · Publicar Arte 04 en Preview
+# Claude Code · Arte 05 · lote 1
 
-El propietario encarga a Claude el despliegue. Codex ha preparado una entrega web estática de Maze Runner. No se ha operado Vercel. El destino de esta entrega es **una Preview aislada**. Mantener el dominio principal, la rama de Claude y los despliegues anteriores sin cambios.
+**Destino inmediato** · Preview aislada del proyecto autorizado maze-runner-laberinto. Claude Code gestiona Vercel. El lote tiene cambios visibles en el juego normal desde el primer arranque. Faltan QA física y aprobación artística. No promover aún.
 
 | Referencia | Valor |
 |---|---|
-| Repositorio | RetadorDPS/OmegaHub |
-| Rama | `codex/produccion-artistica-04` |
-| **SHA de ejecución a publicar** | `58c8afddb5b76f727d348a18c3a28e8100f0f64c` |
-| Base de desarrollo | `claude/funny-edison-k3a4i4` en `e3de2d89e2e5629116b30007e84236c3d35e3b1e` |
-| Raíz web | `maze-runner/` |
-| Service worker | `f7c1-arte04-1` |
-| Proyecto según continuidad | `maze-runner-laberinto` |
+| Repositorio y raíz web | RetadorDPS/OmegaHub · maze-runner/ |
+| Rama | codex/produccion-artistica-05 |
+| SHA ejecutable | `1fbc716742e779bc99c8589eb0ab8d9959c5dc82` |
+| Base funcional verificada | claude/funny-edison-k3a4i4 · e3de2d89e2e5629116b30007e84236c3d35e3b1e |
+| Padre documental de Arte 04 | 90f7d3963843f8f7312a04eb9078aa5371ff1ca8 |
+| Último ejecutable de Arte 04 | 58c8afddb5b76f727d348a18c3a28e8100f0f64c |
+| Caché web | maze-runner-f7c1-arte05-1 |
 
-Este archivo se añade en un commit documental posterior al código. Usar el SHA de ejecución, no resolver HEAD de nuevo. El listado [para ChatGPT](docs/codex/arte-04/PARA_CHATGPT.md) y el [informe](docs/codex/arte-04/INFORME.md) se leen desde la rama.
+Este documento, [informe](docs/codex/arte-05/INFORME.md) e [índice](docs/codex/arte-05/PARA_CHATGPT.md) llegan en un commit posterior de documentación. Fijar el ejecutable anterior. [Guía histórica de Arte 04](https://github.com/RetadorDPS/OmegaHub/blob/90f7d3963843f8f7312a04eb9078aa5371ff1ca8/maze-runner/DESPLEGAR_CON_CLAUDE.md).
 
-## 1. Recuperar sin interferir con otro trabajo
+## 1 · Recuperación e integración
 
-Ejecutar en la raíz de OmegaHub con un nombre de carpeta de trabajo libre.
+Desde la raíz del repositorio en una terminal Bash con nombre de carpeta de destino disponible.
 
-```sh
-git fetch origin codex/produccion-artistica-04 claude/funny-edison-k3a4i4
-art=58c8afddb5b76f727d348a18c3a28e8100f0f64c
+```bash
+git fetch origin codex/produccion-artistica-05 claude/funny-edison-k3a4i4
+art=1fbc716742e779bc99c8589eb0ab8d9959c5dc82
 base=e3de2d89e2e5629116b30007e84236c3d35e3b1e
+git merge-base --is-ancestor "$art" origin/codex/produccion-artistica-05
 git merge-base --is-ancestor "$base" "$art"
-git diff --name-status "$base" "$art" -- maze-runner/
-git worktree add --detach ../OmegaHub-arte04 "$art"
-cd ../OmegaHub-arte04/maze-runner
+git rev-parse origin/claude/funny-edison-k3a4i4
+git diff --name-status 90f7d39 "$art" -- maze-runner/
+git diff --stat "$base" "$art" -- maze-runner/src/
+git worktree add --detach ../OmegaHub-arte05 "$art"
+cd ../OmegaHub-arte05/maze-runner
 git rev-parse HEAD
 git status --short
 ```
 
-El diff comprende `arte.html`, `art04/`, `tools/art04/`, `src/game.js`, `src/render3d.js`, `MazeRunner.html`, `sw.js`, `CLAUDE.md`, documentación de continuidad y `docs/codex/arte-04/`. En el juego sólo se engancha el montaje del piloto al inicio y el dibujo al final del render. El resto del catálogo vive en la página separada.
+Si Claude avanzó, conservar esta copia como referencia y abrir otra rama de integración desde su nueva punta. Examinar los cambios de ambos lados en cada módulo compartido. Integrar el árbol de arte incluyendo las dependencias de 04 sin sustituir archivos funcionales completos. Resolver en particular el arranque, las mallas del actor, el render, el rol del piloto de 04, los diseñadores de equipo y el worker. Regenerar el archivo único después de combinar. Dar al resultado otro SHA y repetir validación. Evitar push forzado, cambios sobre la rama de Claude y publicación de APK desde los checkpoints de arte. Usar [skip ci] en checkpoints.
 
-## 2. Ejecutar y verificar
+- Juego normal. src/actor3d.js, retratos.js, gear3d.js y models/mara05.glb para Mara. src/designs/ con cambios en arsenal, focos, mareas, cascos y petos para cinco piezas de mano, casco y peto. src/beast3d.js para arana. src/parkour3d.js, props3d.js y ramaje.js para troncos y copas. src/main.js, render3d.js y diagnostico05.js permiten medir con parámetro.
+- Taller. arte.html, art04/ y art05/ contienen los seis estudios de fauna y guardianes, ocho recorridos, tocados, trajes, retratos y contrato. No añadirlos a tablas de botín, IA o progresión sin integración adicional. Consultar art05/contratos.js. El piloto arte04=1 sigue siendo opcional.
+- Soporte. sw.js, MazeRunner.html, tools/art04/, tools/art05/, tools/test-singlefile.mjs y docs/codex/arte-05/. La lista exhaustiva sale del diff anterior.
 
-La web usa módulos ES, WebGL y Three.js r169 vendorizado. No requiere instalar paquetes en producción, ejecutar un bundler, reconstruir GLB ni descargar fuentes artísticas. En local se usaron Node 24, Python 3, Chromium y playwright-core 1.64.1. Si faltan los paquetes de prueba, instalarlos únicamente en la copia de trabajo.
+## 2 · Pruebas en copia desechable
 
-```sh
+Sitio estático con Three.js r169 local, sin instalación ni compilación en Vercel. Blender y FFmpeg sólo se precisan para autoría y vídeo. Node 24, Python 3 y Chromium 156 se usaron en Linux. Instalar paquetes de prueba sólo si faltan. Los bancos reescriben evidencias locales y deben quedar fuera del despliegue. Publicar desde el SHA limpio de GitHub.
+
+```bash
 npm install --no-save --package-lock=false playwright-core@1.64.1 puppeteer-core@24.43.1 sharp@0.35.6
-export CHROME=/usr/bin/chromium
-python3 -m http.server 8010 --bind 127.0.0.1
-```
-
-En otra terminal, en la misma carpeta, ejecutar en serie. Los scripts de auditoría escriben en docs/codex/arte-04. La publicación desde Git se mantiene en el SHA fijado.
-
-```sh
 export CHROME=/usr/bin/chromium
 node tools/test-world.mjs
 node tools/test-sectors.mjs
 node tools/test-nav.mjs
-node tools/art04/enlaces.mjs
-node tools/art04/auditar.mjs
-node tools/art04/control.mjs
-node tools/art04/rutas.mjs --solo-rutas
-node tools/art04/tactil.mjs
-node tools/art04/piloto.mjs
+python3 -m http.server 8010 --bind 127.0.0.1
 ```
 
-Para cronometrar usar `node tools/art04/rutas.mjs` sin otras tareas de render. Para el vídeo instalar FFmpeg y ejecutar `node tools/art04/clip.mjs`. Ejemplo de captura individual con `node tools/art04/capturas.mjs 'traje.17/grifo/{"q":2}'`. La prueba de guardados existente necesita dos árboles publicados bajo un solo origen. Desde maze-runner/ se puede preparar así en una terminal aparte.
+En otra terminal, desde la misma raíz web, iniciar las copias de referencia. Los archivos históricos se extraen sólo de maze-runner/.
 
-```sh
+```bash
 srv=$(mktemp -d)
-mkdir "$srv/old"
+mkdir "$srv/old" "$srv/arte04"
 git archive e3de2d89e2e5629116b30007e84236c3d35e3b1e . | tar -xf - -C "$srv/old"
+git archive 58c8afddb5b76f727d348a18c3a28e8100f0f64c . | tar -xf - -C "$srv/arte04"
 ln -s "$PWD" "$srv/new"
+python3 -m http.server 8054 --directory "$srv/arte04" --bind 127.0.0.1 &
 python3 -m http.server 8020 --directory "$srv" --bind 127.0.0.1
 ```
 
-Ejecutar `node tools/test-oldsave.mjs http://127.0.0.1:8020` y `BASE=http://127.0.0.1:8010/ node tools/test-pisada.mjs`. Los bancos históricos esperan /usr/bin/google-chrome. En el entorno de Codex se sustituyó esa ruta por /usr/bin/chromium en copias temporales y se ampliaron las esperas de navegación. La última pasada con render activo conservó 8.837 celdas, 260 criaturas y 110 objetos. No se necesita modificar los bancos del repositorio.
+En una tercera terminal de la misma raíz web.
 
-El archivo único se ha regenerado con `node tools/build-single.mjs`. Contiene el juego normal, 164 módulos y 347 recursos embebidos. La galería y el piloto requieren HTTP. Comprobar `node tools/test-singlefile.mjs` donde se permita file://. Chromium administrado bloqueó ese protocolo en Codex. Con la URL de prueba sustituida por http://127.0.0.1:8010/MazeRunner.html el paquete arrancó, dibujó la escena y terminó con cero errores JS. La versión web se publica por directorio, sin incluir ese archivo según .vercelignore. No hay cambios nativos que justifiquen publicar un APK.
-
-## 3. Preview en Vercel
-
-1. Confirmar en el proyecto autorizado que la raíz efectiva es maze-runner/ y que admite una Preview estática gratuita, sin despliegue automático sobre producción. Conservar la configuración de producción. Si la raíz no coincide, usar la copia de trabajo de esa carpeta en un proyecto de prueba.
-2. En la creación de despliegue desde GitHub usar el repositorio y la rama indicados y fijar `gitSource.sha` al SHA de ejecución. Seleccionar Preview, sin promoción ni alias principal. Como alternativa por CLI en la carpeta estática limpia y vinculada al proyecto de prueba, ejecutar `vercel deploy` sin la opción de producción. No subir dependencias de desarrollo ni secretos.
-3. Esperar READY. Verificar que la Preview es accesible para el propietario en teléfono, respetando los controles de acceso del proyecto. Sustituir la URL de ejemplo por la devuelta por Vercel y ejecutar en Bash desde la carpeta limpia del SHA de ejecución.
-
-```sh
-preview=https://URL-DE-LA-PREVIEW
-set -eo pipefail
-for path in arte.html src/game.js src/render3d.js art04/sala.js art04/hitos.js art04/piloto.js art04/harness-m.glb art04/orm.webp art04/relieve.webp sw.js; do
-  curl -fsSL "$preview/$path" | cmp - "$path"
+```bash
+export CHROME=/usr/bin/chromium
+# Los dos bancos heredados fijan Chrome. Generar adaptaciones locales sólo para pruebas.
+for t in combate oldsave
+do
+  sed -E "s|/usr/bin/google-chrome|$CHROME|g; s/timeout: [0-9]+/timeout: 180000/g" "tools/test-$t.mjs" > "tools/.local-$t.mjs"
 done
-curl -fsSL "$preview/sw.js" | grep -F 'f7c1-arte04-1'
+node tools/.local-combate.mjs
+node tools/.local-oldsave.mjs http://127.0.0.1:8020
+node tools/art05/partida.mjs
+node tools/art05/tactil.mjs
+node tools/art05/rutas.mjs
+node tools/art05/coste.mjs
+SINGLE_HTTP=1 node tools/test-singlefile.mjs
 ```
 
-4. Probar **/arte.html** y **/arte.html?id=a04.bioma.02&q=0** en vertical y horizontal. Combinar piezas, girar, acercar, cambiar luz, revisar las puertas y saltar. Abrir **/index.html?arte04=1** en ese origen de prueba. Empezar una partida nueva individual con semilla manual 4242, avanzar por la salida norte del Área hasta el arco y saltar el tronco. Revisar la Espada corta de bronce sin escudo. En otra sesión abrir **/index.html** con los mismos datos, comprobar que el paso está libre y que la red no pide art04/. El piloto también se excluye al reanudar, en cooperativo y en expedición.
-5. Conservar el service worker de red primero. La versión ya está incrementada. Comprobar actualización, reapertura y ausencia de 404 de módulos, GLB y mapas. Los modelos opcionales se piden al utilizarlos. Para una integración posterior con otra versión del worker elegir una versión nueva que no reutilice una caché anterior.
+El ejecutable ya incluye MazeRunner.html con 169 módulos y 348 recursos. Para regenerarlo en una integración ejecutar `node tools/build-single.mjs` y repetir la prueba. En un navegador que permita file:// repetir sin SINGLE_HTTP. El taller requiere HTTP. Para rehacer la revisión de la base ejecutar `node tools/art05/revision.mjs` y `node tools/art05/criterio.mjs`. Las vistas de comparación se reproducen con `sh tools/art05/tomas.sh` y el vídeo con `node tools/art05/clip.mjs`. Verificar los resultados de la rama en [pruebas](docs/codex/arte-05/pruebas.txt).
 
-## 4. Integración posterior y reversión
+## 3 · Publicación de validación
 
-La Preview no requiere fusionar ramas. Para incorporar el arte en el futuro, comparar primero la nueva punta de Claude con la base. Crear otra rama de integración desde esa punta. Recuperar sólo art04/, arte.html y tools/art04/ del SHA probado, revisar los dos fragmentos de arranque y dibujo, conservar cambios funcionales posteriores y regenerar el archivo único desde el código combinado. Repetir las pruebas de mundo, guardado, cámara y móvil antes de ampliar el piloto. No resolver conflictos sustituyendo archivos funcionales completos. El repositorio tiene automatizaciones de publicación. Usar [skip ci] para checkpoints de arte sin publicación.
+Guardar antes el ID y URL del último despliegue de producción confirmado y su SHA. Confirmar que el proyecto y plan admiten la Preview sin coste, la raíz efectiva maze-runner/ y los controles de acceso del propietario. En la creación de despliegue Git de Vercel seleccionar Preview del repositorio, rama y gitSource.sha indicado en la tabla. Sin alias de producción. Si el proyecto sólo permite elegir una rama, crear una referencia de validación al SHA exacto y comprobar el SHA resuelto antes de publicar. Esperar READY y comprobar desde móvil. Mantener fuera tools/ y node_modules/ como en .vercelignore. Si el acceso está protegido usar la sesión autorizada de prueba.
 
-Para revertir la prueba, abrir el juego sin el parámetro y empezar o continuar fuera del piloto. Retirar la Preview o volver al despliegue de prueba previo. En una rama de integración revertir su commit mediante git revert, incrementar la versión del worker, regenerar el archivo único y volver a probar. No borrar partidas ni restablecer ramas compartidas.
+```bash
+set -eo pipefail
+preview=https://URL-DEVUELTA-POR-VERCEL
+for path in index.html arte.html src/actor3d.js src/retratos.js src/designs/focos.js src/diagnostico05.js models/mara05.glb art05/contratos.js art05/lince-m.glb art04/orm.webp sw.js
+do
+  curl -fsSL "$preview/$path" | cmp - "$path"
+done
+curl -fsSL "$preview/sw.js" | grep -F 'f7c1-arte05-1'
+```
 
-Quedan pendientes la revisión de agarres y capas en todas las poses, anatomía y locomoción de fauna, validación en teléfonos, integración de progresión territorial e IA de guardianes. Hay componentes de exposición y adaptaciones de bases compartidas. El informe indica cuáles son.
+- Abrir /index.html sin parámetros. Comprobar partida nueva y reanudada, Mara, inventario, guardia, equipo y combate. No debe pedir art04/ ni art05/. Validar las cuatro dificultades, clases, mapa, persistencia y una sesión cooperativa real. Separar los datos de prueba de las partidas del propietario.
+- Ensayar /arte.html?id=a04.salvaje.01&q=0 y /arte.html?id=a04.bioma.01&q=0 en ambas orientaciones. Cambiar calidad, girar y recorrer los ocho módulos. Probar /arte.html?id=a04.bioma.01&q=0&calibrar04 como referencia técnica.
+- En /index.html?diagnostico05=1 iniciar semilla manual 4242. Por cada perfil, recargar y jugar 600 segundos activos. Alternar dos minutos en el Área, tres de recorrido y parkour, tres de combate y dos de regreso. Pulsar «600 s · JSON». Guardar modelo de teléfono, navegador, perfil, temperatura percibida y JSON. Repetir con el mismo dispositivo en la base funcional por un trazado equiparable usando el mismo medidor en una copia de ensayo. Revisar p50, p95, p99, media y mediana de FPS, pérdidas, picos, consumo y calentamiento. Las muestras sintéticas del banco no acreditan 30 FPS sostenidos.
+- En una instalación de ensayo sobre el mismo origen, actualizar el worker, reabrir y revisar en Application que sólo quede la caché esperada. Comprobar red primero, recarga, ausencia de 404 y reapertura de lo ya visitado sin red. No asumir precarga de cada GLB. En futuras integraciones cambiar VERSION a una etiqueta inédita.
+
+## 4 · Promoción y reversión
+
+Mientras falten revisión artística de los problemas del informe, validación física o regresión funcional, mantener el lote en Preview. Cuando se apruebe, promover en el proyecto autorizado el despliegue validado por su ID y SHA. Si cambia el código, la configuración o el entorno de ejecución, validar de nuevo. Repetir verificación de archivos, worker, reanudación, cámara y combate en el dominio final. Registrar SHA, fecha y despliegue.
+
+En caso de fallo detener la promoción o devolver el alias de producción al despliegue previo confirmado mediante Rollback. Verificar el worker recuperado y reabrir la PWA con red. Si quedan cachés mixtas, desplegar una corrección desde el código previo con una VERSION inédita. Conservar almacenamiento local, IndexedDB y partidas. No borrar datos para resolver un fallo de caché. Corregir en otra rama y repetir el circuito.

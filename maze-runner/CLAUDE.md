@@ -1,4 +1,4 @@
-> **División de responsabilidades aprobada en la misión artística 04.** Codex dirige arte, modelado, materiales, equipamiento, criaturas, arquitectura, biomas, animación y optimización visual. Trabaja por lotes en `codex/produccion-artistica-04`, verifica y entrega en GitHub. Claude Code mantiene los sistemas funcionales y gestiona en exclusiva la integración y publicación en Vercel. Las instrucciones de despliegue y de rama de Claude que siguen son para Claude. Ver [checkpoint](docs/continuidad/checkpoints/ARTE04.md).
+> **Arte 05 · lote 1 en validación.** En `codex/produccion-artistica-05` Codex dirige arte, modelado, materiales, equipamiento, criaturas, arquitectura, biomas, animación y optimización visual. Claude Code mantiene las funciones, integra y despliega en Vercel. Lee el [checkpoint](docs/continuidad/checkpoints/ARTE05.md) y [DESPLEGAR_CON_CLAUDE.md](DESPLEGAR_CON_CLAUDE.md). El ejecutable `1fbc716` modifica partidas normales en esta rama. Sin promoción a producción.
 
 # Maze Runner: puerta de entrada para agentes
 

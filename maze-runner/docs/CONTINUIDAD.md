@@ -1,5 +1,7 @@
 # Maze Runner: documento central de continuidad
 
+> **Rama de arte · 13 de diciembre de 2026.** [Arte 05, lote 1](continuidad/checkpoints/ARTE05.md) en `codex/produccion-artistica-05`, ejecutable `1fbc716`, caché `f7c1-arte05-1`. Cambios nativos y estudios separados. Codex produce y verifica, Claude Code integra y despliega. Pendiente de validación. El estado funcional de Claude y la entrega 04 que siguen son referencias anteriores.
+
 > **Entrada para agentes nuevos:** `CLAUDE.md` → `docs/continuidad/PUNTO_DE_REANUDACION.md` → `docs/continuidad/EMPEZAR_AQUI.md` (índice con una fuente de verdad por tema). Este archivo es el **mapa técnico** (módulos, datos persistentes, pruebas).
 >
 > **Lee esto antes de tocar el proyecto.** Resume qué hay, dónde está, qué no se puede romper y en qué orden se construye lo siguiente. Si una entrega cambia algo de lo que se dice aquí, actualiza este archivo en el mismo commit.
