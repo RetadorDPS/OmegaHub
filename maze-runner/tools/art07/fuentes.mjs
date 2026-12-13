@@ -1,12 +1,15 @@
 import { MeshoptDecoder } from '../../vendor/meshopt_decoder.module.js';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import * as T from '../../vendor/three.module.js';
 const out = process.argv[2];
 await MeshoptDecoder.ready;
 // El importador glTF de Blender 4.3 no lee EXT_meshopt_compression.
-for (const key of ['lobo', 'jabali', 'oso', 'lince', 'zorro', 'caiman', 'brann', 'silas', 'mara', 'teo']) {
-  const s = execFileSync('git', ['show', '6e31d99:maze-runner/models/' + key + '05.glb']);
+const titanes = ['nhal', 'ossia', 'urd', 'veyra'].flatMap((id) => [id + '-h', id + '-m']);
+for (const key of ['lobo', 'jabali', 'oso', 'lince', 'zorro', 'caiman', 'brann', 'silas', ...titanes]) {
+  const s = execFileSync('git', [
+    'show',
+    '6e31d99:maze-runner/' + (titanes.includes(key) ? 'art05/' + key + '.glb' : 'models/' + key + '05.glb'),
+  ]);
   const end = s.readUInt32LE(12) + 20,
     d = JSON.parse(s.subarray(20, end)),
     b = Buffer.alloc(d.buffers[1].byteLength);
