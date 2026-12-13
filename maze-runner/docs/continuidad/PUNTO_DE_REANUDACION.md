@@ -4,44 +4,48 @@
 
 ## 1. Estado actual
 
-**[2026-12-13] MISIÓN 7C — PARTE 1/2 (reconstrucción artística de personajes, equipamiento y criaturas): EN CIERRE.**
+**[2026-12-13] MISIÓN 7C — PARTE 1/2 (reconstrucción artística de personajes, equipamiento y criaturas): CERRADA, VERIFICADA Y DESPLEGADA.**
 
-- **Encargo literal:** `misiones/M07_C1_reconstruccion_artistica.md`. Checkpoints: `checkpoints/M07C1.md`.
-- **No empezar la parte 2** (ambiente, arquitectura, vegetación, iluminación y parkour natural) sin el encargo.
-- **Hecho y guardado en GitHub:**
-  - **Auditoría** con capturas «antes» de la f7b2: `docs/fase7/AUDITORIA_M7C1.md`.
-  - **Recursos y licencias:** `docs/fase7/RECURSOS_M7C1.md`. Se retiró `models/weapons.glb` (sin licencia y sin uso). Quedan 7 archivos pendientes del pack de naturaleza, que corresponden a la parte 2.
-  - **Criaturas:** `src/anatomy3d.js` (tubos anatómicos, patas, pezuñas, orejas, garras, rocas y nivel de detalle según el tamaño) y `src/beast3d.js`, reescrito por familias.
-  - **Custodio:** `src/boss3d.js`, de piedra tallada, bronce con pátina, liquen y runas que laten.
-  - **Metales:** `src/matlib.js`, con entorno PMREM procedural. El reflejo sigue a la luz de la escena con una curva: de noche baja a ≈0,1. Lo usan todos los diseños de armas y armaduras.
-  - **Humanos (Quaternius CC0):** se conservan, igual que la capa `actorlife.js`. Solo cambian sus metales.
-  - **Rendimiento:** escena `fauna_cerca` en `tools/bench-scenes.mjs` y `tools/bench-7c.mjs`. Resultados en el informe.
-  - **P-M7B-1:** `test-camara` dice ahora qué programa se compila de más, si vuelve a fallar.
-- **Próxima acción exacta:**
-  1. Revisar las capturas «después» (`_tmp/7c/despues/`, generadas por `tools/shots-7c.mjs` y `tools/shot-armeria.mjs`).
-  2. Componer las comparativas en `docs/fase7/visual-7c/`.
-  3. Pasar la regresión: oldsave, combate, grips, clases, mobile, c0, coop, difficulty, journal, lootdrop…
-  4. Ejecutar `build-single` y `test-singlefile`.
-  5. Commit, despliegue y comprobación en producción (`sw.js` ya está en `f7c1`), y la APK.
-  6. Escribir `docs/fase7/INFORME_M7C1.md` y actualizar ESTADO_ACTUAL.
-  7. Mensaje final (texto exacto en el encargo, §23).
+- **Informe:** `docs/fase7/INFORME_M7C1.md`. Encargo literal: `misiones/M07_C1_reconstruccion_artistica.md`. Checkpoints: `checkpoints/M07C1.md`.
+- **Desplegado:** commit `a334e17`, `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8`, `sw.js` `f7c1`. APK 49055170935 correcta. https://maze-runner-laberinto.vercel.app
+- **Próxima acción exacta: esperar el encargo de la parte 2** (reconstrucción ambiental, arquitectura, vegetación, iluminación y parkour natural). **No empezarla sin él.**
+- **Qué dejó esta parte:**
+  - **Criaturas:**
+    - `src/anatomy3d.js`: tubos anatómicos y nivel de detalle según el tamaño;
+    - `src/beast3d.js`: reescrito por familias; la zancada coincide con el avance, sin patinaje (`tools/test-pisada.mjs`).
+  - **Custodio:** `src/boss3d.js`, de piedra tallada, bronce con pátina y runas. Los criterios para los jefes de la M8 están en el informe, §5.
+  - **Metales:** `src/matlib.js`, con entorno PMREM procedural que sigue a la luz de la escena.
+  - **Humanos:** se conservan (Quaternius CC0 y `actorlife.js`).
+  - **Licencias:** se retiró `models/weapons.glb`.
+  - **Comparativas** antes/después: `docs/fase7/visual-7c/` (9 hojas).
+  - **Fallos antiguos arreglados al cerrar:**
+    - oclusión (`visibility.js`, bloque entero);
+    - pelea territorial y carroñero (`entities.js`, `ecology.js`);
+    - salto que metía al zancudo en un tronco;
+    - arnés de `test-experiencia`;
+    - esquiva de `test-gameplay`.
+- **Para la parte 2:**
+  - el pack de naturaleza (7 archivos sin licencia documentada, ver `docs/fase7/RECURSOS_M7C1.md`) es lo primero que hay que resolver;
+  - la escena más cara en rendimiento es el bosque de día.
 
 ## 2. Servidores para pruebas
 
 - `:8010`: el repositorio (`python3 -m http.server 8010 --bind 127.0.0.1` desde `maze-runner/`).
-- `:8011`: la f7b2 publicada (árbol de trabajo en `df7204f`), para las capturas «antes», el rendimiento y `test-oldsave`. Se crea con:
+- `:8011`: una versión anterior para comparar capturas, rendimiento o `test-oldsave`. Para la parte 2, la referencia es la f7c1 (`a334e17`). Se crea con:
   ```
-  git worktree add --detach <dir> df7204f
+  git worktree add --detach <dir> a334e17
   cd <dir>/maze-runner && python3 -m http.server 8011
   ```
-  Antes hay que copiar a ese árbol las herramientas nuevas (`tools/bestiario.html`, `tools/armeria.html`, `tools/bench-scenes.mjs`). Se pierde al reiniciar el contenedor.
+  Se pierde al reiniciar el contenedor.
+- `test-oldsave` necesita las dos versiones bajo un mismo origen. Se monta una carpeta con dos enlaces simbólicos, `old` (la versión anterior) y `new` (el repositorio), servida en `:8020`, y se lanza `node tools/test-oldsave.mjs http://localhost:8020`.
+- **La semilla del mundo es la fecha:** compara siempre dos versiones el mismo día.
 
 ## 3. Problemas abiertos (detalle en `ESTADO_ACTUAL.md` §4)
 
-- **P-M7B-1** (`test-camara`, intermitente): hoy pasa. El diagnóstico ya informa del programa culpable.
-- **P-M7B-2:** el equilibrio entre clases es estrecho, según las cifras del bot.
-- **P-M7B-3** (`test-criaturas`, director de encuentros): intermitente desde la 7A.
-- **P-M7A-1** (`test-xnav`): intermitente.
+- **P-M7B-2:** equilibrio entre clases, 2 criterios de `test-equilibrio`. Fuera del alcance de la 7C.
+- **P-M7B-3** (`test-criaturas`): hoy 40/40 dos veces, pero se mantiene como intermitente.
+- **P-M7B-1** (`test-camara`): hoy pasa (programas 73 → 73). Si falla, la prueba dice qué programa se compiló de más.
+- **P-M7A-1** (`test-xnav`): causa encontrada y arreglada en la 7C (el salto aplicaba X e Y sin comprobar la diagonal). Vigilar.
 - **Pack de naturaleza sin licencia documentada:** parte 2.
 - **Nada se ha probado en un móvil físico.**
 
@@ -49,5 +53,6 @@
 
 | Versión | Commit | Despliegue | `sw.js` |
 |---|---|---|---|
-| 7B (publicada) | `df7204f` | `dpl_GL3xPFuXSkuAX28MDfXHksAyWUga` | `f7b2` |
+| 7C parte 1 (publicada) | `a334e17` | `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` | `f7c1` |
+| 7B | `df7204f` | `dpl_GL3xPFuXSkuAX28MDfXHksAyWUga` | `f7b2` |
 | 7A | `95c9f01` | `dpl_HF59yqqtGPVQhfbShYVeKtaijZmG` | `f7a1` |

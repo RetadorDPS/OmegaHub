@@ -153,7 +153,16 @@ Lectura:
 
 ## 6. Publicación
 
-{{PUBLICACION}}
+- **Commit desplegado:** `a334e17` («M7C1 · cierre…») en `claude/funny-edison-k3a4i4`.
+- **Despliegue de Vercel:** `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8`, producción, READY. https://maze-runner-laberinto.vercel.app
+- **Comprobado en producción:**
+  - `sw.js` sirve `VERSION = 'f7c1'`;
+  - `src/anatomy3d.js` se sirve;
+  - `src/visibility.js` trae la oclusión nueva (`_hlog`);
+  - `models/weapons.glb` da 404: ya no se publica.
+- **APK:** GitHub Actions 49055170935 (`a334e17`), correcta. La 49045848020 (`9a6a97e`, WIP intermedio) falló al compilar el APK; las tres siguientes salieron bien con el código posterior.
+- **`MazeRunner.html`** regenerado (33,2 MB: 164 módulos y 347 recursos). `test-singlefile` 5/5 y 0 errores JS.
+- **Versión recuperable anterior:** 7B (`df7204f`, `dpl_GL3xPFuXSkuAX28MDfXHksAyWUga`, `f7b2`).
 
 ## 7. Limitaciones y pendientes
 
@@ -161,5 +170,7 @@ Lectura:
 - **Humanos:** no se reconstruyeron. Se mantuvo la base Quaternius CC0 porque no hay alternativa gratuita y compatible que la supere. Rostro y manos siguen el estilo de esa base.
 - **Armas:** no se remodeló ninguna. Ganaron material, pero la ornamentación por calidad es la de la M6A y la 6B.
 - Las animaciones de las criaturas son las de la M6B y la 6C, con la zancada corregida. No hay captura de movimiento ni animaciones nuevas.
-- **P-M7B-2** (equilibrio) y **P-M7B-3** (`test-criaturas`, intermitente) siguen abiertos. Esta parte no toca reglas.
+- **P-M7B-2** (equilibrio) sigue abierto: esta parte no toca reglas. **P-M7B-3** (`test-criaturas`) pasó 40/40 en las dos tandas de hoy, pero sigue apuntado como intermitente.
+- **Rendimiento en un móvil:** sin medir. La escena más cara en este equipo es el bosque de día (peor fotograma +15 %); hay que mirarla primero en un dispositivo real.
+- **Arreglos de comportamiento hechos al cerrar** (pelea entre criaturas, carroñero, salto del zancudo): se verificaron con pruebas automáticas, no jugando.
 - El pack de naturaleza (7 archivos sin licencia documentada) corresponde a la parte 2.
