@@ -1,4 +1,4 @@
-import {bole,carpentry,verge} from './memoriaDelArea.js';
+import {bole,carpentry,verge,woodLine} from './memoriaDelArea.js';
 import {foliage,crown} from './ramaje.js';
 /* =============================================================
    Maze Runner Mobile — El Área en 3D
@@ -199,6 +199,7 @@ function buildTrees(trees) {
   trunks.count = ti; blobs.count = bi; cones.count = ci;
   for (const m of [trunks, blobs, cones]) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; shadowed(m); }
   group.add(trunks, blobs, cones);
+  woodLine(group,trees,barkMat,leafMat,trunks,blobs,cones);
   group.userData.colliders = [trunks];
   return group;
 }

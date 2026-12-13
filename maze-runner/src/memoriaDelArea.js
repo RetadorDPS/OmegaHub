@@ -165,8 +165,8 @@ export function carpentry(d) {
                 (parallel ? h : w) * 0.5 * (1 - r) - 1.04 * r,
               );
             },
-            28,
-            2,
+            18,
+            1,
             [0x795131, 0x936a3e, 0xb18a54][band],
           );
       }
@@ -267,8 +267,8 @@ export function carpentry(d) {
       cloth(
         (u, v) =>
           at(-1.16 + (u + j) * 0.331, 2.26 + v - 0.162 * sin(PI * v) + 0.02 * cos(PI * 2 * u), -0.82 + v * 1.63),
+        3,
         4,
-        7,
         col,
       );
       cloth(
@@ -365,4 +365,98 @@ export function verge(w) {
   const mesh = finish();
   mesh.castShadow = false;
   return mesh;
+}
+
+// Mobiliario fijo. Las cajas originales siguen en el índice de cámara.
+// Evitar combinar vidrio, luces y mapas que deban conservar su propia respuesta.
+export function joinMarket(group) {
+  group.updateMatrixWorld(true);
+  const wood = batch('Tablones y utensilios'),
+    iron = batch('Herrajes');
+  let n = 0,
+    k = 0;
+  group.traverseVisible((o) => {
+    const m = o.material;
+    if (
+      !o.isMesh ||
+      o.isSkinnedMesh ||
+      Array.isArray(m) ||
+      !m?.color ||
+      m.transparent ||
+      m.map ||
+      m.emissive?.getHex() ||
+      m.vertexColors
+    )
+      return;
+    const metal = m.metalness > 0.38;
+    const bucket = metal ? iron : wood;
+    if (metal) k++;
+    else n++;
+    bucket.add(o.geometry.clone().applyMatrix4(o.matrixWorld), m.color);
+    o.visible = false;
+  });
+  if (n) group.add(wood.finish());
+  if (k) {
+    const bolts = iron.finish();
+    bolts.material.dispose();
+    bolts.material = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.56 });
+    group.add(bolts);
+  }
+}
+
+// Se conservan las matrices de autor. Compactar sólo al pasar a otra banda.
+export function woodLine(group, trees, bark, leaf, near, broad, pine) {
+  const limit = trees.length;
+  const far = new T.InstancedMesh(new T.CylinderGeometry(0.131, 0.345, 1, 6, 1, true), bark, limit);
+  const tops = [broad, pine].map((o, i) => {
+    const g = o.geometry.clone();
+    // 12 tarjetas distribuidas por toda la copa, no sólo las inferiores.
+    const ix = g.index.array,
+      indices = [];
+    for (let n = 0; n < 12; n++) {
+      const start = Math.floor((n * ix.length) / 144) * 12;
+      indices.push(...ix.slice(start, start + 12));
+    }
+    g.setIndex(indices);
+    return new T.InstancedMesh(g, leaf, limit * 2);
+  });
+  group.add(far, ...tops);
+  const matrices = near.instanceMatrix.array.slice();
+  const src = [broad, pine].map((o) => [o.instanceMatrix.array.slice(), o.instanceColor?.array.slice()]);
+  const active = new Uint8Array(limit);
+  const mat = new T.Matrix4(),
+    color = new T.Color();
+  let cx = Infinity,
+    cz = Infinity;
+  group.userData.refresh = (x, z) => {
+    if (Math.abs(x - cx) + Math.abs(z - cz) < 3) return;
+    cx = x;
+    cz = z;
+    const cursors = [0, 0];
+    for (const o of group.children) o.count = 0;
+    for (let i = 0; i < limit; i++) {
+      const t = trees[i],
+        d = Math.hypot(t.x - x, t.y - z);
+      const close = (active[i] = +(d < (active[i] ? 30 : 26)));
+      const q = t.kind === 1 ? 0 : 1,
+        offset = cursors[q];
+      cursors[q] += 3;
+      const stem = close ? near : far;
+      stem.setMatrixAt(stem.count++, mat.fromArray(matrices, 16 * i));
+      const crown = close ? (q ? pine : broad) : tops[q];
+      for (let j = 0; j < (close ? 3 : 2); j++) {
+        const a = offset + j;
+        mat.fromArray(src[q][0], a * 16);
+        if (!close) mat.scale(new T.Vector3(1.09, 1.14, 1.09));
+        crown.setMatrixAt(crown.count, mat);
+        crown.setColorAt(crown.count++, color.fromArray(src[q][1], a * 3));
+      }
+    }
+    for (const o of group.children) {
+      o.instanceMatrix.needsUpdate = true;
+      if (o.instanceColor) o.instanceColor.needsUpdate = true;
+      o.boundingSphere = null;
+    }
+  };
+  group.userData.refresh(0, 0);
 }

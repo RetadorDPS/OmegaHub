@@ -153,11 +153,11 @@ try {
         const g = __maze.game.renderer.vendorModels.get(id).g,
           m = g.getObjectByName(id + '05');
         for (const [d, show] of [
-          [11, true],
-          [14, true],
-          [16, false],
-          [14, false],
-          [11, true],
+          [5, true],
+          [6, true],
+          [9, false],
+          [6, false],
+          [5, true],
         ]) {
           g.userData.lod05(d);
           if (m.visible !== show) throw Error('LOD ' + id);

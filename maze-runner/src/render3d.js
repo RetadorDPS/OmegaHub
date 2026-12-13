@@ -1,5 +1,5 @@
 import {Arcade} from './galerias3d.js';
-import {footpaths} from './memoriaDelArea.js';
+import {footpaths,joinMarket} from './memoriaDelArea.js';
 /* =============================================================
    Maze Runner Mobile — Motor de render (WebGL / three.js)
 
@@ -1808,10 +1808,11 @@ export class Renderer {
         }).catch((e) => console.warn('vegetación real no disponible:', e?.message || e));
         this.camColliders[f].push(...this.props.colliders);
         // v13: puestos de Los Primeros y troncos alrededor de la fogata
+        const stalls = new THREE.Group();
         const colors = Object.fromEntries(VENDORS.map((v) => [v.id, v.color]));
         for (const st of world.decor?.stalls || []) {
           const sg = buildStall(st, colors[st.id] || '#a0522d');
-          grp.add(sg);
+          stalls.add(sg);
           onWeaponsLoaded(() => decorateStall(sg, st.id)); // v17.2: armero de Brann, lanza de Silas
           if (!st.mat) sg.traverse((o) => { if (o.isMesh && o.geometry.type === 'BoxGeometry') this.camColliders[f].push(o); });
         }
@@ -1819,8 +1820,10 @@ export class Renderer {
         if (cf) {
           const seats = [];
           for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; seats.push({ x: cf.x + Math.cos(a) * 2.35, y: cf.y + Math.sin(a) * 2.35 }); }
-          grp.add(buildSeats(seats, cf));
+          stalls.add(buildSeats(seats, cf));
         }
+        joinMarket(stalls);
+        this.props.root.add(stalls);
       }
 
       this.scene.add(grp);
@@ -2893,6 +2896,7 @@ export class Renderer {
     this.arcade?.update(p,this._dt ?? 0.016);
     if(this.arcade?.changed){this._visGrp=null;this.arcade.changed=false;}
     this._lifeCtx(game);
+    this.props?.trees?.userData.refresh?.(p.x,p.y);
     this._updateCamera(game);
     this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;

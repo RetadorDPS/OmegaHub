@@ -416,7 +416,7 @@ export async function dressFirst(u, role) {
   u.head.add(group);
   // Histéresis. Sólo se restauran los elementos que llevaba puestos este NPC.
   u.lod05 = (distance) => {
-    const near = distance < (group.visible ? 15 : 12);
+    const near = distance < (group.visible ? 7 : 5.75);
     if (near === group.visible) return;
     group.visible = near;
     for (const o of obsolete) o.visible = !near;
