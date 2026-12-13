@@ -11,7 +11,7 @@ try {
     if (m.type() === 'error') console.error(m.text().slice(0, 320));
   });
   await p.addInitScript(() => (window.freeze04 = true));
-  await p.goto('http://127.0.0.1:8010/arte.html?q=0');
+  await p.goto('http://127.0.0.1:' + (process.env.PORT || 8010) + '/arte.html?q=0');
   await p.waitForFunction(() => window.art04?.ready, null, { timeout: 60000 });
   for (const command of process.argv.slice(2)) {
     const [id, label, opts] = command.split('/');

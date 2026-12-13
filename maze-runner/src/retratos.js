@@ -22,7 +22,7 @@ function threadMap() {
       64 + (u - 64) * 0.47 + sin(j) * 9,
       187 + w * (35 + 30 * sin(j * 27)),
     );
-    const l = 73 + Math.floor(33 * cos(j * 22));
+    const l = 73 + Math.floor(27 * cos(j * 22.3));
     g.strokeStyle = 'rgba(' + l + ',' + Math.floor(l * 0.68) + ',' + Math.floor(l * 0.49) + ',' + w + ')';
     g.lineWidth = j % 3 ? 1.1 : 2.9;
     g.stroke();
@@ -70,7 +70,7 @@ export function coiffure(i, q) {
       back = Math.max(0, -cos(angle));
     const end =
       7.75 -
-      2.6 * front ** 2 +
+      (i === 1 ? 3.34 : 2.6) * front ** 2 +
       2.21 * back +
       0.18 * sin(angle * 5) +
       0.46 * sin(angle * 3) * front +
@@ -84,6 +84,39 @@ export function coiffure(i, q) {
     }, 14);
   }
   if (i === 1) {
+    // Raya lateral. Interpolar dos abanicos de mechones que se curvan
+    // hacia cada sien, con extremos independientes de la línea de base.
+    for (const dir of [-1, 1]) {
+      const count = dir > 0 ? 32 : 17;
+      for (let j = 0; j < count; j++) {
+        const f = j / count,
+          free = j % 7 === 0 ? 1 : 0;
+        strip((t, v) => {
+          const w = f + v * (free ? 0.009 : 0.057) * (1 - 0.32 * t),
+            a = -0.44 + dir * (t * (dir > 0 ? 1.82 : 1.04) + 0.35 * w * t + 0.055 * sin(j * 13)),
+            n = Math.sin(PI * t),
+            h = 0.128 + 0.032 * w + 0.006 * cos(j * 4),
+            end = 0.013 + 0.05 * w + 0.014 * sin(j * 13) - 0.018 * free,
+            y = h + (end - h) * t + (dir > 0 ? 0.006 : 0.014) * n + 0.011 * sin(2 * PI * t),
+            u = Math.max(
+              0,
+              Math.min(
+                9.999,
+                rings.findLastIndex(([e]) => e >= y),
+              ),
+            ),
+            k = Math.min(9, Math.floor(u)),
+            r = (rings[k][0] - y) / (rings[k][0] - rings[k + 1][0]),
+            rad = (index) =>
+              rings[k][index] * (1 - r) +
+              rings[k + 1][index] * r +
+              0.001 +
+              n * (0.005 + 0.002 * cos(j * 4) + 0.003 * free);
+          return [rad(1) * sin(a), y, 0.014 + rad(2) * cos(a)];
+        }, 18);
+      }
+    }
+
     for (let a = 0; a < 37; a++) {
       const angle = a * 2.399;
       strip((t, s) => {

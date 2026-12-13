@@ -1,3 +1,4 @@
+import {focus} from './focos.js';
 import { tides } from './mareas.js';
 // arsenal.js — Maze Runner · Arsenal procedural (M6A)
 // Código propio del proyecto: ninguna malla ni textura externa (0 €, sin licencias).
@@ -182,17 +183,12 @@ const R = {
     if (o.pick) { const pk = new THREE.Mesh(new THREE.ConeGeometry(0.022, o.pick, 5), M(THREE, o.metal || 'iron')); pk.rotation.x = -Math.PI / 2; pk.position.set(0, L, -(o.hd || 0.2) / 2 - o.pick / 2); g.add(pk); }   // M6B-2: pico de guerra
     bands(THREE, g, o.two ? [0.05, -0.01, 0.28, 0.36] : [0.05, -0.05], o.two ? 0.022 : 0.019, 'leather');
   },
-  baston({ THREE, g, o }) {
+  baston({ THREE, g, o, id }) {
     // M6A: 1,27 m, empuñado cerca del extremo (al barrer, el regatón no toca el muslo)
     shaft(THREE, g, -0.06, 1.21, 0.018, o?.wood || 'ash');
     for (const y of [1.21, -0.06]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, o?.cap || 0.06, 8), M(THREE, o?.metal || 'iron')); c.position.y = y; g.add(c); }
     if (o?.knob) { const k = new THREE.Mesh(new THREE.DodecahedronGeometry(0.04, 0), M(THREE, o.metal || 'iron')); k.position.y = 1.25; g.add(k); }   // M6B-2: bastón herrado
-    // M7B: foco arcano (cristal que brilla) en los bastones de mago, sujeto por tres garras
-    if (o?.crystal) {
-      const gm = new THREE.Mesh(new THREE.OctahedronGeometry(o.cs || 0.045, 0), mat(THREE, o.crystal, 0.25, 0.1, { emissive: o.crystal, emissiveIntensity: 0.9 }));
-      gm.position.y = 1.29; gm.scale.y = 1.5; g.add(gm);
-      for (let i = 0; i < 3; i++) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.07, 0.008), M(THREE, o.metal || 'iron')); const a = i * 2.094; c.position.set(Math.sin(a) * 0.028, 1.25, Math.cos(a) * 0.028); c.rotation.set(Math.cos(a) * 0.35, 0, -Math.sin(a) * 0.35); g.add(c); }
-    }
+    if (o?.crystal) focus(THREE, g, id, M, mat(THREE, o.crystal, .25, .17, {emissive:o.crystal,emissiveIntensity:.59}));
     bands(THREE, g, [0.05, 0.0, 0.5, 0.6], 0.02, 'leather');
   },
   tuberia({ THREE, g }) {
@@ -298,7 +294,7 @@ export function buildArsenal(THREE, id) {
   let tpl = GEO.get(id);
   if (!tpl) {
     tpl = new THREE.Group();
-    R[L[0]]({ THREE, g: tpl, o: L[1] });
+    R[L[0]]({ THREE, g: tpl, o: L[1], id });
     tides(THREE, tpl, id);
     tpl.name = 'arsenal_' + id;
     GEO.set(id, tpl);

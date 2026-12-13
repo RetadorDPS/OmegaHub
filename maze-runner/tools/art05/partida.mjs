@@ -178,6 +178,8 @@ try {
   assert.ok(proof.damage[0] < proof.hp && proof.damage[2]);
   assert.ok(proof.log);
   assert.equal(proof.resources, 0);
+  assert.ok(proof.mara[2], 'La doctora conserva el rostro antiguo');
+  assert.deepEqual(proof.actual, proof.original);
   assert.equal(proof.armor.head, 'casco_brann');
   assert.equal(proof.armor.torso, 'alpha');
 } finally {

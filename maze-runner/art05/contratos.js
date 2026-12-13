@@ -2,6 +2,9 @@
 // El llamador suministra la política de desbloqueo, IA, nivel y botín.
 export const native05 = Object.freeze({
   mara: 'models/mara05.glb',
+  baculo_brasas: 'src/designs/focos.js',
+  vara_cristal: 'src/designs/focos.js',
+  baston_aprendiz: 'src/designs/focos.js',
   arana: 'src/beast3d.js',
   log: 'src/parkour3d.js',
   espada_bronce: 'src/designs/arsenal.js',
@@ -34,6 +37,11 @@ export function identify(d) {
       },
     };
   }
+  if (
+    (d.category === 'traje' && [8, 9, 11].includes(d.i)) ||
+    (d.category === 'casco' && [7, 8, 10, 25, 27].includes(d.i))
+  )
+    return { status: 'Sastrería 05 · probador', detail: 'art05/sastreria.js' };
   if (d.category === 'bioma') return { file: 'art05/suelos.js', status: 'Ruta 05 · sin progresión' };
   if (d.id === 'a04.persona.02')
     return { file: 'art05/mara.glb', status: 'Mara · retrato móvil en partida', native: 'mara' };

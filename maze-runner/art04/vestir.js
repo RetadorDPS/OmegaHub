@@ -1,3 +1,4 @@
+import {insignia,mantle} from '../art05/sastreria.js';
 import {sculpt,coiffure,doctor} from '../src/retratos.js';
 import * as T from '../vendor/three.module.js';
 import { loadActors, buildActor, animateActor } from '../src/actor3d.js';
@@ -165,6 +166,7 @@ function trimArmor(armor, a, q) {
     }
   }
   k.clasp(0, 1.38, 0.198, 0.032 + 0.006 * j, f < 2 ? oak : gem);
+  mantle(k,i);
   add('spine_03', k);
   for (let s of sides) {
     const b = s > 0 ? 'l' : 'r',
@@ -324,7 +326,7 @@ function headpiece(i, q) {
           outer,
           0.005,
         );
-      if (i >= 10) {
+      if (i >= 10 && ![10,25,27].includes(i)) {
         const wings = 1 + (style % 3);
         for (let p = 0; p < wings; p++)
           k.flow(
@@ -396,7 +398,8 @@ function headpiece(i, q) {
       }
     }
   }
-  if (!hood) {
+  insignia(k,i);
+  if (!hood && ![10,25,27].includes(i)) {
     for (let j = 0; j <= style; j++) {
       const u = (j - style * 0.5) * 0.084;
       k.cord(

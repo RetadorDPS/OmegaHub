@@ -14,11 +14,11 @@
   "hp": 314,
   "spiders": 7,
   "encuentro": {
-    "calls": 153,
-    "tris": 179389
+    "calls": 152,
+    "tris": 179387
   },
   "damage": [
-    288.88065679287007,
+    287.97912504658996,
     0.14616,
     true
   ],
@@ -34,8 +34,8 @@
     "action": "vault"
   },
   "tronco": {
-    "calls": 203,
-    "tris": 71446
+    "calls": 197,
+    "tris": 59363
   },
   "armor": {
     "head": "casco_brann",
@@ -46,12 +46,12 @@
     "feet": "botas_brann"
   },
   "brann": {
-    "calls": 182,
-    "tris": 52036
+    "calls": 186,
+    "tris": 52656
   },
   "brann-dorso": {
-    "calls": 277,
-    "tris": 62114
+    "calls": 276,
+    "tris": 62112
   },
   "mara": [
     198.75,
@@ -60,7 +60,7 @@
   ],
   "doctora": {
     "calls": 155,
-    "tris": 118549
+    "tris": 120313
   },
   "resources": 0,
   "errors": []

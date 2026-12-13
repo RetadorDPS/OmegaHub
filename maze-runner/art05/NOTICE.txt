@@ -1,0 +1,8 @@
+Maze Runner · Producción artística 05 · Primer lote
+Lincespino original, malla y pigmentación en tools/art05/lince.py.
+Mara, GLB de alta y models/mara05.glb, derivan de dama.glb y dama-m.glb de Arte 04.
+Base humana y targets MakeHuman CC0 1.0, ver art04/NOTICE.txt y art04/CC0-MakeHuman.md.
+Mallas, materiales, atlas y animaciones de 04 siguen con sus licencias originales.
+Quaternius y Poly Haven CC0. Inventario en docs/licencias.csv. Three.js r169 MIT.
+El resto de diseños, código y capturas nuevos son trabajo del proyecto.
+Las fotos de estudio externas sólo se enlazan para consulta, sin incorporarlas al juego.

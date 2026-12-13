@@ -1,0 +1,64 @@
+Arte 05 · Controles locales en Linux x64, Node 24, Chromium 156 y SwiftShader. Extractos.
+Mundo, sectores y navegación
+✅ Todas las comprobaciones OK
+OK — 8 semillas: Región 1 idéntica, enlaces, alcance, bucles, criaturas, puntos de interés y superficie
+OK — rutas de criaturas: Región 1 idéntica y expansión navegable
+Guardado de e3de2d8, nueva carga y guardado
+OK   mundo y Región 1 idénticos (726×606, R1 366×366)
+OK   el corredor reaparece en el mismo sitio (Sector 3 · Clásico)
+OK   piezas, materiales, nivel, día y abatidos intactos
+OK   objetos del suelo intactos (110)
+OK   criaturas intactas (260 → 260; la partida ya traía sus 171 especies)
+OK   el mapa cartografiado se recoloca con el ancho nuevo (8837 celdas vistas → 8837, ninguna perdida; 5.38% del Laberinto)
+OK   las Ruinas Exteriores empiezan sin descubrir
+OK   se vuelve a guardar en el formato nuevo
+OK   sin errores de página (0)
+Combate
+✅ Arcos de golpe coherentes (agarre al alcance del brazo, orden del recorrido)
+✅ Cada familia tiene golpe pesado y guardia propios
+✅ Esquivas por peso: ligera rápida y barata, pesada lenta y cara
+✅ El pesado pega más que cualquier ligero de su familia
+✅ Base de la 7B: modificadores por fuente (se suman y se quitan)
+✅ Base de la 7B: efectos con duración y sus modificadores caducan
+✅ Base de la 7B: habilidades con recarga y coste de aguante
+✅ El daño sale cuando la hoja llega (después de la preparación)
+✅ A 4 m el golpe no alcanza: sin daño a distancia
+✅ Una criatura a un lado (90°) no recibe el golpe dado al frente
+✅ Los modificadores de la 7B llegan al golpe real (×2 daño)
+✅ Un muro entre medias frena la hoja (sin daño detrás)
+✅ Tocar ATACAR = golpe ligero
+✅ Mantener ATACAR = pesado: se carga (sin daño mientras se mantiene) y suelta al soltar
+✅ El pesado cargado pega bastante más y cuesta más aguante
+✅ Combo: los golpes encadenan 0→1→2… y vuelve a empezar tras el último
+✅ Tocar ESQUIVA sin dirección sube la guardia
+✅ Parada a tiempo: sin daño, criatura aturdida y expuesta, ventana de contraataque
+✅ Contraataque tras la parada: golpe especial y fuerte
+✅ Bloqueo: para una parte del golpe a cambio de aguante
+✅ Sin aguante la guardia se rompe
+✅ Los ataques imparables (embestida) rompen la guardia y hacen daño
+✅ Esquiva con dirección: voltereta
+✅ Con armadura pesada la esquiva llega menos lejos, es más lenta y cuesta más
+✅ Invulnerable sólo un instante (menos que la esquiva entera)
+✅ La voltereta no atraviesa a la criatura (como mucho la rodea)
+✅ El aguante no se recupera mientras golpeas; sí al parar
+✅ Con 4 criaturas los ataques llegan de uno en uno (respiro entre inicios)
+✅ Las que esperan turno rondan alrededor en vez de apilarse delante
+✅ Aviso de ataque: ámbar si se puede parar, rojo si es imparable
+✅ En un pasillo estrecho el tajo ancho se vuelve estocada (en abierto, tajo)
+✅ Arco: disparo rápido (poca tensión) se desvía; preparado (a tope) sale exacto y con más daño
+✅ Arco: mantenerlo a tope demasiado cansa (aguante) y deja de ser preparado
+✅ Arco: el joystick de apuntar se adapta al borde (ATACAR pegado a la derecha)
+✅ Fijación: doble toque en la zona de cámara fija la criatura y la cámara gira hacia ella
+✅ Fijación: mover la cámara a mano manda; se suelta si muere; sin nada delante no fija
+✅ Sin errores en la consola
+TODO OK
+Prueba táctil
+Visor cerrado sin GLB de cara, menú, palanca, carrera y salto táctil correctos en Chromium emulado
+Versión de archivo único servida por HTTP
+✅ Arranca con HTTP local
+✅ La doctora usa el GLB de 05
+✅ Recursos embebidos 348 archivos
+✅ La partida corre y dibuja la escena 3D {"mara":true,"state":"play","seed":20261213,"grievers":260,"items":110,"meshes":2412,"embedded":348,"audioKeys":320,"mean":72.7,"sd":42.6}
+✅ Ningún archivo local pedido fuera del paquete
+
+✅ 0 errores JS
