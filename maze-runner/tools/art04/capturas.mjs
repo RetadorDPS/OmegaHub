@@ -12,7 +12,9 @@ for(const command of process.argv.slice(2)){
 const [id,label,opts]=command.split('/')
 const path='docs/codex/arte-04/'+(label||id)+'.jpg'
 await p.evaluate(([id,opts])=>art04.show('a04.'+id,opts),[id,JSON.parse(opts||'{}')])
-await p.waitForTimeout(300)
+const options=JSON.parse(opts||'{}')
+await p.waitForTimeout(450)
+if(options.time)await p.evaluate(t=>{for(let i=0;i<t;i+=.04)art04.subject.tick?.(i,3);art04.draw(t)},options.time)
 const [data,tri,calls]=await p.evaluate(()=>{art04.draw(.05);let r=art04.renderer;return [r.domElement.toDataURL('image/jpeg',.93).split(',')[1],r.info.render.triangles,r.info.render.calls]})
 fs.writeFileSync(path,Buffer.from(data,'base64'));console.log(path,tri,calls)
 }

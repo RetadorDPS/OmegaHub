@@ -1,0 +1,7092 @@
+{
+ "territories": [
+  {
+   "id": "I",
+   "rest": "a04.refugio.01",
+   "hall": "a04.camara.01",
+   "guardian": "a04.guardian.01",
+   "states": [
+    "cerrada",
+    "pendiente",
+    "preparada",
+    "abierta",
+    "derrotado",
+    "desbloqueado"
+   ],
+   "sectors": [
+    {
+     "base": "r01.s01",
+     "biome": "a04.bioma.01",
+     "landmark": "Bosque de los ahogados",
+     "alpha": "a04.alfa.01",
+     "den": "a04.salvaje.01",
+     "discovery": "a04.hallazgo.01"
+    },
+    {
+     "base": "r01.s02",
+     "biome": "a04.bioma.05",
+     "landmark": "Muralla de los exiliados",
+     "alpha": "a04.alfa.02",
+     "den": "a04.salvaje.06",
+     "discovery": "a04.hallazgo.02"
+    },
+    {
+     "base": "r01.s03",
+     "biome": "a04.bioma.01",
+     "landmark": "Bosque de los ahogados",
+     "alpha": "a04.alfa.03",
+     "den": "a04.salvaje.03",
+     "discovery": "a04.hallazgo.03"
+    },
+    {
+     "base": "r01.s04",
+     "biome": "a04.bioma.02",
+     "landmark": "Claustro de los helechos",
+     "alpha": "a04.alfa.04",
+     "den": "a04.salvaje.05",
+     "discovery": "a04.hallazgo.04"
+    },
+    {
+     "base": "r01.s05",
+     "biome": "a04.bioma.03",
+     "landmark": "Marisma de espejos",
+     "alpha": "a04.alfa.05",
+     "den": "a04.salvaje.07",
+     "discovery": "a04.hallazgo.05"
+    },
+    {
+     "base": "r01.s06",
+     "biome": "a04.bioma.05",
+     "landmark": "Muralla de los exiliados",
+     "alpha": "a04.alfa.06",
+     "den": "a04.salvaje.10",
+     "discovery": "a04.hallazgo.06"
+    },
+    {
+     "base": "r01.s07",
+     "biome": "a04.bioma.01",
+     "landmark": "Bosque de los ahogados",
+     "alpha": "a04.alfa.07",
+     "den": "a04.salvaje.07",
+     "discovery": "a04.hallazgo.07"
+    },
+    {
+     "base": "r01.s08",
+     "biome": "a04.bioma.02",
+     "landmark": "Claustro de los helechos",
+     "alpha": "a04.alfa.08",
+     "den": "a04.salvaje.09",
+     "discovery": "a04.hallazgo.08"
+    }
+   ]
+  },
+  {
+   "id": "II",
+   "rest": "a04.refugio.03",
+   "hall": "a04.camara.02",
+   "guardian": "a04.guardian.02",
+   "states": [
+    "cerrada",
+    "pendiente",
+    "preparada",
+    "abierta",
+    "derrotado",
+    "desbloqueado"
+   ],
+   "sectors": [
+    {
+     "base": null,
+     "biome": "a04.bioma.02",
+     "landmark": "Claustro de los helechos",
+     "alpha": "a04.alfa.04",
+     "den": "a04.salvaje.02",
+     "discovery": "a04.hallazgo.03"
+    },
+    {
+     "base": null,
+     "biome": "a04.bioma.03",
+     "landmark": "Marisma de espejos",
+     "alpha": "a04.alfa.05",
+     "den": "a04.salvaje.04",
+     "discovery": "a04.hallazgo.04"
+    },
+    {
+     "base": null,
+     "biome": "a04.bioma.04",
+     "landmark": "Geoda hundida",
+     "alpha": "a04.alfa.06",
+     "den": "a04.salvaje.06",
+     "discovery": "a04.hallazgo.05"
+    }
+   ]
+  },
+  {
+   "id": "III",
+   "rest": "a04.refugio.05",
+   "hall": "a04.camara.03",
+   "guardian": "a04.guardian.03",
+   "states": [
+    "cerrada",
+    "pendiente",
+    "preparada",
+    "abierta",
+    "derrotado",
+    "desbloqueado"
+   ],
+   "sectors": [
+    {
+     "base": null,
+     "biome": "a04.bioma.06",
+     "landmark": "Observatorio de sal",
+     "alpha": "a04.alfa.07",
+     "den": "a04.salvaje.06",
+     "discovery": "a04.hallazgo.05"
+    },
+    {
+     "base": null,
+     "biome": "a04.bioma.05",
+     "landmark": "Muralla de los exiliados",
+     "alpha": "a04.alfa.08",
+     "den": "a04.salvaje.06",
+     "discovery": "a04.hallazgo.06"
+    },
+    {
+     "base": null,
+     "biome": "a04.bioma.07",
+     "landmark": "Brecha de hielo",
+     "alpha": "a04.alfa.09",
+     "den": "a04.salvaje.09",
+     "discovery": "a04.hallazgo.07"
+    },
+    {
+     "base": null,
+     "biome": "a04.bioma.04",
+     "landmark": "Geoda hundida",
+     "alpha": "a04.alfa.10",
+     "den": "a04.salvaje.07",
+     "discovery": "a04.hallazgo.08"
+    }
+   ]
+  },
+  {
+   "id": "IV",
+   "rest": "a04.refugio.04",
+   "hall": "a04.camara.04",
+   "guardian": "a04.guardian.04",
+   "states": [
+    "cerrada",
+    "pendiente",
+    "preparada",
+    "abierta",
+    "derrotado",
+    "desbloqueado"
+   ],
+   "sectors": [
+    {
+     "base": null,
+     "biome": "a04.bioma.07",
+     "landmark": "Brecha de hielo",
+     "alpha": "a04.alfa.10",
+     "den": "a04.salvaje.07",
+     "discovery": "a04.hallazgo.07"
+    },
+    {
+     "base": null,
+     "biome": "a04.bioma.08",
+     "landmark": "Fundición inferior",
+     "alpha": "a04.alfa.11",
+     "den": "a04.salvaje.09",
+     "discovery": "a04.hallazgo.08"
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "a04.espada.01",
+   "name": "Bronce del vado",
+   "i": 0,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_bronce",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.02",
+   "name": "Juncia",
+   "i": 1,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_peregrino",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.03",
+   "name": "Grada norte",
+   "i": 2,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_chapa",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.04",
+   "name": "Lengua de sal",
+   "i": 3,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_brann",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.05",
+   "name": "Corte de la luna",
+   "i": 4,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_cruel",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.06",
+   "name": "Alfanje de azogue",
+   "i": 5,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "alfanje",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.07",
+   "name": "Bastarda gris",
+   "i": 6,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_bastarda",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.08",
+   "name": "Estocada de vidrio",
+   "i": 7,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_aguijon",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.09",
+   "name": "Aleta de carpa",
+   "i": 8,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_machete_area",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.10",
+   "name": "Guadaña del sol",
+   "i": 9,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "machete_desbroce",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.11",
+   "name": "Montante partido",
+   "i": 10,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "mandoble_ruinas",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.12",
+   "name": "Quilla",
+   "i": 11,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_peregrino",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.13",
+   "name": "Trébol del vigía",
+   "i": 12,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_brann",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.14",
+   "name": "Niebla serpentina",
+   "i": 13,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_peregrino",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.15",
+   "name": "Vela de plata",
+   "i": 14,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "alfanje",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.16",
+   "name": "Colmillo doble",
+   "i": 15,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_cruel",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.17",
+   "name": "Espina de arrecife",
+   "i": 16,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_dentada",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.18",
+   "name": "Lamento real",
+   "i": 17,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "montante_hierro",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.19",
+   "name": "Mandoble del eclipse",
+   "i": 18,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "filo_custodio",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.espada.20",
+   "name": "Reina de mareas",
+   "i": 19,
+   "section": "Armas",
+   "category": "espada",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "montante_hierro",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.daga.01",
+   "name": "Lasca",
+   "i": 0,
+   "section": "Armas",
+   "category": "daga",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "daga_hueso",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.daga.02",
+   "name": "Estilete de brezo",
+   "i": 1,
+   "section": "Armas",
+   "category": "daga",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "estilete",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.daga.03",
+   "name": "Abrecartas del prior",
+   "i": 2,
+   "section": "Armas",
+   "category": "daga",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "daga_corredor",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.daga.04",
+   "name": "Diente de oso",
+   "i": 3,
+   "section": "Armas",
+   "category": "daga",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "cuchillo_monte",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.daga.05",
+   "name": "Media luna",
+   "i": 4,
+   "section": "Armas",
+   "category": "daga",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "cuchillo_curvo",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.daga.06",
+   "name": "Alacrán",
+   "i": 5,
+   "section": "Armas",
+   "category": "daga",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "daga_ritual",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.daga.07",
+   "name": "Desollador",
+   "i": 6,
+   "section": "Armas",
+   "category": "daga",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "daga_hueso",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.daga.08",
+   "name": "Aguja de nácar",
+   "i": 7,
+   "section": "Armas",
+   "category": "daga",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "estilete",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.daga.09",
+   "name": "Puñal del augur",
+   "i": 8,
+   "section": "Armas",
+   "category": "daga",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "daga_corredor",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.daga.10",
+   "name": "Bíforo",
+   "i": 9,
+   "section": "Armas",
+   "category": "daga",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "cuchillo_monte",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.01",
+   "name": "Pedernal",
+   "i": 0,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hacha_area",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.02",
+   "name": "Cuña del leñador",
+   "i": 1,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hachuela",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.03",
+   "name": "Barba de hierro",
+   "i": 2,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hacha_barbada",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.04",
+   "name": "Luna de cobre",
+   "i": 3,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hacha_hueso",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.05",
+   "name": "Pico del hielo",
+   "i": 4,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hachuela",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.06",
+   "name": "Alabarda corta",
+   "i": 5,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hacha_barbada",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.07",
+   "name": "Astilla doble",
+   "i": 6,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hacha_doble",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.08",
+   "name": "Creciente roja",
+   "i": 7,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hacha_verdugo",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.09",
+   "name": "Garra del minero",
+   "i": 8,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hacha_barbada",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.10",
+   "name": "Verdugo del paso",
+   "i": 9,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hacha_verdugo",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.11",
+   "name": "Mariposa de bronce",
+   "i": 10,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hacha_doble",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.hacha.12",
+   "name": "Doble ocaso",
+   "i": 11,
+   "section": "Armas",
+   "category": "hacha",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "hacha_doble",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.maza.01",
+   "name": "Nudo de olmo",
+   "i": 0,
+   "section": "Armas",
+   "category": "maza",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "maza_hueso",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.maza.02",
+   "name": "León de cantera",
+   "i": 1,
+   "section": "Armas",
+   "category": "maza",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "martillo_forja",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.maza.03",
+   "name": "Aguacero",
+   "i": 2,
+   "section": "Armas",
+   "category": "maza",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "maza_clavos",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.maza.04",
+   "name": "Llamador",
+   "i": 3,
+   "section": "Armas",
+   "category": "maza",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "maza_rebordes",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.maza.05",
+   "name": "Martillo de columnas",
+   "i": 4,
+   "section": "Armas",
+   "category": "maza",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "martillo_asedio",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.maza.06",
+   "name": "Erizo",
+   "i": 5,
+   "section": "Armas",
+   "category": "maza",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lucero_alba",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.maza.07",
+   "name": "Cáliz de hierro",
+   "i": 6,
+   "section": "Armas",
+   "category": "maza",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "maza_rebordes",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.maza.08",
+   "name": "Yunque viajero",
+   "i": 7,
+   "section": "Armas",
+   "category": "maza",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "martillo_guerra",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.maza.09",
+   "name": "Sol cautivo",
+   "i": 8,
+   "section": "Armas",
+   "category": "maza",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lucero_alba",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.maza.10",
+   "name": "Quebramarea",
+   "i": 9,
+   "section": "Armas",
+   "category": "maza",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "quiebramuros",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.01",
+   "name": "Junco",
+   "i": 0,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lanza_tosca",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.02",
+   "name": "Talla de hueso",
+   "i": 1,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lanza_cazador",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.03",
+   "name": "Pica de pozo",
+   "i": 2,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "pica_ruinas",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.04",
+   "name": "Víbora",
+   "i": 3,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lanza_hoja",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.05",
+   "name": "Guja del camino",
+   "i": 4,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lanza_tosca",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.06",
+   "name": "Arpón de río",
+   "i": 5,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lanza_cazador",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.07",
+   "name": "Tridente del estero",
+   "i": 6,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "pica_ruinas",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.08",
+   "name": "Lanza de hoja ancha",
+   "i": 7,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lanza_hoja",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.09",
+   "name": "Partelunas",
+   "i": 8,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lanza_tosca",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.10",
+   "name": "Horca del gigante",
+   "i": 9,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lanza_cazador",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.11",
+   "name": "Alabarda de invierno",
+   "i": 10,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "pica_ruinas",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.asta.12",
+   "name": "Faro de ceniza",
+   "i": 11,
+   "section": "Armas",
+   "category": "asta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "spear",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "lanza_hoja",
+   "slot": "spear",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.01",
+   "name": "Avellano",
+   "i": 0,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_rama",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.02",
+   "name": "Cuerno tibio",
+   "i": 1,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_tallado",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.03",
+   "name": "Vara del bosque",
+   "i": 2,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_tendon",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.04",
+   "name": "Tejo del cazador",
+   "i": 3,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_brann",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.05",
+   "name": "Recurvo de niebla",
+   "i": 4,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_cruel",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.06",
+   "name": "Martín pescador",
+   "i": 5,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_vigia",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.07",
+   "name": "Alas de garza",
+   "i": 6,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_rama",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.08",
+   "name": "Espino",
+   "i": 7,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_tallado",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.09",
+   "name": "Cuerno de cabra",
+   "i": 8,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_tendon",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.10",
+   "name": "Rama bífida",
+   "i": 9,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_brann",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.11",
+   "name": "Arco de olas",
+   "i": 10,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_cruel",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.12",
+   "name": "Creciente de marfil",
+   "i": 11,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_vigia",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.13",
+   "name": "Arco del roble",
+   "i": 12,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_rama",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.14",
+   "name": "Viento de páramo",
+   "i": 13,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_tallado",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.15",
+   "name": "Cuerda solar",
+   "i": 14,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_tendon",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.16",
+   "name": "Doble meridiano",
+   "i": 15,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_brann",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.17",
+   "name": "Árbol de hielo",
+   "i": 16,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_cruel",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.arco.18",
+   "name": "Órbita del guardián",
+   "i": 17,
+   "section": "Armas",
+   "category": "arco",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "arco_vigia",
+   "slot": "bow",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.ballesta.01",
+   "name": "Caracola",
+   "i": 0,
+   "section": "Armas",
+   "category": "ballesta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": null,
+   "slot": "bow",
+   "affinity": null,
+   "status": "sólo exposición"
+  },
+  {
+   "id": "a04.ballesta.02",
+   "name": "Gavilán",
+   "i": 1,
+   "section": "Armas",
+   "category": "ballesta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": null,
+   "slot": "bow",
+   "affinity": null,
+   "status": "sólo exposición"
+  },
+  {
+   "id": "a04.ballesta.03",
+   "name": "Raíz tensa",
+   "i": 2,
+   "section": "Armas",
+   "category": "ballesta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": null,
+   "slot": "bow",
+   "affinity": null,
+   "status": "sólo exposición"
+  },
+  {
+   "id": "a04.ballesta.04",
+   "name": "Albatros",
+   "i": 3,
+   "section": "Armas",
+   "category": "ballesta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": null,
+   "slot": "bow",
+   "affinity": null,
+   "status": "sólo exposición"
+  },
+  {
+   "id": "a04.ballesta.05",
+   "name": "Herrumbrosa",
+   "i": 4,
+   "section": "Armas",
+   "category": "ballesta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": null,
+   "slot": "bow",
+   "affinity": null,
+   "status": "sólo exposición"
+  },
+  {
+   "id": "a04.ballesta.06",
+   "name": "Alas partidas",
+   "i": 5,
+   "section": "Armas",
+   "category": "ballesta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": null,
+   "slot": "bow",
+   "affinity": null,
+   "status": "sólo exposición"
+  },
+  {
+   "id": "a04.ballesta.07",
+   "name": "Basilisco",
+   "i": 6,
+   "section": "Armas",
+   "category": "ballesta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": null,
+   "slot": "bow",
+   "affinity": null,
+   "status": "sólo exposición"
+  },
+  {
+   "id": "a04.ballesta.08",
+   "name": "Carro del sol",
+   "i": 7,
+   "section": "Armas",
+   "category": "ballesta",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "bow",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": null,
+   "slot": "bow",
+   "affinity": null,
+   "status": "sólo exposición"
+  },
+  {
+   "id": "a04.baston.01",
+   "name": "Ascua",
+   "i": 0,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baculo_brasas",
+   "slot": "blade",
+   "affinity": "fuego",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.02",
+   "name": "Brasa del hogar",
+   "i": 1,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_aprendiz",
+   "slot": "blade",
+   "affinity": "fuego",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.03",
+   "name": "Cetro volcánico",
+   "i": 2,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "vara_cristal",
+   "slot": "blade",
+   "affinity": "fuego",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.04",
+   "name": "Lengua de fuego",
+   "i": 3,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_herrado",
+   "slot": "blade",
+   "affinity": "fuego",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.05",
+   "name": "Corazón del cráter",
+   "i": 4,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_viajero",
+   "slot": "blade",
+   "affinity": "fuego",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.06",
+   "name": "Escarcha",
+   "i": 5,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baculo_brasas",
+   "slot": "blade",
+   "affinity": "hielo",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.07",
+   "name": "Lirio de hielo",
+   "i": 6,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_aprendiz",
+   "slot": "blade",
+   "affinity": "hielo",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.08",
+   "name": "Cuerno polar",
+   "i": 7,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "vara_cristal",
+   "slot": "blade",
+   "affinity": "hielo",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.09",
+   "name": "Aguja boreal",
+   "i": 8,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_herrado",
+   "slot": "blade",
+   "affinity": "hielo",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.10",
+   "name": "Invierno perpetuo",
+   "i": 9,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_viajero",
+   "slot": "blade",
+   "affinity": "hielo",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.11",
+   "name": "Cobre de tormenta",
+   "i": 10,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baculo_brasas",
+   "slot": "blade",
+   "affinity": "electricidad",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.12",
+   "name": "Diapasón",
+   "i": 11,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_aprendiz",
+   "slot": "blade",
+   "affinity": "electricidad",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.13",
+   "name": "Llave del cielo",
+   "i": 12,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "vara_cristal",
+   "slot": "blade",
+   "affinity": "electricidad",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.14",
+   "name": "Anillos de trueno",
+   "i": 13,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_herrado",
+   "slot": "blade",
+   "affinity": "electricidad",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.15",
+   "name": "Relámpago preso",
+   "i": 14,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_viajero",
+   "slot": "blade",
+   "affinity": "electricidad",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.16",
+   "name": "Mimbre",
+   "i": 15,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baculo_brasas",
+   "slot": "blade",
+   "affinity": "arcana",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.17",
+   "name": "Trenza de sabia",
+   "i": 16,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_aprendiz",
+   "slot": "blade",
+   "affinity": "arcana",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.18",
+   "name": "Espejo del pozo",
+   "i": 17,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "vara_cristal",
+   "slot": "blade",
+   "affinity": "arcana",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.19",
+   "name": "Reloj astral",
+   "i": 18,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_herrado",
+   "slot": "blade",
+   "affinity": "arcana",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.baston.20",
+   "name": "Corona del viento",
+   "i": 19,
+   "section": "Armas",
+   "category": "baston",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "baston_viajero",
+   "slot": "blade",
+   "affinity": "arcana",
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.reliquia.01",
+   "name": "Abanico de obsidiana",
+   "i": 0,
+   "section": "Armas",
+   "category": "reliquia",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "filo_custodio",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.reliquia.02",
+   "name": "Llave de la fosa",
+   "i": 1,
+   "section": "Armas",
+   "category": "reliquia",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "colmillo_umbral",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.reliquia.03",
+   "name": "Garra del umbral",
+   "i": 2,
+   "section": "Armas",
+   "category": "reliquia",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_brann",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.reliquia.04",
+   "name": "Lira del peregrino",
+   "i": 3,
+   "section": "Armas",
+   "category": "reliquia",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "filo_custodio",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.reliquia.05",
+   "name": "Media rueda",
+   "i": 4,
+   "section": "Armas",
+   "category": "reliquia",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "colmillo_umbral",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.reliquia.06",
+   "name": "Corona serrada",
+   "i": 5,
+   "section": "Armas",
+   "category": "reliquia",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_brann",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.reliquia.07",
+   "name": "Doble espiral",
+   "i": 6,
+   "section": "Armas",
+   "category": "reliquia",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "filo_custodio",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.reliquia.08",
+   "name": "Sol de lanzas",
+   "i": 7,
+   "section": "Armas",
+   "category": "reliquia",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "colmillo_umbral",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.reliquia.09",
+   "name": "Rosa de cobre",
+   "i": 8,
+   "section": "Armas",
+   "category": "reliquia",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "espada_brann",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.reliquia.10",
+   "name": "Meridiano roto",
+   "i": 9,
+   "section": "Armas",
+   "category": "reliquia",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "machete",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "filo_custodio",
+   "slot": "blade",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.01",
+   "name": "Rodela de mimbre",
+   "i": 0,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "escudo_tablas",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.02",
+   "name": "Ojo de buey",
+   "i": 1,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "rodela_cuero",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.03",
+   "name": "Tablas del puente",
+   "i": 2,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "escudo_cometa",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.04",
+   "name": "Torre del atrio",
+   "i": 3,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "escudo_hueso",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.05",
+   "name": "Cometa",
+   "i": 4,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "paves_ruinas",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.06",
+   "name": "Ala de avispa",
+   "i": 5,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "egida_custodio",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.07",
+   "name": "Bastión cuadrado",
+   "i": 6,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "muro_ultima_puerta",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.08",
+   "name": "Pétalo",
+   "i": 7,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "escudo_tablas",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.09",
+   "name": "Pavés del aljibe",
+   "i": 8,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "rodela_cuero",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.10",
+   "name": "Estrella de mar",
+   "i": 9,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "escudo_cometa",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.11",
+   "name": "Piedra de paso",
+   "i": 10,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "escudo_hueso",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.12",
+   "name": "Media almendra",
+   "i": 11,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "paves_ruinas",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.13",
+   "name": "Sol de los nómadas",
+   "i": 12,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "egida_custodio",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.14",
+   "name": "Gota de azogue",
+   "i": 13,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "muro_ultima_puerta",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.15",
+   "name": "Estandarte norte",
+   "i": 14,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "escudo_tablas",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.16",
+   "name": "Grieta de ónix",
+   "i": 15,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "rodela_cuero",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.17",
+   "name": "Muralla de invierno",
+   "i": 16,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "escudo_cometa",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.18",
+   "name": "Escama de dragón",
+   "i": 17,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "escudo_hueso",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.19",
+   "name": "Flor de tormenta",
+   "i": 18,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "paves_ruinas",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.escudo.20",
+   "name": "Puerta áurea",
+   "i": 19,
+   "section": "Escudos",
+   "category": "escudo",
+   "file": "forja.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "shield",
+   "clips": [
+    "reposo",
+    "marcha",
+    "ataque",
+    "guardia"
+   ],
+   "base": "egida_custodio",
+   "slot": "shield",
+   "affinity": null,
+   "status": "aspecto"
+  },
+  {
+   "id": "a04.traje.01",
+   "name": "Recolector",
+   "i": 0,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "ligera",
+   "pieces": [
+    "a04.traje.01.torso",
+    "a04.traje.01.arms",
+    "a04.traje.01.hands",
+    "a04.traje.01.legs",
+    "a04.traje.01.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.02",
+   "name": "Barquero",
+   "i": 1,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "ligera",
+   "pieces": [
+    "a04.traje.02.torso",
+    "a04.traje.02.arms",
+    "a04.traje.02.hands",
+    "a04.traje.02.legs",
+    "a04.traje.02.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.03",
+   "name": "Curtidora",
+   "i": 2,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "ligera",
+   "pieces": [
+    "a04.traje.03.torso",
+    "a04.traje.03.arms",
+    "a04.traje.03.hands",
+    "a04.traje.03.legs",
+    "a04.traje.03.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.04",
+   "name": "Rastreador",
+   "i": 3,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "ligera",
+   "pieces": [
+    "a04.traje.04.torso",
+    "a04.traje.04.arms",
+    "a04.traje.04.hands",
+    "a04.traje.04.legs",
+    "a04.traje.04.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.05",
+   "name": "Cazadora de juncos",
+   "i": 4,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "arquero",
+   "pieces": [
+    "a04.traje.05.torso",
+    "a04.traje.05.arms",
+    "a04.traje.05.hands",
+    "a04.traje.05.legs",
+    "a04.traje.05.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.06",
+   "name": "Nómada",
+   "i": 5,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "arquero",
+   "pieces": [
+    "a04.traje.06.torso",
+    "a04.traje.06.arms",
+    "a04.traje.06.hands",
+    "a04.traje.06.legs",
+    "a04.traje.06.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.07",
+   "name": "Vigía del paso",
+   "i": 6,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "arquero",
+   "pieces": [
+    "a04.traje.07.torso",
+    "a04.traje.07.arms",
+    "a04.traje.07.hands",
+    "a04.traje.07.legs",
+    "a04.traje.07.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.08",
+   "name": "Arquera lunar",
+   "i": 7,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "arquero",
+   "pieces": [
+    "a04.traje.08.torso",
+    "a04.traje.08.arms",
+    "a04.traje.08.hands",
+    "a04.traje.08.legs",
+    "a04.traje.08.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.09",
+   "name": "Lector de brasas",
+   "i": 8,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "mago",
+   "pieces": [
+    "a04.traje.09.torso",
+    "a04.traje.09.arms",
+    "a04.traje.09.hands",
+    "a04.traje.09.legs",
+    "a04.traje.09.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.10",
+   "name": "Custodio del frío",
+   "i": 9,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "mago",
+   "pieces": [
+    "a04.traje.10.torso",
+    "a04.traje.10.arms",
+    "a04.traje.10.hands",
+    "a04.traje.10.legs",
+    "a04.traje.10.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.11",
+   "name": "Alquimista",
+   "i": 10,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "mago",
+   "pieces": [
+    "a04.traje.11.torso",
+    "a04.traje.11.arms",
+    "a04.traje.11.hands",
+    "a04.traje.11.legs",
+    "a04.traje.11.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.12",
+   "name": "Oráculo",
+   "i": 11,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "mago",
+   "pieces": [
+    "a04.traje.12.torso",
+    "a04.traje.12.arms",
+    "a04.traje.12.hands",
+    "a04.traje.12.legs",
+    "a04.traje.12.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.13",
+   "name": "Piquero",
+   "i": 12,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "media",
+   "pieces": [
+    "a04.traje.13.torso",
+    "a04.traje.13.arms",
+    "a04.traje.13.hands",
+    "a04.traje.13.legs",
+    "a04.traje.13.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.14",
+   "name": "Bronce viejo",
+   "i": 13,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "media",
+   "pieces": [
+    "a04.traje.14.torso",
+    "a04.traje.14.arms",
+    "a04.traje.14.hands",
+    "a04.traje.14.legs",
+    "a04.traje.14.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.15",
+   "name": "Capitán del vado",
+   "i": 14,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "media",
+   "pieces": [
+    "a04.traje.15.torso",
+    "a04.traje.15.arms",
+    "a04.traje.15.hands",
+    "a04.traje.15.legs",
+    "a04.traje.15.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.16",
+   "name": "Jinete de la torre",
+   "i": 15,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "media",
+   "pieces": [
+    "a04.traje.16.torso",
+    "a04.traje.16.arms",
+    "a04.traje.16.hands",
+    "a04.traje.16.legs",
+    "a04.traje.16.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.17",
+   "name": "Grifo imperial",
+   "i": 16,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "guardián",
+   "pieces": [
+    "a04.traje.17.torso",
+    "a04.traje.17.arms",
+    "a04.traje.17.hands",
+    "a04.traje.17.legs",
+    "a04.traje.17.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.18",
+   "name": "Carcelero solar",
+   "i": 17,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "guardián",
+   "pieces": [
+    "a04.traje.18.torso",
+    "a04.traje.18.arms",
+    "a04.traje.18.hands",
+    "a04.traje.18.legs",
+    "a04.traje.18.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.19",
+   "name": "Hierofante",
+   "i": 18,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "guardián",
+   "pieces": [
+    "a04.traje.19.torso",
+    "a04.traje.19.arms",
+    "a04.traje.19.hands",
+    "a04.traje.19.legs",
+    "a04.traje.19.feet"
+   ]
+  },
+  {
+   "id": "a04.traje.20",
+   "name": "Regente del abismo",
+   "i": 19,
+   "section": "Armaduras",
+   "category": "traje",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "Adaptación de Élite 03 · rig CC0",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "family": "guardián",
+   "pieces": [
+    "a04.traje.20.torso",
+    "a04.traje.20.arms",
+    "a04.traje.20.hands",
+    "a04.traje.20.legs",
+    "a04.traje.20.feet"
+   ]
+  },
+  {
+   "id": "a04.casco.01",
+   "name": "Capucha del vado",
+   "i": 0,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.02",
+   "name": "Cuero hervido",
+   "i": 1,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.03",
+   "name": "Gorro de cazador",
+   "i": 2,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.04",
+   "name": "Capucha de lana",
+   "i": 3,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.05",
+   "name": "Celada de cobre",
+   "i": 4,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.06",
+   "name": "Nasal de marcha",
+   "i": 5,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.07",
+   "name": "Cofia de exploración",
+   "i": 6,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.08",
+   "name": "Tiara del viento",
+   "i": 7,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.09",
+   "name": "Capucha del escriba",
+   "i": 8,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.10",
+   "name": "Yelmo de carrillera",
+   "i": 9,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.11",
+   "name": "Lobo de la nieve",
+   "i": 10,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.12",
+   "name": "Máscara del médico",
+   "i": 11,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.13",
+   "name": "Nariguera del puerto",
+   "i": 12,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.14",
+   "name": "Celada del capitán",
+   "i": 13,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.15",
+   "name": "Visera rota",
+   "i": 14,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": false,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.16",
+   "name": "Cabeza de grifo",
+   "i": 15,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.17",
+   "name": "Custodia solar",
+   "i": 16,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.18",
+   "name": "Pleamar",
+   "i": 17,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "helm.glb",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "Élite 03"
+  },
+  {
+   "id": "a04.casco.19",
+   "name": "Cuervo de invierno",
+   "i": 18,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.20",
+   "name": "Regente de ónice",
+   "i": 19,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.21",
+   "name": "Campana de bronce",
+   "i": 20,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.22",
+   "name": "Pico de garza",
+   "i": 21,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.23",
+   "name": "Máscara de ceniza",
+   "i": 22,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.24",
+   "name": "Mitra de coral",
+   "i": 23,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.25",
+   "name": "Orbe del pozo",
+   "i": 24,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.26",
+   "name": "León del desierto",
+   "i": 25,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.27",
+   "name": "Casco del heraldo",
+   "i": 26,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.28",
+   "name": "Eclipse",
+   "i": 27,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.29",
+   "name": "Rey ahogado",
+   "i": 28,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.casco.30",
+   "name": "Corona del cráter",
+   "i": 29,
+   "section": "Cascos",
+   "category": "casco",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "head",
+   "clips": [],
+   "slot": "head",
+   "closed": true,
+   "status": "original"
+  },
+  {
+   "id": "a04.persona.01",
+   "name": "Ilan",
+   "i": 0,
+   "section": "Personajes",
+   "category": "persona",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "MakeHuman y Quaternius CC0 · adaptación",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "face": "face",
+   "age": 31
+  },
+  {
+   "id": "a04.persona.02",
+   "name": "Mara",
+   "i": 1,
+   "section": "Personajes",
+   "category": "persona",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "MakeHuman y Quaternius CC0 · adaptación",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "face": "dama",
+   "age": 27
+  },
+  {
+   "id": "a04.persona.03",
+   "name": "Orso",
+   "i": 2,
+   "section": "Personajes",
+   "category": "persona",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "MakeHuman y Quaternius CC0 · adaptación",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "face": "face",
+   "age": 62
+  },
+  {
+   "id": "a04.persona.04",
+   "name": "Vera",
+   "i": 3,
+   "section": "Personajes",
+   "category": "persona",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "MakeHuman y Quaternius CC0 · adaptación",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "face": "dama",
+   "age": 54
+  },
+  {
+   "id": "a04.persona.05",
+   "name": "Danel",
+   "i": 4,
+   "section": "Personajes",
+   "category": "persona",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "MakeHuman y Quaternius CC0 · adaptación",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "face": "face",
+   "age": 24
+  },
+  {
+   "id": "a04.persona.06",
+   "name": "Naira",
+   "i": 5,
+   "section": "Personajes",
+   "category": "persona",
+   "file": "vestir.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "MakeHuman y Quaternius CC0 · adaptación",
+   "anchor": "actor_m",
+   "clips": [
+    "actor3d"
+   ],
+   "face": "dama",
+   "age": 40
+  },
+  {
+   "id": "a04.nativa.01",
+   "name": "Lobo de corteza",
+   "i": 0,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "lobo"
+  },
+  {
+   "id": "a04.nativa.02",
+   "name": "Jabalí musgoso",
+   "i": 1,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "jabali"
+  },
+  {
+   "id": "a04.nativa.03",
+   "name": "Liebre de ceniza",
+   "i": 2,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "liebre"
+  },
+  {
+   "id": "a04.nativa.04",
+   "name": "Caimán de lodo",
+   "i": 3,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "caiman"
+  },
+  {
+   "id": "a04.nativa.05",
+   "name": "Sapo ácido",
+   "i": 4,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "sapo"
+  },
+  {
+   "id": "a04.nativa.06",
+   "name": "Zancudo gigante",
+   "i": 5,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "zancudo"
+  },
+  {
+   "id": "a04.nativa.07",
+   "name": "Centinela de piedra",
+   "i": 6,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "centinela"
+  },
+  {
+   "id": "a04.nativa.08",
+   "name": "Carroñero de huesos",
+   "i": 7,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "carronero"
+  },
+  {
+   "id": "a04.nativa.09",
+   "name": "Ciempiés de muro",
+   "i": 8,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "ciempies"
+  },
+  {
+   "id": "a04.nativa.10",
+   "name": "Reptador ciego",
+   "i": 9,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "reptador"
+  },
+  {
+   "id": "a04.nativa.11",
+   "name": "Escarabajo acorazado",
+   "i": 10,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "escarabajo"
+  },
+  {
+   "id": "a04.nativa.12",
+   "name": "Ariete de los Contrafuertes",
+   "i": 11,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "ariete"
+  },
+  {
+   "id": "a04.nativa.13",
+   "name": "Guardia de hierro",
+   "i": 12,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "guardia"
+  },
+  {
+   "id": "a04.nativa.14",
+   "name": "Murciélago de cripta",
+   "i": 13,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "murcielago"
+  },
+  {
+   "id": "a04.nativa.15",
+   "name": "Bejín de esporas",
+   "i": 14,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "hongo"
+  },
+  {
+   "id": "a04.nativa.16",
+   "name": "Araña tejedora",
+   "i": 15,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "arana"
+  },
+  {
+   "id": "a04.nativa.17",
+   "name": "Serpiente de ciénaga",
+   "i": 16,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "serpiente"
+  },
+  {
+   "id": "a04.nativa.18",
+   "name": "Rata de cloaca",
+   "i": 17,
+   "section": "Criaturas",
+   "category": "nativa",
+   "file": "../src/beast3d.js",
+   "lod": [
+    "LOD propio de especie"
+   ],
+   "material": "beast3d",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "update"
+   ],
+   "status": "heredada M7C1",
+   "base": "rata"
+  },
+  {
+   "id": "a04.salvaje.01",
+   "name": "Lincespino",
+   "i": 0,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.02",
+   "name": "Rémora de caliza",
+   "i": 1,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.03",
+   "name": "Garza de los túmulos",
+   "i": 2,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.04",
+   "name": "Topo de escombrera",
+   "i": 3,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.05",
+   "name": "Mantis del manglar",
+   "i": 4,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.06",
+   "name": "Caracol de veta",
+   "i": 5,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.07",
+   "name": "Corredor de sal",
+   "i": 6,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.08",
+   "name": "Anguila de estero",
+   "i": 7,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.09",
+   "name": "Cangrejo nival",
+   "i": 8,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.10",
+   "name": "Uro del brezal",
+   "i": 9,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.11",
+   "name": "Luciérnaga de lava",
+   "i": 10,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.salvaje.12",
+   "name": "Desterrado",
+   "i": 11,
+   "section": "Criaturas",
+   "category": "salvaje",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.01",
+   "name": "Gran zancada",
+   "i": 0,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.02",
+   "name": "Madre de ciénaga",
+   "i": 1,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.03",
+   "name": "Prior del derrumbe",
+   "i": 2,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.04",
+   "name": "Vigía de tres picos",
+   "i": 3,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.05",
+   "name": "Tragacristal",
+   "i": 4,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.06",
+   "name": "Alacrán de basalto",
+   "i": 5,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.07",
+   "name": "Viuda de cuarzo",
+   "i": 6,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.08",
+   "name": "Jabalí del horno",
+   "i": 7,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.09",
+   "name": "Mensajero de escarcha",
+   "i": 8,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.10",
+   "name": "Verdugo de la duna",
+   "i": 9,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.11",
+   "name": "Corista del pozo",
+   "i": 10,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.alfa.12",
+   "name": "Taladrador de lava",
+   "i": 11,
+   "section": "Minijefes",
+   "category": "alfa",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.guardian.01",
+   "name": "Nhal · La raíz errante",
+   "i": 0,
+   "section": "Guardianes",
+   "category": "guardian",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.guardian.02",
+   "name": "Ossia · Arrecife vivo",
+   "i": 1,
+   "section": "Guardianes",
+   "category": "guardian",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.guardian.03",
+   "name": "Urd · La campana hueca",
+   "i": 2,
+   "section": "Guardianes",
+   "category": "guardian",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.guardian.04",
+   "name": "Veyra · El cometa cautivo",
+   "i": 3,
+   "section": "Guardianes",
+   "category": "guardian",
+   "file": "fauna.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [
+    "respirar",
+    "avanzar",
+    "atacar"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.01",
+   "name": "Arca de viaje",
+   "i": 0,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.02",
+   "name": "Bolsa de curtidor",
+   "i": 1,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.03",
+   "name": "Óbolos",
+   "i": 2,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.04",
+   "name": "Turmalina",
+   "i": 3,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.05",
+   "name": "Tónico",
+   "i": 4,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.06",
+   "name": "Geoda",
+   "i": 5,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.07",
+   "name": "Hongo de azufre",
+   "i": 6,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.08",
+   "name": "Relicario",
+   "i": 7,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.09",
+   "name": "Pico",
+   "i": 8,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.10",
+   "name": "Ovillo",
+   "i": 9,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.hallazgo.11",
+   "name": "Ración",
+   "i": 10,
+   "section": "Botín",
+   "category": "hallazgo",
+   "file": "botin.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "suelo",
+   "clips": [],
+   "rarities": [
+    "comun",
+    "raro",
+    "legendario"
+   ]
+  },
+  {
+   "id": "a04.bioma.01",
+   "name": "Bosque de los ahogados",
+   "i": 0,
+   "section": "Biomas",
+   "category": "bioma",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "calzada",
+   "clips": []
+  },
+  {
+   "id": "a04.bioma.02",
+   "name": "Claustro de los helechos",
+   "i": 1,
+   "section": "Biomas",
+   "category": "bioma",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "calzada",
+   "clips": []
+  },
+  {
+   "id": "a04.bioma.03",
+   "name": "Marisma de espejos",
+   "i": 2,
+   "section": "Biomas",
+   "category": "bioma",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "calzada",
+   "clips": []
+  },
+  {
+   "id": "a04.bioma.04",
+   "name": "Geoda hundida",
+   "i": 3,
+   "section": "Biomas",
+   "category": "bioma",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "calzada",
+   "clips": []
+  },
+  {
+   "id": "a04.bioma.05",
+   "name": "Muralla de los exiliados",
+   "i": 4,
+   "section": "Biomas",
+   "category": "bioma",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "calzada",
+   "clips": []
+  },
+  {
+   "id": "a04.bioma.06",
+   "name": "Observatorio de sal",
+   "i": 5,
+   "section": "Biomas",
+   "category": "bioma",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "calzada",
+   "clips": []
+  },
+  {
+   "id": "a04.bioma.07",
+   "name": "Brecha de hielo",
+   "i": 6,
+   "section": "Biomas",
+   "category": "bioma",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "calzada",
+   "clips": []
+  },
+  {
+   "id": "a04.bioma.08",
+   "name": "Fundición inferior",
+   "i": 7,
+   "section": "Biomas",
+   "category": "bioma",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "calzada",
+   "clips": []
+  },
+  {
+   "id": "a04.refugio.01",
+   "name": "Consejo de robles",
+   "i": 0,
+   "section": "Refugios",
+   "category": "refugio",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "fogata",
+   "clips": []
+  },
+  {
+   "id": "a04.refugio.02",
+   "name": "Mercado de las bóvedas",
+   "i": 1,
+   "section": "Refugios",
+   "category": "refugio",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "fogata",
+   "clips": []
+  },
+  {
+   "id": "a04.refugio.03",
+   "name": "Embarcadero",
+   "i": 2,
+   "section": "Refugios",
+   "category": "refugio",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "fogata",
+   "clips": []
+  },
+  {
+   "id": "a04.refugio.04",
+   "name": "Mineros de cuarzo",
+   "i": 3,
+   "section": "Refugios",
+   "category": "refugio",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "fogata",
+   "clips": []
+  },
+  {
+   "id": "a04.refugio.05",
+   "name": "Patio de armas",
+   "i": 4,
+   "section": "Refugios",
+   "category": "refugio",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "fogata",
+   "clips": []
+  },
+  {
+   "id": "a04.refugio.06",
+   "name": "Caravasar",
+   "i": 5,
+   "section": "Refugios",
+   "category": "refugio",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "fogata",
+   "clips": []
+  },
+  {
+   "id": "a04.camara.01",
+   "name": "Atrio de la semilla",
+   "i": 0,
+   "section": "Cámaras",
+   "category": "camara",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "portal",
+   "clips": []
+  },
+  {
+   "id": "a04.camara.02",
+   "name": "Cisterna madre",
+   "i": 1,
+   "section": "Cámaras",
+   "category": "camara",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "portal",
+   "clips": []
+  },
+  {
+   "id": "a04.camara.03",
+   "name": "Nave de la campana",
+   "i": 2,
+   "section": "Cámaras",
+   "category": "camara",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "portal",
+   "clips": []
+  },
+  {
+   "id": "a04.camara.04",
+   "name": "Caldera celeste",
+   "i": 3,
+   "section": "Cámaras",
+   "category": "camara",
+   "file": "mundos.js",
+   "lod": [
+    "móvil",
+    "equilibrada",
+    "alta"
+   ],
+   "material": "atlas04",
+   "license": "OmegaHub · original",
+   "anchor": "portal",
+   "clips": []
+  }
+ ],
+ "components": [
+  {
+   "id": "a04.traje.01.torso",
+   "slot": "torso",
+   "parent": "a04.traje.01"
+  },
+  {
+   "id": "a04.traje.01.arms",
+   "slot": "arms",
+   "parent": "a04.traje.01"
+  },
+  {
+   "id": "a04.traje.01.hands",
+   "slot": "hands",
+   "parent": "a04.traje.01"
+  },
+  {
+   "id": "a04.traje.01.legs",
+   "slot": "legs",
+   "parent": "a04.traje.01"
+  },
+  {
+   "id": "a04.traje.01.feet",
+   "slot": "feet",
+   "parent": "a04.traje.01"
+  },
+  {
+   "id": "a04.traje.02.torso",
+   "slot": "torso",
+   "parent": "a04.traje.02"
+  },
+  {
+   "id": "a04.traje.02.arms",
+   "slot": "arms",
+   "parent": "a04.traje.02"
+  },
+  {
+   "id": "a04.traje.02.hands",
+   "slot": "hands",
+   "parent": "a04.traje.02"
+  },
+  {
+   "id": "a04.traje.02.legs",
+   "slot": "legs",
+   "parent": "a04.traje.02"
+  },
+  {
+   "id": "a04.traje.02.feet",
+   "slot": "feet",
+   "parent": "a04.traje.02"
+  },
+  {
+   "id": "a04.traje.03.torso",
+   "slot": "torso",
+   "parent": "a04.traje.03"
+  },
+  {
+   "id": "a04.traje.03.arms",
+   "slot": "arms",
+   "parent": "a04.traje.03"
+  },
+  {
+   "id": "a04.traje.03.hands",
+   "slot": "hands",
+   "parent": "a04.traje.03"
+  },
+  {
+   "id": "a04.traje.03.legs",
+   "slot": "legs",
+   "parent": "a04.traje.03"
+  },
+  {
+   "id": "a04.traje.03.feet",
+   "slot": "feet",
+   "parent": "a04.traje.03"
+  },
+  {
+   "id": "a04.traje.04.torso",
+   "slot": "torso",
+   "parent": "a04.traje.04"
+  },
+  {
+   "id": "a04.traje.04.arms",
+   "slot": "arms",
+   "parent": "a04.traje.04"
+  },
+  {
+   "id": "a04.traje.04.hands",
+   "slot": "hands",
+   "parent": "a04.traje.04"
+  },
+  {
+   "id": "a04.traje.04.legs",
+   "slot": "legs",
+   "parent": "a04.traje.04"
+  },
+  {
+   "id": "a04.traje.04.feet",
+   "slot": "feet",
+   "parent": "a04.traje.04"
+  },
+  {
+   "id": "a04.traje.05.torso",
+   "slot": "torso",
+   "parent": "a04.traje.05"
+  },
+  {
+   "id": "a04.traje.05.arms",
+   "slot": "arms",
+   "parent": "a04.traje.05"
+  },
+  {
+   "id": "a04.traje.05.hands",
+   "slot": "hands",
+   "parent": "a04.traje.05"
+  },
+  {
+   "id": "a04.traje.05.legs",
+   "slot": "legs",
+   "parent": "a04.traje.05"
+  },
+  {
+   "id": "a04.traje.05.feet",
+   "slot": "feet",
+   "parent": "a04.traje.05"
+  },
+  {
+   "id": "a04.traje.06.torso",
+   "slot": "torso",
+   "parent": "a04.traje.06"
+  },
+  {
+   "id": "a04.traje.06.arms",
+   "slot": "arms",
+   "parent": "a04.traje.06"
+  },
+  {
+   "id": "a04.traje.06.hands",
+   "slot": "hands",
+   "parent": "a04.traje.06"
+  },
+  {
+   "id": "a04.traje.06.legs",
+   "slot": "legs",
+   "parent": "a04.traje.06"
+  },
+  {
+   "id": "a04.traje.06.feet",
+   "slot": "feet",
+   "parent": "a04.traje.06"
+  },
+  {
+   "id": "a04.traje.07.torso",
+   "slot": "torso",
+   "parent": "a04.traje.07"
+  },
+  {
+   "id": "a04.traje.07.arms",
+   "slot": "arms",
+   "parent": "a04.traje.07"
+  },
+  {
+   "id": "a04.traje.07.hands",
+   "slot": "hands",
+   "parent": "a04.traje.07"
+  },
+  {
+   "id": "a04.traje.07.legs",
+   "slot": "legs",
+   "parent": "a04.traje.07"
+  },
+  {
+   "id": "a04.traje.07.feet",
+   "slot": "feet",
+   "parent": "a04.traje.07"
+  },
+  {
+   "id": "a04.traje.08.torso",
+   "slot": "torso",
+   "parent": "a04.traje.08"
+  },
+  {
+   "id": "a04.traje.08.arms",
+   "slot": "arms",
+   "parent": "a04.traje.08"
+  },
+  {
+   "id": "a04.traje.08.hands",
+   "slot": "hands",
+   "parent": "a04.traje.08"
+  },
+  {
+   "id": "a04.traje.08.legs",
+   "slot": "legs",
+   "parent": "a04.traje.08"
+  },
+  {
+   "id": "a04.traje.08.feet",
+   "slot": "feet",
+   "parent": "a04.traje.08"
+  },
+  {
+   "id": "a04.traje.09.torso",
+   "slot": "torso",
+   "parent": "a04.traje.09"
+  },
+  {
+   "id": "a04.traje.09.arms",
+   "slot": "arms",
+   "parent": "a04.traje.09"
+  },
+  {
+   "id": "a04.traje.09.hands",
+   "slot": "hands",
+   "parent": "a04.traje.09"
+  },
+  {
+   "id": "a04.traje.09.legs",
+   "slot": "legs",
+   "parent": "a04.traje.09"
+  },
+  {
+   "id": "a04.traje.09.feet",
+   "slot": "feet",
+   "parent": "a04.traje.09"
+  },
+  {
+   "id": "a04.traje.10.torso",
+   "slot": "torso",
+   "parent": "a04.traje.10"
+  },
+  {
+   "id": "a04.traje.10.arms",
+   "slot": "arms",
+   "parent": "a04.traje.10"
+  },
+  {
+   "id": "a04.traje.10.hands",
+   "slot": "hands",
+   "parent": "a04.traje.10"
+  },
+  {
+   "id": "a04.traje.10.legs",
+   "slot": "legs",
+   "parent": "a04.traje.10"
+  },
+  {
+   "id": "a04.traje.10.feet",
+   "slot": "feet",
+   "parent": "a04.traje.10"
+  },
+  {
+   "id": "a04.traje.11.torso",
+   "slot": "torso",
+   "parent": "a04.traje.11"
+  },
+  {
+   "id": "a04.traje.11.arms",
+   "slot": "arms",
+   "parent": "a04.traje.11"
+  },
+  {
+   "id": "a04.traje.11.hands",
+   "slot": "hands",
+   "parent": "a04.traje.11"
+  },
+  {
+   "id": "a04.traje.11.legs",
+   "slot": "legs",
+   "parent": "a04.traje.11"
+  },
+  {
+   "id": "a04.traje.11.feet",
+   "slot": "feet",
+   "parent": "a04.traje.11"
+  },
+  {
+   "id": "a04.traje.12.torso",
+   "slot": "torso",
+   "parent": "a04.traje.12"
+  },
+  {
+   "id": "a04.traje.12.arms",
+   "slot": "arms",
+   "parent": "a04.traje.12"
+  },
+  {
+   "id": "a04.traje.12.hands",
+   "slot": "hands",
+   "parent": "a04.traje.12"
+  },
+  {
+   "id": "a04.traje.12.legs",
+   "slot": "legs",
+   "parent": "a04.traje.12"
+  },
+  {
+   "id": "a04.traje.12.feet",
+   "slot": "feet",
+   "parent": "a04.traje.12"
+  },
+  {
+   "id": "a04.traje.13.torso",
+   "slot": "torso",
+   "parent": "a04.traje.13"
+  },
+  {
+   "id": "a04.traje.13.arms",
+   "slot": "arms",
+   "parent": "a04.traje.13"
+  },
+  {
+   "id": "a04.traje.13.hands",
+   "slot": "hands",
+   "parent": "a04.traje.13"
+  },
+  {
+   "id": "a04.traje.13.legs",
+   "slot": "legs",
+   "parent": "a04.traje.13"
+  },
+  {
+   "id": "a04.traje.13.feet",
+   "slot": "feet",
+   "parent": "a04.traje.13"
+  },
+  {
+   "id": "a04.traje.14.torso",
+   "slot": "torso",
+   "parent": "a04.traje.14"
+  },
+  {
+   "id": "a04.traje.14.arms",
+   "slot": "arms",
+   "parent": "a04.traje.14"
+  },
+  {
+   "id": "a04.traje.14.hands",
+   "slot": "hands",
+   "parent": "a04.traje.14"
+  },
+  {
+   "id": "a04.traje.14.legs",
+   "slot": "legs",
+   "parent": "a04.traje.14"
+  },
+  {
+   "id": "a04.traje.14.feet",
+   "slot": "feet",
+   "parent": "a04.traje.14"
+  },
+  {
+   "id": "a04.traje.15.torso",
+   "slot": "torso",
+   "parent": "a04.traje.15"
+  },
+  {
+   "id": "a04.traje.15.arms",
+   "slot": "arms",
+   "parent": "a04.traje.15"
+  },
+  {
+   "id": "a04.traje.15.hands",
+   "slot": "hands",
+   "parent": "a04.traje.15"
+  },
+  {
+   "id": "a04.traje.15.legs",
+   "slot": "legs",
+   "parent": "a04.traje.15"
+  },
+  {
+   "id": "a04.traje.15.feet",
+   "slot": "feet",
+   "parent": "a04.traje.15"
+  },
+  {
+   "id": "a04.traje.16.torso",
+   "slot": "torso",
+   "parent": "a04.traje.16"
+  },
+  {
+   "id": "a04.traje.16.arms",
+   "slot": "arms",
+   "parent": "a04.traje.16"
+  },
+  {
+   "id": "a04.traje.16.hands",
+   "slot": "hands",
+   "parent": "a04.traje.16"
+  },
+  {
+   "id": "a04.traje.16.legs",
+   "slot": "legs",
+   "parent": "a04.traje.16"
+  },
+  {
+   "id": "a04.traje.16.feet",
+   "slot": "feet",
+   "parent": "a04.traje.16"
+  },
+  {
+   "id": "a04.traje.17.torso",
+   "slot": "torso",
+   "parent": "a04.traje.17"
+  },
+  {
+   "id": "a04.traje.17.arms",
+   "slot": "arms",
+   "parent": "a04.traje.17"
+  },
+  {
+   "id": "a04.traje.17.hands",
+   "slot": "hands",
+   "parent": "a04.traje.17"
+  },
+  {
+   "id": "a04.traje.17.legs",
+   "slot": "legs",
+   "parent": "a04.traje.17"
+  },
+  {
+   "id": "a04.traje.17.feet",
+   "slot": "feet",
+   "parent": "a04.traje.17"
+  },
+  {
+   "id": "a04.traje.18.torso",
+   "slot": "torso",
+   "parent": "a04.traje.18"
+  },
+  {
+   "id": "a04.traje.18.arms",
+   "slot": "arms",
+   "parent": "a04.traje.18"
+  },
+  {
+   "id": "a04.traje.18.hands",
+   "slot": "hands",
+   "parent": "a04.traje.18"
+  },
+  {
+   "id": "a04.traje.18.legs",
+   "slot": "legs",
+   "parent": "a04.traje.18"
+  },
+  {
+   "id": "a04.traje.18.feet",
+   "slot": "feet",
+   "parent": "a04.traje.18"
+  },
+  {
+   "id": "a04.traje.19.torso",
+   "slot": "torso",
+   "parent": "a04.traje.19"
+  },
+  {
+   "id": "a04.traje.19.arms",
+   "slot": "arms",
+   "parent": "a04.traje.19"
+  },
+  {
+   "id": "a04.traje.19.hands",
+   "slot": "hands",
+   "parent": "a04.traje.19"
+  },
+  {
+   "id": "a04.traje.19.legs",
+   "slot": "legs",
+   "parent": "a04.traje.19"
+  },
+  {
+   "id": "a04.traje.19.feet",
+   "slot": "feet",
+   "parent": "a04.traje.19"
+  },
+  {
+   "id": "a04.traje.20.torso",
+   "slot": "torso",
+   "parent": "a04.traje.20"
+  },
+  {
+   "id": "a04.traje.20.arms",
+   "slot": "arms",
+   "parent": "a04.traje.20"
+  },
+  {
+   "id": "a04.traje.20.hands",
+   "slot": "hands",
+   "parent": "a04.traje.20"
+  },
+  {
+   "id": "a04.traje.20.legs",
+   "slot": "legs",
+   "parent": "a04.traje.20"
+  },
+  {
+   "id": "a04.traje.20.feet",
+   "slot": "feet",
+   "parent": "a04.traje.20"
+  }
+ ]
+}

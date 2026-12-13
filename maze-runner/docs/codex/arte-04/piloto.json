@@ -1,0 +1,39 @@
+[
+  {
+    "pilot": true,
+    "site": {
+      "x": 207,
+      "y": 105
+    },
+    "blade": "espada_bronce",
+    "shield": null,
+    "seed": 4242,
+    "sector": 1,
+    "blocked": true,
+    "vault": "vault",
+    "region": -1527387392,
+    "stats": {
+      "calls": 105,
+      "tris": 66054
+    },
+    "errors": []
+  },
+  {
+    "pilot": false,
+    "site": {
+      "x": 207,
+      "y": 105
+    },
+    "blade": "espada_bronce",
+    "shield": null,
+    "seed": 4242,
+    "sector": 1,
+    "blocked": false,
+    "region": -1527387392,
+    "stats": {
+      "calls": 115,
+      "tris": 51883
+    },
+    "errors": []
+  }
+]

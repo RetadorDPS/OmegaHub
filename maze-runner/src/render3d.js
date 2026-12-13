@@ -2910,7 +2910,8 @@ export class Renderer {
     this._updateRain(game);
 
     this.renderer.clear();
-    this.renderer.render(this.scene, this.camera);
+    if (this.art04) this.art04.render(this, () => this.renderer.render(this.scene, this.camera));
+    else this.renderer.render(this.scene, this.camera);
     // EXTRA: contadores del fotograma completo
     const ri = this.renderer.info.render, fi = this.frameInfo || (this.frameInfo = { calls: 0, tris: 0 });
     fi.calls = ri.calls; fi.tris = ri.triangles;

@@ -1,4 +1,4 @@
-"""blender -b -t 3 -P tools/art04/art.py -- face | helm | harness | sword | beast | tide"""
+"""blender -b -t 3 -P tools/art04/blender/art.py -- face | dama | helm | harness"""
 
 import bpy, bmesh, sys, math, random, os, json
 from math import pi, cos, sin, exp, sqrt, atan2

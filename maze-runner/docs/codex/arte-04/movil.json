@@ -1,0 +1,23 @@
+[
+  {
+    "q": 0,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "load": 1208.5999999996275,
+    "frames": 60,
+    "medianMs": 1750,
+    "p95Ms": 2523.2000000011176,
+    "medianFPS": 0.5714285714285714,
+    "tris": 128390,
+    "calls": 26,
+    "gpu": {
+      "geometries": 26,
+      "textures": 21
+    },
+    "heap": 27061073,
+    "width": 520,
+    "height": 340,
+    "elapsed": 124046.90000000037,
+    "lost": false,
+    "transfer": 11298514
+  }
+]

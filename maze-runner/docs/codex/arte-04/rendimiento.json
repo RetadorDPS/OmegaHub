@@ -1,0 +1,65 @@
+[
+  {
+    "q": 0,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "load": 1600.800000000745,
+    "frames": 60,
+    "medianMs": 712.6999999992549,
+    "p95Ms": 1599.199999999255,
+    "medianFPS": 1.4031149151130144,
+    "tris": 169390,
+    "calls": 26,
+    "gpu": {
+      "geometries": 26,
+      "textures": 21
+    },
+    "heap": 95539546,
+    "width": 520,
+    "height": 340,
+    "elapsed": 63988.10000000149,
+    "lost": false,
+    "transfer": 11298490
+  },
+  {
+    "q": 1,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "load": 1119.9000000003725,
+    "frames": 60,
+    "medianMs": 2272.5,
+    "p95Ms": 3709.800000000745,
+    "medianFPS": 0.44004400440044006,
+    "tris": 274532,
+    "calls": 26,
+    "gpu": {
+      "geometries": 26,
+      "textures": 21
+    },
+    "heap": 34733466,
+    "width": 520,
+    "height": 340,
+    "elapsed": 146979.20000000112,
+    "lost": false,
+    "transfer": 13831054
+  },
+  {
+    "q": 2,
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "load": 1764.699999999255,
+    "frames": 60,
+    "medianMs": 4271.4000000003725,
+    "p95Ms": 6148.5999999996275,
+    "medianFPS": 0.23411527836304555,
+    "tris": 363136,
+    "calls": 26,
+    "gpu": {
+      "geometries": 26,
+      "textures": 21
+    },
+    "heap": 38280751,
+    "width": 520,
+    "height": 340,
+    "elapsed": 288880.30000000075,
+    "lost": false,
+    "transfer": 16558278
+  }
+]

@@ -27,7 +27,11 @@ for(const [i,id] of [...slots,'persona','mano'].entries()){
  }
 }
 function select(d){
- active=d;$('cat').value=d.section;list($('item'),values());$('item').value=d.id
+ active=d
+ const url=new URL(location.href)
+ url.searchParams.set('id',d.id)
+ history.replaceState(null,'',url)
+ $('cat').value=d.section;list($('item'),values());$('item').value=d.id
  pose=0;old=false;wear=false;selection=outfit(16);person=people[0]
  if(d.slot==='blade'||['bow','spear','shield'].includes(d.slot))weapon=d
  else weapon=arsenal[18]
@@ -130,6 +134,10 @@ function draw(dt){
  camera.updateProjectionMatrix()
  renderer.render(room,camera)
 }
+// El mismo control de calidad persiste en los enlaces compartidos.
+function rememberQuality(){
+ const url=new URL(location.href);url.searchParams.set('q',q);history.replaceState(null,'',url)
+}
 const frames=[]
 function frame(ms){
  const dt=(ms-last)/1000;last=ms
@@ -159,7 +167,7 @@ $('menu').onclick=()=>document.body.classList.toggle('open')
 $('cat').onchange=()=>select(values()[0])
 $('item').onchange=()=>select(registry.get($('item').value))
 for(const [name,n] of [['prev',-1],['next',1]])$(name).onclick=()=>select(values()[($('item').selectedIndex+n+values().length)%values().length])
-$('quality').onchange=e=>{q=e.target.selectedIndex;rebuild(false)}
+$('quality').onchange=e=>{q=e.target.selectedIndex;rememberQuality();rebuild(false)}
 $('light').onchange=e=>{light=e.target.selectedIndex;rebuild(false)}
 $('pose').onchange=e=>{pose=e.target.selectedIndex;t=0}
 $('equip').onclick=()=>{wear=!wear;rebuild()}
@@ -179,7 +187,9 @@ for(const id of ['jump','hit'])$(id).onpointerdown=()=>input[id]=true
 window.onkeydown=e=>{keys.add(e.code);if(!e.repeat&&walk){if(e.code==='Space'){e.preventDefault();input.jump=true}if(e.code==='KeyF')input.hit=true}}
 window.onkeyup=e=>keys.delete(e.code)
 window.onblur=()=>keys.clear()
-window.art04={get ready(){return ready},get subject(){return subject},get scene(){return room},get current(){return active},renderer,draw,select,registry,input,camera,async show(id,opts={}){q=opts.q??q;light=opts.light??0;await select(registry.get(id));if(opts.old||opts.wear){old=!!opts.old;wear=!!opts.wear;await rebuild()}pose=opts.pose??0;yaw=opts.yaw??yaw;pitch=opts.pitch??pitch;zoom=opts.zoom??1;pan=opts.pan??0}}
+window.art04={get ready(){return ready},get subject(){return subject},get scene(){return room},get current(){return active},renderer,draw,select,registry,input,camera,async show(id,opts={}){q=opts.q??q;light=opts.light??0;await select(registry.get(id));if(opts.mix){Object.assign(selection,opts.mix);normalize(selection,'head')}
+ if(opts.weapon)weapon=registry.get(opts.weapon)
+ if(opts.old||opts.wear||opts.mix||opts.weapon){old=!!opts.old;wear=!!opts.wear;await rebuild()}pose=opts.pose??0;yaw=opts.yaw??yaw;pitch=opts.pitch??pitch;zoom=opts.zoom??1;pan=opts.pan??0}}
 if(params.has('q'))q=Math.max(0,Math.min(2,Math.floor(+params.get('q')||0)))
 select(registry.get(params.get('id'))||suits[16])
 requestAnimationFrame(frame)

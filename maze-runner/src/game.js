@@ -319,6 +319,17 @@ export class Game {
     this.lastDeath = null;
     this.reshuffleLog = [];
     this.world = new World(this.seed);
+    // Piloto web optativo, únicamente en una nueva partida individual de prueba.
+    this.renderer?.art04?.dispose();
+    if (this.renderer?.art04) this.renderer.art04 = null;
+    if (!resume && !this._coopRun && !this._expRun && opts.seedMode === 'manual' && this.seed === 4242
+        && typeof location !== 'undefined' && /^https?:$/.test(location.protocol)
+        && new URLSearchParams(location.search).get('arte04') === '1') {
+      try {
+        const pilot = await import(new URL('art04/piloto.js', location.href).href);
+        this.renderer.art04 = pilot.attach(this);
+      } catch (e) { console.warn('Piloto de arte no disponible', e); }
+    }
     this.nav = new Navigation(this.world);
     this.player = new Player(this.world);
     this.player.runDiff = this.difficulty;

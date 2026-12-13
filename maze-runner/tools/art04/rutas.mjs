@@ -52,7 +52,7 @@ fs.writeFileSync(out+'modulos.json',JSON.stringify(modules,null,1))
 await p.locator('#run').tap()
 if(!await p.evaluate(()=>art04.input.run))throw Error('control táctil')
 const report=[]
-for(const q of [0,1,2]){
+for(const q of process.argv.includes('--movil')?[0]:[0,1,2]){
  const row=await p.evaluate(async q=>{
  let a=art04,r=a.renderer,start=performance.now()
  await a.show('a04.bioma.02',{q})
@@ -74,6 +74,6 @@ for(const q of [0,1,2]){
  return {q,renderer:ext&&gc.getParameter(ext.UNMASKED_RENDERER_WEBGL),load,frames:stamps.length,medianMs:stamps[30],p95Ms:stamps[56],medianFPS:1000/stamps[30],tris:Math.max(...tris),calls:Math.max(...calls),gpu:r.info.memory,heap:performance.memory?.usedJSHeapSize,width:r.domElement.width,height:r.domElement.height,elapsed:performance.now()-start,lost:gc.isContextLost(),transfer:performance.getEntriesByType('resource').reduce((n,r)=>n+r.transferSize,0)}
  },q)
  console.log(row);report.push(row)
- fs.writeFileSync(out+'rendimiento.json',JSON.stringify(report,null,2))
+ fs.writeFileSync(out+(process.argv.includes('--movil')?'movil.json':'rendimiento.json'),JSON.stringify(report,null,2))
 }
 }finally{await b.close()}

@@ -32,7 +32,7 @@ export function masonry(q,b,seed){
  g.computeVertexNormals();add(g,'rock',rock)
  }
  function floor(){
- const g=new T.PlaneGeometry(32,40,65,84).rotateX(-PI/2).translate(0,-.013,-3),uv=g.attributes.uv,p=g.attributes.position
+ const g=new T.PlaneGeometry(32,40,q?65:32,q?84:42).rotateX(-PI/2).translate(0,-.013,-3),uv=g.attributes.uv,p=g.attributes.position
  for(let i=0;i<uv.count;i++){
  const x=p.getX(i),z=p.getZ(i)
  uv.setXY(i,(x+.17*sin(z*.68))/4,(z+.17*cos(x*.72))/4)
@@ -118,10 +118,10 @@ export function planting(root,b,q,points,crown,seed){
  plant(grass,points,1)
  if(crown.length){
  const leaf=new Kit(q)
- for(let j=0;j<31;j++){
+ for(let j=0;j<(q?31:15);j++){
  const a=j*2.4,h=rand()*.38,l=.24+rand()*.56
  leaf.grid(2,2,(u,v)=>[cos(a)*l*v+sin(a)*(u-.5)*.24*sin(v*PI),h*v-.31*v*v+u*.068,sin(a)*l*v-cos(a)*(u-.5)*.24*sin(v*PI)],[3,j%3?green:0x445025])
  }
- plant(leaf,crown,1.66)
+ plant(leaf,crown,q?1.66:1.88)
  }
 }
