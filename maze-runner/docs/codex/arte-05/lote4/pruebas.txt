@@ -1,0 +1,194 @@
+Arte 05, lote 4. Extractos de ejecución durante el lote. Chromium 156.0.8078.79, SwiftShader, Node 24.22.3, Linux. Sin GPU física.
+
+Mundo, sectores y navegación · pruebas del repositorio con constructor anterior
+✅ Todas las comprobaciones OK
+OK — 8 semillas: Región 1 idéntica, enlaces, alcance, bucles, criaturas, puntos de interés y superficie
+OK — rutas de criaturas: Región 1 idéntica y expansión navegable
+
+Pasos preexistentes
+4242 ok
+71 ok
+120 ok
+1234 ok
+666 ok
+93817 ok
+31337 ok
+123456789 ok
+
+Topología L4 en partida nueva · m² añadidos inicial y tras reorganización
+4242 2844 2592
+71 2844 2448
+120 2880 2520
+1234 2808 2340
+666 2844 2340
+93817 2772 2340
+31337 2772 2376
+123456789 2808 2340
+
+Carga entre 47fbfe11 y L4, mismo origen, interfaz Continuar. Primer intento agotó la espera de 180 s. Segundo con límites ampliados.
+OK   mundo y Región 1 idénticos (726×606, R1 366×366)
+OK   el corredor reaparece en el mismo sitio (Sector 3 · Clásico)
+OK   piezas, materiales, nivel, día y abatidos intactos
+OK   objetos del suelo intactos (110)
+OK   criaturas intactas (263 → 263; la partida ya traía sus 174 especies)
+OK   el mapa cartografiado se recoloca con el ancho nuevo (8837 celdas vistas → 8837, ninguna perdida; 5.38% del Laberinto)
+OK   las Ruinas Exteriores empiezan sin descubrir
+OK   se vuelve a guardar en el formato nuevo
+OK   sin errores de página (0)
+
+WebGL. Contadores en poses del jugador. De 47fbfe11 al desarrollo de L4
+area 268 150387
+claustro 138 103659
+bastion 119 91461
+soto 149 114430
+cripta 131 82529
+estero 208 119877
+fragua 118 55913
+sima 83 91561
+cenit 89 108393
+area 262 149731
+claustro 130 126391
+bastion 199 121401
+soto 183 138407
+cripta 182 165993
+estero 304 189656
+fragua 113 69360
+sima 121 115970
+cenit 91 142637
+oculo 97 156795
+bajo 133 148629
+adarve 176 107665
+veta 142 121330
+copas 193 115837
+horno 143 71010
+lonja 271 160265
+nave 247 224167
+escondite 143 101219
+rastro 150 150337
+peregrinos 134 127287
+torres 203 121891
+8 cruce 15.255301305807707 0
+1 cruce 15.266666666665804 0
+1 puente 15.258655942077866 3.24
+2 cruce 15.266666666665776 0
+2 puente 15.269202674176185 3.24
+7 cruce 15.270950988940518 0
+3 cruce 15.266666666665804 0
+6 cruce 15.266666666665776 0
+5 cruce 15.266666666665776 0
+4 cruce 15.266666666665776 0
+4 secreto 5.863601054238882 0
+4 regreso 5.852016035696375 0
+[
+  {
+    room: 'r01.s02.bastion',
+    style: 'baluarte',
+    h: 2.55,
+    success: true,
+    states: [ 'climb', 'ledgeUp', 'ground' ]
+  },
+  {
+    room: 'r01.s07.sima',
+    style: 'cornisa',
+    h: 2.52,
+    success: true,
+    states: [ 'climb', 'ledgeUp', 'ground' ]
+  },
+  {
+    room: 'r01.s03.soto',
+    style: 'caido',
+    h: 0.92,
+    success: true,
+    states: [ 'vault', 'ground' ]
+  },
+  {
+    room: 'r01.s06.fragua',
+    style: 'baluarte',
+    h: 2.25,
+    success: true,
+    states: [ 'hang', 'ledgeUp', 'ground' ]
+  }
+]
+
+Desplazamiento horizontal, dimensiones de paso y desniveles en el paquete único. La traza JSON coincide con la modular.
+Autónomo 359 recursos y cuatro retratos
+8 cruce 15.255301305807707 0
+1 cruce 15.266666666665804 0
+1 puente 15.258655942077866 3.24
+2 cruce 15.266666666665776 0
+2 puente 15.269202674176185 3.24
+7 cruce 15.270950988940518 0
+3 cruce 15.266666666665804 0
+6 cruce 15.266666666665776 0
+5 cruce 15.266666666665776 0
+4 cruce 15.266666666665776 0
+4 secreto 5.863601054238882 0
+4 regreso 5.852016035696375 0
+
+Prueba HTTP del paquete durante la iteración. El primer intento no confirmó a Mara en 180 s. Segundo con SINGLE_TIMEOUT=480000.
+✅ Arranca con HTTP local 
+✅ La doctora usa el GLB de 05 
+✅ Recursos embebidos 359 archivos
+✅ La partida corre y dibuja la escena 3D {"mara":true,"state":"play","seed":20261213,"grievers":263,"items":110,"meshes":2434,"embedded":359,"audioKeys":320,"mean":71.8,"sd":45.7}
+✅ Ningún archivo local pedido fuera del paquete 
+
+✅ 0 errores JS
+
+Archivo final c36dd4f, perfiles de equipo y retratos. Captura de los tres petos con inventario real.
+peto_explorador 164 139391
+peto_hueso 169 139399
+peto_guerrero 181 141567
+
+Presupuesto de mallas y liberación. ID, triángulos lejos y cerca, bytes cerca, ms de activación en frío y tras preparación
+r01.s08.cenit 10316 18588 1192120 99.4 9.1
+r01.s01.claustro 9508 30764 2274656 115.0 16.0
+r01.s02.bastion 7688 13648 1066120 66.3 9.1
+r01.s07.sima 7736 12120 1124616 45.3 7.2
+r01.s03.soto 11066 28080 1783540 406.2 26.9
+r01.s06.fragua 4752 6824 487548 21.9 7.4
+r01.s05.estero 10668 22728 1371328 96.1 31.7
+r01.s04.cripta 16160 29156 2113176 184.7 9.5
+
+Fauna y guardianes. Control de deformación y anclaje
+lobo-1 23148 -0.278 0.002 -1.34
+lobo-22 2976 -0.278 0 -1.339
+jabali-1 22644 -0.387 0.001 -1.551
+jabali-22 3098 -0.388 0.001 -1.554
+caiman-1 21072 -0.705 0 -1.541
+caiman-22 3098 -0.706 -0 -1.537
+zorro-1 17900 -0.178 0.001 -0.819
+zorro-22 2951 -0.182 0 -0.819
+lince-1 24100 -0.269 0.001 -0.857
+lince-22 3094 -0.273 -0.001 -0.857
+oso-1 21200 -0.533 -0.031 -1.848
+oso-22 2409 -0.536 -0.029 -1.844
+art05/nhal-m.glb 9620 -2.73 0 -1.915
+art05/nhal-h.glb 26004 -2.729 0 -1.912
+art05/ossia-m.glb 14324 -3.264 0 -2.512
+art05/ossia-h.glb 38718 -3.282 0 -2.514
+art05/urd-m.glb 10200 -3.324 0 -3.045
+art05/urd-h.glb 27570 -3.324 0 -3.051
+art05/veyra-m.glb 9174 -5.611 0.198 -5.681
+art05/veyra-h.glb 24798 -5.608 0.194 -5.682
+Anclaje comprobado semilla
+Anclaje comprobado manto
+Anclaje comprobado badajo
+Anclaje comprobado branquias
+
+Inspección de taller
+190 fichas con dos perfiles y seis estados
+docs/codex/arte-05/lote4/nhal.jpg 26260 2
+docs/codex/arte-05/lote4/ossia.jpg 38974 2
+docs/codex/arte-05/lote4/urd.jpg 27826 2
+docs/codex/arte-05/lote4/veyra.jpg 25054 2
+docs/codex/arte-05/lote4/sala1.jpg 195272 25
+docs/codex/arte-05/lote4/sala2.jpg 205002 26
+docs/codex/arte-05/lote4/sala3.jpg 185960 22
+docs/codex/arte-05/lote4/sala4.jpg 170528 23
+docs/codex/arte-05/lote4/ascua.jpg 2908 2
+docs/codex/arte-05/lote4/escarcha.jpg 2570 2
+docs/codex/arte-05/lote4/llave.jpg 2928 2
+docs/codex/arte-05/lote4/martin.jpg 2340 3
+
+✅ MazeRunner.html (32.6 MB): 180 módulos y 359 recursos (24.8 MB). Se abre con doble clic; no necesita servidor ni internet.
+10f8a7dbe695feddc966964575dc532094c20f4ccfe990b84aed06a56f810876  MazeRunner.html

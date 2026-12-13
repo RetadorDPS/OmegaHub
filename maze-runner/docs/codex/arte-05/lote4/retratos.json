@@ -1,0 +1,1180 @@
+{
+  "detalle-oso": {
+    "x": 55,
+    "y": 519,
+    "dir": 2.961592653589793,
+    "cid": "r02.s11.wild.oso",
+    "region": 19,
+    "calls": 62,
+    "tris": 148628,
+    "groups": {
+      "ruinas / BufferGeometry": {
+        "calls": 30,
+        "tri": 6156
+      },
+      "Muros / BufferGeometry": {
+        "calls": 20,
+        "tri": 111362
+      },
+      "parkour / BufferGeometry": {
+        "calls": 5,
+        "tri": 836
+      },
+      "parkour / BoxGeometry": {
+        "calls": 2,
+        "tri": 24
+      },
+      "biomeDress / BufferGeometry": {
+        "calls": 13,
+        "tri": 9260
+      },
+      "Group / BufferGeometry": {
+        "calls": 26,
+        "tri": 55484
+      },
+      "Mesh / SphereGeometry": {
+        "calls": 2,
+        "tri": 960
+      },
+      "Mesh / IcosahedronGeometry": {
+        "calls": 4,
+        "tri": 0
+      },
+      "Mesh / BoxGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "biomeDress / bio-wood": {
+        "calls": 2,
+        "tri": 2640
+      },
+      "biomeDress / bio-plant": {
+        "calls": 4,
+        "tri": 312
+      },
+      "explore / CylinderGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "Mesh / BufferGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / CircleGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / RingGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Group / PlaneGeometry": {
+        "calls": 1,
+        "tri": 192
+      },
+      "LineSegments / BufferGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "biomeParticles / biomeParticles": {
+        "calls": 1,
+        "tri": 0
+      }
+    }
+  },
+  "detalle-zorro": {
+    "x": 457,
+    "y": 99,
+    "dir": 2.961592653589793,
+    "cid": "r02.s02.wild.zorro",
+    "region": 10,
+    "calls": 146,
+    "tris": 126156,
+    "groups": {
+      "ruinas / BufferGeometry": {
+        "calls": 53,
+        "tri": 5736
+      },
+      "Muros / BufferGeometry": {
+        "calls": 43,
+        "tri": 84184
+      },
+      "Muros / TorusGeometry": {
+        "calls": 1,
+        "tri": 960
+      },
+      "Muros / BoxGeometry": {
+        "calls": 2,
+        "tri": 24
+      },
+      "parkour / CylinderGeometry": {
+        "calls": 3,
+        "tri": 108
+      },
+      "parkour / BoxGeometry": {
+        "calls": 13,
+        "tri": 156
+      },
+      "parkour / BufferGeometry": {
+        "calls": 25,
+        "tri": 3908
+      },
+      "biomeDress / BufferGeometry": {
+        "calls": 44,
+        "tri": 39080
+      },
+      "Group / BufferGeometry": {
+        "calls": 13,
+        "tri": 45640
+      },
+      "Mesh / SphereGeometry": {
+        "calls": 2,
+        "tri": 960
+      },
+      "Mesh / IcosahedronGeometry": {
+        "calls": 4,
+        "tri": 0
+      },
+      "Mesh / BoxGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "biomeDress / bio-stone": {
+        "calls": 3,
+        "tri": 664
+      },
+      "biomeDress / bio-wood": {
+        "calls": 2,
+        "tri": 1360
+      },
+      "biomeDress / bio-plant": {
+        "calls": 6,
+        "tri": 424
+      },
+      "Muros / PlaneGeometry": {
+        "calls": 1,
+        "tri": 2
+      },
+      "explore / CylinderGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "Mesh / BufferGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / CircleGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / RingGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Sprite / BufferGeometry": {
+        "calls": 17,
+        "tri": 34
+      },
+      "Group / PlaneGeometry": {
+        "calls": 1,
+        "tri": 192
+      },
+      "biomeDress / bio-shaft": {
+        "calls": 6,
+        "tri": 80
+      },
+      "LineSegments / BufferGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "biomeParticles / biomeParticles": {
+        "calls": 1,
+        "tri": 0
+      }
+    }
+  },
+  "detalle-lince": {
+    "x": 481.9647238195899,
+    "y": 413.13629669484374,
+    "dir": 7.412182246175334,
+    "cid": "r02.s03.wild.lince",
+    "region": 11,
+    "calls": 49,
+    "tris": 104464,
+    "groups": {
+      "ruinas / BufferGeometry": {
+        "calls": 29,
+        "tri": 3520
+      },
+      "Muros / BufferGeometry": {
+        "calls": 27,
+        "tri": 71696
+      },
+      "parkour / BoxGeometry": {
+        "calls": 2,
+        "tri": 24
+      },
+      "parkour / BufferGeometry": {
+        "calls": 2,
+        "tri": 144
+      },
+      "parkour / CylinderGeometry": {
+        "calls": 1,
+        "tri": 36
+      },
+      "biomeDress / BufferGeometry": {
+        "calls": 6,
+        "tri": 5976
+      },
+      "Group / BufferGeometry": {
+        "calls": 18,
+        "tri": 56956
+      },
+      "Mesh / SphereGeometry": {
+        "calls": 2,
+        "tri": 960
+      },
+      "Mesh / IcosahedronGeometry": {
+        "calls": 4,
+        "tri": 0
+      },
+      "Mesh / BoxGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "biomeDress / bio-stone": {
+        "calls": 5,
+        "tri": 5968
+      },
+      "biomeDress / bio-plant": {
+        "calls": 2,
+        "tri": 18
+      },
+      "biomeDress / bio-glyph": {
+        "calls": 1,
+        "tri": 10
+      },
+      "explore / CylinderGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "Group / PlaneGeometry": {
+        "calls": 1,
+        "tri": 192
+      },
+      "Mesh / BufferGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / CircleGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / RingGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "biomeParticles / biomeParticles": {
+        "calls": 1,
+        "tri": 0
+      },
+      "LineSegments / BufferGeometry": {
+        "calls": 1,
+        "tri": 0
+      }
+    }
+  },
+  "detalle-jabali": {
+    "x": 484.0352761804101,
+    "y": 24.863703305156275,
+    "dir": 4.270589592585541,
+    "cid": "r02.s02.p1",
+    "region": 10,
+    "calls": 45,
+    "tris": 83690,
+    "groups": {
+      "ruinas / BufferGeometry": {
+        "calls": 25,
+        "tri": 3238
+      },
+      "Muros / BufferGeometry": {
+        "calls": 13,
+        "tri": 47618
+      },
+      "parkour / CylinderGeometry": {
+        "calls": 1,
+        "tri": 288
+      },
+      "parkour / BufferGeometry": {
+        "calls": 3,
+        "tri": 332
+      },
+      "biomeDress / BufferGeometry": {
+        "calls": 30,
+        "tri": 27832
+      },
+      "Group / BufferGeometry": {
+        "calls": 14,
+        "tri": 51784
+      },
+      "Mesh / SphereGeometry": {
+        "calls": 2,
+        "tri": 960
+      },
+      "Mesh / IcosahedronGeometry": {
+        "calls": 4,
+        "tri": 0
+      },
+      "Mesh / BoxGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "biomeDress / bio-wood": {
+        "calls": 1,
+        "tri": 1040
+      },
+      "biomeDress / bio-plant": {
+        "calls": 3,
+        "tri": 154
+      },
+      "Muros / PlaneGeometry": {
+        "calls": 1,
+        "tri": 2
+      },
+      "explore / CylinderGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "Mesh / BufferGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / CircleGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / RingGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Group / PlaneGeometry": {
+        "calls": 1,
+        "tri": 192
+      },
+      "biomeDress / bio-shaft": {
+        "calls": 2,
+        "tri": 48
+      },
+      "LineSegments / BufferGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "biomeParticles / biomeParticles": {
+        "calls": 1,
+        "tri": 0
+      }
+    }
+  },
+  "mara": {
+    "x": 200.75,
+    "y": 203,
+    "dir": 3.141592653589793,
+    "region": 0,
+    "calls": 104,
+    "tris": 108755,
+    "groups": {
+      "ruinas / BufferGeometry": {
+        "calls": 1,
+        "tri": 92
+      },
+      "Muros / BufferGeometry": {
+        "calls": 93,
+        "tri": 5536
+      },
+      "Acampada / BufferGeometry": {
+        "calls": 15,
+        "tri": 18720
+      },
+      "Acampada / ConeGeometry": {
+        "calls": 1,
+        "tri": 500
+      },
+      "Acampada / BoxGeometry": {
+        "calls": 3,
+        "tri": 36
+      },
+      "Acampada / Los Primeros \u00b7 entramados": {
+        "calls": 2,
+        "tri": 30628
+      },
+      "Acampada / CylinderGeometry": {
+        "calls": 10,
+        "tri": 1056
+      },
+      "Acampada / mareas-escudo_tablas": {
+        "calls": 1,
+        "tri": 72
+      },
+      "Acampada / LatheGeometry": {
+        "calls": 6,
+        "tri": 616
+      },
+      "Acampada / SphereGeometry": {
+        "calls": 1,
+        "tri": 304
+      },
+      "Acampada / TorusGeometry": {
+        "calls": 1,
+        "tri": 288
+      },
+      "Acampada / Tablones y utensilios": {
+        "calls": 2,
+        "tri": 5372
+      },
+      "Acampada / Herrajes": {
+        "calls": 2,
+        "tri": 4076
+      },
+      "Muros / Arquer\u00eda del pozo \u00b7 5/4": {
+        "calls": 1,
+        "tri": 6310
+      },
+      "Muros / Arquer\u00eda del pozo \u00b7 5/3": {
+        "calls": 1,
+        "tri": 3762
+      },
+      "silas / Male_Peasant_Arms_1": {
+        "calls": 2,
+        "tri": 2216
+      },
+      "silas / Male_Peasant_Arms_2": {
+        "calls": 2,
+        "tri": 4188
+      },
+      "silas / Male_Peasant_Body": {
+        "calls": 2,
+        "tri": 5782
+      },
+      "silas / Male_Peasant_Feet": {
+        "calls": 2,
+        "tri": 2588
+      },
+      "silas / Male_Peasant_Legs": {
+        "calls": 2,
+        "tri": 2224
+      },
+      "silas / CylinderGeometry": {
+        "calls": 3,
+        "tri": 364
+      },
+      "silas / skin": {
+        "calls": 1,
+        "tri": 8488
+      },
+      "silas / locks": {
+        "calls": 1,
+        "tri": 9954
+      },
+      "silas / BufferGeometry": {
+        "calls": 3,
+        "tri": 3896
+      },
+      "silas / LatheGeometry": {
+        "calls": 1,
+        "tri": 240
+      },
+      "silas / TorusGeometry": {
+        "calls": 1,
+        "tri": 288
+      },
+      "silas / ConeGeometry": {
+        "calls": 1,
+        "tri": 6
+      },
+      "mara / Female_Peasant_Arms": {
+        "calls": 2,
+        "tri": 8216
+      },
+      "mara / Female_Peasant_Body": {
+        "calls": 2,
+        "tri": 3280
+      },
+      "mara / Female_Peasant_Feet": {
+        "calls": 2,
+        "tri": 2588
+      },
+      "mara / Female_Peasant_Legs": {
+        "calls": 2,
+        "tri": 3888
+      },
+      "mara / TorusGeometry": {
+        "calls": 6,
+        "tri": 1344
+      },
+      "mara / CircleGeometry": {
+        "calls": 4,
+        "tri": 56
+      },
+      "mara / BoxGeometry": {
+        "calls": 7,
+        "tri": 84
+      },
+      "mara / skin": {
+        "calls": 2,
+        "tri": 17064
+      },
+      "mara / locks": {
+        "calls": 2,
+        "tri": 2448
+      },
+      "mara / BufferGeometry": {
+        "calls": 6,
+        "tri": 14228
+      },
+      "mara / LatheGeometry": {
+        "calls": 4,
+        "tri": 1440
+      },
+      "brann / Male_Peasant_Arms_1": {
+        "calls": 2,
+        "tri": 2216
+      },
+      "brann / Male_Peasant_Arms_2": {
+        "calls": 2,
+        "tri": 4188
+      },
+      "brann / Male_Peasant_Body": {
+        "calls": 2,
+        "tri": 5782
+      },
+      "brann / Male_Peasant_Feet": {
+        "calls": 2,
+        "tri": 2588
+      },
+      "brann / Male_Peasant_Legs": {
+        "calls": 2,
+        "tri": 2224
+      },
+      "brann / skin": {
+        "calls": 1,
+        "tri": 8488
+      },
+      "brann / locks": {
+        "calls": 1,
+        "tri": 8092
+      },
+      "brann / BufferGeometry": {
+        "calls": 2,
+        "tri": 544
+      },
+      "brann / LatheGeometry": {
+        "calls": 1,
+        "tri": 240
+      },
+      "brann / PlaneGeometry": {
+        "calls": 1,
+        "tri": 64
+      },
+      "brann / TorusGeometry": {
+        "calls": 1,
+        "tri": 160
+      },
+      "brann / BoxGeometry": {
+        "calls": 1,
+        "tri": 12
+      },
+      "Group / Eyebrows": {
+        "calls": 2,
+        "tri": 984
+      },
+      "Group / Eyes": {
+        "calls": 2,
+        "tri": 1536
+      },
+      "Group / Hair_Long": {
+        "calls": 2,
+        "tri": 3486
+      },
+      "Group / Head_Skin": {
+        "calls": 2,
+        "tri": 4440
+      },
+      "Group / Male_Ranger_Arms_1": {
+        "calls": 2,
+        "tri": 4172
+      },
+      "Group / Male_Ranger_Arms_2": {
+        "calls": 2,
+        "tri": 1740
+      },
+      "Group / Male_Ranger_Body": {
+        "calls": 2,
+        "tri": 5996
+      },
+      "Group / Male_Ranger_Body_Belt_1": {
+        "calls": 2,
+        "tri": 1608
+      },
+      "Group / Male_Ranger_Body_Belt_2": {
+        "calls": 2,
+        "tri": 1608
+      },
+      "Group / Male_Ranger_Feet_Boots": {
+        "calls": 2,
+        "tri": 6420
+      },
+      "Group / Male_Ranger_Legs": {
+        "calls": 2,
+        "tri": 2256
+      },
+      "Mesh / SphereGeometry": {
+        "calls": 2,
+        "tri": 960
+      },
+      "Mesh / IcosahedronGeometry": {
+        "calls": 4,
+        "tri": 0
+      },
+      "Mesh / BoxGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "biomeDress / bio-wood": {
+        "calls": 1,
+        "tri": 80
+      },
+      "biomeDress / bio-plant": {
+        "calls": 1,
+        "tri": 6
+      },
+      "Muros / PlaneGeometry": {
+        "calls": 1,
+        "tri": 2
+      },
+      "Acampada / Ribera y sotobosque": {
+        "calls": 1,
+        "tri": 11736
+      },
+      "explore / CylinderGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "Sprite / BufferGeometry": {
+        "calls": 11,
+        "tri": 22
+      },
+      "explore / PlaneGeometry": {
+        "calls": 3,
+        "tri": 6
+      },
+      "explore / BoxGeometry": {
+        "calls": 1,
+        "tri": 12
+      },
+      "Mesh / BufferGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / CircleGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / RingGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "LineSegments / BufferGeometry": {
+        "calls": 1,
+        "tri": 0
+      }
+    }
+  },
+  "brann": {
+    "x": 200.75,
+    "y": 199,
+    "dir": 3.141592653589793,
+    "region": 0,
+    "calls": 100,
+    "tris": 97903,
+    "groups": {
+      "ruinas / BufferGeometry": {
+        "calls": 1,
+        "tri": 92
+      },
+      "Muros / BufferGeometry": {
+        "calls": 94,
+        "tri": 5560
+      },
+      "Acampada / BufferGeometry": {
+        "calls": 15,
+        "tri": 18720
+      },
+      "Acampada / ConeGeometry": {
+        "calls": 1,
+        "tri": 500
+      },
+      "Acampada / BoxGeometry": {
+        "calls": 3,
+        "tri": 36
+      },
+      "Acampada / Los Primeros \u00b7 entramados": {
+        "calls": 2,
+        "tri": 30628
+      },
+      "Acampada / CylinderGeometry": {
+        "calls": 10,
+        "tri": 1056
+      },
+      "Acampada / mareas-escudo_tablas": {
+        "calls": 1,
+        "tri": 72
+      },
+      "Acampada / LatheGeometry": {
+        "calls": 6,
+        "tri": 616
+      },
+      "Acampada / SphereGeometry": {
+        "calls": 1,
+        "tri": 304
+      },
+      "Acampada / TorusGeometry": {
+        "calls": 1,
+        "tri": 288
+      },
+      "Acampada / Tablones y utensilios": {
+        "calls": 2,
+        "tri": 5372
+      },
+      "Acampada / Herrajes": {
+        "calls": 2,
+        "tri": 4076
+      },
+      "Muros / Arquer\u00eda del pozo \u00b7 5/4": {
+        "calls": 1,
+        "tri": 6310
+      },
+      "Muros / Arquer\u00eda del pozo \u00b7 5/3": {
+        "calls": 1,
+        "tri": 3762
+      },
+      "parkour / BufferGeometry": {
+        "calls": 14,
+        "tri": 1924
+      },
+      "parkour / BoxGeometry": {
+        "calls": 6,
+        "tri": 72
+      },
+      "parkour / IcosahedronGeometry": {
+        "calls": 1,
+        "tri": 80
+      },
+      "parkour / CylinderGeometry": {
+        "calls": 2,
+        "tri": 576
+      },
+      "mara / Female_Peasant_Arms": {
+        "calls": 2,
+        "tri": 8216
+      },
+      "mara / Female_Peasant_Body": {
+        "calls": 2,
+        "tri": 3280
+      },
+      "mara / Female_Peasant_Feet": {
+        "calls": 2,
+        "tri": 2588
+      },
+      "mara / Female_Peasant_Legs": {
+        "calls": 2,
+        "tri": 3888
+      },
+      "mara / TorusGeometry": {
+        "calls": 3,
+        "tri": 672
+      },
+      "mara / CircleGeometry": {
+        "calls": 2,
+        "tri": 28
+      },
+      "mara / BoxGeometry": {
+        "calls": 4,
+        "tri": 48
+      },
+      "mara / skin": {
+        "calls": 1,
+        "tri": 8532
+      },
+      "mara / locks": {
+        "calls": 1,
+        "tri": 1224
+      },
+      "mara / BufferGeometry": {
+        "calls": 3,
+        "tri": 7114
+      },
+      "mara / LatheGeometry": {
+        "calls": 2,
+        "tri": 720
+      },
+      "brann / Male_Peasant_Arms_1": {
+        "calls": 2,
+        "tri": 2216
+      },
+      "brann / Male_Peasant_Arms_2": {
+        "calls": 2,
+        "tri": 4188
+      },
+      "brann / Male_Peasant_Body": {
+        "calls": 2,
+        "tri": 5782
+      },
+      "brann / Male_Peasant_Feet": {
+        "calls": 2,
+        "tri": 2588
+      },
+      "brann / Male_Peasant_Legs": {
+        "calls": 2,
+        "tri": 2224
+      },
+      "brann / skin": {
+        "calls": 2,
+        "tri": 16976
+      },
+      "brann / locks": {
+        "calls": 2,
+        "tri": 16184
+      },
+      "brann / BufferGeometry": {
+        "calls": 4,
+        "tri": 1088
+      },
+      "brann / LatheGeometry": {
+        "calls": 2,
+        "tri": 480
+      },
+      "brann / PlaneGeometry": {
+        "calls": 2,
+        "tri": 128
+      },
+      "brann / TorusGeometry": {
+        "calls": 2,
+        "tri": 320
+      },
+      "brann / BoxGeometry": {
+        "calls": 1,
+        "tri": 12
+      },
+      "teo / Male_Ranger_Arms_1": {
+        "calls": 2,
+        "tri": 4172
+      },
+      "teo / Male_Ranger_Arms_2": {
+        "calls": 2,
+        "tri": 1740
+      },
+      "teo / Male_Ranger_Body": {
+        "calls": 2,
+        "tri": 5996
+      },
+      "teo / Male_Ranger_Body_Belt_1": {
+        "calls": 2,
+        "tri": 1608
+      },
+      "teo / Male_Ranger_Body_Belt_2": {
+        "calls": 2,
+        "tri": 1608
+      },
+      "teo / Male_Ranger_Feet_Boots": {
+        "calls": 2,
+        "tri": 6420
+      },
+      "teo / Male_Ranger_Legs": {
+        "calls": 2,
+        "tri": 2256
+      },
+      "teo / SphereGeometry": {
+        "calls": 1,
+        "tri": 380
+      },
+      "teo / TorusGeometry": {
+        "calls": 1,
+        "tri": 288
+      },
+      "teo / ConeGeometry": {
+        "calls": 1,
+        "tri": 10
+      },
+      "teo / skin": {
+        "calls": 1,
+        "tri": 8488
+      },
+      "teo / locks": {
+        "calls": 1,
+        "tri": 2352
+      },
+      "teo / BufferGeometry": {
+        "calls": 2,
+        "tri": 544
+      },
+      "teo / LatheGeometry": {
+        "calls": 2,
+        "tri": 720
+      },
+      "teo / CylinderGeometry": {
+        "calls": 1,
+        "tri": 48
+      },
+      "Mesh / SphereGeometry": {
+        "calls": 2,
+        "tri": 960
+      },
+      "Mesh / IcosahedronGeometry": {
+        "calls": 4,
+        "tri": 0
+      },
+      "Mesh / BoxGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "biomeDress / bio-wood": {
+        "calls": 2,
+        "tri": 1200
+      },
+      "biomeDress / bio-plant": {
+        "calls": 4,
+        "tri": 144
+      },
+      "Muros / PlaneGeometry": {
+        "calls": 1,
+        "tri": 2
+      },
+      "Acampada / Ribera y sotobosque": {
+        "calls": 1,
+        "tri": 11736
+      },
+      "explore / CylinderGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "biomeDress / BufferGeometry": {
+        "calls": 2,
+        "tri": 1700
+      },
+      "Sprite / BufferGeometry": {
+        "calls": 11,
+        "tri": 22
+      },
+      "explore / PlaneGeometry": {
+        "calls": 2,
+        "tri": 4
+      },
+      "explore / BoxGeometry": {
+        "calls": 1,
+        "tri": 12
+      },
+      "Mesh / BufferGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / CircleGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / RingGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "biomeDress / bio-shaft": {
+        "calls": 4,
+        "tri": 32
+      },
+      "LineSegments / BufferGeometry": {
+        "calls": 1,
+        "tri": 0
+      }
+    }
+  },
+  "detalle-lobo": {
+    "x": 459,
+    "y": 198.7,
+    "dir": 4.53238898038469,
+    "cid": "r02.s01.p2",
+    "region": 9,
+    "calls": 74,
+    "tris": 124346,
+    "groups": {
+      "ruinas / BufferGeometry": {
+        "calls": 27,
+        "tri": 3158
+      },
+      "Muros / BufferGeometry": {
+        "calls": 30,
+        "tri": 78580
+      },
+      "parkour / BufferGeometry": {
+        "calls": 4,
+        "tri": 412
+      },
+      "parkour / BoxGeometry": {
+        "calls": 3,
+        "tri": 36
+      },
+      "biomeDress / BufferGeometry": {
+        "calls": 8,
+        "tri": 8240
+      },
+      "Group / BufferGeometry": {
+        "calls": 36,
+        "tri": 71776
+      },
+      "Mesh / SphereGeometry": {
+        "calls": 2,
+        "tri": 960
+      },
+      "Mesh / IcosahedronGeometry": {
+        "calls": 4,
+        "tri": 0
+      },
+      "Mesh / BoxGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "biomeDress / bio-stone": {
+        "calls": 6,
+        "tri": 8372
+      },
+      "biomeDress / bio-plant": {
+        "calls": 4,
+        "tri": 138
+      },
+      "biomeDress / bio-iron": {
+        "calls": 2,
+        "tri": 400
+      },
+      "biomeDress / bio-glyph": {
+        "calls": 2,
+        "tri": 12
+      },
+      "explore / CylinderGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "Muros / PlaneGeometry": {
+        "calls": 1,
+        "tri": 2
+      },
+      "Mesh / BufferGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / CircleGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / RingGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Group / PlaneGeometry": {
+        "calls": 1,
+        "tri": 192
+      },
+      "LineSegments / BufferGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "biomeParticles / biomeParticles": {
+        "calls": 1,
+        "tri": 0
+      }
+    }
+  },
+  "detalle-caiman": {
+    "x": 640.03527618041,
+    "y": 588.8637033051563,
+    "dir": 4.270589592585541,
+    "cid": "r02.s08.p3",
+    "region": 16,
+    "calls": 67,
+    "tris": 161789,
+    "groups": {
+      "ruinas / BufferGeometry": {
+        "calls": 30,
+        "tri": 3434
+      },
+      "biomeDress / BufferGeometry": {
+        "calls": 3,
+        "tri": 9140
+      },
+      "Group / BufferGeometry": {
+        "calls": 4,
+        "tri": 42180
+      },
+      "Mesh / SphereGeometry": {
+        "calls": 2,
+        "tri": 960
+      },
+      "Mesh / IcosahedronGeometry": {
+        "calls": 4,
+        "tri": 0
+      },
+      "Mesh / BoxGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "biomeDress / bio-stone": {
+        "calls": 1,
+        "tri": 408
+      },
+      "biomeDress / bio-wood": {
+        "calls": 6,
+        "tri": 10992
+      },
+      "biomeDress / bio-plant": {
+        "calls": 5,
+        "tri": 134
+      },
+      "biomeDress / bio-blade": {
+        "calls": 4,
+        "tri": 293
+      },
+      "explore / CylinderGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "Muros / BufferGeometry": {
+        "calls": 20,
+        "tri": 123822
+      },
+      "Mesh / BufferGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / CircleGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Mesh / RingGeometry": {
+        "calls": 2,
+        "tri": 0
+      },
+      "Group / PlaneGeometry": {
+        "calls": 1,
+        "tri": 192
+      },
+      "biomeDress / bio-water": {
+        "calls": 4,
+        "tri": 1028
+      },
+      "LineSegments / BufferGeometry": {
+        "calls": 1,
+        "tri": 0
+      },
+      "biomeParticles / biomeParticles": {
+        "calls": 1,
+        "tri": 0
+      }
+    }
+  }
+}
