@@ -110,7 +110,7 @@ export class ParkourLayer {
 
   /** M5B: rasgo sólido (no piedras del pantano) que pisa un círculo en el suelo, o null. */
   solidAt(f, x, y, r) {
-    for (const ft of this.near(f, x - r, y - r, x + r, y + r)) if (ft.k !== PK.STONE && hitBox(ft, x, y, r)) return ft;
+    for (const ft of this.near(f, x - r, y - r, x + r, y + r)) if (ft.k !== PK.STONE && !ft.under && hitBox(ft, x, y, r)) return ft;
     return null;
   }
   /** Punto libre más cercano fuera de los rasgos (espiral de 0,5 u), o null. */
@@ -160,6 +160,7 @@ export class ParkourLayer {
     for (const ft of L) {
       if (!hitBox(ft, x, y, r)) continue;
       let blocks, obstacle = ft;
+      if (ft.under && (c.z || 0) + 1.8 <= ft.under) continue;
       if (ft.k === PK.CRAWL) {
         if (who === 'player') blocks = !(c.crouch || (c.z || 0) >= ft.top - MOVE.step);
         else if (who === 'npc') blocks = false;
@@ -201,10 +202,13 @@ export class ParkourLayer {
   }
 
   /** Techo más bajo encima (pasos bajos): Infinity si no hay. */
-  ceilAt(f, x, y, r = 0.3) {
+  ceilAt(f, x, y, r = 0.3, z = 0) {
     const L = this.near(f, x - r, y - r, x + r, y + r);
     let c = Infinity;
-    for (const ft of L) if (ft.k === PK.CRAWL && hitBox(ft, x, y, Math.min(r, 0.25))) c = Math.min(c, ft.h);
+    for (const ft of L) {
+      if (ft.k === PK.CRAWL && hitBox(ft, x, y, Math.min(r, 0.25))) c = Math.min(c, ft.h);
+      if (ft.under && z < ft.under && hitBox(ft,x,y,Math.min(r,0.25))) c = Math.min(c,ft.under);
+    }
     return c;
   }
 
@@ -245,7 +249,7 @@ export class ParkourLayer {
     let best = null, bt = Infinity;
     const L = this.near(f, x - 1.6, y - 1.6, x + 1.6, y + 1.6);
     for (const ft of L) {
-      if (ft.k === PK.CRAWL) continue;
+      if (ft.k === PK.CRAWL || (ft.under && z + 1.8 <= ft.under)) continue;
       if (ft.h <= z + MOVE.step) continue;                      // ya está encima o es un escalón
       const t = rayBox(ft, x, y, dx, dy, 0.3);
       if (t === null || t > 1.15 || t >= bt) continue;
@@ -267,7 +271,7 @@ export class ParkourLayer {
     }
     if (rel <= MOVE.mantleMax) {
       const to = onTop(0.55);
-      if (!free(to.x, to.y, ft.h) || this.ceilAt(f, to.x, to.y) < ft.h + 1.6) return null;
+      if (!free(to.x, to.y, ft.h) || this.ceilAt(f, to.x, to.y, .3, ft.h) < ft.h + 1.6) return null;
       return { act: rel > MOVE.hangOver ? 'hang' : 'mantle', ft, side, from: { x, y, z }, to: { ...to, z: ft.h }, h: ft.h, face: { x: ex, y: ey } };
     }
     if (ft.climb & side) {

@@ -18,7 +18,7 @@ try {
     const [id, label, opts] = command.split('/');
     const path =
       'docs/codex/arte-05/' +
-      (['2', '3'].includes(process.env.LOTE) ? 'lote' + process.env.LOTE + '/' : '') +
+      (['2', '3', '4'].includes(process.env.LOTE) ? 'lote' + process.env.LOTE + '/' : '') +
       (label || id) +
       '.jpg';
     await p.evaluate(([id, opts]) => art04.show('a04.' + id, opts), [id, JSON.parse(opts || '{}')]);

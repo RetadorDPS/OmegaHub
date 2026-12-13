@@ -64,7 +64,7 @@ export function contextHint(p, game) {
 /** ¿Puede ponerse de pie aquí (sin techo bajo encima)? */
 export function canStand(p, game) {
   const pk = game.world.pk; if (!pk) return true;
-  return pk.ceilAt(p.floor, p.x, p.y, p.radius) >= (p.z || 0) + 1.75;
+  return pk.ceilAt(p.floor, p.x, p.y, p.radius, p.z || 0) >= (p.z || 0) + 1.75;
 }
 
 function startAction(p, game, r, mv) {
@@ -248,9 +248,15 @@ export function stepVertical(p, dt, game) {
     mv.t += dt;
     p.vz -= MOVE.gravity * dt;
     p.z = z + p.vz * dt;
+    // Evaluar desde el nivel de salida, también bajo un tablero de doble circulación.
+    if (p.vz > 0 && pk) {
+      const ceiling = pk.ceilAt(p.floor,p.x,p.y,p.radius,z);
+      if (ceiling < p.z + 1.75) {
+        p.vz = 0;
+        if (w.courtVersion && ceiling >= z + 1.75) p.z = ceiling - 1.75;
+      }
+    }
     if (p.z > mv.peak) mv.peak = p.z;
-    // techo bajo encima: la cabeza no lo atraviesa
-    if (p.vz > 0 && pk && pk.ceilAt(p.floor, p.x, p.y, p.radius) < p.z + 1.75) p.vz = 0;
     if (p.vz <= 0 && p.z <= g) { p.z = g; land(p, game, mv.peak - g); }
     return;
   }

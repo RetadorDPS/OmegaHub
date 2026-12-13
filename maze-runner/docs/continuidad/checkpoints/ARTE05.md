@@ -1,6 +1,12 @@
-# Arte 05 · Reanudar desde el lote 3
+# Arte 05 · Reanudar desde el lote 4
 
-> **Integración por Claude Code · 13 de diciembre de 2026.** El lote 3 (`47fbfe11`) está integrado en `claude/funny-edison-k3a4i4`: Preview A (tal cual) y Preview B (candidato con las altas de L3 sólo en partidas que ya las guardaron, familia y ecología de zorro, lince y oso). Estado y pruebas: [INTEGRACION_CLAUDE.md](../../codex/arte-05/INTEGRACION_CLAUDE.md).
+**Misión abierta.** `codex/arte-05-lote-4` desde `47fbfe11d87f9b508a6b430bf68e81788944d32c`. Ejecutable `c36dd4f2e23b6fc94db25d5cf92776dd2860b928`. [Imágenes](../../codex/arte-05/lote4/PARA_CHATGPT.md) · [Informe](../../codex/arte-05/lote4/INFORME.md) · [Guía de Claude](../../../DESPLEGAR_CON_CLAUDE.md).
+
+Codex mantiene la producción gráfica. Claude Code mantiene IA, progresión, inventario, integración y despliegue. Conservar wx.courts=1 al leer y guardar sus ranuras. Las previas y el cooperativo mantienen el trazado anterior. La semilla 4242 permite inspeccionar los ocho recintos. Faltan pruebas móviles y regresión completa antes de activar en producción. No habilitar los 16 encuentros por el mero hecho de tener modelos.
+
+Siguiente sesión de arte. Atacar los picos de geometría en los sectores 1, 4 y 5. Revisar apoyos del oso, cuello y barba, ajuste de las correas en combate, volúmenes de cámara y transición entre los muros originales y las plazas. Mantener los índices de comprobación de los 190 diseños separados de las aprobaciones. No se han completado los territorios futuros.
+
+## Histórico del lote 3
 
 **Misión abierta.** `codex/produccion-artistica-05` · ejecutable `47fbfe11d87f9b508a6b430bf68e81788944d32c` sobre `a2a5ac7d0c8d7ef7d769d0b8060761343ab2c5b4`. Evidencias `4525b0300d380f71167f96d645e8381c13ec386c` y corrección de apoyos con 36 pruebas laterales en el ejecutable actual. [Informe](../../codex/arte-05/lote3/INFORME.md), [41 capturas y mediciones](../../codex/arte-05/lote3/PARA_CHATGPT.md) y [entrega para Claude](../../../DESPLEGAR_CON_CLAUDE.md).
 

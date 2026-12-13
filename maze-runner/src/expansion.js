@@ -49,6 +49,7 @@ export class Expansion {
     this.game = game;
     this.state = fresh();
     if(this.world?.art053)this.state.art053=true;
+    if(this.world?.courtVersion)this.state.courts=this.world.courtVersion;
     this.t = 0;
     this.active = 0;
   }
@@ -67,7 +68,8 @@ export class Expansion {
   /** Carga tolerante: claves desconocidas o de otro mundo se ignoran. */
   load(d) {
     const s = fresh();
-    if(this.world?.art053 && d?.art053===true)s.art053=true;
+    if(this.world?.art053)s.art053=true;   // Integración: también al migrar una partida anterior (game.js)
+    if(this.world?.courtVersion && d?.courts===1)s.courts=1;
     if (d && typeof d === 'object') {
       for (const k of ['disc', 'gates', 'chests', 'remains', 'mats', 'kills', 'secrets', 'marks', 'lairs', 'stash', 'enc', 'best', 'eco', 'know']) {   // M6B-1: guaridas, alijos, encuentros, bestiario · M6C: presas del día por sector y lo que sabes de cada especie
         if (d[k] && typeof d[k] === 'object') s[k] = { ...d[k] };

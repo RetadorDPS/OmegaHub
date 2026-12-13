@@ -17,6 +17,7 @@
 import { carveGuardianChamber, gateBlocks, inChamber } from './legacyworld.js';
 import { makeRng } from './rng.js';
 import { expandWorld, GATE_BASE } from './worldx.js';
+import { buildCourts, excavate } from './recintos.js';
 import { buildBiomeLayer } from './biomeworld.js';
 import { buildExploreLayer } from './exploreworld.js';
 import { buildPopulation } from './population.js';
@@ -61,7 +62,8 @@ const SECTOR_DEF = [
 const GLADE = 4; // índice de bloque r=1,c=1
 
 export class World {
-  constructor(seed, art053 = true) {
+  constructor(seed, art053 = true, layout = 0) {
+    this.courtVersion = art053 && layout === 1 ? 1 : 0;
     this.art053 = art053;
     this.seed = seed >>> 0;
     this.rng = makeRng(this.seed);
@@ -96,6 +98,7 @@ export class World {
     // M6B-2: la Cámara del Custodio, tallada en roca maciza del subsuelo
     // (fuera de la Región 1, sin azar, después de todo lo anterior)
     this.chamber = World.legacyOnly || World.noChamber ? null : carveGuardianChamber(this, { T, FL });
+    this.courts = this.courtVersion && this.pk ? buildCourts(this,T,DIL) : [];
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */
@@ -747,6 +750,8 @@ export class World {
         }
       }
     }
+    if (this.courtVersion) this.courtRevision = (this.courtRevision || 0) + 1;
+    for (const room of this.courts) if (room.sid === sector) excavate(this,room,T,DIL);
     this.buildCellLists();
     this.flowValidFloor = -1;
     this.version = (this.version || 0) + 1;

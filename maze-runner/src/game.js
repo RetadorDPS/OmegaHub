@@ -14,6 +14,7 @@
      usarlos cuando haga falta.
    ============================================================= */
 
+import {layout054} from './recintos.js';
 import { rollLoot, rollLootAt, countKill } from './loot.js';
 import { physicalLoot, collector, dropLoot, takeBag } from './lootdrop.js';
 import { stageAt } from './data/territory.js';
@@ -318,13 +319,11 @@ export class Game {
     this.runId = newRunId(); this.runCreated = Date.now(); this.saveSeq = 0;
     this.lastDeath = null;
     this.reshuffleLog = [];
-    // Integración Arte 05 (Claude): las altas de Arte 05 L3 (zorro, lince, oso y
-    // terrazas transitables) esperan la validación de balance y la prueba física.
-    // Las partidas nuevas no las reciben; una partida que ya las guardó
-    // (wx.art053 === true, creada en la Preview de Codex) las conserva.
-    // Para activarlas en partidas nuevas: volver a (!resume || resume.wx?.art053 === true).
-    const art053 = !this._coopRun && !this._expRun && !!resume && resume.wx?.art053 === true;
-    this.world = new World(this.seed, art053);
+    // Arte 05: zorro, lince, oso y terrazas en toda partida individual, también en las
+    // guardadas antes (migración: se añaden al final, sin desplazar índices). Los recintos
+    // de L4 cambian el trazado: sólo partidas nuevas (layout054). Cooperativo y expedición, no.
+    const art053 = !this._coopRun && !this._expRun && (!resume || resume.wx?.art053 !== false);
+    this.world = new World(this.seed, art053, layout054(resume, art053));
     // Piloto web optativo, únicamente en una nueva partida individual de prueba.
     this.renderer?.art04?.dispose();
     if (this.renderer?.art04) this.renderer.art04 = null;

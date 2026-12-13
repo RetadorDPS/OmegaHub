@@ -535,21 +535,63 @@ const SET_BASE = { explorador: 'peto_saco', cazador: 'peto_cuero', hueso: 'peto_
 
 // detalles propios de cada coraza (anclaje del torso: cintura en y 0; tpt(ángulo, y, separación))
 const SET_EXTRA = {
-  explorador(THREE, kit, g) {   // bandolera y bolsas
-    const st = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.56, 0.006), matOf(THREE, kit, 'leatherTan')); const f = tpt(0, 0.24, 0.024); st.position.set(0, 0.24, f[2]); st.rotation.z = 0.78; g.add(st);
-    for (const s of [1, -1]) { const p = tpt(s * 0.62, 0.06, 0.03); const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.03), matOf(THREE, kit, 'seamTan')); b.position.set(p[0], p[1], p[2]); b.rotation.y = s * 0.62; g.add(b); }
+  explorador(THREE, kit, g) {
+    // Bandolera cosida sobre el patrón del torso, con dos cartucheras de fuelle.
+    const P = piece(THREE, kit, 'alforjas');
+    const line = (dx, gap) => Array.from({length:15}, (_,j) => {
+      const t=j/14;
+      return tpt(.88 - 1.53*t + dx, .052 + .397*t, gap);
+    });
+    P.add('cuerpo','leatherTan',P.strap(line(0,.026),.043,.005,tout));
+    for (const s of [-1,1]) {
+      P.add('hilo','leatherDark',P.tube(line(.088*s,.03),.0015,4));
+      const a=s*.685;
+      const pouch=(u,v)=>tpt(a+.525*(u-.5),.034+.093*v,.025+.046*(1-(2*u-1)**4)*(.55+.45*Math.sin(Math.PI*v)));
+      P.add('cuerpo','leatherDark',P.patch(8,5,pouch,{thick:.004,ref:tref}));
+      P.add('cuerpo','leatherTan',P.patch(8,4,(u,v)=>{
+        const p=pouch(u,.46+.54*v+.11*Math.abs(2*u-1)*(1-v));
+        return v3.add(p,v3.mul(tout(p),.005));
+      },{thick:.003,ref:tref}));
+      P.add('herrajes','brass',P.sph(.007,7,5),tpt(a,.085,.078));
+    }
+    g.add(...P.done().children.slice());
   },
   cazador(THREE, kit, g) {      // manto de piel y collar de colmillos
     const m = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.05, 6, 18), matOf(THREE, kit, 'fur')); m.rotation.x = Math.PI / 2; m.scale.set(1.18, 0.82, 0.8); m.position.y = 0.46; g.add(m);
     for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.28; const p = tpt(a, 0.37 - Math.abs(i - 2) * 0.012, 0.02); const c = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.035, 5), matOf(THREE, kit, 'boneDark')); c.position.set(p[0], p[1], p[2]); c.rotation.x = Math.PI; g.add(c); }
   },
-  hueso(THREE, kit, g) {        // costillas por delante y esternón
-    for (const y of [0.13, 0.2, 0.27, 0.34]) { for (const s of [1, -1]) { const p = tpt(s * 0.42, y, 0.03); const r = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.016, 0.014), matOf(THREE, kit, 'boneDark')); r.position.set(p[0], p[1], p[2]); r.rotation.set(0, s * 0.42, s * -0.22); g.add(r); } }
-    const p = tpt(0, 0.24, 0.032); const st = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.3, 0.016), matOf(THREE, kit, 'bone')); st.position.set(0, 0.24, p[2]); g.add(st);
+  hueso(THREE, kit, g) {
+    // El esternón cubre el arranque de las costillas curvas.
+    const P=piece(THREE,kit,'costillar');
+    for(let i=0;i<5;i++) for(const s of [-1,1]){
+      const points=Array.from({length:10},(_,j)=>{
+        const t=j/9;
+        return tpt(s*(.031+t*(1.28-.068*Math.abs(i-2))),.104+i*.056+.047*Math.sin(t*Math.PI)-t*.03,.039-.012*t);
+      });
+      P.add('costillas','boneDark',P.strap(points,t=>.008+.035*Math.sin((.12+.86*t)*Math.PI),.012,tout));
+    }
+    P.add('quilla','boneDark',P.strap(Array.from({length:9},(_,j)=>tpt(0,.065+.042*j,.048)),t=>.014+.034*Math.sin(t*2.7),.013,tout));
+    g.add(...P.done().children.slice());
   },
-  guerrero(THREE, kit, g) {     // tabardo rojo delante y detrás
-    for (const s of [1, -1]) { const p = tpt(s > 0 ? 0 : Math.PI, 0.1, 0.032); const t = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.42, 0.008), matOf(THREE, kit, 'clothRed')); t.position.set(0, 0.07, p[2]); g.add(t); }
-    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 4, 20), matOf(THREE, kit, 'leatherDark')); belt.rotation.x = Math.PI / 2; belt.scale.set(1.02, 0.78, 1); belt.position.y = 0.03; g.add(belt);
+  guerrero(THREE, kit, g) {
+    const P=piece(THREE,kit,'pendon');
+    for(const a of [0,Math.PI]){
+      const cloth=(u,v,gap=0)=>{
+        const x=2*u-1;
+        const y=.381-(.414-.072*Math.abs(x))*v;
+        return tpt(a+x*(.45+.159*v),y,.033+gap+(.003+.007*v)*Math.cos(11*x+v)+.013*v*v);
+      };
+      P.add('pliegues','clothRed',P.patch(18,9,cloth,{thick:0,ref:tref}));
+      for(const x of [.046,.923]) P.add('orla','brass',P.patch(1,8,(u,v)=>cloth(x+.031*u,v,.002),{ref:tref}));
+      P.add('orla','brass',P.patch(16,1,(u,v)=>cloth(u,.933+v*.018,.003),{ref:tref}));
+    }
+    shell(P,'cinto','leatherDark',-180,180,.076,.114,.05,{nu:32,nv:1,thick:.006});
+    for(const s of [-1,1]){
+      const brooch=[[.31,.362],[.45,.409],[.64,.414],[.729,.391]].map(([a,y])=>tpt(a*s,y,.049));
+      P.add('cierre','leatherDark',P.strap(brooch,.026,.004,tout));
+      P.add('orla','brass',P.sph(.012,8,6),brooch[0]);
+    }
+    g.add(...P.done().children.slice());
   },
   antiguo(THREE, kit, g) {      // medallón y hombros con pátina
     const p = tpt(0, 0.33, 0.03); const d = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.008, 16), matOf(THREE, kit, 'gold')); d.rotation.x = Math.PI / 2; d.position.set(0, 0.33, p[2]); g.add(d);
@@ -573,7 +615,25 @@ function _setVariant(set) {
   const v = { id: `peto_${set}`, name: `peto_${set}`, tier: B.tier, desc: B.desc, lore: B.lore, stats: B.stats, icon: B.icon, base: B.id };
   for (const fn of ['build', 'buildPauldron', 'buildBelt', 'buildThigh', 'buildShin']) {
     if (typeof B[fn] !== 'function') continue;
-    v[fn] = (THREE, kit, ...a) => { const g = _reskin(THREE, kit, B[fn](THREE, kit, ...a), remap); if (fn === 'build' && X && g) X(THREE, kit, g, ...a); return g; };
+    v[fn] = (THREE, kit, ...a) => {
+      const g = _reskin(THREE, kit, B[fn](THREE, kit, ...a), remap);
+      if (fn === 'build' && X && g) {
+        X(THREE, kit, g, ...a);
+        if (['explorador','hueso','guerrero'].includes(set)) {
+          // Aplanar la vuelta sobre el hombro. Las correas quedan bajo la hombrera móvil.
+          g.traverse(o => {
+            if (!o.isMesh || !/:(correas|hombros)/.test(o.name)) return;
+            const p=o.geometry.attributes.position;
+            for (let j=0;j<p.count;j++){
+              const y=p.getY(j);
+              if(y>.396) p.setY(j,.396+(y-.396)*.43);
+            }
+            o.geometry.computeVertexNormals();
+          });
+        }
+      }
+      return g;
+    };
   }
   return v;
 }

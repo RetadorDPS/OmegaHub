@@ -24,4 +24,4 @@ for (const entry of staging) {
     await assert.rejects(rehearse(id, { chamber, radius, height }), /insuficiente/);
   }
 }
-fs.writeFileSync('docs/codex/arte-05/lote3/reservas.json', JSON.stringify(staging, null, 2));
+fs.writeFileSync('docs/codex/arte-05/lote4/reservas.json', JSON.stringify(staging, null, 2));

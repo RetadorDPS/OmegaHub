@@ -1,0 +1,3372 @@
+[
+  {
+    "id": "a04.espada.01",
+    "name": "Bronce del vado",
+    "anchor": "machete",
+    "base": "espada_bronce",
+    "movil": {
+      "meshes": 1,
+      "tris": 1120
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3304
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El bronce inicial se lee negro, sin una pátina identificable.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.02",
+    "name": "Juncia",
+    "anchor": "machete",
+    "base": "espada_peregrino",
+    "movil": {
+      "meshes": 1,
+      "tris": 1180
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3364
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Juncia pierde el perfil sobre fondo medio.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.03",
+    "name": "Grada norte",
+    "anchor": "machete",
+    "base": "espada_chapa",
+    "movil": {
+      "meshes": 1,
+      "tris": 1280
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3984
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El canal ancho de Grada funciona, falta un remate propio.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.04",
+    "name": "Lengua de sal",
+    "anchor": "machete",
+    "base": "espada_brann",
+    "movil": {
+      "meshes": 1,
+      "tris": 1372
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4092
+    },
+    "prior": "Variante visual",
+    "note": "Lengua y Juncia comparten la lectura de aguja.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.05",
+    "name": "Corte de la luna",
+    "anchor": "machete",
+    "base": "espada_cruel",
+    "movil": {
+      "meshes": 1,
+      "tris": 1280
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3984
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La curva tiene buena tensión visual, la guarda se confunde con la mano.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.06",
+    "name": "Alfanje de azogue",
+    "anchor": "machete",
+    "base": "alfanje",
+    "movil": {
+      "meshes": 1,
+      "tris": 1372
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4092
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Triángulo de la guarda muy plano en tres cuartos.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.07",
+    "name": "Bastarda gris",
+    "anchor": "machete",
+    "base": "espada_bastarda",
+    "movil": {
+      "meshes": 1,
+      "tris": 1280
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3984
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Buena simetría de Bastarda, falta una transición entre metales.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.08",
+    "name": "Estocada de vidrio",
+    "anchor": "machete",
+    "base": "espada_aguijon",
+    "movil": {
+      "meshes": 1,
+      "tris": 1340
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4044
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Estocada desaparece al alejar la cámara.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.09",
+    "name": "Aleta de carpa",
+    "anchor": "machete",
+    "base": "espada_machete_area",
+    "movil": {
+      "meshes": 1,
+      "tris": 1120
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3304
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La curvatura de Aleta se entiende, el latón queda uniforme.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.10",
+    "name": "Guadaña del sol",
+    "anchor": "machete",
+    "base": "machete_desbroce",
+    "movil": {
+      "meshes": 1,
+      "tris": 1340
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4044
+    },
+    "prior": "Variante visual",
+    "note": "Guadaña comparte contorno con Alfanje sin identidad solar.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.11",
+    "name": "Montante partido",
+    "anchor": "machete",
+    "base": "mandoble_ruinas",
+    "movil": {
+      "meshes": 1,
+      "tris": 1312
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4032
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "El supuesto corte del montante apenas se percibe.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.12",
+    "name": "Quilla",
+    "anchor": "machete",
+    "base": "espada_peregrino",
+    "movil": {
+      "meshes": 1,
+      "tris": 1372
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4092
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Quilla tiene buena silueta de hoja, falta contraste en la espiga visual central.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.13",
+    "name": "Trébol del vigía",
+    "anchor": "machete",
+    "base": "espada_brann",
+    "movil": {
+      "meshes": 1,
+      "tris": 1280
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3984
+    },
+    "prior": "Variante visual",
+    "note": "Trébol reutiliza la lectura recta de Juncia.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.14",
+    "name": "Niebla serpentina",
+    "anchor": "machete",
+    "base": "espada_peregrino",
+    "movil": {
+      "meshes": 1,
+      "tris": 2140
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4844
+    },
+    "prior": "Recurso experimental",
+    "note": "El perfil ondulado destaca, revisar parpadeo a distancia.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.15",
+    "name": "Vela de plata",
+    "anchor": "machete",
+    "base": "alfanje",
+    "movil": {
+      "meshes": 1,
+      "tris": 1120
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3304
+    },
+    "prior": "Variante visual",
+    "note": "Vela se parece a Corte de la luna vista de lado.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.16",
+    "name": "Colmillo doble",
+    "anchor": "machete",
+    "base": "espada_cruel",
+    "movil": {
+      "meshes": 1,
+      "tris": 1412
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4132
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La cesta larga genera un hueco extraño junto al guante.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.17",
+    "name": "Espina de arrecife",
+    "anchor": "machete",
+    "base": "espada_dentada",
+    "movil": {
+      "meshes": 1,
+      "tris": 2080
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4784
+    },
+    "prior": "Recurso experimental",
+    "note": "La sierra ocupa todo el borde y compite con el personaje.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.18",
+    "name": "Lamento real",
+    "anchor": "machete",
+    "base": "montante_hierro",
+    "movil": {
+      "meshes": 1,
+      "tris": 2140
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4844
+    },
+    "prior": "Variante visual",
+    "note": "Segunda ondulación muy próxima a Niebla.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.19",
+    "name": "Mandoble del eclipse",
+    "anchor": "machete",
+    "base": "filo_custodio",
+    "movil": {
+      "meshes": 1,
+      "tris": 1352
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4072
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Mandoble reconocible, comprobar pose a dos manos y reflejo del acero.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.espada.20",
+    "name": "Reina de mareas",
+    "anchor": "machete",
+    "base": "montante_hierro",
+    "movil": {
+      "meshes": 1,
+      "tris": 1380
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4084
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Las aletas de Reina se confunden con el borde al girar.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.daga.01",
+    "name": "Lasca",
+    "anchor": "machete",
+    "base": "daga_hueso",
+    "movil": {
+      "meshes": 1,
+      "tris": 1120
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3304
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Lasca presenta un plano central demasiado oscuro.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.daga.02",
+    "name": "Estilete de brezo",
+    "anchor": "machete",
+    "base": "estilete",
+    "movil": {
+      "meshes": 1,
+      "tris": 1372
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4092
+    },
+    "prior": "Recurso experimental",
+    "note": "Aro abierto muy grande respecto al puño.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.daga.03",
+    "name": "Abrecartas del prior",
+    "anchor": "machete",
+    "base": "daga_corredor",
+    "movil": {
+      "meshes": 1,
+      "tris": 1120
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3304
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El abrecartas se distingue, necesita detalle de taller.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.daga.04",
+    "name": "Diente de oso",
+    "anchor": "machete",
+    "base": "cuchillo_monte",
+    "movil": {
+      "meshes": 1,
+      "tris": 1340
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4044
+    },
+    "prior": "Variante visual",
+    "note": "La media curva recuerda al alfanje reducido.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.daga.05",
+    "name": "Media luna",
+    "anchor": "machete",
+    "base": "cuchillo_curvo",
+    "movil": {
+      "meshes": 1,
+      "tris": 1280
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3984
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Guarda inspirada en alas sin relieve lateral.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.daga.06",
+    "name": "Alacrán",
+    "anchor": "machete",
+    "base": "daga_ritual",
+    "movil": {
+      "meshes": 1,
+      "tris": 1372
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4092
+    },
+    "prior": "Recurso experimental",
+    "note": "La cesta de Alacrán pesa visualmente tanto como la hoja.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.daga.07",
+    "name": "Desollador",
+    "anchor": "machete",
+    "base": "daga_hueso",
+    "movil": {
+      "meshes": 1,
+      "tris": 1920
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4104
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Dentado uniforme de Desollador, lectura mecánica.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.daga.08",
+    "name": "Aguja de nácar",
+    "anchor": "machete",
+    "base": "estilete",
+    "movil": {
+      "meshes": 1,
+      "tris": 2172
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4892
+    },
+    "prior": "Variante visual",
+    "note": "Aguja repite Niebla y la guarda del Estilete.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.daga.09",
+    "name": "Puñal del augur",
+    "anchor": "machete",
+    "base": "daga_corredor",
+    "movil": {
+      "meshes": 1,
+      "tris": 1320
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4024
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El perfil vegetal del Augur funciona, falta escala de grabado.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.daga.10",
+    "name": "Bíforo",
+    "anchor": "machete",
+    "base": "cuchillo_monte",
+    "movil": {
+      "meshes": 1,
+      "tris": 1380
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4084
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Bíforo no comunica el doble perfil desde la cámara del jugador.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.01",
+    "name": "Pedernal",
+    "anchor": "machete",
+    "base": "hacha_area",
+    "movil": {
+      "meshes": 1,
+      "tris": 684
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2608
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "El pedernal parece acero negro limpio.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.02",
+    "name": "Cuña del leñador",
+    "anchor": "machete",
+    "base": "hachuela",
+    "movil": {
+      "meshes": 1,
+      "tris": 684
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2608
+    },
+    "prior": "Variante visual",
+    "note": "Cuña corta con el mismo mango recto del primer diseño.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.03",
+    "name": "Barba de hierro",
+    "anchor": "machete",
+    "base": "hacha_barbada",
+    "movil": {
+      "meshes": 1,
+      "tris": 684
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2608
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El faldón ancho de Barba es reconocible, el borde parece blanco plano.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.04",
+    "name": "Luna de cobre",
+    "anchor": "machete",
+    "base": "hacha_hueso",
+    "movil": {
+      "meshes": 1,
+      "tris": 684
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2608
+    },
+    "prior": "Variante visual",
+    "note": "La media luna se pierde frente al patrón de Cuña.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.05",
+    "name": "Pico del hielo",
+    "anchor": "machete",
+    "base": "hachuela",
+    "movil": {
+      "meshes": 1,
+      "tris": 684
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2608
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Pico se percibe como otra cuña compacta.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.06",
+    "name": "Alabarda corta",
+    "anchor": "machete",
+    "base": "hacha_barbada",
+    "movil": {
+      "meshes": 1,
+      "tris": 684
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2608
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El óxido funciona sólo de cerca, falta ruptura del eje.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.07",
+    "name": "Astilla doble",
+    "anchor": "machete",
+    "base": "hacha_doble",
+    "movil": {
+      "meshes": 1,
+      "tris": 772
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2756
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La simetría doble necesita ornamentos en profundidad.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.08",
+    "name": "Creciente roja",
+    "anchor": "machete",
+    "base": "hacha_verdugo",
+    "movil": {
+      "meshes": 1,
+      "tris": 772
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2756
+    },
+    "prior": "Variante visual",
+    "note": "Creciente hereda la cabeza doble de Astilla.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.09",
+    "name": "Garra del minero",
+    "anchor": "machete",
+    "base": "hacha_barbada",
+    "movil": {
+      "meshes": 1,
+      "tris": 684
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2608
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Garra no transmite origen minero.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.10",
+    "name": "Verdugo del paso",
+    "anchor": "machete",
+    "base": "hacha_verdugo",
+    "movil": {
+      "meshes": 1,
+      "tris": 684
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2608
+    },
+    "prior": "Variante visual",
+    "note": "Verdugo se confunde con Luna en silueta.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.11",
+    "name": "Mariposa de bronce",
+    "anchor": "machete",
+    "base": "hacha_doble",
+    "movil": {
+      "meshes": 1,
+      "tris": 772
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2756
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Mariposa tiene vuelo propio, revisar la segunda mano.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.hacha.12",
+    "name": "Doble ocaso",
+    "anchor": "machete",
+    "base": "hacha_doble",
+    "movil": {
+      "meshes": 1,
+      "tris": 772
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2756
+    },
+    "prior": "Variante visual",
+    "note": "Ocaso depende del naranja para diferenciarse de Creciente.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.maza.01",
+    "name": "Nudo de olmo",
+    "anchor": "machete",
+    "base": "maza_hueso",
+    "movil": {
+      "meshes": 1,
+      "tris": 692
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2636
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "El nudo de olmo se lee como un cristal facetado.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.maza.02",
+    "name": "León de cantera",
+    "anchor": "machete",
+    "base": "martillo_forja",
+    "movil": {
+      "meshes": 1,
+      "tris": 596
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2460
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El bloque de León necesita relieve de cantera.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.maza.03",
+    "name": "Aguacero",
+    "anchor": "machete",
+    "base": "maza_clavos",
+    "movil": {
+      "meshes": 1,
+      "tris": 884
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2868
+    },
+    "prior": "Recurso experimental",
+    "note": "Aguacero parece una joya ceremonial.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.maza.04",
+    "name": "Llamador",
+    "anchor": "machete",
+    "base": "maza_rebordes",
+    "movil": {
+      "meshes": 1,
+      "tris": 800
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2804
+    },
+    "prior": "Variante visual",
+    "note": "Llamador repite el facetado de Nudo.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.maza.05",
+    "name": "Martillo de columnas",
+    "anchor": "machete",
+    "base": "martillo_asedio",
+    "movil": {
+      "meshes": 1,
+      "tris": 644
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2508
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Columnas se reconoce, faltan arañazos y relieve lateral.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.maza.06",
+    "name": "Erizo",
+    "anchor": "machete",
+    "base": "lucero_alba",
+    "movil": {
+      "meshes": 1,
+      "tris": 772
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2716
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "El disco de Erizo no expresa su nombre.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.maza.07",
+    "name": "Cáliz de hierro",
+    "anchor": "machete",
+    "base": "maza_rebordes",
+    "movil": {
+      "meshes": 1,
+      "tris": 728
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2692
+    },
+    "prior": "Variante visual",
+    "note": "Cáliz conserva el diamante oscuro de Llamador.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.maza.08",
+    "name": "Yunque viajero",
+    "anchor": "machete",
+    "base": "martillo_guerra",
+    "movil": {
+      "meshes": 1,
+      "tris": 644
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2508
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Yunque tiene proporción útil, transición de cuero demasiado homogénea.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.maza.09",
+    "name": "Sol cautivo",
+    "anchor": "machete",
+    "base": "lucero_alba",
+    "movil": {
+      "meshes": 1,
+      "tris": 940
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2944
+    },
+    "prior": "Variante visual",
+    "note": "Sol repite el disco central de Erizo.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.maza.10",
+    "name": "Quebramarea",
+    "anchor": "machete",
+    "base": "quiebramuros",
+    "movil": {
+      "meshes": 1,
+      "tris": 740
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2892
+    },
+    "prior": "Recurso experimental",
+    "note": "El orbe de Quebramarea requiere revisar su escala en acción.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.01",
+    "name": "Junco",
+    "anchor": "spear",
+    "base": "lanza_tosca",
+    "movil": {
+      "meshes": 1,
+      "tris": 1064
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3290
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Junco apenas conserva separación entre punta y cuerpo.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.02",
+    "name": "Talla de hueso",
+    "anchor": "spear",
+    "base": "lanza_cazador",
+    "movil": {
+      "meshes": 1,
+      "tris": 1064
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3290
+    },
+    "prior": "Variante visual",
+    "note": "Talla de hueso queda indistinguible de Junco a distancia.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.03",
+    "name": "Pica de pozo",
+    "anchor": "spear",
+    "base": "pica_ruinas",
+    "movil": {
+      "meshes": 1,
+      "tris": 1064
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3290
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Pica requiere una lectura de perfil mayor.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.04",
+    "name": "Víbora",
+    "anchor": "spear",
+    "base": "lanza_hoja",
+    "movil": {
+      "meshes": 1,
+      "tris": 1064
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3290
+    },
+    "prior": "Variante visual",
+    "note": "Víbora no expresa curvatura en la vista corta.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.05",
+    "name": "Guja del camino",
+    "anchor": "spear",
+    "base": "lanza_tosca",
+    "movil": {
+      "meshes": 1,
+      "tris": 1100
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3346
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Guja conserva asimetría clara, metal sin contraste.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.06",
+    "name": "Arpón de río",
+    "anchor": "spear",
+    "base": "lanza_cazador",
+    "movil": {
+      "meshes": 1,
+      "tris": 620
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2568
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Arpón presenta una lectura de horquilla.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.07",
+    "name": "Tridente del estero",
+    "anchor": "spear",
+    "base": "pica_ruinas",
+    "movil": {
+      "meshes": 1,
+      "tris": 1936
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 4246
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Tridente legible a distancia, transición dorada brusca.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.08",
+    "name": "Lanza de hoja ancha",
+    "anchor": "spear",
+    "base": "lanza_hoja",
+    "movil": {
+      "meshes": 1,
+      "tris": 1064
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3290
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La hoja ancha se vuelve muy estrecha en tres cuartos.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.09",
+    "name": "Partelunas",
+    "anchor": "spear",
+    "base": "lanza_tosca",
+    "movil": {
+      "meshes": 1,
+      "tris": 1100
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3346
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Partelunas tiene perfil propio, falta distinguir cara y canto.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.10",
+    "name": "Horca del gigante",
+    "anchor": "spear",
+    "base": "lanza_cazador",
+    "movil": {
+      "meshes": 1,
+      "tris": 1136
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3446
+    },
+    "prior": "Variante visual",
+    "note": "Horca comparte silueta con Arpón.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.11",
+    "name": "Alabarda de invierno",
+    "anchor": "spear",
+    "base": "pica_ruinas",
+    "movil": {
+      "meshes": 1,
+      "tris": 1100
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3346
+    },
+    "prior": "Variante visual",
+    "note": "Alabarda parece la Guja con cabezal oscuro.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.asta.12",
+    "name": "Faro de ceniza",
+    "anchor": "spear",
+    "base": "lanza_hoja",
+    "movil": {
+      "meshes": 1,
+      "tris": 1160
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3674
+    },
+    "prior": "Recurso experimental",
+    "note": "Faro se acerca más a un cetro, validar su pose.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.01",
+    "name": "Avellano",
+    "anchor": "bow",
+    "base": "arco_rama",
+    "movil": {
+      "meshes": 2,
+      "tris": 761
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1845
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El perfil de Avellano es casi recto, pierde la veta.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.02",
+    "name": "Cuerno tibio",
+    "anchor": "bow",
+    "base": "arco_tallado",
+    "movil": {
+      "meshes": 2,
+      "tris": 761
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1845
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Cuerno conserva una curva continua, extremos muy finos.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.03",
+    "name": "Vara del bosque",
+    "anchor": "bow",
+    "base": "arco_tendon",
+    "movil": {
+      "meshes": 2,
+      "tris": 761
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1845
+    },
+    "prior": "Variante visual",
+    "note": "Vara se confunde con Avellano.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.04",
+    "name": "Tejo del cazador",
+    "anchor": "bow",
+    "base": "arco_brann",
+    "movil": {
+      "meshes": 2,
+      "tris": 761
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1845
+    },
+    "prior": "Variante visual",
+    "note": "Tejo apenas varía la curva de Cuerno.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.05",
+    "name": "Recurvo de niebla",
+    "anchor": "bow",
+    "base": "arco_cruel",
+    "movil": {
+      "meshes": 2,
+      "tris": 761
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1845
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Recurvo pierde los extremos sobre el fondo.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.06",
+    "name": "Martín pescador",
+    "anchor": "bow",
+    "base": "arco_vigia",
+    "movil": {
+      "meshes": 2,
+      "tris": 1001
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2085
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Martín destaca por las inflexiones, falta contraste de cuerda.",
+    "approved": false,
+    "revision": "Estudio L4"
+  },
+  {
+    "id": "a04.arco.07",
+    "name": "Alas de garza",
+    "anchor": "bow",
+    "base": "arco_rama",
+    "movil": {
+      "meshes": 2,
+      "tris": 881
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1965
+    },
+    "prior": "Recurso experimental",
+    "note": "Alas genera una tangencia entre adorno y cuerda.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.08",
+    "name": "Espino",
+    "anchor": "bow",
+    "base": "arco_tallado",
+    "movil": {
+      "meshes": 2,
+      "tris": 1161
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2245
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Espino se lee como un bastón partido.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.09",
+    "name": "Cuerno de cabra",
+    "anchor": "bow",
+    "base": "arco_tendon",
+    "movil": {
+      "meshes": 2,
+      "tris": 761
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1845
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El blanco de Cuerno de cabra satura en los extremos.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.10",
+    "name": "Rama bífida",
+    "anchor": "bow",
+    "base": "arco_brann",
+    "movil": {
+      "meshes": 2,
+      "tris": 1041
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2125
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "La bifurcación de Rama desaparece en perspectiva.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.11",
+    "name": "Arco de olas",
+    "anchor": "bow",
+    "base": "arco_cruel",
+    "movil": {
+      "meshes": 2,
+      "tris": 881
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1965
+    },
+    "prior": "Variante visual",
+    "note": "Olas hereda el esquema del Recurvo.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.12",
+    "name": "Creciente de marfil",
+    "anchor": "bow",
+    "base": "arco_vigia",
+    "movil": {
+      "meshes": 2,
+      "tris": 1041
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2125
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Creciente necesita variación de rugosidad en marfil.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.13",
+    "name": "Arco del roble",
+    "anchor": "bow",
+    "base": "arco_rama",
+    "movil": {
+      "meshes": 2,
+      "tris": 1161
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2245
+    },
+    "prior": "Variante visual",
+    "note": "Roble comparte el eje de Tejo.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.14",
+    "name": "Viento de páramo",
+    "anchor": "bow",
+    "base": "arco_tallado",
+    "movil": {
+      "meshes": 2,
+      "tris": 1161
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2245
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Viento necesita un distintivo en la zona de la mano.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.15",
+    "name": "Cuerda solar",
+    "anchor": "bow",
+    "base": "arco_tendon",
+    "movil": {
+      "meshes": 2,
+      "tris": 1233
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2893
+    },
+    "prior": "Recurso experimental",
+    "note": "Cuerda solar requiere pruebas con luz diurna.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.16",
+    "name": "Doble meridiano",
+    "anchor": "bow",
+    "base": "arco_brann",
+    "movil": {
+      "meshes": 2,
+      "tris": 1233
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2893
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Doble meridiano pierde el segundo contorno a distancia.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.17",
+    "name": "Árbol de hielo",
+    "anchor": "bow",
+    "base": "arco_cruel",
+    "movil": {
+      "meshes": 2,
+      "tris": 1161
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2245
+    },
+    "prior": "Variante visual",
+    "note": "Árbol repite las puntas de Martín sin presencia de hielo.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.arco.18",
+    "name": "Órbita del guardián",
+    "anchor": "bow",
+    "base": "arco_vigia",
+    "movil": {
+      "meshes": 2,
+      "tris": 1353
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 3013
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Órbita tiene terminales reconocibles sólo en primer plano.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.ballesta.01",
+    "name": "Caracola",
+    "anchor": "bow",
+    "base": null,
+    "movil": {
+      "meshes": 2,
+      "tris": 817
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1905
+    },
+    "prior": "Pendiente de integración funcional",
+    "note": "Caracola usa la pose de arco y carece de familia funcional.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.ballesta.02",
+    "name": "Gavilán",
+    "anchor": "bow",
+    "base": null,
+    "movil": {
+      "meshes": 2,
+      "tris": 817
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1905
+    },
+    "prior": "Variante visual",
+    "note": "Gavilán mantiene la silueta horizontal de Caracola.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.ballesta.03",
+    "name": "Raíz tensa",
+    "anchor": "bow",
+    "base": null,
+    "movil": {
+      "meshes": 2,
+      "tris": 817
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1905
+    },
+    "prior": "Recurso experimental",
+    "note": "Raíz ensancha el frente pero falta verificar la pose de arco.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.ballesta.04",
+    "name": "Albatros",
+    "anchor": "bow",
+    "base": null,
+    "movil": {
+      "meshes": 2,
+      "tris": 937
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2025
+    },
+    "prior": "Pendiente de integración funcional",
+    "note": "Albatros requiere animación y referencia propia de inventario.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.ballesta.05",
+    "name": "Herrumbrosa",
+    "anchor": "bow",
+    "base": null,
+    "movil": {
+      "meshes": 2,
+      "tris": 817
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 1905
+    },
+    "prior": "Variante visual",
+    "note": "Herrumbrosa se distingue sobre todo por el color.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.ballesta.06",
+    "name": "Alas partidas",
+    "anchor": "bow",
+    "base": null,
+    "movil": {
+      "meshes": 2,
+      "tris": 937
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2025
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Las alas partidas sólo se perciben en inspección lateral.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.ballesta.07",
+    "name": "Basilisco",
+    "anchor": "bow",
+    "base": null,
+    "movil": {
+      "meshes": 2,
+      "tris": 1217
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2305
+    },
+    "prior": "Variante visual",
+    "note": "Basilisco se parece a Raíz con borde de metal.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.ballesta.08",
+    "name": "Carro del sol",
+    "anchor": "bow",
+    "base": null,
+    "movil": {
+      "meshes": 2,
+      "tris": 1289
+    },
+    "alta": {
+      "meshes": 2,
+      "tris": 2953
+    },
+    "prior": "Recurso experimental",
+    "note": "Carro del sol requiere un perfil de animación específico.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.01",
+    "name": "Ascua",
+    "anchor": "machete",
+    "base": "baculo_brasas",
+    "movil": {
+      "meshes": 1,
+      "tris": 788
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2652
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Ascua es un fuste delgado con una sola luz.",
+    "approved": false,
+    "revision": "Estudio L4"
+  },
+  {
+    "id": "a04.baston.02",
+    "name": "Brasa del hogar",
+    "anchor": "machete",
+    "base": "baston_aprendiz",
+    "movil": {
+      "meshes": 1,
+      "tris": 982
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2558
+    },
+    "prior": "Variante visual",
+    "note": "Brasa repite Ascua con pinzas.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.03",
+    "name": "Cetro volcánico",
+    "anchor": "machete",
+    "base": "vara_cristal",
+    "movil": {
+      "meshes": 1,
+      "tris": 1048
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2912
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El cáliz de Cetro necesita lectura volcánica bajo luz neutra.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.04",
+    "name": "Lengua de fuego",
+    "anchor": "machete",
+    "base": "baston_herrado",
+    "movil": {
+      "meshes": 1,
+      "tris": 1108
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2972
+    },
+    "prior": "Variante visual",
+    "note": "Lengua conserva la copa de Brasa.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.05",
+    "name": "Corazón del cráter",
+    "anchor": "machete",
+    "base": "baston_viajero",
+    "movil": {
+      "meshes": 1,
+      "tris": 1072
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2648
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "El núcleo del cráter depende del color.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.06",
+    "name": "Escarcha",
+    "anchor": "machete",
+    "base": "baculo_brasas",
+    "movil": {
+      "meshes": 1,
+      "tris": 654
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2314
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Escarcha tiene buena cabeza, cuerpo excesivamente recto.",
+    "approved": false,
+    "revision": "Estudio L4"
+  },
+  {
+    "id": "a04.baston.07",
+    "name": "Lirio de hielo",
+    "anchor": "machete",
+    "base": "baston_aprendiz",
+    "movil": {
+      "meshes": 1,
+      "tris": 1022
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2598
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Lirio pierde los pétalos al pasar a cámara de juego.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.08",
+    "name": "Cuerno polar",
+    "anchor": "machete",
+    "base": "vara_cristal",
+    "movil": {
+      "meshes": 1,
+      "tris": 1088
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2952
+    },
+    "prior": "Recurso experimental",
+    "note": "Cuerno polar presenta piezas finas separadas en el remate.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.09",
+    "name": "Aguja boreal",
+    "anchor": "machete",
+    "base": "baston_herrado",
+    "movil": {
+      "meshes": 1,
+      "tris": 1148
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3012
+    },
+    "prior": "Variante visual",
+    "note": "Aguja repite la corona de Escarcha.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.10",
+    "name": "Invierno perpetuo",
+    "anchor": "machete",
+    "base": "baston_viajero",
+    "movil": {
+      "meshes": 1,
+      "tris": 1112
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2688
+    },
+    "prior": "Variante visual",
+    "note": "Invierno es próximo a Lirio en silueta.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.11",
+    "name": "Cobre de tormenta",
+    "anchor": "machete",
+    "base": "baculo_brasas",
+    "movil": {
+      "meshes": 1,
+      "tris": 1114
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3266
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Cobre pierde el ritmo de la trenza bajo el foco.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.12",
+    "name": "Diapasón",
+    "anchor": "machete",
+    "base": "baston_aprendiz",
+    "movil": {
+      "meshes": 1,
+      "tris": 1078
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2942
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "La bifurcación del Diapasón no se distingue.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.13",
+    "name": "Llave del cielo",
+    "anchor": "machete",
+    "base": "vara_cristal",
+    "movil": {
+      "meshes": 1,
+      "tris": 752
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2672
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Llave necesita un cierre superior propio.",
+    "approved": false,
+    "revision": "Estudio L4"
+  },
+  {
+    "id": "a04.baston.14",
+    "name": "Anillos de trueno",
+    "anchor": "machete",
+    "base": "baston_herrado",
+    "movil": {
+      "meshes": 1,
+      "tris": 1204
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3356
+    },
+    "prior": "Variante visual",
+    "note": "Anillos compite directamente con Cobre.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.15",
+    "name": "Relámpago preso",
+    "anchor": "machete",
+    "base": "baston_viajero",
+    "movil": {
+      "meshes": 1,
+      "tris": 1168
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3032
+    },
+    "prior": "Recurso experimental",
+    "note": "Relámpago se identifica por el brillo, probar sin emisión.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.16",
+    "name": "Mimbre",
+    "anchor": "machete",
+    "base": "baculo_brasas",
+    "movil": {
+      "meshes": 1,
+      "tris": 1018
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2882
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Mimbre tiene una curva útil, faltan fibras y desgaste.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.17",
+    "name": "Trenza de sabia",
+    "anchor": "machete",
+    "base": "baston_aprendiz",
+    "movil": {
+      "meshes": 1,
+      "tris": 982
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2558
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Trenza de savia necesita mayor volumen en la raíz.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.18",
+    "name": "Espejo del pozo",
+    "anchor": "machete",
+    "base": "vara_cristal",
+    "movil": {
+      "meshes": 1,
+      "tris": 1048
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2912
+    },
+    "prior": "Variante visual",
+    "note": "Espejo conserva el remate de Mimbre.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.19",
+    "name": "Reloj astral",
+    "anchor": "machete",
+    "base": "baston_herrado",
+    "movil": {
+      "meshes": 1,
+      "tris": 1108
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2972
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El aro del Reloj apenas se distingue del mineral.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.baston.20",
+    "name": "Corona del viento",
+    "anchor": "machete",
+    "base": "baston_viajero",
+    "movil": {
+      "meshes": 1,
+      "tris": 1072
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2648
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Corona del viento pierde sus radios al equiparse.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.reliquia.01",
+    "name": "Abanico de obsidiana",
+    "anchor": "machete",
+    "base": "filo_custodio",
+    "movil": {
+      "meshes": 1,
+      "tris": 1058
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2922
+    },
+    "prior": "Variante visual",
+    "note": "Abanico recuerda a Ascua acortada.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.reliquia.02",
+    "name": "Llave de la fosa",
+    "anchor": "machete",
+    "base": "colmillo_umbral",
+    "movil": {
+      "meshes": 1,
+      "tris": 1022
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2598
+    },
+    "prior": "Recurso experimental",
+    "note": "Llave de la fosa necesita un lenguaje distinto al de un cetro.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.reliquia.03",
+    "name": "Garra del umbral",
+    "anchor": "machete",
+    "base": "espada_brann",
+    "movil": {
+      "meshes": 1,
+      "tris": 1088
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2952
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Garra tiene un perfil dividido legible, falta envejecimiento.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.reliquia.04",
+    "name": "Lira del peregrino",
+    "anchor": "machete",
+    "base": "filo_custodio",
+    "movil": {
+      "meshes": 1,
+      "tris": 1148
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3012
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "La Lira no se lee como instrumento.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.reliquia.05",
+    "name": "Media rueda",
+    "anchor": "machete",
+    "base": "colmillo_umbral",
+    "movil": {
+      "meshes": 1,
+      "tris": 1112
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2688
+    },
+    "prior": "Variante visual",
+    "note": "Media rueda repite el núcleo de Abanico.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.reliquia.06",
+    "name": "Corona serrada",
+    "anchor": "machete",
+    "base": "espada_brann",
+    "movil": {
+      "meshes": 1,
+      "tris": 1238
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3102
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Corona serrada necesita relieve propio en las puntas.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.reliquia.07",
+    "name": "Doble espiral",
+    "anchor": "machete",
+    "base": "filo_custodio",
+    "movil": {
+      "meshes": 1,
+      "tris": 1124
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3276
+    },
+    "prior": "Recurso experimental",
+    "note": "Doble espiral se confunde con una lámpara.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.reliquia.08",
+    "name": "Sol de lanzas",
+    "anchor": "machete",
+    "base": "colmillo_umbral",
+    "movil": {
+      "meshes": 1,
+      "tris": 1178
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3042
+    },
+    "prior": "Variante visual",
+    "note": "Sol de lanzas conserva la silueta de Lira.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.reliquia.09",
+    "name": "Rosa de cobre",
+    "anchor": "machete",
+    "base": "espada_brann",
+    "movil": {
+      "meshes": 1,
+      "tris": 1268
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 3132
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "La flor de cobre se lee como otro cristal de fuego.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.reliquia.10",
+    "name": "Meridiano roto",
+    "anchor": "machete",
+    "base": "filo_custodio",
+    "movil": {
+      "meshes": 1,
+      "tris": 1118
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2982
+    },
+    "prior": "Variante visual",
+    "note": "Meridiano comparte la corona de Garra.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.01",
+    "name": "Rodela de mimbre",
+    "anchor": "shield",
+    "base": "escudo_tablas",
+    "movil": {
+      "meshes": 1,
+      "tris": 1300
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1992
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "La rodela de mimbre carece de trama visible.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.02",
+    "name": "Ojo de buey",
+    "anchor": "shield",
+    "base": "rodela_cuero",
+    "movil": {
+      "meshes": 1,
+      "tris": 1128
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1724
+    },
+    "prior": "Variante visual",
+    "note": "Ojo conserva la misma estrella central.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.03",
+    "name": "Tablas del puente",
+    "anchor": "shield",
+    "base": "escudo_cometa",
+    "movil": {
+      "meshes": 1,
+      "tris": 760
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1212
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Tablas necesita separación material entre listones.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.04",
+    "name": "Torre del atrio",
+    "anchor": "shield",
+    "base": "escudo_hueso",
+    "movil": {
+      "meshes": 1,
+      "tris": 660
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1112
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La Torre tiene proporción propia, canto muy delgado.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.05",
+    "name": "Cometa",
+    "anchor": "shield",
+    "base": "paves_ruinas",
+    "movil": {
+      "meshes": 1,
+      "tris": 888
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1364
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La punta de Cometa funciona, roseta repetida.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.06",
+    "name": "Ala de avispa",
+    "anchor": "shield",
+    "base": "egida_custodio",
+    "movil": {
+      "meshes": 1,
+      "tris": 632
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1060
+    },
+    "prior": "Variante visual",
+    "note": "Ala repite el centro de Torre sobre contorno hexagonal.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.07",
+    "name": "Bastión cuadrado",
+    "anchor": "shield",
+    "base": "muro_ultima_puerta",
+    "movil": {
+      "meshes": 1,
+      "tris": 464
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 868
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Bastión parece una placa plana sin refuerzos.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.08",
+    "name": "Pétalo",
+    "anchor": "shield",
+    "base": "escudo_tablas",
+    "movil": {
+      "meshes": 1,
+      "tris": 1128
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1724
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Pétalo tiene buen contorno, interior vacío.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.09",
+    "name": "Pavés del aljibe",
+    "anchor": "shield",
+    "base": "rodela_cuero",
+    "movil": {
+      "meshes": 1,
+      "tris": 888
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1364
+    },
+    "prior": "Recurso experimental",
+    "note": "Pavés muy claro bajo luz cenital, revisar su reverso.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.10",
+    "name": "Estrella de mar",
+    "anchor": "shield",
+    "base": "escudo_cometa",
+    "movil": {
+      "meshes": 1,
+      "tris": 1368
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2084
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Estrella requiere una transición más orgánica en el borde.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.11",
+    "name": "Piedra de paso",
+    "anchor": "shield",
+    "base": "escudo_hueso",
+    "movil": {
+      "meshes": 1,
+      "tris": 632
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1060
+    },
+    "prior": "Variante visual",
+    "note": "Piedra de paso comparte la gema de Bastión.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.12",
+    "name": "Media almendra",
+    "anchor": "shield",
+    "base": "paves_ruinas",
+    "movil": {
+      "meshes": 1,
+      "tris": 1016
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1516
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Media almendra necesita emblema asimétrico.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.13",
+    "name": "Sol de los nómadas",
+    "anchor": "shield",
+    "base": "egida_custodio",
+    "movil": {
+      "meshes": 1,
+      "tris": 1456
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2196
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Sol funciona de perfil, cara interior demasiado oscura.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.14",
+    "name": "Gota de azogue",
+    "anchor": "shield",
+    "base": "muro_ultima_puerta",
+    "movil": {
+      "meshes": 1,
+      "tris": 1216
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1836
+    },
+    "prior": "Variante visual",
+    "note": "Gota se confunde con Pétalo a distancia.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.15",
+    "name": "Estandarte norte",
+    "anchor": "shield",
+    "base": "escudo_tablas",
+    "movil": {
+      "meshes": 1,
+      "tris": 760
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1212
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Estandarte necesita desgaste de tela o heráldica.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.16",
+    "name": "Grieta de ónix",
+    "anchor": "shield",
+    "base": "rodela_cuero",
+    "movil": {
+      "meshes": 1,
+      "tris": 508
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 924
+    },
+    "prior": "Variante visual",
+    "note": "Grieta apenas cambia el motivo de Bastión.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.17",
+    "name": "Muralla de invierno",
+    "anchor": "shield",
+    "base": "escudo_cometa",
+    "movil": {
+      "meshes": 1,
+      "tris": 888
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1364
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Muralla tiene escala útil, falta borde de invierno.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.18",
+    "name": "Escama de dragón",
+    "anchor": "shield",
+    "base": "escudo_hueso",
+    "movil": {
+      "meshes": 1,
+      "tris": 1016
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1516
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Escama se identifica por sus puntas, falta solapamiento.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.19",
+    "name": "Flor de tormenta",
+    "anchor": "shield",
+    "base": "paves_ruinas",
+    "movil": {
+      "meshes": 1,
+      "tris": 1456
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 2196
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Flor destaca en guardia, comprobar la muñeca en carrera.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.escudo.20",
+    "name": "Puerta áurea",
+    "anchor": "shield",
+    "base": "egida_custodio",
+    "movil": {
+      "meshes": 1,
+      "tris": 1016
+    },
+    "alta": {
+      "meshes": 1,
+      "tris": 1516
+    },
+    "prior": "Variante visual",
+    "note": "Puerta repite la estrella radial de Escama.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.01",
+    "name": "Recolector",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 36882
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 141726
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Ropa oscura sin lectura de bolsillos laterales.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.02",
+    "name": "Barquero",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 37674
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142882
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Dar caída a la pieza corta sobre los muslos.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.03",
+    "name": "Curtidora",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 37434
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142578
+    },
+    "prior": "Variante visual",
+    "note": "Curtidora conserva el perfil del barquero.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.04",
+    "name": "Rastreador",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 37298
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142270
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Falta distinguir costuras de la capucha del borde del cuello.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.05",
+    "name": "Cazadora de juncos",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 37722
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142994
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Separar el jubón verde del faldón de caza.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.06",
+    "name": "Nómada",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 37942
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 143106
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La cintura del nómada necesita peso y pliegues.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.07",
+    "name": "Vigía del paso",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 37178
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142134
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Los dos paños laterales parecen rígidos.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.08",
+    "name": "Arquera lunar",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 39594
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 144794
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La hombrera dentada compite con el arco.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.09",
+    "name": "Lector de brasas",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 37658
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142578
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Túnica roja necesita volumen de tela y capas.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.10",
+    "name": "Custodio del frío",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 39582
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 144882
+    },
+    "prior": "Variante visual",
+    "note": "Silueta de lector en turquesa.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.11",
+    "name": "Alquimista",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 38458
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 143214
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El paño violeta necesita abertura en carrera.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.12",
+    "name": "Oráculo",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 11,
+      "tris": 40846
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 146814
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El cuello dorado debe seguir el movimiento del mentón.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.13",
+    "name": "Piquero",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 12,
+      "tris": 41398
+    },
+    "alta": {
+      "meshes": 12,
+      "tris": 158094
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El contraste rojo sirve, comprobar cintura en flexión.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.14",
+    "name": "Bronce viejo",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 12,
+      "tris": 41814
+    },
+    "alta": {
+      "meshes": 12,
+      "tris": 158646
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Bronce uniforme de pies a cabeza.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.15",
+    "name": "Capitán del vado",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 12,
+      "tris": 42614
+    },
+    "alta": {
+      "meshes": 12,
+      "tris": 161042
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Separar guante y brazal en el lado de la espada.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.16",
+    "name": "Jinete de la torre",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 8,
+      "tris": 20544
+    },
+    "alta": {
+      "meshes": 8,
+      "tris": 77010
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Revisar unión de cadera y muslo del jinete.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.17",
+    "name": "Grifo imperial",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 8,
+      "tris": 20960
+    },
+    "alta": {
+      "meshes": 8,
+      "tris": 77734
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Las bandas rojas ocultan la articulación del hombro.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.18",
+    "name": "Carcelero solar",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 8,
+      "tris": 24036
+    },
+    "alta": {
+      "meshes": 8,
+      "tris": 87018
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Faltan oclusiones bajo las franjas doradas del torso.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.19",
+    "name": "Hierofante",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 8,
+      "tris": 21704
+    },
+    "alta": {
+      "meshes": 8,
+      "tris": 79182
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Las púas externas necesitan espacio al levantar el brazo.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.traje.20",
+    "name": "Regente del abismo",
+    "anchor": "actor_m",
+    "movil": {
+      "meshes": 8,
+      "tris": 22528
+    },
+    "alta": {
+      "meshes": 8,
+      "tris": 80438
+    },
+    "prior": "Variante visual",
+    "note": "Repite la masa de jinete y sus bandas de cintura.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.01",
+    "name": "Capucha del vado",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37298
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142270
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Falta espesor en la abertura marrón.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.02",
+    "name": "Cuero hervido",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37626
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142826
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Oscurecer encuentro del cuero con la ceja.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.03",
+    "name": "Gorro de cazador",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37706
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142946
+    },
+    "prior": "Variante visual",
+    "note": "Mismo patrón de costura que cuero hervido.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.04",
+    "name": "Capucha de lana",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37298
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142270
+    },
+    "prior": "Variante visual",
+    "note": "La lana comparte borde de vado.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.05",
+    "name": "Celada de cobre",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37866
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 143186
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El cobre casi negro necesita brillo localizado.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.06",
+    "name": "Nasal de marcha",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37566
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142726
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Revisar separación nasal respecto al labio.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.07",
+    "name": "Cofia de exploración",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37298
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142270
+    },
+    "prior": "Variante visual",
+    "note": "La cofia repite capucha sin caída.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.08",
+    "name": "Tiara del viento",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 39394
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 144594
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Engarce de la sien demasiado claro.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.09",
+    "name": "Capucha del escriba",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37378
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 142422
+    },
+    "prior": "Variante visual",
+    "note": "Misma tela del vado en rojo.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.10",
+    "name": "Yelmo de carrillera",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37886
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 143206
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Carrillera recta sin forro.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.11",
+    "name": "Lobo de la nieve",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 38282
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 143130
+    },
+    "prior": "Necesita reconstrucción",
+    "note": "Las aletas blancas parecen planas y ajenas al metal.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.12",
+    "name": "Máscara del médico",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 38190
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 144146
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La máscara triangular necesita articulación.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.13",
+    "name": "Nariguera del puerto",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37870
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 143110
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La punta lateral tapa la unión de placas.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.14",
+    "name": "Celada del capitán",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 37854
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 143134
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La joya frontal se pierde sobre la nariz.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.15",
+    "name": "Visera rota",
+    "anchor": "head",
+    "movil": {
+      "meshes": 11,
+      "tris": 38862
+    },
+    "alta": {
+      "meshes": 11,
+      "tris": 145802
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La visera tiene franjas uniformes sin espesor.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.16",
+    "name": "Cabeza de grifo",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 16480
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 61362
+    },
+    "prior": "Variante visual",
+    "note": "Repite el perfil de lobo con mentón cerrado.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.17",
+    "name": "Custodia solar",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 16752
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 61962
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El latón necesita transición en la nuca.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.18",
+    "name": "Pleamar",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 19276
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 70590
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Buen perfil cerrado, comprobar espacio con cuello alto.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.19",
+    "name": "Cuervo de invierno",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 17152
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 63018
+    },
+    "prior": "Variante visual",
+    "note": "Misma frente que capitán, alas claras.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.20",
+    "name": "Regente de ónice",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 17424
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 63618
+    },
+    "prior": "Variante visual",
+    "note": "Repite la mandíbula de visera rota.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.21",
+    "name": "Campana de bronce",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 16552
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 61434
+    },
+    "prior": "Necesita refinamiento",
+    "note": "La corona se confunde con los laterales.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.22",
+    "name": "Pico de garza",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 16848
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 62058
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Demasiados salientes confluyen sobre el visor.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.23",
+    "name": "Máscara de ceniza",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 17144
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 62682
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Las aletas escalonadas se funden en blanco.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.24",
+    "name": "Mitra de coral",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 17296
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 63162
+    },
+    "prior": "Variante visual",
+    "note": "Perfil de cuervo con otra cimera.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.25",
+    "name": "Orbe del pozo",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 17592
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 63786
+    },
+    "prior": "Necesita refinamiento",
+    "note": "Demasiadas aristas doradas de igual grosor.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.26",
+    "name": "León del desierto",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 20240
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 65946
+    },
+    "prior": "Variante visual",
+    "note": "Repite campana en metal gris.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.27",
+    "name": "Casco del heraldo",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 16848
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 62058
+    },
+    "prior": "Variante visual",
+    "note": "Mismo remate ocular que pico de garza.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.28",
+    "name": "Eclipse",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 17576
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 63346
+    },
+    "prior": "Variante visual",
+    "note": "La silueta se confunde con máscara de ceniza.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.29",
+    "name": "Rey ahogado",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 17296
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 63162
+    },
+    "prior": "Necesita refinamiento",
+    "note": "El frontal dorado pide contraste con la abertura.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  },
+  {
+    "id": "a04.casco.30",
+    "name": "Corona del cráter",
+    "anchor": "head",
+    "movil": {
+      "meshes": 7,
+      "tris": 17592
+    },
+    "alta": {
+      "meshes": 7,
+      "tris": 63786
+    },
+    "prior": "Variante visual",
+    "note": "Cierre de regente con cresta añadida.",
+    "approved": false,
+    "revision": "Control técnico L4"
+  }
+]

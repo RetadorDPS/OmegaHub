@@ -1,3 +1,4 @@
+import {Courts054} from './obra3d.js';
 import {Arcade} from './galerias3d.js';
 import {footpaths,joinMarket} from './memoriaDelArea.js';
 /* =============================================================
@@ -1791,6 +1792,7 @@ export class Renderer {
           floorUniforms.uTrails.value=footpaths(world);
         }
         this.arcade = new Arcade(world,grp,this.camColliders[f],this.wallMat);
+        this.courts = world.courts?.length ? new Courts054(world,grp,this.camColliders[f],this.wallMat):null;
         this.props = buildGladeProps(world);
         grp.add(this.props.root);
         // v17.2: árboles, arbustos, flores y hierba de verdad (se cargan aparte)
@@ -2201,7 +2203,7 @@ export class Renderer {
     // M5B: bajo un techo bajo de la capa de parkour (paso bajo, losa, cobertizo)
     // la cámara de 3.ª persona se queda por debajo del techo, para que se vea
     // al personaje agachado en vez del tejado
-    const pkCeil = w.pk && p.crouch ? w.pk.ceilAt(p.floor, p.x, p.y, 0.6) : Infinity;
+    const pkCeil = w.pk && p.crouch ? w.pk.ceilAt(p.floor, p.x, p.y, 0.6,p.z || 0) : Infinity;
     const ceilMargin = Math.min(localCeil, pkCeil) - 0.2;
 
     // ---- M6A (complemento): cámara de 3.ª persona, la única jugable ----
@@ -2898,6 +2900,7 @@ export class Renderer {
     // detrás de un muro que aún no estaba cargado.
     if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf });
     this.stream.update(game, this._dt ?? 0.016);
+    this.courts?.update(p,this._visOn && this._visFloor===p.floor ? this._vis:null);
     this.arcade?.update(p,this._dt ?? 0.016);
     if(this.arcade?.changed){this._visGrp=null;this.arcade.changed=false;}
     this._lifeCtx(game);
