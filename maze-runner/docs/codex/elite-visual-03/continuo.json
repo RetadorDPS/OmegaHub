@@ -1,0 +1,230 @@
+{
+  "samples": [
+    {
+      "segundos": 20.6,
+      "muestras": 29,
+      "calidad": "Móvil",
+      "escena": "Recorrido",
+      "resolución": "640 × 400",
+      "FPS_mediana": 1.43,
+      "p50_ms": 700,
+      "p95_ms": 866.6,
+      "p99_ms": 883.4,
+      "máximo_ms": 883,
+      "triángulos": 146382,
+      "envíos": 88,
+      "geometrías": 85,
+      "texturas": 24,
+      "heap_MiB": 37,
+      "pérdidas_WebGL": 0,
+      "horaSimulada": 3.3299999999999987,
+      "fase": 0,
+      "vida": 42,
+      "final": ""
+    },
+    {
+      "segundos": 40.3,
+      "muestras": 54,
+      "calidad": "Móvil",
+      "escena": "Recorrido",
+      "resolución": "640 × 400",
+      "FPS_mediana": 1.36,
+      "p50_ms": 733.4,
+      "p95_ms": 883.4,
+      "p99_ms": 916.7,
+      "máximo_ms": 917,
+      "triángulos": 158106,
+      "envíos": 91,
+      "geometrías": 95,
+      "texturas": 26,
+      "heap_MiB": 37,
+      "pérdidas_WebGL": 0,
+      "horaSimulada": 5.579999999999996,
+      "fase": 1,
+      "vida": 345,
+      "final": ""
+    },
+    {
+      "segundos": 60.6,
+      "muestras": 79,
+      "calidad": "Móvil",
+      "escena": "Recorrido",
+      "resolución": "640 × 400",
+      "FPS_mediana": 1.3,
+      "p50_ms": 766.6,
+      "p95_ms": 900,
+      "p99_ms": 950,
+      "máximo_ms": 950,
+      "triángulos": 157722,
+      "envíos": 94,
+      "geometrías": 95,
+      "texturas": 26,
+      "heap_MiB": 37,
+      "pérdidas_WebGL": 0,
+      "horaSimulada": 7.829999999999992,
+      "fase": 1,
+      "vida": 345,
+      "final": ""
+    },
+    {
+      "segundos": 80.4,
+      "muestras": 105,
+      "calidad": "Móvil",
+      "escena": "Recorrido",
+      "resolución": "640 × 400",
+      "FPS_mediana": 1.3,
+      "p50_ms": 766.6,
+      "p95_ms": 883.4,
+      "p99_ms": 933.3,
+      "máximo_ms": 950,
+      "triángulos": 157190,
+      "envíos": 91,
+      "geometrías": 95,
+      "texturas": 26,
+      "heap_MiB": 38,
+      "pérdidas_WebGL": 0,
+      "horaSimulada": 10.16999999999999,
+      "fase": 1,
+      "vida": 345,
+      "final": ""
+    },
+    {
+      "segundos": 100.1,
+      "muestras": 128,
+      "calidad": "Móvil",
+      "escena": "Recorrido",
+      "resolución": "640 × 400",
+      "FPS_mediana": 1.28,
+      "p50_ms": 783.2,
+      "p95_ms": 916.7,
+      "p99_ms": 949.8,
+      "máximo_ms": 950,
+      "triángulos": 156870,
+      "envíos": 107,
+      "geometrías": 95,
+      "texturas": 26,
+      "heap_MiB": 38,
+      "pérdidas_WebGL": 0,
+      "horaSimulada": 12.239999999999986,
+      "fase": 1,
+      "vida": 229,
+      "final": ""
+    },
+    {
+      "segundos": 120.7,
+      "muestras": 153,
+      "calidad": "Móvil",
+      "escena": "Recorrido",
+      "resolución": "640 × 400",
+      "FPS_mediana": 1.28,
+      "p50_ms": 783.3,
+      "p95_ms": 916.7,
+      "p99_ms": 949.8,
+      "máximo_ms": 950,
+      "triángulos": 156710,
+      "envíos": 87,
+      "geometrías": 95,
+      "texturas": 26,
+      "heap_MiB": 38,
+      "pérdidas_WebGL": 0,
+      "horaSimulada": 14.489999999999982,
+      "fase": 1,
+      "vida": 165,
+      "final": ""
+    }
+  ],
+  "files": [
+    [
+      "/textures/floor_stone_diff.jpg",
+      190969
+    ],
+    [
+      "/textures/wall_stone_moss_diff.jpg",
+      277796
+    ],
+    [
+      "/textures/rock_moss_diff.jpg",
+      234992
+    ],
+    [
+      "/textures/floor_stone_nor.jpg",
+      322504
+    ],
+    [
+      "/textures/wall_stone_nor.jpg",
+      473977
+    ],
+    [
+      "/elite/alloy-n.jpg",
+      110064
+    ],
+    [
+      "/elite/face-m.glb",
+      815800
+    ],
+    [
+      "/elite/harness-m.glb",
+      478500
+    ],
+    [
+      "/elite/sword-m.glb",
+      100712
+    ],
+    [
+      "/models/actor_m.glb",
+      1220460
+    ],
+    [
+      "/models/actor_f.glb",
+      1226216
+    ],
+    [
+      "/models/anims.glb",
+      911968
+    ],
+    [
+      "/elite/alloy-r.jpg",
+      290790
+    ],
+    [
+      "/elite/leather-n.jpg",
+      120107
+    ],
+    [
+      "/elite/leather-r.jpg",
+      79331
+    ],
+    [
+      "/elite/skin-n.jpg",
+      50460
+    ],
+    [
+      "/elite/skin-r.jpg",
+      58307
+    ],
+    [
+      "/elite/weave-r.jpg",
+      113504
+    ],
+    [
+      "/elite/weave-n.jpg",
+      100993
+    ],
+    [
+      "/elite/beast-m.glb",
+      311816
+    ],
+    [
+      "/elite/tide-m.glb",
+      602996
+    ],
+    [
+      "/elite/scales-n.jpg",
+      119485
+    ],
+    [
+      "/elite/scales-r.jpg",
+      85958
+    ]
+  ]
+}
