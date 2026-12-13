@@ -1,3 +1,5 @@
+> **División de responsabilidades aprobada en la misión artística 04.** Codex dirige arte, modelado, materiales, equipamiento, criaturas, arquitectura, biomas, animación y optimización visual. Trabaja por lotes en `codex/produccion-artistica-04`, verifica y entrega en GitHub. Claude Code mantiene los sistemas funcionales y gestiona en exclusiva la integración y publicación en Vercel. Las instrucciones de despliegue y de rama de Claude que siguen son para Claude. Ver [checkpoint](docs/continuidad/checkpoints/ARTE04.md).
+
 # Maze Runner: puerta de entrada para agentes
 
 Eres un agente que continúa el desarrollo de **Maze Runner**, un juego de supervivencia y exploración en un laberinto monumental. Se juega en el navegador y como APK, y está pensado primero para móvil.

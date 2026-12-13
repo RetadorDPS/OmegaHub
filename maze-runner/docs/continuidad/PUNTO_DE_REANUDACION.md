@@ -56,3 +56,5 @@
 | 7C parte 1 (publicada) | `a334e17` | `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` | `f7c1` |
 | 7B | `df7204f` | `dpl_GL3xPFuXSkuAX28MDfXHksAyWUga` | `f7b2` |
 | 7A | `95c9f01` | `dpl_HF59yqqtGPVQhfbShYVeKtaijZmG` | `f7a1` |
+
+> Arte 04 · Rama independiente sobre e3de2d8. [Volver a la entrega de arte](checkpoints/ARTE04.md). No sustituye el estado funcional anterior.
