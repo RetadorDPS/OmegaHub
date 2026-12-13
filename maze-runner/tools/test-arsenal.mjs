@@ -28,6 +28,7 @@ import { weaponStats, armorReduction, armorMods, CAPS, wearMul, shieldStats } fr
 import { rollRarity, rollLoot } from '../src/loot.js';
 import { SWORDS, DEFAULT_BLADE } from '../src/gearstats.js';
 import { ARMOR } from '../src/camp.js';
+import { SWORD_MODELS } from '../src/designs.js';
 import { MOVES } from '../src/combat.js';
 import { SQUAD, squadGear } from '../src/squad.js';
 import { buildArsenal, buildShield, SPEAR_LOOKS } from '../src/designs/arsenal.js';
@@ -59,7 +60,7 @@ const mockGame = (difficulty = 'normal', p = {}) => ({
     const slot = FAMILIES[d.family].slot;
     const o = slot === 'shield' ? buildShield(THREE, d.id) : buildArsenal(THREE, d.id);
     let meshes = 0; o?.traverse((x) => { if (x.isMesh) meshes++; });
-    if (!meshes && !SWORDS[d.id]) noModel.push(d.id);   // las hojas de siempre tienen su diseño en src/designs/espadas.js
+    if (!meshes && !SWORDS[d.id] && !SWORD_MODELS[d.id]) noModel.push(d.id);   // las hojas de siempre (src/designs/espadas.js) y las de Codex (p. ej. aguja_alba) tienen su diseño en SWORD_MODELS
   }
   t('Cada hoja nueva y cada escudo tiene modelo propio (procedural, sin recursos de licencia desconocida)', noModel.length === 0, noModel.join(', ') || 'ok');
   const spears = defs.filter((d) => d.family === 'lanza' && d.id !== 'spear');
@@ -385,7 +386,7 @@ await page.evaluate(() => {
 await new Promise((r) => setTimeout(r, 500));
 const ui = await page.evaluate(() => {
   const cards = [...document.querySelectorAll('#bagGear [data-gear]')];
-  const bagCard = cards.find((b) => !b.dataset.on && /Paciente/.test(b.textContent));
+  const bagCard = cards.find((b) => !b.dataset.on && /Paciente/.test(b.textContent + (b.title || '')));   // cuadritos: el nombre va en title
   bagCard?.click();
   const cmp = document.getElementById('bagCmp');
   const txt = cmp.innerText;
@@ -399,7 +400,7 @@ const eq = await page.evaluate(() => {
   const g = window.__maze.game;
   return { blade: g.player.bladeId, rar: g.player.gear.on.blade?.rar };
 });
-t('Panel «Equipo»: tarjetas con rareza y durabilidad', ui.cards >= 6, `${ui.cards} tarjetas`);
+t('Panel «Equipo»: cuadritos con rareza y durabilidad', ui.cards >= 6, `${ui.cards} cuadros`);
 t('Panel «Equipo»: comparación con lo puesto (▲/▼) y rasgo de la única', ui.open && ui.arrows >= 2 && ui.trait, JSON.stringify(ui));
 t('Panel «Equipo»: equipar desde la reserva', eq.blade === 'la_paciente' && eq.rar === 'legendario', JSON.stringify(eq));
 

@@ -225,6 +225,10 @@ const NEW_WEAPONS = [
       desc: 'La hoja que guardaba el Custodio de la Cámara. Aún arde por dentro: lo que corta, se quema.' }),
   W({ id: 'egida_custodio', name: 'Égida del Custodio', family: 'escudo', tier: 5, cat: 'excepcional', weight: 3.2, price: 0, reward: 'custodio',
       stats: { block: 0.85, cost: 0.45 }, desc: 'El escudo negro del Custodio, ribeteado de oro. Para un golpe que tumbaría una puerta.' }),
+  // URG E2: (fuera de UNIQUES: no tiene `unique`) recompensa del Santuario de Irión (sector 1). Modelo de Codex (src/sanctuary/art.js).
+  W({ id: 'aguja_alba', name: 'Aguja del Alba', family: 'espada_larga', tier: 4, cat: 'excepcional', weight: 1.2, price: 0, reward: 'irion', model: 'aguja_alba',
+      stats: { dmg: 56, speed: 1.1, reach: 2.7 }, props: { crit: 0.06, pen: 0.1 },
+      desc: 'La hoja bifurcada de Irión, el último meridiano. Ligera para su alcance; donde entra la punta, el filo sigue.' }),
 ];
 
 /* ---------------------------------------------------------- armas únicas
@@ -236,10 +240,6 @@ const UNIQUES = [
       stats: { dmg: 34, speed: 1.6, reach: 2.0 },
       unique: { rar: 'legendario', where: { source: 'vault', biomes: ['cavernas', 'cripta'] }, trait: { back: 0.6, noise: -0.5 }, traitDesc: 'Por la espalda ×2,7 y no hace ruido' },
       desc: 'Negra como el fondo de una grieta. Quien la empuña no se oye ni a sí mismo.' }),
-  // URG E2: recompensa del Santuario de Irión (sector 1). Modelo de Codex (src/sanctuary/art.js).
-  W({ id: 'aguja_alba', name: 'Aguja del Alba', family: 'espada_larga', tier: 4, cat: 'excepcional', weight: 1.2, price: 0, reward: 'irion', model: 'aguja_alba',
-      stats: { dmg: 56, speed: 1.1, reach: 2.7 }, props: { crit: 0.06, pen: 0.1 },
-      desc: 'La hoja bifurcada de Irión, el último meridiano. Ligera para su alcance; donde entra la punta, el filo sigue.' }),
   W({ id: 'la_paciente', name: 'La Paciente', family: 'espada_larga', tier: 4, cat: 'unica', weight: 1.4,
       stats: { dmg: 56, speed: 1.0, reach: 2.7 },
       unique: { rar: 'legendario', where: { source: 'guardian' }, trait: { finisher: 0.4 }, traitDesc: 'El último golpe del combo hace +40 %' },

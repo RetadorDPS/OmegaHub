@@ -137,5 +137,6 @@ export function installGate(g, ui) {
     }
   }
   g.sanGate = gate;
+  g.sanSealPoint = () => { if (g._coopRun || g._expRun || !g.world) return null; if (oldWorld !== g.world) place(); return point; };   // modo desarrollador: ir al sello
   g.sanEnter = enter;   // pruebas automáticas
 }

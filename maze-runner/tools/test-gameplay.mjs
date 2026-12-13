@@ -512,8 +512,12 @@ await atTrap('darts', 0);
 const darts = await page.evaluate(async () => {
   const g = window.__maze.game, p = g.player;
   const h0 = p.health;
-  await new Promise((res) => setTimeout(res, 900));
-  return { h0, h: p.health, fired: window.__t.shot || window.__t.fire >= 0, darts: g.explore.darts.length };
+  // los dardos salen a los 0,38 s de juego: con GL por software el juego va a ~0,4×, así que
+  // se espera al disparo (máx. 4 s reales) en vez de un tiempo fijo de reloj
+  const t0 = performance.now();
+  while (!window.__t.shot && performance.now() - t0 < 4000) await new Promise((res) => setTimeout(res, 50));
+  await new Promise((res) => setTimeout(res, 150));
+  return { h0, h: p.health, fired: window.__t.shot || window.__t.fire >= 0, darts: g.explore.darts.length, ms: Math.round(performance.now() - t0) };
 });
 t('V17: pisar una losa trampa dispara los dardos', darts.h < darts.h0 && darts.fired, JSON.stringify(darts));
 

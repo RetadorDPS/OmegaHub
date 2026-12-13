@@ -197,6 +197,13 @@ export class Minimap {
     try { this.draw(game, opts); } finally { this.cv = oc; this.ctx = ox; }
   }
 
+  /** Modo desarrollador: una capa «todo visto» que no toca lo cartografiado de verdad. */
+  _allSeen(f) {
+    const N = this.seen[f].length;
+    if (!this._all || this._all.length !== N) this._all = new Uint8Array(N).fill(1);
+    return this._all;
+  }
+
   draw(game, opts = {}) {
     const full = !!opts.full;
     const labels = !!opts.labels;
@@ -210,7 +217,8 @@ export class Minimap {
     let cell, wx0, wy0;
     if (full) {
       // encuadre: lo cartografiado (+ el Área) con margen; nunca menos de 90 u
-      const b = this.bounds[f];
+      // modo desarrollador «mapa entero»: todo el mundo a la vista (no se guarda)
+      const b = game._devMap ? { x0: 0, y0: 0, x1: w.W, y1: w.H } : this.bounds[f];
       const gl = w.blocks.find((k) => k.isGlade);
       let x0 = b ? b.x0 : p.x - 45, y0 = b ? b.y0 : p.y - 45, x1 = b ? b.x1 : p.x + 45, y1 = b ? b.y1 : p.y + 45;
       if (gl && f === FL.SURFACE) { x0 = Math.min(x0, gl.x0); y0 = Math.min(y0, gl.y0); x1 = Math.max(x1, gl.x0 + gl.w); y1 = Math.max(y1, gl.y0 + gl.h); }
@@ -231,7 +239,7 @@ export class Minimap {
     const toX = (wxx) => (wxx - wx0) * cell;
     const toY = (wyy) => (wyy - wy0) * cell;
 
-    const seen = this.seen[f];
+    const seen = game._devMap ? this._allSeen(f) : this.seen[f];
     const grid = w.grid[f];
     const WW = w.W;
     const cx0 = Math.max(0, Math.floor(wx0)), cx1 = Math.min(w.W - 1, Math.ceil(wx0 + W / cell));

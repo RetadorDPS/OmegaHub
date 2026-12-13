@@ -24,7 +24,7 @@ import { DEFAULT_BLADE } from './gearstats.js';
 
 export const BAG_CAP = 12;
 /** La expedición asistida (guardado aparte) lleva el arsenal de prueba: reserva mayor. */
-export const bagCap = (game) => (game?._trialRun ? 200 : game?._expRun ? 24 : BAG_CAP);
+export const bagCap = (game) => (game?._trialRun || game?._devOn ? 200 : game?._expRun ? 24 : BAG_CAP);
 
 /** M6A §17: un ejemplar de cada familia para probarlas en la expedición asistida.
     Solo se llama en una expedición nueva; su guardado nunca toca las ranuras. */
@@ -60,6 +60,58 @@ export function grantFullArmory(game) {
     delete inst.only;   // p. ej. el Eco del Laberinto (sólo Pesadilla): aquí se puede examinar
     g.bag.push(inst); n++;
   }
+  g.ver = (g.ver || 0) + 1;
+  return n;
+}
+/* ------------------------------------------------ modo desarrollador
+   Ajustes → Modo desarrollador. Lo que se coge en la tienda de desarrollo
+   lleva from:'dev'. Al apagarlo, devRevert devuelve el equipo de antes y
+   quita esas piezas (src/game.js setDev). */
+const LEGACY_KEYS = ['bladeId', 'spearId', 'bowId', 'shieldId', 'weapon'];
+/** Foto del equipo puesto al encender el modo (una sola vez). */
+export function devSnapshot(p) {
+  const g = ensureGear(p);
+  return { on: JSON.parse(JSON.stringify(g.on)), armor: { ...(p.armor || {}) }, weapons: [...(p.weapons || [])], legacy: Object.fromEntries(LEGACY_KEYS.map((k) => [k, p[k] ?? null])) };
+}
+/** Coge una pieza gratis: a la mano/cuerpo (equip) o a la reserva. */
+export function devGrant(game, id, equip) {
+  const p = game.player, d = defOf(id);
+  if (!d || !slotOf(id)) return null;
+  const inst = makeInstance(p, id, { rar: d.unique?.rar || (d.cat === 'excepcional' ? 'epico' : 'raro'), from: 'dev', mode: game.difficulty });
+  if (!inst) return null;
+  delete inst.only;
+  if (equip) equipNew(game, inst); else { const g = ensureGear(p); g.bag.push(inst); g.ver = (g.ver || 0) + 1; }
+  return inst;
+}
+/** Quita todo lo cogido en modo desarrollador y vuelve a poner lo de antes. */
+export function devRevert(game, snap) {
+  const p = game.player, g = ensureGear(p);
+  let n = 0;
+  for (const slot of GEAR_SLOTS) {
+    const cur = g.on[slot];
+    if (!cur || cur.from !== 'dev') continue;
+    n++;
+    delete g.on[slot];
+    const was = snap?.on?.[slot];
+    if (was) {
+      // ¿lo de antes sigue en la reserva? se saca de ahí; si no, vuelve la copia
+      const i = g.bag.findIndex((x) => x.uid === was.uid);
+      g.on[slot] = i >= 0 ? g.bag.splice(i, 1)[0] : was;
+      setLegacy(p, slot, g.on[slot].def);
+    } else if (ARMOR_SLOT_SET.has(slot)) { p.armor = p.armor || {}; p.armor[slot] = null; }
+    else if (slot === 'shield') p.shieldId = null;
+    else if (snap) {
+      // arma que no llevabas: se devuelve el id de antes (o se quita del cinto)
+      const k = { blade: 'bladeId', spear: 'spearId', bow: 'bowId' }[slot];
+      const w = { blade: 'machete', spear: 'spear', bow: 'bow' }[slot];
+      if (k) { p[k] = snap.legacy?.[k] ?? null; if (!snap.weapons?.includes(w)) p.weapons = (p.weapons || []).filter((x) => x !== w); }
+    }
+  }
+  const before = g.bag.length;
+  g.bag = g.bag.filter((x) => x.from !== 'dev');
+  n += before - g.bag.length;
+  if (snap?.legacy?.weapon && (p.weapons || []).includes(snap.legacy.weapon)) p.weapon = snap.legacy.weapon;
+  else if (!(p.weapons || []).includes(p.weapon)) p.weapon = p.weapons?.[0] || null;
   g.ver = (g.ver || 0) + 1;
   return n;
 }

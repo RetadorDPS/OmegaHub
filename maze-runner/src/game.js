@@ -30,7 +30,7 @@ import { Crew } from './crew.js';
 import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, chaseSlotFree, huntSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
 import { applyDeath, recoverPack, respawnAtCamp } from './death.js';
 import { sanitizeGear } from './variants.js';
-import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear, grantTestArsenal, grantFullArmory, stash, defOf } from './inventory.js';
+import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear, grantTestArsenal, grantFullArmory, stash, defOf, devSnapshot, devRevert } from './inventory.js';
 import { toggleLamp, lampTick } from './lightsources.js';   // M6A (complemento): farol
 import { armorMods, shieldStats } from './gearcalc.js';
 import { newRunId, isUuid, diffLock, registerRun, checkpoint, bury, flushDeaths } from './integrity.js';
@@ -72,6 +72,7 @@ import { canStand, contextHint, isLocked } from './moveset.js';
 import { Discovery } from './discovery.js';
 import { dailySeed, randomSeed, seedLabel, makeRng } from './rng.js';
 import * as Store from './storage.js';
+const DEV_COINS = 999999;   // modo desarrollador: «dinero infinito»
 import { PROFILES, resolveProfile } from './profiles.js';
 import { Director } from './director.js';
 import { TouchUI, setIcon, weaponIcon } from './touchui.js';
@@ -442,6 +443,37 @@ export class Game {
       this.player.coins = Math.max(this.player.coins || 0, 5000);
       setTimeout(() => this._trialRun && this.state === 'play' && this.toast(`🧪 Partida de ensayo: ${n} piezas en Mochila → Equipo (examinar, comparar, equipar). Nada de aquí se guarda ni pasa a tus partidas.`, 8), 1200);
     }
+    // modo desarrollador (Ajustes): se aplica o se deshace al empezar/continuar
+    this._devGod = false; this._devMap = false;
+    this.setDev(!!Store.getSettings().dev, true);
+  }
+
+  /** Modo desarrollador (Ajustes → Modo desarrollador). Encendido, en una partida
+      individual: piezas infinitas, tienda de desarrollo gratis (src/devshop.js),
+      reserva grande y, a elegir, invulnerable o mapa entero. La partida queda
+      marcada (player.devUsed) y nunca puntúa. Apagado: vuelven tus piezas reales y
+      el equipo que llevabas; lo cogido en la tienda de desarrollo desaparece. */
+  setDev(on, quiet = false) {
+    const p = this.player;
+    if (!p) { this._devOn = false; return 0; }
+    if (on && !this._coopRun) {
+      if (!p.dev) p.dev = { coins: p.coins || 0, snap: devSnapshot(p) };
+      p.devUsed = 1;
+      this._devOn = true;
+      p.coins = DEV_COINS;
+      if (!quiet) this.toast('🛠 Modo desarrollador: piezas infinitas y tienda de desarrollo (Mochila → 🛠)', 4);
+      this.on.dev?.();
+      return 0;
+    }
+    this._devOn = false; this._devGod = false; this._devMap = false;
+    this.on.dev?.();
+    if (!p.dev) return 0;
+    const n = devRevert(this, p.dev.snap);
+    p.coins = p.dev.coins || 0;
+    delete p.dev;
+    this.syncGear(true);
+    if (!quiet || n) this.toast(`🛠 Modo desarrollador apagado: vuelves a la normalidad${n ? ` (${n} pieza${n > 1 ? 's' : ''} de prueba retirada${n > 1 ? 's' : ''})` : ''}`, 4);
+    return n;
   }
 
   /** E2: tras cargar una partida: identidad, variantes válidas y estadísticas. */
@@ -1431,6 +1463,7 @@ export class Game {
   damagePlayer(n, kx = 0, ky = 0, force = 1, src = null) {
     const p = this.player;
     if (p.health <= 0) return;
+    if (this._devGod) return;   // modo desarrollador: invulnerable
     if (p.graceT > 0) return;   // E2: invulnerable tras el Último aliento (Pesadilla)
     // M5B: caída (sin armadura ni suero ni equipo: es el suelo); un golpe te suelta de la pared
     if (src === 'fall') return this._fallDamage(n);
@@ -1548,7 +1581,7 @@ export class Game {
       M6B-2: la Huida ya no termina la partida; la marca se apunta al llegar a
       la Cámara (una sola vez por partida). */
   recordEscapeScore() {
-    if (this._scored || this._trialRun) return false;   // la partida de ensayo no puntúa
+    if (this._scored || this._trialRun || this.player?.devUsed) return false;   // ni la partida de ensayo ni la que usó el modo desarrollador puntúan
     this._scored = true;
     const entry = { name: this.runName, time: this.time, sector: this.maxSector, date: new Date().toISOString().slice(0, 10) };
     Store.addScore(entry);
@@ -1645,6 +1678,7 @@ export class Game {
   /** Contador de FPS (Ajustes → Mostrar FPS): fotogramas reales contados
       cada medio segundo con la hora del navegador; no mide nada simulado. */
   _fpsTick(ts) {
+    if (this._devOn && this.player && !(this.player.coins >= DEV_COINS / 2)) this.player.coins = DEV_COINS;   // modo desarrollador
     if (!this.showFps) return;
     const el = this._fpsEl || (this._fpsEl = document.getElementById('fpsMeter'));
     if (!el) return;

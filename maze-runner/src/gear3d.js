@@ -558,3 +558,32 @@ export function buildSeats(seats, fire) {
   }
   return g;
 }
+
+/** Mochila y tiendas (src/thumbs.js): la pieza de armadura `id` suelta, para su
+    miniatura. Mismos diseños que en el personaje; colocación aproximada. */
+export function armorShowcase(id) {
+  const a = ARMOR[id];
+  if (!a) return null;
+  const g = new THREE.Group();
+  const add = (o, x = 0, y = 0, z = 0) => { if (o) { o.position.set(x, y, z); g.add(o); } };
+  switch (a.slot) {
+    case 'head': add(safeBuild(HELMET_MODELS[a.design], 'build') || tryDesign('armor', 'helmet') || buildHelmet()); break;
+    case 'torso': {
+      const d = CHEST_MODELS[a.design], c = safeBuild(d, 'build');
+      if (c) { add(c); add(safeBuild(d, 'buildPauldron', 1), 0.2, 0.17); add(safeBuild(d, 'buildPauldron', -1), -0.2, 0.17); }
+      else add(id === 'vest' ? buildVest() : buildPlate());
+      break;
+    }
+    case 'arms': add(tryDesign('armor', 'bracers', 1) || buildBracer(1), 0.07); add(tryDesign('armor', 'bracers', -1) || buildBracer(-1), -0.07); break;
+    case 'hands': add(safeBuild(GLOVE_MODELS[a.design], 'build', 1), 0.07); add(safeBuild(GLOVE_MODELS[a.design], 'build', -1), -0.07); break;
+    case 'feet': add(safeBuild(BOOT_MODELS[a.design], 'build', 1), 0.09); add(safeBuild(BOOT_MODELS[a.design], 'build', -1), -0.09); break;
+    case 'legs': {
+      const d = PANTS_MODELS[a.design];
+      add(safeBuild(d, 'buildBelt'), 0, 0.02);
+      for (const s of [1, -1]) { add(safeBuild(d, 'buildThigh', s), s * 0.09, -0.05); add(safeBuild(d, 'buildShin', s), s * 0.09, -0.45); }
+      break;
+    }
+    default: break;
+  }
+  return g.children.length ? g : null;
+}

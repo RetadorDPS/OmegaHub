@@ -11,13 +11,17 @@ El propietario probó producción (`a334e17`) en un POCO F7 Pro y no veía nada 
 | Entrega | Qué | Estado |
 |---|---|---|
 | **E1** | L4 de Codex fusionado (`b171e8f`). Zorro, lince, oso y terrazas (L3) en TODA partida individual; las anteriores migran sin mover índices. Recintos L4 sólo en partidas nuevas. **Partida de ensayo** «🧪» (menú): 63 armas y 56 piezas de armadura en Mochila → Equipo; no guarda, no puntúa, no se registra. Límite **30/60 FPS** y **panel de rendimiento** (copiar informe) en Ajustes → Imagen. Versión visible en la portada. | ver PUNTO_DE_REANUDACION |
-| **E2** | **Santuario de Irión** (`codex/santuario-guardian-01`) dentro de la partida normal: sello en el sector 1 (puerta norte del Área), sala, jefe con fases, derrota y victoria. La Aguja del Alba y el Manto de Irión son piezas reales del catálogo (`aguja_alba`, `manto_irion`) y se ven al equiparlas. Se guarda en `wx.state.irion`. Más variedad de variantes en la Región 1. | preparada (rama `integ-s1`) |
+| **E2** | **Santuario de Irión** (`codex/santuario-guardian-01`) dentro de la partida normal: sello en el sector 1 (puerta norte del Área), sala, jefe con fases, derrota y victoria. La Aguja del Alba y el Manto de Irión son piezas reales del catálogo (`aguja_alba`, `manto_irion`) y se ven al equiparlas. Se guarda en `wx.state.irion`. Más variedad de variantes en la Región 1. | **publicada con v25.1 (`f7c3`)** |
 | **E3** | Rendimiento (muros blancos, apariciones, picos), cabañas con interior y rutinas. | pendiente |
+| **Orden del propietario** | «Publícalo todo, en partidas normales»: E1 + E2 + páginas de estudio (`arte.html`, `visual-lab.html`, `elite.html`) juntos en **v25.1 · `f7c3`**. **Modo desarrollador** en Ajustes (piezas infinitas, tienda de desarrollo con todo el catálogo, invulnerable, mapa entero, teletransporte; se apaga y todo vuelve a la normalidad). **Mochila y tiendas en cuadritos** con miniatura 3D del modelo real. | ver PUNTO_DE_REANUDACION |
 
 **Para Codex:**
 - **Irión:** la sala ya no abre una pestaña aparte. `src/sanctuary/room.js` guarda el estado del juego al entrar y lo devuelve al salir (`leave()`); la recompensa se concede con `grant()`. `art.js` no se ha tocado.
 - **Recompensas:** la hoja sale de `SWORD_MODELS.aguja_alba` y el manto de `CHEST_MODELS.manto_irion`, en `src/designs.js`. Las dos llaman a tu `art.js`.
 - **Pruebas:** se retiró tu `tools/test-santuario.mjs`, que probaba el modo aislado. Su sustituta es `tools/test-irion.mjs`.
+- **Catálogo:** una pieza que no sea única **no** va en `UNIQUES` de `src/data/items.js` (todo lo de esa lista necesita `unique.where`; si no, `uniqueFor` revienta al soltar botín). La Aguja del Alba se movió junto a las recompensas del Custodio.
+- **Miniaturas:** todo lo nuevo del catálogo sale solo en la mochila, las tiendas y la tienda de desarrollo (`src/thumbs.js` usa `makeWeapon` y `armorShowcase`). Si un modelo nuevo no tiene diseño, se ve su icono.
+- **Para revisar lo nuevo en una partida real:** Ajustes → 🛠 Modo desarrollador → Mochila → «🛠 Tienda de desarrollo» (o el distintivo «🛠 DEV» arriba). Apagarlo devuelve la partida a como estaba.
 
 ## 1. Estado en una tabla
 

@@ -88,6 +88,7 @@
         <span class="mm-hint">MAPA ⤢</span>
       </button>
       <div id="fpsMeter" class="fps-meter hidden" aria-hidden="true">-- FPS</div>
+      <button id="devBadge" class="dev-badge hidden" type="button" title="Modo desarrollador: tienda de desarrollo">🛠 DEV</button>
     </div>
 
     <!-- M5B (anexo): mapa completo SIN pausa, semitransparente: se sigue caminando con el joystick -->
@@ -187,7 +188,7 @@
           </div>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v25.0 · E1 · f7c2-e1</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v25.1 · Santuario · modo desarrollador · f7c3</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelNew" class="panel hidden" data-title="NUEVA PARTIDA">
@@ -331,6 +332,13 @@
             <input id="rngMapAlpha" type="range" min="0.3" max="1" step="0.05" value="0.72">
           </div>
           <p class="tiny-note">Los perfiles sólo cambian el coste visual (resolución, sombras, vegetación decorativa): muros, criaturas, objetos, puertas y avisos son los mismos en todos. El juego se entiende sin sonido activando «Indicadores visuales de sonidos importantes».</p>
+        </details>
+        <details class="adv" id="devSettings">
+          <summary>🛠 Modo desarrollador</summary>
+          <p class="tiny-note">Para probar el juego: piezas infinitas, tienda con TODO el catálogo (armas, escudos, arcos, bastones y armaduras) gratis, invulnerable, mapa entero y teletransporte. Funciona en tus partidas normales (no en el cooperativo). Una partida que lo usa ya no entra en la clasificación. Al apagarlo vuelves a la normalidad: tus piezas reales y el equipo que llevabas; lo de la tienda de desarrollo desaparece.</p>
+          <div class="row wrap">
+            <label class="check"><input id="chkDev" type="checkbox"> Modo desarrollador</label>
+          </div>
         </details>
         <details class="adv" open>
           <summary>Cámara y movimiento</summary>
@@ -548,7 +556,8 @@
       </div>
       <div class="shop-right">
         <div class="shop-head"><span>MERCANCÍA</span><span id="shopCoins" class="coins">⚙ 0</span></div>
-        <div id="shopList" class="shop-list"></div>
+        <div id="shopList" class="shop-list tiles"></div>
+        <div id="shopDetail" class="shop-detail"></div>
         <div id="shopReply" class="shop-reply"></div>
       </div>
       <button class="primary shop-close" data-resume type="button">Seguir corriendo ▸</button>
@@ -557,20 +566,36 @@
     <section id="panelBag" class="panel hidden">
       <h2 id="bagTitle">MOCHILA</h2>
       <div id="bagInfo" class="tiny-note"></div>
-      <h3 class="bag-h">Armadura <span id="bagArmorPct" class="tiny-note"></span></h3>
-      <div id="bagArmor" class="bag-armor"></div>
-      <h3 class="bag-h">Armas</h3>
-      <div id="bagWeapons" class="bag-weapons"></div>
-      <h3 class="bag-h">Equipo <span id="bagGearInfo" class="tiny-note"></span></h3>
+      <h3 class="bag-h">Equipo <span id="bagArmorPct" class="tiny-note"></span> <span id="bagGearInfo" class="tiny-note"></span></h3>
       <div id="bagGear" class="bag-gear"></div>
       <div id="bagCmp" class="bag-cmp hidden"></div>
+      <h3 class="bag-h">En la mano</h3>
+      <div id="bagWeapons" class="bag-weapons"></div>
+      <div id="bagArmor" class="bag-armor hidden"></div>
       <h3 class="bag-h">Materiales <span class="tiny-note">· para fabricar, reparar y forjar</span></h3>
       <div id="bagMats" class="bag-mats"></div>
       <div id="bagRes" class="bag-mats bag-res hidden"></div>
       <div id="bagLights" class="bag-mats bag-res hidden"></div>
       <h3 class="bag-h">Objetos</h3>
       <div id="bagGrid" class="bag-grid"></div>
-      <div class="row wrap"><button id="btnBagSlots" class="ghost" type="button">✚ Accesos rápidos</button><button id="btnCraft" class="ghost" type="button">⚒ Fabricar y forja</button><button id="btnBagSkills" class="ghost" type="button">✦ Habilidades</button><button class="ghost" data-resume type="button">Cerrar</button></div>
+      <div class="row wrap"><button id="btnBagSlots" class="ghost" type="button">✚ Accesos rápidos</button><button id="btnCraft" class="ghost" type="button">⚒ Fabricar y forja</button><button id="btnBagSkills" class="ghost" type="button">✦ Habilidades</button><button id="btnDevShop" class="ghost hidden" type="button">🛠 Tienda de desarrollo</button><button class="ghost" data-resume type="button">Cerrar</button></div>
+    </section>
+
+    <!-- Modo desarrollador (Ajustes): todo el catálogo, gratis. Al apagarlo, vuelta a la normalidad. -->
+    <section id="panelDev" class="panel hidden">
+      <h2>🛠 TIENDA DE DESARROLLO</h2>
+      <div class="tiny-note">Gratis y sin límite, solo con el modo desarrollador encendido. Esta partida ya no puntúa. Al apagarlo (Ajustes → Modo desarrollador) desaparece lo cogido aquí y vuelven tu equipo y tus piezas de antes.</div>
+      <div class="row wrap dev-tools">
+        <label class="check"><input id="chkDevGod" type="checkbox"> Invulnerable</label>
+        <label class="check"><input id="chkDevMap" type="checkbox"> Mapa entero</label>
+        <button id="btnDevHeal" class="ghost" type="button">✚ Curar</button>
+        <button id="btnDevSan" class="ghost" type="button">✧ Ir al Santuario de Irión</button>
+        <button id="btnDevAdv" class="ghost" type="button">🧭 Teletransporte a sectores</button>
+      </div>
+      <div id="devTabs" class="dev-tabs"></div>
+      <div id="devGrid" class="tiles"></div>
+      <div id="devCmp" class="bag-cmp hidden"></div>
+      <div class="row wrap"><button id="btnDevBag" class="ghost" type="button">🎒 Mochila</button><button class="ghost" data-resume type="button">Cerrar</button></div>
     </section>
 
     <section id="panelSkills" class="panel hidden">
@@ -672,7 +697,7 @@
 </div>
 
 <script>
-  window.MAZE_VERSION = 'v25.0-f7c2-e1';
+  window.MAZE_VERSION = 'v25.1-f7c3';
   // borra todo lo guardado (service worker + cachés) y recarga la última versión
   window.__hardReload = async () => {
     try {
