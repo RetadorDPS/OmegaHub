@@ -1,7 +1,8 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const out = 'docs/codex/arte-05/lote2/';
+const out = process.env.OUT06 || 'docs/codex/arte-05/lote2/';
+fs.mkdirSync(out,{recursive:true});
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
   args: ['--enable-unsafe-swiftshader'],
@@ -23,7 +24,7 @@ try {
   });
   await tab.route(/googleapis|gstatic|supabase/, (r) => r.abort());
   const old = process.argv.includes('--antes');
-  await tab.goto('http://127.0.0.1:' + (old ? 8051 : 8010) + '/index.html?diagnostico05=1');
+  await tab.goto('http://127.0.0.1:' + (process.env.PORT06 || (old ? 8051 : 8010)) + '/index.html?diagnostico05=1');
   await tab.waitForFunction(() => window.__maze?.diagnostico05, null, { timeout: 180000 });
   const proof = await tab.evaluate(async () => {
     const g = __maze.game,

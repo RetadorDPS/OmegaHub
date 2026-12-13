@@ -102,6 +102,7 @@ try {
     ),
   );
   console.log('partida');
+  if (!before) await page.waitForFunction(() => __maze.game.renderer.spriteTex.battery.userData.supply06);
   if (single) {
     const files = await page.evaluate(() => window.__mrSingleFile?.files);
     assert.ok(files > 100);

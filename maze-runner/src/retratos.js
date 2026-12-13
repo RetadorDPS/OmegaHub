@@ -28,6 +28,15 @@ function threadMap() {
     g.lineWidth = j % 3 ? 1.07 : 2.33;
     g.stroke();
   }
+  // Veladura sobre el pelo existente. No endurecer el borde recortado de las tarjetas.
+  g.globalCompositeOperation = 'source-atop';
+  const wash = g.createLinearGradient(0,0,19,244);
+  wash.addColorStop(0,'#1b1009a0');
+  wash.addColorStop(.38,'#dca57028');
+  wash.addColorStop(.58,'#29170e35');
+  wash.addColorStop(1,'#331a1000');
+  g.fillStyle=wash;
+  g.fillRect(0,0,128,256);
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 4;
@@ -226,17 +235,23 @@ export function sculpt(g, index) {
     if (part === 'skin') geo.computeVertexNormals();
   }
 }
-function iris() {
+function iris(role) {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
+  const palette = {
+    mara: ['#b68845', '#69734a', '#2d483b'],
+    brann: ['#c28344', '#774228', '#39251c'],
+    teo: ['#bf904e', '#977947', '#50301e'],
+    silas: ['#817054', '#658084', '#2d3e4b'],
+  }[role];
   const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
   for (const [i, s] of [
     [0, '#000000'],
     [0.34, '#0d0a09'],
-    [0.39, '#b37b32'],
-    [0.65, '#527c6b'],
-    [0.9, '#285451'],
+    [0.39, palette[0]],
+    [0.65, palette[1]],
+    [0.9, palette[2]],
     [1, '#0c0907'],
   ])
     grad.addColorStop(i, s);
@@ -250,6 +265,11 @@ function iris() {
     g.fillRect(49 + Math.sin(j) * 7, 0, 42 + 25 * Math.cos(j * 2.5), 1.6);
     g.restore();
   }
+  const lid = g.createLinearGradient(0,0,0,149);
+  lid.addColorStop(0,'#120b09b8');
+  lid.addColorStop(1,'#120b0900');
+  g.fillStyle=lid;
+  g.fillRect(0,0,256,149);
   g.fillStyle = '#fffbec';
   g.beginPath();
   g.arc(92, 88, 13, 0, 7);
@@ -269,6 +289,7 @@ export function expression(g, surface, role = 'mara') {
     mara: [0.098, 0.041, 0.019],
     teo: [0.07, 0.04, 0.019],
   }[role];
+  skin.material.customProgramCacheKey = () => 'retrato06-orbita';
   skin.material.onBeforeCompile = (shader) => {
     shader.uniforms.browTint = { value: new T.Color(...tint) };
     shader.uniforms.weather = { value: { mara: 0.13, brann: 0.78, silas: 1, teo: 0.2 }[role] };
@@ -289,7 +310,7 @@ export function expression(g, surface, role = 'mara') {
  // Pigmentación bajo la ceja y en la línea de las pestañas. El ruido
  // pierde contraste en la distancia, sin endurecer toda la cuenca.
  float t=clamp((abs(q.x)-.011)*23.,0.,1.);
- float arch=.056+.007*sin(t*3.14)-.003*t;
+ float arch=.056+(.008-.004*weather)*sin(t*3.14)-.003*t+.00069*sign(q.x);
  float mask=smoothstep(.052,.08,q.z)*smoothstep(.007,.014,abs(q.x))*(1.-smoothstep(.047,.056,abs(q.x)));
  float fibre=sin((q.y-q.x*sign(q.x)*.31)*4527.+9.*sin(q.x*455.))/(1.+length(fwidth(q*2450.)));
  float brow=1.-smoothstep(.0012,.0054-.002*t,abs(q.y-arch+.0006*fibre));
@@ -300,14 +321,18 @@ export function expression(g, surface, role = 'mara') {
  float crease=abs(q.y-.025-.0017*sin(137.*q.x));
  diffuseColor.rgb*=1.-weather*mask*.29*(1.-smoothstep(.00035,.00144,crease));
  float chin=smoothstep(.04,.08,q.z)*(1.-smoothstep(-.055,-.02,q.y))*smoothstep(.012,.036,abs(q.x));
- diffuseColor.rgb*=1.+weather*chin*(stipple*.64-.13);
+ diffuseColor.rgb*=1.+weather*chin*(stipple*.66-.18);
+ // Borde del labio, surco del mentón y transición de barba a mejilla.
+ vec2 lip=vec2(q.x*44.,(q.y+.019)*132.);
+ float mouth=(1.-smoothstep(.42,1.04,dot(lip,lip)))*smoothstep(.066,.083,q.z);
+ diffuseColor.rgb*=vec3(1.,1.-mouth*.21,1.-mouth*.16);
  diffuseColor.rgb*=1.-weather*.24*(1.-smoothstep(.00035,.0016,line))*smoothstep(.013,.027,q.y)*(1.-smoothstep(.061,.079,q.y))*step(.075,q.z);
  `,
       );
   };
 
   const sclera = new T.MeshStandardMaterial({ color: 0xaf9480, roughness: 0.29 }),
-    ir = new T.MeshStandardMaterial({ map: iris(), roughness: 0.33, color: 0xd9c7a6 });
+    ir = new T.MeshStandardMaterial({ map: iris(role), roughness: 0.33, color: 0xd9c7a6 });
   const white = [],
     pupils = [];
   for (let s of [-1, 1]) {
