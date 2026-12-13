@@ -1,5 +1,7 @@
 # Maze Runner: documento central de continuidad
 
+> **Arte 06 · candidato de integración** en `codex/arte-06`, ejecución `a3318a2` sobre v25.1. Codex mantiene arte y recursos. Claude valida ingeniería, rendimiento físico y publicación. [Guía y pruebas](../DESPLEGAR_CON_CLAUDE.md). La versión publicada sigue siendo independiente de este candidato.
+
 > **Integración Arte 05 · 13 de diciembre de 2026.** Arte 05 lote 3 de Codex (`47fbfe11`) está integrado en `claude/funny-edison-k3a4i4` con la puerta de las altas de L3 y la integración funcional de zorro, lince y oso. Estado, pruebas, Previews y promoción: **[INTEGRACION_CLAUDE.md](codex/arte-05/INTEGRACION_CLAUDE.md)** (documento de coordinación con Codex). Producción sigue en `a334e17` (`f7c1`) hasta que el propietario apruebe la Preview B.
 
 > **Entrada para agentes nuevos:** `CLAUDE.md` → `docs/continuidad/PUNTO_DE_REANUDACION.md` → `docs/continuidad/EMPEZAR_AQUI.md` (índice con una fuente de verdad por tema). Este archivo es el **mapa técnico** (módulos, datos persistentes, pruebas).

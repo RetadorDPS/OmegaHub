@@ -1,0 +1,73 @@
+Arte 06 · 13 diciembre 2026 · Node 24.22.3 · Playwright Core 1.64.1 · Chromium SwiftShader
+Comparación con 2b3c152
+menu { frame: 61, calls: 397, triangles: 127868, points: 0, lines: 0 }
+Portada · tools/art06/portada.mjs
+{
+  start: { frame: 34, world: false, video: 1.2855 },
+  end: { frame: 34, world: false, video: 2.8189 }
+}
+OK · portada, cartel y preferencia de movimiento
+codec_name=h264
+duration=9.000000
+nb_frames=108
+Partida normal en a3318a2 · tools/art06/partida.mjs · imagen, llamadas y triángulos
+area 263 95898
+lonja-interior 212 152959
+lonja 189 109349
+brann-interior 144 56809
+brann 172 87720
+mara-interior 159 81503
+mara 169 101961
+teo-interior 206 92747
+teo 200 127238
+silas-interior 147 56465
+silas 154 75023
+Autónomo servido por HTTP · tools/art06/partida.mjs --archivo brann-interior brann
+✅ MazeRunner.html (33.4 MB): 187 módulos y 370 recursos (25.5 MB). Se abre con doble clic; no necesita servidor ni internet.
+Autónomo 370 recursos y cuatro retratos
+brann-interior 161 61879
+brann 168 77313
+Montajes · tools/art06/oficios.mjs
+area.oficio.lonja 4 9882
+area.oficio.brann 3 10592
+area.oficio.mara 4 16770
+area.oficio.teo 4 9874
+area.oficio.silas 4 12110
+OK · accesos, 20 montajes GLB, límites, cancelación y descarga
+Deformaciones · tools/art05/deformacion.mjs
+lobo-1 23148 -0.278 0.002 -1.34
+lobo-22 2976 -0.278 0 -1.339
+jabali-1 22644 -0.387 0.001 -1.551
+jabali-22 3098 -0.388 0.001 -1.554
+caiman-1 21072 -0.705 0 -1.541
+caiman-22 3098 -0.706 -0 -1.537
+zorro-1 17900 -0.178 0.001 -0.819
+zorro-22 2951 -0.182 0 -0.819
+lince-1 24100 -0.269 0.001 -0.857
+lince-22 3094 -0.273 -0.001 -0.857
+oso-1 21200 -0.533 0.007 -1.848
+oso-22 2409 -0.536 0.008 -1.844
+art05/nhal-m.glb 9620 -2.73 0 -1.915
+art05/nhal-h.glb 26004 -2.729 0 -1.912
+art05/ossia-m.glb 14324 -3.264 0 -2.402
+art05/ossia-h.glb 38718 -3.282 0 -2.405
+art05/urd-m.glb 10200 -3.324 0 -3.045
+art05/urd-h.glb 27570 -3.324 0 -3.051
+art05/veyra-m.glb 9174 -5.672 0.198 -5.774
+art05/veyra-h.glb 24798 -5.669 0.194 -5.775
+Anclaje comprobado semilla
+Anclaje comprobado manto
+Anclaje comprobado badajo
+Anclaje comprobado branquias
+Mundo · tools/test-world.mjs y tools/test-sectors.mjs 4242 42
+Semilla 1: 726x630 · puertas=12 · escotillas=5 · salida=(82,379) sector 6
+Semilla 42: 750x618 · puertas=12 · escotillas=5 · salida=(355,5) sector 2
+Semilla 20261105: 714x606 · puertas=12 · escotillas=5 · salida=(277,5) sector 2
+Semilla 777777: 750x630 · puertas=12 · escotillas=5 · salida=(30,379) sector 6
+Semilla 999999: 726x618 · puertas=12 · escotillas=5 · salida=(334,5) sector 2
+Semilla 123456789: 750x606 · puertas=12 · escotillas=5 · salida=(294,355) sector 4
+✅ Todas las comprobaciones OK
+OK — 2 semillas: Región 1 idéntica, enlaces, alcance, bucles, criaturas, puntos de interés y superficie
+Máscara · BASE=/tmp/ref06 node tools/art06/suelo.mjs · tiempos en ms
+Paredes interiores idénticas. Mediana de 17 tras 3 calentamientos 207.69491300000027 47.536416999999346
+OK · huella 5×5, bordes y oclusión de sólidos

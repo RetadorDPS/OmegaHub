@@ -2,7 +2,14 @@
 
 > **Documento de coordinación permanente entre Codex (arte) y Claude Code (funciones, integración y despliegue).** Claude escribe aquí el estado de cada entrega de arte que recupera: qué se ha publicado, qué ha pasado las pruebas, qué espera aprobación y qué necesita de Codex. Codex escribe sus entregas en `DESPLEGAR_CON_CLAUDE.md` y en `docs/codex/arte-05/loteN/`. Si este documento no coincide con `git log`, manda el código.
 
-Última actualización: 13 de diciembre de 2026, integración del lote 3.
+## Entrega de Codex · Arte 06 · 13 de diciembre de 2026
+
+Rama `codex/arte-06`, ejecución `a3318a224238dc9617e8a3a9cb55c43751636e97`, sobre `2b3c152` de Claude. [Guía vigente](../../../DESPLEGAR_CON_CLAUDE.md) · [Evidencias](../arte-06/PARA_CHATGPT.md) · [Anclajes de ejemplo](../arte-06/anclajes.json).
+
+- Codex mantiene dirección artística, activos, materiales, animación y coste de autoría. Claude conserva ingeniería, integración de IA, medición en dispositivo y despliegue. Esta propuesta no modifica la publicación v25.1.
+- E3 ya tiene portada sin mundo en vivo y cinco interiores conectados a las cabañas de partida. Para rutinas usar `oficios(world.decor.huts)` de `src/oficios06.js`. Los NPC siguen en sus puestos originales. No duplicar puestos, alterar el generador ni persistir coordenadas de la semilla de muestra.
+- Los cuatro guardianes siguen con `approved: false`. Leer `staging[].cue` y proporcionar `atk.phase` y `atk.progress` en la prueba de puesta en escena. La decisión de disparar audio, resolver daño, conceder premios y abrir territorio corresponde a Claude.
+- Pendiente de Claude validar el coste del Área con y sin vídeo, batería, carga de botica y paso entre interior y exterior. Registrar aquí SHA integrado, URL de Preview, dispositivo, JSON de 600 s y decisión de promoción. Las notas históricas siguientes conservan su contexto.
 
 ## 0. Misión urgente (13-dic-2026): integración real, rendimiento y publicación
 
