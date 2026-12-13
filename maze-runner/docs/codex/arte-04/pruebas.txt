@@ -1,0 +1,71 @@
+t04-sectors
+OK — 8 semillas: Región 1 idéntica, enlaces, alcance, bucles, criaturas, puntos de interés y superficie
+
+t04-world
+✅ Todas las comprobaciones OK
+
+t04-nav
+OK — rutas de criaturas: Región 1 idéntica y expansión navegable
+
+test-pisada
+✅ lobo: el pie apoyado se desliza 9 % de lo que avanza el cuerpo (oscilación de la huella 57 %)
+✅ jabali: el pie apoyado se desliza -14 % de lo que avanza el cuerpo (oscilación de la huella 56 %)
+✅ carronero: el pie apoyado se desliza 9 % de lo que avanza el cuerpo (oscilación de la huella 47 %)
+✅ liebre: el pie apoyado se desliza 12 % de lo que avanza el cuerpo (oscilación de la huella 118 %)
+✅ ariete: el pie apoyado se desliza -12 % de lo que avanza el cuerpo (oscilación de la huella 62 %)
+✅ rata: el pie apoyado se desliza 6 % de lo que avanza el cuerpo (oscilación de la huella 74 %)
+TODO CORRECTO: sin patinaje neto (|neto| < 0,3)
+
+test-finalsave
+(partida de una versión con expansión: el mundo debe quedar idéntico)
+OK   mundo y Región 1 idénticos (726×606, R1 366×366)
+OK   el corredor reaparece en el mismo sitio (Sector 3 · Clásico)
+OK   piezas, materiales, nivel, día y abatidos intactos
+OK   objetos del suelo intactos (110)
+OK   criaturas intactas (260 → 260; la partida ya traía sus 171 especies)
+OK   el mapa cartografiado se recoloca con el ancho nuevo (8837 celdas vistas → 8837, ninguna perdida; 5.38% del Laberinto)
+OK   las Ruinas Exteriores empiezan sin descubrir
+OK   se vuelve a guardar en el formato nuevo
+OK   sin errores de página (0)
+
+test-http
+✅ Arranca con HTTP local 
+✅ Recursos embebidos 347 archivos
+✅ La partida corre y dibuja la escena 3D {"state":"play","seed":20261213,"grievers":260,"items":110,"meshes":2784,"embedded":347,"audioKeys":320,"mean":76.9,"sd":46.2}
+✅ Ningún archivo local pedido fuera del paquete 
+
+✅ 0 errores JS
+
+touch042
+Visor cerrado sin GLB de cara, menú, palanca, carrera y salto táctil correctos en Chromium emulado
+
+rt042
+rutas 18
+
+control042
+253
+
+pilot042
+{
+  pilot: true,
+  site: { x: 207, y: 105 },
+  blade: 'espada_bronce',
+  shield: null,
+  seed: 4242,
+  sector: 1,
+  blocked: true,
+  vault: 'vault',
+  region: -1527387392
+}
+{
+  pilot: false,
+  site: { x: 207, y: 105 },
+  blade: 'espada_bronce',
+  shield: null,
+  seed: 4242,
+  sector: 1,
+  blocked: false,
+  vault: undefined,
+  region: -1527387392
+}
+

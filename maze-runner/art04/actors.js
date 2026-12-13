@@ -1,4 +1,4 @@
-import {finish} from './taller.js'
+import { finish } from './taller.js';
 import * as T from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 
@@ -13,7 +13,8 @@ export function texture(key) {
     const t = new T.TextureLoader().load('art04/' + key + '.jpg');
     t.wrapS = t.wrapT = T.RepeatWrapping;
     t.anisotropy = 4;
-    t.userData.shared=true;maps.set(key, t);
+    t.userData.shared = true;
+    maps.set(key, t);
   }
   return maps.get(key);
 }
@@ -185,7 +186,7 @@ export function fit(g, armor) {
   });
   const skeleton = new T.Skeleton(bones);
   for (const [m, parts] of Object.entries(groups)) {
-    const mesh = new T.SkinnedMesh(mergeGeometries(parts), m==='atlas'? finish():surface(m));
+    const mesh = new T.SkinnedMesh(mergeGeometries(parts), m === 'atlas' ? finish() : surface(m));
     mesh.name = 'Junco ' + m;
     mesh.frustumCulled = false;
     g.add(mesh);

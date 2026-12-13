@@ -173,7 +173,7 @@ def run():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     random.seed(3024)
     bins.clear()
-    exec((root / (("face" if kind=="dama" else kind) + ".py")).read_text(), globals())
+    exec((root / (("face" if kind == "dama" else kind) + ".py")).read_text(), globals())
     bake()
     path = Path.cwd() / "art04" / (kind + ("-m" if low else "") + ".glb")
     bpy.ops.export_scene.gltf(

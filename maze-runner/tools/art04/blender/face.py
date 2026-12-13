@@ -27,6 +27,7 @@ if female:
         v.z += 0.187
         v.x *= 1.045
 
+
 def place(q):
     x, y, z = q
     return (x * 0.108, (y - 7.83) * 0.106, (z - 0.47) * 0.105 - 0.008)
@@ -53,7 +54,8 @@ def pigment(q):
     c = mix(
         c, color("512c28"), spot(0.32, 8.225, 0.25, 0.115) * 0.81 + spot(0.05, 7.731, 0.134, 0.042) * 0.53
     )
-    if not female: c = mix(c, color("3d302a"), clamp((7.62 - y) * 3 + a * 1.6 - 0.42) * 0.74)
+    if not female:
+        c = mix(c, color("3d302a"), clamp((7.62 - y) * 3 + a * 1.6 - 0.42) * 0.74)
     if not female and (
         (
             z > 0.46
@@ -147,5 +149,3 @@ for p in ([] if female else polys):
             shade(umber, R(0.27, 1.14) if rng() < 0.96 else 3.9),
             3,
         )
-
-

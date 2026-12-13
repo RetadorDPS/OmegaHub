@@ -1,66 +1,302 @@
 <!doctype html>
-<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="icon" href="data:,"><title>Archivo de las mareas · Maze Runner</title>
-<style>
-*{box-sizing:border-box;touch-action:manipulation}
-body{margin:0;color:#e3e9ee;background:#0b1520;font:14px system-ui;overflow:hidden}
-main{width:100vw;height:100dvh;display:grid;grid-template-columns:288px 1fr}
-section{position:relative;min-width:0;min-height:0}
-canvas{display:block;width:100%;height:100%;touch-action:none}
-aside{background:linear-gradient(156deg,#142936,#0d1822 70%);padding:24px 18px;overflow:auto;scrollbar-width:thin}
-small,label{display:block;color:#a8bdc2;font-size:12px}
-h1,h2{font:normal 29px Georgia,serif;color:#ffdea3;margin:7px 0 19px}
-h2{font-size:clamp(21px,3vw,34px);margin:7px 0}
-strong{font-size:10px;letter-spacing:3px;color:#8bd1c4}
-select,button,a{font:inherit;border:1px solid #41606a;border-radius:6px;color:#ecf0e2;background:#142631;padding:9px;min-height:39px;min-width:0;cursor:pointer;text-decoration:none}
-button:active,button.on,select:focus{background:#955c37;border-color:#ffc990}
-select{width:100%;margin:4px 0 9px}
-option{background:#13202c}
-.row{display:flex;gap:6px}.row button,.row label{flex:1}
-#mix{border-top:1px solid #48616c;padding-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-#mix select{font-size:12px;padding:5px}
-header,footer,#stick,#actions{position:absolute}
-header{padding:21px;top:0;left:0;right:0;background:linear-gradient(#091725bc,transparent);text-shadow:0 2px 6px black;pointer-events:none}
-footer{bottom:0;padding:13px;width:100%;background:#08111bcc;font:11px monospace;pointer-events:none}
-#stick{touch-action:none;left:4%;bottom:54px;width:95px;height:95px;border:1px solid #ccc9;border-radius:50%;background:#121c2880;display:grid;place-items:center}
-#stick i{width:36px;height:36px;border-radius:100%;background:#ffe5bea8}
-#actions{right:4%;bottom:56px;display:grid;grid-template-columns:auto auto;gap:5px}
-#actions button{touch-action:none;min-height:45px}
-#err{color:#ffbc80;white-space:pre-wrap}
-p{font-size:12px;color:#acc3c7;line-height:1.55}
-[hidden]{display:none!important}
-#menu{display:none}
-@media(max-width:850px){
- main{display:block}section{height:100%;width:100%}
- aside{position:fixed;z-index:2;inset:0 auto 0 0;width:min(306px,90vw);padding-top:45px;box-shadow:0 7px 42px #0006}
- body:not(.open) aside{display:none}
- #menu{display:block;position:fixed;top:10px;right:10px;z-index:3}
- header{padding:13px 112px 10px 15px}
- h2{font-size:20px}
- footer{font-size:10px}
-}
-</style>
-<body><main>
-<button id="menu">☰ Catálogo</button>
-<aside>
-<strong>MAZE RUNNER · 04</strong><h1>Archivo de las mareas</h1>
-<label>Colección<select id="cat"></select></label>
-<label>Diseño<select id="item"></select></label>
-<div class="row"><button id="prev">‹ Anterior</button><button id="next">Siguiente ›</button></div>
-<p id="info"></p>
-<div class="row"><label>Acabado<select id="quality"><option>Móvil</option><option>Equilibrada</option><option>Alta</option></select></label>
-<label>Iluminación<select id="light"><option>Del lugar</option><option>Día</option><option>Ocaso</option><option>Noche</option><option>Niebla</option></select></label></div>
-<label id="moves">Animación<select id="pose"><option>Respiración</option><option>Marcha</option><option>Carrera</option><option>Ataque / tensar</option><option>Guardia</option><option>Salto</option><option>Agacharse</option></select></label>
-<label id="gateBox">Puerta territorial<select id="gate"><option>Cerrada</option><option>Faltan requisitos</option><option>Preparada</option><option>Abrir</option><option>Guardián derrotado</option><option>Acceso desbloqueado</option></select></label>
-<label id="rarBox">Rareza<select id="rar"><option>Común</option><option>Raro</option><option>Legendario</option></select></label>
-<div class="row"><button id="equip">Equipar</button><button id="old">Ver M7C1</button></div>
-<p id="warning"></p><div id="mix"></div>
-<p id="help">Gira arrastrando. Usa dos dedos o la rueda para acercarte. Pulsa sobre el lienzo para cerrar este panel.</p>
-<a href="index.html?arte04=1">Piloto · Sector 1 ↗</a><p>Solo para la web de prueba. Inicia una partida individual nueva con semilla manual 4242. Cruza la salida norte del Área. Para probar el aspecto de espada, equipa la Espada corta de bronce sin escudo.</p>
-<p id="err"></p>
-</aside>
-<section><canvas></canvas><header><strong id="mark"></strong><h2 id="name"></h2><small id="status"></small></header>
-<div id="stick" hidden><i></i></div><div id="actions" hidden><button id="run">Correr</button><button id="duck">Agachar</button><button id="jump">Saltar</button><button id="hit">Atacar</button></div>
-<footer id="meter"></footer></section></main>
-<script type="module" src="art04/sala.js"></script>
-</body></html>
+<html lang="es">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover"
+  />
+  <link rel="icon" href="data:," /><title>Archivo de las mareas · Maze Runner</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      touch-action: manipulation;
+    }
+    body {
+      margin: 0;
+      color: #e3e9ee;
+      background: #0b1520;
+      font: 14px system-ui;
+      overflow: hidden;
+    }
+    main {
+      width: 100vw;
+      height: 100dvh;
+      display: grid;
+      grid-template-columns: 288px 1fr;
+    }
+    section {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    aside {
+      background: linear-gradient(156deg, #142936, #0d1822 70%);
+      padding: 24px 18px;
+      overflow: auto;
+      scrollbar-width: thin;
+    }
+    small,
+    label {
+      display: block;
+      color: #a8bdc2;
+      font-size: 12px;
+    }
+    h1,
+    h2 {
+      font:
+        normal 29px Georgia,
+        serif;
+      color: #ffdea3;
+      margin: 7px 0 19px;
+    }
+    h2 {
+      font-size: clamp(21px, 3vw, 34px);
+      margin: 7px 0;
+    }
+    strong {
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: #8bd1c4;
+    }
+    select,
+    button,
+    a {
+      font: inherit;
+      border: 1px solid #41606a;
+      border-radius: 6px;
+      color: #ecf0e2;
+      background: #142631;
+      padding: 9px;
+      min-height: 39px;
+      min-width: 0;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    button:active,
+    button.on,
+    select:focus {
+      background: #955c37;
+      border-color: #ffc990;
+    }
+    select {
+      width: 100%;
+      margin: 4px 0 9px;
+    }
+    option {
+      background: #13202c;
+    }
+    .row {
+      display: flex;
+      gap: 6px;
+    }
+    .row button,
+    .row label {
+      flex: 1;
+    }
+    #mix {
+      border-top: 1px solid #48616c;
+      padding-top: 10px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+    }
+    #mix select {
+      font-size: 12px;
+      padding: 5px;
+    }
+    header,
+    footer,
+    #stick,
+    #actions {
+      position: absolute;
+    }
+    header {
+      padding: 21px;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(#091725bc, transparent);
+      text-shadow: 0 2px 6px black;
+      pointer-events: none;
+    }
+    footer {
+      bottom: 0;
+      padding: 13px;
+      width: 100%;
+      background: #08111bcc;
+      font: 11px monospace;
+      pointer-events: none;
+    }
+    #stick {
+      touch-action: none;
+      left: 4%;
+      bottom: 54px;
+      width: 95px;
+      height: 95px;
+      border: 1px solid #ccc9;
+      border-radius: 50%;
+      background: #121c2880;
+      display: grid;
+      place-items: center;
+    }
+    #stick i {
+      width: 36px;
+      height: 36px;
+      border-radius: 100%;
+      background: #ffe5bea8;
+    }
+    #actions {
+      right: 4%;
+      bottom: 56px;
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: 5px;
+    }
+    #actions button {
+      touch-action: none;
+      min-height: 45px;
+    }
+    #err {
+      color: #ffbc80;
+      white-space: pre-wrap;
+    }
+    p {
+      font-size: 12px;
+      color: #acc3c7;
+      line-height: 1.55;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #menu {
+      display: none;
+    }
+    @media (max-width: 850px) {
+      main {
+        display: block;
+      }
+      section {
+        height: 100%;
+        width: 100%;
+      }
+      aside {
+        position: fixed;
+        z-index: 2;
+        inset: 0 auto 0 0;
+        width: min(306px, 90vw);
+        padding-top: 45px;
+        box-shadow: 0 7px 42px #0006;
+      }
+      body:not(.open) aside {
+        display: none;
+      }
+      #menu {
+        display: block;
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        z-index: 3;
+      }
+      header {
+        padding: 13px 112px 10px 15px;
+      }
+      h2 {
+        font-size: 20px;
+      }
+      footer {
+        font-size: 10px;
+      }
+    }
+  </style>
+  <body>
+    <main>
+      <button id="menu">☰ Catálogo</button>
+      <aside>
+        <strong>MAZE RUNNER · 04</strong>
+        <h1>Archivo de las mareas</h1>
+        <label>Colección<select id="cat"></select></label>
+        <label>Diseño<select id="item"></select></label>
+        <div class="row"><button id="prev">‹ Anterior</button><button id="next">Siguiente ›</button></div>
+        <p id="info"></p>
+        <div class="row">
+          <label
+            >Acabado<select id="quality">
+              <option>Móvil</option>
+              <option>Equilibrada</option>
+              <option>Alta</option>
+            </select></label
+          >
+          <label
+            >Iluminación<select id="light">
+              <option>Del lugar</option>
+              <option>Día</option>
+              <option>Ocaso</option>
+              <option>Noche</option>
+              <option>Niebla</option>
+            </select></label
+          >
+        </div>
+        <label id="moves"
+          >Animación<select id="pose">
+            <option>Respiración</option>
+            <option>Marcha</option>
+            <option>Carrera</option>
+            <option>Ataque / tensar</option>
+            <option>Guardia</option>
+            <option>Salto</option>
+            <option>Agacharse</option>
+          </select></label
+        >
+        <label id="gateBox"
+          >Puerta territorial<select id="gate">
+            <option>Cerrada</option>
+            <option>Faltan requisitos</option>
+            <option>Preparada</option>
+            <option>Abrir</option>
+            <option>Guardián derrotado</option>
+            <option>Acceso desbloqueado</option>
+          </select></label
+        >
+        <label id="rarBox"
+          >Rareza<select id="rar">
+            <option>Común</option>
+            <option>Raro</option>
+            <option>Legendario</option>
+          </select></label
+        >
+        <div class="row"><button id="equip">Equipar</button><button id="old">Ver M7C1</button></div>
+        <p id="warning"></p>
+        <div id="mix"></div>
+        <p id="help">
+          Gira arrastrando. Usa dos dedos o la rueda para acercarte. Pulsa sobre el lienzo para cerrar este panel.
+        </p>
+        <a href="index.html?arte04=1">Piloto · Sector 1 ↗</a>
+        <p>
+          Solo para la web de prueba. Inicia una partida individual nueva con semilla manual 4242. Cruza la salida
+          norte del Área. Para probar el aspecto de espada, equipa la Espada corta de bronce sin escudo.
+        </p>
+        <p id="err"></p>
+      </aside>
+      <section>
+        <canvas></canvas>
+        <header>
+          <strong id="mark"></strong>
+          <h2 id="name"></h2>
+          <small id="status"></small>
+        </header>
+        <div id="stick" hidden><i></i></div>
+        <div id="actions" hidden>
+          <button id="run">Correr</button><button id="duck">Agachar</button><button id="jump">Saltar</button
+          ><button id="hit">Atacar</button>
+        </div>
+        <footer id="meter"></footer>
+      </section>
+    </main>
+    <script type="module" src="art04/sala.js"></script>
+  </body>
+</html>
