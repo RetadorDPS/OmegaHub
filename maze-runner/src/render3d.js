@@ -2915,5 +2915,6 @@ export class Renderer {
     // EXTRA: contadores del fotograma completo
     const ri = this.renderer.info.render, fi = this.frameInfo || (this.frameInfo = { calls: 0, tris: 0 });
     fi.calls = ri.calls; fi.tris = ri.triangles;
+    this.onFrame05?.(this);
   }
 }

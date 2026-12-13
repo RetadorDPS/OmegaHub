@@ -1,3 +1,4 @@
+import { tides } from './mareas.js';
 // arsenal.js — Maze Runner · Arsenal procedural (M6A)
 // Código propio del proyecto: ninguna malla ni textura externa (0 €, sin licencias).
 // Mismo formato que src/designs/espadas.js: cada pieza { id, build(THREE) }.
@@ -298,6 +299,7 @@ export function buildArsenal(THREE, id) {
   if (!tpl) {
     tpl = new THREE.Group();
     R[L[0]]({ THREE, g: tpl, o: L[1] });
+    tides(THREE, tpl, id);
     tpl.name = 'arsenal_' + id;
     GEO.set(id, tpl);
   }
@@ -334,7 +336,7 @@ export function buildShield(THREE, id) {
     }
     const face = new THREE.Mesh(geo, S.paint ? mat(THREE, S.paint, 0.05, 0.75) : M(THREE, S.wood));
     tpl.add(face);
-    if (S.planks) for (let i = 1; i < S.planks; i++) { const x = -S.r + (2 * S.r * i) / S.planks; const l = new THREE.Mesh(new THREE.BoxGeometry(0.006, S.r * 1.8, 0.004), M(THREE, 'darkWood')); l.position.set(x, 0, t / 2 + 0.002); tpl.add(l); }
+    if (S.planks) for (let i = 1; i < S.planks; i++) { const x = -S.r + (2 * S.r * i) / S.planks; const l = new THREE.Mesh(new THREE.BoxGeometry(0.006, S.shape==='round'?2*Math.sqrt(S.r**2-x**2):S.r*1.8, 0.004), M(THREE, 'darkWood')); l.position.set(x, 0, t / 2 + 0.002); tpl.add(l); }
     if (S.shape === 'round') { const rim = new THREE.Mesh(new THREE.TorusGeometry(S.r, 0.012, 5, 22), M(THREE, S.rim)); tpl.add(rim); }
     else { for (const y of [-0.12, 0.12]) { const b = new THREE.Mesh(new THREE.BoxGeometry(S.r * 1.3, 0.025, 0.012), M(THREE, S.rim)); b.position.set(0, y, t / 2 + 0.006); tpl.add(b); } }
     const boss = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 6, 0, TAU, 0, Math.PI / 2), M(THREE, S.boss));
@@ -342,6 +344,7 @@ export function buildShield(THREE, id) {
     if (S.shape === 'door') { const knob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), M(THREE, 'gold')); knob.position.set(S.r * 0.4, 0, t / 2 + 0.02); tpl.add(knob); }
     // correas por detrás (por donde pasa el antebrazo)
     for (const y of [-0.07, 0.07]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.012), M(THREE, 'leather')); st.position.set(0, y, -t / 2 - 0.012); tpl.add(st); }
+    tides(THREE, tpl, id);
     tpl.name = 'shield_' + id;
     GEO.set('sh:' + id, tpl);
   }

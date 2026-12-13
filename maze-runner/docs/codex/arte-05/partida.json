@@ -1,0 +1,42 @@
+{
+  "original": [
+    507,
+    387
+  ],
+  "actual": [
+    507,
+    387
+  ],
+  "seed": 4242,
+  "blade": "espada_bronce",
+  "shield": "escudo_tablas",
+  "cid": "r02.s05.e2",
+  "hp": 314,
+  "spiders": 7,
+  "encuentro": {
+    "calls": 152,
+    "tris": 169355
+  },
+  "damage": [
+    290.249781864604,
+    0.14616,
+    true
+  ],
+  "combate": {
+    "calls": 152,
+    "tris": 170313
+  },
+  "log": {
+    "x": 224.5,
+    "y": 203.6,
+    "id": 2,
+    "h": 0.75,
+    "action": "vault"
+  },
+  "tronco": {
+    "calls": 197,
+    "tris": 49331
+  },
+  "resources": 0,
+  "errors": []
+}

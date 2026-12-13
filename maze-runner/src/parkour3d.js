@@ -148,7 +148,23 @@ function buildFeature(bag, M, ft) {
         // y musgo por encima; alguna piedra calza la base.
         const ax = long ? 1 : 0, ay = long ? 0 : 1, e0 = long ? ft.x0 : ft.y0;
         const P = (t, up = 0, side = 0) => [long ? e0 + t * len : cx + side, up, long ? cy + side : e0 + t * len];
-        bag.add(M.wood, cyl(r * 1.04, len * 0.98, cx, r * 0.96, cy, long ? 'x' : 'z', 12));
+        // Mantener la corona de apoyo dentro de la altura física. La corteza se abre en el corte.
+        const trunk = new THREE.CylinderGeometry(r, r, len, 16, 8);
+        const pos = trunk.attributes.position, uv = trunk.attributes.uv;
+        for (let i=0;i<pos.count;i++) {
+          const t = pos.getY(i)/len+.5, a = Math.atan2(pos.getZ(i),pos.getX(i));
+          const radial = .90+.082*t+.055*Math.sin(a*7+t+s)+.032*Math.sin(3*a-t*7);
+          const cut = t<.01 ? .053*(1+Math.sin(7*a+s)) : 0;
+          pos.setXYZ(i,pos.getX(i)*radial,pos.getY(i)+cut,pos.getZ(i)*radial+.05*Math.sin(t*6));
+          uv.setXY(i,uv.getX(i)*r*6,uv.getY(i)*len*.6);
+        }
+        trunk.computeVertexNormals();
+        if (long) trunk.rotateZ(-Math.PI/2); else trunk.rotateX(Math.PI/2);
+        bag.add(M.wood, trunk.translate(cx,r*.94,cy));
+        for(let i=0;i<7;i++){
+          const [x,y,z]=P(.19+i*.096,h*(.918+.026*Math.sin(i+s)),Math.cos(i*.9)*r*.23);
+          bag.add(M.moss,boulder(long?len*.18:r*.93,.095,long?r*.93:len*.18,x,y,z,s+i,0));
+        }
         for (let k = 0; k < 3; k++) {
           const t = 0.22 + k * 0.27 + (((s >> (k * 3)) & 3) - 1.5) * 0.03, sd = ((s >> k) & 1) ? 1 : -1;
           const [bx0, , bz0] = P(t, 0, 0);
@@ -156,7 +172,7 @@ function buildFeature(bag, M, ft) {
         }
         const [rx, , rz] = P(1.0);
         bag.add(M.woodDark, boulder(r * 2.6, r * 2.5, r * 2.6, rx + ax * 0.05, r * 0.95, rz + ay * 0.05, s & 31, 1));     // cepa
-        bag.add(M.moss, cyl(r * 0.5, len * 0.6, cx, r * 1.88, cy, long ? 'x' : 'z', 6));
+
         for (let k = 0; k < 2; k++) { const [qx, , qz] = P(0.3 + k * 0.4, 0, (k ? 1 : -1) * (r + 0.12)); bag.add(M.rock, boulder(0.32, 0.22, 0.28, qx, 0.08, qz, k + (s & 7), 0)); }
         break;
       }

@@ -10,6 +10,7 @@ const ui = new UI(game);
 
 // utilidades de depuración
 window.__maze = { game, ui };
+if (new URLSearchParams(location.search).get('diagnostico05') === '1') import('./diagnostico05.js').then(m => m.attach(game)).catch(console.warn);
 
 // herramientas de desarrollo: solo con ?dev=1 (no se descargan en una partida normal)
 try {
