@@ -22,9 +22,9 @@ function threadMap() {
       64 + (u - 64) * 0.47 + sin(j) * 9,
       187 + w * (35 + 30 * sin(j * 27)),
     );
-    const l = 73 + Math.floor(27 * cos(j * 22.3));
+    const l = 84 + Math.floor(38 * cos(j * 22.3));
     g.strokeStyle = 'rgba(' + l + ',' + Math.floor(l * 0.68) + ',' + Math.floor(l * 0.49) + ',' + w + ')';
-    g.lineWidth = j % 3 ? 1.1 : 2.9;
+    g.lineWidth = j % 3 ? 1.07 : 2.33;
     g.stroke();
   }
   const t = new T.CanvasTexture(c);
@@ -83,7 +83,31 @@ export function coiffure(i, q) {
       return [(x + lum) * sin(b) + 0.01 * (1 - t) ** 3, y + lum, 0.014 + (z + lum) * cos(b)];
     }, 14);
   }
+  if (i === 2) {
+    // Melena canosa bajo el ala. Los mechones se abren a ambos lados de la bufanda.
+    for (let j = 0; j < 82; j++)
+      strip((t, v) => {
+        const a = 1.03 + (4.19 * j) / 81 + 0.063 * v + 0.18 * t * sin(j * 6.92 + t * 2);
+        return [
+          (0.075 + 0.025 * t + 0.012 * sin(4 * t)) * sin(a),
+          0.106 - (0.18 + 0.032 * sin(39 * j)) * t,
+          0.004 + (0.093 + 0.031 * t) * cos(a) - 0.024 * t,
+        ];
+      }, 9);
+  }
   if (i === 1) {
+    for (let j = 0; j < 41; j++)
+      strip((t, v) => {
+        const s = j % 2 ? 1 : -1,
+          k = (j % 11) / 11,
+          a = 0.82 + 0.48 * k + 0.012 * v + 0.42 * t + 0.057 * sin(7 * t + 3 * j),
+          length = 0.116 + 0.069 * cos(j * 37);
+        return [
+          s * (0.075 + 0.013 * t + 0.017 * sin(PI * t)) * sin(a),
+          0.126 - length * t,
+          0.017 + 0.104 * cos(a),
+        ];
+      }, 11);
     // Raya lateral. Interpolar dos abanicos de mechones que se curvan
     // hacia cada sien, con extremos independientes de la línea de base.
     for (const dir of [-1, 1]) {
@@ -145,7 +169,7 @@ export function coiffure(i, q) {
     g,
     new T.MeshStandardMaterial({
       map: threadMap(),
-      color: [0x987565, 0xcba79a, 0xe9dddd, 0xdfc9bc, 0x765d5e, 0xff9670][i],
+      color: [0x987565, 0xe9bc9c, 0xe9dddd, 0xdfc9bc, 0x765d5e, 0xff9670][i],
       alphaTest: 0.49,
       roughness: 0.71,
       side: T.DoubleSide,
@@ -247,7 +271,7 @@ export function expression(g, surface) {
   };
 
   const sclera = new T.MeshStandardMaterial({ color: 0xb99d8d, roughness: 0.29 }),
-    ir = new T.MeshStandardMaterial({ map: iris(), roughness: 0.28 });
+    ir = new T.MeshStandardMaterial({ map: iris(), roughness: 0.33, color: 0xd9c7a6 });
   const white = [],
     pupils = [];
   for (let s of [-1, 1]) {
@@ -288,15 +312,22 @@ export function expression(g, surface) {
 
 export const doctor = async (high) =>
   (await new GLTFLoader().loadAsync(high ? 'art05/mara.glb' : 'models/mara05.glb')).scene;
-export async function dressDoctor(u) {
-  const group = await doctor(false);
+export async function dressFirst(u, role) {
+  const group =
+    role === 'mara' ? await doctor(false) : (await new GLTFLoader().loadAsync('models/' + role + '05.glb')).scene;
   const tick = expression(
     group,
     () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79, side: T.DoubleSide }),
   );
-  group.add(coiffure(1, 0));
+  if (role === 'silas' || role === 'mara') {
+    const hair = coiffure({ mara: 1, silas: 2, teo: 0 }[role], 0);
+    if (role === 'silas') hair.material.color.setRGB(5.2, 4.9, 4.5);
+    group.add(hair);
+  }
+  const pigment = group.getObjectByName('skin').material;
+  pigment.emissive.setHex({ mara: 0x27150f, silas: 0x241811, teo: 0x22150f, brann: 0x1e0e07 }[role]);
   // Los anclajes del NPC están más altos que los del traje de exposición.
-  group.position.y = -0.018;
+  group.position.y = role === 'mara' ? -0.018 : -0.005;
   const neck = new T.LatheGeometry(
     [
       [0.052, -0.173],
@@ -309,22 +340,78 @@ export async function dressDoctor(u) {
     24,
   );
   neck.translate(0, 0, -0.013);
-  group.add(new T.Mesh(neck, new T.MeshStandardMaterial({ color: 0x9d694d, roughness: 0.83 })));
+  group.add(
+    new T.Mesh(
+      neck,
+      new T.MeshStandardMaterial({
+        color: { brann: 0x73472e, silas: 0x946650, mara: 0x9d694d, teo: 0x956447 }[role],
+        roughness: 0.83,
+      }),
+    ),
+  );
   group.scale.set(1.055, 1.055, 1.055);
-  group.name = 'Mara05';
+  // Un cuello de tejido con pliegues sigue el anclaje del cuello. Reutiliza el cuello de piel.
+  if (role === 'teo' || role === 'mara') {
+    const folded = new T.LatheGeometry(
+      [
+        [0.095, -0.17],
+        [0.113, -0.151],
+        [0.116, -0.143],
+        [0.101, -0.13],
+        [0.096, -0.128],
+        [0.102, -0.119],
+        [0.089, -0.098],
+        [0.083, -0.093],
+        [0.074, -0.105],
+      ].map((x) => new T.Vector2(...x)),
+      30,
+    );
+    const p = folded.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = Math.atan2(p.getX(i), p.getZ(i));
+      p.setY(i, p.getY(i) + 0.004 * Math.sin(5 * a) - Math.max(0, Math.cos(a)) ** 4 * 0.027);
+    }
+    folded.computeVertexNormals();
+    group.add(
+      new T.Mesh(
+        folded,
+        new T.MeshStandardMaterial({
+          color: role === 'mara' ? 0x49746c : 0x365966,
+          side: T.DoubleSide,
+          roughness: 0.96,
+        }),
+      ),
+    );
+  }
+  group.name = role + '05';
   // Conservar bata, gafas, mochila, animación y prop de la doctora original.
   const obsolete = [];
   u.root.traverse((o) => {
     if (
       o.isSkinnedMesh &&
-      [o.name, o.parent.name].some((n) => ['Head_Skin', 'Eyes', 'Eyebrows', 'Hair_Buns'].includes(n))
+      [o.name, o.parent.name].some((n) => ['Head_Skin', 'Eyes', 'Eyebrows'].includes(n) || n.startsWith('Hair_'))
     )
       obsolete.push(o);
   });
   if (!obsolete.length) return;
   for (const o of obsolete) o.visible = false;
   u.meshes.hair = [];
-  for (const child of u.head.children) if (child.name === 'montura05') child.position.y -= 0.095;
+  for (const child of u.head.children) {
+    if (child.name === 'montura05') {
+      child.position.y -= 0.095;
+      for (const lens of child.children)
+        if (lens.geometry.type === 'CircleGeometry') {
+          lens.material = lens.material.clone();
+          lens.material.opacity = 0.074;
+          lens.material.depthWrite = false;
+        }
+    }
+    if (child.name === 'ala05') child.position.y -= 0.081;
+    if (child.name === 'panuelo05') {
+      child.position.set(0, -0.076, 0.016);
+      child.scale.set(1.02, 1.08, 1.07);
+    }
+  }
   u.head.add(group);
-  u.face05 = tick;
+  u.face05 = (t, angry) => tick(t + { mara: 0, brann: 1.04, silas: 0.66, teo: 2.4 }[role], angry);
 }

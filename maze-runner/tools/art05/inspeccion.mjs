@@ -11,7 +11,7 @@ try {
   });
   await p.goto('http://127.0.0.1:8010/styles.css');
   for (const id of process.argv.slice(2)) {
-    const [data, tri] = await p.evaluate(async (id) => {
+    const [data, tri, low] = await p.evaluate(async (id) => {
       const T = await import('./vendor/three.module.js');
       const r = new T.WebGLRenderer({ antialias: true });
       r.setSize(1380, 870);
@@ -36,12 +36,23 @@ try {
       camera.lookAt(ctr);
       r.render(scene, camera);
       const result = [r.domElement.toDataURL('image/jpeg', 0.95).split(',')[1], r.info.render.triangles];
+      animal.update({}, 2, 0.04, 0, 0, 0, new T.Color(), 24);
+      const far = animal.body.geometry;
+      const n = far.index.count / 3;
+      if (['lobo', 'jabali', 'caiman'].includes(id) && n > 3300) throw Error('LOD ausente');
+      const weights = far.attributes.skinWeight;
+      for (let j = 0; j < weights.count; j++) {
+        const w = new T.Vector4().fromBufferAttribute(weights, j);
+        if (Math.min(...w.toArray()) < -0.00001 || Math.abs(w.dot(new T.Vector4(1, 1, 1, 1)) - 1) > 0.0001)
+          throw Error('Pesos');
+      }
+      result.push(n);
       animal.dispose();
       r.dispose();
       return result;
     }, id);
     fs.writeFileSync('docs/codex/arte-05/lote2/estudio-' + id + '.jpg', Buffer.from(data, 'base64'));
-    console.log(id, tri);
+    console.log(id, tri, low);
   }
 } finally {
   await b.close();

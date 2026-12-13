@@ -1,3 +1,4 @@
+import {bole,carpentry,verge} from './memoriaDelArea.js';
 import {foliage,crown} from './ramaje.js';
 /* =============================================================
    Maze Runner Mobile — El Área en 3D
@@ -165,8 +166,7 @@ function buildTrees(trees) {
   if (!trees.length) return group;
   const barkMat = new THREE.MeshLambertMaterial({ map: barkTexture() });
   const leafMat = foliage(); leafMat.vertexColors = true;
-  const trunkGeo = new THREE.CylinderGeometry(0.2, 0.32, 1, 7);
-  trunkGeo.translate(0, 0.5, 0);
+  const trunkGeo = bole();
   const blobGeo = crown(false,22), coneGeo = crown(true,26);
   const broad = trees.filter((t) => t.kind === 1), pines = trees.filter((t) => t.kind !== 1);
   const trunks = new THREE.InstancedMesh(trunkGeo, barkMat, trees.length);
@@ -184,7 +184,7 @@ function buildTrees(trees) {
       const layers = [[0.42, 2.6, 3.4], [0.62, 2.0, 2.9], [0.8, 1.35, 2.4]];
       for (const [hy, r, ch] of layers) {
         cones.setMatrixAt(ci, mat4(t.x, trunkH * hy, t.y, rot, r * s, ch * s, r * s));
-        col.setRGB(.37,.69+.13*Math.cos(rot+hy),.71);
+        col.setRGB(.62,.54+.15*Math.cos(rot+hy),.54);
         cones.setColorAt(ci++, col);
       }
     } else {
@@ -209,7 +209,7 @@ function buildHuts(huts) {
   const group = new THREE.Group();
   if (!huts.length) return group;
   const wood = new THREE.MeshLambertMaterial({ map: woodTexture() });
-  const thatch = new THREE.MeshLambertMaterial({ map: thatchTexture() });
+  const thatch = new THREE.MeshLambertMaterial({ map: thatchTexture(), color:0xc7805e });
   const box = new THREE.BoxGeometry(1, 1, 1);
   const cone = new THREE.ConeGeometry(1, 1, 4);
   const wallParts = [], roofParts = [], floorParts = [];
@@ -240,7 +240,7 @@ function buildHuts(huts) {
     }
     // tejado de paja: pirámide cuadrada con alero
     const rh = hut.kind === 'main' ? 3.4 : 2.7;
-    roofParts.push({ geo: cone, m: mat4(x0 + w / 2, WH + rh / 2, y0 + h / 2, Math.PI / 4, (w + 1.8) / Math.SQRT2, rh, (h + 1.8) / Math.SQRT2) });
+    roofParts.push({ geo: cone, m: mat4(x0 + w / 2, WH + rh / 2 - .16, y0 + h / 2, Math.PI / 4, (w + 1.8) / Math.SQRT2, rh, (h + 1.8) / Math.SQRT2) });
     // suelo de tablones dentro
     floorParts.push({ geo: box, m: mat4(x0 + w / 2, 0.02, y0 + h / 2, 0, w - 1, 0.04, h - 1) });
   }
@@ -465,7 +465,7 @@ export function buildGladeProps(world) {
   const garden = buildGarden(d.garden);
   const camp = buildCampfire(d.campfire);
   const box = buildBox(d.box);
-  root.add(trees, huts, garden, camp.group, box.group, box.shaft, box.cage);
+  root.add(trees, huts, garden, camp.group, box.group, box.shaft, box.cage, carpentry(d), verge(world));
   const colliders = [...(trees.userData.colliders || []), ...(huts.userData.colliders || [])];
   return { root, colliders, box, fire: camp.fire, campfire: d.campfire, trees };
 }

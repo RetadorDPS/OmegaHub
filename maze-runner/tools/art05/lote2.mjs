@@ -108,9 +108,9 @@ try {
           const u = m.userData.head;
           u.updateWorldMatrix(true, true);
           const T = r.camera.position.constructor;
-          r.camera.position.copy(u.localToWorld(new T(0.28, 0.11, 1.09)));
+          r.camera.position.copy(u.localToWorld(new T(id === 'brann' ? -0.19 : 0.141, 0.072, 0.728)));
           r.camera.lookAt(u.localToWorld(new T(0, 0.04, 0)));
-          r.camera.fov = 33;
+          r.camera.fov = 36;
           r.camera.updateProjectionMatrix();
           m.visible = true;
           r.charGroup.visible = false;
@@ -171,6 +171,10 @@ try {
       ]) {
     const point = await tab.evaluate((n) => shot(n), name);
     await tab.waitForTimeout(600);
+    if (!old && ['teo', 'brann', 'silas', 'mara'].includes(name))
+      await tab.waitForFunction((n) => !!__maze.game.renderer.vendorModels.get(n)?.g.userData.face05, name, {
+        timeout: 35000,
+      });
     if (!old && point.cid)
       await tab.waitForFunction(() => !!__maze.game.renderer.gModels.get(window.target052)?.wild, null, {
         timeout: 30000,
@@ -178,6 +182,10 @@ try {
     const [image, stat] = await tab.evaluate((n) => {
       frame052();
       const r = __maze.game.renderer;
+      if (r.vendorModels.has(n)) {
+        for (const v of r.vendorModels.values()) v.bubble.visible = false;
+        r.renderer.render(r.scene, r.camera);
+      }
       return [
         r.renderer.domElement.toDataURL('image/jpeg', 0.94).split(',')[1],
         {

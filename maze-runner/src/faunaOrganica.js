@@ -69,7 +69,8 @@ export async function wild05(spec) {
         .then(({ scene }) => {
           const mesh = scene.getObjectByName('Cuerpo');
           mesh.material.dispose();
-          return rig(mesh.geometry, spec);
+          const low = scene.getObjectByName('Distancia');
+          return [rig(mesh.geometry, spec), low ? rig(low.geometry, spec) : null];
         })
         .catch((e) => {
           cache.delete(spec);
@@ -77,11 +78,20 @@ export async function wild05(spec) {
         }),
     );
   }
-  const geo = await cache.get(spec);
+  const [geo, farGeometry] = await cache.get(spec);
   const [neck, hip, knee, height, leg, amplitude, scale] = anatomy05[spec],
     reptile = spec === 'caiman';
   const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: reptile ? 0.62 : 0.87 });
-  if (!reptile) skin.onBeforeCompile = mantle;
+  skin.onBeforeCompile = (shader) => {
+    if (!reptile) mantle(shader);
+    // Luz difusa rebotada, modulada por el pigmento para recuperar el hocico a contraluz.
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+    totalEmissiveRadiance+=diffuseColor.rgb*.159;`,
+    );
+  };
+  skin.customProgramCacheKey = () => (reptile ? 'caiman05' : 'pelo05');
   const obj = new T.Group(),
     bones = [];
   const bone = (y, z) => {
@@ -117,7 +127,8 @@ export async function wild05(spec) {
       skin.dispose();
       obj.removeFromParent();
     },
-    update(gv, t, step, wind, strike, dk, flash) {
+    update(gv, t, step, wind, strike, dk, flash, distance = 0) {
+      if (farGeometry && (distance > 15 || distance < 12)) body.geometry = distance > 15 ? farGeometry : geo;
       const rest = gv.sleeping || ['sleep', 'rest', 'stone'].includes(gv.posture);
       const flex = rest || dk ? 0 : Math.min(1, step / 0.04);
       const low = gv.submerged ? 0.15 : rest ? height * 0.42 : wind * height * 0.126;

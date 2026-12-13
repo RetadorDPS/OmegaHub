@@ -317,6 +317,7 @@ else:
                     None,
                 )
 from mathutils.noise import seed_set
+
 seed_set(391)
 o = build("Cuerpo")
 o.data.remesh_voxel_size = 0.008 if dog or reptile else 0.009
@@ -543,6 +544,19 @@ for a in [o, detail]:
     a.select_set(True)
 bpy.context.view_layer.objects.active = o
 bpy.ops.object.join()
+# Segunda malla independiente para evitar pelo subpíxel en el plano lejano.
+if kind in ("lobo", "jabali", "caiman"):
+    o.select_set(False)
+    far = o.copy()
+    far.data = o.data.copy()
+    far.name = "Distancia"
+    bpy.context.collection.objects.link(far)
+    bpy.context.view_layer.objects.active = far
+    far.select_set(True)
+    mod(far, "DECIMATE", ratio=3100 / sum(len(p.vertices) - 2 for p in far.data.polygons))
+    far.data.validate(verbose=True)
+    far.data.update()
+    o.select_set(True)
 out = Path("models") if kind in ["lobo", "jabali", "caiman"] else Path("art05")
 bpy.ops.export_scene.gltf(
     filepath=str((out / (kind + "05.glb")).resolve()),

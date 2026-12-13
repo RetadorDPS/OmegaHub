@@ -11,5 +11,8 @@ for path in [
     "3dobjs/base.obj",
     "targets/macrodetails/caucasian-male-young.target",
     "targets/macrodetails/caucasian-female-young.target",
+    "targets/macrodetails/caucasian-male-old.target",
+    "targets/macrodetails/african-male-young.target",
+    "targets/macrodetails/asian-male-young.target",
 ]:
     urlretrieve(base + path, out / Path(path).name)

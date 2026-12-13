@@ -393,8 +393,8 @@ export function dressCharacter(u, look) {
   const ext = tryDesign('outfits', look.id || '');
   if (ext) u.spine.add(ext);
   // sombreros
-  if (look.hat === 'cowboy') { const h = cowboyHat(look.hatColor); u.head.add(h); }
-  if (look.hat === 'bandana') u.head.add(bandana(look.hatColor));
+  if (look.hat === 'cowboy') { const h = cowboyHat(look.hatColor); h.name='ala05'; u.head.add(h); }
+  if (look.hat === 'bandana') {const h=bandana(look.hatColor);h.name='panuelo05';u.head.add(h);}
   const b = beard(look.beard, look.beardColor, look.female);
   if (b) u.head.add(b);
   if (look.glasses) { const frame = glasses(); frame.name='montura05'; u.head.add(frame); }
@@ -536,14 +536,7 @@ export function buildStall(st, color) {
     g.add(m(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 14), M.buckle, 0.65, y0 + 0.01, -0.15));
     g.add(m(new THREE.CylinderGeometry(0.06, 0.07, 0.18, 8), M.glassAmber, 0.75, y0 + 0.09, 0.2));
   }
-  // toldo de rayas sobre cuatro postes
-  if (!st.mat) {
-    const tex = awning(color);
-    const cloth = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, side: THREE.DoubleSide });
-    for (const [x, z] of [[-1.0, -0.5], [1.0, -0.5], [-1.0, 0.75], [1.0, 0.75]]) g.add(m(new THREE.CylinderGeometry(0.03, 0.03, z > 0 ? 2.25 : 1.95, 6), M.woodDark, x, (z > 0 ? 2.25 : 1.95) / 2, z));
-    const canopy = m(new THREE.PlaneGeometry(2.2, 1.45, 6, 2), cloth, 0, 2.1, 0.12);
-    canopy.rotation.x = -Math.PI / 2 + 0.2; g.add(canopy);
-  }
+  // Toldo y estructura compartida en memoriaDelArea.carpentry.
   g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }

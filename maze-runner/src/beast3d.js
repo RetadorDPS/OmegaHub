@@ -729,7 +729,7 @@ export class BeastModel {
       }).catch(e=>console.warn('Se conserva la malla de reserva',this.spec,e));
     }
     if(this.wild){
-      this.wild.update(gv,t,this.speed*dt/Math.max(.1,root.scale.x),wind,strike,dk,this.skin.emissive);
+      this.wild.update(gv,t,this.speed*dt/Math.max(.1,root.scale.x),wind,strike,dk,this.skin.emissive,ctx.distance05);
       if(dead&&!gv.carcass&&gv.deadT>1.6) root.position.y-=Math.min(4,(gv.deadT-1.6)*.6);
       return;
     }

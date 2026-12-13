@@ -1,3 +1,4 @@
+import {footpaths} from './memoriaDelArea.js';
 /* =============================================================
    Maze Runner Mobile — Motor de render (WebGL / three.js)
 
@@ -602,7 +603,7 @@ export class Renderer {
     const aniso = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     const load = (name, srgb) => {
       if (cache.has(name)) return cache.get(name);
-      const pr = new Promise((res, rej) => loader.load(`textures/${name}.jpg`, (t) => {
+      const pr = new Promise((res, rej) => loader.load(`textures/${name}.${name.startsWith("humus") ? "webp" : "jpg"}`, (t) => {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         t.anisotropy = aniso;
@@ -630,6 +631,7 @@ export class Renderer {
     apply(this.wallMat[0], 'rock_moss_diff', 'rock_nor', 0.25, 1.0, 0xe8ece6);     // El Área: roca colosal con musgo
     apply(this.wallMat[1], 'wall_stone_moss_diff', 'wall_stone_nor', 0.5, 1.0);     // Clásico: mampostería con musgo
     apply(this.wallMat[3], 'wall_stone_diff', 'wall_stone_nor', 0.5, 1.0, 0xe4dccf);        // Ruinas: mampostería seca
+    apply(this.floorMat[0], 'humus', 'humus_nor', 0.41, 0.63, 0xd3c4af);
     apply(this.floorMat[1], 'floor_stone_diff', 'floor_stone_nor', 0.6, 0.9, 0x9c958c);     // Clásico: losas
     apply(this.floorMat[3], 'rock_diff', 'rock_nor', 0.5, 0.8, 0xa49a8c);             // Ruinas: roca polvorienta
     // M4A: biomas nuevos según el catálogo (tex = foto; sin tex, procedural + relieve)
@@ -1779,6 +1781,13 @@ export class Renderer {
         // V19: El Acantilado (abismo, boca del Agujero y panel de la secuencia)
         const cl = buildCliff(world, this.wallMat);
         if (cl) { grp.add(cl.root); this.camColliders[f].push(...cl.colliders); }
+        if (world.decor?.campfire && this.trailWorld !== world) {
+          this.trailWorld=world;
+          const {x0,y0,w,h}=world.blocks[4];
+          floorUniforms.uBounds.value.set(x0,y0,w,h);
+          floorUniforms.uTrails.value?.dispose();
+          floorUniforms.uTrails.value=footpaths(world);
+        }
         this.props = buildGladeProps(world);
         grp.add(this.props.root);
         // v17.2: árboles, arbustos, flores y hierba de verdad (se cargan aparte)

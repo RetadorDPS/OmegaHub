@@ -148,7 +148,7 @@ export function buildWallMask(world, floor) {
 
 /** Uniformes compartidos por todos los suelos (se cambia el mapa al bajar).
     C0: uCamp = (x, z, radio, activo) de la fogata del Área (tierra pisada). */
-export const floorUniforms = { uWallMask: { value: null }, uMaskSize: { value: new THREE.Vector2(1, 1) }, uCamp: { value: new THREE.Vector4(0, 0, 0, 0) } };
+export const floorUniforms = { uBounds: {value:new THREE.Vector4()}, uTrails: {value:null}, uWallMask: { value: null }, uMaskSize: { value: new THREE.Vector2(1, 1) }, uCamp: { value: new THREE.Vector4(0, 0, 0, 0) } };
 
 /** C0: carácter del suelo de cada casilla (src/data/biomes.js TILES).
     dirt: claros de tierra pisada · peb: guijarros · leaf: hojarasca ·
@@ -180,7 +180,7 @@ export function enhanceFloor(mat, moss = 1, tile = -1) {
     Object.assign(sh.uniforms, floorUniforms);
     sh.uniforms.uMossF = { value: moss };
     sh.uniforms.uG = uG; sh.uniforms.uG2 = uG2;
-    sh.fragmentShader = 'uniform sampler2D uWallMask; uniform vec2 uMaskSize; uniform float uMossF; uniform float uMzDetail; uniform vec4 uG; uniform vec4 uG2; uniform vec4 uCamp;\n' + NOISE
+    sh.fragmentShader = 'uniform sampler2D uTrails; uniform vec4 uBounds; uniform sampler2D uWallMask; uniform vec2 uMaskSize; uniform float uMossF; uniform float uMzDetail; uniform vec4 uG; uniform vec4 uG2; uniform vec4 uCamp;\n' + NOISE
       + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
     {
       float w = texture2D(uWallMask, vWPos.xz / uMaskSize).r;
@@ -248,11 +248,24 @@ export function enhanceFloor(mat, moss = 1, tile = -1) {
       float mossF = ao * smoothstep(0.35, 0.65, n + 0.15) * uMossF;
       diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.17, 0.07) * (0.8 + 0.5 * n), mossF * 0.55);
       }
+      ${tile===0 ? `
+      vec2 uvCamp = (P - uBounds.xy) / max(uBounds.zw,vec2(1.));
+      if (uCamp.w > .5 && all(greaterThan(uvCamp,vec2(0.))) && all(lessThan(uvCamp,vec2(1.)))) {
+        float tufts = mzFbm(P*.36);
+        vec2 trail = texture2D(uTrails,uvCamp + (vec2(tufts,mzFbm2(P*.26))-.48)*.011).rg;
+        float tread=smoothstep(.15,.83,trail.r+tufts*.43-.19);
+        vec3 mulch=diffuseColor.rgb;
+        float fine=mzN(P*11.);
+        float value=dot(mulch,vec3(.39,.52,.09));
+        vec3 earth=vec3(.24,.153,.083)*(.33+value*4.5+fine*.33);
+        vec3 meadow=mulch*mix(vec3(.78,1.05,.72),vec3(1.31,1.09,.77),tufts);
+        diffuseColor.rgb=mix(meadow,earth,tread)*(1.-.74*trail.g);
+      }` : ''}
       diffuseColor.rgb *= 1.0 - 0.5 * ao;
       diffuseColor.rgb *= 0.88 + 0.24 * mzFbm(vWPos.xz * 0.06 + 5.0);
     }`);
   };
-  mat.customProgramCacheKey = () => 'mz-floor';
+  mat.customProgramCacheKey = () => tile===0 ? 'mz-ground-05' : 'mz-floor';
   mat.needsUpdate = true;
   return mat;
 }
