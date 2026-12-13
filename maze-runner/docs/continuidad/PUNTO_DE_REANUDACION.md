@@ -1,6 +1,6 @@
 # Punto exacto de reanudación
 
-> **Rama de arte · 13 de diciembre de 2026.** [Arte 05, lote 3](checkpoints/ARTE05.md) en `codex/produccion-artistica-05`, ejecutable `47fbfe11`, caché `f7c1-arte05-3b`. Cambios nativos y estudios separados. Codex produce y verifica, Claude Code integra y despliega. Pendiente de validación. El estado funcional de Claude y la entrega 04 que siguen son referencias anteriores.
+> **Arte 05 · lote 4 en validación.** [Reanudar lote 4](checkpoints/ARTE05.md) en `codex/arte-05-lote-4`, ejecutable `c36dd4f`. Codex mantiene la dirección artística, los recursos y las pruebas. Claude Code conserva la integración funcional, las reglas y el despliegue. Mantener `wx.courts=1` sólo en sus ranuras compatibles. Sin promoción a producción.
 
 > **El documento más importante del relevo.** Arriba está el estado actual. Se sobrescribe en cada punto de control. El detalle de cada paso está en `checkpoints/<misión>.md`. Los bloques antiguos (de la 6B a la 7B) están archivados, literalmente, en `archivo/PUNTO_DE_REANUDACION_hasta_7B.md`. Si este documento no coincide con `git log` o con `git status`, manda el código.
 

@@ -1,6 +1,6 @@
 # Estado técnico actual
 
-> **Rama de arte · 13 de diciembre de 2026.** [Arte 05, lote 3](checkpoints/ARTE05.md) en `codex/produccion-artistica-05`, ejecutable `47fbfe11`, caché `f7c1-arte05-3b`. Cambios nativos y estudios separados. Codex produce y verifica, Claude Code integra y despliega. Pendiente de validación. El estado funcional de Claude y la entrega 04 que siguen son referencias anteriores.
+> **Arte 05 · lote 4 en validación.** [Reanudar lote 4](checkpoints/ARTE05.md) en `codex/arte-05-lote-4`, ejecutable `c36dd4f`. Codex mantiene la dirección artística, los recursos y las pruebas. Claude Code conserva la integración funcional, las reglas y el despliegue. Mantener `wx.courts=1` sólo en sus ranuras compatibles. Sin promoción a producción.
 
 > Se actualiza en cada punto de control.
 >
