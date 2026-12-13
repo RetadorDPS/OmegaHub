@@ -25,7 +25,7 @@ export const prototypes = {
   'a04.salvaje.01': ['art05/lince-h.glb', 'art05/lince-m.glb', 'nuca', 0.66, 'baja', 'pigmento y microfibra'],
   'a04.alfa.06': ['art05/alacran.js', null, 'metasoma', 1.45, 'media'],
   'a04.guardian.01': ['art05/nhal-h.glb', 'art05/nhal-m.glb', 'semilla', 3.42, 'alta'],
-  'a04.guardian.02': ['art05/ossia-h.glb', 'art05/ossia-m.glb', 'manto', 4.32, 'baja'],
+  'a04.guardian.02': ['art05/ossia-h.glb', 'art05/ossia-m.glb', 'manto', 5.18, 'baja'],
   'a04.guardian.03': ['art05/urd-h.glb', 'art05/urd-m.glb', 'badajo', 4.44, 'media'],
   'a04.guardian.04': ['art05/veyra-h.glb', 'art05/veyra-m.glb', 'branquias', 6.21, 'aérea'],
 };

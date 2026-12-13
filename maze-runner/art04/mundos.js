@@ -1,3 +1,4 @@
+import { canopy } from '../art05/camaras.js';
 import {terrain,routes} from '../art05/suelos.js';
 import {find} from './registro.js';
 import { landmark } from './hitos.js';
@@ -176,6 +177,7 @@ export async function land(d, q, calibration=false) {
   for (let s of sides) for (let j = 0; j < 5; j++) crag(s * (j * 2.9), 0, -22 - rng() * 3, 4, 9 + rng() * 11, 5);
   // Distintas plantas de cámara. Pórticos flanqueados por una arena sin obstáculos centrales.
   if (hall) {
+    canopy(k,d.i,stone,glow,q);
     const y = [5.3, 4.6, 6.6, 5.9][d.i],
       z = -12;
     for (let s of sides) {

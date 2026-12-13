@@ -228,14 +228,15 @@ export function scorpion(q) {
         strike = pose === 3 ? Math.max(0, sin(4 * t)) ** 4 : 0;
       for (const [m, s, i] of legs) {
         const a = t * (pose === 2 ? 13 : 7) + i * 2.88 + s * 1.57;
+        const lift = Math.max(0,sin(a)) ** 2;
         m.rotation.y = s * stride * cos(a);
-        m.rotation.z = s * stride * 0.61 * Math.max(0, sin(a));
+        m.rotation.z = s * stride * (0.66 - .054*i) * lift;
       }
       for (const [m, s] of arms) {
         m.rotation.y = s * (0.084 * sin(t * 3 + s) - 0.134 * strike);
         m.rotation.x = -0.062 * cos(t * 2 + s) - 0.297 * strike;
       }
-      sting.rotation.x = 0.055 * sin(t * 2.1) + strike * 0.841;
+      sting.rotation.x = 0.055 * sin(t * 2.1) - .151*Math.max(0,sin(4*t+.97))**3*(pose===3?1:0) + strike * 0.841;
       sting.rotation.z = 0.08 * cos(t * 1.71);
     },
   };

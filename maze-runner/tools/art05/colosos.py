@@ -7,7 +7,37 @@ sys.path.insert(0, str(Path(__file__).parent))
 from escultura import *
 from mathutils.noise import seed_set
 
+from mathutils.bvhtree import BVHTree
+
 seed_set(137)
+
+
+def occlude(o):
+    """Integración hemisférica de corto alcance en la malla definitiva, antes del LOD."""
+    mesh = o.data
+    mesh.update()
+    tree = BVHTree.FromPolygons([v.co for v in mesh.vertices], [p.vertices[:] for p in mesh.polygons])
+    attr = mesh.color_attributes.active_color.data
+    disc = []
+    for j in range(18):
+        t = (j + 0.5) / 18
+        disc.append((cos(j * 2.39996) * t**0.5, sin(j * 2.39996) * t**0.5, (1 - t) ** 0.5))
+    for v in mesh.vertices:
+        n = v.normal
+        if n.length_squared < 0.1:
+            continue
+        origin = v.co + n * 0.005
+        tangent = n.orthogonal().normalized()
+        cross = n.cross(tangent)
+        amount = 0
+        for u, w, h in disc:
+            d = tree.ray_cast(origin, tangent * u + cross * w + n * h, 0.82)[3]
+            if d is not None:
+                amount += 1 - d / 0.82
+        c = attr[v.index].color
+        k = 1 - 0.81 * amount / len(disc)
+        attr[v.index].color = (c[0] * k, c[1] * k, c[2] * (k * 0.93 + 0.07), 1)
+
 
 name = sys.argv[-1]
 index = ["nhal", "ossia", "urd", "veyra"].index(name)
@@ -125,8 +155,21 @@ def nhal():
                 (-s * 0.62, 5.72, -0.57, 0.013),
             ]
         )
+        # Deltoides, extensores y almohadillas en continuidad con el antebrazo.
+        mass(s * 1.63, 3.04, 0.36, 0.78, 0.85, 0.96)
+        tube(
+            [
+                (s * 1.78, 2.1, 0.38, 0.34),
+                (s * 2.41, 1.56, 0.75, 0.32),
+                (s * 2.31, 0.63, 1.24, 0.16),
+                (s * 2.15, 0.42, 1.34, 0.1),
+            ]
+        )
+        for k in range(4):
+            mass(s * (1.51 + 0.226 * k), 0.257, 1.49, 0.164, 0.232 + 0.046 * sin(k), 0.291)
+        tube([(s * 0.16, 3.08, 1.96, 0.14), (s * 0.48, 3.23, 1.82, 0.24), (s * 0.72, 3.49, 1.12, 0.31)])
     o = fuse(
-        0.058,
+        0.052,
         peat,
         (0.36, 0.27, 0.14),
         lambda x, y, z: 0.23 * sin(19 * x + 3 * sin(y * 5 + z)) + 0.1 * y - 0.27,
@@ -134,9 +177,9 @@ def nhal():
     for s in sides:
         for j in range(4):
             x = s * (1.51 + j * 0.226)
-            tube([(x, 0.23, 1.67, 0.097), (x, 0.136, 1.87, 0.083), (x, 0.029, 1.95, 0.009)], bone)
+            tube([(x, 0.23, 1.67, 0.097), (x, 0.136, 1.87, 0.083), (x, 0.048, 1.95, 0.009)], bone)
         mass(s * 0.409, 2.998, 2.011, 0.174, 0.128, 0.081, void)
-        mass(s * 0.412, 3.021, 2.066, 0.084, 0.043, 0.036, amber)
+        mass(s * 0.412, 3.021, 2.066, 0.066, 0.031, 0.034, amber)
         mass(s * 0.155, 2.71, 2.182, 0.082, 0.108, 0.056, void)
         tube(
             [
@@ -225,10 +268,30 @@ def ossia():
                     (s * 3.37 * cos(a + 0.38), 0.33, 0.79 + 3.11 * sin(a + 0.38), 0.018),
                 ]
             )
+        # Manto envolvente, con dos brazos sensoriales dirigidos hacia la corriente.
+        tube(
+            [
+                (s * 0.44, 2.35, 0.9, 0.42),
+                (s * 1.14, 2.14, 1.3, 0.46),
+                (s * 1.35, 1.73, 1.57, 0.235),
+                (s * 1.15, 1.32, 1.89, 0.17),
+            ]
+        )
+        tube(
+            [
+                (s * 0.41, 1.14, 1.9, 0.26),
+                (s * 0.85, 0.62, 2.31, 0.2),
+                (s * 1.82, 0.44, 2.79, 0.154),
+                (s * 2.39, 0.68, 3.5, 0.099),
+                (s * 2.45, 1.2, 3.81, 0.061),
+                (s * 2.19, 1.63, 3.93, 0.014),
+            ],
+            n=15,
+        )
     o = fuse(
-        0.054,
+        0.049,
         (0.044, 0.013, 0.028),
-        (0.48, 0.113, 0.066),
+        (0.39, 0.162, 0.095),
         lambda x, y, z: 0.5 * max(0, 1.1 - y) + 0.26 * sin(11 * y + 3 * z),
     )
     # Costillas del último giro. Su separación crece con el radio.
@@ -260,7 +323,7 @@ def ossia():
             )
     for s in sides:
         mass(s * 1.02, 1.72, 2.171, 0.242, 0.226, 0.155, void)
-        mass(s * 1.04, 1.714, 2.283, 0.142, 0.135, 0.051, aqua)
+        mass(s * 1.04, 1.714, 2.283, 0.129, 0.087, 0.051, aqua)
         mass(s * 1.041, 1.716, 2.319, 0.113, 0.026, 0.032, void)
         for j in range(7):
             a = j * 0.166
@@ -331,7 +394,35 @@ def urd():
         + [(0.55 * cos(t * 0.27), 5.18 + 0.58 * sin(t * 0.27), 0, 0.193) for t in range(13)]
         + [(0, 4.7, 0, 0.32)]
     )
-    o = fuse(0.065, (0.032, 0.034, 0.042), (0.179, 0.177, 0.16), lambda x, y, z: 0.24 * sin(y * 17 + 2 * x))
+    for s in sides:
+        for j in range(3):
+            z = 1.61 - j * 1.64
+            x = 2.08 + 0.31 * (j % 2)
+            mass(s * x, 2.45, z, 0.73, 0.641, 0.62)
+            tube(
+                [
+                    (s * x, 2.34, z, 0.46),
+                    (s * (x + 0.48), 2.02, z * 1.19, 0.47),
+                    (s * (2.72 + j * 0.07), 1.04, z * 1.29, 0.34),
+                ]
+            )
+            for k in range(4):
+                t = k * 0.31
+                tube(
+                    [
+                        (s * (x + 0.15), 2.72, z + t - 0.46, 0.18),
+                        (s * (x + 0.56), 3.17 - 0.33 * t, z + t - 0.43, 0.016),
+                    ]
+                )
+        tube(
+            [
+                (s * 1.12, 1.75, 2, 0.42),
+                (s * 1.36, 1.41, 2.48, 0.33),
+                (s * 1.18, 1, 2.47, 0.175),
+                (s * 0.84, 0.98, 2.32, 0.014),
+            ]
+        )
+    o = fuse(0.059, (0.032, 0.034, 0.042), (0.179, 0.177, 0.16), lambda x, y, z: 0.24 * sin(y * 17 + 2 * x))
     # Faldón de bronce con lengüetas perdidas y bordes torneados.
     for j in range(28):
         t = 2 * pi * j / 28
@@ -461,8 +552,18 @@ def veyra():
                 (s * 0.952, 3.15, 3.32, 0.014),
             ]
         )
+        # Aletas cefálicas plegadas y carrillos cartilaginosos.
+        tube(
+            [
+                (s * 0.48, 2.45, 0.95, 0.5),
+                (s * 1.06, 2.36, 1.69, 0.418),
+                (s * 1.26, 2.11, 2.07, 0.277),
+                (s * 1.61, 2.26, 2.81, 0.164),
+                (s * 1.46, 2.59, 3.19, 0.019),
+            ]
+        )
     o = fuse(
-        0.05,
+        0.048,
         (0.017, 0.026, 0.067),
         (0.382, 0.216, 0.202),
         lambda x, y, z: 0.416 * cos(x * 8 - 2.7 * z + 1.6 * sin(z + 2 * x)) + 0.31 * (2.63 - y),
@@ -548,6 +649,7 @@ for a in [o, detail]:
     a.select_set(True)
 bpy.context.view_layer.objects.active = o
 bpy.ops.object.join()
+occlude(o)
 for mode in ["h", "m"]:
     if mode == "m":
         mod(o, "DECIMATE", ratio=0.37)

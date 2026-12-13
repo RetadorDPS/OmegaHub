@@ -269,6 +269,92 @@ function focus(k, i, relic, m, t) {
     light = [7, jewels[a]],
     h = relic ? 0.52 : 0.92 + 0.064 * (i % 4);
   grip(k, i, relic ? -0.17 : -0.67, h, 0.024 + (i % 3) * 0.004, a === 1 ? bone : a === 2 ? iron : oak, t);
+  // Tres siluetas para las fichas observadas en la auditoría. No asignan botín.
+  if (!relic && (i === 0 || i === 5 || i === 12)) {
+    if (i === 0) {
+      // Ascua. El carbón agrietado se abre sobre una llama entre dos cortezas.
+      for (const sign of pair) {
+        const d = sign > 0 ? 0.08 : 0;
+        k.flow(
+          [
+            [0, 0.18, 0, 0.022],
+            [sign * 0.024, 0.47, -sign * 0.017, 0.031],
+            [sign * 0.012, h - 0.15, 0, 0.048],
+            [sign * 0.092, h + 0.03, 0, 0.051],
+            [sign * 0.14, h + 0.139 + d, 0, 0.032],
+            [sign * 0.091, h + 0.281 + d, 0, 0.004],
+          ],
+          dark,
+          7,
+          true,
+        );
+        k.flow(
+          [
+            [0, h - 0.196, 0.032, 0.006],
+            [sign * 0.051, h - 0.018, 0.04, 0.011],
+            [sign * 0.121, h + 0.103, 0.032, 0.004],
+          ],
+          rust,
+          5,
+        );
+      }
+      k.stone([0, h + 0.1, 0], [0.062, 0.147, 0.053], light, 1);
+      k.ring([0, h - 0.14, 0], 0.061, 0.012, rust, 'y');
+    } else if (i === 5) {
+      // Escarcha. Un glaciar estratificado con filones de plata.
+      for (let j = -2; j <= 2; j++) {
+        const d = 0.31 - Math.abs(j) * 0.077 + 0.017 * j;
+        k.flow(
+          [
+            [0, h - 0.17, 0, 0.027],
+            [j * 0.049, h + 0.025, 0.016 * (j % 2), 0.048],
+            [j * 0.052, h + d * 0.66, 0, 0.032],
+            [j * 0.069, h + d, 0.014, 0.002],
+          ],
+          j === 0 ? light : j % 2 ? edge : bone,
+          5,
+          true,
+        );
+      }
+      for (const sign of pair)
+        k.flow(
+          [
+            [0, h - 0.26, 0, 0.032],
+            [0.052 * sign, h - 0.12, 0, 0.024],
+            [0.137 * sign, h, 0, 0.027],
+            [0.188 * sign, h + 0.16, 0, 0.004],
+          ],
+          iron,
+        );
+    } else {
+      // Llave del cielo. Ojo vacío rodeado por dos jambas de latón.
+      for (const s of pair) {
+        k.flow(
+          [
+            [0, h - 0.32, 0, 0.028],
+            [s * 0.078, h - 0.076, 0, 0.032],
+            [s * 0.139, h, 0.0, 0.029],
+            [s * 0.139, h + 0.221, 0, 0.023],
+            [0, h + 0.362, 0, 0.018],
+          ],
+          gold,
+          6,
+          true,
+        );
+        k.flow(
+          [
+            [s * 0.14, h + 0.17, 0, 0.024],
+            [s * 0.207, h + 0.232, 0, 0.032],
+            [s * 0.212, h + 0.287, 0, 0.002],
+          ],
+          dark,
+        );
+      }
+      k.ring([0, h + 0.113, 0], 0.112, 0.016, iron);
+      k.stone([0, h + 0.293, 0], [0.034, 0.055, 0.018], light);
+    }
+    return;
+  }
   const n = [3, 5, 4, 6, 8, 9, 2, 7, 10, 5][mode];
   const r = (0.092 + 0.021 * (i % 4)) * (relic ? 1.36 : 1);
   for (let s of pair) {
@@ -369,6 +455,22 @@ function bow(k, i, cross, m, t) {
       const y = s * (0.084 + f * (span - 0.084)),
         z = bend * f * f - recurve * sin(PI * f * 1.48) + 0.02 * sin(f * tau) * (style >= 2);
       path.push([0, y, z, (0.017 - 0.011 * f) * (1 + 0.43 * sin(PI * f)), 0.022 - 0.014 * f]);
+    }
+    if (!cross && i === 5) {
+      // Plumaje del Martín pescador. Sigue la misma deformación que la silueta base.
+      for (let j = 0; j < 3; j++) {
+        const [, y, z] = path[j + 5];
+        k.flow(
+          [
+            [0, y, z, 0.012],
+            [0, y + s * 0.038, z - 0.042, 0.014],
+            [0, y + s * (0.1 - 0.01 * j), z - 0.051, 0.001],
+          ],
+          j === 1 ? gold : [0, 0x29716b],
+          5,
+          true,
+        );
+      }
     }
     ends.push(new V(...path.at(-1)));
     k.flow(path, m);

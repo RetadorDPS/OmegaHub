@@ -1,0 +1,178 @@
+[
+  {
+    "id": "a04.alfa.01",
+    "sector": "r02.s02",
+    "radius": 2.2,
+    "height": 3.8,
+    "attack": "charge",
+    "focus": "cruz",
+    "note": "Rehacer el pecho antes de conservar la cornamenta.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.02",
+    "sector": "r02.s08",
+    "radius": 1.9,
+    "height": 1.8,
+    "attack": "lunge",
+    "focus": "garganta",
+    "note": "Faltan inserciones de los miembros de arrastre.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.03",
+    "sector": "r01.s04",
+    "radius": 1.4,
+    "height": 2.9,
+    "attack": "slam",
+    "focus": "nuca",
+    "note": "Rehacer manos y cinturón escapular.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.04",
+    "sector": "r02.s06",
+    "radius": 2.6,
+    "height": 4.2,
+    "attack": "leap",
+    "focus": "buche",
+    "note": "Separar las tres cabezas en perfil.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.05",
+    "sector": "r02.s12",
+    "radius": 2.1,
+    "height": 2.2,
+    "attack": "swipe",
+    "focus": "vientre",
+    "note": "Hundimiento de la cresta en la piel.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.06",
+    "sector": "r02.s12",
+    "radius": 2.2,
+    "height": 2.6,
+    "attack": "poison",
+    "focus": "metasoma",
+    "note": "Reconstruido en 05. Falta radio de pinzas en giro.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.07",
+    "sector": "r01.s08",
+    "radius": 2.2,
+    "height": 2.5,
+    "attack": "web",
+    "focus": "abdomen",
+    "note": "Variante. Rediseñar articulaciones antes de habilitar.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.08",
+    "sector": null,
+    "radius": 1.9,
+    "height": 2.3,
+    "attack": "charge",
+    "focus": "flanco",
+    "note": "Variante. Transformar el uro en un suido de fundición.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.09",
+    "sector": null,
+    "radius": 2.1,
+    "height": 4.3,
+    "attack": "leap",
+    "focus": "esternón",
+    "note": "Variante. Falta envergadura en descenso sobre el hielo.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.10",
+    "sector": null,
+    "radius": 1.5,
+    "height": 3.4,
+    "attack": "swipe",
+    "focus": "espalda",
+    "note": "Descartar piezas flotantes del verdugo del desierto.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.11",
+    "sector": "r02.s09",
+    "radius": 3.3,
+    "height": 2.6,
+    "attack": "spit",
+    "focus": "vela",
+    "note": "Estudio. Falta soporte de la membrana.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.alfa.12",
+    "sector": null,
+    "radius": 2.5,
+    "height": 1.7,
+    "attack": "charge",
+    "focus": "cola",
+    "note": "Diferenciar patas portantes y cabeza perforadora.",
+    "loot": "Fauna · alfa",
+    "approved": false
+  },
+  {
+    "id": "a04.guardian.01",
+    "chamber": "a04.camara.01",
+    "radius": 3.42,
+    "height": 6.1,
+    "attack": "charge",
+    "focus": "semilla",
+    "note": "Nhal custodia la primera captación. Probar colisiones de las raíces en el giro.",
+    "loot": "legado · pendiente de regla",
+    "approved": false
+  },
+  {
+    "id": "a04.guardian.02",
+    "chamber": "a04.camara.02",
+    "radius": 5.18,
+    "height": 5.1,
+    "attack": "spore",
+    "focus": "manto",
+    "note": "Ossia colonizó la cisterna. Faltan apoyos sobre roca y detección de agua.",
+    "loot": "legado · pendiente de regla",
+    "approved": false
+  },
+  {
+    "id": "a04.guardian.03",
+    "chamber": "a04.camara.03",
+    "radius": 4.44,
+    "height": 6.4,
+    "attack": "slam",
+    "focus": "badajo",
+    "note": "Urd selló el campanario. Probar el arco del badajo contra los pilares.",
+    "loot": "legado · pendiente de regla",
+    "approved": false
+  },
+  {
+    "id": "a04.guardian.04",
+    "chamber": "a04.camara.04",
+    "radius": 6.21,
+    "height": 6.1,
+    "attack": "lunge",
+    "focus": "branquias",
+    "note": "Veyra habita la bóveda sin techo. Reservar altura para la entrada y el descenso.",
+    "loot": "legado · pendiente de regla",
+    "approved": false
+  }
+]
