@@ -198,9 +198,38 @@ function fit(g, armor) {
     mesh.bind(skeleton, new T.Matrix4());
   }
 }
-export async function warrior(q = 1) {
+// Un solo material. El color de vértice distingue el pavonado, el esmalte y las aberturas.
+function helmSetup(head) {
+  const mat = surface('gold');
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+      vec3 pigment = diffuseColor.rgb;
+      float enamel = smoothstep(.16, .45, pigment.g - pigment.r);
+      float slit = 1. - smoothstep(.005, .029, pigment.b);
+      float plate = smoothstep(.016,.043,pigment.b-pigment.r)*(1.-enamel);
+      float scallop = texture2D(roughnessMap,vRoughnessMapUv).b;
+      diffuseColor.rgb = mix(pigment,vec3(.29,.176,.065),plate*scallop*.47);`,
+      )
+      .replace(
+        '#include <metalnessmap_fragment>',
+        `#include <metalnessmap_fragment>
+      metalnessFactor *= (1.-.7*enamel)*(1.-slit);`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+      roughnessFactor = mix(roughnessFactor, .99, slit);
+      totalEmissiveRadiance += enamel*pigment*.35;`,
+      );
+  };
+  head.getObjectByName('Pleamar').material = mat;
+}
+export async function warrior(q = 1, helmet = true) {
   const [head, armor, weapon] = await Promise.all([
-    load('face', q === 1 ? 0 : q),
+    helmet ? load('helm', q) : load('face', q === 1 ? 0 : q),
     load('harness', q),
     sword(q),
     loadActors(),
@@ -219,7 +248,7 @@ export async function warrior(q = 1) {
   u.meshes.hair = [];
   u.meshes.shoes = null;
   u.weapons.machete.userData.onBlade('espada_bronce');
-  const blink = faceSetup(head, q);
+  const blink = helmet ? helmSetup(head) : faceSetup(head, q);
   u.head.add(head);
   fit(obj, armor);
   const p = {
@@ -260,7 +289,7 @@ export async function warrior(q = 1) {
         vz: 3.7 - 9 * (a.jump || 0),
       });
       animateActor(obj, p, t);
-      blink(t, !!a.atk || a.guard || a.hurt > 0);
+      blink?.(t, !!a.atk || a.guard || a.hurt > 0);
     },
   };
 }

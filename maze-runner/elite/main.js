@@ -19,6 +19,7 @@ let q = params.has('q') ? Math.floor(clamp(+params.get('q') || 0, 0, 2)) : inner
   view = Math.floor(clamp(+params.get('view') || 0, 0, 10)),
   day = params.has('day'),
   old = view > 0 && params.has('old'),
+  helmet = !params.has('sinCasco'),
   running = false;
 let scene,
   disposeLight,
@@ -150,7 +151,7 @@ async function study(id, before) {
     }
     return native(q, id === 7);
   }
-  return before ? (await import('../visual-lab/people.js')).human(0, s) : warrior(q);
+  return before ? (await import('../visual-lab/people.js')).human(0, s) : warrior(q, helmet);
 }
 function illuminate() {
   disposeLight?.();
@@ -185,7 +186,13 @@ async function build(id = view, before = old, quality = q, light = day) {
   el('pose').hidden = [5, 8, 9, 10].includes(id);
   for (let [i, o] of Array.from(el('pose').options).entries())
     o.disabled = (id === 6 && i > 3) || (id === 7 && ![0, 3].includes(i));
-  el('caption').textContent = old ? 'Visual Lab 02 · ' + views[view] : captions[view];
+  const equipped = helmet && !old;
+  el('helm').hidden = old || ![1, 2, 3, 4, 10].includes(id);
+  el('helm').textContent = helmet ? 'Quitar casco' : 'Poner casco';
+  el('view').options[0].text = equipped ? 'Yelmo' : views[1];
+  el('view').options[2].text = equipped ? 'Perfil' : views[3];
+  const title = equipped && [1, 3].includes(view) ? 'Yelmo de Pleamar' : captions[view];
+  el('caption').textContent = old ? 'Visual Lab 02 · ' + views[view] : title;
   el('old').textContent = old ? 'Ver Élite 03' : 'Ver Lab 02';
   el('inspect').textContent = view ? 'Volver' : 'Examinar';
   t = 0;
@@ -215,7 +222,7 @@ async function build(id = view, before = old, quality = q, light = day) {
     subject = await study(id, before);
     scene.add(subject.obj);
     if (id === 7 && !before) {
-      const witness = await warrior(0);
+      const witness = await warrior(0, helmet);
       witness.obj.position.set(-3.32, 0, 1.32);
       witness.obj.rotation.y = 2.2;
       scene.add(witness.obj);
@@ -388,14 +395,14 @@ function shot() {
     if (face) {
       subject.obj.updateMatrixWorld(true);
       subject.head.getWorldPosition(look);
-      look.y += view === 3 ? 0.081 : 0.051;
-      d = view === 3 ? 0.58 : 0.647;
+      look.y += helmet && !old ? 0.059 : view === 3 ? 0.081 : 0.051;
+      d = helmet && !old ? 0.704 : view === 3 ? 0.58 : 0.647;
       az += view === 3 ? 1.09 : 0.39;
       elev += view === 3 ? 0.17 : -0.134;
     } else {
       const [y, dist, angle] = {
         2: [1, 3.54, 0.34],
-        4: [1.311, 1.36, -0.44],
+        4: helmet && !old ? [1.337, 1.55, -0.44] : [1.311, 1.36, -0.44],
         5: [0, 2.65, 0],
         6: [0.74, 4.76, 0.94],
         7: [3.32, 12.54, 0.26],
@@ -444,6 +451,14 @@ el('pose').onchange = (e) => {
 el('quality').onchange = (e) => change(view, old, e.target.selectedIndex);
 el('inspect').onclick = () => change(view ? 0 : 1, false);
 el('old').onclick = () => change(view, !old);
+el('helm').onclick = async () => {
+  if (!running || old) return;
+  const previous = { yaw, pitch, zoom, mode };
+  helmet = !helmet;
+  await change(view, false);
+  ({ yaw, pitch, zoom, mode } = previous);
+  el('pose').selectedIndex = mode;
+};
 el('sun').onclick = () => {
   if (running) {
     day = !day;

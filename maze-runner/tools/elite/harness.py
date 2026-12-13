@@ -60,8 +60,8 @@ def brooch(b, x, y, z, r):
 # Silueta de peto, bajo de malla y gorjal.
 b = "spine_03"
 band("spine_01", "cloth", black, 0, 0.934, -0.028, 0.168, 0.126, 0.315, 0.016)
-band("spine_02", "leather", cord, 0, 1.14, -0.024, 0.161, 0.132, 0.24, 0.051)
-band("neck_01", "cloth", ink, 0, 1.41, -0.017, 0.087, 0.085, 0.202, -0.025)
+band("spine_02", "leather", cord, 0, 1.14, -0.024, 0.148, 0.112, 0.195, 0.018)
+band("neck_01", "cloth", sash, 0, 1.41, -0.020, 0.072, 0.064, 0.202, -0.012)
 loft(
     b + "__steel",
     [

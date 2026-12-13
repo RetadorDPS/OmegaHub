@@ -4,6 +4,26 @@
 
 [Comparar las diez parejas](README.md#comparaciones-webgl) · [Álbum](REVISION.pdf) · [Ensayo por fotogramas](medidas.json) · [Sesión continua](continuo.json) · [Archivos cargados y bytes](recursos.json)
 
+## Actualización · Yelmo de Pleamar
+
+El [generador original de Blender](../../../tools/elite/helm.py) construye una sola malla por perfil. La visera tiene un fondo cerrado con dos reflejos estrechos. La cresta, las aletas, el cubrenuca y la babera comparten un material que usa pigmentos de vértice para diferenciar acero, latón, esmalte y ranuras. Reutiliza los dos mapas de la aleación del arnés. Se estrechó el forro para que quedara debajo del cuello.
+
+El yelmo se ancla al hueso de la cabeza. Mientras está puesto se omiten el GLB de la cabeza de Ilan, el pelo, la barba, la piel, los ojos y los morphs faciales. La versión modular sólo pide esos recursos al elegir el rostro. Las bases compartidas de Quaternius siguen cargándose por el sistema de animación. El HTML portátil contiene ambas alternativas para poder alternar sin red, por lo que su descarga completa crece unos 641 kB.
+
+[Comparativa reproducible](../../../tools/elite/helmet.mjs) · [Datos](yelmo.json) · [Galería](README.md)
+
+Las columnas muestran el cambio de **sin casco a con casco** al abrir el encuentro en Chromium a 960 × 620 con idéntica cámara y luz de atardecer. Son conteos de la toma inicial, independientes de las mediciones históricas de tiempo.
+
+| Calidad | Triángulos de Ilan | Triángulos totales | Bytes exclusivos de la cabeza |
+| --- | --- | --- | --- |
+| Móvil | 49 398 → 24 144 | 146 382 → 121 128 | 924 567 → 128 096 |
+| Equilibrada | 107 424 → 90 498 | 253 360 → 236 434 | 924 567 → 352 628 |
+| Élite | 203 280 → 90 498 | 351 056 → 238 274 | 4 000 883 → 352 628 |
+
+En los tres perfiles el personaje pasa de 13 a 10 mallas visibles y la escena de 88 a 85 llamadas. Los bytes se calculan sumando los tamaños en disco de las rutas exclusivas solicitadas al servidor. En Móvil se ahorra el 51,1 % de los triángulos del personaje, el 17,3 % de los de la escena y el 86,1 % de los bytes exclusivos de la cabeza. La mejora de FPS y del consumo de batería requiere medición en hardware.
+
+Para reproducir el ensayo usar `URL03=http://127.0.0.1:3003/ node tools/elite/helmet.mjs` con el sitio modular en ejecución. La prueba comprueba también la selección táctil en vertical, el regreso al recorrido y la victoria. Para entrar directamente con el rostro visible añadir `?sinCasco` a la URL. El informe que sigue, el PDF y el vídeo describen la versión sin casco de [e1be9b9](https://github.com/RetadorDPS/OmegaHub/commit/e1be9b9d67858ac68c86405bfe7dc2bb25727a19).
+
 ## Alcance e integración
 
 La rama `codex/elite-visual-03` parte exactamente de [ae4b82d](https://github.com/RetadorDPS/OmegaHub/commit/ae4b82df07afeedb4ab2807a9a5f0a902566a5dd). El informe y la guía para otro chat de la misión 02 también se consultaron en su [revisión posterior](https://github.com/RetadorDPS/OmegaHub/tree/76a8c7510bc3d7c6ba660b7cebc08b68c521e9b2/maze-runner/docs/codex/visual-lab). Se mantienen las entradas anteriores. Los únicos añadidos compartidos son dos notas de continuidad. La escena no carga partidas ni escribe progresión o inventario.
@@ -76,7 +96,7 @@ Ejecutar desde `maze-runner/` sobre una copia de la rama. El juego trae ya los m
 python3 tools/elite/source.py
 node tools/elite/bind.mjs > tools/elite/bind.json
 python3 tools/elite/surfaces.py
-for part in face harness sword beast tide
+for part in face helm harness sword beast tide
 do
   blender -b -t 3 -P tools/elite/art.py -- "$part"
 done
