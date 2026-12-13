@@ -1,0 +1,68 @@
+// IDs locales de exposición y claves del juego se mantienen separados.
+// El llamador suministra la política de desbloqueo, IA, nivel y botín.
+export const native05 = Object.freeze({
+  mara: 'models/mara05.glb',
+  arana: 'src/beast3d.js',
+  log: 'src/parkour3d.js',
+  espada_bronce: 'src/designs/arsenal.js',
+  escudo_tablas: 'src/designs/arsenal.js',
+  casco_brann: 'src/designs/cascos.js',
+  alpha: 'src/designs/petos.js',
+});
+export const prototypes = {
+  'a04.salvaje.01': ['art05/lince-h.glb', 'art05/lince-m.glb', 'nuca', 0.66, 'baja', 'pigmento y microfibra'],
+  'a04.alfa.06': ['art05/alacran.js', null, 'metasoma', 1.45, 'media'],
+  'a04.guardian.01': ['art05/guardianes.js', null, 'semilla', 2.45, 'alta'],
+  'a04.guardian.02': ['art05/guardianes.js', null, 'manto', 3.31, 'baja'],
+  'a04.guardian.03': ['art05/guardianes.js', null, 'badajo', 3.51, 'media'],
+  'a04.guardian.04': ['art05/guardianes.js', null, 'branquias', 5.31, 'aérea'],
+};
+export function identify(d) {
+  const spec = prototypes[d.id];
+  if (spec) {
+    const [file, mobile, node, clearance, plane, material = 'atlas04'] = spec;
+    return {
+      file,
+      material,
+      status: 'Estudio 05 · sin IA',
+      visual05: {
+        mobile: mobile || file,
+        node,
+        clearance,
+        plane,
+        poses: ['reposo', 'marcha', 'carrera', 'ataque'],
+      },
+    };
+  }
+  if (d.category === 'bioma') return { file: 'art05/suelos.js', status: 'Ruta 05 · sin progresión' };
+  if (d.id === 'a04.persona.02')
+    return { file: 'art05/mara.glb', status: 'Mara · retrato móvil en partida', native: 'mara' };
+  if (d.category === 'persona') return { status: 'Estudio de rostro 05' };
+  if (d.base === 'arana') return { native: d.base, status: 'Tejedora · en partida' };
+  if (native05[d.base]) return { native: d.base, status: 'Arte 04 · alterna con la versión en partida' };
+  return {};
+}
+export async function connectVisual(entry, quality = 0) {
+  const meta = entry.visual05;
+  if (!meta) throw Error('Sin contrato de representación para ' + entry.id);
+  const { specimen } = await import('./fauna.js');
+  const view = await specimen(entry, quality);
+  const socket = view.obj.getObjectByName(meta.node);
+  if (!socket) throw Error('Anclaje ausente ' + meta.node);
+  const { dispose } = await import('../art04/taller.js');
+  return {
+    root: view.obj,
+    socket,
+    clearance: meta.clearance,
+    update({ time, pose, x, y, z, heading }) {
+      view.obj.position.set(x, y, z);
+      view.obj.rotation.y = heading;
+      view.tick(time, Math.max(0, meta.poses.indexOf(pose)));
+    },
+    release() {
+      view.obj.removeFromParent();
+      view.dispose?.();
+      dispose(view.obj);
+    },
+  };
+}

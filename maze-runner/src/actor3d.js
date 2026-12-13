@@ -1,3 +1,4 @@
+import {dressDoctor} from './retratos.js';
 /* =============================================================
    Maze Runner — Personajes con esqueleto (v18)
 
@@ -383,6 +384,7 @@ export function buildActor(kind, opts = {}) {
       prop: look.prop, coat: look.coat === 'apron' ? 'apron' : undefined, female: look.female };
     const ex = dressCharacter(u, extra);
     u.props = ex.props;
+    if (kind === "mara") dressDoctor(u).catch(e => console.warn('Se conserva el retrato anterior de Mara', e));
     u.look = opts.runner ? null : look;
     if (look.build) g.scale.set(look.build[0], look.build[1], look.build[0]);
   } else {
@@ -607,6 +609,7 @@ function applyMixer(u, dt, mode, v, first) {
 
 /** Anima un personaje con esqueleto (mismo contrato que animateCharacter). */
 export function animateActor(g, p, t) {
+  g.userData.face05?.(t,false);
   const u = g.userData;
   const first = u._t === undefined;
   const dt = Math.min(0.1, Math.max(0, t - (u._t ?? t)));

@@ -1,3 +1,4 @@
+import {expression} from '../src/retratos.js';
 import { finish } from './taller.js';
 import * as T from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
@@ -53,102 +54,7 @@ export function surface(type) {
   }
   return mat;
 }
-function iris() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  for (const [i, s] of [
-    [0, '#000000'],
-    [0.34, '#0d0a09'],
-    [0.39, '#b37b32'],
-    [0.65, '#527c6b'],
-    [0.9, '#285451'],
-    [1, '#0c0907'],
-  ])
-    grad.addColorStop(i, s);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, 256, 256);
-  for (let j = 0; j < 320; j++) {
-    g.save();
-    g.translate(128, 128);
-    g.rotate(j * 2.39);
-    g.fillStyle = j % 3 ? '#1a13113a' : '#ead79646';
-    g.fillRect(49 + Math.sin(j) * 7, 0, 42 + 25 * Math.cos(j * 2.5), 1.6);
-    g.restore();
-  }
-  g.fillStyle = '#fffbec';
-  g.beginPath();
-  g.arc(92, 88, 13, 0, 7);
-  g.fill();
-  const t = new T.CanvasTexture(c);
-  t.colorSpace = T.SRGBColorSpace;
-  return t;
-}
-export function faceSetup(g, q) {
-  const skin = g.getObjectByName('skin'),
-    hair = g.getObjectByName('locks');
-  skin.material = surface('skin');
-  hair.material = surface('locks');
-  skin.material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      'varying vec3 portrait;\n' +
-      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nportrait=position;');
-    shader.fragmentShader =
-      'varying vec3 portrait;\n' +
-      shader.fragmentShader.replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
- vec3 q=portrait;
- vec2 st=floor(q.xy*1153.);
- float tiny=fract(sin(dot(st,vec2(79.29,11.31)))*42785.);
- float cheek=smoothstep(.058,.096,q.z)*(1.-smoothstep(.004,.023,length(vec2(abs(q.x)-.048,q.y-.022))));
- diffuseColor.rgb*=1.-.4*step(.96,tiny)*cheek;
- float line=abs(q.x+.044-q.y*.233+.00032*sin(894.*q.y));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.294,.082,.041),.71*(1.-smoothstep(.00035,.0016,line))*smoothstep(.013,.027,q.y)*(1.-smoothstep(.061,.079,q.y))*step(.075,q.z));
- `,
-      );
-  };
-
-  const sclera = new T.MeshStandardMaterial({ color: 0xb99d8d, roughness: 0.29 }),
-    ir = new T.MeshStandardMaterial({ map: iris(), roughness: 0.28 });
-  const white = [],
-    pupils = [];
-  for (let s of [-1, 1]) {
-    const x = 0.03165 * s,
-      y = 0.041,
-      z = 0.0796;
-    white.push(new T.SphereGeometry(0.0162, 32, 20).translate(x, y, z));
-    pupils.push(new T.CircleGeometry(0.0062, 32).translate(x, y + 0.00015, z + 0.0163));
-  }
-  const p = new T.Mesh(mergeGeometries(pupils), ir);
-  g.add(new T.Mesh(mergeGeometries(white), sclera), p);
-  const a = skin.geometry.attributes.position;
-  const lids = a.clone(),
-    brow = a.clone();
-  for (let j = 0; j < a.count; j++) {
-    let x = a.getX(j),
-      y = a.getY(j),
-      z = a.getZ(j),
-      u = Math.abs(x) - 0.03165,
-      v = y - 0.041;
-    if (z < 0.082) continue;
-    const w =
-      Math.min(1, Math.max(0, (0.024 - Math.abs(u)) / 0.009)) *
-      Math.max(0, Math.min(1, (0.019 - Math.abs(v)) / 0.01));
-    lids.setY(j, y - v * w);
-    lids.setZ(j, z + Math.abs(v) * w * 0.53);
-    const f = Math.exp(-((u + 0.008) ** 2 / 0.00028 + (v - 0.018) ** 2 / 0.000078));
-    brow.setY(j, y - 0.004 * f);
-  }
-  skin.geometry.morphAttributes.position = [lids, brow];
-  skin.updateMorphTargets();
-  return (t, angry) => {
-    skin.morphTargetInfluences[0] = Math.max(0, 1 - Math.abs((t % 4.3) - 3.85) * 9);
-    skin.morphTargetInfluences[1] = angry ? 0.96 : 0.22;
-    p.position.x = 0.00067 * Math.sin(t * 2.3);
-  };
-}
+export const faceSetup = (g) => expression(g,surface);
 // Los nombres del GLB identifican las islas rígidas. Compartir un único esqueleto entre todos los acabados.
 export function fit(g, armor) {
   const u = g.userData;

@@ -1,0 +1,297 @@
+import * as T from '../vendor/three.module.js';
+import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+
+// Las cintas siguen arcos de la bóveda craneal. Un solo recorte alfa, sin ordenación.
+const { sin, cos, PI } = Math;
+function threadMap() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 256;
+  const g = c.getContext('2d');
+  for (let j = 0; j < 180; j++) {
+    const u = (j * 31.817) % 128,
+      w = 1 - Math.abs(1 - u / 64) ** 5;
+    g.beginPath();
+    g.moveTo(u, 0);
+    g.bezierCurveTo(
+      u + sin(j) * 6,
+      80,
+      u + 5 * cos(3 * j),
+      140,
+      64 + (u - 64) * 0.47 + sin(j) * 9,
+      187 + w * (35 + 30 * sin(j * 27)),
+    );
+    const l = 73 + Math.floor(33 * cos(j * 22));
+    g.strokeStyle = 'rgba(' + l + ',' + Math.floor(l * 0.68) + ',' + Math.floor(l * 0.49) + ',' + w + ')';
+    g.lineWidth = j % 3 ? 1.1 : 2.9;
+    g.stroke();
+  }
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+export function coiffure(i, q) {
+  const verts = [],
+    uv = [],
+    ix = [],
+    N = q ? 98 : 67;
+  function strip(fn, steps = 10) {
+    const offset = verts.length / 3;
+    for (let j = 0; j <= steps; j++) {
+      const t = j / steps;
+      for (const s of [-1, 1]) {
+        verts.push(...fn(t, s));
+        uv.push((s + 1) / 2, 1 - t);
+      }
+      const a = offset + j * 2;
+      if (j) ix.push(a - 2, a, a - 1, a - 1, a, a + 1);
+    }
+  }
+  // Límite del cuero cabelludo en el sistema local del GLB, desde la raya a la nuca.
+  const rings = [
+    [0.169, 0.007, 0.012],
+    [0.165, 0.033, 0.044],
+    [0.155, 0.054, 0.064],
+    [0.141, 0.069, 0.079],
+    [0.121, 0.079, 0.094],
+    [0.1, 0.084, 0.103],
+    [0.08, 0.086, 0.107],
+    [0.058, 0.086, 0.108],
+    [0.025, 0.086, 0.101],
+    [-0.006, 0.082, 0.09],
+    [-0.033, 0.073, 0.081],
+  ];
+  for (let a = 0; a < N; a++) {
+    const angle = a * 2.39996,
+      lum = 0.0034 * sin(a * 37);
+    const front = Math.max(0, cos(angle)),
+      back = Math.max(0, -cos(angle));
+    const end =
+      7.75 -
+      2.6 * front ** 2 +
+      2.21 * back +
+      0.18 * sin(angle * 5) +
+      0.46 * sin(angle * 3) * front +
+      0.19 * cos(a * 7);
+    strip((t, s) => {
+      const b = angle + s * 0.169 + (0.76 + 0.26 * sin(i)) * (1 - t) ** 1.39,
+        u = Math.min(9.999, t * end);
+      const n = Math.floor(u),
+        [y, x, z] = rings[n].map((e, h) => e + (rings[n + 1][h] - e) * (u - n));
+      return [(x + lum) * sin(b) + 0.01 * (1 - t) ** 3, y + lum, 0.014 + (z + lum) * cos(b)];
+    }, 14);
+  }
+  if (i === 1) {
+    for (let a = 0; a < 37; a++) {
+      const angle = a * 2.399;
+      strip((t, s) => {
+        const b = angle + s * 0.225 + t * 2.47,
+          u = t * 2.85;
+        return [0.053 * sin(b) * sin(u), 0.09 + 0.052 * cos(b) * sin(u), -0.101 - 0.051 * cos(u)];
+      });
+    }
+    for (const s of [-1, 1])
+      for (let a = 0; a < 7; a++)
+        strip((t, v) => {
+          const b = 0.86 + a * 0.047 + 0.23 * t + v * 0.043;
+          return [
+            s * ((0.069 + 0.025 * sin(t * 2.5)) * sin(b) + 0.004 * sin(t * 8)),
+            0.116 - t * (0.129 + 0.045 * sin(a)),
+            0.012 + 0.096 * cos(b) + 0.004 * cos(t * 9),
+          ];
+        });
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  return new T.Mesh(
+    g,
+    new T.MeshStandardMaterial({
+      map: threadMap(),
+      color: [0x987565, 0xcba79a, 0xe9dddd, 0xdfc9bc, 0x765d5e, 0xff9670][i],
+      alphaTest: 0.49,
+      roughness: 0.71,
+      side: T.DoubleSide,
+    }),
+  );
+}
+
+export function sculpt(g, index) {
+  // Desplazamiento local. Anclar la órbita permite reutilizar los párpados y los ojos.
+  if (index === 1) return;
+  const [jaw, chin, bridge, cheek, lip, age] = [
+    [0.08, -0.003, 0.003, 0.001, 0.0008, 0],
+    null,
+    [0.14, -0.006, 0.007, -0.002, -0.001, 1],
+    [-0.03, 0.002, 0.001, 0.004, -0.001, 0.83],
+    [0.11, 0.005, -0.004, 0.003, 0.003, 0],
+    [-0.13, -0.004, 0.003, 0.005, 0.002, 0.35],
+  ][index];
+  for (const part of ['skin', 'locks']) {
+    const geo = g.getObjectByName(part).geometry,
+      p = geo.attributes.position;
+    for (let j = 0; j < p.count; j++) {
+      let x = p.getX(j),
+        y = p.getY(j),
+        z = p.getZ(j);
+      if (z < 0.02) continue;
+      const w = (a, b, h, l) =>
+        Math.exp(-(((Math.abs(x) - a) / h) ** 2 + ((y - b) / l) ** 2)) * T.MathUtils.smoothstep(z, 0.02, 0.055);
+      const fold = w(0.034, 0.024, 0.016, 0.005) + w(0.029, -0.016, 0.005, 0.014);
+      p.setXYZ(
+        j,
+        x * (1 + jaw * w(0.045, -0.04, 0.031, 0.023)),
+        y + chin * w(0, -0.067, 0.046, 0.026) - age * fold * 0.0013,
+        z +
+          bridge * w(0, 0.01, 0.014, 0.025) +
+          cheek * w(0.05, 0.01, 0.022, 0.021) +
+          lip * w(0, -0.031, 0.02, 0.008) -
+          age * 0.0019 * fold,
+      );
+    }
+    if (part === 'skin') geo.computeVertexNormals();
+  }
+}
+function iris() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  for (const [i, s] of [
+    [0, '#000000'],
+    [0.34, '#0d0a09'],
+    [0.39, '#b37b32'],
+    [0.65, '#527c6b'],
+    [0.9, '#285451'],
+    [1, '#0c0907'],
+  ])
+    grad.addColorStop(i, s);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  for (let j = 0; j < 320; j++) {
+    g.save();
+    g.translate(128, 128);
+    g.rotate(j * 2.39);
+    g.fillStyle = j % 3 ? '#1a13113a' : '#ead79646';
+    g.fillRect(49 + Math.sin(j) * 7, 0, 42 + 25 * Math.cos(j * 2.5), 1.6);
+    g.restore();
+  }
+  g.fillStyle = '#fffbec';
+  g.beginPath();
+  g.arc(92, 88, 13, 0, 7);
+  g.fill();
+  const t = new T.CanvasTexture(c);
+  t.colorSpace = T.SRGBColorSpace;
+  return t;
+}
+export function expression(g, surface) {
+  const skin = g.getObjectByName('skin'),
+    hair = g.getObjectByName('locks');
+  skin.material = surface('skin');
+  hair.material = surface('locks');
+  skin.material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec3 portrait;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nportrait=position;');
+    shader.fragmentShader =
+      'varying vec3 portrait;\n' +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+ vec3 q=portrait;
+ vec2 st=floor(q.xy*1153.);
+ float tiny=fract(sin(dot(st,vec2(79.29,11.31)))*42785.);
+ float cheek=smoothstep(.058,.096,q.z)*(1.-smoothstep(.004,.023,length(vec2(abs(q.x)-.048,q.y-.022))));
+ diffuseColor.rgb*=1.-.4*step(.96,tiny)*cheek;
+ float line=abs(q.x+.044-q.y*.233+.00032*sin(894.*q.y));
+ diffuseColor.rgb*=1.-.24*(1.-smoothstep(.00035,.0016,line))*smoothstep(.013,.027,q.y)*(1.-smoothstep(.061,.079,q.y))*step(.075,q.z);
+ `,
+      );
+  };
+
+  const sclera = new T.MeshStandardMaterial({ color: 0xb99d8d, roughness: 0.29 }),
+    ir = new T.MeshStandardMaterial({ map: iris(), roughness: 0.28 });
+  const white = [],
+    pupils = [];
+  for (let s of [-1, 1]) {
+    const x = 0.03165 * s,
+      y = 0.041,
+      z = 0.0796;
+    white.push(new T.SphereGeometry(0.0162, 32, 20).translate(x, y, z));
+    pupils.push(new T.CircleGeometry(0.0062, 32).translate(x, y + 0.00015, z + 0.0163));
+  }
+  const p = new T.Mesh(mergeGeometries(pupils), ir);
+  g.add(new T.Mesh(mergeGeometries(white), sclera), p);
+  const a = skin.geometry.attributes.position;
+  const lids = a.clone(),
+    brow = a.clone();
+  for (let j = 0; j < a.count; j++) {
+    let x = a.getX(j),
+      y = a.getY(j),
+      z = a.getZ(j),
+      u = Math.abs(x) - 0.03165,
+      v = y - 0.041;
+    if (z < 0.082) continue;
+    const w =
+      Math.min(1, Math.max(0, (0.024 - Math.abs(u)) / 0.009)) *
+      Math.max(0, Math.min(1, (0.019 - Math.abs(v)) / 0.01));
+    lids.setY(j, y - v * w);
+    lids.setZ(j, z + Math.abs(v) * w * 0.53);
+    const f = Math.exp(-((u + 0.008) ** 2 / 0.00028 + (v - 0.018) ** 2 / 0.000078));
+    brow.setY(j, y - 0.004 * f);
+  }
+  skin.geometry.morphAttributes.position = [lids, brow];
+  skin.updateMorphTargets();
+  return (t, angry) => {
+    skin.morphTargetInfluences[0] = Math.max(0, 1 - Math.abs((t % 4.3) - 3.85) * 9);
+    skin.morphTargetInfluences[1] = angry ? 0.96 : 0.22;
+    p.position.x = 0.00067 * Math.sin(t * 2.3);
+  };
+}
+
+export const doctor = async (high) =>
+  (await new GLTFLoader().loadAsync(high ? 'art05/mara.glb' : 'models/mara05.glb')).scene;
+export async function dressDoctor(u) {
+  const group = await doctor(false);
+  const tick = expression(
+    group,
+    () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79, side: T.DoubleSide }),
+  );
+  group.add(coiffure(1, 0));
+  // Los anclajes del NPC están más altos que los del traje de exposición.
+  group.position.y = -0.018;
+  const neck = new T.LatheGeometry(
+    [
+      [0.052, -0.173],
+      [0.057, -0.123],
+      [0.058, -0.109],
+      [0.053, -0.071],
+      [0.05, -0.042],
+      [0.054, -0.02],
+    ].map((v) => new T.Vector2(...v)),
+    24,
+  );
+  neck.translate(0, 0, -0.013);
+  group.add(new T.Mesh(neck, new T.MeshStandardMaterial({ color: 0x9d694d, roughness: 0.83 })));
+  group.scale.set(1.055, 1.055, 1.055);
+  group.name = 'Mara05';
+  // Conservar bata, gafas, mochila, animación y prop de la doctora original.
+  const obsolete = [];
+  u.root.traverse((o) => {
+    if (
+      o.isSkinnedMesh &&
+      [o.name, o.parent.name].some((n) => ['Head_Skin', 'Eyes', 'Eyebrows', 'Hair_Buns'].includes(n))
+    )
+      obsolete.push(o);
+  });
+  if (!obsolete.length) return;
+  for (const o of obsolete) o.visible = false;
+  u.meshes.hair = [];
+  for (const child of u.head.children) if (child.name === 'montura05') child.position.y -= 0.095;
+  u.head.add(group);
+  u.face05 = tick;
+}

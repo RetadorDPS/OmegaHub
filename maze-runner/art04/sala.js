@@ -106,7 +106,7 @@ function ui(d, world, dressed, hand, animal) {
   $('equip').hidden = !hand;
   $('equip').textContent = wear ? 'Aislar' : 'Equipar';
   $('old').hidden = !revised(d) && !((hand && d.base) || (dressed && !hand));
-  $('old').textContent = revised(d) ? (old ? 'Ver arte 05' : 'Ver arte 04') : old ? 'Ver arte 04' : 'Ver M7C1';
+  $('old').textContent = revised(d) ? (old ? 'Ver arte 05' : 'Ver arte 04') : old ? 'Volver al taller' : 'Ver base';
   $('moves').hidden = world || (!dressed && !animal && d.slot !== 'bow');
   for (const [i, x] of Array.from($('pose').options).entries())
     x.disabled = (animal && i > 3) || (!dressed && !animal && ![0, 3].includes(i));
@@ -118,7 +118,7 @@ function ui(d, world, dressed, hand, animal) {
     .filter(Boolean)
     .join(' · ');
   $('mark').textContent = old
-    ? (revised(d)?'ARTE 04':'MAZE RUNNER · M7C1')
+    ? (revised(d)?'ARTE 04':'MAZE RUNNER · BASE')
     : d.section.toUpperCase() + '   /   ' + String(values().indexOf(d) + 1).padStart(2, '0');
   $('name').textContent = d.name;
   for (const s of slots) $(s).selectedIndex = selection[s];

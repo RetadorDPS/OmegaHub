@@ -397,7 +397,7 @@ export function dressCharacter(u, look) {
   if (look.hat === 'bandana') u.head.add(bandana(look.hatColor));
   const b = beard(look.beard, look.beardColor, look.female);
   if (b) u.head.add(b);
-  if (look.glasses) u.head.add(glasses());
+  if (look.glasses) { const frame = glasses(); frame.name='montura05'; u.head.add(frame); }
   // pelo: largo (Silas), moño (Mara)
   const hairMat = u.hairMat;
   if (look.hairStyle === 'long') u.head.add(m(new THREE.CapsuleGeometry(0.075, 0.08, 4, 12), hairMat, 0, 0.03, -0.075, 1.3, 1, 0.7));
@@ -447,7 +447,9 @@ export function dressCharacter(u, look) {
   if (look.bag === 'satchel') {
     u.hips.add(m(new THREE.BoxGeometry(0.2, 0.16, 0.08), M.leather, 0.2, 0.02, 0.03));
     const strap = m(new THREE.TorusGeometry(0.26, 0.012, 5, 24, Math.PI), M.strap, 0.02, 0.3, 0.0);
-    strap.rotation.set(0, Math.PI / 2, 0.75); u.spine.add(strap);
+    strap.rotation.set(0, Math.PI / 2, 0.75);
+    if (u.kind === 'mara') { strap.position.set(-0.109, 0.268, 0.002); strap.scale.set(0.82, 0.86, 1); }
+    u.spine.add(strap);
   }
   if (look.bag === 'mapcase') {
     const tube = m(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 12), M.leatherDark, 0.02, 0.28, -0.2);

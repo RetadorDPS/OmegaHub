@@ -453,6 +453,18 @@ const BASE = [
 <path d="M2 20 Q7 6 18 10 L16 26 Q8 24 4 30 Z M62 20 Q57 6 46 10 L48 26 Q56 24 60 30 Z" fill="#979ca0" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M4 24 Q9 18 16 20 M60 24 Q55 18 48 20" stroke="#5a5e62" stroke-width="1.6" fill="none"/><circle cx="20" cy="18" r="1.5" fill="#4a4a4a"/><circle cx="44" cy="18" r="1.5" fill="#4a4a4a"/>`),
     build(THREE, kit) {
       const P = piece(THREE, kit, 'peto_brann');
+      // Láminas de protección abdominal y marca del taller en la espalda.
+      for (let j=0;j<3;j++){
+        const bottom=a=>.112+j*.043-.021*Math.cos(a*2);
+        shell(P,'vientre','engraved',-59,59,bottom,a=>bottom(a)+.045,.012+j*.003,{nu:14,nv:2,thick:.003});
+        for (const s of [-1,1]) {
+          const seam=Array.from({length:10},(_,i)=>{const a=s*i*6*DG;return tpt(a,bottom(a)+.004,.016+j*.003)});
+          P.add('nervio','brass',P.tube(seam,.0027,5));
+          P.add('broche','brass',P.sph(.005,7,5),seam[8]);
+          const feather=[[4,.218],[13,.224],[26,.247],[35,.289],[41,.323]].map(([a,h])=>tpt(Math.PI+s*a*DG,h+j*.039,.011));
+          P.add('plumas','brass',P.strap(feather,t=>.002+.016*Math.sin(t*3.14),.003,tout));
+        }
+      }
       const keel = (a, y) => 0.012 * Math.exp(-((a / 0.3) ** 2)) * Math.min(1, Math.max(0, (y - 0.08) / 0.15));
       shell(P, 'peto', 'steel', -82, 82, 0.07, (a) => yTop(a) - 0.004, 0.006, { nu: 10, nv: 5, thick: 0.004, bump: (a, y) => keel(a, y) });
       shell(P, 'espaldar', 'steel', 98, 262, 0.07, (a) => yTop(a) - 0.004, 0.006, { nu: 10, nv: 4, thick: 0.004 });

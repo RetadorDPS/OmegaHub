@@ -1,3 +1,4 @@
+import {identify} from '../art05/contratos.js'
 import { WEAPON_DEFS, FAMILIES } from '../src/data/items.js';
 import { SPECIES } from '../src/data/species.js';
 
@@ -24,6 +25,7 @@ export function series(section, category, labels, file, base, extra = () => ({})
       ...base,
       ...extra(i),
     };
+    Object.assign(row,identify(row));
     registry.set(id, row);
     list.push(row);
     return row;

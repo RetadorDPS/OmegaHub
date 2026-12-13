@@ -430,6 +430,16 @@ const BASE = [
       P.add('cupula', 'steel', P.patch(20, 7, (u, v) => { const a = u * TAU, e0 = eMin(a, F, S, B); return hpt(a, e0 + (90 * D2R - e0) * v, 0.127); }, { thick: 0.0035, ref: href, wrapU: true }));
       P.add('banda_grabada', 'engraved', P.strap(rimLoop(F, S, B, 3, 0.1305), 0.026, 0.003, hout, { loop: true }));
       P.add('cresta', 'chitin', P.strap(crestPts(-58, 96, 12, 0.1305), (t) => 0.024 - 0.01 * Math.abs(t - 0.4), 0.006, hout));
+      // La marca de Brann se abre en dos nervios sobre la frente. Las sienes conservan la abertura.
+      for (const sign of [-1, 1]) {
+        const seam = [[4,28],[19,41],[32,57],[49,67],[77,74],[100,72],[138,62]];
+        P.add('diadema', 'brass', P.strap(seam.map(([a,e])=>hpt(sign*a*D2R,e*D2R,.132)),t=>.003+.011*Math.sin(Math.PI*t),.0025,hout));
+        for (const j of [0,1,2]) {
+          const line = [[42,-5],[57,-11],[85,-8],[99,-3]].map(([a,e])=>hpt(sign*a*D2R,(e-j*11)*D2R,.139+.0016*j));
+          P.add('laminas', 'engraved', P.strap(line,.016,.003,hout));
+          P.add('clavos', 'brass', P.sph(.0037,7,5), line[1]);
+        }
+      }
       const nz = (y) => Math.max(Math.sqrt(Math.max(0, 0.1315 ** 2 - (y - HC[1]) ** 2)), 0.129);
       const nasal = [0.182, 0.165, 0.145, 0.125, 0.105, 0.085, 0.07].map((y) => [0, y, nz(y)]);
       P.add('nasal', 'steel', P.strap(nasal, (t) => 0.021 - 0.007 * t, 0.004, (p) => (p[1] > 0.15 ? hout(p) : [0, 0, 1])));

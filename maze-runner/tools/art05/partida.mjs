@@ -119,6 +119,57 @@ try {
   });
   console.log(proof.log);
   if (proof.log) await capture('tronco');
+  await tab.waitForFunction(() => __maze.game.renderer.vendorModels.get('mara').g.userData.face05, null, {
+    timeout: 45000,
+  });
+  proof.armor = await tab.evaluate(async () => {
+    const g = __maze.game,
+      p = g.player,
+      r = g.renderer,
+      i = await import('./src/inventory.js');
+    for (const id of ['casco_brann', 'alpha', 'guantes_brann', 'pantalon_brann', 'botas_brann'])
+      i.equipNew(g, i.makeInstance(p, id, { rar: 'comun', from: 'vitrina' }));
+    draw05();
+    const base = (window.gameplayCamera = r._updateCamera.bind(r));
+    r._updateCamera = (game) => {
+      base(game);
+      r.camera.position.set(p.x + 0.65, 1.52, p.y - 1.42);
+      r.camera.lookAt(p.x, 1.32, p.y);
+      r.camera.fov = 39;
+      r.camera.updateProjectionMatrix();
+      r.charGroup.visible = true;
+    };
+    return p.armor;
+  });
+  await capture('brann');
+  await tab.evaluate(() => {
+    __maze.game.renderer._updateCamera = window.gameplayCamera;
+  });
+  await capture('brann-dorso');
+  proof.mara = await tab.evaluate(() => {
+    const g = __maze.game,
+      r = g.renderer,
+      v = g.camp.vendor('mara');
+    Object.assign(g.player, { x: v.x + 3, y: v.y + 3 });
+    draw05();
+    const m = r.vendorModels.get('mara').g;
+    const base = r._updateCamera.bind(r);
+    r._updateCamera = (game) => {
+      base(game);
+      const u = m.userData.head;
+      u.updateWorldMatrix(true, true);
+      const T = r.camera.position.constructor;
+      const pt = u.localToWorld(new T(0, 0.085, 0)),
+        at = u.localToWorld(new T(0.29, 0.133, 1.08));
+      r.camera.position.copy(at);
+      r.camera.lookAt(pt);
+      r.camera.fov = 35;
+      r.camera.updateProjectionMatrix();
+      m.visible = true;
+    };
+    return [v.x, v.y, !!m.userData.face05];
+  });
+  await capture('doctora');
   proof.resources = await tab.evaluate(
     () => performance.getEntriesByType('resource').filter((r) => /\/art0[45]\//.test(r.name)).length,
   );
@@ -127,6 +178,8 @@ try {
   assert.ok(proof.damage[0] < proof.hp && proof.damage[2]);
   assert.ok(proof.log);
   assert.equal(proof.resources, 0);
+  assert.equal(proof.armor.head, 'casco_brann');
+  assert.equal(proof.armor.torso, 'alpha');
 } finally {
   await browser.close();
 }

@@ -1,3 +1,4 @@
+import {sculpt,coiffure,doctor} from '../src/retratos.js';
 import * as T from '../vendor/three.module.js';
 import { loadActors, buildActor, animateActor } from '../src/actor3d.js';
 import { MOVES } from '../src/combat.js';
@@ -422,66 +423,12 @@ function headpiece(i, q) {
   }
   return k.mesh();
 }
-let fibers;
-function hair(person, q) {
-  const i = person.i,
-    r = random(i + 2),
-    g = new T.BufferGeometry(),
-    verts = [],
-    uv = [],
-    ix = [];
-  const n = (q + 2) * 32;
-  for (let a = 0; a < n; a++) {
-    let angle = a * 2.399,
-      stage = r() * 0.94,
-      base = verts.length / 3;
-    for (let j = 0; j <= 6; j++) {
-      const t = j / 6,
-        b = angle + 0.41 * t,
-        s = Math.min(1.09, stage + 0.48 * t);
-      const w = sin(s * 1.43),
-        fall = Math.max(0, t + stage - 1.11);
-      const y =
-        0.051 +
-        0.123 * cos(s * 1.43) -
-        fall * (0.11 + 0.085 * (i % 2)) * Math.max(0, -cos(b)) +
-        0.008 * sin(angle * 4);
-      for (let d of [-1, 1]) {
-        const ang = b + 0.24 * d;
-        verts.push(0.092 * w * sin(ang), y, 0.123 * w * cos(ang) - 0.012 - 0.024 * fall);
-        uv.push((d + 1) / 2, 1 - t);
-      }
-      if (j) {
-        let l = base + 2 * j;
-        ix.push(l - 2, l, l - 1, l - 1, l, l + 1);
-      }
-    }
-  }
-  g.setAttribute('position', new T.Float32BufferAttribute(verts, 3));
-  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-  g.setIndex(ix);
-  g.computeVertexNormals();
-  if (!fibers) {
-    fibers = new T.TextureLoader().load('art04/fibras.png');
-    fibers.userData.shared = true;
-  }
-  return new T.Mesh(
-    g,
-    new T.MeshStandardMaterial({
-      alphaMap: fibers,
-      alphaTest: 0.33,
-      color: [0x351b14, 0x371e18, 0x857a66, 0x6a5650, 0x1e1713, 0x672c15][i],
-      side: T.DoubleSide,
-      roughness: 0.84,
-    }),
-  );
-}
 export async function actor(q, a = outfit(17), person = people[0], item = arsenal[0], old = false) {
   const cap = helms[a.head],
     covered = cap?.closed;
   if (!compatible(a)) throw Error('Hombreras incompatibles con el tocado');
   const [head, armor, pleamar] = await Promise.all([
-    old || covered ? null : load(person.face, q === 2 ? 2 : 0),
+    old || covered ? null : person.i===1 ? doctor(q===2) : load(person.face, q === 2 ? 2 : 0),
     old ? null : load('harness', q === 0 ? 0 : 2),
     !old && a.head === 17 ? load('helm', q) : null,
     loadActors(),
@@ -506,12 +453,13 @@ export async function actor(q, a = outfit(17), person = people[0], item = arsena
     u.meshes.hair = [];
     u.meshes.shoes = null;
     if (head) {
+      sculpt(head, person.i);
       blink = faceSetup(head, q);
       const skin = head.getObjectByName('skin'),
         locks = head.getObjectByName('locks');
       skin.material.color.set([0xfff6ea, 0xffe6ce, 0xeac09b, 0xcea488, 0x965c44, 0xd18c60][person.i]);
       if (person.age >= 50) locks.material.color.setScalar(2.4);
-      if (!cap) head.add(hair(person, q));
+      if (!cap) head.add(coiffure(person.i, q));
       u.head.add(head);
     }
     if (pleamar) {
