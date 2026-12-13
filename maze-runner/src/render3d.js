@@ -711,7 +711,7 @@ export class Renderer {
       repartidas en varios fotogramas (sin tirón al aparecer). */
   async _useActors() {
     try {
-      const g = buildActor('player', { makeWeapon });
+      const g = buildActor('player', { makeWeapon, main07: true });
       if (!g) return;
       g.userData.isMain = true;   // C0: su mirada sigue a la cámara (src/actorlife.js)
       const npcs = [];
@@ -3049,6 +3049,7 @@ export class Renderer {
     this.props?.trees?.userData.refresh?.(p.x,p.y);
     this.props?.oficios?.update(p,game.dayFactor);
     this._updateCamera(game);
+    if (this.charGroup.visible) this.charGroup.userData.gaze07?.(this.camera);
     this.props?.oficios?.visibility(this.camera);
     this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;

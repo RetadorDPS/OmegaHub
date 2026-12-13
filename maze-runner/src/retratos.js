@@ -288,11 +288,12 @@ export function expression(g, surface, role = 'mara') {
     silas: [0.27, 0.2, 0.139],
     mara: [0.098, 0.041, 0.019],
     teo: [0.07, 0.04, 0.019],
+    viajero: [.052,.032,.019],
   }[role];
   skin.material.customProgramCacheKey = () => 'retrato06-orbita';
   skin.material.onBeforeCompile = (shader) => {
     shader.uniforms.browTint = { value: new T.Color(...tint) };
-    shader.uniforms.weather = { value: { mara: 0.13, brann: 0.78, silas: 1, teo: 0.2 }[role] };
+    shader.uniforms.weather = { value: { viajero: .39, mara: 0.13, brann: 0.78, silas: 1, teo: 0.2 }[role] };
     shader.vertexShader =
       'varying vec3 portrait;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nportrait=position;');
@@ -331,19 +332,20 @@ export function expression(g, surface, role = 'mara') {
       );
   };
 
-  const sclera = new T.MeshStandardMaterial({ color: 0xaf9480, roughness: 0.29 }),
-    ir = new T.MeshStandardMaterial({ map: iris(role), roughness: 0.33, color: 0xd9c7a6 });
+  const sclera = new T.MeshStandardMaterial({ color: role==="viajero"?0x957769:0xaf9480, roughness: 0.29 }),
+    ir = new T.MeshStandardMaterial({ map: iris(role==="viajero"?"silas":role), roughness: 0.33, color: 0xd9c7a6 });
   const white = [],
     pupils = [];
   for (let s of [-1, 1]) {
     const x = 0.03165 * s,
       y = 0.041,
-      z = 0.0796;
-    white.push(new T.SphereGeometry(0.0162, 14, 10).translate(x, y, z));
-    pupils.push(new T.CircleGeometry(0.0062, 20).translate(x, y + 0.00015, z + 0.0163));
+      z = role==="viajero"?.0788:0.0796;
+    white.push(new T.SphereGeometry(role==="viajero"?0.016:0.0162, 12, 8).translate(x, y, z));
+    pupils.push(new T.CircleGeometry(role==="viajero"?.0067:.0062, 20).translate(x, y + 0.00015, z + (role==="viajero"?.0161: .0163)));
   }
   const p = new T.Mesh(mergeGeometries(pupils), ir);
   const eyes = new T.Mesh(mergeGeometries(white), sclera);
+  eyes.name="esclerotica"; p.name="iris";
   g.add(eyes, p);
   const a = skin.geometry.attributes.position;
   const lids = a.clone(),
@@ -396,6 +398,7 @@ export async function dressFirst(u, role) {
     () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79, side: T.DoubleSide }),
     role,
   );
+  if (role === 'brann' || role === 'silas') fibers07(group.getObjectByName('locks'));
   if (role === 'silas' || role === 'mara') {
     const hair = coiffure({ mara: 1, silas: 2, teo: 0 }[role], 0);
     if (role === 'silas') hair.material.color.setRGB(5.2, 4.9, 4.5);
@@ -500,5 +503,56 @@ export async function dressFirst(u, role) {
   };
   u.face05 = (t, angry) => {
     if (group.visible) tick(t + { mara: 0, brann: 1.04, silas: 0.66, teo: 2.4 }[role], angry);
+  };
+}
+
+// Mismo recorte en las dos barbas y en la melena del viajero. El albedo
+// horneado distingue las canas, las raíces y las puntas de cada mechón.
+function fibers07(hair) {
+  const m = hair.material;
+  m.map = threadMap();
+  m.map.flipY = false;
+  m.color.setRGB(5.3, 8.6, 13);
+  m.alphaTest = .33;
+  m.roughness = .93;
+}
+
+export async function viajero07(u, brooch) {
+  const g = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/viajero07.glb')).scene;
+  const cloth = g.getObjectByName('Manto');
+  const hair = g.getObjectByName('locks');
+  const tick = expression(g, () => new T.MeshStandardMaterial({vertexColors:true, roughness:.79, side:T.DoubleSide}), "viajero");
+  fibers07(hair);
+  const map=await new T.TextureLoader().loadAsync('textures/sarga07.webp');
+  map.colorSpace=T.SRGBColorSpace;
+  map.flipY=false;
+  cloth.material = new T.MeshStandardMaterial({map,vertexColors:true,roughness:.96,side:T.DoubleSide});
+  const nape=g.getObjectByName("Nuca"),skin=g.getObjectByName("skin");
+  nape.material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  nape.visible=false;
+  g.getObjectByName('skin').material.emissive.setHex(0x211409);
+  g.scale.setScalar(1.055);
+  g.position.y = -.006;
+  u.root.traverse(o => {
+    if(o.isSkinnedMesh && ['Head_Skin','Eyes','Eyebrows','Hair_SimpleParted'].includes(o.name)) o.visible=false;
+  });
+  u.meshes.hair = [];
+  brooch.add(cloth);
+  u.head.add(g);
+  const iris=g.getObjectByName("iris"),eyes=g.getObjectByName("esclerotica");
+  const sight=new T.Vector3(),front=new T.Vector3();
+  u.gaze07=(camera)=>{
+    g.updateWorldMatrix(true,false);
+    sight.setFromMatrixPosition(g.matrixWorld).sub(camera.position).normalize();
+    front.setFromMatrixColumn(g.matrixWorld,2).normalize();
+    const dot=sight.dot(front);
+    iris.visible=eyes.visible=dot<.44;
+    nape.visible=dot>(nape.visible?.62:.72);
+    skin.visible=!nape.visible;
+  };
+  u.art07 = (t,A,p) => {
+    cloth.visible = !(A.torso || A.arms || u.bag.visible);
+    hair.visible = !A.head;
+    if(skin.visible) tick(t, !!(p.stance || p.pose === 'rise'));
   };
 }

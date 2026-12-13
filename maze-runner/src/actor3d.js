@@ -1,4 +1,4 @@
-import {dressFirst} from './retratos.js';
+import {dressFirst, viajero07} from './retratos.js';
 /* =============================================================
    Maze Runner — Personajes con esqueleto (v18)
 
@@ -410,6 +410,8 @@ export function buildActor(kind, opts = {}) {
     if (look.build) g.scale.set(look.build[0], look.build[1], look.build[0]);
   } else {
     u.armor = attachArmor(u);
+  if (opts.main07) viajero07(u, anchor(B("spine_03"), new THREE.Vector3(0, 1.47, 0), new THREE.Vector3(0, 1, 0)))
+    .catch(e => console.warn("07: se conserva el viajero de reserva", e));
   }
   g.traverse((o) => { if (o.isMesh && o.visible && !o.isSkinnedMesh) o.castShadow = true; });
   return g;
@@ -740,6 +742,7 @@ export function animateActor(g, p, t) {
   u.bag.visible = !!p.hasBackpack;
   if (u.armor) syncArmor(u.armor, p.armor);
   const A = p.armor || {};
+  u.art07?.(t,A,p);
   for (const h of u.meshes.hair) if (h.name !== 'Hair_Beard') h.visible = !A.head;
   const P = u.meshes.parts;
   const br = P.Male_Ranger_Arms_Bracer || P.Female_Ranger_Arms_Bracer;
