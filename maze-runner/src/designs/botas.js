@@ -316,6 +316,10 @@ function piece(THREE, kit, id) {
     shape: (outline, th) => shapeGeo(THREE, outline, th),
     done(o = {}) {
       const g = new THREE.Group(); g.name = id; const mir = o.mirror ? -1 : 1;
+      if (kit?.batch07) {
+        const part = kit.batch07(id, order.map(k => parts.get(k)), MATS, mir);
+        if (part) return part;
+      }
       for (const key of order) { const b = parts.get(key); if (mir < 0) { for (let i = 0; i < b.pos.length; i += 3) { b.pos[i] = -b.pos[i]; b.nor[i] = -b.nor[i]; } for (let i = 0; i < b.idx.length; i += 3) { const t = b.idx[i + 1]; b.idx[i + 1] = b.idx[i + 2]; b.idx[i + 2] = t; } }
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); geo.setIndex(b.idx);
         const mesh = new THREE.Mesh(geo, matOf(THREE, kit, b.mk)); mesh.name = id + ':' + b.part + (order.filter((k) => parts.get(k).part === b.part).length > 1 ? '_' + b.mk : ''); g.add(mesh); }

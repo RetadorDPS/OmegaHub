@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const before = process.argv.includes('--antes');
-const outputDir = 'docs/codex/arte-05/lote4/';
+const outputDir = process.env.OUT07 || 'docs/codex/arte-05/lote4/';
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
   args: ['--enable-unsafe-swiftshader'],
@@ -14,7 +14,7 @@ try {
   page.setDefaultTimeout(480000);
   await page.route(/googleapis|gstatic|supabase/, (q) => q.abort());
   page.on('pageerror', (e) => console.error(e.message));
-  await page.goto('http://127.0.0.1:' + (before ? 8454 : 8010) + '/index.html?diagnostico05=1');
+  await page.goto('http://127.0.0.1:' + ((before && process.env.PORT07) || (before ? 8454 : 8010)) + '/index.html?diagnostico05=1');
   await page.waitForFunction(() => window.__maze?.diagnostico05);
   await page.evaluate(async () => {
     const g = __maze.game;
@@ -62,6 +62,7 @@ try {
   await page.waitForFunction(() =>
     ['brann', 'silas', 'mara', 'teo'].every((id) => __maze.game.renderer.vendorModels.get(id).g.userData.face05),
   );
+  if (process.env.OUT07 && !before) await page.waitForFunction(()=>__maze.game.renderer.charGroup.userData.art07);
   const rows = {};
   for (const [name, x, y, dir, pitch] of [
     ['fogata', 187, 199, 0.35, 0.09],

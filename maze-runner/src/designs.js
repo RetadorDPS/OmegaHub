@@ -1,3 +1,4 @@
+import { inlay07 } from './designs/buril07.js';
 /* =============================================================
    Maze Runner Mobile — Diseños externos
 
@@ -45,7 +46,7 @@ for (const d of SWORD_DATA) {
   SWORD_MODELS[d.id] = { ...d, build() { const m = weaponModel(d.model); if (!m) throw new Error('modelo aún no cargado'); return m; } };
 }
 // URG E2: la Aguja del Alba de Codex (src/sanctuary/art.js): hoja +Y como los diseños del arsenal
-SWORD_MODELS.aguja_alba = { id: 'aguja_alba', name: 'Aguja del Alba', build() { const b = irionBlade(studio()); const h = b.children[0]; if (h) h.rotation.x = 0; return b; } };
+SWORD_MODELS.aguja_alba = { id: 'aguja_alba', name: 'Aguja del Alba', build() { const b = irionBlade(studio()); const h = b.children[0]; if (h) h.rotation.x = 0; inlay07(b); return b; } };
 export const HELMET_MODELS = Object.fromEntries(HELMET_LIST.map((d) => [d.id, d]));
 export const CHEST_MODELS = Object.fromEntries(CHEST_LIST.map((d) => [d.id, d]));
 CHEST_MODELS.manto_irion = { id: 'manto_irion', name: 'Manto de Irión', build() { return irionMantle(studio()); } };

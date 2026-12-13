@@ -89,6 +89,25 @@ try {
   const result = {};
   for (const name of names.length ? names : [...Object.keys(poses), 'rostro', 'espalda']) {
     const pose = poses[name] || poses.area;
+    if (name.startsWith('equipo'))
+      await page.evaluate(async (name) => {
+        const inv = await import(window.__mrSingleFile ? 'mr:src/inventory.js' : './src/inventory.js');
+        const game = __maze.game,
+          p = game.player;
+        const armor = name === 'equipo-cerrado' ? ['casco_cruel', 'peto_cruel'] : ['casco_brann', 'alpha'];
+        for (const id of [
+          ...armor,
+          'guantes_brann',
+          'pantalon_brann',
+          'botas_brann',
+          'espada_peregrino',
+          'escudo_cometa',
+        ]) {
+          if (p.gear.on[inv.slotOf(id)]?.def === id) continue;
+          if (!inv.equipNew(game, inv.makeInstance(p, id, { rar: 'comun', aff: [] }))) throw Error(id);
+        }
+        p.weapon = 'machete';
+      }, name);
     await page.evaluate((p) => pose07(p), pose);
     await page.waitForTimeout(430);
     const [stats, data] = await page.evaluate(
@@ -99,13 +118,23 @@ try {
           R = r.renderer,
           u = r.charGroup.userData;
         const save = r._updateCamera;
-        if (name === 'rostro' || name === 'espalda') {
+        if (name === 'rostro' || name === 'espalda' || name.startsWith('equipo-')) {
           r._updateCamera = function (...args) {
             save.apply(this, args);
             u.head.updateWorldMatrix(true, true);
             const V = cam.position.constructor;
-            cam.position.copy(u.head.localToWorld(new V(0.22, 0.098, name === 'rostro' ? 0.918 : -1.73)));
-            cam.lookAt(u.head.localToWorld(new V(0, name === 'rostro' ? -0.054 : -0.309, 0)));
+            cam.position.copy(
+              u.head.localToWorld(
+                name.startsWith('equipo-')
+                  ? new V(0.77, 0.03, name === 'equipo-dorso' ? -2.37 : 2.37)
+                  : new V(0.22, 0.098, name === 'rostro' ? 0.918 : -1.73),
+              ),
+            );
+            cam.lookAt(
+              u.head.localToWorld(
+                new V(0, name === 'rostro' ? -0.054 : name.startsWith('equipo-') ? -0.505 : -0.309, 0),
+              ),
+            );
             cam.fov = name === 'rostro' ? 31 : 39;
             cam.updateProjectionMatrix();
           };
@@ -133,7 +162,7 @@ try {
           }
         });
         stats.hero = { t, c };
-        if (name === 'area') stats.parts = parts;
+        if (name === 'area' || name === 'equipo') stats.parts = parts;
         return [stats, R.domElement.toDataURL('image/jpeg', 0.94).split(',')[1]];
       },
       { name, pose },

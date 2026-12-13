@@ -3,7 +3,7 @@ import { Color } from '../../../vendor/three.module.js';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-const base = '9b60b5b',
+const base = process.env.BASE07 || '9b60b5b',
   report = { base, oficios: {}, fauna: {}, reservas: {} };
 function geometry(b) {
   const d = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)));

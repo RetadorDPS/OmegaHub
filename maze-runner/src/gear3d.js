@@ -1,3 +1,4 @@
+import { kit07 } from './designs/buril07.js';
 import { patina } from './patina06.js';
 /* =============================================================
    Maze Runner Mobile — Equipo y vestuario en 3D (v13)
@@ -254,7 +255,7 @@ export function attachArmor(u) {
 /** Construye un trozo de diseño con seguridad: si falla, null. */
 function safeBuild(d, fn, ...args) {
   if (!d || typeof d[fn] !== 'function') return null;
-  try { const g = d[fn](THREE, null, ...args); return g && g.isObject3D ? g : null; } catch (e) { console.warn('diseño', d.id, fn, e); return null; }
+  try { const g = d[fn](THREE, /_brann$|^(casco|peto)_cruel$/.test(d.id) ? kit07 : null, ...args); return g && g.isObject3D ? g : null; } catch (e) { console.warn('diseño', d.id, fn, e); return null; }
 }
 
 /** Crea y cuelga del personaje las piezas visibles de la armadura `id`. */
@@ -275,8 +276,8 @@ function buildArmorPieces(u, id) {
       if (c) {
         // El patrón de los tres sobrevestes sigue la base de la cintura.
         // Elevar el canesú hasta la clavícula sin desplazar el cinturón ni los anclajes.
-        const fitted=u.actor && ['peto_guerrero','peto_explorador','peto_hueso'].includes(a.design);
-        if(fitted) c.scale.set(1.026,1.112,1.093);
+        const fitted=u.actor && ['peto_guerrero','peto_explorador','peto_hueso','peto_brann','peto_cruel'].includes(a.design);
+        if(fitted) c.scale.set(1.026, ['peto_brann','peto_cruel'].includes(a.design)?1.02:1.112, 1.093);
         put(u.spine, c, fitted ? 0.006 : -0.02);
         for (const [arm, side] of arms) put(arm.sh, safeBuild(d, 'buildPauldron', side));
       } else {

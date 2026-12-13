@@ -25,3 +25,23 @@ for (let y = 0; y < height; y++)
 await sharp(rgb, { raw: { width, height, channels: 3 } })
   .webp({ quality: 71 })
   .toFile('textures/sarga07.webp');
+// Canales de datos independientes. Compresión sin pérdidas para no mezclar crominancia.
+const sheet = Buffer.alloc(256 * 256 * 3);
+for (let x = 0; x < 256; x++)
+  for (let y = 0; y < 256; y++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const v = seed / 2 ** 32,
+      j = 3 * (256 * y + x),
+      p = (2 * Math.PI) / 256;
+    const grain =
+      13 * Math.sin(p * (x * 3 + y * 47)) +
+      8 * Math.sin(p * (x * 7 + y * 41)) +
+      12 * Math.sin(p * (x * 2 + y * 5));
+    sheet[j] = Math.round((139 + grain + 29 * v - (v > 0.99 ? 62 : 0)) / 8) * 8;
+    sheet[j + 1] = Math.round((113 + 32 * v + 14 * Math.sin(((x + y) * Math.PI) / 2)) / 8) * 8;
+    const diamond = Math.abs(Math.abs((x % 64) - 32) + Math.abs((y % 64) - 32) - 24);
+    sheet[j + 2] = diamond <= 1 ? 223 : diamond <= 4 ? 68 : sheet[j];
+  }
+await sharp(sheet, { raw: { width: 256, height: 256, channels: 3 } })
+  .webp({ lossless: true })
+  .toFile('textures/buril07.webp');

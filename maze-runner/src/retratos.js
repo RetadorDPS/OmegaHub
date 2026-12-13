@@ -523,6 +523,16 @@ export async function viajero07(u, brooch) {
   const hair = g.getObjectByName('locks');
   const tick = expression(g, () => new T.MeshStandardMaterial({vertexColors:true, roughness:.79, side:T.DoubleSide}), "viajero");
   fibers07(hair);
+  // La parte de barba permanece visible bajo los cascos abiertos.
+  const geo=hair.geometry, pos=geo.attributes.position, indices=geo.index.array;
+  const beard=[],scalp=[];
+  for(let i=0;i<indices.length;i+=3){
+    const j=indices[i],k=indices[i+1],l=indices[i+2];
+    const front=(pos.getZ(j)+pos.getZ(k)+pos.getZ(l))/3;
+    const h=(pos.getY(j)+pos.getY(k)+pos.getY(l))/3;
+    (h<.017 && front>.009 ? beard : scalp).push(j,k,l);
+  }
+  indices.set(beard);indices.set(scalp,beard.length);
   const map=await new T.TextureLoader().loadAsync('textures/sarga07.webp');
   map.colorSpace=T.SRGBColorSpace;
   map.flipY=false;
@@ -552,7 +562,16 @@ export async function viajero07(u, brooch) {
   };
   u.art07 = (t,A,p) => {
     cloth.visible = !(A.torso || A.arms || u.bag.visible);
-    hair.visible = !A.head;
-    if(skin.visible) tick(t, !!(p.stance || p.pose === 'rise'));
+    const body=u.meshes.parts.Male_Ranger_Body;
+    if(body) body.visible=!(u.armor?.built[A.torso]?.length && (A.torso==="alpha"||A.torso==="peto_cruel"));
+    g.visible=!(A.head==="casco_cruel" && u.armor?.built[A.head]?.length);
+    hair.visible=A.head!=='casco_cruel';
+    geo.setDrawRange(0,A.head?beard.length:indices.length);
+    const helmet=u.armor?.built[A.head]?.[0];
+    if(helmet && (A.head==='casco_brann'||A.head==='casco_cruel')){
+      helmet.position.y=A.head==="casco_brann"?-.092:-.079;
+      helmet.scale.set(.89,.98,.98);
+    }
+    if(g.visible && skin.visible) tick(t, !!(p.stance || p.pose === 'rise'));
   };
 }

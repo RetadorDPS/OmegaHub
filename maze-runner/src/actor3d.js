@@ -410,8 +410,10 @@ export function buildActor(kind, opts = {}) {
     if (look.build) g.scale.set(look.build[0], look.build[1], look.build[0]);
   } else {
     u.armor = attachArmor(u);
-  if (opts.main07) viajero07(u, anchor(B("spine_03"), new THREE.Vector3(0, 1.47, 0), new THREE.Vector3(0, 1, 0)))
-    .catch(e => console.warn("07: se conserva el viajero de reserva", e));
+    if (opts.main07) {
+      const collar = anchor(B('spine_03'), new THREE.Vector3(0, 1.47, 0), new THREE.Vector3(0, 1, 0));
+      viajero07(u, collar).catch(e => console.warn('07: se conserva el viajero de reserva', e));
+    }
   }
   g.traverse((o) => { if (o.isMesh && o.visible && !o.isSkinnedMesh) o.castShadow = true; });
   return g;
