@@ -1,6 +1,6 @@
 # Punto exacto de reanudación
 
-> **MISIÓN URGENTE + ORDEN DEL PROPIETARIO «publícalo todo» · 13-dic-2026.** Rama `claude/funny-edison-k3a4i4`, versión **v25.1 · sw `f7c3`**. Estado vivo y notas para Codex: **[docs/codex/arte-05/INTEGRACION_CLAUDE.md §0](../codex/arte-05/INTEGRACION_CLAUDE.md)**. Vuelta atrás de producción: `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` (`a334e17`, sw `f7c1`).
+> **MISIÓN URGENTE + ORDEN DEL PROPIETARIO «publícalo todo» · 13-dic-2026.** Rama `claude/funny-edison-k3a4i4`, versión **v25.1 · sw `f7c3`**. Estado vivo y notas para Codex: **[docs/codex/arte-05/INTEGRACION_CLAUDE.md §0](../codex/arte-05/INTEGRACION_CLAUDE.md)**. **En producción: `60aee8c` · `dpl_2XLuhDEEqf1evQQzCKqYq1W4QGzr`** (comprobado con `sw.js`, `src/ui.js`, `src/thumbs.js` idénticos al repositorio). Vuelta atrás de producción: `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` (`a334e17`, sw `f7c1`).
 > - **Publicado juntos (todo en partidas normales):** Arte 03/04/05 (L1–L4) de Codex; Santuario de Irión (`src/sanctuary/`, `wx.state.irion`, Aguja del Alba + Manto de Irión); más variedad en la R1; partida de ensayo «🧪» (no guarda); 30/60 FPS y panel de rendimiento; páginas de estudio de Codex (`arte.html`, `visual-lab.html`, `elite.html`, enlazadas desde la portada).
 > - **Modo desarrollador** (Ajustes → 🛠): piezas infinitas, tienda de desarrollo con TODO el catálogo (`panelDev`, `devGrant`), invulnerable, mapa entero (capa que no se guarda), ir al Santuario, teletransporte (`devtools.js`). Marca `player.devUsed` (no puntúa). Apagarlo → `game.setDev(false)` / `devRevert`: vuelven las piezas reales (`player.dev.coins`) y el equipo de antes (`player.dev.snap`); lo `from:'dev'` desaparece. También al continuar una partida si el ajuste ya está apagado. Prueba: `tools/test-dev.mjs`.
 > - **Mochila y tiendas en cuadritos** con miniatura 3D real (`src/thumbs.js`: lienzo WebGL aparte, bajo demanda, se libera solo; `armorShowcase` en `gear3d.js`). Tienda de vendedor: tocar → ficha → «Comprar».
@@ -70,7 +70,8 @@
 
 | Versión | Commit | Despliegue | `sw.js` |
 |---|---|---|---|
-| 7C parte 1 (publicada) | `a334e17` | `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` | `f7c1` |
+| v25.1 · desarrollador + cuadritos + arte 3/4/5 (publicada) | `60aee8c` | `dpl_2XLuhDEEqf1evQQzCKqYq1W4QGzr` | `f7c3` |
+| 7C parte 1 | `a334e17` | `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` | `f7c1` |
 | 7B | `df7204f` | `dpl_GL3xPFuXSkuAX28MDfXHksAyWUga` | `f7b2` |
 | 7A | `95c9f01` | `dpl_HF59yqqtGPVQhfbShYVeKtaijZmG` | `f7a1` |
 
