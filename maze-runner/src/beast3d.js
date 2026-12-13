@@ -671,7 +671,11 @@ export class BeastModel {
       else if (gv.fx != null && (gv.posture === 'warn' || gv.posture === 'stalk')) want = Math.atan2(gv.fy, gv.fx);
       if (want != null) { let dd = want - this.heading; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); this.heading += dd * Math.min(1, dt * (a ? 12 : 7)); }
       this.speed += ((sp / Math.max(dt, 1e-3)) - this.speed) * Math.min(1, dt * 8);
-      this.walk += sp * (this.meta.step ?? 2.2);
+      // M7C (§14): en los cuadrúpedos que andan, el ciclo avanza lo que barre el pie apoyado (sin patinar):
+      // medio ciclo = 2 · pata · sen(amplitud del paso), con la pata a la escala real de la criatura
+      const M = this.meta, A = (0.42 + 0.25 * Math.min(1.6, this.speed / 4)) * Math.max(0.12, Math.min(1, this.speed / 3.2));   // la amplitud real (× «moving» de _quad)
+      const k = M.kind === 'quad' && M.legH > 0 ? Math.PI / (2 * M.legH * (gv.V?.scale || 1) * this.leaderK * Math.sin(A)) / (M.gait === 'hop' ? 0.8 : 1) : (M.step ?? 2.2);   // el salto usa w·0,8
+      this.walk += sp * k;
     } else { this.prev = { x: gv.x, y: gv.y }; }
     this.prev.x = gv.x; this.prev.y = gv.y;
     root.position.set(gv.x, 0, gv.y);
@@ -731,7 +735,7 @@ export class BeastModel {
         let ph = w + (i === 0 || i === 3 ? 0 : Math.PI);
         if (hop) ph = w * 0.8 + (front ? 0 : Math.PI * 0.6);
         const swing = Math.sin(ph) * (0.42 + 0.25 * speedK) * moving;
-        const lift = Math.max(0, Math.cos(ph)) * (0.55 + 0.3 * speedK) * moving;
+        const lift = Math.max(0, Math.cos(ph)) * (0.55 + 0.3 * speedK) * Math.min(1, moving * 2.2);   // M7C: al paso lento el pie también se levanta (no se arrastra)
         P[nm].rotation.x += swing;
         P[nm + 'k'].rotation.x += front ? -lift : lift;
       }

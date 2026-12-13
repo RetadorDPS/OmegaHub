@@ -60,6 +60,6 @@ function frame() {
   rnd.render(scene, cam);
 }
 window.__frames = (n) => { for (let i = 0; i < n; i++) frame(); return true; };
-window.__renderer = rnd;
+window.__renderer = rnd; window.__items = items;
 window.__ready = true;
 </script></body></html>
