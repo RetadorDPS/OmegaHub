@@ -1,3 +1,4 @@
+import { patina } from '../patina06.js';
 import {focus} from './focos.js';
 import { tides } from './mareas.js';
 // arsenal.js — Maze Runner · Arsenal procedural (M6A)
@@ -42,7 +43,13 @@ const PAL = {
   leatherRed: [0x6a2a1e, 0.0, 0.8], cord: [0xcdbf9c, 0.0, 0.9], pale: [0xd9e4ec, 0.8, 0.22], mist: [0x9fd4ff, 0.5, 0.3],
   crimson: [0x9b1b2a, 0.5, 0.35], hide: [0x9a7a52, 0.0, 0.85],
 };
-const M = (THREE, k) => { const [c, me, ro] = PAL[k] || PAL.steel; return mat(THREE, c, me, ro); };
+const M = (THREE, k) => {
+  const [c, me, ro] = PAL[k] || PAL.steel;
+  const m = mat(THREE, c, me, ro);
+  if (k === 'wood' || k === 'darkWood' || k === 'ash') patina(THREE, m, 'fresno');
+  if (k === 'leather' || k === 'leatherRed' || k === 'hide') patina(THREE, m, 'curtido');
+  return m;
+};
 
 /* ---------------------------------------------------------- piezas */
 

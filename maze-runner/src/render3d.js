@@ -1696,6 +1696,7 @@ export class Renderer {
 
   _buildLevel(world, only = null) {
     const floors = only === null ? [0, 1] : [only];
+    if (floors.includes(FL.SURFACE)) this.props?.oficios?.dispose();
     for (const f of floors) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; this.camColliders[f] = []; }
     if (only === null || only === FL.SURFACE) { this.doorAnims = []; this.props = null; }
     if (only === null) {
@@ -1801,7 +1802,7 @@ export class Renderer {
           if (this.props !== props) return; // el Área se reconstruyó mientras cargaba
           const nat = buildNature(lib, world, world.decor?.trees || [], { leafShadows: this.profile.leafShadows });
           nat.traverse((o) => { o.userData.shared = true; });
-          props.root.add(nat);
+          props.exterior.add(nat);
           props.nature = nat;
           // mejora progresiva: se enseña sólo si el aparato va sobrado (ver _adaptResolution)
           if (this.profile.nature === true) this._natureOn = true;
@@ -1825,7 +1826,7 @@ export class Renderer {
           stalls.add(buildSeats(seats, cf));
         }
         joinMarket(stalls);
-        this.props.root.add(stalls);
+        this.props.exterior.add(stalls);
       }
 
       this.scene.add(grp);
@@ -2905,7 +2906,9 @@ export class Renderer {
     if(this.arcade?.changed){this._visGrp=null;this.arcade.changed=false;}
     this._lifeCtx(game);
     this.props?.trees?.userData.refresh?.(p.x,p.y);
+    this.props?.oficios?.update(p,game.dayFactor);
     this._updateCamera(game);
+    this.props?.oficios?.visibility(this.camera);
     this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;
     floorUniforms.uMaskSize.value.set(w.W, w.H);

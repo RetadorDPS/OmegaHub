@@ -1,3 +1,4 @@
+import { patina } from './patina06.js';
 /* =============================================================
    Maze Runner Mobile — Equipo y vestuario en 3D (v13)
 
@@ -9,7 +10,7 @@
      y pañuelo de Teo… barbas, bigotes, bolsas y lo que llevan en la mano.
    · Puestos del mercado alrededor de la fogata y troncos para sentarse.
 
-   Todo es geometría hecha en código + texturas pintadas en canvas (sin
+   Se combinan texturas horneadas y pintadas en canvas (sin
    modelos externos). Cualquier pieza se puede sustituir desde
    designs.js sin tocar este archivo.
    ============================================================= */
@@ -124,6 +125,8 @@ export function gearMats() {
     ember: new THREE.MeshStandardMaterial({ color: 0xff7a2a, emissive: 0xff5a10, emissiveIntensity: 1.6 }),
   };
   for (const m of Object.values(GM)) if (m && m.isMaterial && m.metalness >= 0.4) metalEnv(m);   // M7C (§18)
+  for (const m of [GM.strap, GM.hatband]) patina(THREE, m, 'curtido');
+  for (const m of [GM.wood, GM.woodDark]) patina(THREE, m, 'fresno');
   return GM;
 }
 
