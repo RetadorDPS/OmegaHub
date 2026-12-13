@@ -23,7 +23,8 @@ const types = new Set(Object.values(FAMILIES).map((F) => JSON.stringify(F.dmg)))
 ok(types.size === Object.keys(FAMILIES).length, 'ninguna familia encaja los golpes igual que otra');
 const NEW = ['arana', 'serpiente', 'rata'];
 ok(NEW.every((k) => SPECIES[k]?.layer === 2 && LIGHT[k]), 'especies nuevas: araña, serpiente y rata (capa 2, con luz)');
-ok(SPECIES_IDS.length + 5 <= 25, `total de especies en el tope de la misión: ${SPECIES_IDS.length + 5} (≤ 25)`);
+const L3 = SPECIES_IDS.filter((k) => SPECIES[k].layer === 3);   // Arte 05 L3: visitantes solitarios, fuera del tope de la 6C
+ok(SPECIES_IDS.length - L3.length + 5 <= 25 && L3.length <= 3, `total de especies en el tope de la misión: ${SPECIES_IDS.length - L3.length + 5} (≤ 25) + ${L3.length} visitantes de Arte 05`);
 ok(ATTACKS.web?.ranged && ATTACKS.poison?.poison > 0, 'ataques nuevos: hilo de araña (a distancia) y mordisco venenoso');
 ok(['bosque', 'pantano', 'ruinas', 'cavernas', 'fortaleza'].every((b) => !speciesFor(b, 3).some((k) => SPECIES[k].layer === 2)), 'la capa 1 de población no reparte las especies nuevas');
 ok(CRAFT_MATS.seda && CRAFT_MATS.veneno && RECIPES.some((r) => r.mats?.seda) && RECIPES.some((r) => r.mats?.veneno), 'botín nuevo con uso: seda (vendas, remiendos) y veneno (flechas)');
@@ -31,11 +32,12 @@ ok(NEW.some((k) => DIET[k]) && Object.values(DIET).some((D) => D.prey.includes('
 const w1 = new World(12345), w1b = new World(12345);
 ok(JSON.stringify(w1.pop.allSpawns()) === JSON.stringify(w1b.pop.allSpawns()) && JSON.stringify(w1.pop.alphas) === JSON.stringify(w1b.pop.alphas), 'población y alfas deterministas con la semilla');
 const l2 = w1.pop.allSpawns().filter((s) => /\.e\d+$/.test(s.id));
-const l1 = w1.pop.allSpawns().filter((s) => !/\.e\d+$/.test(s.id));
+const l1 = w1.pop.allSpawns().filter((s) => !/\.e\d+$/.test(s.id) && !/\.wild\./.test(s.id));
 ok(l2.length >= 15 && NEW.every((k) => l2.some((s) => s.spec === k)), `capa 2: ${l2.length} criaturas (${NEW.map((k) => `${k} ${l2.filter((s) => s.spec === k).length}`).join(', ')})`);
 ok(l2.every((s) => SPECIES[s.spec].layer === 2) && l1.every((s) => SPECIES[s.spec].layer !== 2), 'ids de la capa 2 propios (`.e…`); la capa 1 conserva los suyos');
 const all = w1.pop.allSpawns(), firstE = all.findIndex((s) => /\.e\d+$/.test(s.id));
-ok(firstE === l1.length, 'la capa 2 va al final de la lista (las criaturas de antes no cambian de índice)');
+const firstW = all.findIndex((s) => /\.wild\./.test(s.id));
+ok(firstE === l1.length && (firstW < 0 || firstW === l1.length + l2.length), 'la capa 2 va detrás de la capa 1 y los visitantes de Arte 05 al final (las criaturas de antes no cambian de índice)');
 const A = Object.entries(w1.pop.alphas);
 ok(A.length === 5 && new Set(A.map(([, a]) => a.biome)).size === 5, `un alfa por bioma: ${A.map(([, a]) => `${a.biome}=${a.spec}`).join(', ')}`);
 ok(new Set(A.map(([, a]) => a.spec)).size >= 4, 'alfas de especies distintas');

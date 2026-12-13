@@ -22,11 +22,13 @@ export const DIET = {
   // M6C (E2): especies nuevas
   arana: { prey: ['murcielago', 'rata', 'zancudo'], night: true, hunger: 1 / 280 },
   serpiente: { prey: ['liebre', 'sapo'], hunger: 1 / 360 },
+  // Arte 05 L3 (capa 3, sólo en partidas con wx.art053): el lince caza solo al anochecer
+  lince: { prey: ['liebre', 'rata', 'zorro'], night: true, hunger: 1 / 300 },
   // herbívoros y construcciones: no cazan (el jabalí, el ariete y el escarabajo comen en su pasto)
 };
 
 /** Especies que comen carroña (además de la presa recién cazada por su cazador). */
-export const SCAVENGERS = ['carronero', 'lobo', 'jabali', 'reptador', 'caiman', 'rata'];
+export const SCAVENGERS = ['carronero', 'lobo', 'jabali', 'reptador', 'caiman', 'rata', 'oso'];
 
 /** Rivales de territorio: pelean por el sitio (casi nunca a muerte). */
 export const RIVALS = {
@@ -57,16 +59,18 @@ export const LIGHT = {
   zancudo: 'atrae', centinela: 'nada', carronero: 'miedo', ciempies: 'miedo', reptador: 'nada',
   escarabajo: 'curiosa', ariete: 'furia', guardia: 'curiosa', murcielago: 'miedo', hongo: 'nada',
   arana: 'miedo', serpiente: 'nada', rata: 'miedo',
+  zorro: 'paraliza', lince: 'miedo', oso: 'furia',   // Arte 05 L3
 };
 
 /** Olfato (u): de qué distancia te huele (más si estás herido o llevas carne). */
-export const SMELL = { lobo: 26, jabali: 16, carronero: 34, caiman: 10, reptador: 22, ciempies: 12, sapo: 6, ariete: 8, rata: 30, serpiente: 8, arana: 10 };
+export const SMELL = { lobo: 26, jabali: 16, carronero: 34, caiman: 10, reptador: 22, ciempies: 12, sapo: 6, ariete: 8, rata: 30, serpiente: 8, arana: 10, zorro: 22, lince: 18, oso: 30 };
 
 /** Rastro que deja: huella (forma) o nada (vuela, es fija o apenas pesa). */
 export const TRACK = {
   lobo: 'pata', jabali: 'pezuna', liebre: 'pata_s', caiman: 'garra', sapo: 'pata_s', centinela: 'losa',
   carronero: 'pata', ciempies: 'surco', reptador: 'surco', escarabajo: 'garra', ariete: 'pezuna', guardia: 'losa',
   serpiente: 'surco', rata: 'pata_s',
+  zorro: 'pata_s', lince: 'pata', oso: 'garra',   // Arte 05 L3
 };
 
 /** Textos de las señales (rastros que puedes leer). */

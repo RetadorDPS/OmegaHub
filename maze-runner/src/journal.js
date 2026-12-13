@@ -47,6 +47,8 @@ export function journalData(game) {
   }
   const best = wx?.best || {};
   for (const id of SPECIES_IDS) {
+    // Arte 05 L3: la capa 3 (zorro, lince, oso) sólo existe en partidas con wx.art053; en las demás no cuenta como «por descubrir»
+    if (SPECIES[id].layer === 3 && !game.world?.art053 && best[id] == null && !(kills[id] > 0)) continue;
     if (best[id] != null || kills[id] > 0) {
       // M6C (§22): enciclopedia progresiva: lo que has aprendido de ella (lo demás, «???»)
       const al = Object.values(game.world?.pop?.alphas || {}).find((x) => x.spec === id);

@@ -18,7 +18,7 @@
  */
 export const FAMILIES = {
   pelaje: {
-    name: 'Mamíferos de pelaje', species: ['lobo', 'carronero', 'liebre', 'rata'],
+    name: 'Mamíferos de pelaje', species: ['lobo', 'carronero', 'liebre', 'rata', 'zorro', 'lince', 'oso'],   // Arte 05 L3: zorro, lince y oso (capa 3)
     dmg: { corte: 1.1, contundente: 1, perfora: 1, fuego: 1.2, sangrado: 1.5 },
     weak: { zone: 'espalda', mul: 1.2, when: 'siempre', text: 'el lomo: por detrás, sin pelaje que lo proteja' },
     wound: 'cojea',
