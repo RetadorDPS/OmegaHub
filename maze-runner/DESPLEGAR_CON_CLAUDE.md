@@ -6,18 +6,20 @@
 |---|---|
 | Repositorio y raíz web | RetadorDPS/OmegaHub · maze-runner/ |
 | Rama | codex/produccion-artistica-05 |
-| SHA ejecutable | `0bba1cbbd9f0956cd43fe0c1e300e17525c66476` |
+| SHA ejecutable | `47fbfe11d87f9b508a6b430bf68e81788944d32c` |
 | Base funcional verificada | claude/funny-edison-k3a4i4 · e3de2d89e2e5629116b30007e84236c3d35e3b1e |
 | Anterior ejecutable · lote 2 | `a2a5ac7d0c8d7ef7d769d0b8060761343ab2c5b4` |
 | Evidencias · 41 JPG y 11 archivos de datos | `4525b0300d380f71167f96d645e8381c13ec386c` |
-| SHA-256 de MazeRunner.html | `7ea3f08e865a4a17df6553f47dcf0765fce6dfea77a6ff320d00689461128f41` |
+| SHA-256 de MazeRunner.html | `193aee95cac3b372730e70765be312ffa2b2198d5e35f6293a4973746489f384` |
 | Base de continuidad del lote 1 | `2b667165c9541fcccc1d493c79d844a2a2477b0b` |
 | Ejecutable del lote 1 | `1fbc716742e779bc99c8589eb0ab8d9959c5dc82` |
 | Padre documental de Arte 04 | 90f7d3963843f8f7312a04eb9078aa5371ff1ca8 |
 | Último ejecutable de Arte 04 | 58c8afddb5b76f727d348a18c3a28e8100f0f64c |
-| Caché web | maze-runner-f7c1-arte05-3 |
+| Caché web | maze-runner-f7c1-arte05-3b |
 
-Este documento, [informe](docs/codex/arte-05/lote3/INFORME.md) e [índice](docs/codex/arte-05/lote3/PARA_CHATGPT.md) llegan en un commit posterior de documentación. Fijar el ejecutable anterior. [Guía histórica de Arte 04](https://github.com/RetadorDPS/OmegaHub/blob/90f7d3963843f8f7312a04eb9078aa5371ff1ca8/maze-runner/DESPLEGAR_CON_CLAUDE.md).
+Este documento, [informe](docs/codex/arte-05/lote3/INFORME.md) e [índice](docs/codex/arte-05/lote3/PARA_CHATGPT.md) llegan en un commit posterior de documentación. Para Preview fijar el SHA ejecutable de la tabla. [Guía histórica de Arte 04](https://github.com/RetadorDPS/OmegaHub/blob/90f7d3963843f8f7312a04eb9078aa5371ff1ca8/maze-runner/DESPLEGAR_CON_CLAUDE.md).
+
+La comparativa visual se tomó con `0bba1cbb`. El candidato de la tabla incorpora además los dos pilares físicos en cada uno de los 18 pasos bajos de la muestra. En [apoyos.json](docs/codex/arte-05/lote3/apoyos.json) se registran 36 empujes laterales válidos con el controlador. Tras el ajuste se repitieron movimiento, combate con el oso, restauración, mundo, rutas, sectores y archivo único. No se ha repetido todo el presupuesto gráfico desde ese cambio.
 
 ## 1 · Recuperación e integración
 
@@ -25,7 +27,7 @@ Desde la raíz del repositorio en una terminal Bash con nombre de carpeta de des
 
 ```bash
 git fetch origin codex/produccion-artistica-05 claude/funny-edison-k3a4i4
-art=0bba1cbbd9f0956cd43fe0c1e300e17525c66476
+art=47fbfe11d87f9b508a6b430bf68e81788944d32c
 base=e3de2d89e2e5629116b30007e84236c3d35e3b1e
 git merge-base --is-ancestor "$art" origin/codex/produccion-artistica-05
 git merge-base --is-ancestor "$base" "$art"
@@ -113,7 +115,7 @@ El ejecutable ya incluye MazeRunner.html con 176 módulos y 359 recursos. Para r
 
 En Linux con Chromium 156 y SwiftShader pasaron mundo, rutas, ocho semillas, 30 ascensos, 18 pasos bajos, intercambio de golpes con el oso, dos reanudaciones entre versiones, 37 pruebas de combate, 41 de especies, 34 de agarres, 47 de movimiento y mapa, 26 de cámara, 8 vistas de oclusión, 7 de ranura y el único por HTTP. Se ejecutaron por etapas con tiempos de espera extendidos. Los bancos de cámara y oclusión omiten rasterizar durante la preparación. El único no hizo solicitudes locales adicionales. Ver [registro](docs/codex/arte-05/lote3/pruebas.txt).
 
-Fogata de control a 1200 × 720, 358 → 257 llamadas y 229.845 → 141.524 triángulos. La suma de las doce vistas cae un 15,1 % y un 21,2 % respectivamente. Hay incrementos locales en S1 y S6 de triángulos. Archivo único de 39.871.663 a 34.157.545 bytes. Picos de RAM, rendimiento en GPU móvil y una partida cooperativa con dos dispositivos siguen pendientes. No autorizar un cambio de balance sin validar las tres especies en las cuatro dificultades.
+Fogata de control a 1200 × 720, 358 → 257 llamadas y 229.845 → 141.524 triángulos. La suma de las doce vistas cae un 15,1 % y un 21,2 % respectivamente. Hay incrementos locales en S1 y S6 de triángulos. Archivo único de 39.871.663 a 34.158.073 bytes. Picos de RAM, rendimiento en GPU móvil y una partida cooperativa con dos dispositivos siguen pendientes. No autorizar un cambio de balance sin validar las tres especies en las cuatro dificultades.
 
 ## 3 · Publicación de validación
 
@@ -126,7 +128,7 @@ for path in index.html arte.html src/actor3d.js src/retratos.js src/designs/foco
 do
   curl -fsSL "$preview/$path" | cmp - "$path"
 done
-curl -fsSL "$preview/sw.js" | grep -F 'f7c1-arte05-3'
+curl -fsSL "$preview/sw.js" | grep -F 'f7c1-arte05-3b'
 ```
 
 - Abrir /index.html sin parámetros. Comprobar partida nueva y reanudada, Mara, inventario, guardia, equipo y combate. No debe pedir art04/ ni art05/. Validar las cuatro dificultades, clases, mapa, persistencia y una sesión cooperativa real. Separar los datos de prueba de las partidas del propietario.
