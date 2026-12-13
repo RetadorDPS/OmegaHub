@@ -177,7 +177,7 @@ export async function wild05(spec) {
       obj.removeFromParent();
     },
     update(gv, t, step, wind, strike, dk, flash, distance = 0, dt = 1 / 30) {
-      if (farGeometry && (distance > 15 || distance < 12)) body.geometry = distance > 15 ? farGeometry : geo;
+      if (farGeometry && (distance > 8 || distance < 6.5)) body.geometry = distance > 8 ? farGeometry : geo;
       const rest = gv.sleeping || ['sleep', 'rest', 'stone'].includes(gv.posture);
       const flex = rest || dk ? 0 : Math.min(1, step / Math.max(0.001, 1.2 * dt));
       const low = gv.submerged ? 0.15 : rest ? height * 0.42 : wind * height * 0.126;
