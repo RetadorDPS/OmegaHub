@@ -315,7 +315,8 @@ try {
     for (const [k, v] of Object.entries(ascents.shots))
       fs.writeFileSync(out + k + '.jpg', Buffer.from(v, 'base64'));
     console.log('Ascensos', ascents.rows.filter((r) => r.landed).length, ascents.rows.length);
-    const steps = await tab.evaluate(() => {
+    const steps = await tab.evaluate(async () => {
+      const { MOVE } = await import('./src/parkour.js');
       const g = __maze.game,
         p = g.player,
         L = g.world.pk,
@@ -354,7 +355,43 @@ try {
           if (d > 1.41) break;
         }
         input.moveY = 0;
-        results.push({ id: site.id, kind: site.kind, low, distance: (p.x - x) * dx + (p.y - y) * dy });
+        const distance = (p.x - x) * dx + (p.y - y) * dy;
+        // Desde debajo del dintel, empujar hacia los dos pies. El punto
+        // anterior también está bajo el techo y no debe anular el choque.
+        const lateral = [];
+        for (const sign of [-1, 1]) {
+          const heading = Math.atan2(sign * dx, sign * dy);
+          Object.assign(p, {
+            x,
+            y,
+            z: 0,
+            vz: 0,
+            dir: heading,
+            body: heading,
+            crouch: true,
+            moving: false,
+            moveAng: null,
+          });
+          Object.assign(p.mv, { st: 'ground', act: null, t: 0, landT: 0, buf: 0, cd: 0 });
+          input.press.crouch = false;
+          input.moveY = -1;
+          const limit = Math.max(f.x1 - f.x0, f.y1 - f.y0) / 2 - 0.35;
+          let travel = 0;
+          for (let j = 0; j < 45; j++) {
+            p.update(1 / 30, input, g);
+            g.time += 1 / 30;
+            travel = Math.max(travel, sign * ((p.x - x) * dy + (p.y - y) * dx));
+          }
+          input.moveY = 0;
+          const clearance = limit - travel;
+          lateral.push({
+            sign,
+            travel,
+            clearance,
+            ok: travel > 0.5 && clearance >= MOVE.bodyR - 0.001 && clearance < MOVE.bodyR + 0.13,
+          });
+        }
+        results.push({ id: site.id, kind: site.kind, low, distance, lateral });
       }
       return results;
     });
@@ -425,6 +462,10 @@ try {
     assert.deepEqual(result.phases, ['wind', 'strike', 'recover']);
     assert.ok(ascents.rows.length === 30 && ascents.rows.every((r) => r.landed));
     assert.equal(steps.length, 18);
+    assert.ok(
+      steps.every((r) => r.lateral.every((a) => a.ok)),
+      'Apoyos laterales',
+    );
     assert.ok(steps.every((r) => r.low && r.distance > 1.36));
   }
   assert.deepEqual(errors, []);

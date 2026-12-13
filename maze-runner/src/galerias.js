@@ -134,7 +134,7 @@ function terraces(L, PK) {
         const [dx, dz, width, depth] = hash & 1 ? [a, c, l, d] : [c, a, d, l];
         const u = x + dx * (hash & 8 ? 1 : -1),
           v = z + dz * (hash & 16 ? 1 : -1);
-        L._add({
+        const feature = L._add({
           site: site.id,
           b: biome,
           f: 0,
@@ -148,6 +148,15 @@ function terraces(L, PK) {
           y0: v - depth / 2,
           y1: v + depth / 2,
         });
+        // Los pies del vano pertenecen a la misma huella. No generan ID,
+        // superficies de aterrizaje ni acciones de trepa independientes.
+        if (top) {
+          const { x0, x1, y0, y1 } = feature;
+          const thickness = 0.35;
+          feature.piers = width > depth
+            ? [{ x0, x1: x0 + thickness, y0, y1 }, { x0: x1 - thickness, x1, y0, y1 }]
+            : [{ x0, x1, y0, y1: y0 + thickness }, { x0, x1, y0: y1 - thickness, y1 }];
+        }
       }
       if (chosen.length >= 6) break;
     }

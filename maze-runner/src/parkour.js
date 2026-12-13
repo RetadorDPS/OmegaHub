@@ -159,19 +159,29 @@ export class ParkourLayer {
     if (!L.length) return false;
     for (const ft of L) {
       if (!hitBox(ft, x, y, r)) continue;
-      let blocks;
+      let blocks, obstacle = ft;
       if (ft.k === PK.CRAWL) {
         if (who === 'player') blocks = !(c.crouch || (c.z || 0) >= ft.top - MOVE.step);
         else if (who === 'npc') blocks = false;
         else blocks = c.v === 'bruto' || c.v === 'escupidor';
+        // La excepción para salir de un solape debe medirse desde el
+        // pilar, no desde el techo que contiene también el pasillo libre.
+        if (!blocks && ft.piers && (c.z || 0) < ft.top - MOVE.step) {
+          for (const pier of ft.piers) {
+            if (!hitBox(pier, x, y, r)) continue;
+            obstacle = pier;
+            blocks = true;
+            break;
+          }
+        }
       } else if (who === 'player') blocks = (c.z || 0) < ft.h - MOVE.step;
       else if (who === 'npc') blocks = ft.k === PK.PLAT;
       else if (ft.k === PK.STONE) blocks = false;
       else if (ft.k === PK.LOW) blocks = c.v === 'bruto';
       else blocks = true;
       if (!blocks) continue;
-      if (who === 'player' && c.px != null && hitBox(ft, c.px, c.py, r)
-        && boxDist(ft, x, y) >= boxDist(ft, c.px, c.py) - 1e-4) continue;
+      if (who === 'player' && c.px != null && hitBox(obstacle, c.px, c.py, r)
+        && boxDist(obstacle, x, y) >= boxDist(obstacle, c.px, c.py) - 1e-4) continue;
       return true;
     }
     return false;

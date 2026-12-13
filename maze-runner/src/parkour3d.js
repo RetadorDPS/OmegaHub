@@ -424,6 +424,12 @@ function buildFeature(bag, M, ft, kind) {
 
 /** Apoyos laterales de un paso bajo (para que se lea qué sujeta la losa). */
 function addSideSupports(bag, mat, ft, long) {
+  if (ft.piers) {
+    for (const {x0, x1, y0, y1} of ft.piers) {
+      bag.add(mat, box(x1 - x0, ft.h, y1 - y0, (x0 + x1) / 2, ft.h / 2, (y0 + y1) / 2));
+    }
+    return;
+  }
   // el paso cruza el pasillo: los apoyos van contra los muros (extremos del lado largo)
   const w = ft.x1 - ft.x0, d = ft.y1 - ft.y0;
   if (long) { bag.add(mat, box(0.35, ft.h, d, ft.x0 + 0.17, ft.h / 2, (ft.y0 + ft.y1) / 2)); bag.add(mat, box(0.35, ft.h, d, ft.x1 - 0.17, ft.h / 2, (ft.y0 + ft.y1) / 2)); }

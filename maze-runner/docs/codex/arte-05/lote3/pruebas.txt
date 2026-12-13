@@ -341,3 +341,34 @@ Combate r02.s11.wild.oso {
   at: 0.14,
   phases: [ 'wind', 'strike', 'recover' ]
 }
+
+--- Corrección de apoyos del lote 3 · f7c1-arte05-3b ---
+✅ Todas las comprobaciones OK
+OK — 8 semillas: Región 1 idéntica, enlaces, alcance, bucles, criaturas, puntos de interés y superficie
+OK — rutas de criaturas: Región 1 idéntica y expansión navegable
+4242 ok
+71 ok
+120 ok
+1234 ok
+666 ok
+93817 ok
+31337 ok
+123456789 ok
+Ascensos 30 30
+Pasos bajos 18 18
+Combate r02.s11.wild.oso {
+  heading: 0,
+  hp: 576,
+  hpFinal: 508.14521313675164,
+  player: 129,
+  playerFinal: 39.154799999999994,
+  at: 0.14,
+  phases: [ 'wind', 'strike', 'recover' ]
+}
+✅ Arranca con HTTP local
+✅ La doctora usa el GLB de 05
+✅ Recursos embebidos 359 archivos
+✅ La partida corre y dibuja la escena 3D {"mara":true,"state":"play","seed":20261213,"grievers":263,"items":110,"meshes":2434,"embedded":359,"audioKeys":320,"mean":71.8,"sd":44.9}
+✅ Ningún archivo local pedido fuera del paquete
+
+✅ 0 errores JS

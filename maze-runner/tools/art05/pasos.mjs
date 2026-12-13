@@ -35,6 +35,19 @@ for (const seed of [4242, 71, 120, 1234, 666, 93817, 31337, 123456789]) {
         if (f.k === 'crawl') {
           assert.equal(w.pk.ceilAt(0, x, y, 0.28), f.h);
           assert.ok(!w.pk.blocked(0, x, y, 0.23, { who: 'player', z: 0, crouch: true }));
+          assert.equal(f.piers.length, 2);
+          for (const a of f.piers) {
+            const u = (a.x1 + a.x0) * 0.5,
+              v = (a.y1 + a.y0) * 0.5;
+            const crawlCtx = { who: 'player', z: 0, crouch: true };
+            assert.ok(w.pk.blocked(0, u, v, 0.28, { ...crawlCtx, px: x, py: y }));
+            assert.ok(!w.pk.blocked(0, x, y, 0.28, { ...crawlCtx, px: u, py: v }));
+            assert.ok(!w.pk.blocked(0, u, v, 0.28, { ...crawlCtx, z: f.top }));
+            for (const who of ['npc', 'griever']) {
+              assert.ok(w.pk.blocked(0, u, v, 0.23, { who }));
+              assert.ok(!w.pk.blocked(0, x, y, 0.23, { who }));
+            }
+          }
           crawl++;
         }
         if (f.climb) climb++;
