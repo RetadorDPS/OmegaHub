@@ -54,7 +54,7 @@ export function initEnv(renderer) {
 /** Registra un material metálico: recibe el entorno (ahora o cuando exista). */
 export function metalEnv(m, k = 1) {
   if (!m || m.userData.envK != null) return m;
-  m.userData.envK = k * (0.55 + 0.6 * (m.metalness ?? 0));
+  m.userData.envK = k * (0.4 + 0.5 * (m.metalness ?? 0));
   m.envMapIntensity = m.userData.envK * LEVEL;
   LIST.add(m);
   if (ENV) { m.envMap = ENV; m.needsUpdate = true; }
@@ -63,7 +63,7 @@ export function metalEnv(m, k = 1) {
 
 /** Luz de la escena (0..1): el reflejo del metal sigue a la luz que hay. */
 export function setEnvLevel(k) {
-  k = Math.max(0.12, Math.min(1, k));
+  k = Math.max(0.06, Math.min(1, k * k * 1.1));   // curva: de noche (≈0,3) el reflejo baja a ≈0,1; a mediodía, entero
   if (Math.abs(k - LEVEL) < 0.02) return;
   LEVEL = k;
   for (const m of LIST) m.envMapIntensity = m.userData.envK * LEVEL;

@@ -26,7 +26,7 @@ async function open(cls, W = 720, H = 540) {
   page.on('pageerror', (e) => errors.push(`${cls}: ${e.message}`));
   await page.setViewport({ width: W, height: H, deviceScaleFactor: 1 });
   await page.goto(`${BASE}index.html?x=${Date.now()}`, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 30000 });
+  await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 120000 });
   await page.evaluate(() => { try { localStorage.clear(); } catch { /* */ } });
   await page.evaluate((cls) => window.__maze.game.startRun({ name: 'Vitrina', seedMode: 'manual', seed: 4242, quality: 1, sound: false, difficulty: 'normal', cls }), cls);
   await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 60000 });
