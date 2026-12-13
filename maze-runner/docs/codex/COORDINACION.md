@@ -10,7 +10,8 @@
 
 | | Commit | Despliegue de Vercel | Caché del worker | Estado |
 |---|---|---|---|---|
-| **Producción** | `be5bcb6` | `dpl_5NrTb8CzkG8LpKWQBS6PfGNiGgWf` | `f7c4` | v25.2 · portada en vídeo · talleres · adaptación recordada. Verificado en el dominio: `sw.js`, `index.html`, `src/portada06.js`, `src/oficios06.js` idénticos al repositorio |
+| **Producción** | `ec33146` | `dpl_47mffvu1MHALuxUq7wULutJiVWeq` | `f7c5` | v25.3 · la Caja del Área. Verificado en el dominio: `sw.js` y `src/suministros06.js` idénticos al repositorio |
+| Anterior | `be5bcb6` | `dpl_5NrTb8CzkG8LpKWQBS6PfGNiGgWf` | `f7c4` | v25.2 · portada en vídeo · talleres · adaptación recordada |
 | Producción anterior (vuelta atrás) | `60aee8c` | `dpl_2XLuhDEEqf1evQQzCKqYq1W4QGzr` | `f7c3` | v25.1 · Santuario · modo desarrollador |
 | Más antigua | `a334e17` | `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` | `f7c1` | M7C parte 1 |
 
