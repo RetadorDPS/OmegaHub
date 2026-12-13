@@ -244,6 +244,7 @@ export const WEAPON_GRIPS = {
   machete_desbroce: { family: 'blade1h', len: 0.73, balance: 0.33 },
   espada_bronce: { family: 'blade1h', len: 0.7, balance: 0.3 },
   espada_peregrino: { family: 'blade1h', len: 0.9, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } },
+  aguja_alba: { family: 'blade1h', len: 0.9, balance: 0.25, weight: 0.34, socket: { tilt: 0.42 } },
   la_paciente: { family: 'blade1h', len: 0.94, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } },
   // espadas a dos manos: la otra mano va en el mango, hacia el pomo
   // mandobles: empuñadura larga (la izquierda junto al pomo); en guardia y

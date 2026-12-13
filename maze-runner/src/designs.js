@@ -30,6 +30,7 @@ import PANTS_LIST from './designs/pantalones.js';
 import ARSENAL_LIST from './designs/arsenal.js';
 import { SWORD_DATA } from './gearstats.js';
 import { weaponModel } from './weapons3d.js';
+import { studio, blade as irionBlade, mantle as irionMantle } from './sanctuary/art.js';
 
 export const BOWS = Object.fromEntries(BOW_LIST.map((d) => [d.id, d]));
 export const ARROWS = Object.fromEntries(ARROW_LIST.map((d) => [d.id, d]));
@@ -43,8 +44,11 @@ for (const d of SWORD_DATA) {
   if (!d.model || SWORD_MODELS[d.id]) continue;
   SWORD_MODELS[d.id] = { ...d, build() { const m = weaponModel(d.model); if (!m) throw new Error('modelo aún no cargado'); return m; } };
 }
+// URG E2: la Aguja del Alba de Codex (src/sanctuary/art.js): hoja +Y como los diseños del arsenal
+SWORD_MODELS.aguja_alba = { id: 'aguja_alba', name: 'Aguja del Alba', build() { const b = irionBlade(studio()); const h = b.children[0]; if (h) h.rotation.x = 0; return b; } };
 export const HELMET_MODELS = Object.fromEntries(HELMET_LIST.map((d) => [d.id, d]));
 export const CHEST_MODELS = Object.fromEntries(CHEST_LIST.map((d) => [d.id, d]));
+CHEST_MODELS.manto_irion = { id: 'manto_irion', name: 'Manto de Irión', build() { return irionMantle(studio()); } };
 export const BOOT_MODELS = Object.fromEntries(BOOT_LIST.map((d) => [d.id, d]));
 export const GLOVE_MODELS = Object.fromEntries(GLOVE_LIST.map((d) => [d.id, d]));
 export const PANTS_MODELS = Object.fromEntries(PANTS_LIST.map((d) => [d.id, d]));

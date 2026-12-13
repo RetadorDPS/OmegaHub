@@ -18,3 +18,7 @@ try {
     import('./devtools.js').then((m) => { window.__maze.dev = m.installDevTools(game); }).catch((e) => console.warn('devtools', e));
   }
 } catch { /* sin location */ }
+
+// URG E2: Santuario de Irión (sector 1), integrado en la partida individual
+import { installGate } from './sanctuary/gate.js';
+installGate(game, ui);

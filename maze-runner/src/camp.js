@@ -46,6 +46,8 @@ export const ARMOR = {
   plate: { slot: 'torso', name: CHESTS.peto_caparazon.name, icon: '🛡', red: 0.3, design: 'peto_caparazon' },
   peto_cruel: { slot: 'torso', name: CHESTS.peto_cruel.name, icon: '🦾', red: 0.34, design: 'peto_cruel' },
   alpha: { slot: 'torso', name: 'Peto del Acorazado', icon: '⚜', red: 0.4, design: 'peto_brann' },
+  // URG E2: recompensa del Santuario de Irión (modelo de Codex, src/sanctuary/art.js)
+  manto_irion: { slot: 'torso', name: 'Manto de Irión', icon: '◈', red: 0.26, design: 'manto_irion', tier: 4, reward: 'irion', desc: 'Hombreras ceremoniales del guardián del Sol Sumergido. Ligeras como tela, duras como el bronce.' },
 };
 // manos, piernas y pies (modelos de src/designs/guantes|pantalones|botas.js)
 const GEAR_SLOTS = [['hands', GLOVE_DATA, '🧤', [0.03, 0.05, 0.06, 0.08, 0.09]], ['legs', PANTS_DATA, '👖', [0.05, 0.07, 0.09, 0.11, 0.13]], ['feet', BOOT_DATA, '🥾', [0.03, 0.05, 0.06, 0.08, 0.09]]];

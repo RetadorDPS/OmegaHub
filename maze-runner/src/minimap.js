@@ -491,6 +491,14 @@ export class Minimap {
     drawMarkers(ctx, game, toX, toY, cell, f, full, W, H);
     this.frame = { wx0, wy0, cell, f };
 
+    // URG E2: el sello del Santuario de Irión (src/sanctuary/gate.js)
+    if (game.sanPoint && f === 0) {
+      ctx.save();
+      ctx.fillStyle = '#ffcf70'; ctx.strokeStyle = '#2a1a08'; ctx.lineWidth = 3; ctx.font = `bold ${Math.max(16, Math.round(cell * 2.2))}px serif`; ctx.textAlign = 'center';
+      ctx.strokeText('✧', toX(game.sanPoint.x), toY(game.sanPoint.y) + 6);
+      ctx.fillText('✧', toX(game.sanPoint.x), toY(game.sanPoint.y) + 6);
+      ctx.restore();
+    }
     // jugador: flecha de tinta roja con halo de papel (tamaño mínimo fijo)
     const pxx = toX(p.x), pyy = toY(p.y);
     const R = Math.max(cell * 1.7, Math.min(W, H) * 0.045, 7);
