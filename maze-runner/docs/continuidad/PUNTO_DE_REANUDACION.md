@@ -58,3 +58,5 @@
 | 7A | `95c9f01` | `dpl_HF59yqqtGPVQhfbShYVeKtaijZmG` | `f7a1` |
 
 > Arte 04 · Rama independiente sobre e3de2d8. [Volver a la entrega de arte](checkpoints/ARTE04.md). No sustituye el estado funcional anterior.
+
+> Entrega Arte 04 para Preview · `58c8afddb5b76f727d348a18c3a28e8100f0f64c` · [Procedimiento de Claude](../../DESPLEGAR_CON_CLAUDE.md) · [Galería y datos](../codex/arte-04/PARA_CHATGPT.md). Sin publicar, independiente de la rama funcional.

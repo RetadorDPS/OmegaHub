@@ -88,3 +88,7 @@
 ## 5. Archivos modificados o nuevos sin commit
 
 Ninguno al cerrar este punto de control. La M4B ya está en la rama; el worktree `/home/user/m4b` ya no se usa. Comprobar siempre con `git status`.
+
+## Rama de arte 04 · 13 de diciembre de 2026
+
+Codex dirige la producción de arte y Claude Code la integración funcional y publicación. La rama `codex/produccion-artistica-04` parte de M7C1 e3de2d8. Su entrega ejecutable 58c8afd contiene galería, piloto de la salida norte con semilla manual 4242, archivo único y worker f7c1-arte04-1. Este estado es propio de la rama. Producción y rama de Claude se conservan. [Checkpoint, límites y evidencias](checkpoints/ARTE04.md).

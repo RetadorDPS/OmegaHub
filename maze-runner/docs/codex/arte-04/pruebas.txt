@@ -29,10 +29,10 @@ OK   se vuelve a guardar en el formato nuevo
 OK   sin errores de página (0)
 
 test-http
-✅ Arranca con HTTP local 
+✅ Arranca con HTTP local
 ✅ Recursos embebidos 347 archivos
 ✅ La partida corre y dibuja la escena 3D {"state":"play","seed":20261213,"grievers":260,"items":110,"meshes":2784,"embedded":347,"audioKeys":320,"mean":76.9,"sd":46.2}
-✅ Ningún archivo local pedido fuera del paquete 
+✅ Ningún archivo local pedido fuera del paquete
 
 ✅ 0 errores JS
 
@@ -68,4 +68,3 @@ pilot042
   vault: undefined,
   region: -1527387392
 }
-
