@@ -94,6 +94,12 @@ function buildExt(w) {
     // Los animales no suben las escaleras. El eje central discurre bajo el
     // tablero y permite rodear los dos accesos sin atravesar los peldaños.
     if (!f) for (const q of w.courts || []) {
+      if(q.sid===4){
+        // El archivo lateral sólo conecta por el dintel del oeste.
+        const cell=Math.floor(q.z/DIL)*LW+Math.floor(q.x/DIL)+2;
+        edge[cell]=0;
+        edge[cell-LW]&=~2;
+      }
       if (q.sid > 2) continue;
       const i = Math.floor(q.z / DIL) * LW + Math.floor(q.x / DIL);
       for (const sign of [-1, 1]) {

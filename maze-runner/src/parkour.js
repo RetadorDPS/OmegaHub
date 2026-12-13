@@ -110,7 +110,7 @@ export class ParkourLayer {
 
   /** M5B: rasgo sólido (no piedras del pantano) que pisa un círculo en el suelo, o null. */
   solidAt(f, x, y, r) {
-    for (const ft of this.near(f, x - r, y - r, x + r, y + r)) if (ft.k !== PK.STONE && hitBox(ft, x, y, r)) return ft;
+    for (const ft of this.near(f, x - r, y - r, x + r, y + r)) if (ft.k !== PK.STONE && !ft.under && hitBox(ft, x, y, r)) return ft;
     return null;
   }
   /** Punto libre más cercano fuera de los rasgos (espiral de 0,5 u), o null. */

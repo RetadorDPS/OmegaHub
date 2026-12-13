@@ -387,7 +387,14 @@ export class SectorStream {
     const R = this.R, f = L.cell.f;
     this.roots[f].remove(L.group);
     const cols = new Set(L.colliders);
-    if (R.camColliders?.[f]) R.camColliders[f] = R.camColliders[f].filter((m) => !cols.has(m));
+    // Arcade y los recintos conservan esta referencia al entrar y salir de
+    // un sector. Cambiar de array dejaba la cámara sin los nuevos pilares.
+    const active = R.camColliders?.[f];
+    if (active && cols.size) {
+      let n = 0;
+      for (const mesh of active) if (!cols.has(mesh)) active[n++] = mesh;
+      active.length = n;
+    }
     R._visRemove?.(L.meshes, f);
     const shared = SHARED_GEOS();
     const skip = new Set();
