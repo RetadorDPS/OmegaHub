@@ -172,12 +172,12 @@ elif bear:
     side(
         [
             (-0.86, 0.766, 0.114, 0.135),
-            (-0.75, 0.727, 0.296, 0.334),
-            (-0.521, 0.744, 0.343, 0.383),
+            (-0.79, 0.727, 0.275, 0.294),
+            (-0.539, 0.729, 0.343, 0.371),
             (-0.32, 0.704, 0.351, 0.36),
             (-0.037, 0.704, 0.34, 0.373),
             (0.213, 0.742, 0.33, 0.417),
-            (0.432, 0.82, 0.321, 0.441),
+            (0.411, 0.837, 0.335, 0.457),
             (0.578, 0.841, 0.282, 0.364),
             (0.72, 0.811, 0.247, 0.233),
             (0.87, 0.864, 0.177, 0.167),
@@ -320,6 +320,8 @@ from mathutils.noise import seed_set
 
 seed_set(391)
 o = build("Cuerpo")
+if bear:
+    mod(o, "SUBSURF", levels=2, render_levels=2)
 o.data.remesh_voxel_size = 0.008 if dog or reptile else 0.009
 bpy.ops.object.voxel_remesh()
 mod(o, "SMOOTH", factor=0.74, iterations=6)
@@ -401,7 +403,7 @@ for s in [-1, 1]:
     if dog or bear:
         n, h = (1.054, 0.873) if fox else (1.108, 0.88) if dog else (1.241, 0.814)
         if s == 1:
-            mass(0, h, n, 0.044 if fox else 0.066 if dog else 0.09, 0.038 if dog else 0.068, 0.037, black)
+            mass(0, h, n, 0.044 if fox else 0.066 if dog else 0.075, 0.038 if dog else 0.056, 0.037, black)
         mass(0.024 * s, h + 0.004, n + 0.031, 0.009, 0.009, 0.008, (0.002, 0.001, 0.001), 9, 7)
         z0 = 0.903 if dog else 1.058
         rows = []
@@ -537,8 +539,39 @@ if boar:
             ),
             n=4,
         )
+if bear:
+    fibres = {}
+    # Pelos de guarda anclados al remallado. Prolongar el manto de la cruz sobre el cuello.
+    for s in (-1, 1):
+        for j in range(490):
+            y = rng.uniform(0.36, 1.235)
+            z = rng.uniform(-0.806, 0.894)
+            ok, p, n, _ = o.ray_cast((s * 2, -z, y), (-s, 0, 0))
+            if not ok or n.x * s < 0.18 or (z > 0.73 and y < 0.824):
+                continue
+            for k in range(12):
+                fibres[len(points) + k] = n.copy()
+            u = fur(j, p.x, y, z) * rng.uniform(0.72, 1.11)
+            f = 1 if z < 0.21 else -1
+            L = rng.uniform(0.023, 0.055) + 0.038 * exp(-(((z - 0.53) / 0.21) ** 2))
+            curve(
+                [
+                    (p.x - 0.009 * s, y, z, 0.007),
+                    (p.x + 0.008 * s, y - L * 0.34, z - 0.012 * f, 0.005),
+                    (p.x + 0.014 * s, y - L, z - L * 0.48 * f, 0.0009),
+                ],
+                u,
+                4,
+            )
 detail = build("Detalles")
 paint(detail, lambda i, *_: pig[i])
+if bear:
+    detail.data.normals_split_custom_set_from_vertices(
+        [
+            v.normal.lerp(fibres[v.index], 0.89).normalized() if v.index in fibres else v.normal
+            for v in detail.data.vertices
+        ]
+    )
 # Un primitivo GLB, color lineal al vértice. UV implícitas en coordenadas de reposo.
 for a in [o, detail]:
     a.select_set(True)

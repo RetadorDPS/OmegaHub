@@ -1,6 +1,12 @@
 // IDs locales de exposición y claves del juego se mantienen separados.
 // El llamador suministra la política de desbloqueo, IA, nivel y botín.
 export const native05 = Object.freeze({
+  silas: 'models/silas05.glb',
+  teo: 'models/teo05.glb',
+  brann: 'models/brann05.glb',
+  lobo: 'models/lobo05.glb',
+  jabali: 'models/jabali05.glb',
+  caiman: 'models/caiman05.glb',
   mara: 'models/mara05.glb',
   baculo_brasas: 'src/designs/focos.js',
   vara_cristal: 'src/designs/focos.js',
@@ -15,10 +21,10 @@ export const native05 = Object.freeze({
 export const prototypes = {
   'a04.salvaje.01': ['art05/lince-h.glb', 'art05/lince-m.glb', 'nuca', 0.66, 'baja', 'pigmento y microfibra'],
   'a04.alfa.06': ['art05/alacran.js', null, 'metasoma', 1.45, 'media'],
-  'a04.guardian.01': ['art05/guardianes.js', null, 'semilla', 2.45, 'alta'],
-  'a04.guardian.02': ['art05/guardianes.js', null, 'manto', 3.31, 'baja'],
-  'a04.guardian.03': ['art05/guardianes.js', null, 'badajo', 3.51, 'media'],
-  'a04.guardian.04': ['art05/guardianes.js', null, 'branquias', 5.31, 'aérea'],
+  'a04.guardian.01': ['art05/nhal-h.glb', 'art05/nhal-m.glb', 'semilla', 2.45, 'alta'],
+  'a04.guardian.02': ['art05/ossia-h.glb', 'art05/ossia-m.glb', 'manto', 3.31, 'baja'],
+  'a04.guardian.03': ['art05/urd-h.glb', 'art05/urd-m.glb', 'badajo', 3.51, 'media'],
+  'a04.guardian.04': ['art05/veyra-h.glb', 'art05/veyra-m.glb', 'branquias', 5.31, 'aérea'],
 };
 export function identify(d) {
   const spec = prototypes[d.id];
@@ -26,7 +32,7 @@ export function identify(d) {
     const [file, mobile, node, clearance, plane, material = 'atlas04'] = spec;
     return {
       file,
-      material,
+      material: d.category === 'guardian' ? 'Pátina al vértice y microrelieve' : material,
       status: 'Estudio 05 · sin IA',
       visual05: {
         mobile: mobile || file,

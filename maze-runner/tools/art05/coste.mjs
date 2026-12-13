@@ -5,7 +5,7 @@ const b = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
   args: ['--enable-unsafe-swiftshader'],
 });
-const out = 'docs/codex/arte-05/coste.json';
+const out = 'docs/codex/arte-05/' + (process.env.LOTE === '2' ? 'lote2/' : '') + 'coste.json';
 try {
   const tab = await b.newPage({ viewport: { width: 432, height: 264 }, serviceWorkers: 'block' });
   const errors = [];

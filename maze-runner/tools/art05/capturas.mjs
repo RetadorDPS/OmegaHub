@@ -15,7 +15,7 @@ try {
   await p.waitForFunction(() => window.art04?.ready, null, { timeout: 60000 });
   for (const command of process.argv.slice(2)) {
     const [id, label, opts] = command.split('/');
-    const path = 'docs/codex/arte-05/' + (label || id) + '.jpg';
+    const path = 'docs/codex/arte-05/' + (process.env.LOTE === '2' ? 'lote2/' : '') + (label || id) + '.jpg';
     await p.evaluate(([id, opts]) => art04.show('a04.' + id, opts), [id, JSON.parse(opts || '{}')]);
     const options = JSON.parse(opts || '{}');
     await p.waitForTimeout(450);

@@ -7,7 +7,7 @@ export function revised(d) {
 }
 export async function specimen(d, q) {
   if (!revised(d)) return creature(d, q);
-  if (d.category === 'guardian') return (await import('./guardianes.js')).guardian(d.i, q);
+  if (d.category === 'guardian') return (await import('./colosos.js')).guardian(d.i, q);
   if (d.category === 'alfa') return (await import('./alacran.js')).scorpion(q);
   return lynx(q);
 }
