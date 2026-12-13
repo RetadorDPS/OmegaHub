@@ -76,6 +76,7 @@ export class Expansion {
       }
       // M4B: estado de la exploración (lo valida Discovery.applyState)
       if (d.ex && typeof d.ex === 'object') s.ex = JSON.parse(JSON.stringify(d.ex));
+      if (d.irion && typeof d.irion === 'object') s.irion = { ...d.irion };   // URG E2: Santuario de Irión (visto, vencido, recompensa)
     }
     this.state = s;
     this.applyGates();

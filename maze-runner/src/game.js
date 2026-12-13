@@ -885,7 +885,10 @@ export class Game {
   _pickVariant(region, floor) {
     const r = this.world.rng.next ? this.world.rng.next() : Math.random();
     const deep = floor === FL.UNDER ? 1 : Math.min(1, Math.max(0, (region - 1) / 7));
-    const pA = 0.14 + 0.1 * deep, pB = 0.1 + 0.1 * deep, pE = 0.1 + 0.1 * deep;
+    // URG E2: más variedad desde el sector 1 (antes 2 de cada 3 eran Grievers comunes):
+    // sector 1 ≈ 53 % comunes, sector 8 y subsuelo ≈ 30 %. Misma tirada de azar: el
+    // mundo y el orden de la lista no cambian; sólo partidas nuevas (cada guardado lleva su variante).
+    const pA = 0.2 + 0.06 * deep, pB = 0.12 + 0.1 * deep, pE = 0.15 + 0.07 * deep;
     if (r < pA) return 'acechador';
     if (r < pA + pB) return 'bruto';
     if (r < pA + pB + pE) return 'escupidor';
@@ -1679,6 +1682,14 @@ export class Game {
       if (this.camKick) { this.camKick.t -= rdt; if (this.camKick.t <= 0) this.camKick = null; }
     }
     this.realDt = rdt;
+    // URG E2: dentro del Santuario de Irión manda la sala (src/sanctuary/room.js);
+    // el mundo queda congelado tal cual hasta que sales
+    if (this.sanRoom) {
+      try { this.sanRoom.frame(this.state === 'play' ? dt : 0); } catch (e) { console.error('santuario', e); this.sanRoom.leave?.(); }
+      this._fpsTick(ts);
+      requestAnimationFrame((t) => this._frame(t));
+      return;
+    }
     const dt0 = dt;
     if (this.state === 'play') this.update(dt0);
     if (this.state === 'win' && this.outro && !this.outro.ended) this.updateOutro(rdt);
@@ -1688,6 +1699,7 @@ export class Game {
       const fade = this.renderer.renderAttract?.(this.attract) ?? 0;
       if (this._fadeEl) this._fadeEl.style.opacity = String(Math.min(1, fade * 1.2));
     } else if (this.world) this.renderer.render(this);
+    this.sanGate?.();   // URG E2: el sello del Santuario de Irión (src/sanctuary/gate.js)
     if (this.state === 'play' && !this.intro) this.updateHud(dt);
     this._fpsTick(ts);
     // v20: el director decide el ánimo (música, ambiente, viñeta) antes que el audio
