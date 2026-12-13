@@ -1,5 +1,7 @@
 # Arte 05 · Reanudar desde el lote 3
 
+> **Integración por Claude Code · 13 de diciembre de 2026.** El lote 3 (`47fbfe11`) está integrado en `claude/funny-edison-k3a4i4`: Preview A (tal cual) y Preview B (candidato con las altas de L3 sólo en partidas que ya las guardaron, familia y ecología de zorro, lince y oso). Estado y pruebas: [INTEGRACION_CLAUDE.md](../../codex/arte-05/INTEGRACION_CLAUDE.md).
+
 **Misión abierta.** `codex/produccion-artistica-05` · ejecutable `47fbfe11d87f9b508a6b430bf68e81788944d32c` sobre `a2a5ac7d0c8d7ef7d769d0b8060761343ab2c5b4`. Evidencias `4525b0300d380f71167f96d645e8381c13ec386c` y corrección de apoyos con 36 pruebas laterales en el ejecutable actual. [Informe](../../codex/arte-05/lote3/INFORME.md), [41 capturas y mediciones](../../codex/arte-05/lote3/PARA_CHATGPT.md) y [entrega para Claude](../../../DESPLEGAR_CON_CLAUDE.md).
 
 Codex produce y mide arte. Claude mantiene la lógica, integra y despliega. Sin publicación ni certificación móvil. Worker f7c1-arte05-3b. S1 a S8 tienen frentes vinculados a los muros y terrazas locales. No se redibujó el grafo. Conservar el orden de parkour y población, la marca wx.art053 y el aislamiento de partidas previas, expedición y cooperativo. Revisar las altas r02.s02, r02.s03 y r02.s11 con Claude. Doce alfas y cuatro guardianes continúan desactivados en art05/encuentros.js.

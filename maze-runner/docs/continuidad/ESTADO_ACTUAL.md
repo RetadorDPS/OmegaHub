@@ -1,6 +1,6 @@
 # Estado técnico actual
 
-> **Rama de arte · 13 de diciembre de 2026.** [Arte 05, lote 3](checkpoints/ARTE05.md) en `codex/produccion-artistica-05`, ejecutable `47fbfe11`, caché `f7c1-arte05-3b`. Cambios nativos y estudios separados. Codex produce y verifica, Claude Code integra y despliega. Pendiente de validación. El estado funcional de Claude y la entrega 04 que siguen son referencias anteriores.
+> **Integración Arte 05 · 13 de diciembre de 2026.** Arte 05 lote 3 de Codex (`47fbfe11`) está integrado en `claude/funny-edison-k3a4i4` con la puerta de las altas de L3 y la integración funcional de zorro, lince y oso. Estado, pruebas, Previews y promoción: **[INTEGRACION_CLAUDE.md](../codex/arte-05/INTEGRACION_CLAUDE.md)** (documento de coordinación con Codex). Producción sigue en `a334e17` (`f7c1`) hasta que el propietario apruebe la Preview B.
 
 > Se actualiza en cada punto de control.
 >

@@ -1,10 +1,17 @@
 # Punto exacto de reanudación
 
-> **Rama de arte · 13 de diciembre de 2026.** [Arte 05, lote 3](checkpoints/ARTE05.md) en `codex/produccion-artistica-05`, ejecutable `47fbfe11`, caché `f7c1-arte05-3b`. Cambios nativos y estudios separados. Codex produce y verifica, Claude Code integra y despliega. Pendiente de validación. El estado funcional de Claude y la entrega 04 que siguen son referencias anteriores.
+> **Integración Arte 05 · 13 de diciembre de 2026.** Arte 05 lote 3 de Codex (`47fbfe11`) está integrado en `claude/funny-edison-k3a4i4` con la puerta de las altas de L3 y la integración funcional de zorro, lince y oso. Estado, pruebas, Previews y promoción: **[INTEGRACION_CLAUDE.md](../codex/arte-05/INTEGRACION_CLAUDE.md)** (documento de coordinación con Codex). Producción sigue en `a334e17` (`f7c1`) hasta que el propietario apruebe la Preview B.
 
 > **El documento más importante del relevo.** Arriba está el estado actual. Se sobrescribe en cada punto de control. El detalle de cada paso está en `checkpoints/<misión>.md`. Los bloques antiguos (de la 6B a la 7B) están archivados, literalmente, en `archivo/PUNTO_DE_REANUDACION_hasta_7B.md`. Si este documento no coincide con `git log` o con `git status`, manda el código.
 
 ## 1. Estado actual
+
+**[2026-12-13] INTEGRACIÓN ARTE 05 (lote 3 de Codex): INTEGRADA Y PROBADA EN AUTOMÁTICO, EN PREVIEW, PENDIENTE DE APROBACIÓN DEL PROPIETARIO.**
+
+- **Documento de coordinación con Codex:** `docs/codex/arte-05/INTEGRACION_CLAUDE.md` (estado, pruebas, Previews, qué entra y qué no en producción, procedimiento de promoción y vuelta atrás).
+- **Preview A** (Codex tal cual, `47fbfe11`): `dpl_FmSK9svMeWm32ae9FpXHZx6kMobh`. **Preview B** (candidato a producción, rama de Claude): ver el documento de coordinación.
+- **Próxima acción exacta:** cuando el propietario apruebe la Preview B tras probarla en el móvil, promoverla (§6 del documento de coordinación) y publicar la APK. Mientras tanto, producción sigue en `a334e17` (`f7c1`). La parte 2 de la 7C sigue sin encargo: **no empezarla sin él**.
+- **Pendiente funcional de Claude** antes de activar las altas de L3 en partidas nuevas: balance de zorro, lince y oso en las cuatro dificultades; prueba física de las terrazas. Guardianes y alfas de `art05/encuentros.js`: controlador, punto débil, progresión, guardado de derrota y recompensa única.
 
 **[2026-12-13] MISIÓN 7C — PARTE 1/2 (reconstrucción artística de personajes, equipamiento y criaturas): CERRADA, VERIFICADA Y DESPLEGADA.**
 
