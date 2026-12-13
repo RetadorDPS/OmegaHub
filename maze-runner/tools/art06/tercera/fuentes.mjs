@@ -8,7 +8,7 @@ import { armorShowcase } from '../../../src/gear3d.js';
 const out = process.argv[2];
 await MeshoptDecoder.ready;
 // El importador glTF de Blender 4.3 no lee EXT_meshopt_compression.
-for (const key of ['lobo', 'jabali', 'oso', 'lince', 'zorro', 'caiman']) {
+for (const key of ['lobo', 'jabali', 'oso', 'lince', 'zorro', 'caiman', 'brann', 'silas', 'mara', 'teo']) {
   const s = execFileSync('git', ['show', '64b098a:maze-runner/models/' + key + '05.glb']);
   const end = s.readUInt32LE(12) + 20,
     d = JSON.parse(s.subarray(20, end)),
