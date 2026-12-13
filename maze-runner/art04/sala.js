@@ -71,7 +71,7 @@ async function rebuild(reset=true){
  $('err').textContent='';$('status').textContent='Preparando…'
  const world=['bioma','refugio','camara'].includes(d.category),hand=['Armas','Escudos'].includes(d.section),dressed=hand&&wear||['traje','casco','persona'].includes(d.category),animal=['nativa','salvaje','alfa','guardian'].includes(d.category)
  ui(d,world,dressed,hand,animal)
- if(reset){zoom=1;pitch=.12;yaw=hand&&!wear?.29:.46;pan=0}
+ if(reset){zoom=1;pitch=.12;yaw=world?0:hand&&!wear?.29:.46;pan=0}
  t=0
  const start=performance.now()
  let next
@@ -100,7 +100,7 @@ async function rebuild(reset=true){
  base.receiveShadow=true;base.position.y=fit.floor-(hand&&!wear?fit.h*.23:.041);room.add(base)
  }
  cleanup=lighting(room,renderer,q,light===1||(!light&&!world),!world)
- if(world)next.illuminate(room,light)
+ if(world){next.illuminate(room,light);next.gate($('gate').selectedIndex)}
  if(light===3){room.environmentIntensity=.22;room.traverse(o=>{if(o.isLight){o.intensity*=.43;o.color.lerp(new T.Color(0x74aaff),.68)}});room.background.setHex(0x0b1629);if(room.fog)room.fog.color.copy(room.background)}
  if(light===4)room.fog=new T.FogExp2(0x9cafaa,world?.064:.038)
  if(!world)room.background.setHex(light===3?0x0e1821:0x25333b)
