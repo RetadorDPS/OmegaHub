@@ -1,0 +1,110 @@
+[
+  {
+    "id": 122,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4529844326143007
+  },
+  {
+    "id": 123,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4174309942706884
+  },
+  {
+    "id": 124,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4153265265278776
+  },
+  {
+    "id": 125,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4153265265278776
+  },
+  {
+    "id": 126,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4153265265277923
+  },
+  {
+    "id": 127,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4153265265278776
+  },
+  {
+    "id": 140,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.410277524855303
+  },
+  {
+    "id": 141,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4143983799496027
+  },
+  {
+    "id": 142,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4143983799496027
+  },
+  {
+    "id": 143,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4143983799496027
+  },
+  {
+    "id": 144,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4157648901027642
+  },
+  {
+    "id": 145,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4143983799496027
+  },
+  {
+    "id": 146,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.4274301349235259
+  },
+  {
+    "id": 147,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.4277317132829346
+  },
+  {
+    "id": 148,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.4277317132829168
+  },
+  {
+    "id": 149,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.427731713282995
+  },
+  {
+    "id": 150,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.4277317132829346
+  },
+  {
+    "id": 151,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.4277317132829381
+  }
+]

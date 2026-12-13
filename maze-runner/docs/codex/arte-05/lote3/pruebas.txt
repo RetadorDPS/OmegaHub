@@ -1,0 +1,343 @@
+Arte 05. Lote 3. Linux, Node 24.22.3, Chromium 156.0.8078.79 y SwiftShader.
+Extractos de salida de bancos locales durante el lote. Para versiones y adaptaciones ver DESPLEGAR_CON_CLAUDE.md.
+Los bancos de regresión se ejecutaron por etapas. Tras el último cambio de malla se repitieron capturas, movimiento, intercambio de golpes y HTML autónomo.
+
+--- Mundo ---
+✅ Todas las comprobaciones OK
+
+--- Sectores ---
+OK — 8 semillas: Región 1 idéntica, enlaces, alcance, bucles, criaturas, puntos de interés y superficie
+
+--- Navegación ---
+OK — rutas de criaturas: Región 1 idéntica y expansión navegable
+
+--- Terreno y reorganización ---
+4242 ok
+71 ok
+120 ok
+1234 ok
+666 ok
+93817 ok
+31337 ok
+123456789 ok
+
+--- Mapa y movimiento ---
+✅ 1. Salto desde reposo (sube y vuelve al suelo) — {"peak":0.6,"peak2":0.6,"cost":6,"dx":2.38,"end":"ground","z":0}
+✅ 1. Salto en movimiento (avanza en el aire) — {"peak":0.6,"peak2":0.6,"cost":6,"dx":2.38,"end":"ground","z":0}
+✅ 2. Aterrizaje: suave sin efecto y medio con frenada breve — {"8":{"dmg":55,"st":"ground","landT":-0.01,"anim":"landHard"},"0.5":{"dmg":0,"st":"ground","landT":0,"anim":null},"1.2":{"dmg":0,"st":"ground","landT":-0.01,"anim":"land"},"2.5":{"dmg":0,"st":"ground","landT":-0.01,"anim":"landHard"},"4.5":{"dmg":12,"st":"ground","landT":-0.01,"anim":"landHard"},"roll":{"dmg":6,"anim":"roll"}}
+✅ 9. Caídas: 2,5 m frena sin daño; 4,5 m y 8 m hacen daño creciente — {"8":{"dmg":55,"st":"ground","landT":-0.01,"anim":"landHard"},"0.5":{"dmg":0,"st":"ground","landT":0,"anim":null},"1.2":{"dmg":0,"st":"ground","landT":-0.01,"anim":"land"},"2.5":{"dmg":0,"st":"ground","landT":-0.01,"anim":"landHard"},"4.5":{"dmg":12,"st":"ground","landT":-0.01,"anim":"landHard"},"roll":{"dmg":6,"anim":"roll"}}
+✅ 9. Caída corriendo: rueda y amortigua (la mitad) — {"dmg":6,"anim":"roll"}
+✅ 3. Agacharse y levantarse (y no levantarse bajo un techo bajo) — {"style":"shed","standing":{"minStandDist":0.33,"crouchAt":0.78,"autoThrough":true,"autoUp":true,"inside":false},"standingBlocked":true,"crouched":true,"inside":true,"stillCrouched":true,"toast":"🧎 No cabes de pie: sal de debajo primero","through":true,"upAfter":true}
+✅ 4. Paso bajo: de pie no se entra; agachado se atraviesa — {"style":"shed","standing":{"minStandDist":0.33,"crouchAt":0.78,"autoThrough":true,"autoUp":true,"inside":false},"standingBlocked":true,"crouched":true,"inside":true,"stillCrouched":true,"toast":"🧎 No cabes de pie: sal de debajo primero","through":true,"upAfter":true}
+✅ 4. C0: se agacha solo antes de tocar la losa, la cruza y se incorpora — {"minStandDist":0.33,"crouchAt":0.78,"autoThrough":true,"autoUp":true,"inside":false}
+✅ 5. Superar un muro bajo (vault: lo cruza y queda al otro lado, en el suelo) — {"style":"crate","h":1,"states":"vault>ground","z":0,"st":"ground","cost":4,"crossed":"7.4"}
+✅ 8. Subir a una plataforma (mantle: acaba encima) — {"style":"crate","h":1,"states":"mantle>ground","z":1,"st":"ground","cost":7,"crossed":"1.5"}
+✅ 7. Agarre de bordes (hang → subir el borde: acaba encima) — {"style":"stone","h":2,"states":"hang>ledgeUp>ground","z":2,"st":"ground","cost":2,"crossed":"1.5"}
+✅ 6. Escalada (cara escalable: trepa y corona) — {"style":"tower","h":4.2,"states":"climb>ledgeUp>ground","z":4.2,"st":"ground","cost":2,"crossed":"1.5"}
+✅ 13. No se escala lo no autorizado (muros del laberinto, caras sin asideros) — {"wallMaxZ":0.6,"face":{"states":"ground>air","maxZ":0.6,"h":4.2,"style":"tower"}}
+✅ 10. Consumo de aguante: saltar cuesta; sin aguante te sueltas de la pared — {"cost":6,"states":"climb>air>ground","endZ":0,"tiredPeak":0.29}
+✅ 10. Agotado, el salto es más corto — {"states":"climb>air>ground","endZ":0,"tiredPeak":0.29}
+✅ 11. Transiciones: clips de salto, superar, trepar, rodar y sentarse cargados — {"have":9,"need":9,"clips":"ClimbUp_1m_RM","st":"hang","atkDuring":false,"parentName":"vaina"}
+✅ 11. Una subida pide su secuencia de clips (agarre → subir) — ClimbUp_1m_RM
+✅ 12. Armas: trepando no se ataca y el arma va a su vaina — {"have":9,"need":9,"clips":"ClimbUp_1m_RM","st":"hang","atkDuring":false,"parentName":"vaina"}
+✅ 13. Colisiones: el jugador choca con una plataforma y camina por encima — {"lowComun":false,"lowBruto":true,"crawlComun":false,"crawlBruto":true,"crawlEsc":true,"platComun":true,"platNpc":true,"playerPlat":true,"playerOnTop":false,"across":{"pradera":3,"ruinas":71,"bosque":30,"fortaleza":49,"pantano":9,"cavernas":8,"cuevas":6}}
+✅ 13. Cada criatura según su cuerpo: el común salta lo bajo, el Bruto no; nadie atraviesa una plataforma — {"lowComun":false,"lowBruto":true,"crawlComun":false,"crawlBruto":true,"crawlEsc":true,"platComun":true,"platNpc":true,"playerPlat":true,"playerOnTop":false,"across":{"pradera":3,"ruinas":71,"bosque":30,"fortaleza":49,"pantano":9,"cavernas":8,"cuevas":6}}
+✅ 14. Rutas alternativas: obstáculos de pasillo en los biomas (escapatoria del Bruto) — {"pradera":3,"ruinas":71,"bosque":30,"fortaleza":49,"pantano":9,"cavernas":8,"cuevas":6}
+✅ 15. Exploración vertical: cofres en alto (sólo se abren subiendo; una vez) — {"caches":24,"high":20,"hidden":4,"below":false,"at":true,"opened":true,"again":false,"gain":49,"looks":5,"revealed":4507}
+✅ 15. Miradores: desde arriba se cartografía lejos (sólo lo que se ve) — {"caches":24,"high":20,"hidden":4,"below":false,"at":true,"opened":true,"again":false,"gain":49,"looks":5,"revealed":4507}
+✅ 16. Refugios: fogatas de corredores en varios sectores; dentro no te persiguen — {"refuges":8,"biomes":5,"rAt":true,"chaseInRefuge":false,"can":true,"started":true,"regen":{"st":99,"hp":14.9,"clock":5.5},"stoodUp":true,"noFire":true}
+✅ 17. Descanso en la hoguera: aguante, vida y el tiempo corre — {"st":99,"hp":14.9,"clock":5.5}
+✅ 17. Con una amenaza cerca te levantas; sin fuego no se descansa — {"refuges":8,"biomes":5,"rAt":true,"chaseInRefuge":false,"can":true,"started":true,"regen":{"st":99,"hp":14.9,"clock":5.5},"stoodUp":true,"noFire":true}
+✅ 18. Persecuciones: como mucho maxAttackers+2 a la vez; el resto busca — {"max":5,"free5":false,"freeFull":false,"highDmg":0,"gaveUpAt":6.9,"platH":2}
+✅ 18. En alto no te alcanzan cuerpo a cuerpo y acaban dejándote — {"max":5,"free5":false,"freeFull":false,"highDmg":0,"gaveUpAt":6.9,"platH":2}
+✅ 19. Bruto: vida ×1,55; de frente ×0,55 hasta que la coraza se agrieta (4 golpes) — {"hpMul":1.55,"front":[22,22,22,22,40,40],"back":50,"recov":64}
+✅ 19. Bruto: espalda ×1,25 y su recuperación ×1,6 — {"hpMul":1.55,"front":[22,22,22,22,40,40],"back":50,"recov":64}
+✅ 20. Multitáctil: con el joystick pulsado, un toque en el minimapa abre el mapa sin pausar — {"stick0":{"my":-1,"id":2},"multi":{"live":true,"state":"play","my":0,"stick":false,"on":true,"full":true,"overStick":true}}
+✅ 20. M6B-1: mapa a pantalla completa, encima de los controles; suelta el joystick (nada se queda pegado) — {"live":true,"state":"play","my":0,"stick":false,"on":true,"full":true,"overStick":true}
+✅ 20. Con el mapa abierto, sus gestos no mueven al personaje ni la cámara — {"my":0,"stick":false,"look":false,"live":true,"state":"play"}
+✅ 20. Zoom táctil con dos dedos (acerca) — 110 → 32 u
+✅ 21. Desplazamiento del mapa arrastrando (dedo); deja de seguir al jugador — {"from":["451.5","233.0"],"to":["445.6","230.6"],"follow":false}
+✅ 21. Equivalente con ratón: arrastrar y rueda — {"drag":5.687736103615748,"wheel":[32.35294117647059,38.73350292452915]}
+✅ 22. Centrar en el jugador (y lo sigue mientras camina) — {"v":{"cx":436.68863668197474,"cy":209,"size":38.73350292452915,"f":0,"follow":true},"p":{"x":436.68863668197474,"y":209}}
+✅ 23. Marcadores: se pone uno sobre lo visto, no a ciegas, y tocarlo lo quita — {"list":["peligro"],"hint":"Sólo puedes marcar lo que ya has visto","after":0}
+✅ 23. Ajustes: tamaño, transparencia y alcance del minimapa; transparencia del mapa — {"k":"1.4","a":"0.5","fa":"0.5","z":50,"mmOp":"0.5"}
+✅ 22. Cerrar (✕) devuelve el juego sin pausar; con el mapa abierto el minimapa (debajo) se oculta — {"hidMm":"hidden","live":false,"state":"play","mm":"visible"}
+✅ 23. Minimapa: pellizco con dos dedos cambia su alcance (y no abre el mapa) — {"before":34,"z":16,"live":false}
+✅ Anexo: lo que se ve a lo lejos (final de un pasillo a 24–40 m) se pinta sin recorrerlo; de noche sin luz no — {"at":[68,4],"len":40,"endDay":1,"wallDay":1,"endNight":0,"endLit":0,"fogDen":0.008}
+✅ 24. Persistencia: marcas (saneadas), cofres saqueados y miradores vuelven al cargar — {"markers":[{"id":"m1","f":0,"x":69.5,"y":4.5,"k":"refugio","by":"yo"}],"taken":{"pk_x":2},"look":["lk_area","lk_test"],"z":0,"st":"ground","hasMv":false}
+✅ 25. Cuatro dificultades: topes de persecución y caza crecientes — {"facil":{"chase":4,"hunt":3},"normal":{"chase":5,"hunt":3},"dificil":{"chase":5,"hunt":3},"pesadilla":{"chase":6,"hunt":4}}
+✅ 28. Carga dinámica: construye lo cercano y libera lo lejano — {"buildMs":33.6,"same":true,"qUs":0.06,"near":11,"calls0":11,"freedTower":true,"live":5,"sites":168}
+✅ 29. Rendimiento: capa determinista, construcción < 120 ms y consulta < 5 µs — {"buildMs":33.6,"same":true,"qUs":0.06,"near":11,"calls0":11,"freedTower":true,"live":5,"sites":168}
+✅ Sin errores de JavaScript durante la prueba
+47 ✅ · 0 ❌
+
+--- Cámara ---
+✅ Cámara jugable: solo 3.ª persona (la antigua «arms» se convierte) — {"b":"third","a":"third","vm":false,"toggle":"undefined"}
+✅ Configuración antigua: el acceso rápido «cámara» pasa a ser el farol — ["lamp","medkit","battery","orbit"]
+✅ Pasillo encontrado
+✅ Seguimiento suave por un pasillo (sin tirones) — aceleración máx. 0.022 m/fotograma²
+✅ Distancia estable en el pasillo (sin bombear) — 0 cambios de sentido · 4.18–4.19 m
+✅ Callejón encontrado
+✅ Espacio reducido: la cámara se acerca sin volverse 1.ª persona (≥ 1,05 m) — distancia 1.89 m, a 1.50 m de la cabeza
+✅ Espacio reducido: sube por encima del hombro — inclinación del brazo 0.97
+✅ Espacio reducido: nunca detrás del muro
+✅ Espacio reducido: el personaje sigue en el encuadre — [0,-0.19]
+✅ Al dejar el obstáculo recupera la distancia, sin saltos — 4.36 m, paso máx. 0.07 m
+✅ Salto: la cámara no rebota con el cuerpo — cámara 0.42 m de 0,90 m de salto; vuelve a 0.005 m
+✅ Agachado: cámara más baja — 2.52 → 1.96 m
+✅ Trepando: se ve el personaje y la cámara le sigue por encima — 100 % de los fotogramas
+✅ Farol: se enciende con su acceso (V / 🏮)
+✅ Farol: se enciende poco a poco (transición suave) — 1.47 → 5.26 → 7.08 → 7.96 → 8.38
+✅ Farol: no añade luces ni recompila sombreadores — luces 13 → 13, programas 63 → 63
+✅ Farol: colgado en la cintura, visible
+✅ Farol: gasta menos que la linterna; sin batería se apaga — 0.32/s frente a 0.85/s
+✅ Farol: alcance configurable — 6.3 m … 11.7 m
+✅ Farol: encendido te delata (agachado no te escondes)
+✅ Luces extra según la calidad (bajo 0 · el resto 1) sin cambiar el número de luces de la escena (no recompila al cambiar de perfil) — {"bajo":0,"medio":1,"alto":1,"ultra":1,"sameCount":true}
+✅ Expedición: los compañeros encienden su farol de noche — {"bajo":{"sources":4,"lit":0,"halos":4,"lanterns":4},"alto":{"sources":4,"lit":1,"halos":3,"lanterns":4},"day":{"sources":0,"lit":0,"halos":0}}
+✅ Expedición: luces dinámicas limitadas por la calidad; el resto, halo — {"bajo":{"sources":4,"lit":0,"halos":4,"lanterns":4},"alto":{"sources":4,"lit":1,"halos":3,"lanterns":4}}
+✅ Expedición: de día no piden luz — {"sources":0,"lit":0,"halos":0}
+✅ Sin errores de JavaScript
+TODO CORRECTO
+
+--- Oclusión ---
+casos 8 · peor diferencia 0.000% de píxeles
+llamadas de dibujo: 2803 → 1541 (−45.0%) · triángulos: 2337613 → 1081956 (−53.7%)
+ruido de base entre fotogramas idénticos: 0.010%
+cálculo de visibilidad: 0.09 ms por recálculo (media)
+OK: la oclusión no cambia la imagen
+
+--- Combate ---
+✅ Arcos de golpe coherentes (agarre al alcance del brazo, orden del recorrido) — 6 a una mano, 6 a dos
+✅ Cada familia tiene golpe pesado y guardia propios — 11 familias
+✅ Esquivas por peso: ligera rápida y barata, pesada lenta y cara — {"l":{"dur":0.42,"speed":11.5,"iframes":0.27,"cost":18},"h":{"dur":0.52,"speed":8.2,"iframes":0.17,"cost":26}}
+✅ El pesado pega más que cualquier ligero de su familia — 11/11
+✅ Base de la 7B: modificadores por fuente (se suman y se quitan) — 1 → 1.7999999999999998 → 1.2
+✅ Base de la 7B: efectos con duración y sus modificadores caducan
+✅ Base de la 7B: habilidades con recarga y coste de aguante — {"a":true,"b":false,"c":true,"used":2,"st":30}
+✅ El daño sale cuando la hoja llega (después de la preparación) — {"dmg":50,"tHit":0.14,"wind":0.12}
+✅ A 4 m el golpe no alcanza: sin daño a distancia — {"dmg":0}
+✅ Una criatura a un lado (90°) no recibe el golpe dado al frente — {"dmg":0}
+✅ Los modificadores de la 7B llegan al golpe real (×2 daño) — {"a":183,"b":368}
+✅ Un muro entre medias frena la hoja (sin daño detrás) — {"anim":"sweep","moved":0.24,"stopped":true,"seed":20261213,"spot":{"wall":0.7,"behind":2.3},"dmg":0,"wall":true}
+✅ Tocar ATACAR = golpe ligero — {"dmg":66,"cost":5.7}
+✅ Mantener ATACAR = pesado: se carga (sin daño mientras se mantiene) y suelta al soltar — {"dmg":179,"cost":16.4,"isHeavy":true,"charging":true,"noDmgWhileHolding":true,"charged":true}
+✅ El pesado cargado pega bastante más y cuesta más aguante — ligero 66/5.7 · pesado 179/16.4
+✅ Combo: los golpes encadenan 0→1→2… y vuelve a empezar tras el último — {"n":8,"idx":"01201201","resets":2,"gaps":[0.28,0.32,0.68,0.28,0.32,0.68,0.28],"list":3}
+✅ Tocar ESQUIVA sin dirección sube la guardia
+✅ Parada a tiempo: sin daño, criatura aturdida y expuesta, ventana de contraataque — {"lost":0,"stun":1.15,"exposed":true,"counter":true,"ev":true}
+✅ Contraataque tras la parada: golpe especial y fuerte — {"kind":"counter","dmg":203} (normal 50)
+✅ Bloqueo: para una parte del golpe a cambio de aguante — {"up":true,"lost":10.8,"stam":24,"sinGuardia":27}
+✅ Sin aguante la guardia se rompe — {"guard":false,"breakT":true}
+✅ Los ataques imparables (embestida) rompen la guardia y hacen daño — {"lost":29.7,"guard":false,"breakT":true}
+✅ Esquiva con dirección: voltereta — {"kind":"roll","reach":4.83,"dist":3.1,"dur":0.4,"iframes":0.26,"cost":17.6,"kg":0}
+✅ Con armadura pesada la esquiva llega menos lejos, es más lenta y cuesta más — ligera {"kind":"roll","reach":4.83,"dist":3.1,"dur":0.4,"iframes":0.26,"cost":17.6,"kg":0} · pesada {"kind":"roll","reach":4.26,"dist":3.32,"dur":0.5,"iframes":0.16,"cost":30.6,"kg":20.2}
+✅ Invulnerable sólo un instante (menos que la esquiva entera) — 0.26/0.4 · pesada 0.16
+✅ La voltereta no atraviesa a la criatura (como mucho la rodea) — {"minD":0.8,"passed":false,"bodyR":0.82}
+✅ El aguante no se recupera mientras golpeas; sí al parar — {"rising":0,"after":26.2,"spent":24.9}
+✅ Con 4 criaturas los ataques llegan de uno en uno (respiro entre inicios) — {"attacks":10,"minGap":0.6,"maxStriking":1,"circled":223,"ds":[1.41,2.37,0.76,2.59],"diff":"normal"}
+✅ Las que esperan turno rondan alrededor en vez de apilarse delante — {"attacks":10,"minGap":0.6,"maxStriking":1,"circled":223,"ds":[1.41,2.37,0.76,2.59],"diff":"normal"}
+✅ Aviso de ataque: ámbar si se puede parar, rojo si es imparable — {"amber":{"shown":1,"red":false},"red":{"shown":1,"red":true},"none":0,"narrow":{"wd":0.9,"anim":"thrust","flag":true},"open":"slashR"}
+✅ En un pasillo estrecho el tajo ancho se vuelve estocada (en abierto, tajo) — {"narrow":{"wd":0.9,"anim":"thrust","flag":true},"open":"slashR"}
+✅ Arco: disparo rápido (poca tensión) se desvía; preparado (a tope) sale exacto y con más daño — {"quickMaxDev":0.0667,"quickPrepared":false,"prepMaxDev":0,"prepAll":true,"prepReady":true,"dmgQuick":77,"dmgPrep":91,"tiredPrepared":false,"tiredStam":103,"tiredMax":118,"padRight":40,"padLeft":85}
+✅ Arco: mantenerlo a tope demasiado cansa (aguante) y deja de ser preparado — {"tiredPrepared":false,"stam":103,"max":118}
+✅ Arco: el joystick de apuntar se adapta al borde (ATACAR pegado a la derecha) — {"r":40,"l":85}
+✅ Fijación: doble toque en la zona de cámara fija la criatura y la cámara gira hacia ella — {"pressed":true,"locked":true,"turned":0,"manual":-0.857,"cam":{"fight":1},"dropped":true,"none":true}
+✅ Fijación: mover la cámara a mano manda; se suelta si muere; sin nada delante no fija — {"pressed":true,"locked":true,"turned":0,"manual":-0.857,"cam":{"fight":1},"dropped":true,"none":true}
+✅ Sin errores en la consola
+TODO OK
+
+--- Especies ---
+✅ catálogo de especies válido (ataques, variantes base, comportamientos, siluetas únicas)
+✅ catálogo base y 3 visitantes: 26 — 21 nuevas + 5 de antes
+✅ los 10 comportamientos están en uso (10) — territorial, cazador_manada, depredador, solitario, presa, nocturno, emboscador, guardian, errante, carronero
+✅ día y noche cambian la conducta, no sólo cifras: 21/21
+✅ bioma bosque: 7 especies propias — lobo, jabali, liebre, zancudo, carronero, ariete, hongo
+✅ bioma pantano: 6 especies propias — jabali, liebre, caiman, sapo, zancudo, hongo
+✅ bioma ruinas: 7 especies propias — lobo, liebre, centinela, carronero, ciempies, escarabajo, ariete
+✅ bioma cavernas: 6 especies propias — sapo, ciempies, reptador, escarabajo, murcielago, hongo
+✅ bioma fortaleza: 6 especies propias — centinela, carronero, ciempies, escarabajo, ariete, guardia
+✅ población determinista con la semilla
+✅ criaturas de especie: 169
+✅ encuentros naturales: 85 — emboscada 7, manada 7, carrona 8, pasto 21, cofre 11, guarida 21, durmiente 6, sol 4
+✅ tipos de encuentro: manada, guarida, pasto, carroña, cofre vigilado, emboscada, durmiente
+✅ guaridas: 22
+✅ callejones sin salida con contenido: 78/88 (89 %)
+✅ ninguna especie en la Región 1 (sus Grievers y su azar no cambian)
+✅ manadas con jefe: 22
+✅ semilla 12345: aparecen las 21 especies
+✅ semilla 777: aparecen las 21 especies
+✅ semilla 2024: aparecen las 21 especies
+✅ todas las apariciones en suelo libre
+✅ densidad por sector 6–19 (sin saturar)
+✅ presa: la liebre huye y no ataca — {"d0":6,"d1":24,"fled":true,"attacked":false}
+✅ territorial: avisa, ataca si te quedas y no te persigue fuera — {"warn":true,"chased":true,"gaveUp":true,"far":true,"pHome":32,"st":"133333"}
+✅ dormida: agachado pasas a su lado; corriendo la despiertas — {"asleep":true,"sneak":true,"woke":true,"sneakDmg":20,"normalDmg":10}
+✅ golpe por sorpresa a una criatura dormida (×2) — 20 frente a 10
+✅ estatua: de piedra apenas recibe daño, despierta al golpearla y de noche camina — {"stone":true,"dStone":8.8,"dAwake":40,"wokeOnHit":true,"night":true}
+✅ manada: la alarma llega a todos y los que no son el jefe te rodean (puestos distintos) — {"n":3,"hunting":3,"slots":2,"distinct":true,"retreat":true,"fleeing":true,"newLeader":true}
+✅ manada: se retira al perder a la mitad y otro toma el mando — {"n":3,"hunting":3,"slots":2,"distinct":true,"retreat":true,"fleeing":true,"newLeader":true}
+✅ carroñero: acecha a distancia al herido y ataca cuando flaquea — {"stalk":true,"keep":10.2,"attacks":true}
+✅ embestida contra un muro: queda aturdido — {"stun":1.4}
+✅ emboscada: espera pegado al muro y salta al pasar cerca — {"waiting":true,"sprung":true}
+✅ día/noche: el lobo descansa de día y caza de noche; el zancudo sólo sale de noche; el caimán toma el sol de día y acecha sumergido de noche — {"loboDay":"rest","loboNight":"roam","zancudoDay":false,"caimanNight":{"ambush":true,"sub":true},"caimanDay":"rest","caimanSpawnAct":null}
+✅ botín por especie: el lobo da piel — {"cuero":8,"r1Basic":true,"xBasic":false,"region":9}
+✅ equipo básico en los ocho primeros sectores; normal en las Ruinas Exteriores
+✅ guaridas y alijos: se registran una vez y el estado se guarda — {"hint":true,"ok":true,"again":false,"stashHint":true,"stash":true,"saved":true}
+✅ partidas antiguas: carga sin claves nuevas y recibe las especies al final de la lista — {"okSt":true,"readded":true,"same":true}
+✅ ciclo completo día y noche: máx. activas 14 (tope 16), fotograma más lento 86.7 ms (SwiftShader) — {"species":21,"spawns":174,"lairs":22,"stashes":30,"encounters":85,"deadEnds":"72/86","active":13,"sleeping":1,"bySpec":{"ciempies":2,"lobo":3,"escarabajo":1,"ariete":1,"carronero":3,"rata":3},"byAct":{"roam":11,"guard":1,"sleep":1},"encDay":1,"encNight":0,"ms":0.2,"packs":3,"kills":{"lobo":6},"eco":{"hunts":0,"kills":{},"escapes":0,"conflicts":0,"scav":0,"light":{},"smell":5,"butcher":0,"signsRead":0,"carcasses":0,"signs":27,"fixed":10,"today":{}},"director":{"events":{},"total":0,"skipped":0,"last":null,"log":[],"quietFor":0},"alphas":5}
+✅ en los ocho primeros sectores sale sobre todo equipo básico (nada por encima de raro) — {"comun":243,"poco":45,"raro":12}
+✅ modelos de especie en escena: 15 — liebre
+✅ sin errores de JavaScript
+✅ test-species: 41/41
+
+--- Agarres ---
+✓ datos de agarre válidos (validateGrips)
+✓ cada diseño de hoja del juego tiene agarre propio
+✓ hachas y martillos con familia pesada, daga con la suya · heavy1h, heavy1h, heavy2h, dagger
+✓ golpes propios de la lanza completos (estocadas y barrido) · thrust, thrust2, sweep
+✓ machete: el arma cuelga de la mano que la empuña · agarre machete
+✓ espada_brann: el arma cuelga de la mano que la empuña · agarre espada_brann
+✓ espada_cruel: el arma cuelga de la mano que la empuña · agarre espada_cruel
+✓ daga_corredor: el arma cuelga de la mano que la empuña · agarre daga_corredor
+✓ hacha_area: el arma cuelga de la mano que la empuña · agarre hacha_area
+✓ martillo_forja: el arma cuelga de la mano que la empuña · agarre martillo_forja
+✓ hacha_doble: el arma cuelga de la mano que la empuña · agarre hacha_doble
+✓ spear: el arma cuelga de la mano que la empuña · agarre spear
+✓ bow: el arma cuelga de la mano que la empuña · agarre bow
+✓ daga_hueso: el arma cuelga de la mano que la empuña · agarre daga_hueso
+✓ cuchillo_monte: el arma cuelga de la mano que la empuña · agarre cuchillo_monte
+✓ espada_bronce: el arma cuelga de la mano que la empuña · agarre espada_bronce
+✓ espada_peregrino: el arma cuelga de la mano que la empuña · agarre espada_peregrino
+✓ mandoble_ruinas: el arma cuelga de la mano que la empuña · agarre mandoble_ruinas
+✓ hachuela: el arma cuelga de la mano que la empuña · agarre hachuela
+✓ hacha_barbada: el arma cuelga de la mano que la empuña · agarre hacha_barbada
+✓ maza_rebordes: el arma cuelga de la mano que la empuña · agarre maza_rebordes
+✓ martillo_asedio: el arma cuelga de la mano que la empuña · agarre martillo_asedio
+✓ baston_viajero: el arma cuelga de la mano que la empuña · agarre baston_viajero
+✓ tuberia: el arma cuelga de la mano que la empuña · agarre tuberia
+✓ garrote: el arma cuelga de la mano que la empuña · agarre garrote
+✓ la_paciente: el arma cuelga de la mano que la empuña · agarre la_paciente
+✓ eco_laberinto: el arma cuelga de la mano que la empuña · agarre eco_laberinto
+✓ sin brazos ni cuerpo atravesados y muñecas posibles (795 posturas) · peor contacto 1.2 cm (martillo_asedio jog@0.25 machete:TorusGeometry→muslo der.); muñeca máx. 79° (daga_corredor atk0@0.4)
+✓ cuerpo de la Corredora (player_f): sin atravesar y muñecas posibles
+✓ las armas que no se empuñan van guardadas (vaina y espalda) · machete→pelvis, bow→spine_03
+✓ hacha doble: en guardia la mano izquierda agarra el mango · 0.0 cm del punto de agarre
+✓ arco: la cuerda se suelta, vibra y vuelve al reposo · tensa 0.403 · al soltar 0.014 · reposo 0.039
+✓ escudo: en el brazo con puños o arma de una mano, a la espalda con dos manos; sin atravesar el cuerpo · fists→brazo, espada_peregrino→brazo, maza_rebordes→brazo, mandoble_ruinas→espalda
+✓ sin errores en la página
+34/34 comprobaciones correctas
+
+--- Ranuras ---
+✅ Hay una partida individual guardada en la ranura activa ranura 1
+✅ Morir en cooperativo (con resurrección) no modifica la ranura individual
+✅ Morir en cooperativo sin resurrecciones no borra la ranura individual
+✅ Ganar en cooperativo no borra la ranura individual
+✅ Normal individual: morir guarda la partida con las pérdidas ya aplicadas (100 → 50 piezas) y se reaparece {"state":"dead","coins":50,"revive":true}
+✅ Pesadilla individual: morir deja lápida, entierra al corredor y no permite revivir {"load":false,"tomb":true,"buried":true,"revive":false}
+✅ Sin errores JS
+7 correctas, 0 fallidas
+
+--- Reanudación de e3de2d8 ---
+OK   mundo y Región 1 idénticos (726×606, R1 366×366)
+OK   el corredor reaparece en el mismo sitio (Sector 3 · Clásico)
+OK   piezas, materiales, nivel, día y abatidos intactos
+OK   objetos del suelo intactos (110)
+OK   criaturas intactas (260 → 260; la partida ya traía sus 171 especies)
+OK   el mapa cartografiado se recoloca con el ancho nuevo (8837 celdas vistas → 8837, ninguna perdida; 5.38% del Laberinto)
+OK   las Ruinas Exteriores empiezan sin descubrir
+OK   se vuelve a guardar en el formato nuevo
+OK   sin errores de página (0)
+
+--- Reanudación de a2a5ac7d ---
+OK   mundo y Región 1 idénticos (726×606, R1 366×366)
+OK   el corredor reaparece en el mismo sitio (Sector 3 · Clásico)
+OK   piezas, materiales, nivel, día y abatidos intactos
+OK   objetos del suelo intactos (110)
+OK   criaturas intactas (260 → 260; la partida ya traía sus 171 especies)
+OK   el mapa cartografiado se recoloca con el ancho nuevo (8837 celdas vistas → 8837, ninguna perdida; 5.38% del Laberinto)
+OK   las Ruinas Exteriores empiezan sin descubrir
+OK   se vuelve a guardar en el formato nuevo
+OK   sin errores de página (0)
+
+--- Deformación y anclajes ---
+lobo-1 23148 -0.281 0.002 -1.34
+lobo-22 2976 -0.281 0 -1.339
+jabali-1 22644 -0.387 0.001 -1.551
+jabali-22 3098 -0.388 0.001 -1.554
+caiman-1 21072 -0.651 -0.006 -1.541
+caiman-22 3098 -0.65 -0.007 -1.537
+zorro-1 17900 -0.18 0.001 -0.819
+zorro-22 2951 -0.182 0 -0.819
+lince-1 24100 -0.266 0.001 -0.857
+lince-22 3094 -0.271 -0.001 -0.857
+oso-1 21200 -0.526 -0.005 -1.848
+oso-22 2409 -0.528 -0.001 -1.844
+art05/nhal-m.glb 9620 -2.696 0 -1.9
+art05/nhal-h.glb 26004 -2.695 0 -1.904
+art05/ossia-m.glb 14324 -3.245 0 -2.512
+art05/ossia-h.glb 38716 -3.284 0 -2.515
+art05/urd-m.glb 10200 -3.324 0 -3.045
+art05/urd-h.glb 27570 -3.324 0 -3.051
+art05/veyra-m.glb 9174 -5.623 0.198 -5.681
+art05/veyra-h.glb 24798 -5.621 0.194 -5.682
+Anclaje comprobado semilla
+Anclaje comprobado manto
+Anclaje comprobado badajo
+Anclaje comprobado branquias
+
+--- Archivo único HTTP local ---
+✅ La doctora usa el GLB de 05
+✅ Recursos embebidos 359 archivos
+✅ La partida corre y dibuja la escena 3D {"mara":true,"state":"play","seed":20261213,"grievers":263,"items":110,"meshes":2460,"embedded":359,"audioKeys":320,"mean":71.9,"sd":45}
+✅ Ningún archivo local pedido fuera del paquete
+✅ 0 errores JS
+
+--- Tomas de referencia y encuentro ---
+fogata 257 141524
+camino 302 164651
+bosque 229 118258
+casa 152 77397
+s1 90 79705
+s2 109 53961
+s3 139 94662
+s4 100 98469
+s5 173 125449
+s6 69 49625
+s7 130 107560
+s8 65 105353
+fauna-zorro 243 166724
+detalle-zorro 144 111881
+fauna-lince 87 134477
+detalle-lince 52 72656
+fauna-oso 104 194121
+detalle-oso 89 162005
+mara 105 110017
+teo 132 135465
+brann 105 100411
+silas 138 146619
+Ascensos 30 30
+Pasos bajos 18 18
+Combate r02.s11.wild.oso {
+  heading: 0,
+  hp: 576,
+  hpFinal: 505.5797610585338,
+  player: 129,
+  playerFinal: 70.7529,
+  at: 0.14,
+  phases: [ 'wind', 'strike', 'recover' ]
+}
+
+--- Repetición tras restaurar la cámara de tercera persona al salir de los retratos ---
+silas 121 144245
+Ascensos 30 30
+Pasos bajos 18 18
+Combate r02.s11.wild.oso {
+  heading: 0,
+  hp: 576,
+  hpFinal: 506.5833332457108,
+  player: 129,
+  playerFinal: 70.7529,
+  at: 0.14,
+  phases: [ 'wind', 'strike', 'recover' ]
+}
