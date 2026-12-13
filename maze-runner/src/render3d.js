@@ -1790,7 +1790,7 @@ export class Renderer {
           floorUniforms.uTrails.value?.dispose();
           floorUniforms.uTrails.value=footpaths(world);
         }
-        this.arcade = new Arcade(world,grp,this.camColliders[f]);
+        this.arcade = new Arcade(world,grp,this.camColliders[f],this.wallMat);
         this.props = buildGladeProps(world);
         grp.add(this.props.root);
         // v17.2: árboles, arbustos, flores y hierba de verdad (se cargan aparte)
@@ -2803,7 +2803,11 @@ export class Renderer {
       if (sp > 1.5) { const ahead = Math.min(6, sp * 0.45); ex.push({ x: c.x + (lc.vx / sp) * ahead, z: c.z + (lc.vz / sp) * ahead }); }
       const v = this._vis.compute(f, c.x, c.y, c.z, this.camera.far, ex);
       this._visFloor = f;
-      for (const m of this._visMeshes) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1);
+      for (const m of this._visMeshes) {
+        const {cx, cy, fronts05} = m.userData;
+        const visible = v.chunkVisible(cx, cy) && (!fronts05 || fronts05.some(a => v.pointVisible(a.x,a.z)));
+        m.layers.set(visible ? 0 : 1);
+      }
       // Las instancias de copa y los dos lotes del Área tienen límites enormes.
       // No enviarlos a GPU cuando el trazado oculte hasta los bordes del claro.
       // El margen cubre copas, aleros y el giro de la cámara sobre una puerta.

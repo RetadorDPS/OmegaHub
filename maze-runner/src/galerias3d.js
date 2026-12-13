@@ -1,3 +1,5 @@
+import { fronts } from './hitos.js';
+import { carve } from './vestigios3d.js';
 import * as T from '../vendor/three.module.js';
 import { batch } from './memoriaDelArea.js';
 import { VIS_CHUNK } from './visibility.js';
@@ -10,9 +12,20 @@ export function survey(w) {
     samples = [];
   const solid = (x, z) => w.grid[0][z * w.W + x] === 1;
   for (const b of w.blocks) {
+    if (!b.sector) continue;
+    const landmarks = w.pk ? fronts(w, b) : [];
+    for (const a of landmarks) {
+      const cx = Math.floor(a.x / VIS_CHUNK),
+        cy = Math.floor(a.z / VIS_CHUNK),
+        id = cx + ':' + cy;
+      if (!blocks.has(id)) blocks.set(id, { cx, cy, list: [] });
+      blocks.get(id).list.push(a);
+      samples.push(a);
+    }
     if (![1, 2].includes(b.sector)) continue;
     for (let x = b.x0 + 9; x < b.x0 + b.w - 6; x += 6)
       for (let z = b.y0 + 9; z < b.y0 + b.h - 6; z += 6) {
+        if (landmarks.some((a) => Math.hypot(a.x - x, a.z - z) < 7)) continue;
         const cl = w.cliffRect;
         if (cl && x <= cl.x1 && x >= cl.x0 && z <= cl.y1 && z >= cl.y0) continue;
         if (w.grid[0][z * w.W + x] !== 0) continue;
@@ -36,8 +49,14 @@ export function survey(w) {
 }
 const { sin, cos, PI } = Math;
 function makeBlock(block) {
-  const { beam, cloth, add, finish } = batch('Arquería del pozo · ' + block.cx + '/' + block.cy);
-  for (const { x, z, closed, along, walls, hash, sector } of block.list) {
+  const kit = batch('Arquería del pozo · ' + block.cx + '/' + block.cy);
+  const { beam, cloth, add, finish } = kit;
+  for (const entry of block.list) {
+    if (entry.dx !== undefined) {
+      carve(kit, entry);
+      continue;
+    }
+    const { x, z, closed, along, walls, hash, sector } = entry;
     const forge = sector === 2;
     const at = (u, h, d = 0) => (along ? [x + d, h, z + u] : [x + u, h, z + d]);
     const box = (u, h, d, width, height, depth, color) =>
@@ -136,13 +155,14 @@ function makeBlock(block) {
     }
   }
   const mesh = finish();
-  Object.assign(mesh.userData, { cx: block.cx, cy: block.cy });
+  Object.assign(mesh.userData, { cx: block.cx, cy: block.cy, fronts05: block.list });
   return mesh;
 }
 export class Arcade {
-  constructor(world, group, colliders) {
+  constructor(world, group, colliders, walls) {
     this.group = group;
     this.colliders = colliders;
+    this.walls = walls;
     Object.assign(this, survey(world));
     this.cooldown = 0;
   }
@@ -163,6 +183,18 @@ export class Arcade {
           : Infinity;
       if (dist < 51 && !b.mesh) {
         b.mesh = makeBlock(b);
+        // Granulado de la textura de piedra ya residente. Mantiene el valor del pigmento.
+        const m = b.mesh.material;
+        m.map = this.walls?.[3]?.map || null;
+        if (m.map)
+          m.onBeforeCompile = (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              '#include <map_fragment>',
+              `
+        vec3 patina = texture2D(map,vMapUv*0.39).rgb;
+        diffuseColor.rgb *= 0.79+1.23*patina;`,
+            );
+          };
         this.group.add(b.mesh);
         this.colliders.push(b.mesh);
       } else if (dist > 72 && b.mesh) {

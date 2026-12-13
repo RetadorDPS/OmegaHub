@@ -318,7 +318,8 @@ export class Game {
     this.runId = newRunId(); this.runCreated = Date.now(); this.saveSeq = 0;
     this.lastDeath = null;
     this.reshuffleLog = [];
-    this.world = new World(this.seed);
+    const art053 = !this._coopRun && !this._expRun && (!resume || resume.wx?.art053 === true);
+    this.world = new World(this.seed, art053);
     // Piloto web optativo, únicamente en una nueva partida individual de prueba.
     this.renderer?.art04?.dispose();
     if (this.renderer?.art04) this.renderer.art04 = null;

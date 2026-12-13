@@ -61,7 +61,8 @@ const SECTOR_DEF = [
 const GLADE = 4; // índice de bloque r=1,c=1
 
 export class World {
-  constructor(seed) {
+  constructor(seed, art053 = true) {
+    this.art053 = art053;
     this.seed = seed >>> 0;
     this.rng = makeRng(this.seed);
     this.build();

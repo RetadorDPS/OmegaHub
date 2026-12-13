@@ -1,0 +1,578 @@
+[
+  {
+    "seed": 4242,
+    "sid": 1,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 4242,
+    "sid": 2,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 4242,
+    "sid": 3,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 4242,
+    "sid": 4,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 4242,
+    "sid": 5,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 4242,
+    "sid": 6,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 4242,
+    "sid": 7,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 4242,
+    "sid": 8,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 71,
+    "sid": 1,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 71,
+    "sid": 2,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 71,
+    "sid": 3,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 71,
+    "sid": 4,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 71,
+    "sid": 5,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 71,
+    "sid": 6,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 71,
+    "sid": 7,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 71,
+    "sid": 8,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 120,
+    "sid": 1,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 120,
+    "sid": 2,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 120,
+    "sid": 3,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 120,
+    "sid": 4,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 120,
+    "sid": 5,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 120,
+    "sid": 6,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 120,
+    "sid": 7,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 120,
+    "sid": 8,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 1234,
+    "sid": 1,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 1234,
+    "sid": 2,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 1234,
+    "sid": 3,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 1234,
+    "sid": 4,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 1234,
+    "sid": 5,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 1234,
+    "sid": 6,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 1234,
+    "sid": 7,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 1234,
+    "sid": 8,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 666,
+    "sid": 1,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 666,
+    "sid": 2,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 666,
+    "sid": 3,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 666,
+    "sid": 4,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 666,
+    "sid": 5,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 666,
+    "sid": 6,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 666,
+    "sid": 7,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 666,
+    "sid": 8,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 93817,
+    "sid": 1,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 93817,
+    "sid": 2,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 93817,
+    "sid": 3,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 93817,
+    "sid": 4,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 93817,
+    "sid": 5,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 93817,
+    "sid": 6,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 93817,
+    "sid": 7,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 93817,
+    "sid": 8,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 31337,
+    "sid": 1,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 31337,
+    "sid": 2,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 31337,
+    "sid": 3,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 31337,
+    "sid": 4,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 31337,
+    "sid": 5,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 31337,
+    "sid": 6,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 31337,
+    "sid": 7,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 31337,
+    "sid": 8,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 123456789,
+    "sid": 1,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 123456789,
+    "sid": 2,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 123456789,
+    "sid": 3,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 123456789,
+    "sid": 4,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 123456789,
+    "sid": 5,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 123456789,
+    "sid": 6,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 0,
+    "crawl": 6
+  },
+  {
+    "seed": 123456789,
+    "sid": 7,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  },
+  {
+    "seed": 123456789,
+    "sid": 8,
+    "day": 6,
+    "night": 6,
+    "sites": 6,
+    "climb": 6,
+    "crawl": 0
+  }
+]
