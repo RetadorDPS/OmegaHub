@@ -1,5 +1,11 @@
 # Punto exacto de reanudación
 
+> **MISIÓN URGENTE (integración real, rendimiento y publicación) · 13-dic-2026 · EN CURSO.** Entregas E1→E3, cada una a producción al pasar sus pruebas. Estado vivo: **[docs/codex/arte-05/INTEGRACION_CLAUDE.md §0](../codex/arte-05/INTEGRACION_CLAUDE.md)**. Rama `claude/funny-edison-k3a4i4`. Vuelta atrás: `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` (`a334e17`, sw `f7c1`).
+> - **E1** (`integ-arte05`): Arte 05 L3 en toda partida individual (migración sin mover índices) + recintos L4 en partidas nuevas; partida de ensayo «🧪» (119 piezas, no guarda); límite 30/60 FPS y panel de rendimiento en Ajustes; versión visible en portada (sw `f7c2-e1`). Pruebas: `test-arte05-gate`, `test-oldsave` (acepta los visitantes `.wild.` al final).
+> - **E2** (rama local `integ-s1`, worktree aparte): Santuario de Irión de Codex dentro de la partida (`src/sanctuary/`), Aguja del Alba y Manto de Irión reales, `wx.state.irion`, más variedad en R1 (`_pickVariant`). Prueba: `tools/test-irion.mjs`.
+> - **E3** pendiente: causas reales de muros blancos / apariciones / picos, presupuesto de streaming, cabañas con interior y rutinas.
+> - Capturas desde producción: `node tools/shots-produccion.mjs <url> <carpeta>`.
+
 > **Integración Arte 05 · 13 de diciembre de 2026.** Arte 05 lote 3 de Codex (`47fbfe11`) está integrado en `claude/funny-edison-k3a4i4` con la puerta de las altas de L3 y la integración funcional de zorro, lince y oso. Estado, pruebas, Previews y promoción: **[INTEGRACION_CLAUDE.md](../codex/arte-05/INTEGRACION_CLAUDE.md)** (documento de coordinación con Codex). Producción sigue en `a334e17` (`f7c1`) hasta que el propietario apruebe la Preview B.
 
 > **El documento más importante del relevo.** Arriba está el estado actual. Se sobrescribe en cada punto de control. El detalle de cada paso está en `checkpoints/<misión>.md`. Los bloques antiguos (de la 6B a la 7B) están archivados, literalmente, en `archivo/PUNTO_DE_REANUDACION_hasta_7B.md`. Si este documento no coincide con `git log` o con `git status`, manda el código.

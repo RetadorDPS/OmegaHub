@@ -90,8 +90,8 @@ if (oldX) {
   const sameList = after.grievers === before.grievers && after.nSpec > 0;
   // 6C: una partida que ya traía especies recibe al final la capa 2 (ids «.eN»); las de antes no cambian de índice
   const samePrefix = JSON.stringify(after.sig.slice(0, before.grievers)) === JSON.stringify(before.sig);
-  const layer2 = after.grievers > before.grievers && samePrefix && after.sig.slice(before.grievers).every((k) => /\.e\d+:/.test(k));
-  if (layer2) ok(after.expansion > 0, `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.grievers - before.grievers} de la capa 2 de la 6C añadidas al final)`);
+  const layer2 = after.grievers > before.grievers && samePrefix && after.sig.slice(before.grievers).every((k) => /\.e\d+:|\.wild\./.test(k));   // Arte 05: zorro, lince y oso (.wild.) también al final
+  if (layer2) ok(after.expansion > 0, `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.grievers - before.grievers} añadidas al final: capa 2 de la 6C y visitantes de Arte 05)`);
   else ok(after.expansion > 0 && (addedAtEnd || sameList), sameList && !addedAtEnd
     ? `criaturas intactas (${before.grievers} → ${after.grievers}; la partida ya traía sus ${after.nSpec} especies)`
     : `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.nSpec} especies nuevas añadidas al final desde el índice ${after.firstSpec})`);

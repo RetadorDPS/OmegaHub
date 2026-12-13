@@ -4,6 +4,21 @@
 
 Última actualización: 13 de diciembre de 2026, integración del lote 3.
 
+## 0. Misión urgente (13-dic-2026): integración real, rendimiento y publicación
+
+El propietario probó producción (`a334e17`) en un POCO F7 Pro y no veía nada de Arte 04/05. **Causa:** producción nunca recibió Arte 04/05. Lo servido era la 7C parte 1. No era un problema de caché. Ahora se publica por entregas:
+
+| Entrega | Qué | Estado |
+|---|---|---|
+| **E1** | L4 de Codex fusionado (`b171e8f`). Zorro, lince, oso y terrazas (L3) en TODA partida individual; las anteriores migran sin mover índices. Recintos L4 sólo en partidas nuevas. **Partida de ensayo** «🧪» (menú): 63 armas y 56 piezas de armadura en Mochila → Equipo; no guarda, no puntúa, no se registra. Límite **30/60 FPS** y **panel de rendimiento** (copiar informe) en Ajustes → Imagen. Versión visible en la portada. | ver PUNTO_DE_REANUDACION |
+| **E2** | **Santuario de Irión** (`codex/santuario-guardian-01`) dentro de la partida normal: sello en el sector 1 (puerta norte del Área), sala, jefe con fases, derrota y victoria. La Aguja del Alba y el Manto de Irión son piezas reales del catálogo (`aguja_alba`, `manto_irion`) y se ven al equiparlas. Se guarda en `wx.state.irion`. Más variedad de variantes en la Región 1. | preparada (rama `integ-s1`) |
+| **E3** | Rendimiento (muros blancos, apariciones, picos), cabañas con interior y rutinas. | pendiente |
+
+**Para Codex:**
+- **Irión:** la sala ya no abre una pestaña aparte. `src/sanctuary/room.js` guarda el estado del juego al entrar y lo devuelve al salir (`leave()`); la recompensa se concede con `grant()`. `art.js` no se ha tocado.
+- **Recompensas:** la hoja sale de `SWORD_MODELS.aguja_alba` y el manto de `CHEST_MODELS.manto_irion`, en `src/designs.js`. Las dos llaman a tu `art.js`.
+- **Pruebas:** se retiró tu `tools/test-santuario.mjs`, que probaba el modo aislado. Su sustituta es `tools/test-irion.mjs`.
+
 ## 1. Estado en una tabla
 
 | Qué | Commit | Despliegue de Vercel | Caché del worker | Estado |
