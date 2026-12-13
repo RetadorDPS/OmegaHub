@@ -336,8 +336,12 @@ export class Griever {
         // el salto cubre la distancia que tenía al comprometerse (sin pasarse)
         const sp = a.kind === 'leap' ? Math.min(K.dash, (a.dist + 0.6) / K.dur) : K.dash * (1 - a.t / K.dur * 0.5);
         const nx = this.x + a.dx * sp * dt, ny = this.y + a.dy * sp * dt;
-        const bx = w.circleBlocked(this.floor, nx, this.y, this.rad), by = w.circleBlocked(this.floor, this.x, ny, this.rad);
+        // M7C: un eje y luego el otro, desde la posición ya movida. Antes se
+        // comprobaban los dos desde la de partida y se aplicaban juntos: en
+        // diagonal contra un tronco redondo, el punto final quedaba dentro
+        const bx = w.circleBlocked(this.floor, nx, this.y, this.rad);
         if (!bx) this.x = nx;
+        const by = w.circleBlocked(this.floor, this.x, ny, this.rad);
         if (!by) this.y = ny;
         // M6B-1: la embestida que se estrella contra un muro lo deja aturdido
         if (K.wallStun && !a.hit && a.t > 0.08 && (bx && Math.abs(a.dx) > 0.5 || by && Math.abs(a.dy) > 0.5)) {
