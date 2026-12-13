@@ -20,6 +20,13 @@ for l in open(src / ("caucasian-female-young.target" if female else "caucasian-m
     verts[int(a[0])] += V(tuple(map(float, a[1:])))
 
 
+# Registrar la línea ocular y la profundidad de las órbitas antes de recortar el cuello.
+if female:
+    for v in verts:
+        v.y = 8.22 + (v.y - 6.81) * 1.075
+        v.z += 0.187
+        v.x *= 1.045
+
 def place(q):
     x, y, z = q
     return (x * 0.108, (y - 7.83) * 0.106, (z - 0.47) * 0.105 - 0.008)
