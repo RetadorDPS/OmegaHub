@@ -1,3 +1,4 @@
+import {foliage,crown as fan} from '../src/ramaje.js';
 import * as T from '../vendor/three.module.js';
 import { Kit, random, tau, cos, sin, PI, V, oak, finish } from './taller.js';
 import { habitats } from './territorios.js';
@@ -59,7 +60,7 @@ export function masonry(q, b, seed) {
       const x = p.getX(i),
         z = p.getZ(i);
       uv.setXY(i, (x + 0.17 * sin(z * 0.68)) / 4, (z + 0.17 * cos(x * 0.72)) / 4);
-      if (Math.abs(x) > 8) p.setY(i, 0.16 * sin(x * 2 + z) - 0.19);
+      if (Math.abs(x) > 10) p.setY(i, 0.16 * sin(x * 2 + z) - 0.19);
     }
     g.computeVertexNormals();
     add(g, [0, 2, 3, 5, 6, 7].includes(b) ? 'rock' : 'floor_stone', ground);
@@ -82,6 +83,15 @@ export function masonry(q, b, seed) {
       });
       mat.color.setScalar(b === 6 ? 3.5 : 2.06);
       mat.normalScale.setScalar(0.78);
+      // Segunda escala sesgada en albedo para romper el mosaico sobre las superficies extensas.
+      if(q>0)mat.onBeforeCompile=s=>{
+        s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+          vec2 offset=mat2(.48,.37,-.37,.48)*vMapUv;
+          vec4 grain=texture2D(map,offset);
+          vec4 pigment=texture2D(map,vMapUv);
+          diffuseColor*=mix(pigment,grain,.17+grain.g*.38);
+        `)
+      };
       const mesh = new T.Mesh(mergeGeometries(list), mat);
       mesh.castShadow = mesh.receiveShadow = true;
       root.add(mesh);
@@ -184,7 +194,7 @@ export function tree(k, x, z, h, b, rng, canopy) {
           [...tip, 0.008],
         ],
         bark,
-        5,
+        k.q ? 5 : 3,
       );
       if (b !== 2 || i % 3) canopy.push(tip);
       if (b <= 2 && j === 0) {
@@ -209,7 +219,7 @@ export function planting(root, b, q, points, crown, seed) {
     [, , green] = habitats[b];
   const cold = b === 3 || b >= 6,
     reed = b === 2;
-  for (let n = 0; n < 9 + q * 4; n++) {
+  for (let n = 0; n < 7 + q * 3; n++) {
     const a = n * 2.399,
       r = 0.19 + rand() * 0.35,
       h = (0.26 + rand() * 0.41) * (reed ? 1.57 : 1),
@@ -222,13 +232,13 @@ export function planting(root, b, q, points, crown, seed) {
           [cos(a) * r * 1.5, h, sin(a) * r * 1.5, 0.001],
         ],
         m,
-        5,
+        q ? 5 : 3,
         true,
       );
     else
       grass.grid(
         2,
-        5,
+        q ? 5 : 3,
         (u, v) => {
           const w = (u - 0.5) * (0.02 + (b === 1 ? 0.26 : b === 5 ? 0.15 : 0.086)) * sin(PI * v) ** 0.64,
             l = v * r;
@@ -241,9 +251,9 @@ export function planting(root, b, q, points, crown, seed) {
         m,
       );
   }
-  function plant(k, sites, scale) {
+  function plant(k, sites, scale,mat=finish()) {
     if (!sites.length) return;
-    const m = new T.InstancedMesh(k.bake(), finish(), sites.length),
+    const m = new T.InstancedMesh(k.bake(), mat, sites.length),
       o = new T.Object3D();
     sites.forEach((v, i) => {
       o.position.set(...v);
@@ -258,22 +268,8 @@ export function planting(root, b, q, points, crown, seed) {
   }
   plant(grass, points, 1);
   if (crown.length) {
-    const leaf = new Kit(q);
-    for (let j = 0; j < (q ? 31 : 15); j++) {
-      const a = j * 2.4,
-        h = rand() * 0.38,
-        l = 0.24 + rand() * 0.56;
-      leaf.grid(
-        2,
-        2,
-        (u, v) => [
-          cos(a) * l * v + sin(a) * (u - 0.5) * 0.24 * sin(v * PI),
-          h * v - 0.31 * v * v + u * 0.068,
-          sin(a) * l * v - cos(a) * (u - 0.5) * 0.24 * sin(v * PI),
-        ],
-        [3, j % 3 ? green : 0x445025],
-      );
-    }
-    plant(leaf, crown, q ? 1.66 : 1.88);
+    const canopy=foliage()
+    canopy.vertexColors=true
+    plant({bake:()=>fan(false,[5,8,14][q])},crown,q?1.14:1.28,canopy)
   }
 }

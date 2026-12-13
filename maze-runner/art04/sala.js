@@ -168,7 +168,7 @@ async function rebuild(reset = true) {
   const start = performance.now();
   let next;
   try {
-    if (world) next = await (await import('./mundos.js')).land(d, q);
+    if (world) next = await (await import('./mundos.js')).land(d, q,params.has('calibrar04'));
     else if (dressed) next = await actor(q, selection, person, weapon, old);
     else if (hand) {
       const obj = old ? previous(d) : forge(d, q);

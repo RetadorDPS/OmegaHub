@@ -1,3 +1,4 @@
+import {foliage,crown} from './ramaje.js';
 /* =============================================================
    Maze Runner Mobile — El Área en 3D
 
@@ -163,13 +164,10 @@ function buildTrees(trees) {
   const group = new THREE.Group();
   if (!trees.length) return group;
   const barkMat = new THREE.MeshLambertMaterial({ map: barkTexture() });
-  const leafMat = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true });
+  const leafMat = foliage(); leafMat.vertexColors = true;
   const trunkGeo = new THREE.CylinderGeometry(0.2, 0.32, 1, 7);
   trunkGeo.translate(0, 0.5, 0);
-  const blobGeo = new THREE.IcosahedronGeometry(1, 1);
-  const coneGeo = new THREE.ConeGeometry(1, 1, 8);
-  coneGeo.translate(0, 0.5, 0);
-
+  const blobGeo = crown(false,22), coneGeo = crown(true,26);
   const broad = trees.filter((t) => t.kind === 1), pines = trees.filter((t) => t.kind !== 1);
   const trunks = new THREE.InstancedMesh(trunkGeo, barkMat, trees.length);
   const blobs = new THREE.InstancedMesh(blobGeo, leafMat, Math.max(1, broad.length * 3));
@@ -186,14 +184,14 @@ function buildTrees(trees) {
       const layers = [[0.42, 2.6, 3.4], [0.62, 2.0, 2.9], [0.8, 1.35, 2.4]];
       for (const [hy, r, ch] of layers) {
         cones.setMatrixAt(ci, mat4(t.x, trunkH * hy, t.y, rot, r * s, ch * s, r * s));
-        col.setHSL(0.33 + Math.random() * 0.04, 0.42, 0.2 + Math.random() * 0.06);
+        col.setRGB(.37,.69+.13*Math.cos(rot+hy),.71);
         cones.setColorAt(ci++, col);
       }
     } else {
       const parts = [[0, 0.95, 0, 2.5], [0.9, 0.8, 0.5, 1.9], [-0.8, 0.85, -0.6, 2.0]];
       for (const [ox, hy, oz, r] of parts) {
         blobs.setMatrixAt(bi, mat4(t.x + ox * s, trunkH * hy + 0.6 * s, t.y + oz * s, rot, r * s, r * 0.85 * s, r * s));
-        col.setHSL(0.24 + Math.random() * 0.07, 0.45, 0.24 + Math.random() * 0.08);
+        col.setRGB(.87+.22*Math.sin(rot+ox),.99,.65);
         blobs.setColorAt(bi++, col);
       }
     }

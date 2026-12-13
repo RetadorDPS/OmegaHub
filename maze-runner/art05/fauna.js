@@ -3,10 +3,11 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { sin, cos } from '../art04/taller.js';
 import { creature } from '../art04/fauna.js';
 export function revised(d) {
-  return ['a04.salvaje.01', 'a04.alfa.06'].includes(d.id);
+  return d.category === 'guardian' || ['a04.salvaje.01', 'a04.alfa.06'].includes(d.id);
 }
 export async function specimen(d, q) {
   if (!revised(d)) return creature(d, q);
+  if (d.category === 'guardian') return (await import('./guardianes.js')).guardian(d.i, q);
   if (d.category === 'alfa') return (await import('./alacran.js')).scorpion(q);
   return lynx(q);
 }

@@ -20,7 +20,7 @@ try {
     const { zones, camps, halls } = await import('./art04/registro.js');
     const result = {};
     for (const d of [...zones, ...camps, ...halls]) {
-      const a = await land(d, 0),
+      const a = await land(d, 0, true),
         c = art04.camera;
       let t = 0;
       const step = (x, z, jump = false, duck = false) => {

@@ -1,3 +1,5 @@
+import {terrain,routes} from '../art05/suelos.js';
+import {find} from './registro.js';
 import { landmark } from './hitos.js';
 import * as T from '../vendor/three.module.js';
 import { ParkourLayer, PK, MOVE } from '../src/parkour.js';
@@ -13,7 +15,10 @@ class Stage extends ParkourLayer {
   _build() {}
 }
 const sides = [-1, 1];
-export async function land(d, q) {
+export async function land(d, q, calibration=false) {
+  const wild = d.category==='bioma' && !calibration
+  let pools
+
   const obj = new T.Group(),
     hall = d.category === 'camara',
     camp = d.category === 'refugio';
@@ -117,6 +122,8 @@ export async function land(d, q) {
         plants.push([x + r * cos(a), 0, z + r * sin(a)]);
       }
   }
+  if(wild) pools=terrain({b,k,wall,feature,glow,rng,plants,tops,q,rock})
+  else {
   for (let s of sides) {
     let x = s * (width + 1);
     feature('linde', x, -3, 2, 35, 18);
@@ -406,22 +413,27 @@ export async function land(d, q) {
       feature('anfitrión', -1.82, -0.73, 0.51, 0.51, 2.6);
     }
   }
+  }
   wall.bake(obj);
   planting(obj, b, q, plants, tops, seed);
   const detail = k.mesh();
   obj.add(detail);
-  const animal = camp ? null : await specimen(hall ? bosses[d.i] : champions[b], q);
+  const local = wild ? (b===0?find('salvaje',0):b===5?champions[5]:null) : camp ? null : hall ? bosses[d.i] : champions[b]
+  const animal=local ? await specimen(local,q) : null
   if (animal) {
-    animal.obj.position.set(hall ? 0 : 1.32, 0, hall ? -4 : -6);
+    if(wild){
+      const [x,z]=routes[b][2]; animal.obj.position.set(x,0,z)
+    }else animal.obj.position.set(hall ? 0 : 1.32, 0, hall ? -4 : -6);
     obj.add(animal.obj);
   }
-  if (b === 2 || b === 7 || b === 6) {
+  if (wild ? pools.length : b === 2 || b === 7 || b === 6) {
     const mat = new T.MeshStandardMaterial({
-      color: b === 7 ? 0xae3011 : b === 6 ? 0x92d8ee : 0x215157,
-      roughness: 0.21,
-      metalness: 0.49,
+      color: b === 7 ? 0xae3011 : b === 6 ? 0x699cbc : 0x215157,
+      roughness: b===6?.47:.21,
+      metalness: b===6?.14:.49,
       emissive: b === 7 ? 0xbb2804 : 0x071419,
     });
+    if(b===6){mat.normalMap=new T.TextureLoader().load('textures/rock_nor.jpg');mat.normalMap.wrapS=mat.normalMap.wrapT=T.RepeatWrapping;mat.normalMap.repeat.set(4,6);mat.normalScale.set(.27,.24)}
     if (b !== 6) {
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.season = waterTime;
@@ -441,9 +453,11 @@ export async function land(d, q) {
           );
       };
     }
-    for (let s of sides) {
-      const mesh = new T.Mesh(new T.PlaneGeometry(6.7, 30).rotateX(-PI / 2), mat);
-      mesh.position.set(s * 5.26, 0.012, -2);
+    if(wild && b===7){ mat.emissive.setHex(0xf13a06);mat.metalness=.06 }
+    if(wild && b===2){mat.transparent=true; mat.opacity=.76}
+    for (const [x,z,w,l,y] of pools??sides.map(s=>[s*5.26,-2,6.7,30,.012])) {
+      const mesh = new T.Mesh(new T.PlaneGeometry(w, l).rotateX(-PI / 2), mat);
+      mesh.position.set(x,y,z);
       obj.add(mesh);
     }
   }
@@ -580,7 +594,7 @@ export async function land(d, q) {
   function illuminate(scene, l) {
     if (!l) {
       scene.background.setHex(sky);
-      scene.fog = new T.FogExp2(sky, fog);
+      scene.fog = wild && [1,4,5,6].includes(b)?new T.Fog(sky,[0,5,0,0,8,2,4,0][b],b===5?34:43):new T.FogExp2(sky, fog);
       if ([3, 7].includes(b)) scene.environmentIntensity = 0.43;
     }
     const flame = new T.PointLight(camp ? 0xff7c28 : accent, camp ? 13 : hall ? 39 : 19, 13);
@@ -599,7 +613,8 @@ export async function land(d, q) {
     get opening() {
       return opening;
     },
-    hint: hall
+    dispose:()=>animal?.dispose?.(),
+    hint: wild?routes[b][1]:hall
       ? 'Prueba los seis estados de la puerta'
       : camp
         ? 'Refugio · ' + d.name
