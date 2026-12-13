@@ -614,6 +614,10 @@ const LOOK = {
   hongo: { tex: 'flesh', skin: 0x9a5a3a, belly: 0xd8ccb0, dark: 0x5a4a38, gill: 0xb8a888, eye: 0xc0ff80, rig: fungusRig },
 };
 
+// Reserva durante el streaming, también para navegadores sin decodificador.
+LOOK.lince = { ...LOOK.lobo, skin: 0x957153 };
+LOOK.oso = { ...LOOK.jabali, skin: 0x4f3424 };
+LOOK.zorro = { ...LOOK.lobo, skin: 0xb35e30 };
 const TEMPL = {};
 function template(spec) { if (!TEMPL[spec]) { setLod(0.35 + 0.45 * (speciesV(spec)?.rad ?? 1)); const R = LOOK[spec].rig(); setLod(1); TEMPL[spec] = { parts: bake(R, LOOK[spec]), meta: R.meta }; } return TEMPL[spec]; }
 
@@ -679,6 +683,7 @@ export class BeastModel {
   update(gv, t, dt, ctx = {}) {
     const root = this.root, a = gv.atk;
     // rumbo: hacia el ataque o hacia donde se mueve; quieta, hacia donde mira la IA
+    let step05 = 0;
     if (this.prev) {
       const dx = gv.x - this.prev.x, dy = gv.y - this.prev.y, sp = Math.hypot(dx, dy);
       let want = null;
@@ -692,6 +697,7 @@ export class BeastModel {
       const M = this.meta, A = (0.42 + 0.25 * Math.min(1.6, this.speed / 4)) * Math.max(0.12, Math.min(1, this.speed / 3.2));   // la amplitud real (× «moving» de _quad)
       const k = M.kind === 'quad' && M.legH > 0 ? Math.PI / (2 * M.legH * (gv.V?.scale || 1) * this.leaderK * Math.sin(A)) / (M.gait === 'hop' ? 0.8 : 1) : (M.step ?? 2.2);   // el salto usa w·0,8
       this.walk += sp * k;
+      step05 = sp;
     } else { this.prev = { x: gv.x, y: gv.y }; }
     this.prev.x = gv.x; this.prev.y = gv.y;
     root.position.set(gv.x, 0, gv.y);
@@ -719,7 +725,7 @@ export class BeastModel {
     const eyes = this.p.eyes;
     if (eyes) eyes.visible = !this.wild && !dead && !gv.sleeping && !gv.stone && (gv.state === 1 || post === 'warn' || (ctx.night && !!gv.glow) || this.meta.kind === 'biped' && !gv.stone);
 
-    if (['lobo','jabali','caiman'].includes(this.spec) && ctx.distance05 < 36 && !this.loading05) {
+    if (['lobo','jabali','caiman','oso','lince','zorro'].includes(this.spec) && ctx.distance05 < 36 && !this.loading05) {
       this.loading05=true;
       wild05(this.spec).then(view=>{
         if(this.expired){view.dispose();return;}
@@ -729,7 +735,7 @@ export class BeastModel {
       }).catch(e=>console.warn('Se conserva la malla de reserva',this.spec,e));
     }
     if(this.wild){
-      this.wild.update(gv,t,this.speed*dt/Math.max(.1,root.scale.x),wind,strike,dk,this.skin.emissive,ctx.distance05,dt);
+      this.wild.update(gv,t,step05/Math.max(.1,root.scale.x),wind,strike,dk,this.skin.emissive,ctx.distance05,dt);
       if(dead&&!gv.carcass&&gv.deadT>1.6) root.position.y-=Math.min(4,(gv.deadT-1.6)*.6);
       return;
     }

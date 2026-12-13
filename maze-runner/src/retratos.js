@@ -1,3 +1,4 @@
+import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import * as T from '../vendor/three.module.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
@@ -311,10 +312,16 @@ export function expression(g, surface) {
 }
 
 export const doctor = async (high) =>
-  (await new GLTFLoader().loadAsync(high ? 'art05/mara.glb' : 'models/mara05.glb')).scene;
+  (
+    await new GLTFLoader()
+      .setMeshoptDecoder(MeshoptDecoder)
+      .loadAsync(high ? 'art05/mara.glb' : 'models/mara05.glb')
+  ).scene;
 export async function dressFirst(u, role) {
   const group =
-    role === 'mara' ? await doctor(false) : (await new GLTFLoader().loadAsync('models/' + role + '05.glb')).scene;
+    role === 'mara'
+      ? await doctor(false)
+      : (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/' + role + '05.glb')).scene;
   const tick = expression(
     group,
     () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79, side: T.DoubleSide }),

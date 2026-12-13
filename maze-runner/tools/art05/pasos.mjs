@@ -10,7 +10,11 @@ for (const seed of [4242, 71, 120, 1234, 666, 93817, 31337, 123456789]) {
   assert.deepEqual(w.grid, old.grid);
   const stable = ({ _st, ...data }) => data;
   assert.deepEqual(w.pk.feats.slice(0, old.pk.feats.length).map(stable), old.pk.feats.map(stable));
-  assert.deepEqual(w.pop.allSpawns(), old.pop.allSpawns());
+  assert.deepEqual(w.pop.allSpawns().slice(0, -3), old.pop.allSpawns());
+  assert.deepEqual(
+    w.pop.visitors.map((a) => a.spec),
+    ['zorro', 'lince', 'oso'],
+  );
   const day = survey(w).samples;
   for (let sid = 1; sid <= 8; sid++) w.reshuffleSector(sid, seed + 17);
   const night = survey(w).samples;

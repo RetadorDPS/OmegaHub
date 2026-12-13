@@ -1,3 +1,4 @@
+import {newcomers} from "./habitats.js";
 /* =============================================================
    Misión 6B (parte 1, §18–26) — Población de las Ruinas Exteriores.
 
@@ -79,6 +80,7 @@ class Population {
     this.lairs.push(...this._l2.lairs); this.encounters.push(...this._l2.encounters);
     delete this._l2;
     this._alphas();
+    if (w.art053) this.visitors = newcomers(w, this.allSpawns());
     for (const q of [...this.lairs, ...this.stashes]) this.byId.set(q.id, q);
   }
 
@@ -87,6 +89,7 @@ class Population {
     const out = [];
     for (const s of this.w.sectors) for (const sp of this.spawns[s.id] || []) out.push(sp);
     for (const s of this.w.sectors) for (const sp of this.spawns2[s.id] || []) out.push(sp);
+    if (this.visitors) out.push(...this.visitors);
     return out;
   }
 

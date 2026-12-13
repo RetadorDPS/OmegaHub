@@ -61,7 +61,7 @@ function check(id, model, update) {
 }
 for (const id in anatomy05) {
   const model = await wild05(id);
-  for (const dist of ['oso', 'zorro'].includes(id) ? [1] : [1, 22]) {
+  for (const dist of [1, 22]) {
     function sample(t, p) {
       model.update({}, t, [0, 0.04, 0.08, 0][p], 0, p === 3 ? Math.sin(3 * t) ** 2 : 0, 0, new T.Color(), dist);
     }
@@ -79,4 +79,4 @@ for (let j = 0; j < 4; j++)
     assert.ok(rows.at(-1).radius < def[3], 'Radio de giro ' + def[0]);
     model.dispose();
   }
-await fs.writeFile('docs/codex/arte-05/lote2/deformacion.json', JSON.stringify(rows, null, 2));
+await fs.writeFile('docs/codex/arte-05/lote3/deformacion.json', JSON.stringify(rows, null, 2));

@@ -301,6 +301,27 @@ export const LEGACY_SPECIES = {
   palido: { name: 'Pálido', plan: 'humanoide sin ojos', biomes: ['clasico'], beh: ['emboscador', 'nocturno', 'cazador_manada'] },
 };
 
+// Población solitaria de las Ruinas Exteriores. Reutiliza el botín y las
+// curvas de una presa, un acechador y un territorial de su mismo rango.
+SPECIES.zorro = {
+  ...SPECIES.liebre, layer: 3, plan: 'zorro', name: 'Zorro de los contrafuertes', plural: 'Zorros de los contrafuertes',
+  biomes: ['bosque'], group: [1, 1], desc: 'Un solitario de patas oscuras. Rastrea las migas entre los árboles.',
+  night: { ...SPECIES.liebre.night, act: 'roam' }, tell: 'Al oírte levanta la cola y huye por un camino lateral.',
+};
+SPECIES.lince = {
+  ...SPECIES.lobo, layer: 3, plan: 'lince', name: 'Lincespino', plural: 'Lincespinos', group: [1, 1], lair: null,
+  desc: 'Felino moteado del Foso Seco. Los pinceles de las orejas asoman entre los derrumbes.',
+  day: { ...SPECIES.lobo.day, beh: ['territorial','solitario'] },
+  night: { ...SPECIES.lobo.night, beh: ['depredador','solitario'] },
+  tell: 'Caza solo al anochecer. Encoge el cuello justo antes del salto.',
+};
+SPECIES.oso = {
+  ...SPECIES.jabali, layer: 3, plan: 'oso', name: 'Oso de los Arcos', plural: 'Osos de los Arcos', group: [1, 1], lair: null,
+  biomes: ['bosque'], desc: 'De lomo pardo y hombros altos. Escarba entre las raíces en busca de larvas.',
+  day: { ...SPECIES.jabali.day, atk: { near: 'swipe', nearR: 2.3 } },
+  night: { ...SPECIES.jabali.night, atk: { near: 'swipe', nearR: 2.3 } },
+  tell: 'Si se planta delante de ti está defendiendo su territorio. Dale espacio.',
+};
 export const SPECIES_IDS = Object.keys(SPECIES);
 
 /** Cifras de una especie con la forma de VARIANTS (las usa entities.js y rpg.js). */

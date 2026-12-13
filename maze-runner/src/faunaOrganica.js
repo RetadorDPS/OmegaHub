@@ -1,3 +1,4 @@
+import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import * as T from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 
@@ -7,6 +8,7 @@ export const anatomy05 = {
   jabali: [0.52, 0.716, 0.23, 0.635, 0.413, 0.18, 1.15],
   caiman: [0.577, 0.58, 0.105, 0.211, 0.399, 0.15, 1],
   zorro: [0.558, 0.584, 0.222, 0.673, 0.369, 0.23, 0.69],
+  lince: [0.351, 0.467, 0.177, 0.546, 0.282, 0.197, 1.1],
   oso: [0.72, 0.742, 0.316, 0.81, 0.477, 0.279, 1.32],
 };
 const cache = new Map();
@@ -22,13 +24,13 @@ function rig(g, spec) {
       y = p.getY(i),
       z = p.getZ(i);
     const head = smooth(z, neck - 0.114, neck + 0.16) * smooth(y, height * 0.44, height * 0.84);
-    const tail = smooth(-z, hip - 0.072, hip + 0.1),
+    const tail = smooth(-z, hip - 0.072, hip + 0.1) * (reptile ? 1 : smooth(y, 0.11, height * 0.66)),
       tip = tail * smooth(-z, hip + 0.22, hip + 0.62);
     const paw = reptile
       ? smooth(Math.abs(x), 0.209, 0.361)
       : (1 - smooth(y, height * 0.49, height * 1.013)) *
         smooth(Math.abs(z), 0.09, leg * 0.8) *
-        smooth(Math.abs(x), 0.025, 0.115);
+        smooth(Math.abs(x), 0.008, spec === 'lince' ? 0.061 : 0.09);
     const ankle = 1 - smooth(y, knee * 0.41, knee * 1.53);
     const n = 4 + (x > 0 ? 4 : 0) + (z > 0 ? 2 : 0);
     if (tail > 0.65 || (tail > 0 && !paw)) {
@@ -61,10 +63,11 @@ function mantle(shader) {
 }
 export async function wild05(spec) {
   if (!cache.has(spec)) {
-    const dir = ['oso', 'zorro'].includes(spec) ? 'art05' : 'models';
+    const dir = 'models';
     cache.set(
       spec,
       new GLTFLoader()
+        .setMeshoptDecoder(MeshoptDecoder)
         .loadAsync(dir + '/' + spec + '05.glb')
         .then(({ scene }) => {
           const mesh = scene.getObjectByName('Cuerpo');
@@ -134,7 +137,9 @@ export async function wild05(spec) {
       const low = gv.submerged ? 0.15 : rest ? height * 0.42 : wind * height * 0.126;
       const arc = spec === 'jabali' ? 0.29 : spec === 'oso' ? 0.18 : 0.11;
       const attack = strike * (gv.atk?.kind === 'leap' ? 0.27 : 0.1);
-      phase += Math.min(0.5, (step * Math.PI) / (2 * amplitude * scale));
+      // En apoyo la pata retrocede la distancia realmente recorrida. Se
+      // recupera por el aire en la otra mitad, sin invertir las dos fases.
+      if (flex > 0) phase += Math.min(Math.PI, (step * Math.PI) / (2 * amplitude * scale * flex));
       skin.emissive.copy(flash);
       obj.rotation.z = dk * 1.53;
       obj.position.y = attack + dk * (reptile ? 0.22 : 0.191) * scale;
@@ -154,7 +159,8 @@ export async function wild05(spec) {
           lower = bones[5 + 2 * j];
         const f = j % 2 ? 1 : -1;
         const a = phase + [0, Math.PI, Math.PI, 0][j] + (spec === 'oso' || reptile ? f * 0.59 : 0);
-        const swing = amplitude * flex * Math.cos(a);
+        const cycle = (a / Math.PI) % 2;
+        const swing = amplitude * flex * (cycle < 1 ? -Math.cos(a) : 3 - 2 * cycle);
         const lift = Math.max(0, Math.sin(a)) * flex;
         upper.position.z = f * leg + 0.43 * swing + f * (reptile ? -0.05 : 0.063) * lift;
         upper.position.y = height - low * 0.68 + 0.046 * lift;
