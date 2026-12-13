@@ -140,6 +140,12 @@ function buildFeature(bag, M, ft) {
   const w = ft.x1 - ft.x0, d = ft.y1 - ft.y0, cx = (ft.x0 + ft.x1) / 2, cy = (ft.y0 + ft.y1) / 2, h = ft.h;
   const s = seedOf(ft), long = w >= d;
   switch (ft.style) {
+    case 'conduit': {
+      const axis=long?'x':'z', length=long?w:d;
+      bag.add(M.stoneDark,cyl(h*.466,length,cx,h*.469,cy,axis,15));
+      for(const q of [-1,0,1])bag.add(M.stone,cyl(h*.5,.087,cx+(long?q:0)*length*.46,h*.5,cy+(long?0:q)*length*.46,axis,14));
+      break;
+    }
     case 'log': case 'column': {
       const r = h / 2, len = long ? w : d;
       if (ft.style === 'log') {

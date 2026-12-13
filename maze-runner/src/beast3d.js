@@ -717,7 +717,7 @@ export class BeastModel {
     else this.skin.emissive.setRGB(0, 0, 0);
     // ojos: brillan de noche (si el perfil lo dice), al cazar o al avisar
     const eyes = this.p.eyes;
-    if (eyes) eyes.visible = !dead && !gv.sleeping && !gv.stone && (gv.state === 1 || post === 'warn' || (ctx.night && !!gv.glow) || this.meta.kind === 'biped' && !gv.stone);
+    if (eyes) eyes.visible = !this.wild && !dead && !gv.sleeping && !gv.stone && (gv.state === 1 || post === 'warn' || (ctx.night && !!gv.glow) || this.meta.kind === 'biped' && !gv.stone);
 
     if (['lobo','jabali','caiman'].includes(this.spec) && ctx.distance05 < 36 && !this.loading05) {
       this.loading05=true;
@@ -729,7 +729,7 @@ export class BeastModel {
       }).catch(e=>console.warn('Se conserva la malla de reserva',this.spec,e));
     }
     if(this.wild){
-      this.wild.update(gv,t,this.speed*dt/Math.max(.1,root.scale.x),wind,strike,dk,this.skin.emissive,ctx.distance05);
+      this.wild.update(gv,t,this.speed*dt/Math.max(.1,root.scale.x),wind,strike,dk,this.skin.emissive,ctx.distance05,dt);
       if(dead&&!gv.carcass&&gv.deadT>1.6) root.position.y-=Math.min(4,(gv.deadT-1.6)*.6);
       return;
     }

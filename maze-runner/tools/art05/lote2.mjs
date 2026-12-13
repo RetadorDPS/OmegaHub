@@ -9,6 +9,8 @@ const browser = await chromium.launch({
 try {
   const tab = await browser.newPage({ viewport: { width: 1440, height: 860 }, serviceWorkers: 'block' });
   const errors = [];
+  tab.setDefaultTimeout(180000);
+  tab.setDefaultNavigationTimeout(180000);
   tab.on('console', (m) => {
     if (/reserva|THREE|Error/.test(m.text())) console.log(m.text().slice(0, 200));
   });
@@ -22,7 +24,7 @@ try {
   await tab.route(/googleapis|gstatic|supabase/, (r) => r.abort());
   const old = process.argv.includes('--antes');
   await tab.goto('http://127.0.0.1:' + (old ? 8051 : 8010) + '/index.html?diagnostico05=1');
-  await tab.waitForFunction(() => window.__maze?.diagnostico05, null, { timeout: 90000 });
+  await tab.waitForFunction(() => window.__maze?.diagnostico05, null, { timeout: 180000 });
   const proof = await tab.evaluate(async () => {
     const g = __maze.game,
       r = g.renderer;
@@ -66,6 +68,7 @@ try {
       const camp = w.decor.campfire,
         { x, y } = camp;
       let e;
+      window.target052 = null;
       if (id === 'area') {
         pos(x - 2, y - 2, 0);
         focus([x - 6, 3.8, y - 6], [x + 2, 1.25, y + 0.8], 56);
@@ -74,31 +77,14 @@ try {
         pos(150, 217, Math.PI / 2);
         focus([154, 2.4, 214], [148, 2.9, 227], 48);
       } else if (id === 'bosque') pos(206, 221, 0.8, 0.07);
-      else if (id === 'sector' || id === 'nave') {
-        // Buscar cruces y corredores transitables en el sector 1 de esta semilla.
-        let best = -1;
-        for (let z = 6; z < 145; z += 2)
-          for (let u = 110; u < 260; u += 2) {
-            if (w.regionAt(0, u, z) !== 1 || w.circleBlocked(0, u, z, 1.25)) continue;
-            for (let a = 0; a < 4; a++) {
-              const dir = (a * Math.PI) / 2,
-                dx = Math.cos(dir),
-                dz = Math.sin(dir);
-              let d = 0;
-              while (d < 32 && !w.circleBlocked(0, u + d * dx, z + d * dz, 0.81)) d++;
-              if (d < 9) continue;
-              let v = 0;
-              for (let s of [-1, 1])
-                for (let n = 2; n < 10; n++)
-                  if (!w.circleBlocked(0, u + dx * 6 + s * dz * n, z + dz * 6 + s * dx * n, 0.4)) v++;
-              const score = id === 'sector' ? d - v * 0.7 : v * 3 + d * 0.15;
-              if (score > best) {
-                best = score;
-                pos(u, z, dir, -0.13);
-              }
-            }
-          }
-        if (best < 0) throw Error('sector');
+      else if (id === 'sector') pos(209, 105, 0, -0.12);
+      else if (id === 'nave') pos(277, 69, Math.PI, -0.091);
+      else if (id === 'dovela') {
+        pos(146, 19.65, Math.PI / 2, 0.12);
+        if (r.pk3d) r.pk3d.t = 0;
+      } else if (id === 'arco') {
+        pos(123, 86, Math.PI / 2);
+        focus([123, 1.34, 86], [123, 3.54, 93], 64);
       } else if (['silas', 'brann', 'teo', 'mara'].includes(id)) {
         const v = g.camp.vendor(id);
         pos(v.x + 2, v.y, Math.PI);
@@ -108,7 +94,9 @@ try {
           const u = m.userData.head;
           u.updateWorldMatrix(true, true);
           const T = r.camera.position.constructor;
-          r.camera.position.copy(u.localToWorld(new T(id === 'brann' ? -0.19 : 0.141, 0.072, 0.728)));
+          r.camera.position.copy(
+            u.localToWorld(new T(id === 'brann' ? 0.08 : 0.141, 0.072, id === 'brann' ? 0.54 : 0.728)),
+          );
           r.camera.lookAt(u.localToWorld(new T(0, 0.04, 0)));
           r.camera.fov = 36;
           r.camera.updateProjectionMatrix();
@@ -159,6 +147,8 @@ try {
         'paso',
         'choza',
         'bosque',
+        'arco',
+        'dovela',
         'sector',
         'nave',
         'mara',
@@ -173,11 +163,11 @@ try {
     await tab.waitForTimeout(600);
     if (!old && ['teo', 'brann', 'silas', 'mara'].includes(name))
       await tab.waitForFunction((n) => !!__maze.game.renderer.vendorModels.get(n)?.g.userData.face05, name, {
-        timeout: 35000,
+        timeout: 90000,
       });
     if (!old && point.cid)
       await tab.waitForFunction(() => !!__maze.game.renderer.gModels.get(window.target052)?.wild, null, {
-        timeout: 30000,
+        timeout: 90000,
       });
     const [image, stat] = await tab.evaluate((n) => {
       frame052();
@@ -199,8 +189,10 @@ try {
     console.log(name, JSON.stringify(proof.rows[name]));
     fs.writeFileSync(out + (old ? 'antes-' : '') + name + '.jpg', Buffer.from(image, 'base64'));
   }
-  if (!names.length)
-    fs.writeFileSync(out + (old ? 'antes' : 'partida') + '.json', JSON.stringify({ ...proof, errors }, null, 2));
+  const dataPath = out + (old ? 'antes' : 'partida') + '.json';
+  if (names.length && fs.existsSync(dataPath))
+    proof.rows = { ...JSON.parse(fs.readFileSync(dataPath)).rows, ...proof.rows };
+  fs.writeFileSync(out + (old ? 'antes' : 'partida') + '.json', JSON.stringify({ ...proof, errors }, null, 2));
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

@@ -1,3 +1,4 @@
+import { supports } from './galerias.js';
 /* =============================================================
    Misión 5B — Capa de parkour (lógica; sin three.js ni DOM).
 
@@ -277,6 +278,7 @@ export class ParkourLayer {
       if (!TEMPLATES[b]) continue;
       this._sector(s, b);
     }
+    supports(this, PK);
   }
 
   /** Celda libre para colocar (suelo, no reservada, sin obstáculo, sin sala secreta). */

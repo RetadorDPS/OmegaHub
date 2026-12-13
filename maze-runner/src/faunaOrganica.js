@@ -88,7 +88,7 @@ export async function wild05(spec) {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
-    totalEmissiveRadiance+=diffuseColor.rgb*.159;`,
+    totalEmissiveRadiance+=diffuseColor.rgb*${reptile ? '0.358' : '0.159'};`,
     );
   };
   skin.customProgramCacheKey = () => (reptile ? 'caiman05' : 'pelo05');
@@ -127,10 +127,10 @@ export async function wild05(spec) {
       skin.dispose();
       obj.removeFromParent();
     },
-    update(gv, t, step, wind, strike, dk, flash, distance = 0) {
+    update(gv, t, step, wind, strike, dk, flash, distance = 0, dt = 1 / 30) {
       if (farGeometry && (distance > 15 || distance < 12)) body.geometry = distance > 15 ? farGeometry : geo;
       const rest = gv.sleeping || ['sleep', 'rest', 'stone'].includes(gv.posture);
-      const flex = rest || dk ? 0 : Math.min(1, step / 0.04);
+      const flex = rest || dk ? 0 : Math.min(1, step / Math.max(0.001, 1.2 * dt));
       const low = gv.submerged ? 0.15 : rest ? height * 0.42 : wind * height * 0.126;
       const arc = spec === 'jabali' ? 0.29 : spec === 'oso' ? 0.18 : 0.11;
       const attack = strike * (gv.atk?.kind === 'leap' ? 0.27 : 0.1);
