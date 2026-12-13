@@ -160,3 +160,5 @@ U7: auditoría de contenido (`docs/fase6/AUDITORIA_CONTENIDO_M6B1.md`) y sistema
 > Rama experimental Codex 01 · 2026-12-12 · [Santuario del Guardián](../codex/santuario-01/README.md). Independiente de 7B y 7C, sin cambios en producción.
 
 > Rama experimental Codex 02 · 2026-12-13 · [Visual Lab](../codex/visual-lab/README.md). Visor independiente, pendiente de evaluación del propietario. No inicia la misión 7C.
+
+> Codex 02 · [Revisión visual para otro chat](../codex/visual-lab/PARA_CHATGPT.md), con las imágenes y pruebas de ae4b82d.

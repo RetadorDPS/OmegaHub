@@ -1,5 +1,7 @@
 # Maze Runner — Visual Lab
 
+[Revisión para otro chat](PARA_CHATGPT.md) · [PDF con las capturas comentadas](REVISION.pdf)
+
 **Experimento 02 · El taller del estuario** · `codex/visual-lab-02` desde [0803c3a](https://github.com/RetadorDPS/OmegaHub/commit/0803c3a). Conserva [el Santuario de Irión](../santuario-01/README.md). Este prototipo independiente no inicia una partida ni escribe en el inventario, las dificultades o el cooperativo.
 
 ![La calzada de los sellos en tercera persona](juego.jpg)
