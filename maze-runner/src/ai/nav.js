@@ -91,6 +91,16 @@ function buildExt(w) {
       if (lx + 1 < LW && open(i, i + 1)) edge[i] |= 1;
       if (ly + 1 < LH && open(i, i + LW)) edge[i] |= 2;
     }
+    // Los animales no suben las escaleras. El eje central discurre bajo el
+    // tablero y permite rodear los dos accesos sin atravesar los peldaños.
+    if (!f) for (const q of w.courts || []) {
+      if (q.sid > 2) continue;
+      const i = Math.floor(q.z / DIL) * LW + Math.floor(q.x / DIL);
+      for (const sign of [-1, 1]) {
+        if (q.sid === 1) edge[i - LW + sign] &= ~2;
+        else edge[i - 1 + sign * LW] &= ~1;
+      }
+    }
     E.type.push(type); E.door.push(door); E.anc.push(anc); E.edge.push(edge); E.phys.push(phys);
   }
   return E;
@@ -102,6 +112,7 @@ export class Navigation {
   constructor(world, opts = {}) {
     this.w = world;
     this.version = 0;
+    this.courtRevision = world.courtRevision;
     this.budget = NAV_BUDGET;
     this.stats = { searches: 0, expanded: 0, failed: 0, deferred: 0 };
     this.ext = world.r1 && world.xl && !opts.legacy ? buildExt(world) : null;   // legacy: solo la Región 1 (como antes de M3; lo usa test-nav)
@@ -121,6 +132,11 @@ export class Navigation {
   frame() {
     this.budget = NAV_BUDGET;
     const w = this.w;
+    // Una reorganización puede ocurrir también durante restoreRun().
+    if (this.ext && this.courtRevision !== w.courtRevision) {
+      this.ext = buildExt(w);
+      this.courtRevision = w.courtRevision;
+    }
     let sig = (w.version || 0) * 8192;
     for (let i = 0; i < w.doors.length; i++) if (w.doors[i].open < DOOR_PASS) sig += 1 << (i % 13);
     if (this.ext) { const gs = w.gates || []; for (let i = 0; i < gs.length; i++) if (gs[i].open < DOOR_PASS) sig += 3 << ((i * 2 + 1) % 13); }

@@ -13,7 +13,9 @@ export function survey(w) {
   const solid = (x, z) => w.grid[0][z * w.W + x] === 1;
   for (const b of w.blocks) {
     if (!b.sector) continue;
-    const landmarks = w.pk ? fronts(w, b) : [];
+    const room = w.courts?.find(a => a.sid === b.sector);
+    const inside = (x,z) => room && Math.abs(x-room.x)<17 && Math.abs(z-room.z)<17;
+    const landmarks = w.pk ? fronts(w, b).filter(a => !inside(a.x,a.z)) : [];
     for (const a of landmarks) {
       const cx = Math.floor(a.x / VIS_CHUNK),
         cy = Math.floor(a.z / VIS_CHUNK),
@@ -25,6 +27,7 @@ export function survey(w) {
     if (![1, 2].includes(b.sector)) continue;
     for (let x = b.x0 + 9; x < b.x0 + b.w - 6; x += 6)
       for (let z = b.y0 + 9; z < b.y0 + b.h - 6; z += 6) {
+        if (inside(x,z)) continue;
         if (landmarks.some((a) => Math.hypot(a.x - x, a.z - z) < 7)) continue;
         const cl = w.cliffRect;
         if (cl && x <= cl.x1 && x >= cl.x0 && z <= cl.y1 && z >= cl.y0) continue;

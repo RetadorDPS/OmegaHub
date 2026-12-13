@@ -14,6 +14,7 @@
      usarlos cuando haga falta.
    ============================================================= */
 
+import {layout054} from './recintos.js';
 import { rollLoot, rollLootAt, countKill } from './loot.js';
 import { physicalLoot, collector, dropLoot, takeBag } from './lootdrop.js';
 import { stageAt } from './data/territory.js';
@@ -319,7 +320,7 @@ export class Game {
     this.lastDeath = null;
     this.reshuffleLog = [];
     const art053 = !this._coopRun && !this._expRun && (!resume || resume.wx?.art053 === true);
-    this.world = new World(this.seed, art053);
+    this.world = new World(this.seed, art053, layout054(resume, art053));
     // Piloto web optativo, únicamente en una nueva partida individual de prueba.
     this.renderer?.art04?.dispose();
     if (this.renderer?.art04) this.renderer.art04 = null;

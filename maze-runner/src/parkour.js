@@ -160,6 +160,7 @@ export class ParkourLayer {
     for (const ft of L) {
       if (!hitBox(ft, x, y, r)) continue;
       let blocks, obstacle = ft;
+      if (ft.under && (c.z || 0) + 1.8 <= ft.under) continue;
       if (ft.k === PK.CRAWL) {
         if (who === 'player') blocks = !(c.crouch || (c.z || 0) >= ft.top - MOVE.step);
         else if (who === 'npc') blocks = false;
@@ -245,7 +246,7 @@ export class ParkourLayer {
     let best = null, bt = Infinity;
     const L = this.near(f, x - 1.6, y - 1.6, x + 1.6, y + 1.6);
     for (const ft of L) {
-      if (ft.k === PK.CRAWL) continue;
+      if (ft.k === PK.CRAWL || (ft.under && z + 1.8 <= ft.under)) continue;
       if (ft.h <= z + MOVE.step) continue;                      // ya está encima o es un escalón
       const t = rayBox(ft, x, y, dx, dy, 0.3);
       if (t === null || t > 1.15 || t >= bt) continue;
