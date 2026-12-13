@@ -125,7 +125,7 @@ async function expedition(mode, minutes) {
     for (const q of g.disc?.layer?.pois || []) if (q.floor === 0) spots.push({ q, sys: g.disc, kind: q.kind });
     for (const q of g.explore?.remains || []) if (!q.edda && (q.floor ?? 0) === 0) spots.push({ q: { ...q, floor: 0 }, sys: g.explore, kind: 'caído' });
     S.spotsTotal = spots.length;
-    const left = spots.filter((s) => w.regionAt(0, s.q.x, s.q.y) !== 0);
+    const left = spots.filter((s) => w.regionAt(0, s.q.x, s.q.y) !== 0), later = [];
     // estado del camino
     let path = null, pi = 0, goal = null, best = Infinity, stuck = 0, fightT = 0, fleeT = 0, atkCd = 0, healCd = 0, equipCd = 0, snapT = 0;
     const pk = w.pk, pkBlocked = pk && pk.blocked;
@@ -148,12 +148,17 @@ async function expedition(mode, minutes) {
         if (a) { a._botSkip = true; if (go(a.x, a.y, { item: a })) return; }
         else { S._areaDone = true; S.areaLeftAt = Math.round(S.t); }
       }
-      // 3) el sitio con contenido más cercano
+      // 3) el sitio con contenido más cercano. Lo que ahora no tiene camino (de noche
+      // se cierran las puertas de la Región 1; un portón espera su palanca) se
+      // vuelve a intentar más tarde: antes se descartaba para siempre y, tras una
+      // noche encerrado, el arnés se quedaba parado el resto de la partida
+      for (let i = later.length - 1; i >= 0; i--) if (later[i].retryAt <= S.t) left.push(later.splice(i, 1)[0]);
       while (left.length) {
         left.sort((a, b) => Math.hypot(a.q.x - p.x, a.q.y - p.y) - Math.hypot(b.q.x - p.x, b.q.y - p.y));
         const s = left.shift();
         if (go(s.q.x, s.q.y, { spot: s })) return;
-        S.unreachable++;
+        if (!s.failed) { s.failed = true; S.unreachable++; }
+        s.retryAt = S.t + 20; later.push(s);
       }
       goal = null; path = null;
     };
@@ -266,7 +271,7 @@ async function expedition(mode, minutes) {
         S.mats = matsSum() - S.matsStart; S.coins = (p.coins | 0) - S.coinsStart; S.level = p.level || 1;
         S.matsBy = { ...p.mats };
         S.bagsPicked = S.itemsPicked.lootbag || 0;
-        S.spotsLeft = left.length;
+        S.spotsLeft = left.length + later.length;
         S.popDead = g.fauna?.pop?.dead || w.pop?.dead || null;
         if (g.crew) S.crew = g.crew.list.map((c) => ({ name: c.name, role: c.role, state: c.state, lvl: c.lvl, xp: c.xp, kills: c.kills, chests: c.chests, bag: c.bag.length, gear: Object.values(c.gear || {}).filter(Boolean).map((i) => `${i.def}/${i.rar}`) }));
         S.equipped = Object.fromEntries(Object.entries(G.on).filter(([, v]) => v).map(([k, v]) => [k, `${v.def}/${v.rar}`]));

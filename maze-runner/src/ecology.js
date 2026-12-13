@@ -402,6 +402,9 @@ export class Ecology {
     if (!best) return;
     g.ecoEat = { c: best, until: t + 40, scav: true };
     g.act = 'roam'; g.actHold = t + 40;
+    // M7C: si andaba rastreándote a ciegas (SEARCH), el olor seguro de la carroña
+    // gana: antes guardaba el cadáver como objetivo pero seguía buscándote
+    if (g.state === SEARCH) { g.state = PATROL; g.stT = 0; }
     this.metrics.scav++;
     const p = this.game.player;
     if (g._ecoD < 30) { this.know(g.spec, 'carroña'); this.fauna._tell('scav_' + g.spec, `🦴 ${SPECIES[g.spec].plural} acuden al olor del cadáver.`, 2.6); }

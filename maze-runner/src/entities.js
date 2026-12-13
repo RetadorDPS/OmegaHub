@@ -421,7 +421,9 @@ export class Griever {
       else { this.updateAttack(dt, game, S); return true; }
     }
     const dx = B.x - this.x, dy = B.y - this.y, l = d || 1;
-    const reach = (this.variant === 'bruto' ? 3.0 : 2.2) * Math.min(1.3, this.V.scale || 1);
+    // M7C: el alcance cuenta los dos cuerpos: entre criaturas grandes los cuerpos
+    // sólidos las separan más allá de 2,2 u y la más pequeña nunca llegaba a morder
+    const reach = Math.max((this.variant === 'bruto' ? 3.0 : 2.2) * Math.min(1.3, this.V.scale || 1), eco ? (this.rad || 0.5) + (B.rad || 0.5) + 1.15 : 0);
     this.fx = dx / l; this.fy = dy / l;
     if (d < reach) {
       if (!(this.attackCd > 0)) {
@@ -437,9 +439,27 @@ export class Griever {
     if (!w.hasLineOfSight(this.floor, this.x, this.y, B.x, B.y, 26)) { this.foe = null; if (eco) this.ecoHunt = null; return false; }
     // M6C: tras una presa, el arranque es más rápido que contra un compañero armado
     const sp = S.chase * (eco ? 1.1 : 0.9) * (this.spdMul || 1) * (this.slowT > 0 ? 0.55 : 1) * dt;
-    const nx = this.x + this.fx * sp, ny = this.y + this.fy * sp;
+    // M7C: en línea recta se quedaba para siempre contra un tronco, una roca o
+    // la esquina de un pilar entre los dos (pelea «congelada» a 4 u, sin daño):
+    // si el paso directo no avanza, sigue la ruta A* y, si tampoco, se desliza
+    let mx = this.fx, my = this.fy;
+    if (this.foeStuckT > 0.4 && game.nav) {
+      const pf = this.pf || (this.pf = new PathFollower());
+      const s = pf.steer(game.nav, this, B.x, B.y, dt);
+      if (s) { const sl = Math.hypot(s.x, s.y) || 1; mx = s.x / sl; my = s.y / sl; }
+    }
+    const x0 = this.x, y0 = this.y;
+    const nx = this.x + mx * sp, ny = this.y + my * sp;
     if (!w.circleBlocked(this.floor, nx, this.y, this.rad)) this.x = nx;
     if (!w.circleBlocked(this.floor, this.x, ny, this.rad)) this.y = ny;
+    if (Math.hypot(this.x - x0, this.y - y0) < sp * 0.25) {
+      const qx = -my, qy = mx, pref = (this.id & 1) ? 1 : -1;
+      for (const sg of [pref, -pref]) {
+        const ax = this.x + qx * sg * sp, ay = this.y + qy * sg * sp;
+        if (!w.circleBlocked(this.floor, ax, ay, this.rad)) { this.x = ax; this.y = ay; break; }
+      }
+      this.foeStuckT = (this.foeStuckT || 0) + dt;
+    } else if (this.foeStuckT > 0) this.foeStuckT = Math.max(0, this.foeStuckT - dt * 0.5);
     // M6C: cazar a otra criatura no es perseguirte a ti (no queda «en caza» contra el jugador)
     if (eco) { this.posture = 'hunt'; this.sleeping = false; }
     else { this.state = CHASE; this.alertTimer = S.alert; }
@@ -663,8 +683,9 @@ export class Griever {
       if (this.state === CHASE) {
         this.alertTimer -= dt;
         if (this.alertTimer <= 0 || pSafe) { this.state = SEARCH; this.alertTimer = 0; }
-      } else if ((this.spec ? hasBeh(this, game, 'depredador') : game.isNight && this.floor === FL.SURFACE) && !pSafe && d < 90 && (this.state === PATROL || this.state === RETURN)) {
+      } else if ((this.spec ? hasBeh(this, game, 'depredador') : game.isNight && this.floor === FL.SURFACE) && !pSafe && d < 90 && (this.state === PATROL || this.state === RETURN) && !this.ecoEat) {
         // v15.1: de noche cazan — te huelen y van acercándose a donde estás
+        // (M7C: no mientras va a comer a un cadáver: dejaba la carroña a medio camino)
         this.huntT = (this.huntT ?? 4 + Math.random() * 6) - dt;
         if (this.huntT <= 0 && game.huntSlotFree && !game.huntSlotFree(this)) this.huntT = 5 + Math.random() * 5;   // M5B: ya hay bastantes cazando
         else if (this.huntT <= 0) {

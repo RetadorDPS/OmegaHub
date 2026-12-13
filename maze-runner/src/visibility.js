@@ -95,21 +95,40 @@ export class Visibility {
     return this;
   }
 
+  /** Altura que tapa cada celda lógica (la más baja de su bloque físico; 0 si
+      cualquier celda física del bloque es transitable). Se calcula una vez por
+      planta: la rejilla no cambia después de construir el mundo. */
+  _hlog(floor) {
+    if (!this._hl) this._hl = [];
+    if (this._hl[floor]) return this._hl[floor];
+    const w = this.world, W = w.W, H = w.H, grid = w.grid[floor], wallH = w.wallH[floor];
+    const under = floor === FL.UNDER, lw = this.lw, lh = this.lh;
+    const out = new Float32Array(lw * lh);
+    for (let ly = 0; ly < lh; ly++) for (let lx = 0; lx < lw; lx++) {
+      let h = Infinity;
+      for (let py = ly * DIL; py < Math.min(H, ly * DIL + DIL) && h > 0; py++) {
+        for (let px = lx * DIL; px < Math.min(W, lx * DIL + DIL); px++) {
+          const pi = py * W + px;
+          if (grid[pi] !== T.WALL) { h = 0; break; }
+          if (!under) h = Math.min(h, (wallH[pi] || 54) / 16);
+        }
+      }
+      out[ly * lw + lx] = h;
+    }
+    return (this._hl[floor] = out);
+  }
+
   /** Lanza los rayos desde un punto y marca lo que se ve (sin borrar lo anterior).
       `stride` 2 = la mitad de rayos (para los puntos de apoyo). */
   _cast(floor, ox, oy, oz, far, stride = 1) {
-    const w = this.world, W = w.W, H = w.H;
-    const grid = w.grid[floor], wallH = w.wallH[floor];
-    const under = floor === FL.UNDER;
     const lw = this.lw, lh = this.lh;
     const sx = Math.floor(ox / DIL), sy = Math.floor(oz / DIL);
-    // altura del muro de una celda lógica (0 = se ve a través; Infinity = cierra)
-    const hOf = (lx, ly) => {
-      const px = Math.min(W - 1, lx * DIL + (DIL >> 1)), py = Math.min(H - 1, ly * DIL + (DIL >> 1));
-      const pi = py * W + px;
-      if (grid[pi] !== T.WALL) return 0;
-      return under ? Infinity : (wallH[pi] || 54) / 16;
-    };
+    // altura del muro de una celda lógica (0 = se ve a través; Infinity = cierra).
+    // M7C: se mira el bloque DIL×DIL entero, no sólo su centro: una rendija de
+    // una celda física en el borde del bloque dejaba ver un muro lejano que la
+    // oclusión había descartado (test-occlusion, caso de pasillo con hueco)
+    const hl = this._hlog(floor);
+    const hOf = (lx, ly) => hl[ly * lw + lx];
     this._mark(sx, sy);
     let steps = 0;
     for (let k = 0; k < RAYS; k += stride) {

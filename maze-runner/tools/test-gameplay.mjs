@@ -332,10 +332,12 @@ const dodge = await page.evaluate(async () => {
   gv.attackCd = 0; gv.state = 1;
   let dodged = false;
   const t0 = performance.now();
-  // esquiva justo cuando el Griever se lanza
+  // esquiva al final del aviso, justo antes de que se lance (lo que ve el jugador:
+  // el Griever se encoge y se compromete). Antes se pulsaba ya en pleno golpe, con
+  // cero fotogramas de margen: pasaba o fallaba según cayera el fotograma (M7C)
   while (performance.now() - t0 < 10000) {
-    await new Promise((r) => setTimeout(r, 10));
-    if (gv.atk && gv.atk.phase === 'strike') { g.input.press.dodge = true; break; }
+    await new Promise((r) => setTimeout(r, 5));
+    if (gv.atk && ((gv.atk.phase === 'wind' && gv.atk.t >= gv.atk.wind * 0.8) || gv.atk.phase === 'strike')) { dodged = gv.atk.phase; g.input.press.dodge = true; break; }
   }
   const h0 = p.health;
   await new Promise((r) => setTimeout(r, 900));
