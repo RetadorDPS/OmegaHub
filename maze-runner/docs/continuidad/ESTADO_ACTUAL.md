@@ -1,5 +1,7 @@
 # Estado técnico actual
 
+> **Arte 06 · Caja del Área · candidato de integración** en `codex/arte-06`, ejecución `4f28433` sobre v25.1. Codex integra arte y mide por escena. Claude valida la propuesta de entrega diaria, conecta el porte comercial, mide en teléfono y publica. [Criterios permanentes](../codex/arte-06/ESTANDAR.md) · [Contrato, evidencias y límites](../codex/arte-06/caja/README.md).
+
 > **Integración Arte 05 · 13 de diciembre de 2026.** Arte 05 lote 3 de Codex (`47fbfe11`) está integrado en `claude/funny-edison-k3a4i4` con la puerta de las altas de L3 y la integración funcional de zorro, lince y oso. Estado, pruebas, Previews y promoción: **[INTEGRACION_CLAUDE.md](../codex/arte-05/INTEGRACION_CLAUDE.md)** (documento de coordinación con Codex). Producción sigue en `a334e17` (`f7c1`) hasta que el propietario apruebe la Preview B.
 
 > Se actualiza en cada punto de control.

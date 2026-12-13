@@ -1,4 +1,4 @@
-> **Arte 06 · candidato de integración** en `codex/arte-06`, ejecución `a3318a2` sobre v25.1. Codex mantiene arte y recursos. Claude valida ingeniería, rendimiento físico y publicación. [Guía y pruebas](DESPLEGAR_CON_CLAUDE.md). La versión publicada sigue siendo independiente de este candidato.
+> **Arte 06 · Caja del Área · candidato de integración** en `codex/arte-06`, ejecución `4f28433` sobre v25.1. Codex integra arte y mide por escena. Claude valida la propuesta de entrega diaria, conecta el porte comercial, mide en teléfono y publica. [Criterios permanentes](docs/codex/arte-06/ESTANDAR.md) · [Contrato, evidencias y límites](docs/codex/arte-06/caja/README.md).
 
 > **Arte 05 · lote 3 integrado, pendiente de aprobación.** Codex (rama `codex/produccion-artistica-05`) dirige arte, modelado, materiales, equipamiento, criaturas, arquitectura, biomas, animación y optimización visual. Claude Code mantiene las funciones, integra y despliega en Vercel. Coordinación permanente: [INTEGRACION_CLAUDE.md](docs/codex/arte-05/INTEGRACION_CLAUDE.md) (Claude) y [DESPLEGAR_CON_CLAUDE.md](DESPLEGAR_CON_CLAUDE.md) (Codex). Producción: `a334e17` hasta que el propietario apruebe.
 
