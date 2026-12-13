@@ -115,12 +115,16 @@ export class BossModel {
     for (let k = 0; k < 4; k++) { const bar = at(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.8, 0.05), m.bronze), -0.66, 0.95, 0); bar.rotation.x = k * Math.PI / 4; torso.add(bar); }
     // cabeza: yelmo de piedra con ceño, rendija del ojo y corona rota
     const head = this.head = at(new THREE.Group(), 0.1, 1.75, 0); torso.add(head);
-    head.add(sc(at(Rd(141, 0.12), 0, 0.24, 0), 0.34, 0.32, 0.3));
+    head.add(sc(at(R(141, 0.12), 0, 0.24, 0), 0.34, 0.32, 0.3));   // M7C: piedra clara (la oscura se perdía en la penumbra de la cámara)
     head.add(sc(at(R(143, 0.1), 0.18, 0.36, 0), 0.18, 0.08, 0.3));               // ceño
     head.add(sc(at(R(145, 0.14), 0.16, 0.06, 0), 0.2, 0.12, 0.24));              // mandíbula
     head.add(band(0.48, 0.32, 0.29, m.bronze));
-    for (let k = 0; k < 5; k++) { if (k === 3) continue; const a = (k / 5) * Math.PI * 2; head.add(sc(at(new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), m.bronze), Math.cos(a) * 0.3, 0.62, Math.sin(a) * 0.27), 0.05, 0.22 - (k === 1 ? 0.1 : 0), 0.05)); }   // corona (una punta rota)
+    for (let k = 0; k < 5; k++) { if (k === 3) continue; const a = (k / 5) * Math.PI * 2; head.add(sc(at(new THREE.Mesh(new THREE.ConeGeometry(1, 1, 4), m.bronze), Math.cos(a) * 0.3, 0.62, Math.sin(a) * 0.27), 0.075, 0.32 - (k === 1 ? 0.16 : 0), 0.075)); }   // corona (una punta rota)
     this.eye = at(box(0.05, 0.07, 0.38, m.eye), 0.33, 0.28, 0); head.add(this.eye);
+    // M7C: runa de la frente y surcos de las mejillas: la cabeza se lee aun fuera de la luz de la sala (laten con el núcleo)
+    for (const [y, z, h, rx] of [[0.46, 0, 0.14, 0], [0.43, -0.05, 0.08, 0.9], [0.43, 0.05, 0.08, -0.9], [0.14, -0.12, 0.12, 0.25], [0.14, 0.12, 0.12, -0.25]]) {
+      const r = at(new THREE.Mesh(new THREE.BoxGeometry(0.02, h, 0.025), m.rune), 0.335, y, z); r.rotation.x = rx; head.add(r);
+    }
     // brazos (hombro a 1,4 del torso)
     const arm = (s) => {
       const sh = at(new THREE.Group(), 0, 1.38, s * 1.12); torso.add(sh);

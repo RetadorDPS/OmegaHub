@@ -356,16 +356,25 @@ function insectRig(o) {
   const R = new Rig();
   R.pivot('body', null, [0, o.bodyY, 0]);
   if (o.beetle) {
-    R.add('body', geo.half(), 'skin', [0, -0.05, 0.12], [0, 0, 0], [0.85, 0.72, 1.05]);
-    R.add('body', geo.box(), 'dark', [0, 0.18, 0.12], [0, 0, 0], [0.02, 0.62, 1.95], false);   // línea de los élitros
-    R.add('body', geo.sph(), 'skin', [0, 0.02, -0.92], [0, 0, 0], [0.58, 0.36, 0.32]);
-    R.add('body', geo.sph(), 'belly', [0, -0.12, 0.1], [0, 0, 0], [0.78, 0.2, 0.98]);
+    // M7C: dos élitros abombados con su sutura, pronoto con reborde, vientre segmentado: escarabajo, no balón
+    for (const s of [-1, 1]) {
+      R.add('body', tube([[s * 0.16, 0.0, -0.5, 0.26, 0.3, 0.06], [s * 0.22, 0.12, -0.2, 0.36, 0.5, 0.08], [s * 0.23, 0.12, 0.4, 0.36, 0.5, 0.08], [s * 0.16, 0.04, 0.95, 0.25, 0.32, 0.06], [s * 0.05, -0.04, 1.2, 0.07, 0.08, 0.03]], { seg: 14, upRef: [0, 1, 0], sideRef: [s, 0, 0], vK: 1.1, capA: 0.3, capB: 0.5 }), 'skin');
+      R.add('body', tube([[s * 0.38, 0.02, -0.4, 0.03, 0.035], [s * 0.58, 0.11, -0.1, 0.03, 0.035], [s * 0.58, 0.11, 0.45, 0.03, 0.035], [s * 0.4, 0.05, 0.95, 0.025, 0.03]], { seg: 5, upRef: [0, 1, 0] }), 'dark', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);   // reborde del élitro
+      for (const dx of [0.12, 0.34]) R.add('body', tube([[s * dx, 0.6, -0.15, 0.012, 0.014], [s * dx, 0.61, 0.35, 0.012, 0.014], [s * dx * 0.8, 0.34, 0.95, 0.01, 0.012]], { seg: 4, sub: 2, upRef: [0, 1, 0] }), 'dark', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);   // estrías
+    }
+    R.add('body', tube([[0, 0.5, -0.2, 0.014, 0.02], [0, 0.53, 0.35, 0.014, 0.02], [0, 0.3, 0.95, 0.012, 0.02]], { seg: 4, sub: 2, upRef: [0, 1, 0] }), 'dark', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);   // sutura
+    R.add('body', tube([[0, 0.02, -0.5, 0.44, 0.34, 0.1], [0, 0.04, -0.75, 0.42, 0.3, 0.1], [0, -0.02, -0.98, 0.3, 0.2, 0.1]], { seg: 14, upRef: [0, 1, 0], vK: 2.4, capB: 0.4 }), 'skin');   // pronoto
+    for (const s of [-1, 1]) R.add('body', clawGeo(0.2, 0.05, 0.4), 'horn', [s * 0.24, 0.2, -0.92], [-1.25, 0, s * 0.35], [1, 1, 1], false);   // cuernos del pronoto
+    for (let i = 0; i < 4; i++) R.add('body', geo.sph(), 'belly', [0, 0.0, -0.4 + i * 0.34], [0, 0, 0], [0.44 - i * 0.06, 0.09, 0.19], false);   // esternitos
   } else if (o.spider) {
     // M6C (E2): araña: cefalotórax y un abdomen grande y veteado detrás
     R.add('body', tube([[0, 0, 0.26, 0.12, 0.08, 0.08], [0, 0.02, 0.05, 0.25, 0.17, 0.14], [0, 0, -0.25, 0.2, 0.13, 0.12]], { seg: 12, vK: 3 }), 'skin');
     R.add('body', geo.sph(), 'skin', [0, 0.05, 0.25], [0, 0, 0], [0.07, 0.06, 0.08]);   // pedicelo
     R.add('body', tube([[0, 0.1, 0.22, 0.18, 0.18, 0.15], [0, 0.2, 0.48, 0.42, 0.37, 0.33], [0, 0.17, 0.82, 0.3, 0.27, 0.25], [0, 0.1, 1.0, 0.08, 0.08, 0.07]], { seg: 14, vK: 2 }), 'belly');
-    for (let i = 0; i < 3; i++) R.add('body', geo.sph(), 'dark', [0, 0.47 - i * 0.02, 0.32 + i * 0.2], [0, 0, 0], [0.12 - i * 0.02, 0.04, 0.07], false);
+    // M7C: cruz clara de la tejedora sobre el abdomen y pelos rígidos
+    R.add('body', tube([[0, 0.49, 0.3, 0.03, 0.016], [0, 0.555, 0.55, 0.035, 0.016], [0, 0.445, 0.85, 0.025, 0.016]], { seg: 5, sub: 2, upRef: [0, 1, 0] }), 'dark', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
+    for (const [z, y, w] of [[0.45, 0.545, 0.2], [0.66, 0.525, 0.15]]) R.add('body', tube([[-w, y - 0.07, z, 0.022, 0.013], [0, y, z, 0.026, 0.014], [w, y - 0.07, z, 0.022, 0.013]], { seg: 5, sub: 2, upRef: [0, 1, 0], sideRef: [0, 0, 1] }), 'dark', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; R.add('body', geo.cone(), 'leg', [Math.cos(a) * 0.3, 0.22 + Math.sin(a) * 0.26, 0.55 + (i % 3) * 0.08], [Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9], [0.008, 0.08, 0.008], false); }
   } else {
     R.add('body', geo.sph(), 'skin', [0, 0, 0], [0, 0, 0], [0.22, 0.2, 0.26]);
     R.add('body', geo.sph(), 'belly', [0, 0.12, 0.55], [-0.5, 0, 0], [0.18, 0.17, 0.48]);
@@ -373,13 +382,17 @@ function insectRig(o) {
   }
   R.pivot('head', 'body', o.beetle ? [0, 0, -1.2] : [0, 0.02, -0.28]);
   if (o.beetle) {
-    R.add('head', geo.sph(), 'dark', [0, 0, -0.1], [0, 0, 0], [0.32, 0.24, 0.26]);
+    R.add('head', geo.sph(), 'dark', [0, 0, -0.08], [0, 0, 0], [0.26, 0.2, 0.22]);
     R.add('head', geo.cone(), 'horn', [0, 0.12, -0.25], [-1.05, 0, 0], [0.09, 0.55, 0.09]);
     for (const s of [-1, 1]) R.add('head', geo.cone(), 'dark', [s * 0.16, -0.08, -0.3], [-1.35, s * 0.45, 0], [0.05, 0.3, 0.05]);
   } else if (o.spider) {
     R.add('head', geo.sph(), 'skin', [0, 0, -0.04], [0, 0, 0], [0.16, 0.13, 0.14]);
-    for (const s of [-1, 1]) R.add('head', geo.cone(), 'horn', [s * 0.07, -0.08, -0.14], [-2.4, 0, s * 0.2], [0.035, 0.16, 0.035]);   // quelíceros
-    for (const s of [-1, 1]) R.add('head', geo.sph(), 'eyeRed', [s * 0.05, 0.07, -0.13], [0, 0, 0], [0.035, 0.035, 0.035], false);
+    for (const s of [-1, 1]) {
+      R.add('head', tube([[s * 0.05, -0.04, -0.12, 0.05, 0.055], [s * 0.055, -0.12, -0.16, 0.04, 0.045], [s * 0.05, -0.17, -0.15, 0.025, 0.03]], { seg: 7, upRef: [0, 0, -1] }), 'skin');   // quelíceros
+      R.add('head', clawGeo(0.07, 0.015, 0.6), 'horn', [s * 0.05, -0.17, -0.15], [Math.PI, 0, -s * 0.3], [1, 1, 1], false);   // colmillos
+      R.add('head', tube([[s * 0.09, -0.06, -0.1, 0.02, 0.02], [s * 0.14, -0.02, -0.24, 0.018, 0.018], [s * 0.12, -0.12, -0.33, 0.015, 0.015]], { seg: 5, upRef: [0, 1, 0] }), 'leg', [0, 0, 0], [0, 0, 0], [1, 1, 1], false);   // pedipalpos
+    }
+    for (const [x, y, z, r] of [[0.035, 0.08, -0.13, 0.03], [-0.035, 0.08, -0.13, 0.03], [0.08, 0.1, -0.09, 0.018], [-0.08, 0.1, -0.09, 0.018], [0.03, 0.13, -0.08, 0.016], [-0.03, 0.13, -0.08, 0.016], [0.09, 0.07, -0.05, 0.014], [-0.09, 0.07, -0.05, 0.014]]) R.add('head', geo.sph(), 'eyeRed', [x, y, z], [0, 0, 0], [r, r, r], false);   // 8 ojos
   } else {
     R.add('head', geo.sph(), 'skin', [0, 0, -0.06], [0, 0, 0], [0.12, 0.12, 0.12]);
     for (const s of [-1, 1]) R.add('head', geo.sph(), 'eyeRed', [s * 0.09, 0.03, -0.08], [0, 0, 0], [0.07, 0.08, 0.07], false);
@@ -395,9 +408,9 @@ function insectRig(o) {
     const nm = 'l' + i + (s < 0 ? 'l' : 'r');
     const zz = o.beetle ? z * 1.4 - 0.2 : o.spider ? z * 0.32 - 0.05 : z * 0.3;
     const mid = o.spider ? 1.5 : 1;
-    R.pivot(nm, 'body', [s * (o.beetle ? 0.6 : o.spider ? 0.2 : 0.14), o.beetle ? -0.1 : -0.04, zz], [0, (o.beetle ? 0.4 : o.spider ? 0.42 : 0.5) * (i - mid) * -s, s * (o.beetle ? 1.0 : o.spider ? 1.55 : 2.2)]);
+    R.pivot(nm, 'body', [s * (o.beetle ? 0.55 : o.spider ? 0.2 : 0.14), o.beetle ? -0.1 : -0.04, zz], [0, (o.beetle ? 0.4 : o.spider ? 0.42 : 0.5) * (i - mid) * -s, s * (o.beetle ? 1.0 : o.spider ? 2.15 : 2.2)]);   // M7C: la araña lleva las rodillas por encima del cuerpo
     R.add(nm, tube([[0, 0.02, 0, o.legR * 1.25, o.legR * 1.25], [0, -o.l1 * 0.5, 0, o.legR * 1.05, o.legR * 1.15], [0, -o.l1, 0, o.legR * 0.8, o.legR * 0.8]], { seg: 7, upRef: [0, 0, -1], capB: 1 }), o.beetle ? 'dark' : 'leg');
-    R.pivot(nm + 'k', nm, [0, -o.l1, 0], [0, 0, -s * (o.beetle ? 1.7 : o.spider ? 2.0 : 2.6)]);
+    R.pivot(nm + 'k', nm, [0, -o.l1, 0], [0, 0, -s * (o.beetle ? 1.7 : o.spider ? 1.85 : 2.6)]);
     R.add(nm + 'k', tube([[0, 0, 0, o.legR * 0.75, o.legR * 0.75], [0, -o.l2 * 0.55, 0, o.legR * 0.62, o.legR * 0.62], [0, -o.l2 * 0.9, 0, o.legR * 0.35, o.legR * 0.35], [0, -o.l2 * 1.04, 0, o.legR * 0.12, o.legR * 0.12]], { seg: 6, upRef: [0, 0, -1], capB: 0.5 }), o.beetle ? 'dark' : 'leg');
     if (o.beetle || o.spider) for (let k = 0; k < 3; k++) R.add(nm + 'k', geo.cone(), o.beetle ? 'dark' : 'leg', [0, -o.l2 * (0.25 + k * 0.22), 0.0], [0, 0, Math.PI * 0.6], [o.legR * 0.25, o.legR * 1.4, o.legR * 0.25], false);   // espinas
     legs.push(nm);
@@ -579,7 +592,7 @@ const LOOK = {
   reptador: { tex: 'flesh', skin: 0xd8ccc0, belly: 0xc0a8a0, dark: 0x6a5a58, eye: 0xffffff, rig: () => segRig({ n: 6, seg: 0.38, r: 0.42, taper: 0.55, palps: true, bands: true }) },
   murcielago: { tex: 'fur', nose: 0x3a2622, skin: 0x4a3a34, dark: 0x1a1412, wingC: 0x3a2a26, eye: 0xff4020, rig: batRig },
   // M6C (E2): especies nuevas (mismos esqueletos, otras proporciones)
-  arana: { tex: 'chitin', skin: 0x3a2e26, belly: 0x6a5238, dark: 0xd8c8a0, leg: 0x2a221c, eye: 0xff2a10, rig: () => insectRig({ bodyY: 0.62, legR: 0.03, l1: 0.6, l2: 0.78, spider: true }) },
+  arana: { tex: 'chitin', skin: 0x3a2e26, belly: 0x6a5238, dark: 0xd8c8a0, leg: 0x2a221c, eye: 0xff2a10, rig: () => insectRig({ bodyY: 0.62, legR: 0.034, l1: 0.6, l2: 1.0, spider: true }) },
   serpiente: { tex: 'scale', skin: 0x5a6a34, belly: 0x1e2414, dark: 0x1a1a10, eye: 0xffc020, rig: () => segRig({ n: 14, seg: 0.21, r: 0.12, taper: 0.7, flat: 1.15, bands: true, snake: true }) },
   rata: { tex: 'fur', skin: 0x5a5048, belly: 0x8a7e70, dark: 0x2a2420, eye: 0xff5030, rig: () => quadRig({ len: 0.5, h: 0.28, hipH: 0.3, bodyR: [0.13, 0.13], neckLen: 0.08, neckR: 0.07, neckTilt: -0.3, headR: [0.07, 0.07, 0.1], snout: 0.1, snoutW: 0.55, ears: [0.06, 0.05], earSplay: 0.5, eyeK: 0.8, legR: 0.025, tail: { len: 0.5, r: 0.018, up: 1.4, droop: 0.12, mat: 'belly', tuft: false }, belly: true, step: 3.6 }) },
   hongo: { tex: 'flesh', skin: 0x9a5a3a, belly: 0xd8ccb0, dark: 0x5a4a38, gill: 0xb8a888, eye: 0xc0ff80, rig: fungusRig },
