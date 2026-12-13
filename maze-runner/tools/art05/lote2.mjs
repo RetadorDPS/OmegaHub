@@ -138,7 +138,39 @@ try {
     draw05();
     return { seed: w.seed, rows: {} };
   });
-  await tab.waitForFunction(() => __maze.game.renderer.charGroup?.userData.actor, null, { timeout: 150000 });
+  await tab.waitForFunction(() => __maze.game.renderer.charGroup?.userData.actor, null, { timeout: 240000 });
+  if (!old) {
+    await tab.waitForFunction(
+      () =>
+        ['brann', 'silas', 'teo', 'mara'].every(
+          (id) => __maze.game.renderer.vendorModels.get(id).g.userData.lod05,
+        ),
+      null,
+      { timeout: 120000 },
+    );
+    await tab.evaluate(() => {
+      for (const id of ['brann', 'silas', 'teo', 'mara']) {
+        const g = __maze.game.renderer.vendorModels.get(id).g,
+          m = g.getObjectByName(id + '05');
+        for (const [d, show] of [
+          [11, true],
+          [14, true],
+          [16, false],
+          [14, false],
+          [11, true],
+        ]) {
+          g.userData.lod05(d);
+          if (m.visible !== show) throw Error('LOD ' + id);
+        }
+      }
+    });
+  }
+  if (process.argv.includes('--saltos')) {
+    await (await import('./franquear.mjs')).crosses(tab, out);
+    assert.deepEqual(errors, []);
+    await browser.close();
+    process.exit(0);
+  }
   const names = process.argv.slice(2).filter((n) => !n.startsWith('--'));
   for (const name of names.length
     ? names

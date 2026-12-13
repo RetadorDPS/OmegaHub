@@ -18,8 +18,8 @@ import { supports } from './galerias.js';
               de una a otra; encima no frena el barro.
 
    Reglas de diseño (M5B §12–14, §17, §31):
-     · Nunca en la Región 1 salvo El Área (que no cambia: sus muros no se
-       mueven); nunca cerca de puertas, portones, escotillas, puntos de
+     · En Región 1 sólo en El Área y, desde Arte 05 L2, los apoyos de
+       galerias.js en celdas que se reabren. Lejos de puertas, portones, escotillas, puntos de
        aparición ni puntos de interés; nunca dentro de salas secretas.
      · Los muros monumentales NO se escalan: la altura no deja pasar
        ningún muro, puerta ni portón (las colisiones con la rejilla no

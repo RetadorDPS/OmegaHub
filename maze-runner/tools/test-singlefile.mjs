@@ -38,7 +38,7 @@ await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await
 await page.click('#btnStart');
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 180000 }).catch(() => {});
 await page.evaluate(() => window.__maze.game.skipIntro?.(true));
-await page.waitForFunction(()=>window.__maze.game.renderer.vendorModels.get('mara')?.g.userData.face05, {timeout: 60000}).catch(()=>{});   // modelos, texturas y audio desde las URLs blob
+await page.waitForFunction(()=>window.__maze.game.renderer.vendorModels.get('mara')?.g.userData.face05, {timeout: 180000}).catch(()=>{});   // modelos, texturas y audio desde las URLs blob
 
 const st = await page.evaluate(() => {
   const g = window.__maze.game, R = g.renderer;

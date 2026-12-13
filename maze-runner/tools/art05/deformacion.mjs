@@ -36,20 +36,23 @@ function check(id, model, update) {
     assert.ok(Math.abs(total - 1) < 1e-5);
   }
   const extent = new T.Box3();
+  let radius = 0;
   const v = new T.Vector3();
   for (let n = 0; n < 64; n++) {
     update(n / 16, Math.floor(n / 16));
     model.obj.updateMatrixWorld(true);
-    for (let j = 0; j < w.count; j += n ? 53 : 1) {
+    for (let j = 0; j < w.count; j++) {
       mesh.getVertexPosition(j, v).applyMatrix4(mesh.matrixWorld);
       assert.ok(Number.isFinite(v.lengthSq()));
       extent.expandByPoint(v);
+      radius = Math.max(radius, Math.hypot(v.x, v.z));
     }
   }
   const row = {
     id,
     triangles: g.index.count / 3,
     bones: mesh.skeleton.bones.length,
+    radius,
     min: extent.min.toArray(),
     max: extent.max.toArray(),
   };
@@ -73,6 +76,7 @@ for (let j = 0; j < 4; j++)
     const def = prototypes['a04.guardian.0' + (j + 1)];
     assert.ok(model.obj.getObjectByName(def[2]));
     check(def[q === 0 ? 1 : 0], model, model.tick);
+    assert.ok(rows.at(-1).radius < def[3], 'Radio de giro ' + def[0]);
     model.dispose();
   }
 await fs.writeFile('docs/codex/arte-05/lote2/deformacion.json', JSON.stringify(rows, null, 2));

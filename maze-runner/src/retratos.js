@@ -389,6 +389,7 @@ export async function dressFirst(u, role) {
   u.root.traverse((o) => {
     if (
       o.isSkinnedMesh &&
+      o.visible &&
       [o.name, o.parent.name].some((n) => ['Head_Skin', 'Eyes', 'Eyebrows'].includes(n) || n.startsWith('Hair_'))
     )
       obsolete.push(o);
@@ -413,5 +414,14 @@ export async function dressFirst(u, role) {
     }
   }
   u.head.add(group);
-  u.face05 = (t, angry) => tick(t + { mara: 0, brann: 1.04, silas: 0.66, teo: 2.4 }[role], angry);
+  // Histéresis. Sólo se restauran los elementos que llevaba puestos este NPC.
+  u.lod05 = (distance) => {
+    const near = distance < (group.visible ? 15 : 12);
+    if (near === group.visible) return;
+    group.visible = near;
+    for (const o of obsolete) o.visible = !near;
+  };
+  u.face05 = (t, angry) => {
+    if (group.visible) tick(t + { mara: 0, brann: 1.04, silas: 0.66, teo: 2.4 }[role], angry);
+  };
 }

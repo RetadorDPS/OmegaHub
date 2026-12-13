@@ -1024,6 +1024,7 @@ export class Renderer {
       // v18: sólo se anima a quien se ve; de lejos, a medio ritmo y sin sombra
       const near = dist < 22;
       if (vm.g.userData.actor) {
+        vm.g.userData.lod05?.(dist);
         const seen = this._npcSeen(v.x, v.y);
         // fuera de cámara ni se dibuja (sus mallas no se recortan solas:
         // frustumCulled = false por el esqueleto); de muy cerca se deja por la sombra
@@ -2687,6 +2688,7 @@ export class Renderer {
     if (w !== this._builtWorld) { this._capsWanted = true; try { this._buildLevel(w); } finally { this._capsWanted = false; } this._builtWorld = w; a.cine = null; }
     this._adaptResolution();
     if (this.floorGroups[0]) this.floorGroups[0].visible = true;
+    if (this.props) this.props.root.visible = true;
     if (this.floorGroups[1]) this.floorGroups[1].visible = false;
     const dt = Math.min(0.05, this._dt ?? 0.016);
     const mode = this.cineMode || 'full';
@@ -2772,6 +2774,7 @@ export class Renderer {
       grp.traverse((o) => { if (o.isMesh && o.userData.cx != null) this._visMeshes.push(o); });
     }
     const on = this.occlusion && !game.intro;
+    if (!on && this.props) this.props.root.visible = true;
     if (!on) {
       if (this._visOn) { for (const m of this._visMeshes) m.layers.set(0); for (const s of this._xVis || []) for (const m of s) m.layers.set(0); this._visOn = false; this._setFloraVis(null); }
       return;
@@ -2798,6 +2801,13 @@ export class Renderer {
       const v = this._vis.compute(f, c.x, c.y, c.z, this.camera.far, ex);
       this._visFloor = f;
       for (const m of this._visMeshes) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1);
+      // Las instancias de copa y los dos lotes del Área tienen límites enormes.
+      // No enviarlos a GPU cuando el trazado oculte hasta los bordes del claro.
+      // El margen cubre copas, aleros y el giro de la cámara sobre una puerta.
+      const area = w.blocks?.[4];
+      if (f === FL.SURFACE && this.props && area) {
+        this.props.root.visible = v.rectVisible(area.x0 - 8, area.y0 - 8, area.x0 + area.w + 8, area.y0 + area.h + 8);
+      }
       this._visLast = v;
       for (const m of this._xVis?.[f] || []) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1);
     }

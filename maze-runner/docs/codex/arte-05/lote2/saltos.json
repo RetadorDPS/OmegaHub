@@ -1,0 +1,158 @@
+[
+  {
+    "id": 104,
+    "kind": "dovela_caida",
+    "x": 146.25,
+    "y": 20.845,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379021233
+  },
+  {
+    "id": 105,
+    "kind": "dovela_caida",
+    "x": 170.845,
+    "y": 20.25,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379021304
+  },
+  {
+    "id": 106,
+    "kind": "dovela_caida",
+    "x": 218.25,
+    "y": 20.845,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379021233
+  },
+  {
+    "id": 107,
+    "kind": "dovela_caida",
+    "x": 134.25,
+    "y": 44.845,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379021233
+  },
+  {
+    "id": 108,
+    "kind": "dovela_caida",
+    "x": 230.25,
+    "y": 44.845,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379021233
+  },
+  {
+    "id": 109,
+    "kind": "dovela_caida",
+    "x": 194.25,
+    "y": 56.845,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379021233
+  },
+  {
+    "id": 110,
+    "kind": "tuberia_rota",
+    "x": 260.845,
+    "y": 44.25,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379020735
+  },
+  {
+    "id": 111,
+    "kind": "tuberia_rota",
+    "x": 296.25,
+    "y": 44.845,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379021233
+  },
+  {
+    "id": 112,
+    "kind": "tuberia_rota",
+    "x": 260.25,
+    "y": 68.845,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379021162
+  },
+  {
+    "id": 113,
+    "kind": "tuberia_rota",
+    "x": 320.25,
+    "y": 68.845,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379021162
+  },
+  {
+    "id": 114,
+    "kind": "tuberia_rota",
+    "x": 344.25,
+    "y": 68.845,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379021162
+  },
+  {
+    "id": 115,
+    "kind": "tuberia_rota",
+    "x": 284.845,
+    "y": 80.25,
+    "top": 0.907543757130534,
+    "end": 0,
+    "states": [
+      "vault",
+      "ground"
+    ],
+    "crossed": 1.1345342379020735
+  }
+]
