@@ -65,6 +65,10 @@ import { SectorStream } from './stream3d.js';
 import { TILES, TILE, BIOME_CATALOG } from './data/biomes.js';
 const TILE_CAVE = TILE.CAVERNA;
 import { BiomeDress, BiomeParticles } from './biome3d.js';
+import { BIO_CHUNK } from './biomeworld.js';
+
+/** f7c4: luces puntuales físicas para todo lo local (ver Renderer._allocLights). */
+export const LOCAL_LIGHT_SLOTS = 3;
 import { Parkour3D } from './parkour3d.js';
 import { CombatFx3D } from './combatfx3d.js';
 import { SkillFx3D } from './skillfx3d.js';
@@ -457,7 +461,7 @@ export class Renderer {
     this._buildMaterials();
     this._buildLights();
     // M6A (complemento): luces locales de compañeros y objetos luminosos
-    this.lightRig = new LightRig(this.scene);
+    this.lightRig = new LightRig(this.scene, { virtual: true });
     if (this.profileName) this.lightRig.setProfile(this.profileName);
     this._lampK = 0;
 
@@ -515,14 +519,19 @@ export class Renderer {
     this.entitySprites = new Map();
     this.beaconSprite = null;
     this.flarePool = [];
+    // f7c4: bengalas, fogata, lámparas del subsuelo y luces de compañeros son
+    // luces LÓGICAS (no entran en la escena); cada fotograma _allocLights copia
+    // las más influyentes en LOCAL_LIGHT_SLOTS luces físicas fijas. Antes eran
+    // 10 luces puntuales en la escena y three.js calcula TODAS en cada píxel
+    // aunque estén apagadas: la mayor parte del coste de iluminación en la GPU.
     for (let i = 0; i < 2; i++) {
       const pl = new THREE.PointLight(0xffac55, 0, 14, 1.6);
-      this.scene.add(pl);
       this.flarePool.push(pl);
     }
     // una sola luz para la fogata y para la luz roja del pozo en la intro
     this.fireLight = new THREE.PointLight(0xff9a4a, 0, 24, 1.5);
-    this.scene.add(this.fireLight);
+    this.lightSlots = [];
+    for (let i = 0; i < LOCAL_LIGHT_SLOTS; i++) { const l = new THREE.PointLight(0xffffff, 0, 10, 1.5); l.name = 'ranura de luz ' + i; this.scene.add(l); this.lightSlots.push(l); }
 
     // v12: flechas en vuelo/clavadas y gotas de sangre (instanciadas)
     this.arrowPool = [];
@@ -857,8 +866,9 @@ export class Renderer {
   /* ---------------------------------------------------------- API pública */
 
   /** v20: aplica un perfil gráfico (bajo/medio/alto/ultra). */
-  setProfile(name, { auto = this.profileAuto, adaptive = this.adaptive } = {}) {
+  setProfile(name, { auto = this.profileAuto, adaptive = this.adaptive, keepCast = false } = {}) {
     if (!PROFILES[name]) name = 'alto';
+    if (!keepCast) this._castFixed = undefined;   // elección del jugador: las sombras siguen al perfil
     const prev = this.profileName;
     this._profileSet = true;
     this.profileName = name; this.profile = PROFILES[name];
@@ -906,7 +916,16 @@ export class Renderer {
   _applyShadows() {
     const ms0 = this.profile.shadows;
     const on = ms0 > 0 && this.shadowsAuto;
-    if (this.sun.castShadow !== on) this.sun.castShadow = on;
+    // f7c4 (tirones): cambiar castShadow RECOMPILA todos los sombreadores
+    // (35-50 de golpe: medio segundo o más en un móvil). La calidad adaptativa
+    // lo hacía al caer los fps, y al bajar de perfil las sombras volvían y se
+    // recompilaba otra vez. Ahora castShadow sólo depende del PERFIL; apagar
+    // por rendimiento = sin pase de sombras (autoUpdate) e intensidad 0.
+    // al bajar de perfil SOLO (Automático) tampoco se toca: se queda como estaba
+    const cast = this._castFixed ?? ms0 > 0;
+    if (this.sun.castShadow !== cast) this.sun.castShadow = cast;
+    this.renderer.shadowMap.autoUpdate = on || !cast;
+    this.sun.shadow.intensity = on ? 1 : 0;
     const ms = ms0 || 1024;
     if (this.sun.shadow.mapSize.x !== ms) {
       this.sun.shadow.mapSize.set(ms, ms);
@@ -952,7 +971,7 @@ export class Renderer {
     // nunca sube solo, para no oscilar)
     if (this.profileAuto && fps < 24 && this.dynScale <= 0.55 && !this.shadowsAuto && now - (this._profDownT || 0) > 12000) {
       const i = PROFILE_ORDER.indexOf(this.profileName);
-      if (i > 0) { this._profDownT = now; this.setProfile(PROFILE_ORDER[i - 1]); this.onProfileChange?.(this.profileName); }
+      if (i > 0) { this._profDownT = now; this._castFixed = this.sun.castShadow; this.setProfile(PROFILE_ORDER[i - 1], { keepCast: true }); this.onProfileChange?.(this.profileName); }
     }
     // v17.2: árboles/hierba reales sólo si sobra potencia; si luego no da, se quitan
     if (this.profile.nature !== 'auto') return;
@@ -1438,7 +1457,7 @@ export class Renderer {
     this.underLamps = all;
     if (!this.lampLights) {
       this.lampLights = [];
-      for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xff2a14, 0, 15, 1.5); this.scene.add(l); this.lampLights.push(l); }
+      for (let i = 0; i < 5; i++) { const l = new THREE.PointLight(0xff2a14, 0, 15, 1.5); this.lampLights.push(l); }   // f7c4: lógicas (ver _allocLights)
     }
     this._lampT = 0;
   }
@@ -1695,6 +1714,7 @@ export class Renderer {
   }
 
   _buildLevel(world, only = null) {
+    if (only === null) this._resetOcclusion();
     const floors = only === null ? [0, 1] : [only];
     for (const f of floors) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; this.camColliders[f] = []; }
     if (only === null || only === FL.SURFACE) { this.doorAnims = []; this.props = null; }
@@ -2692,6 +2712,7 @@ export class Renderer {
     const w = a.world;
     if (w !== this._builtWorld) { this._capsWanted = true; try { this._buildLevel(w); } finally { this._capsWanted = false; } this._builtWorld = w; a.cine = null; }
     this._adaptResolution();
+    if (this._visOn || this._visLast) this._resetOcclusion();   // f7c4: el título no usa oclusión
     if (this.floorGroups[0]) this.floorGroups[0].visible = true;
     if (this.props) this.props.root.visible = true;
     if (this.floorGroups[1]) this.floorGroups[1].visible = false;
@@ -2746,9 +2767,28 @@ export class Renderer {
     this._syncEntities(a);
     this._syncNpc(a);
     this._updateRain(a);
+    this._gateByStream(0);
+    this._allocLights();
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
     return sh.fade;
+  }
+
+  /** f7c4: la portada en vídeo (src/portada06.js) no necesita ningún mundo: se libera el de la
+      partida que acaba de terminar (geometría, flora, vestido, ruinas). La
+      próxima partida construye el suyo como siempre. */
+  releaseLevel() {
+    if (!this._builtWorld) return;
+    this._resetOcclusion();
+    for (const f of [0, 1]) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; this.camColliders[f] = []; }
+    this.doorAnims = []; this.props = null;
+    for (const [, sp] of this.entitySprites) { this.scene.remove(sp); sp.material.dispose(); }
+    this.entitySprites.clear();
+    if (this.stream) { this.stream.clear(); this.stream.world = null; this.stream.cells = []; this.stream.cellKeys = null; }
+    this.bioDress?.dispose(); this.bioDress = null;
+    this.wallFlora?.dispose(); this.wallFlora = null;
+    this.herd?.dispose(); this.herd = null;
+    this._builtWorld = null;
   }
 
   /** ¿El tramo A→B atraviesa geometría de colisión de la cámara? */
@@ -2817,7 +2857,7 @@ export class Renderer {
       if (f === FL.SURFACE && this.props && area) {
         this.props.root.visible = v.rectVisible(area.x0 - 2, area.y0 - 2, area.x0 + area.w + 2, area.y0 + area.h + 2);
       }
-      this._visLast = v;
+      this._visLast = v; this._visWorld = w;
       for (const m of this._xVis?.[f] || []) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1);
     }
     if (f === FL.SURFACE) this._setFloraVis(this._vis);
@@ -2826,10 +2866,87 @@ export class Renderer {
   /** M3: mallas de la expansión que entran o salen con la carga dinámica. */
   _visAdd(meshes, f) {
     this._xVis = this._xVis || [new Set(), new Set()];
-    const v = this._visOn && this._visFloor === f ? this._visLast : null;
+    // f7c4: sólo la visibilidad calculada para ESTE mundo (la del título no es la de la partida)
+    const v = this._visOn && this._visFloor === f && this._visWorld === this.stream?.world ? this._visLast : null;
     for (const m of meshes) { this._xVis[f].add(m); if (v) m.layers.set(v.chunkVisible(m.userData.cx, m.userData.cy) ? 0 : 1); }
   }
+  /** f7c4 (muros y suelo desaparecidos en el título): la oclusión pertenece a
+      UN mundo. Al construir otro (partida → menú, menú → partida) se olvida
+      entera y todo vuelve a la capa que se dibuja. Antes, las ruinas que se
+      cargaban en la cinemática del menú tras una partida heredaban la
+      visibilidad calculada en la partida (otro laberinto) y casi todas
+      quedaban ocultas: arcos, cascotes y plantas flotando sin muros ni suelo. */
+  _resetOcclusion() {
+    for (const m of this._visMeshes || []) m.layers.set(0);
+    for (const s of this._xVis || []) for (const m of s) m.layers.set(0);
+    this._visOn = false; this._visLast = null; this._visWorld = null; this._visKey = '';
+    this._visGrp = null; this._visMeshes = []; this._visLastC = null;
+    this._setFloraVis(null);
+  }
   _visRemove(meshes, f) { if (this._xVis) for (const m of meshes) this._xVis[f].delete(m); }
+
+  /** f7c4 (vegetación y arcos flotando): en las Ruinas Exteriores la flora de
+      los muros y el vestido del bioma (árboles, columnas, arcos…) se
+      construyen a un bloque por fotograma, sin esperar a los muros y al suelo
+      de la carga dinámica (presupuesto en ms). Tras un corte de plano o al
+      avanzar deprisa flotaban en el aire hasta que llegaban los muros. Ahora
+      un bloque de flora o de vestido sólo se enseña cuando TODO lo que pisa
+      está construido. Se aplica cada fotograma, justo antes de dibujar. */
+  _gateByStream(f) {
+    const S = this.stream;
+    if (!S?.cellKeys?.size || S.world !== this._builtWorld) return;
+    let hidden = 0;
+    const fl = this.wallFlora;
+    if (fl && f === FL.SURFACE) {
+      const C = fl.chunkSize;
+      for (const [key, g] of fl.chunks) {
+        const ix = key % fl.nx, iy = Math.floor(key / fl.nx);
+        const ok = S.rectReady(f, ix * C, iy * C, (ix + 1) * C, (iy + 1) * C);
+        if (!ok) { if (g.visible) { g.visible = false; g.userData.gated = true; } if (g.userData.gated) hidden++; }
+        else if (g.userData.gated) {
+          g.userData.gated = false;
+          const v = this._visOn && this._visWorld === S.world ? this._visLast : null;
+          g.visible = !v || v.rectVisible(ix * C, iy * C, (ix + 1) * C, (iy + 1) * C);
+        }
+      }
+    }
+    const bd = this.bioDress;
+    if (bd?.chunks) for (const [, ch] of bd.chunks) {
+      if (ch.f !== f || !ch.g.visible) continue;
+      if (!S.rectReady(f, ch.ix * BIO_CHUNK, ch.iy * BIO_CHUNK, (ch.ix + 1) * BIO_CHUNK, (ch.iy + 1) * BIO_CHUNK)) { ch.g.visible = false; hidden++; }
+    }
+    S.stats.gated = hidden;
+  }
+
+  /** f7c4: reparte las luces lógicas encendidas (bengalas, fogata, lámparas
+      del subsuelo, luces de compañeros/objetos) entre las ranuras físicas. Se
+      eligen por influencia en lo que ve la cámara (intensidad × cercanía
+      respecto a su alcance). El orden de las ranuras no importa: cada una
+      copia posición, color, intensidad, alcance y caída. */
+  _allocLights() {
+    const S = this.lightSlots;
+    if (!S) return;
+    const c = this.camera.position, list = this._lightCands || (this._lightCands = []);
+    list.length = 0;
+    const add = (l) => {
+      if (!l || !(l.intensity > 0.001)) return;
+      const d = l.position.distanceTo(c), r = l.distance > 0 ? l.distance : 40;
+      l.userData.score = l.intensity * Math.max(0.02, 1 - d / (r * 2.5));
+      list.push(l);
+    };
+    for (const l of this.flarePool) add(l);
+    add(this.fireLight);
+    for (const l of this.lampLights || []) add(l);
+    for (const q of this.lightRig?.pool || []) add(q.light);
+    list.sort((a, b) => b.userData.score - a.userData.score);
+    for (let i = 0; i < S.length; i++) {
+      const s = S[i], l = list[i];
+      if (!l) { s.intensity = 0; continue; }
+      s.position.copy(l.position); s.color.copy(l.color);
+      s.intensity = l.intensity; s.distance = l.distance; s.decay = l.decay;
+    }
+    this.lightStats = { lit: Math.min(list.length, S.length), wanted: list.length, slots: S.length };
+  }
 
   /** Vegetación de los muros: oculta los bloques de flora tapados. */
   _setFloraVis(vis) {
@@ -2946,6 +3063,8 @@ export class Renderer {
     this._syncEscape(game);
     this._updateUnderLamps(game);
     this._updateRain(game);
+    this._gateByStream(p.floor);
+    this._allocLights();
 
     this.renderer.clear();
     if (this.art04) this.art04.render(this, () => this.renderer.render(this.scene, this.camera));

@@ -40,7 +40,9 @@ function haloTexture() {
 }
 
 export class LightRig {
-  constructor(scene) {
+  /** f7c4: virtual = las luces del grupo no entran en la escena; las reparte
+      Renderer._allocLights entre las ranuras físicas (ver render3d.js). */
+  constructor(scene, { virtual = false } = {}) {
     this.scene = scene;
     this.pool = [];             // { light, key, k }
     this.budget = 0;
@@ -49,7 +51,7 @@ export class LightRig {
     this.stats = { sources: 0, lit: 0, halos: 0 };
     for (let i = 0; i < LIGHT_POOL; i++) {
       const light = new THREE.PointLight(0xffb468, 0, 9, 1.35);
-      scene.add(light);
+      if (!virtual) scene.add(light);
       this.pool.push({ light, key: null });
     }
     const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);

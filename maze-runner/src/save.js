@@ -415,6 +415,7 @@ export function restoreRun(game, d) {
       for (let y = 0; y < oldH; y++) dst.set(tmp.subarray(y * oldW, y * oldW + cw), y * w.W);
     }
     if (d.bounds) game.minimap.bounds = d.bounds;
+    game.minimap._pctT = 0; // el % explorado se cachea 1 s: invalidar tras restaurar
   }
   // 7) nivel (recalculado de la experiencia: si cambian las tablas, cuadra)
   const L = levelFromXp(game.progress?.xp || 0);

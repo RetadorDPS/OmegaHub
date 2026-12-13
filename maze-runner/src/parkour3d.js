@@ -573,7 +573,7 @@ export class Parkour3D {
     const now = performance.now() / 1000;
     for (const g of this.built.values()) {
       const {min, max} = g.userData.land05;
-      const vis = this.R?._visOn && this.R._visFloor === p.floor ? this.R._vis : null;
+      const vis = this.R?._visOn && this.R._visFloor === p.floor && this.R._visWorld === game.world ? this.R._vis : null;
       g.visible = g.userData.floor === p.floor && (!vis || vis.rectVisible(min.x,min.z,max.x,max.z));
       if (!g.visible) continue;
       for (const c of g.userData.caches) {
