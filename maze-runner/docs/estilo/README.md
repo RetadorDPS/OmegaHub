@@ -88,4 +88,5 @@ Batería completa sobre este candidato, con SwiftShader. Todas pasan:
 
 - Rama `claude/funny-edison-k3a4i4`, caché del service worker `f7c6-estilo09-1`, etiqueta del menú «v26 · dos experiencias · f7c6».
 - `MazeRunner.html` regenerado: sigue siendo sólo la experiencia original, sin el selector.
-- Commit y despliegue de producción: ver `CLAUDE.md` y `docs/continuidad/PUNTO_DE_REANUDACION.md`.
+- Commit `cf8f41a`, desplegado en producción como `dpl_BegMBQATobqGtw85mgdaFYYF6S7M` en https://maze-runner-laberinto.vercel.app. Verificado: los etag de `sw.js`, `index.html`, `estilo/main.js` y `estilo/camara.js` coinciden con el md5 de los archivos del commit.
+- Para jugar: menú principal → «Experiencia estilizada · nueva», o directamente https://maze-runner-laberinto.vercel.app/estilo.html. En el móvil, en horizontal.

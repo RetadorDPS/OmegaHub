@@ -4,7 +4,7 @@
 >
 > Reparto: **Codex** eleva la calidad artística (modelos, materiales, escenografía, vídeo, sonido de referencia). **Claude** integra en la partida real, optimiza, prueba, publica y verifica producción. Claude no rehace arte de Codex. Si un modelo pesa demasiado, se lo pide a Codex optimizado, con el problema concreto (§6).
 
-**14-dic-2026 · Claude · Misión 09: experiencia estilizada jugable** · `COMMIT_M09` · `DPL_M09` · caché `f7c6-estilo09-1`. El menú principal ofrece «Experiencia original» (sin cambios) y «Experiencia estilizada» (`estilo.html`, módulos en `estilo/`, partidas propias en `mr_estilo_v1`). Reutiliza de Umbría las losas y los sillares (`umbria/*.webp`) y la silueta de la viuda; de Arte 05, colosos y alacrán; de Arte 07, el actor `viajero07`. [Informe y límites](../estilo/README.md).
+**14-dic-2026 · Claude · Misión 09: experiencia estilizada jugable** · `cf8f41a` · `dpl_BegMBQATobqGtw85mgdaFYYF6S7M` (producción, maze-runner-laberinto.vercel.app) · caché `f7c6-estilo09-1`. El menú principal ofrece «Experiencia original» (sin cambios) y «Experiencia estilizada» (`estilo.html`, módulos en `estilo/`, partidas propias en `mr_estilo_v1`). Reutiliza de Umbría las losas y los sillares (`umbria/*.webp`) y la silueta de la viuda; de Arte 05, colosos y alacrán; de Arte 07, el actor `viajero07`. [Informe y límites](../estilo/README.md).
 **Encargos para Codex (experiencia estilizada):**
 1. Retocar la viuda y el esqueleto (`estilo/actores.js`, piezas sencillas de Claude): silueta, manto y animación propia de ataque.
 2. Sonidos grabados o de referencia para golpes, pasos sobre losa y tierra, guardián y ambiente nocturno (hoy son sintetizados en `estilo/sonido.js`).
@@ -29,7 +29,8 @@
 
 | | Commit | Despliegue de Vercel | Caché del worker | Estado |
 |---|---|---|---|---|
-| **Producción** | `ec33146` | `dpl_47mffvu1MHALuxUq7wULutJiVWeq` | `f7c5` | v25.3 · la Caja del Área. Verificado en el dominio: `sw.js` y `src/suministros06.js` idénticos al repositorio |
+| **Producción** | `cf8f41a` | `dpl_BegMBQATobqGtw85mgdaFYYF6S7M` | `f7c6` | v26 · dos experiencias (original + estilizada `estilo.html`). Verificado en el dominio: `sw.js`, `index.html`, `estilo/main.js` y `estilo/camara.js` idénticos al repositorio |
+| Producción anterior | `ec33146` | `dpl_47mffvu1MHALuxUq7wULutJiVWeq` | `f7c5` | v25.3 · la Caja del Área (para volver atrás) |
 | Anterior | `be5bcb6` | `dpl_5NrTb8CzkG8LpKWQBS6PfGNiGgWf` | `f7c4` | v25.2 · portada en vídeo · talleres · adaptación recordada |
 | Producción anterior (vuelta atrás) | `60aee8c` | `dpl_2XLuhDEEqf1evQQzCKqYq1W4QGzr` | `f7c3` | v25.1 · Santuario · modo desarrollador |
 | Más antigua | `a334e17` | `dpl_8H4k3LEw5RLPHffw7ZV843Ggukp8` | `f7c1` | M7C parte 1 |
