@@ -1,0 +1,842 @@
+[
+  {
+    "room": "r01.s08.cenit",
+    "visits": [
+      {
+        "cycle": 0,
+        "d": 52,
+        "ms": 42.70000000298023,
+        "worstStep": 0,
+        "bytes": 509488,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 8604
+      },
+      {
+        "cycle": 0,
+        "d": 22,
+        "ms": 21.700000002980232,
+        "worstStep": 0,
+        "bytes": 1001004,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 15708
+      },
+      {
+        "cycle": 0,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 1001004,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 15708
+      },
+      {
+        "cycle": 0,
+        "d": 41,
+        "ms": 11.200000002980232,
+        "worstStep": 0,
+        "bytes": 509488,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 8604
+      },
+      {
+        "cycle": 0,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      },
+      {
+        "cycle": 1,
+        "d": 52,
+        "ms": 2.5,
+        "worstStep": 3.7000000029802322,
+        "bytes": 509488,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 8604
+      },
+      {
+        "cycle": 1,
+        "d": 22,
+        "ms": 3.699999988079071,
+        "worstStep": 7.299999997019768,
+        "bytes": 1001004,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 15708
+      },
+      {
+        "cycle": 1,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 1001004,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 15708
+      },
+      {
+        "cycle": 1,
+        "d": 41,
+        "ms": 6,
+        "worstStep": 0,
+        "bytes": 509488,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 8604
+      },
+      {
+        "cycle": 1,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      }
+    ]
+  },
+  {
+    "room": "r01.s01.claustro",
+    "visits": [
+      {
+        "cycle": 0,
+        "d": 52,
+        "ms": 12.5,
+        "worstStep": 0,
+        "bytes": 715492,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 9784
+      },
+      {
+        "cycle": 0,
+        "d": 22,
+        "ms": 35.900000005960464,
+        "worstStep": 0,
+        "bytes": 2145760,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 29420
+      },
+      {
+        "cycle": 0,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 2145760,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 29420
+      },
+      {
+        "cycle": 0,
+        "d": 41,
+        "ms": 9.400000005960464,
+        "worstStep": 0,
+        "bytes": 715492,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 9784
+      },
+      {
+        "cycle": 0,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      },
+      {
+        "cycle": 1,
+        "d": 52,
+        "ms": 3.4000000059604645,
+        "worstStep": 2.7000000029802322,
+        "bytes": 715492,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 9784
+      },
+      {
+        "cycle": 1,
+        "d": 22,
+        "ms": 7.300000011920929,
+        "worstStep": 10.900000005960464,
+        "bytes": 2145760,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 29420
+      },
+      {
+        "cycle": 1,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 2145760,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 29420
+      },
+      {
+        "cycle": 1,
+        "d": 41,
+        "ms": 26.400000005960464,
+        "worstStep": 0,
+        "bytes": 715492,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 9784
+      },
+      {
+        "cycle": 1,
+        "d": 75,
+        "ms": 0.09999999403953552,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      }
+    ]
+  },
+  {
+    "room": "r01.s02.bastion",
+    "visits": [
+      {
+        "cycle": 0,
+        "d": 52,
+        "ms": 28.099999994039536,
+        "worstStep": 0,
+        "bytes": 588600,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 7064
+      },
+      {
+        "cycle": 0,
+        "d": 22,
+        "ms": 51.6000000089407,
+        "worstStep": 0,
+        "bytes": 968200,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 12368
+      },
+      {
+        "cycle": 0,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 968200,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 12368
+      },
+      {
+        "cycle": 0,
+        "d": 41,
+        "ms": 110.1000000089407,
+        "worstStep": 0,
+        "bytes": 588600,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 7064
+      },
+      {
+        "cycle": 0,
+        "d": 75,
+        "ms": 0.09999999403953552,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      },
+      {
+        "cycle": 1,
+        "d": 52,
+        "ms": 2.1000000089406967,
+        "worstStep": 17.600000008940697,
+        "bytes": 588600,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 7064
+      },
+      {
+        "cycle": 1,
+        "d": 22,
+        "ms": 3.4000000059604645,
+        "worstStep": 7.5999999940395355,
+        "bytes": 968200,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 12368
+      },
+      {
+        "cycle": 1,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 968200,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 12368
+      },
+      {
+        "cycle": 1,
+        "d": 41,
+        "ms": 14.299999997019768,
+        "worstStep": 0,
+        "bytes": 588600,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 7064
+      },
+      {
+        "cycle": 1,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      }
+    ]
+  },
+  {
+    "room": "r01.s07.sima",
+    "visits": [
+      {
+        "cycle": 0,
+        "d": 52,
+        "ms": 23.899999991059303,
+        "worstStep": 0,
+        "bytes": 655856,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 6892
+      },
+      {
+        "cycle": 0,
+        "d": 22,
+        "ms": 22.400000005960464,
+        "worstStep": 0,
+        "bytes": 1070168,
+        "colliders": 1,
+        "live": 5,
+        "triangles": 11620
+      },
+      {
+        "cycle": 0,
+        "d": 32,
+        "ms": 0.09999999403953552,
+        "worstStep": 0,
+        "bytes": 1070168,
+        "colliders": 1,
+        "live": 5,
+        "triangles": 11620
+      },
+      {
+        "cycle": 0,
+        "d": 41,
+        "ms": 15.299999997019768,
+        "worstStep": 0,
+        "bytes": 655856,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 6892
+      },
+      {
+        "cycle": 0,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      },
+      {
+        "cycle": 1,
+        "d": 52,
+        "ms": 2,
+        "worstStep": 4.200000002980232,
+        "bytes": 655856,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 6892
+      },
+      {
+        "cycle": 1,
+        "d": 22,
+        "ms": 2.7000000029802322,
+        "worstStep": 17.100000008940697,
+        "bytes": 1070168,
+        "colliders": 1,
+        "live": 5,
+        "triangles": 11620
+      },
+      {
+        "cycle": 1,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 1070168,
+        "colliders": 1,
+        "live": 5,
+        "triangles": 11620
+      },
+      {
+        "cycle": 1,
+        "d": 41,
+        "ms": 7.5,
+        "worstStep": 0,
+        "bytes": 655856,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 6892
+      },
+      {
+        "cycle": 1,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      }
+    ]
+  },
+  {
+    "room": "r01.s03.soto",
+    "visits": [
+      {
+        "cycle": 0,
+        "d": 52,
+        "ms": 22.5,
+        "worstStep": 0,
+        "bytes": 571388,
+        "colliders": 2,
+        "live": 5,
+        "triangles": 11336
+      },
+      {
+        "cycle": 0,
+        "d": 22,
+        "ms": 33.099999994039536,
+        "worstStep": 0,
+        "bytes": 1655872,
+        "colliders": 2,
+        "live": 6,
+        "triangles": 26576
+      },
+      {
+        "cycle": 0,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 1655872,
+        "colliders": 2,
+        "live": 6,
+        "triangles": 26576
+      },
+      {
+        "cycle": 0,
+        "d": 41,
+        "ms": 15.400000005960464,
+        "worstStep": 0,
+        "bytes": 571388,
+        "colliders": 2,
+        "live": 5,
+        "triangles": 11336
+      },
+      {
+        "cycle": 0,
+        "d": 75,
+        "ms": 0.09999999403953552,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      },
+      {
+        "cycle": 1,
+        "d": 52,
+        "ms": 6.299999997019768,
+        "worstStep": 3.2999999970197678,
+        "bytes": 571388,
+        "colliders": 2,
+        "live": 5,
+        "triangles": 11336
+      },
+      {
+        "cycle": 1,
+        "d": 22,
+        "ms": 7.299999997019768,
+        "worstStep": 10,
+        "bytes": 1655872,
+        "colliders": 2,
+        "live": 6,
+        "triangles": 26576
+      },
+      {
+        "cycle": 1,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 1655872,
+        "colliders": 2,
+        "live": 6,
+        "triangles": 26576
+      },
+      {
+        "cycle": 1,
+        "d": 41,
+        "ms": 33.3999999910593,
+        "worstStep": 0,
+        "bytes": 571388,
+        "colliders": 2,
+        "live": 5,
+        "triangles": 11336
+      },
+      {
+        "cycle": 1,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      }
+    ]
+  },
+  {
+    "room": "r01.s06.fragua",
+    "visits": [
+      {
+        "cycle": 0,
+        "d": 52,
+        "ms": 5.299999997019768,
+        "worstStep": 0,
+        "bytes": 317512,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 4768
+      },
+      {
+        "cycle": 0,
+        "d": 22,
+        "ms": 12,
+        "worstStep": 0,
+        "bytes": 449460,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 6616
+      },
+      {
+        "cycle": 0,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 449460,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 6616
+      },
+      {
+        "cycle": 0,
+        "d": 41,
+        "ms": 4.799999997019768,
+        "worstStep": 0,
+        "bytes": 317512,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 4768
+      },
+      {
+        "cycle": 0,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      },
+      {
+        "cycle": 1,
+        "d": 52,
+        "ms": 0.7999999970197678,
+        "worstStep": 0.9000000059604645,
+        "bytes": 317512,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 4768
+      },
+      {
+        "cycle": 1,
+        "d": 22,
+        "ms": 2.5999999940395355,
+        "worstStep": 1.2999999970197678,
+        "bytes": 449460,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 6616
+      },
+      {
+        "cycle": 1,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 449460,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 6616
+      },
+      {
+        "cycle": 1,
+        "d": 41,
+        "ms": 3.9000000059604645,
+        "worstStep": 0,
+        "bytes": 317512,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 4768
+      },
+      {
+        "cycle": 1,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      }
+    ]
+  },
+  {
+    "room": "r01.s05.estero",
+    "visits": [
+      {
+        "cycle": 0,
+        "d": 52,
+        "ms": 15.799999997019768,
+        "worstStep": 0,
+        "bytes": 630252,
+        "colliders": 2,
+        "live": 6,
+        "triangles": 11152
+      },
+      {
+        "cycle": 0,
+        "d": 22,
+        "ms": 21.80000001192093,
+        "worstStep": 0,
+        "bytes": 1320596,
+        "colliders": 2,
+        "live": 7,
+        "triangles": 21928
+      },
+      {
+        "cycle": 0,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 1320596,
+        "colliders": 2,
+        "live": 7,
+        "triangles": 21928
+      },
+      {
+        "cycle": 0,
+        "d": 41,
+        "ms": 15.299999997019768,
+        "worstStep": 0,
+        "bytes": 630252,
+        "colliders": 2,
+        "live": 6,
+        "triangles": 11152
+      },
+      {
+        "cycle": 0,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      },
+      {
+        "cycle": 1,
+        "d": 52,
+        "ms": 11.5,
+        "worstStep": 4,
+        "bytes": 630252,
+        "colliders": 2,
+        "live": 6,
+        "triangles": 11152
+      },
+      {
+        "cycle": 1,
+        "d": 22,
+        "ms": 6.199999988079071,
+        "worstStep": 8.799999997019768,
+        "bytes": 1320596,
+        "colliders": 2,
+        "live": 7,
+        "triangles": 21928
+      },
+      {
+        "cycle": 1,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 1320596,
+        "colliders": 2,
+        "live": 7,
+        "triangles": 21928
+      },
+      {
+        "cycle": 1,
+        "d": 41,
+        "ms": 12.5,
+        "worstStep": 0,
+        "bytes": 630252,
+        "colliders": 2,
+        "live": 6,
+        "triangles": 11152
+      },
+      {
+        "cycle": 1,
+        "d": 75,
+        "ms": 0.09999999403953552,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      }
+    ]
+  },
+  {
+    "room": "r01.s04.cripta",
+    "visits": [
+      {
+        "cycle": 0,
+        "d": 52,
+        "ms": 19.5,
+        "worstStep": 0,
+        "bytes": 1152012,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 15848
+      },
+      {
+        "cycle": 0,
+        "d": 22,
+        "ms": 23.600000008940697,
+        "worstStep": 0,
+        "bytes": 1947368,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 27900
+      },
+      {
+        "cycle": 0,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 1947368,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 27900
+      },
+      {
+        "cycle": 0,
+        "d": 41,
+        "ms": 14.799999997019768,
+        "worstStep": 0,
+        "bytes": 1152012,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 15848
+      },
+      {
+        "cycle": 0,
+        "d": 75,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      },
+      {
+        "cycle": 1,
+        "d": 52,
+        "ms": 3,
+        "worstStep": 5.800000011920929,
+        "bytes": 1152012,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 15848
+      },
+      {
+        "cycle": 1,
+        "d": 22,
+        "ms": 4.4000000059604645,
+        "worstStep": 12.400000005960464,
+        "bytes": 1947368,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 27900
+      },
+      {
+        "cycle": 1,
+        "d": 32,
+        "ms": 0,
+        "worstStep": 0,
+        "bytes": 1947368,
+        "colliders": 1,
+        "live": 4,
+        "triangles": 27900
+      },
+      {
+        "cycle": 1,
+        "d": 41,
+        "ms": 11.299999997019768,
+        "worstStep": 0,
+        "bytes": 1152012,
+        "colliders": 1,
+        "live": 3,
+        "triangles": 15848
+      },
+      {
+        "cycle": 1,
+        "d": 75,
+        "ms": 0.09999999403953552,
+        "worstStep": 0,
+        "bytes": 0,
+        "colliders": 0,
+        "live": 0,
+        "triangles": 0
+      }
+    ]
+  }
+]

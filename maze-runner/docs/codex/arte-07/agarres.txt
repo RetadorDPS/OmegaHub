@@ -1,0 +1,36 @@
+✓ datos de agarre válidos (validateGrips)
+✓ cada diseño de hoja del juego tiene agarre propio
+✓ hachas y martillos con familia pesada, daga con la suya · heavy1h, heavy1h, heavy2h, dagger
+✓ golpes propios de la lanza completos (estocadas y barrido) · thrust, thrust2, sweep
+✓ machete: el arma cuelga de la mano que la empuña · agarre machete
+✓ espada_brann: el arma cuelga de la mano que la empuña · agarre espada_brann
+✓ espada_cruel: el arma cuelga de la mano que la empuña · agarre espada_cruel
+✓ daga_corredor: el arma cuelga de la mano que la empuña · agarre daga_corredor
+✓ hacha_area: el arma cuelga de la mano que la empuña · agarre hacha_area
+✓ martillo_forja: el arma cuelga de la mano que la empuña · agarre martillo_forja
+✓ hacha_doble: el arma cuelga de la mano que la empuña · agarre hacha_doble
+✓ spear: el arma cuelga de la mano que la empuña · agarre spear
+✓ bow: el arma cuelga de la mano que la empuña · agarre bow
+✓ daga_hueso: el arma cuelga de la mano que la empuña · agarre daga_hueso
+✓ cuchillo_monte: el arma cuelga de la mano que la empuña · agarre cuchillo_monte
+✓ espada_bronce: el arma cuelga de la mano que la empuña · agarre espada_bronce
+✓ espada_peregrino: el arma cuelga de la mano que la empuña · agarre espada_peregrino
+✓ mandoble_ruinas: el arma cuelga de la mano que la empuña · agarre mandoble_ruinas
+✓ hachuela: el arma cuelga de la mano que la empuña · agarre hachuela
+✓ hacha_barbada: el arma cuelga de la mano que la empuña · agarre hacha_barbada
+✓ maza_rebordes: el arma cuelga de la mano que la empuña · agarre maza_rebordes
+✓ martillo_asedio: el arma cuelga de la mano que la empuña · agarre martillo_asedio
+✓ baston_viajero: el arma cuelga de la mano que la empuña · agarre baston_viajero
+✓ tuberia: el arma cuelga de la mano que la empuña · agarre tuberia
+✓ garrote: el arma cuelga de la mano que la empuña · agarre garrote
+✓ la_paciente: el arma cuelga de la mano que la empuña · agarre la_paciente
+✓ eco_laberinto: el arma cuelga de la mano que la empuña · agarre eco_laberinto
+✓ sin brazos ni cuerpo atravesados y muñecas posibles (795 posturas) · peor contacto 1.1 cm (martillo_asedio jog@0.25 machete:arsenal_martillo_asedio:buril→muslo der.); muñeca máx. 79° (daga_corredor atk0@0.4)
+✓ cuerpo de la Corredora (player_f): sin atravesar y muñecas posibles
+✓ las armas que no se empuñan van guardadas (vaina y espalda) · machete→pelvis, bow→spine_03
+✓ hacha doble: en guardia la mano izquierda agarra el mango · 0.0 cm del punto de agarre
+✓ arco: la cuerda se suelta, vibra y vuelve al reposo · tensa 0.403 · al soltar 0.014 · reposo 0.039
+✓ escudo: en el brazo con puños o arma de una mano, a la espalda con dos manos; sin atravesar el cuerpo · fists→brazo, espada_peregrino→brazo, maza_rebordes→brazo, mandoble_ruinas→espalda
+✓ sin errores en la página
+
+34/34 comprobaciones correctas

@@ -1,0 +1,49 @@
+✅ 1. Salto desde reposo (sube y vuelve al suelo) — {"peak":0.6,"peak2":0.6,"cost":6,"dx":2.38,"end":"ground","z":0}
+✅ 1. Salto en movimiento (avanza en el aire) — {"peak":0.6,"peak2":0.6,"cost":6,"dx":2.38,"end":"ground","z":0}
+✅ 2. Aterrizaje: suave sin efecto y medio con frenada breve — {"8":{"dmg":55,"st":"ground","landT":-0.01,"anim":"landHard"},"0.5":{"dmg":0,"st":"ground","landT":0,"anim":null},"1.2":{"dmg":0,"st":"ground","landT":-0.01,"anim":"land"},"2.5":{"dmg":0,"st":"ground","landT":-0.01,"anim":"landHard"},"4.5":{"dmg":12,"st":"ground","landT":-0.01,"anim":"landHard"},"roll":{"dmg":6,"anim":"roll"}}
+✅ 9. Caídas: 2,5 m frena sin daño; 4,5 m y 8 m hacen daño creciente — {"8":{"dmg":55,"st":"ground","landT":-0.01,"anim":"landHard"},"0.5":{"dmg":0,"st":"ground","landT":0,"anim":null},"1.2":{"dmg":0,"st":"ground","landT":-0.01,"anim":"land"},"2.5":{"dmg":0,"st":"ground","landT":-0.01,"anim":"landHard"},"4.5":{"dmg":12,"st":"ground","landT":-0.01,"anim":"landHard"},"roll":{"dmg":6,"anim":"roll"}}
+✅ 9. Caída corriendo: rueda y amortigua (la mitad) — {"dmg":6,"anim":"roll"}
+✅ 3. Agacharse y levantarse (y no levantarse bajo un techo bajo) — {"style":"shed","standing":{"minStandDist":0.33,"crouchAt":0.78,"autoThrough":true,"autoUp":true,"inside":false},"standingBlocked":true,"crouched":true,"inside":true,"stillCrouched":true,"toast":"🧎 No cabes de pie: sal de debajo primero","through":true,"upAfter":true}
+✅ 4. Paso bajo: de pie no se entra; agachado se atraviesa — {"style":"shed","standing":{"minStandDist":0.33,"crouchAt":0.78,"autoThrough":true,"autoUp":true,"inside":false},"standingBlocked":true,"crouched":true,"inside":true,"stillCrouched":true,"toast":"🧎 No cabes de pie: sal de debajo primero","through":true,"upAfter":true}
+✅ 4. C0: se agacha solo antes de tocar la losa, la cruza y se incorpora — {"minStandDist":0.33,"crouchAt":0.78,"autoThrough":true,"autoUp":true,"inside":false}
+✅ 5. Superar un muro bajo (vault: lo cruza y queda al otro lado, en el suelo) — {"style":"crate","h":1,"states":"vault>ground","z":0,"st":"ground","cost":4,"crossed":"7.4"}
+✅ 8. Subir a una plataforma (mantle: acaba encima) — {"style":"crate","h":1,"states":"mantle>ground","z":1,"st":"ground","cost":7,"crossed":"1.5"}
+✅ 7. Agarre de bordes (hang → subir el borde: acaba encima) — {"style":"stone","h":2,"states":"hang>ledgeUp>ground","z":2,"st":"ground","cost":2,"crossed":"1.5"}
+✅ 6. Escalada (cara escalable: trepa y corona) — {"style":"tower","h":4.2,"states":"climb>ledgeUp>ground","z":4.2,"st":"ground","cost":2,"crossed":"1.5"}
+✅ 13. No se escala lo no autorizado (muros del laberinto, caras sin asideros) — {"wallMaxZ":0.6,"face":{"states":"ground>air","maxZ":0.6,"h":4.2,"style":"tower"}}
+✅ 10. Consumo de aguante: saltar cuesta; sin aguante te sueltas de la pared — {"cost":6,"states":"climb>air>ground","endZ":0,"tiredPeak":0.29}
+✅ 10. Agotado, el salto es más corto — {"states":"climb>air>ground","endZ":0,"tiredPeak":0.29}
+✅ 11. Transiciones: clips de salto, superar, trepar, rodar y sentarse cargados — {"have":9,"need":9,"clips":"ClimbUp_1m_RM","st":"hang","atkDuring":false,"parentName":"vaina"}
+✅ 11. Una subida pide su secuencia de clips (agarre → subir) — ClimbUp_1m_RM
+✅ 12. Armas: trepando no se ataca y el arma va a su vaina — {"have":9,"need":9,"clips":"ClimbUp_1m_RM","st":"hang","atkDuring":false,"parentName":"vaina"}
+✅ 13. Colisiones: el jugador choca con una plataforma y camina por encima — {"lowComun":false,"lowBruto":true,"crawlComun":false,"crawlBruto":true,"crawlEsc":true,"platComun":true,"platNpc":true,"playerPlat":true,"playerOnTop":false,"across":{"pradera":3,"ruinas":71,"bosque":30,"fortaleza":49,"pantano":9,"cavernas":8,"cuevas":6,"cenit":1,"claustro":7,"bastion":6,"soto":1,"estero":2,"cripta":3}}
+✅ 13. Cada criatura según su cuerpo: el común salta lo bajo, el Bruto no; nadie atraviesa una plataforma — {"lowComun":false,"lowBruto":true,"crawlComun":false,"crawlBruto":true,"crawlEsc":true,"platComun":true,"platNpc":true,"playerPlat":true,"playerOnTop":false,"across":{"pradera":3,"ruinas":71,"bosque":30,"fortaleza":49,"pantano":9,"cavernas":8,"cuevas":6,"cenit":1,"claustro":7,"bastion":6,"soto":1,"estero":2,"cripta":3}}
+✅ 14. Rutas alternativas: obstáculos de pasillo en los biomas (escapatoria del Bruto) — {"pradera":3,"ruinas":71,"bosque":30,"fortaleza":49,"pantano":9,"cavernas":8,"cuevas":6,"cenit":1,"claustro":7,"bastion":6,"soto":1,"estero":2,"cripta":3}
+✅ 15. Exploración vertical: cofres en alto (sólo se abren subiendo; una vez) — {"caches":24,"high":20,"hidden":4,"below":false,"at":true,"opened":true,"again":false,"gain":52,"looks":5,"revealed":4510}
+✅ 15. Miradores: desde arriba se cartografía lejos (sólo lo que se ve) — {"caches":24,"high":20,"hidden":4,"below":false,"at":true,"opened":true,"again":false,"gain":52,"looks":5,"revealed":4510}
+✅ 16. Refugios: fogatas de corredores en varios sectores; dentro no te persiguen — {"refuges":8,"biomes":5,"rAt":true,"chaseInRefuge":false,"can":true,"started":true,"regen":{"st":99,"hp":14.9,"clock":5.5},"stoodUp":true,"noFire":true}
+✅ 17. Descanso en la hoguera: aguante, vida y el tiempo corre — {"st":99,"hp":14.9,"clock":5.5}
+✅ 17. Con una amenaza cerca te levantas; sin fuego no se descansa — {"refuges":8,"biomes":5,"rAt":true,"chaseInRefuge":false,"can":true,"started":true,"regen":{"st":99,"hp":14.9,"clock":5.5},"stoodUp":true,"noFire":true}
+✅ 18. Persecuciones: como mucho maxAttackers+2 a la vez; el resto busca — {"max":5,"free5":false,"freeFull":false,"highDmg":0,"gaveUpAt":6.9,"platH":2}
+✅ 18. En alto no te alcanzan cuerpo a cuerpo y acaban dejándote — {"max":5,"free5":false,"freeFull":false,"highDmg":0,"gaveUpAt":6.9,"platH":2}
+✅ 19. Bruto: vida ×1,55; de frente ×0,55 hasta que la coraza se agrieta (4 golpes) — {"hpMul":1.55,"front":[22,22,22,22,40,40],"back":50,"recov":64}
+✅ 19. Bruto: espalda ×1,25 y su recuperación ×1,6 — {"hpMul":1.55,"front":[22,22,22,22,40,40],"back":50,"recov":64}
+✅ 20. Multitáctil: con el joystick pulsado, un toque en el minimapa abre el mapa sin pausar — {"stick0":{"my":-1,"id":2},"multi":{"live":true,"state":"play","my":0,"stick":false,"on":true,"full":true,"overStick":true}}
+✅ 20. M6B-1: mapa a pantalla completa, encima de los controles; suelta el joystick (nada se queda pegado) — {"live":true,"state":"play","my":0,"stick":false,"on":true,"full":true,"overStick":true}
+✅ 20. Con el mapa abierto, sus gestos no mueven al personaje ni la cámara — {"my":0,"stick":false,"look":false,"live":true,"state":"play"}
+✅ 20. Zoom táctil con dos dedos (acerca) — 110 → 32 u
+✅ 21. Desplazamiento del mapa arrastrando (dedo); deja de seguir al jugador — {"from":["451.5","233.0"],"to":["445.6","230.6"],"follow":false}
+✅ 21. Equivalente con ratón: arrastrar y rueda — {"drag":5.687736103615748,"wheel":[32.35294117647059,38.73350292452915]}
+✅ 22. Centrar en el jugador (y lo sigue mientras camina) — {"v":{"cx":436.68863668197474,"cy":209,"size":38.73350292452915,"f":0,"follow":true},"p":{"x":436.68863668197474,"y":209}}
+✅ 23. Marcadores: se pone uno sobre lo visto, no a ciegas, y tocarlo lo quita — {"list":["peligro"],"hint":"Sólo puedes marcar lo que ya has visto","after":0}
+✅ 23. Ajustes: tamaño, transparencia y alcance del minimapa; transparencia del mapa — {"k":"1.4","a":"0.5","fa":"0.5","z":50,"mmOp":"0.5"}
+✅ 22. Cerrar (✕) devuelve el juego sin pausar; con el mapa abierto el minimapa (debajo) se oculta — {"hidMm":"hidden","live":false,"state":"play","mm":"visible"}
+✅ 23. Minimapa: pellizco con dos dedos cambia su alcance (y no abre el mapa) — {"before":34,"z":16,"live":false}
+✅ Anexo: lo que se ve a lo lejos (final de un pasillo a 24–40 m) se pinta sin recorrerlo; de noche sin luz no — {"at":[68,4],"len":40,"endDay":1,"wallDay":1,"endNight":0,"endLit":0,"fogDen":0.0104}
+✅ 24. Persistencia: marcas (saneadas), cofres saqueados y miradores vuelven al cargar — {"markers":[{"id":"m1","f":0,"x":69.5,"y":4.5,"k":"refugio","by":"yo"}],"taken":{"pk_x":2},"look":["lk_area","lk_test"],"z":0,"st":"ground","hasMv":false}
+✅ 25. Cuatro dificultades: topes de persecución y caza crecientes — {"facil":{"chase":4,"hunt":3},"normal":{"chase":5,"hunt":3},"dificil":{"chase":5,"hunt":3},"pesadilla":{"chase":6,"hunt":4}}
+✅ 28. Carga dinámica: construye lo cercano y libera lo lejano — {"buildMs":25.8,"same":true,"qUs":0.12,"near":8,"calls0":25,"freedTower":true,"live":5,"sites":168}
+✅ 29. Rendimiento: capa determinista, construcción < 120 ms y consulta < 5 µs — {"buildMs":25.8,"same":true,"qUs":0.12,"near":8,"calls0":25,"freedTower":true,"live":5,"sites":168}
+✅ Sin errores de JavaScript durante la prueba
+
+47 ✅ · 0 ❌

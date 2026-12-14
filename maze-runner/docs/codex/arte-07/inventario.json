@@ -1,0 +1,392 @@
+{
+  "arco_rama": {
+    "t": 840,
+    "c": 3,
+    "bytes": 34232,
+    "m": 2
+  },
+  "arco_tallado": {
+    "t": 772,
+    "c": 3,
+    "bytes": 35124,
+    "m": 2
+  },
+  "arco_tendon": {
+    "t": 1192,
+    "c": 3,
+    "bytes": 94444,
+    "m": 2
+  },
+  "arco_brann": {
+    "t": 1148,
+    "c": 3,
+    "bytes": 83280,
+    "m": 2
+  },
+  "arco_cruel": {
+    "t": 1184,
+    "c": 3,
+    "bytes": 137796,
+    "m": 2
+  },
+  "espada_chapa": {
+    "t": 746,
+    "c": 1,
+    "bytes": 46732,
+    "m": 1
+  },
+  "espada_machete_area": {
+    "t": 688,
+    "c": 1,
+    "bytes": 47220,
+    "m": 1
+  },
+  "espada_aguijon": {
+    "t": 1100,
+    "c": 1,
+    "bytes": 41864,
+    "m": 1
+  },
+  "espada_brann": {
+    "t": 1156,
+    "c": 1,
+    "bytes": 71194,
+    "m": 1
+  },
+  "espada_cruel": {
+    "t": 476,
+    "c": 1,
+    "bytes": 36790,
+    "m": 1
+  },
+  "daga_corredor": {
+    "t": 508,
+    "c": 3,
+    "bytes": 31184,
+    "m": 3
+  },
+  "hacha_area": {
+    "t": 600,
+    "c": 4,
+    "bytes": 39752,
+    "m": 3
+  },
+  "martillo_forja": {
+    "t": 228,
+    "c": 2,
+    "bytes": 9948,
+    "m": 2
+  },
+  "hacha_doble": {
+    "t": 824,
+    "c": 4,
+    "bytes": 67008,
+    "m": 3
+  },
+  "daga_hueso": {
+    "t": 596,
+    "c": 3,
+    "bytes": 34240,
+    "m": 3
+  },
+  "cuchillo_monte": {
+    "t": 508,
+    "c": 3,
+    "bytes": 31184,
+    "m": 3
+  },
+  "cuchillo_curvo": {
+    "t": 508,
+    "c": 3,
+    "bytes": 31184,
+    "m": 3
+  },
+  "machete_desbroce": {
+    "t": 356,
+    "c": 2,
+    "bytes": 27776,
+    "m": 2
+  },
+  "espada_bronce": {
+    "t": 524,
+    "c": 5,
+    "bytes": 44240,
+    "m": 3
+  },
+  "espada_peregrino": {
+    "t": 508,
+    "c": 3,
+    "bytes": 31184,
+    "m": 3
+  },
+  "mandoble_ruinas": {
+    "t": 508,
+    "c": 3,
+    "bytes": 31184,
+    "m": 3
+  },
+  "hachuela": {
+    "t": 600,
+    "c": 4,
+    "bytes": 39752,
+    "m": 3
+  },
+  "hacha_barbada": {
+    "t": 520,
+    "c": 4,
+    "bytes": 37512,
+    "m": 3
+  },
+  "maza_clavos": {
+    "t": 304,
+    "c": 3,
+    "bytes": 14752,
+    "m": 3
+  },
+  "maza_rebordes": {
+    "t": 308,
+    "c": 2,
+    "bytes": 16166,
+    "m": 2
+  },
+  "martillo_asedio": {
+    "t": 400,
+    "c": 2,
+    "bytes": 16186,
+    "m": 2
+  },
+  "baston_viajero": {
+    "t": 416,
+    "c": 3,
+    "bytes": 14528,
+    "m": 3
+  },
+  "tuberia": {
+    "t": 400,
+    "c": 3,
+    "bytes": 13024,
+    "m": 3
+  },
+  "garrote": {
+    "t": 308,
+    "c": 2,
+    "bytes": 10200,
+    "m": 2
+  },
+  "estilete": {
+    "t": 508,
+    "c": 3,
+    "bytes": 31184,
+    "m": 3
+  },
+  "daga_ritual": {
+    "t": 508,
+    "c": 3,
+    "bytes": 31184,
+    "m": 3
+  },
+  "alfanje": {
+    "t": 356,
+    "c": 2,
+    "bytes": 27776,
+    "m": 2
+  },
+  "espada_dentada": {
+    "t": 562,
+    "c": 4,
+    "bytes": 35828,
+    "m": 3
+  },
+  "espada_bastarda": {
+    "t": 508,
+    "c": 3,
+    "bytes": 31184,
+    "m": 3
+  },
+  "montante_hierro": {
+    "t": 508,
+    "c": 3,
+    "bytes": 31184,
+    "m": 3
+  },
+  "hacha_hueso": {
+    "t": 600,
+    "c": 4,
+    "bytes": 39752,
+    "m": 3
+  },
+  "hacha_verdugo": {
+    "t": 520,
+    "c": 4,
+    "bytes": 37512,
+    "m": 3
+  },
+  "lucero_alba": {
+    "t": 308,
+    "c": 2,
+    "bytes": 18636,
+    "m": 2
+  },
+  "maza_hueso": {
+    "t": 692,
+    "c": 1,
+    "bytes": 25660,
+    "m": 1
+  },
+  "martillo_guerra": {
+    "t": 238,
+    "c": 2,
+    "bytes": 10882,
+    "m": 2
+  },
+  "baston_herrado": {
+    "t": 452,
+    "c": 4,
+    "bytes": 17984,
+    "m": 3
+  },
+  "baston_aprendiz": {
+    "t": 2048,
+    "c": 3,
+    "bytes": 212120,
+    "m": 3
+  },
+  "vara_cristal": {
+    "t": 1904,
+    "c": 3,
+    "bytes": 194840,
+    "m": 3
+  },
+  "baculo_brasas": {
+    "t": 3264,
+    "c": 3,
+    "bytes": 357656,
+    "m": 3
+  },
+  "pata_cabra": {
+    "t": 336,
+    "c": 3,
+    "bytes": 11200,
+    "m": 3
+  },
+  "filo_custodio": {
+    "t": 516,
+    "c": 2,
+    "bytes": 38966,
+    "m": 2
+  },
+  "colmillo_umbral": {
+    "t": 508,
+    "c": 3,
+    "bytes": 31184,
+    "m": 2
+  },
+  "la_paciente": {
+    "t": 516,
+    "c": 2,
+    "bytes": 38966,
+    "m": 2
+  },
+  "quiebramuros": {
+    "t": 228,
+    "c": 2,
+    "bytes": 9948,
+    "m": 2
+  },
+  "eco_laberinto": {
+    "t": 520,
+    "c": 2,
+    "bytes": 39038,
+    "m": 2
+  },
+  "aguja_alba": {
+    "t": 1264,
+    "c": 4,
+    "bytes": 66858,
+    "m": 2
+  },
+  "escudo_tablas": {
+    "t": 666,
+    "c": 3,
+    "bytes": 30830,
+    "m": 3
+  },
+  "rodela_cuero": {
+    "t": 546,
+    "c": 3,
+    "bytes": 16940,
+    "m": 3
+  },
+  "escudo_cometa": {
+    "t": 920,
+    "c": 1,
+    "bytes": 65788,
+    "m": 1
+  },
+  "muro_ultima_puerta": {
+    "t": 510,
+    "c": 4,
+    "bytes": 25020,
+    "m": 3
+  },
+  "escudo_hueso": {
+    "t": 546,
+    "c": 3,
+    "bytes": 16940,
+    "m": 3
+  },
+  "paves_ruinas": {
+    "t": 474,
+    "c": 1,
+    "bytes": 27012,
+    "m": 1
+  },
+  "egida_custodio": {
+    "t": 920,
+    "c": 1,
+    "bytes": 65788,
+    "m": 1
+  },
+  "casco_brann": {
+    "t": 1844,
+    "c": 1,
+    "bytes": 124190,
+    "m": 1
+  },
+  "alpha": {
+    "t": 4916,
+    "c": 3,
+    "bytes": 298270,
+    "m": 1
+  },
+  "peto_cruel": {
+    "t": 2324,
+    "c": 3,
+    "bytes": 144474,
+    "m": 1
+  },
+  "casco_cruel": {
+    "t": 1468,
+    "c": 1,
+    "bytes": 119426,
+    "m": 1
+  },
+  "guantes_brann": {
+    "t": 1500,
+    "c": 2,
+    "bytes": 63568,
+    "m": 1
+  },
+  "botas_brann": {
+    "t": 1472,
+    "c": 2,
+    "bytes": 83388,
+    "m": 1
+  },
+  "pantalon_brann": {
+    "t": 1488,
+    "c": 5,
+    "bytes": 100166,
+    "m": 1
+  }
+}

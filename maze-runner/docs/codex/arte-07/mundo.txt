@@ -1,0 +1,15 @@
+Semilla 1: 726x630 · puertas=12 · escotillas=5 · salida=(82,379) sector 6
+Semilla 42: 750x618 · puertas=12 · escotillas=5 · salida=(355,5) sector 2
+Semilla 20261105: 714x606 · puertas=12 · escotillas=5 · salida=(277,5) sector 2
+Semilla 777777: 750x630 · puertas=12 · escotillas=5 · salida=(30,379) sector 6
+Semilla 999999: 726x618 · puertas=12 · escotillas=5 · salida=(334,5) sector 2
+Semilla 123456789: 750x606 · puertas=12 · escotillas=5 · salida=(294,355) sector 4
+✅ Todas las comprobaciones OK
+catálogo: 21 sectores, 20 enlaces — válido
+┌─────────┬──────┬─────┬─────┬───────┬────────┬─────────┬──────────┬───────┬──────┬──────┬────────┬────────┐
+│ (index) │ seed │ W   │ H   │ genMs │ r1Surf │ newSurf │ newUnder │ surfK │ totK │ pois │ spawns │ cycles │
+├─────────┼──────┼─────┼─────┼───────┼────────┼─────────┼──────────┼───────┼──────┼──────┼────────┼────────┤
+│ 0       │ 4242 │ 738 │ 618 │ 738   │ 75308  │ 175703  │ 28728    │ 3.33  │ 2.38 │ 86   │ 49     │ 3      │
+│ 1       │ 42   │ 750 │ 618 │ 491   │ 77720  │ 178219  │ 25740    │ 3.29  │ 2.33 │ 85   │ 42     │ 3      │
+└─────────┴──────┴─────┴─────┴───────┴────────┴─────────┴──────────┴───────┴──────┴──────┴────────┴────────┘
+OK — 2 semillas: Región 1 idéntica, enlaces, alcance, bucles, criaturas, puntos de interés y superficie

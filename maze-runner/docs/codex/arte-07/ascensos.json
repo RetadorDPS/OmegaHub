@@ -1,0 +1,422 @@
+[
+  {
+    "id": 116,
+    "kind": "meridiana",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 33.64,
+    "y": 54.765,
+    "dir": 1.5707963267948966,
+    "height": 3.16,
+    "landed": true
+  },
+  {
+    "id": 117,
+    "kind": "meridiana",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 80.36,
+    "y": 18.765,
+    "dir": 1.5707963267948966,
+    "height": 3.16,
+    "landed": true
+  },
+  {
+    "id": 118,
+    "kind": "meridiana",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 8.36,
+    "y": 6.765000000000001,
+    "dir": 1.5707963267948966,
+    "height": 3.16,
+    "landed": true
+  },
+  {
+    "id": 119,
+    "kind": "meridiana",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 56.36,
+    "y": 103.66499999999999,
+    "dir": 1.5707963267948966,
+    "height": 3.16,
+    "landed": true
+  },
+  {
+    "id": 120,
+    "kind": "meridiana",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 93.64,
+    "y": 79.66499999999999,
+    "dir": 1.5707963267948966,
+    "height": 3.16,
+    "landed": true
+  },
+  {
+    "id": 121,
+    "kind": "meridiana",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 9.64,
+    "y": 78.76499999999999,
+    "dir": 1.5707963267948966,
+    "height": 3.16,
+    "landed": true
+  },
+  {
+    "id": 128,
+    "kind": "estacion",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 285.34,
+    "y": 70.915,
+    "dir": -1.5707963267948966,
+    "height": 2.32,
+    "landed": true
+  },
+  {
+    "id": 129,
+    "kind": "estacion",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 356.66,
+    "y": 79.085,
+    "dir": 1.5707963267948966,
+    "height": 2.32,
+    "landed": true
+  },
+  {
+    "id": 130,
+    "kind": "estacion",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 321.34,
+    "y": 43.085,
+    "dir": 1.5707963267948966,
+    "height": 2.32,
+    "landed": true
+  },
+  {
+    "id": 131,
+    "kind": "estacion",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 321.34,
+    "y": 103.085,
+    "dir": 1.5707963267948966,
+    "height": 2.32,
+    "landed": true
+  },
+  {
+    "id": 132,
+    "kind": "estacion",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 285.34,
+    "y": 34.915,
+    "dir": -1.5707963267948966,
+    "height": 2.32,
+    "landed": true
+  },
+  {
+    "id": 133,
+    "kind": "estacion",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 357.34,
+    "y": 43.085,
+    "dir": 1.5707963267948966,
+    "height": 2.32,
+    "landed": true
+  },
+  {
+    "id": 134,
+    "kind": "arrecife",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 45,
+    "y": 240.96,
+    "dir": 1.5707963267948966,
+    "height": 1.97,
+    "landed": true
+  },
+  {
+    "id": 135,
+    "kind": "arrecife",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 21,
+    "y": 192.96,
+    "dir": 1.5707963267948966,
+    "height": 1.97,
+    "landed": true
+  },
+  {
+    "id": 136,
+    "kind": "arrecife",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 33,
+    "y": 120.96,
+    "dir": 1.5707963267948966,
+    "height": 1.97,
+    "landed": true
+  },
+  {
+    "id": 137,
+    "kind": "arrecife",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 81,
+    "y": 216.96,
+    "dir": 1.5707963267948966,
+    "height": 1.97,
+    "landed": true
+  },
+  {
+    "id": 138,
+    "kind": "arrecife",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 69,
+    "y": 156.96,
+    "dir": 1.5707963267948966,
+    "height": 1.97,
+    "landed": true
+  },
+  {
+    "id": 139,
+    "kind": "arrecife",
+    "states": [
+      "hang",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 105,
+    "y": 264.96,
+    "dir": 1.5707963267948966,
+    "height": 1.97,
+    "landed": true
+  },
+  {
+    "id": 152,
+    "kind": "campanario",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 158.7,
+    "y": 318.845,
+    "dir": 1.5707963267948966,
+    "height": 2.98,
+    "landed": true
+  },
+  {
+    "id": 153,
+    "kind": "campanario",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 230.7,
+    "y": 335.155,
+    "dir": -1.5707963267948966,
+    "height": 2.98,
+    "landed": true
+  },
+  {
+    "id": 154,
+    "kind": "campanario",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 207.3,
+    "y": 287.155,
+    "dir": -1.5707963267948966,
+    "height": 2.98,
+    "landed": true
+  },
+  {
+    "id": 155,
+    "kind": "campanario",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 123.3,
+    "y": 342.845,
+    "dir": 1.5707963267948966,
+    "height": 2.98,
+    "landed": true
+  },
+  {
+    "id": 156,
+    "kind": "campanario",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 206.7,
+    "y": 359.155,
+    "dir": -1.5707963267948966,
+    "height": 2.98,
+    "landed": true
+  },
+  {
+    "id": 157,
+    "kind": "campanario",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 123.3,
+    "y": 282.845,
+    "dir": 1.5707963267948966,
+    "height": 2.98,
+    "landed": true
+  },
+  {
+    "id": 158,
+    "kind": "tribuna",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 262.14,
+    "y": 342.95,
+    "dir": 1.5707963267948966,
+    "height": 2.4,
+    "landed": true
+  },
+  {
+    "id": 159,
+    "kind": "tribuna",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 334.14,
+    "y": 356.10999999999996,
+    "dir": 1.5707963267948966,
+    "height": 2.4,
+    "landed": true
+  },
+  {
+    "id": 160,
+    "kind": "tribuna",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 307.86,
+    "y": 306.95,
+    "dir": 1.5707963267948966,
+    "height": 2.4,
+    "landed": true
+  },
+  {
+    "id": 161,
+    "kind": "tribuna",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 358.14,
+    "y": 332.10999999999996,
+    "dir": 1.5707963267948966,
+    "height": 2.4,
+    "landed": true
+  },
+  {
+    "id": 162,
+    "kind": "tribuna",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 262.14,
+    "y": 282.95,
+    "dir": 1.5707963267948966,
+    "height": 2.4,
+    "landed": true
+  },
+  {
+    "id": 163,
+    "kind": "tribuna",
+    "states": [
+      "climb",
+      "ledgeUp",
+      "ground"
+    ],
+    "x": 343.86,
+    "y": 282.95,
+    "dir": 1.5707963267948966,
+    "height": 2.4,
+    "landed": true
+  }
+]
