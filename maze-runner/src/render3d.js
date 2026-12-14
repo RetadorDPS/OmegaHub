@@ -24,6 +24,7 @@ import {footpaths,joinMarket} from './memoriaDelArea.js';
 import * as THREE from '../vendor/three.module.js';
 import { T, FL, DIL, DOOR_THICK, CLIFF_DEPTH } from './world.js';
 import { buildTextures, buildSprites, biomeTexture } from './textures.js';
+import { bakePickups } from './torno06.js';
 import { ITEM_DEFS, SAFE_R } from './entities.js';
 import { LootBags } from './lootdrop3d.js';
 import { ChamberView, chamberLamps } from './boss3d.js';
@@ -462,6 +463,7 @@ export class Renderer {
       const v = this.spriteSrc[k];
       this.spriteTex[k] = Array.isArray(v) ? v.map((t) => makeSpriteTexture(t)) : makeSpriteTexture(v);
     }
+    bakePickups(this.spriteTex);
 
     this._buildMaterials();
     this._buildLights();
@@ -647,6 +649,14 @@ export class Renderer {
     apply(this.wallMat[0], 'rock_moss_diff', 'rock_nor', 0.25, 1.0, 0xe8ece6);     // El Área: roca colosal con musgo
     apply(this.wallMat[1], 'wall_stone_moss_diff', 'wall_stone_nor', 0.5, 1.0);     // Clásico: mampostería con musgo
     apply(this.wallMat[3], 'wall_stone_diff', 'wall_stone_nor', 0.5, 1.0, 0xe4dccf);        // Ruinas: mampostería seca
+    // Industrial. Las dos imágenes ya residen en la caché. Se conserva el programa básico sin otro muestreo.
+    for (const [m, tex, tint] of [[this.wallMat[2], 'wall_stone_diff', 0x998e86], [this.floorMat[2], 'floor_stone_diff', 0x817364]]) {
+      load(tex, true).then((map) => {
+        const old = m.map;
+        m.map = map;
+        m.color.setHex(tint); old?.dispose();
+      }).catch(() => {});
+    }
     apply(this.floorMat[0], 'humus', 'humus_nor', 0.41, 0.63, 0xd3c4af);
     apply(this.floorMat[1], 'floor_stone_diff', 'floor_stone_nor', 0.6, 0.9, 0x9c958c);     // Clásico: losas
     apply(this.floorMat[3], 'rock_diff', 'rock_nor', 0.5, 0.8, 0xa49a8c);             // Ruinas: roca polvorienta
@@ -709,7 +719,7 @@ export class Renderer {
       repartidas en varios fotogramas (sin tirón al aparecer). */
   async _useActors() {
     try {
-      const g = buildActor('player', { makeWeapon });
+      const g = buildActor('player', { makeWeapon, main07: true });
       if (!g) return;
       g.userData.isMain = true;   // C0: su mirada sigue a la cámara (src/actorlife.js)
       const npcs = [];
@@ -3047,6 +3057,7 @@ export class Renderer {
     this.props?.trees?.userData.refresh?.(p.x,p.y);
     this.props?.oficios?.update(p,game.dayFactor);
     this._updateCamera(game);
+    if (this.charGroup.visible) this.charGroup.userData.gaze07?.(this.camera);
     this.props?.oficios?.visibility(this.camera);
     this._applyOcclusion(game);
     floorUniforms.uWallMask.value = this.wallMasks?.[p.floor] || null;

@@ -1,4 +1,9 @@
+> **Arte 07 · 14-dic-2026.** Rama independiente `codex/arte-07`, ejecutable `afcc4c5` sobre 6e31d99 y la base funcional 9b60b5b. Validación y publicación a cargo de Claude. [Procedimiento](DESPLEGAR_CON_CLAUDE.md) · [Pruebas y guardianes pendientes](docs/codex/arte-07/README.md). No desplegado por Codex.
+
 > **Arte 06 · Caja del Área · candidato de integración** en `codex/arte-06`, ejecución `4f28433` sobre v25.1. Codex integra arte y mide por escena. Claude valida la propuesta de entrega diaria, conecta el porte comercial, mide en teléfono y publica. [Criterios permanentes](docs/codex/arte-06/ESTANDAR.md) · [Contrato, evidencias y límites](docs/codex/arte-06/caja/README.md).
+
+> **Arte 06 · entrega 3 para validar sobre f7c5.** Codex publicó `80c6503` en la rama artística `codex/arte-06`. Claude valida y despliega. Leer `maze-runner/DESPLEGAR_CON_CLAUDE.md` y `maze-runner/docs/codex/arte-06/tercera/README.md`. Faltan pruebas en teléfono de adaptación, gestos y temperatura. La entrega 2 ya se incorporó a f7c5.
+
 
 > **Arte 05 · lote 3 integrado, pendiente de aprobación.** Codex (rama `codex/produccion-artistica-05`) dirige arte, modelado, materiales, equipamiento, criaturas, arquitectura, biomas, animación y optimización visual. Claude Code mantiene las funciones, integra y despliega en Vercel. Coordinación permanente: [INTEGRACION_CLAUDE.md](docs/codex/arte-05/INTEGRACION_CLAUDE.md) (Claude) y [DESPLEGAR_CON_CLAUDE.md](DESPLEGAR_CON_CLAUDE.md) (Codex). Producción: `a334e17` hasta que el propietario apruebe.
 

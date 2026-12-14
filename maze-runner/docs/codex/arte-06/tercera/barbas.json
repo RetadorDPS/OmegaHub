@@ -1,0 +1,26 @@
+{
+  "seed": 4242,
+  "rows": {
+    "brann": {
+      "x": 200.75,
+      "y": 199,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 92,
+      "tris": 92613,
+      "face": true,
+      "body": false
+    },
+    "silas": {
+      "x": 197.75,
+      "y": 203,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 138,
+      "tris": 146231,
+      "face": true,
+      "body": false
+    }
+  },
+  "errors": []
+}

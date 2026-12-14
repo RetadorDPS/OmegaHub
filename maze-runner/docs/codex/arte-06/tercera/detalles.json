@@ -1,0 +1,37 @@
+{
+  "seed": 4242,
+  "rows": {
+    "mara": {
+      "x": 200.75,
+      "y": 203,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 109,
+      "tris": 108375,
+      "face": true,
+      "body": false
+    },
+    "brann": {
+      "x": 200.75,
+      "y": 199,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 102,
+      "tris": 96905,
+      "face": true,
+      "body": false
+    },
+    "lobo": {
+      "x": 460.75,
+      "y": 197.73108891324551,
+      "dir": 4.1887902047863905,
+      "region": 9,
+      "cid": "r02.s01.p2",
+      "calls": 87,
+      "tris": 73990,
+      "face": false,
+      "body": true
+    }
+  },
+  "errors": []
+}

@@ -228,7 +228,7 @@ try {
         for (const v of g.camp.vendors) {
           const actor = r.vendorModels.get(v.id).g;
           actor.updateMatrixWorld(true);
-          kit.lift(actor);
+          kit.lift(actor,v.id);
           const u = actor.userData;
           const base = (u._t || 0) + 1;
           for (let i = 0; i < 32; i++)

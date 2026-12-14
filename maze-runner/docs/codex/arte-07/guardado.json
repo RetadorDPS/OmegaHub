@@ -1,0 +1,37 @@
+{
+  "flag": true,
+  "before": [
+    [
+      "r02.s02.wild.zorro",
+      "zorro",
+      65
+    ],
+    [
+      "r02.s03.wild.lince",
+      "lince",
+      288
+    ],
+    [
+      "r02.s11.wild.oso",
+      "oso",
+      576
+    ]
+  ],
+  "after": [
+    [
+      "r02.s02.wild.zorro",
+      "zorro",
+      65
+    ],
+    [
+      "r02.s03.wild.lince",
+      "lince",
+      288
+    ],
+    [
+      "r02.s11.wild.oso",
+      "oso",
+      576
+    ]
+  ]
+}

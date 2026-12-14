@@ -316,6 +316,10 @@ function piece(THREE, kit, id) {
     shape: (outline, th) => shapeGeo(THREE, outline, th),
     done(o = {}) {
       const g = new THREE.Group(); g.name = id; const mir = o.mirror ? -1 : 1;
+      if (kit?.batch07) {
+        const part = kit.batch07(id, order.map(k => parts.get(k)), MATS, mir);
+        if (part) return part;
+      }
       for (const key of order) { const b = parts.get(key); if (mir < 0) { for (let i = 0; i < b.pos.length; i += 3) { b.pos[i] = -b.pos[i]; b.nor[i] = -b.nor[i]; } for (let i = 0; i < b.idx.length; i += 3) { const t = b.idx[i + 1]; b.idx[i + 1] = b.idx[i + 2]; b.idx[i + 2] = t; } }
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); geo.setIndex(b.idx);
         const mesh = new THREE.Mesh(geo, matOf(THREE, kit, b.mk)); mesh.name = id + ':' + b.part + (order.filter((k) => parts.get(k).part === b.part).length > 1 ? '_' + b.mk : ''); g.add(mesh); }
@@ -453,6 +457,16 @@ const BASE = [
 <path d="M2 20 Q7 6 18 10 L16 26 Q8 24 4 30 Z M62 20 Q57 6 46 10 L48 26 Q56 24 60 30 Z" fill="#979ca0" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M4 24 Q9 18 16 20 M60 24 Q55 18 48 20" stroke="#5a5e62" stroke-width="1.6" fill="none"/><circle cx="20" cy="18" r="1.5" fill="#4a4a4a"/><circle cx="44" cy="18" r="1.5" fill="#4a4a4a"/>`),
     build(THREE, kit) {
       const P = piece(THREE, kit, 'peto_brann');
+      shell(P, 'jubon', 'leatherDark', 0,360,-.021,.535,-.003,{nu:18,nv:10,thick:0,wrapU:true});
+      // Cuello de dos hojas. La espalda conserva la abertura de los hombros.
+      for (let j=0;j<2;j++) {
+        const hem=a=>.345+.053*Math.sin(a)**2+.049*j;
+        for (const [lo,hi] of [[-60,60],[120,240]]) {
+          shell(P,'gola','steel',lo,hi,hem,a=>hem(a)+.056,.022-j*.005,{nu:14,nv:3,thick:.003});
+          const path=Array.from({length:15},(_,i)=>{const a=(lo+(hi-lo)*i/14)*DG; return tpt(a,hem(a)+.004,.026-j*.005)});
+          P.add('gola','brass',P.strap(path,.006,.003,tout));
+        }
+      }
       // Láminas de protección abdominal y marca del taller en la espalda.
       for (let j=0;j<3;j++){
         const bottom=a=>.112+j*.043-.021*Math.cos(a*2);
@@ -479,6 +493,11 @@ const BASE = [
     },
     buildPauldron(THREE, kit, side) {
       const P = piece(THREE, kit, 'peto_brann_hombrera');
+      cap(P,'guarda','engraved',.086,82,8,66,.006,.003,{nu:10,nv:4});
+      for (const a of [-48,0,48]) {
+        const pts=[12,28,44,62,72].map(t=>dpt(a*DG,t*DG,.096));
+        P.add('cana','brass',P.strap(pts,.005,.002,p=>v3.norm(p)));
+      }
       cap(P, 'hombrera', 'steel', 0.065, 88, 6, 100, 0.012, 0.004, { nu: 8, nv: 4 });
       P.add('borde_grabado', 'engraved', P.strap(Array.from({ length: 5 }, (_, i) => dpt((-80 + 160 * i / 4) * DG, 97 * DG, 0.0775)), 0.016, 0.003, (p) => v3.norm(p)));
       lame(P, 'lamas', 'steel', -0.034, -0.07, 0.0135, 105, 0.0035, { nu: 6 });
@@ -499,7 +518,15 @@ const BASE = [
 <path d="M2 20 Q7 6 18 10 L16 26 Q8 24 4 30 Z M62 20 Q57 6 46 10 L48 26 Q56 24 60 30 Z" fill="#eef0f1" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M5 22 Q9 15 15 15 M59 22 Q55 15 49 15" stroke="#5fb6ea" stroke-width="1.6" fill="none"/>`),
     build(THREE, kit) {
       const P = piece(THREE, kit, 'peto_cruel');
-      shell(P, 'malla', 'cruelGrey', 0, 360, 0.0, yTop, 0.006, { wrapU: true, nu: 18, nv: 4, thick: 0 });
+      shell(P, 'malla', 'rubber', 0, 360, -.021,.535, -.003, { wrapU: true, nu: 18, nv: 10, thick: 0 });
+      for(const s of [-1,1]){
+        const plate=a=>.342+.045*Math.sin(a)**2;
+        shell(P,'trapecio','cruelGrey',s*4,s*83,plate,a=>plate(a)+.082,.021,{nu:10,nv:3});
+        for (const j of [0,1,2]){
+          const outline=[6,17,28,40,52].map(d=>{const a=s*d*DG;return tpt(a,plate(a)+.016+j*.02,.025)});
+          P.add('estria','cruelBlue',P.strap(outline,.004,.002,tout))
+        }
+      }
       for (const s of [1, -1]) { shell(P, 'pecho', 'cruel', s * 5, s * 66, 0.25, (a) => yTop(a) - 0.012, 0.0105, { nu: 6, nv: 3, thick: 0.005 });
         P.add('lineas_azules', 'cruelBlue', P.strap([12, 26, 40, 54].map((ad) => tpt(s * ad * DG, 0.3, 0.0158)), 0.0045, 0.0012, tout)); }
       for (const [y0, y1] of [[0.17, 0.235], [0.095, 0.16], [0.02, 0.085]]) shell(P, 'abdomen', 'cruel', -48, 48, y0, y1, 0.0105, { nu: 6, nv: 1, thick: 0.005 });
@@ -511,6 +538,7 @@ const BASE = [
     },
     buildPauldron(THREE, kit, side) {
       const P = piece(THREE, kit, 'peto_cruel_hombrera');
+      cap(P,'quijera','cruelGrey',.086,82,8,66,.006,.003,{nu:9,nv:4});
       cap(P, 'hombrera', 'cruel', 0.064, 82, 8, 96, 0.008, 0.005);
       lame(P, 'lama', 'cruelGrey', -0.03, -0.075, 0.012, 95, 0.004);
       P.add('linea_azul', 'cruelBlue', P.strap(Array.from({ length: 7 }, (_, i) => dpt((-60 + 120 * i / 6) * DG, 72 * DG, 0.0715 + 0.008 * (0.72) ** 2)), 0.004, 0.0012, (p) => v3.norm(p)));

@@ -102,6 +102,19 @@ export function tides(T, group, id) {
         pale,
       );
     }
+  } else if (id === 'escudo_cometa' || id==='egida_custodio') {
+    // Cometa de dos colas o garras del Custodio.
+    const wing=id==='escudo_cometa';
+    for(const s of [-1,1]){
+      for(let j=0;j<3;j++){
+        const d=.041*j;
+        const line=wing ? [[.017,-.068-d],[.083,-.033-d],[.172-d*.52,.112-d],[.072,-.009-d],[.025,-.017-d]] :
+          [[.023+d,.135],[.041+d,.193],[.059+d,.057],[.068+d,.129],[.045+d,.216]];
+        face(line.map(([x,y])=>[x*s,y]),.023,wing?pale:0xcc8637)
+      }
+    }
+    face([[0,-.331],[.042,-.168],[0,-.072],[-.042,-.168]],.029,pale)
+    face([[0,-.294],[.022,-.171],[0,-.127],[-.022,-.171]],.03,sea)
   } else if (id === 'escudo_tablas') {
     for (let j = 0; j < 12; j++) {
       const a = (j * Math.PI) / 6,

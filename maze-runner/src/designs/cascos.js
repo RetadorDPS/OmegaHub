@@ -316,6 +316,10 @@ function piece(THREE, kit, id) {
     shape: (outline, th) => shapeGeo(THREE, outline, th),
     done(o = {}) {
       const g = new THREE.Group(); g.name = id; const mir = o.mirror ? -1 : 1;
+      if (kit?.batch07) {
+        const part = kit.batch07(id, order.map(k => parts.get(k)), MATS, mir);
+        if (part) return part;
+      }
       for (const key of order) { const b = parts.get(key); if (mir < 0) { for (let i = 0; i < b.pos.length; i += 3) { b.pos[i] = -b.pos[i]; b.nor[i] = -b.nor[i]; } for (let i = 0; i < b.idx.length; i += 3) { const t = b.idx[i + 1]; b.idx[i + 1] = b.idx[i + 2]; b.idx[i + 2] = t; } }
         const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); geo.setIndex(b.idx);
         const mesh = new THREE.Mesh(geo, matOf(THREE, kit, b.mk)); mesh.name = id + ':' + b.part + (order.filter((k) => parts.get(k).part === b.part).length > 1 ? '_' + b.mk : ''); g.add(mesh); }
@@ -461,6 +465,11 @@ const BASE = [
 <path d="M17 40 Q32 36 47 40 L44 54 Q32 57 20 54 Z" fill="#a3a9ae" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/><path d="M26 45 h12 M27 49 h10" stroke="#3a3f45" stroke-width="1.8"/><rect x="4" y="30" width="7" height="12" rx="2" fill="#a3a9ae" stroke="${INK}" stroke-width="1.8"/><rect x="53" y="30" width="7" height="12" rx="2" fill="#a3a9ae" stroke="${INK}" stroke-width="1.8"/><path d="M6 36 h3 M55 36 h3" stroke="#5fb6ea" stroke-width="2"/>`),
     build(THREE, kit) {
       const P = piece(THREE, kit, 'casco_cruel');
+      P.add('sello','rubber',P.cyl(.104,.069,.151,16),[0,-.029,-.014]);
+      for (let j=0;j<3;j++) {
+        const path=Array.from({length:11},(_,n)=>hpt((-65+n*13)*D2R,(-38-8*j)*D2R,.145+.003*j));
+        P.add('gorguera','cruelGrey',P.strap(path,.025,.004,hout));
+      }
       P.add('carcasa', 'cruel', P.patch(20, 8, (u, v) => { const a = u * TAU, e = (-44 + 134 * v) * D2R; return hpt(a, e, 0.131); }, { thick: 0.004, ref: href, wrapU: true }));
       P.add('visor', 'visor', P.patch(10, 1, (u, v) => { const a = (-76 + 152 * u) * D2R, e = (-4 + 20 * v) * D2R; return hpt(a, e, 0.1365); }, { thick: 0.003, ref: href }));
       for (const ed of [-5.5, 17.5]) P.add('marco_visor', 'cruelGrey', P.strap(Array.from({ length: 11 }, (_, i) => hpt((-80 + 160 * i / 10) * D2R, ed * D2R, 0.135)), 0.006, 0.004, hout));

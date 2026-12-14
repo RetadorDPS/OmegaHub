@@ -1,0 +1,14 @@
+{
+  "target": "r02.s11.wild.oso",
+  "heading": 0,
+  "hp": 576,
+  "hpFinal": 493.7697993686061,
+  "player": 129,
+  "playerFinal": 65.8038,
+  "at": 0.14,
+  "phases": [
+    "wind",
+    "strike",
+    "recover"
+  ]
+}

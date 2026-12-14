@@ -1,3 +1,4 @@
+import {stamp07,crest07} from './troquel07.js';
 import { patina } from '../patina06.js';
 import {focus} from './focos.js';
 import { tides } from './mareas.js';
@@ -47,7 +48,7 @@ const M = (THREE, k) => {
   const [c, me, ro] = PAL[k] || PAL.steel;
   const m = mat(THREE, c, me, ro);
   if (k === 'wood' || k === 'darkWood' || k === 'ash') patina(THREE, m, 'fresno');
-  if (k === 'leather' || k === 'leatherRed' || k === 'hide') patina(THREE, m, 'curtido');
+  if (k === 'leather' || k === 'leatherRed' || k === 'hide') { m.userData.leather07 = true; patina(THREE, m, 'curtido'); }
   return m;
 };
 
@@ -87,7 +88,7 @@ function pommel(THREE, g, mk, y, r = 0.02, k = 'iron') {
   const m = new THREE.Mesh(new THREE.SphereGeometry(r, 8, 6), M(THREE, k)); m.position.y = y; m.scale.set(1, 0.8, 1); g.add(m);
 }
 function cross(THREE, g, w, k = 'iron', y = 0.1, h = 0.022) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(0.022, h, w), M(THREE, k)); m.position.y = y; g.add(m);
+  const m = new THREE.Mesh(crest07(THREE,w,h,w<.09?'knife':w>.21?'archaic':'sword'), M(THREE, k)); m.position.y = y; g.add(m);
 }
 function shaft(THREE, g, y0, y1, r = 0.018, k = 'wood') {
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.92, r, y1 - y0, 8), M(THREE, k)); m.position.y = (y0 + y1) / 2; g.add(m);
@@ -192,7 +193,7 @@ const R = {
   },
   baston({ THREE, g, o, id }) {
     // M6A: 1,27 m, empuñado cerca del extremo (al barrer, el regatón no toca el muslo)
-    shaft(THREE, g, -0.06, 1.21, 0.018, o?.wood || 'ash');
+    shaft(THREE, g, -0.06, 1.21, o?.crystal ? .023 : .018, o?.wood || 'ash');
     for (const y of [1.21, -0.06]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, o?.cap || 0.06, 8), M(THREE, o?.metal || 'iron')); c.position.y = y; g.add(c); }
     if (o?.knob) { const k = new THREE.Mesh(new THREE.DodecahedronGeometry(0.04, 0), M(THREE, o.metal || 'iron')); k.position.y = 1.25; g.add(k); }   // M6B-2: bastón herrado
     if (o?.crystal) focus(THREE, g, id, M, mat(THREE, o.crystal, .25, .17, {emissive:o.crystal,emissiveIntensity:.59}));
@@ -249,7 +250,7 @@ const R = {
 const LOOKS = {
   // las 4 que antes salían de models/weapons.glb (licencia sin confirmar)
   daga_corredor: ['daga', { len: 0.22, w: 0.036, grip: 'leather' }],
-  hacha_area: ['hacha', { len: 0.6, h: 0.12, d: 0.095 }],
+  hacha_area: ['hacha', { len: 0.6, h: 0.12, d: 0.095, beard: .037 }],
   martillo_forja: ['martillo', { len: 0.62, hw: 0.075, hh: 0.075, hd: 0.17 }],
   hacha_doble: ['hacha', { len: 0.9, h: 0.17, d: 0.13, double: true, wood: 'darkWood', butt: -0.04 }],
   // nuevas (M6A)
@@ -291,7 +292,7 @@ const LOOKS = {
   colmillo_umbral: ['daga', { len: 0.25, w: 0.03, blade: 'black', metal: 'black', grip: 'leatherRed', guard: 0.07 }],
   la_paciente: ['espada', { len: 0.72, w: 0.046, blade: 'pale', metal: 'gold', grip: 'leatherRed', guard: 0.18, gem: 0x58c8ff }],
   quiebramuros: ['martillo', { len: 0.66, hw: 0.1, hh: 0.1, hd: 0.2, metal: 'black', trim: 'gold' }],
-  eco_laberinto: ['pesada', { len: 1.05, w: 0.066, blade: 'black', metal: 'crimson', guard: 0.24, glow: 0xff3050 }],
+  eco_laberinto: ['pesada', { len: 1.05, w: 0.066, blade: 'black', metal: 'crimson', guard: 0.19, glow: 0xff3050 }],
 };
 
 /** Construye (o clona de la caché) el modelo de un arma de mano. */
@@ -304,6 +305,7 @@ export function buildArsenal(THREE, id) {
     R[L[0]]({ THREE, g: tpl, o: L[1], id });
     tides(THREE, tpl, id);
     tpl.name = 'arsenal_' + id;
+    stamp07(THREE,tpl);
     GEO.set(id, tpl);
   }
   return tpl.clone();
@@ -345,10 +347,18 @@ export function buildShield(THREE, id) {
     const boss = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 6, 0, TAU, 0, Math.PI / 2), M(THREE, S.boss));
     boss.rotation.x = Math.PI / 2; boss.position.z = t / 2; tpl.add(boss);
     if (S.shape === 'door') { const knob = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), M(THREE, 'gold')); knob.position.set(S.r * 0.4, 0, t / 2 + 0.02); tpl.add(knob); }
+    if(S.shape==='kite'){
+      // Guardacanto continuo sobre la misma curva de la cara.
+      const contour=geo.parameters.shapes.getPoints(8).map(p=>new THREE.Vector3(p.x,p.y,.015));
+      if(contour.at(-1).equals(contour[0]))contour.pop();
+      const rim=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(contour,true),30,.009,4,true);
+      tpl.add(new THREE.Mesh(rim,M(THREE,S.rim)));
+    }
     // correas por detrás (por donde pasa el antebrazo)
-    for (const y of [-0.07, 0.07]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.025, 0.012), M(THREE, 'leather')); st.position.set(0, y, -t / 2 - 0.012); tpl.add(st); }
+    for (const y of [-0.07, 0.07]) { const st = new THREE.Mesh(new THREE.TorusGeometry(.078,.013,4,9,Math.PI).rotateX(-Math.PI/2), M(THREE, 'leather')); st.scale.z=.35; st.position.set(0, y, -t / 2); tpl.add(st); }
     tides(THREE, tpl, id);
     tpl.name = 'shield_' + id;
+    stamp07(THREE,tpl);
     GEO.set('sh:' + id, tpl);
   }
   return tpl.clone();

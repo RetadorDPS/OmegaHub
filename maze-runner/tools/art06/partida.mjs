@@ -102,6 +102,7 @@ try {
     ),
   );
   console.log('partida');
+  if (!before) await page.waitForFunction(() => __maze.game.renderer.spriteTex.battery.userData.supply06);
   if (single) {
     const files = await page.evaluate(() => window.__mrSingleFile?.files);
     assert.ok(files > 100);
@@ -138,11 +139,7 @@ try {
     );
     if (!before && name !== 'area')
       await page.waitForFunction(
-        (key) =>
-          __maze.game.renderer.props.oficios.rooms.some(
-            (s) =>
-              s.key === key && s.node && (key === 'brann' || s.node.getObjectByName('tejido06')?.visible),
-          ),
+        (key) => __maze.game.renderer.props.oficios.rooms.some((s) => s.key === key && s.node),
         name.split('-')[0],
         { timeout: 240000, polling: 150 },
       );

@@ -39,7 +39,7 @@ check('golpes propios de la lanza completos (estocadas y barrido)', movesOk && s
 
 // ---------- 2) navegador
 const BASE = process.env.BASE || 'http://localhost:8010/';
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 900000,
+const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 900000,
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();
 await page.setViewport({ width: 360, height: 360 });

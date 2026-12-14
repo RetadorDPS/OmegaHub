@@ -1,0 +1,62 @@
+{
+  "carga": {
+    "pose": [
+      181.86,
+      195.56,
+      -1.34,
+      0.23,
+      0,
+      0.75
+    ],
+    "calls": 200,
+    "tris": 74723,
+    "elapsed": 599,
+    "profile": "alto",
+    "delivery": {
+      "day": 0,
+      "type": "food",
+      "taken": false
+    },
+    "gpu": {
+      "geometries": 712,
+      "textures": 127
+    },
+    "camera": [
+      181.1441881845514,
+      1.894,
+      198.60622156894152
+    ],
+    "live": 0,
+    "triangles": 0
+  },
+  "retirada": {
+    "pose": [
+      181.86,
+      195.56,
+      -1.34,
+      0.23,
+      0,
+      0.75
+    ],
+    "calls": 199,
+    "tris": 74305,
+    "elapsed": 39.70000000298023,
+    "profile": "alto",
+    "delivery": {
+      "day": 0,
+      "type": "food",
+      "taken": true
+    },
+    "gpu": {
+      "geometries": 712,
+      "textures": 127
+    },
+    "camera": [
+      181.1441881845514,
+      1.894,
+      198.60622156894152
+    ],
+    "live": 0,
+    "triangles": 0
+  }
+}

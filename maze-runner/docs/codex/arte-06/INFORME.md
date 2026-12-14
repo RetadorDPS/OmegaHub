@@ -1,3 +1,13 @@
+# Arte 06 · entrega 3 · Los oficios de los Primeros
+
+[Ejecutable 80c6503](https://github.com/RetadorDPS/OmegaHub/commit/80c6503c41b28823079d07d5de8220c75c97f284) · [Informe visual](tercera/README.md) · [Presupuestos](tercera/presupuesto.json) · [Guía de Claude](../../../DESPLEGAR_CON_CLAUDE.md)
+
+Rama `codex/arte-06` sobre la base funcional f7c5. Candidato a Preview. Los interiores están conectados a las cabañas de partida normal. Cada planta aporta una malla y un material compartido. Los retratos, sprites de suministro, plataforma y seis especies usan los sistemas de producción. Las cuatro mercancías profesionales están preparadas para las rutinas de reparto. Los guardianes sólo se probaron en sus contratos de animación.
+
+La ejecución de referencia está documentada en [comparaciones y alcance](tercera/README.md). Toda cifra de las entregas 1 y 2 que aparece a continuación corresponde a las versiones anteriores. El archivo autónomo baja a 34 786 336 bytes. Las seis especies ahorran 686 880 bytes. El rendimiento sostenido de un dispositivo físico aún se desconoce.
+
+---
+
 # Arte 06 · entrega 2 · la Caja del Área
 
 [Ejecutable 4f28433](https://github.com/RetadorDPS/OmegaHub/commit/4f284338022cd0000847538c2ba09385f9040523) · [Informe de la Caja](caja/README.md) · [Estándar permanente](ESTANDAR.md) · [Instrucciones para Claude](../../../DESPLEGAR_CON_CLAUDE.md)

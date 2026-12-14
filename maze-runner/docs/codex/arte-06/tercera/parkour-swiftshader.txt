@@ -1,0 +1,5 @@
+❌ 11. Transiciones: clips de salto, superar, trepar, rodar y sentarse cargados — {"have":0,"need":9,"clips":"ClimbUp_1m_RM","st":"hang","atkDuring":false,"parentName":null}
+❌ 20. Multitáctil: con el joystick pulsado, un toque en el minimapa abre el mapa sin pausar — {"stick0":{"my":-1,"id":2},"multi":{"live":false,"state":"play","my":-1,"stick":true,"on":false,"full":false,"overStick":false}}
+❌ 20. M6B-1: mapa a pantalla completa, encima de los controles; suelta el joystick (nada se queda pegado) — {"live":false,"state":"play","my":-1,"stick":true,"on":false,"full":false,"overStick":false}
+❌ 20. Con el mapa abierto, sus gestos no mueven al personaje ni la cámara — {"my":-0.9615239476408232,"stick":true,"look":false,"live":false,"state":"play"}
+Error [TypeError]: Cannot read properties of undefined (reading 'tick')

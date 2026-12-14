@@ -1,0 +1,498 @@
+{
+  "fogata": {
+    "ms": 425.70000000298023,
+    "calls": 328,
+    "tris": 160693,
+    "p95": 841.6000000089407,
+    "row": [
+      {
+        "ms": 879.1000000089407,
+        "calls": 326,
+        "tris": 160115,
+        "geometries": 350,
+        "textures": 171,
+        "lost": false,
+        "width": 640,
+        "height": 384
+      },
+      {
+        "ms": 841.6000000089407,
+        "calls": 331,
+        "tris": 160693,
+        "geometries": 358,
+        "textures": 172,
+        "lost": false,
+        "width": 640,
+        "height": 384
+      },
+      {
+        "ms": 674.1999999880791,
+        "calls": 336,
+        "tris": 160953,
+        "geometries": 362,
+        "textures": 172,
+        "lost": false,
+        "width": 640,
+        "height": 384
+      },
+      {
+        "ms": 625.7000000029802,
+        "calls": 336,
+        "tris": 160949,
+        "geometries": 362,
+        "textures": 173,
+        "lost": false,
+        "width": 640,
+        "height": 384
+      },
+      {
+        "ms": 601.2999999970198,
+        "calls": 337,
+        "tris": 160955,
+        "geometries": 362,
+        "textures": 173,
+        "lost": false,
+        "width": 640,
+        "height": 384
+      },
+      {
+        "ms": 617.8999999910593,
+        "calls": 337,
+        "tris": 160963,
+        "geometries": 362,
+        "textures": 173,
+        "lost": false,
+        "width": 640,
+        "height": 384
+      },
+      {
+        "ms": 543.7000000029802,
+        "calls": 328,
+        "tris": 160825,
+        "geometries": 362,
+        "textures": 173,
+        "lost": false,
+        "width": 640,
+        "height": 384
+      },
+      {
+        "ms": 399.40000000596046,
+        "calls": 314,
+        "tris": 159097,
+        "geometries": 362,
+        "textures": 173,
+        "lost": false,
+        "width": 486,
+        "height": 291
+      },
+      {
+        "ms": 583.5999999940395,
+        "calls": 299,
+        "tris": 150990,
+        "geometries": 367,
+        "textures": 175,
+        "lost": false,
+        "width": 486,
+        "height": 291
+      },
+      {
+        "ms": 426.90000000596046,
+        "calls": 307,
+        "tris": 152699,
+        "geometries": 367,
+        "textures": 175,
+        "lost": false,
+        "width": 486,
+        "height": 291
+      },
+      {
+        "ms": 396.09999999403954,
+        "calls": 305,
+        "tris": 152665,
+        "geometries": 367,
+        "textures": 175,
+        "lost": false,
+        "width": 486,
+        "height": 291
+      },
+      {
+        "ms": 401.80000001192093,
+        "calls": 307,
+        "tris": 152385,
+        "geometries": 367,
+        "textures": 175,
+        "lost": false,
+        "width": 486,
+        "height": 291
+      },
+      {
+        "ms": 401,
+        "calls": 329,
+        "tris": 160819,
+        "geometries": 367,
+        "textures": 175,
+        "lost": false,
+        "width": 486,
+        "height": 291
+      },
+      {
+        "ms": 450.29999999701977,
+        "calls": 334,
+        "tris": 161397,
+        "geometries": 367,
+        "textures": 175,
+        "lost": false,
+        "width": 486,
+        "height": 291
+      },
+      {
+        "ms": 565.4000000059605,
+        "calls": 343,
+        "tris": 168473,
+        "geometries": 368,
+        "textures": 176,
+        "lost": false,
+        "width": 486,
+        "height": 291
+      },
+      {
+        "ms": 449.29999999701977,
+        "calls": 336,
+        "tris": 160949,
+        "geometries": 368,
+        "textures": 176,
+        "lost": false,
+        "width": 486,
+        "height": 291
+      },
+      {
+        "ms": 425.70000000298023,
+        "calls": 337,
+        "tris": 160955,
+        "geometries": 368,
+        "textures": 176,
+        "lost": false,
+        "width": 486,
+        "height": 291
+      },
+      {
+        "ms": 319.70000000298023,
+        "calls": 337,
+        "tris": 160963,
+        "geometries": 368,
+        "textures": 176,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 332.20000000298023,
+        "calls": 328,
+        "tris": 160825,
+        "geometries": 368,
+        "textures": 176,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 370.3999999910593,
+        "calls": 314,
+        "tris": 159097,
+        "geometries": 368,
+        "textures": 176,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 316.29999999701977,
+        "calls": 294,
+        "tris": 149635,
+        "geometries": 368,
+        "textures": 176,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 302.90000000596046,
+        "calls": 304,
+        "tris": 151995,
+        "geometries": 368,
+        "textures": 176,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 310.29999999701977,
+        "calls": 302,
+        "tris": 151961,
+        "geometries": 368,
+        "textures": 176,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 290.1000000089407,
+        "calls": 304,
+        "tris": 151681,
+        "geometries": 368,
+        "textures": 176,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      }
+    ]
+  },
+  "puente": {
+    "ms": 274.3999999910593,
+    "calls": 130,
+    "tris": 133543,
+    "p95": 334.70000000298023,
+    "row": [
+      {
+        "ms": 277.3999999910593,
+        "calls": 118,
+        "tris": 121539,
+        "geometries": 425,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 331.90000000596046,
+        "calls": 145,
+        "tris": 134754,
+        "geometries": 428,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 241.5,
+        "calls": 145,
+        "tris": 128296,
+        "geometries": 428,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 344.5,
+        "calls": 147,
+        "tris": 137096,
+        "geometries": 428,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 263.09999999403954,
+        "calls": 155,
+        "tris": 152837,
+        "geometries": 431,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 288.09999999403954,
+        "calls": 157,
+        "tris": 146593,
+        "geometries": 431,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 271.20000000298023,
+        "calls": 130,
+        "tris": 131691,
+        "geometries": 431,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 285.80000001192093,
+        "calls": 117,
+        "tris": 138559,
+        "geometries": 431,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 249.09999999403954,
+        "calls": 114,
+        "tris": 119065,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 308.90000000596046,
+        "calls": 119,
+        "tris": 134779,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 271.09999999403954,
+        "calls": 116,
+        "tris": 122333,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 291.5,
+        "calls": 119,
+        "tris": 131359,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 290.5,
+        "calls": 133,
+        "tris": 134093,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 299.29999999701977,
+        "calls": 153,
+        "tris": 133543,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 288.29999999701977,
+        "calls": 155,
+        "tris": 134382,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 289.80000001192093,
+        "calls": 157,
+        "tris": 143182,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 334.70000000298023,
+        "calls": 156,
+        "tris": 142256,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 274.3999999910593,
+        "calls": 154,
+        "tris": 133545,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 248.20000000298023,
+        "calls": 131,
+        "tris": 134103,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 248.30000001192093,
+        "calls": 114,
+        "tris": 126628,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 249,
+        "calls": 117,
+        "tris": 121741,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 270.3999999910593,
+        "calls": 116,
+        "tris": 122333,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 267.90000000596046,
+        "calls": 116,
+        "tris": 122333,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      },
+      {
+        "ms": 226.29999999701977,
+        "calls": 113,
+        "tris": 112826,
+        "geometries": 397,
+        "textures": 179,
+        "lost": false,
+        "width": 320,
+        "height": 192
+      }
+    ]
+  }
+}

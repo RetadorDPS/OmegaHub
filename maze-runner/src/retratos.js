@@ -5,7 +5,11 @@ import { GLTFLoader } from '../vendor/GLTFLoader.js';
 
 // Las cintas siguen arcos de la bóveda craneal. Un solo recorte alfa, sin ordenación.
 const { sin, cos, PI } = Math;
-function threadMap() {
+// Una textura por orientación de UV. Los GLB llegan con la V ya invertida.
+const threads07 = [];
+function threadMap(glb = false) {
+  const id = Number(glb);
+  if (threads07[id]) return threads07[id];
   const c = document.createElement('canvas');
   c.width = 128;
   c.height = 256;
@@ -28,9 +32,20 @@ function threadMap() {
     g.lineWidth = j % 3 ? 1.07 : 2.33;
     g.stroke();
   }
+  // Veladura sobre el pelo existente. No endurecer el borde recortado de las tarjetas.
+  g.globalCompositeOperation = 'source-atop';
+  const wash = g.createLinearGradient(0, 0, 19, 244);
+  wash.addColorStop(0, '#1b1009a0');
+  wash.addColorStop(0.38, '#dca57028');
+  wash.addColorStop(0.58, '#29170e35');
+  wash.addColorStop(1, '#331a1000');
+  g.fillStyle = wash;
+  g.fillRect(0, 0, 128, 256);
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace;
   t.anisotropy = 4;
+  t.flipY = !glb;
+  threads07[id] = t;
   return t;
 }
 export function coiffure(i, q) {
@@ -210,7 +225,8 @@ export function sculpt(g, index) {
         z = p.getZ(j);
       if (z < 0.02) continue;
       const w = (a, b, h, l) =>
-        Math.exp(-(((Math.abs(x) - a) / h) ** 2 + ((y - b) / l) ** 2)) * T.MathUtils.smoothstep(z, 0.02, 0.055);
+        Math.exp(-(((Math.abs(x) - a) / h) ** 2 + ((y - b) / l) ** 2)) *
+        T.MathUtils.smoothstep(z, 0.02, 0.055);
       const fold = w(0.034, 0.024, 0.016, 0.005) + w(0.029, -0.016, 0.005, 0.014);
       p.setXYZ(
         j,
@@ -226,17 +242,35 @@ export function sculpt(g, index) {
     if (part === 'skin') geo.computeVertexNormals();
   }
 }
-function iris() {
+function iris(role) {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d');
+  // El iris ocupa 12 mm sobre el globo. La esclerótica y la sombra del
+  // párpado comparten una única superficie, incluso al mirar de perfil.
+  g.fillStyle = '#b99884';
+  g.fillRect(0, 0, 256, 256);
+  g.save();
+  g.translate(128, 128);
+  g.scale(0.354, 0.354);
+  g.translate(-128, -128);
+  g.beginPath();
+  g.arc(128, 128, 128, 0, 2 * PI);
+  g.clip();
+  const palette = {
+    viajero: ['#9b682a', '#496253', '#29372d'],
+    mara: ['#b68845', '#69734a', '#2d483b'],
+    brann: ['#c28344', '#774228', '#39251c'],
+    teo: ['#bf904e', '#977947', '#50301e'],
+    silas: ['#817054', '#658084', '#2d3e4b'],
+  }[role];
   const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
   for (const [i, s] of [
     [0, '#000000'],
-    [0.34, '#0d0a09'],
-    [0.39, '#b37b32'],
-    [0.65, '#527c6b'],
-    [0.9, '#285451'],
+    [0.41, '#0d0a09'],
+    [0.46, palette[0]],
+    [0.65, palette[1]],
+    [0.9, palette[2]],
     [1, '#0c0907'],
   ])
     grad.addColorStop(i, s);
@@ -250,10 +284,22 @@ function iris() {
     g.fillRect(49 + Math.sin(j) * 7, 0, 42 + 25 * Math.cos(j * 2.5), 1.6);
     g.restore();
   }
+  const lid = g.createLinearGradient(0, 0, 0, 149);
+  lid.addColorStop(0, '#120b09b8');
+  lid.addColorStop(1, '#120b0900');
+  g.fillStyle = lid;
+  g.fillRect(0, 0, 256, 149);
   g.fillStyle = '#fffbec';
   g.beginPath();
-  g.arc(92, 88, 13, 0, 7);
+  g.arc(90, 86, 15, 0, 7);
   g.fill();
+  g.restore();
+  const shade = g.createLinearGradient(0, 72, 0, 152);
+  shade.addColorStop(0, '#1c100be8');
+  shade.addColorStop(0.52, '#120b0977');
+  shade.addColorStop(0.91, '#120b0900');
+  g.fillStyle = shade;
+  g.fillRect(0, 0, 256, 256);
   const t = new T.CanvasTexture(c);
   t.colorSpace = T.SRGBColorSpace;
   return t;
@@ -268,15 +314,18 @@ export function expression(g, surface, role = 'mara') {
     silas: [0.27, 0.2, 0.139],
     mara: [0.098, 0.041, 0.019],
     teo: [0.07, 0.04, 0.019],
+    viajero: [0.052, 0.032, 0.019],
   }[role];
+  skin.material.customProgramCacheKey = () => 'retrato07-orbita';
   skin.material.onBeforeCompile = (shader) => {
+    shader.uniforms.traveler = { value: role === 'viajero' ? 1 : 0 };
     shader.uniforms.browTint = { value: new T.Color(...tint) };
-    shader.uniforms.weather = { value: { mara: 0.13, brann: 0.78, silas: 1, teo: 0.2 }[role] };
+    shader.uniforms.weather = { value: { viajero: 0.39, mara: 0.13, brann: 0.78, silas: 1, teo: 0.2 }[role] };
     shader.vertexShader =
       'varying vec3 portrait;\n' +
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nportrait=position;');
     shader.fragmentShader =
-      'varying vec3 portrait; uniform vec3 browTint; uniform float weather;\n' +
+      'varying vec3 portrait; uniform vec3 browTint; uniform float weather; uniform float traveler;\n' +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -289,37 +338,48 @@ export function expression(g, surface, role = 'mara') {
  // Pigmentación bajo la ceja y en la línea de las pestañas. El ruido
  // pierde contraste en la distancia, sin endurecer toda la cuenca.
  float t=clamp((abs(q.x)-.011)*23.,0.,1.);
- float arch=.056+.007*sin(t*3.14)-.003*t;
+ float arch=.055+(.008-.004*weather)*sin(t*3.14)-.003*t+.00069*sign(q.x);
  float mask=smoothstep(.052,.08,q.z)*smoothstep(.007,.014,abs(q.x))*(1.-smoothstep(.047,.056,abs(q.x)));
  float fibre=sin((q.y-q.x*sign(q.x)*.31)*4527.+9.*sin(q.x*455.))/(1.+length(fwidth(q*2450.)));
  float brow=1.-smoothstep(.0012,.0054-.002*t,abs(q.y-arch+.0006*fibre));
  float socket=exp(-pow(abs((q.y-.035)/.016),2.))*mask;
  float stipple=(tiny-.5)/(1.+length(fwidth(st)));
  diffuseColor.rgb*=1.+stipple*.16-.31*socket;
- diffuseColor.rgb=mix(diffuseColor.rgb,browTint*(.81+.34*fibre),brow*mask*.84);
+ diffuseColor.rgb=mix(diffuseColor.rgb,browTint*(.81+.34*fibre),brow*mask*.96);
  float crease=abs(q.y-.025-.0017*sin(137.*q.x));
  diffuseColor.rgb*=1.-weather*mask*.29*(1.-smoothstep(.00035,.00144,crease));
  float chin=smoothstep(.04,.08,q.z)*(1.-smoothstep(-.055,-.02,q.y))*smoothstep(.012,.036,abs(q.x));
- diffuseColor.rgb*=1.+weather*chin*(stipple*.64-.13);
+ diffuseColor.rgb*=1.+weather*chin*(stipple*.66-.18);
+ float beard=smoothstep(.031,.063,q.z)*(1.-smoothstep(-.008,.009,q.y+.043-1.11*max(0.,abs(q.x)-.025)));
+ diffuseColor.rgb=mix(diffuseColor.rgb,browTint*(.85+.9*stipple),beard*smoothstep(.23,.38,weather)*.65);
+ // Borde del labio, surco del mentón y transición de barba a mejilla.
+ float seam=q.y+.019+traveler*(.012+.003*smoothstep(.011,.023,abs(q.x))-.0008*cos(462.*q.x));
+ vec2 lip=vec2(q.x*44.,seam*132.);
+ float mouth=(1.-smoothstep(.42,1.04,dot(lip,lip)))*smoothstep(.066,.083,q.z);
+ diffuseColor.rgb*=vec3(1.,1.-mouth*.21,1.-mouth*.16);
+ float contour=1.-smoothstep(.00045,.00135+.4*fwidth(seam),abs(seam));
+ diffuseColor.rgb*=1.-traveler*mouth*(vec3(.11,.29,.21)+.72*contour);
  diffuseColor.rgb*=1.-weather*.24*(1.-smoothstep(.00035,.0016,line))*smoothstep(.013,.027,q.y)*(1.-smoothstep(.061,.079,q.y))*step(.075,q.z);
  `,
       );
   };
 
-  const sclera = new T.MeshStandardMaterial({ color: 0xaf9480, roughness: 0.29 }),
-    ir = new T.MeshStandardMaterial({ map: iris(), roughness: 0.33, color: 0xd9c7a6 });
-  const white = [],
-    pupils = [];
-  for (let s of [-1, 1]) {
-    const x = 0.03165 * s,
-      y = 0.041,
-      z = 0.0796;
-    white.push(new T.SphereGeometry(0.0162, 14, 10).translate(x, y, z));
-    pupils.push(new T.CircleGeometry(0.0062, 20).translate(x, y + 0.00015, z + 0.0163));
-  }
-  const p = new T.Mesh(mergeGeometries(pupils), ir);
-  const eyes = new T.Mesh(mergeGeometries(white), sclera);
-  g.add(eyes, p);
+  const map = iris(role);
+  const eyes = new T.Mesh(
+    mergeGeometries(
+      [-1, 1].map((side) => {
+        const g = new T.SphereGeometry(0.0158, 12, 8),
+          { position, uv } = g.attributes;
+        for (let j = 0; j < position.count; j++) {
+          uv.setXY(j, 0.5 + position.getX(j) / 0.034, 0.5 + position.getY(j) / 0.034);
+        }
+        return g.translate(0.03165 * side, 0.041, role === 'viajero' ? 0.0782 : 0.0796);
+      }),
+    ),
+    new T.MeshStandardMaterial({ map, roughness: 0.62, color: 0xd9cec6 }),
+  );
+  eyes.name = 'esclerotica';
+  g.add(eyes);
   const a = skin.geometry.attributes.position;
   const lids = a.clone(),
     brow = a.clone();
@@ -343,15 +403,14 @@ export function expression(g, surface, role = 'mara') {
   return (t, angry) => {
     // Cierre rápido y recuperación más lenta. El iris sigue al párpado.
     const blink = (t % 4.3) - 3.85;
-    skin.morphTargetInfluences[0] = 1 - T.MathUtils.smoothstep(Math.abs(blink), 0, blink<0?.081:.158);
-    skin.morphTargetInfluences[1] = angry ? 0.96 : .18+.13*Math.sin(t*1.63)+.07*Math.sin(t*3.71);
+    skin.morphTargetInfluences[0] = 1 - T.MathUtils.smoothstep(Math.abs(blink), 0, blink < 0 ? 0.081 : 0.158);
+    skin.morphTargetInfluences[1] = angry
+      ? 0.96
+      : 0.18 + 0.13 * Math.sin(t * 1.63) + 0.07 * Math.sin(t * 3.71);
     // El blanco se recoge sobre el eje del párpado en lugar de asomar al parpadear.
-    eyes.scale.y=1-.92*skin.morphTargetInfluences[0];
-    eyes.position.y=.041*(1-eyes.scale.y);
-    p.position.x = 0.00133 * Math.tanh(5 * sin(t * 0.97)) + 0.00041 * sin(t * 2.7);
-    p.scale.y = eyes.scale.y;
-    p.position.y = eyes.position.y + 0.00047 * cos(t * 1.14) * eyes.scale.y;
-    p.visible = skin.morphTargetInfluences[0] < 0.83;
+    eyes.scale.y = 1 - 0.92 * skin.morphTargetInfluences[0];
+    eyes.position.y = 0.041 * (1 - eyes.scale.y);
+    map.offset.set(-0.031 * Math.tanh(5 * sin(t * 0.97)) - 0.008 * sin(t * 2.7), -0.012 * cos(t * 1.14));
   };
 }
 
@@ -365,12 +424,14 @@ export async function dressFirst(u, role) {
   const group =
     role === 'mara'
       ? await doctor(false)
-      : (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/' + role + '05.glb')).scene;
+      : (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/' + role + '05.glb'))
+          .scene;
   const tick = expression(
     group,
     () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79, side: T.DoubleSide }),
     role,
   );
+  if (role === 'brann' || role === 'silas') fibers07(group.getObjectByName('locks'));
   if (role === 'silas' || role === 'mara') {
     const hair = coiffure({ mara: 1, silas: 2, teo: 0 }[role], 0);
     if (role === 'silas') hair.material.color.setRGB(5.2, 4.9, 4.5);
@@ -442,7 +503,9 @@ export async function dressFirst(u, role) {
     if (
       o.isSkinnedMesh &&
       o.visible &&
-      [o.name, o.parent.name].some((n) => ['Head_Skin', 'Eyes', 'Eyebrows'].includes(n) || n.startsWith('Hair_'))
+      [o.name, o.parent.name].some(
+        (n) => ['Head_Skin', 'Eyes', 'Eyebrows'].includes(n) || n.startsWith('Hair_'),
+      )
     )
       obsolete.push(o);
   });
@@ -475,5 +538,94 @@ export async function dressFirst(u, role) {
   };
   u.face05 = (t, angry) => {
     if (group.visible) tick(t + { mara: 0, brann: 1.04, silas: 0.66, teo: 2.4 }[role], angry);
+  };
+}
+
+// Mismo recorte en las dos barbas y en la melena del viajero. El albedo
+// horneado distingue las canas, las raíces y las puntas de cada mechón.
+function fibers07(hair) {
+  const m = hair.material;
+  m.map = threadMap(true);
+  m.color.setRGB(5.3, 8.6, 13);
+  m.alphaTest = 0.33;
+  m.roughness = 0.93;
+}
+
+export async function viajero07(u, brooch) {
+  const g = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('models/viajero07.glb'))
+    .scene;
+  const cloth = g.getObjectByName('Manto');
+  const hair = g.getObjectByName('locks');
+  const tick = expression(
+    g,
+    () => new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.79, side: T.DoubleSide }),
+    'viajero',
+  );
+  fibers07(hair);
+  // La parte de barba permanece visible bajo los cascos abiertos.
+  const geo = hair.geometry,
+    pos = geo.attributes.position,
+    indices = geo.index.array;
+  const beard = [],
+    scalp = [];
+  for (let i = 0; i < indices.length; i += 3) {
+    const j = indices[i],
+      k = indices[i + 1],
+      l = indices[i + 2];
+    const front = (pos.getZ(j) + pos.getZ(k) + pos.getZ(l)) / 3;
+    const h = (pos.getY(j) + pos.getY(k) + pos.getY(l)) / 3;
+    (h < 0.017 && front > 0.009 ? beard : scalp).push(j, k, l);
+  }
+  indices.set(beard);
+  indices.set(scalp, beard.length);
+  const map = await new T.TextureLoader().loadAsync('textures/sarga07.webp');
+  map.colorSpace = T.SRGBColorSpace;
+  map.flipY = false;
+  cloth.material = new T.MeshStandardMaterial({
+    map,
+    vertexColors: true,
+    roughness: 0.96,
+    side: T.DoubleSide,
+  });
+  const nape = g.getObjectByName('Nuca'),
+    skin = g.getObjectByName('skin');
+  nape.material = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
+  nape.visible = false;
+  g.getObjectByName('skin').material.emissive.setHex(0x211409);
+  g.scale.setScalar(1.055);
+  g.position.y = -0.006;
+  u.root.traverse((o) => {
+    if (o.isSkinnedMesh && ['Head_Skin', 'Eyes', 'Eyebrows', 'Hair_SimpleParted'].includes(o.name))
+      o.visible = false;
+  });
+  u.meshes.hair = [];
+  brooch.add(cloth);
+  u.head.add(g);
+  const eyes = g.getObjectByName('esclerotica');
+  const sight = new T.Vector3(),
+    front = new T.Vector3();
+  u.gaze07 = (camera) => {
+    g.updateWorldMatrix(true, false);
+    sight.setFromMatrixPosition(g.matrixWorld).sub(camera.position).normalize();
+    front.setFromMatrixColumn(g.matrixWorld, 2).normalize();
+    const dot = sight.dot(front);
+    eyes.visible = dot < 0.44;
+    nape.visible = dot > (nape.visible ? 0.62 : 0.72);
+    skin.visible = !nape.visible;
+  };
+  u.art07 = (t, A, p) => {
+    cloth.visible = !(A.torso || A.arms || u.bag.visible);
+    const body = u.meshes.parts.Male_Ranger_Body;
+    if (body)
+      body.visible = !(u.armor?.built[A.torso]?.length && (A.torso === 'alpha' || A.torso === 'peto_cruel'));
+    g.visible = !(A.head === 'casco_cruel' && u.armor?.built[A.head]?.length);
+    hair.visible = A.head !== 'casco_cruel';
+    geo.setDrawRange(0, A.head ? beard.length : indices.length);
+    const helmet = u.armor?.built[A.head]?.[0];
+    if (helmet && (A.head === 'casco_brann' || A.head === 'casco_cruel')) {
+      helmet.position.y = A.head === 'casco_brann' ? -0.092 : -0.079;
+      helmet.scale.set(0.89, 0.98, 0.98);
+    }
+    if (g.visible && skin.visible) tick(t, !!(p.stance || p.pose === 'rise'));
   };
 }

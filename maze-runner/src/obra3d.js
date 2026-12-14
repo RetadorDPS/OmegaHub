@@ -3,6 +3,7 @@
 import * as T from '../vendor/three.module.js';
 import { leavesCanvas, barkCanvas } from './proctex.js';
 import { batch } from './memoriaDelArea.js';
+import { patina07 } from './bovedas07.js';
 import { environment } from './estratos3d.js';
 const { sin, cos, PI } = Math,
   tau = 2 * PI;
@@ -37,9 +38,9 @@ function* build(r, walls, near) {
   function ring(m, x, y, z, r, t, c) {
     torus(m, x, y, z, r, t, c, PI / 2);
   }
-  function drum(m, x, y, z, r, h, c, r2 = r, n = 12) {
+  function drum(m, x, y, z, r, h, c, r2 = r, n = 12, hollow = false) {
     m.add(
-      new T.CylinderGeometry(r2, r, h, Math.min(n, r < 0.11 ? 6 : r < 0.25 ? 8 : near ? n : 8)),
+      new T.CylinderGeometry(r2, r, h, Math.min(n, r < 0.11 ? 6 : r < 0.25 ? 8 : near ? n : 8), 1, hollow),
       c,
       x,
       y + h * 0.5,
@@ -72,7 +73,7 @@ function* build(r, walls, near) {
       ux = (x1 - x0) / len,
       uz = (z1 - z0) / len,
       R = len * 0.5 - t * 0.45;
-    const n = near ? 11 : 7;
+    const n = near ? 9 : 7;
     const at = (a, rad, d) => [
       (x1 + x0) * 0.5 + ux * rad * cos(a) + uz * d,
       y + ratio * rad * sin(a),
@@ -137,7 +138,7 @@ function* build(r, walls, near) {
           [x + 0.732 * u * cos(rad), 1.05, z + 0.732 * u * sin(rad)],
           [x + 0.595 * u * cos(rad), h - 1, z + 0.595 * u * sin(rad)],
           0.037,
-          bone,
+          bone, 0.03, 4,
         );
       }
     if (a === 'obelisco') {
@@ -164,10 +165,10 @@ function* build(r, walls, near) {
           return a;
         },
         w,
-        near ? 10 : 4,
+        near ? 7 : 4,
         c,
       );
-    detail.cloth(pos, near ? 13 : 8, near ? 8 : 5, color);
+    detail.cloth(pos, near ? 10 : 7, near ? 6 : 4, color);
     detail.beam(pos(-0.11, 0), pos(1.11, 0), 0.052, bronze);
     for (const j of [0.05, 0.92]) ornament((u, v) => [j + u * 0.026, v], 1, gold);
     ornament(
@@ -205,7 +206,7 @@ function* build(r, walls, near) {
         return p(k * sin(a), 0.25 + v * 1.91, (k * 0.72 + 0.038 * sin(6 * a)) * cos(a) - 0.09 * v);
       },
       near ? 36 : 20,
-      near ? 11 : 7,
+      near ? 9 : 7,
       0x948f7e,
     );
     detail.cloth(
@@ -360,6 +361,7 @@ function* build(r, walls, near) {
       m.material = new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true });
       m.castShadow = false;
     } else {
+      if (b === body) patina07(g,r.sid);
       const material = m.material;
       material.map = walls[3]?.map || null;
       if (material.map)
@@ -368,7 +370,7 @@ function* build(r, walls, near) {
             '#include <map_fragment>',
             `
        vec3 grain=texture2D(map,vMapUv*0.52).rgb;
-       diffuseColor.rgb *= clamp(0.73+1.72*grain,0.64,1.45);
+       diffuseColor.rgb *= clamp(0.59+2.18*grain,0.55,1.51);
      `,
           );
         };
@@ -383,13 +385,13 @@ function* build(r, walls, near) {
     for (const [x, z, r, d] of shadows) {
       const start = positions.length / 3;
       for (let k = 0; k <= 2; k++)
-        for (let j = 0; j < 16; j++) {
-          const a = (tau * j) / 16;
+        for (let j = 0; j < 12; j++) {
+          const a = (tau * j) / 12;
           positions.push(x + 0.5 * r * k * cos(a), 0.053, z + 0.5 * d * k * sin(a));
           colors.push(0.043, 0.027, 0.014, [0.84, 0.42, 0][k]);
-          const i = start + k * 16 + j,
-            b = start + k * 16 + ((j + 1) % 16);
-          if (k) ix.push(i, b, i - 16, b, b - 16, i - 16);
+          const i = start + k * 12 + j,
+            b = start + k * 12 + ((j + 1) % 12);
+          if (k) ix.push(i, b, i - 12, b, b - 12, i - 12);
         }
     }
     const g = new T.BufferGeometry();

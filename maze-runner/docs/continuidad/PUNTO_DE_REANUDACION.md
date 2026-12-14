@@ -1,5 +1,10 @@
 # Punto exacto de reanudación
 
+> **Arte 07 · 14-dic-2026.** Rama independiente `codex/arte-07`, ejecutable `afcc4c5` sobre 6e31d99 y la base funcional 9b60b5b. Validación y publicación a cargo de Claude. [Procedimiento](../../DESPLEGAR_CON_CLAUDE.md) · [Pruebas y guardianes pendientes](../../docs/codex/arte-07/README.md). No desplegado por Codex.
+
+> **Arte 06 · entrega 3 para validar sobre f7c5.** Codex publicó `80c6503` en la rama artística `codex/arte-06`. Claude valida y despliega. Leer `maze-runner/DESPLEGAR_CON_CLAUDE.md` y `maze-runner/docs/codex/arte-06/tercera/README.md`. Faltan pruebas en teléfono de adaptación, gestos y temperatura. La entrega 2 ya se incorporó a f7c5.
+
+
 > **MISIÓN PERMANENTE · f7c5 (v25.3) · 13-dic-2026.** Rama `claude/funny-edison-k3a4i4`. Documento compartido con Codex: **[docs/codex/COORDINACION.md](../codex/COORDINACION.md)** (último commit publicado, recursos, problemas, presupuestos, contratos, encargos). **En producción: `ec33146` · `dpl_47mffvu1MHALuxUq7wULutJiVWeq` · sw `f7c5`** (verificado en el dominio). Vuelta atrás: `dpl_5NrTb8CzkG8LpKWQBS6PfGNiGgWf` (`be5bcb6`, f7c4) y `dpl_2XLuhDEEqf1evQQzCKqYq1W4QGzr` (`60aee8c`, f7c3).
 > - **Portada:** la cinemática del menú ya no se renderiza en vivo. Es el vídeo `video/umbral06.mp4` de Codex (`src/portada06.js`, rodado con el propio juego): 0 llamadas WebGL en el menú. Al volver al menú se libera el mundo de la partida (`releaseLevel`). La versión en vivo sigue disponible para rodar con `?rodaje=1`. Pruebas: `test-portada-ciclo`, `test-title-after-run`, `test-cine`.
 > - **Corregido en motor (45d1178):** muros y suelo desaparecidos (oclusión de otro mundo y chunks sin cargar), 10 → 3 luces locales físicas, recompilaciones por `castShadow`, `percentExplored` cacheado. Pruebas: `test-stream-gate`, `test-title-after-run`.

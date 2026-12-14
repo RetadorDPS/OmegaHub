@@ -1,0 +1,362 @@
+[
+  {
+    "id": 122,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4529844326143007,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.0448104838569066,
+        "clearance": 0.2801895161430905,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.0448764785440403,
+        "clearance": 0.28012352145595676,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 123,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4529844326143007,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.0428561879475629,
+        "clearance": 0.2821438120524373,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.0448764785021094,
+        "clearance": 0.28012352149789077,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 124,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4529844326143007,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.0428561879475495,
+        "clearance": 0.28214381205244754,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.0448764785021183,
+        "clearance": 0.2801235214978788,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 125,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4529844326143007,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.0428561879475495,
+        "clearance": 0.28214381205244754,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.0448764785021183,
+        "clearance": 0.2801235214978788,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 126,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4529844326142864,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.0428561879475566,
+        "clearance": 0.282143812052444,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.0448764785021112,
+        "clearance": 0.28012352149788944,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 127,
+    "kind": "atrio",
+    "low": true,
+    "distance": 1.4529844326143007,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.0428561879475495,
+        "clearance": 0.28214381205244754,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.0448764785021183,
+        "clearance": 0.2801235214978788,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 140,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4362016359535232,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 0.9623523712193389,
+        "clearance": 0.3026476287806701,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 0.9825568243275598,
+        "clearance": 0.28244317567244925,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 141,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4364229107183633,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 0.974651154186347,
+        "clearance": 0.29034884581366205,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 0.9848123257481802,
+        "clearance": 0.2801876742518288,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 142,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4294613291574478,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 0.9617417579555081,
+        "clearance": 0.3032582420445009,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 0.984812325747356,
+        "clearance": 0.280187674252653,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 143,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4560101214095766,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 0.9837178979258141,
+        "clearance": 0.2812821020741807,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 0.9825568242556528,
+        "clearance": 0.28244317574434197,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 144,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4362016359535232,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 0.9617417637288668,
+        "clearance": 0.30325823627114223,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 0.9848123257472707,
+        "clearance": 0.2801876742527383,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 145,
+    "kind": "raiz",
+    "low": true,
+    "distance": 1.4560101214095766,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 0.9837178979257146,
+        "clearance": 0.2812821020742944,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 0.9825568242556812,
+        "clearance": 0.28244317574432776,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 146,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.4494546656922722,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.122090340516877,
+        "clearance": 0.3029096594831002,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.1425556087496602,
+        "clearance": 0.28244439125031695,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 147,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.449454665692226,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.122090340516877,
+        "clearance": 0.3029096594831002,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.1425556087496602,
+        "clearance": 0.28244439125031695,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 148,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.4494546656922225,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.122090340516877,
+        "clearance": 0.3029096594831002,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.1425556087496602,
+        "clearance": 0.28244439125031695,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 149,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.4494546656922722,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.122090340516877,
+        "clearance": 0.3029096594831002,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.1425556087496602,
+        "clearance": 0.28244439125031695,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 150,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.449454665692226,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.122090340516877,
+        "clearance": 0.3029096594831002,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.1425556087496602,
+        "clearance": 0.28244439125031695,
+        "ok": true
+      }
+    ]
+  },
+  {
+    "id": 151,
+    "kind": "rastrillo",
+    "low": true,
+    "distance": 1.4494546656922012,
+    "lateral": [
+      {
+        "sign": -1,
+        "travel": 1.122090340516877,
+        "clearance": 0.3029096594831002,
+        "ok": true
+      },
+      {
+        "sign": 1,
+        "travel": 1.1425556087496602,
+        "clearance": 0.28244439125031695,
+        "ok": true
+      }
+    ]
+  }
+]

@@ -1,3 +1,6 @@
+import { kit07 } from './designs/buril07.js';
+import { stamp07 } from './designs/troquel07.js';
+import { bend07 } from './designs/flex07.js';
 /* =============================================================
    Maze Runner — Modelos de armas compartidos (machete, lanza, arcos,
    flechas, escudos y hojas del diseñador)
@@ -19,6 +22,14 @@ import { WEAPON_DEFS } from './data/items.js';
 /* M6A: desgaste visible y ligero. Material oscurecido y mate por tramos
    (gastada / rota), compartido: ninguna textura por ejemplar. */
 const WORN = new Map();
+function finishClone(m) {
+  const copy=m.clone();
+  if (m.userData.buril07) {
+    copy.onBeforeCompile=m.onBeforeCompile;
+    copy.customProgramCacheKey=m.customProgramCacheKey;
+  }
+  return copy;
+}
 export const wearBucket = (inst) => (!inst || !(inst.durMax > 0) ? 0 : inst.dur <= 0 ? 2 : inst.dur / inst.durMax < 0.35 ? 1 : 0);
 export function applyWear(obj, bucket) {
   if (!bucket || !obj) return obj;
@@ -27,7 +38,7 @@ export function applyWear(obj, bucket) {
     const k = o.material.uuid + '|' + bucket;
     let m = WORN.get(k);
     if (!m) {
-      m = o.material.clone();
+      m = finishClone(o.material);
       m.color.multiplyScalar(bucket === 2 ? 0.55 : 0.78);
       if (typeof m.roughness === 'number') m.roughness = Math.min(1, m.roughness + 0.22 * bucket);
       if (typeof m.metalness === 'number') m.metalness *= bucket === 2 ? 0.45 : 0.75;
@@ -44,7 +55,7 @@ function tintObject(obj, hex) {
     if (!o.isMesh || !o.material || Array.isArray(o.material) || !o.material.color) return;
     const k = o.material.uuid + '|t' + hex;
     let m = TINTS.get(k);
-    if (!m) { m = o.material.clone(); m.color.lerp(new THREE.Color(hex), 0.55); TINTS.set(k, m); }
+    if (!m) { m = finishClone(o.material); m.color.lerp(new THREE.Color(hex), 0.55); TINTS.set(k, m); }
     o.material = m;
   });
 }
@@ -217,6 +228,7 @@ function buildSpear(M, look = null) {
   // regatón
   const butt = new THREE.Mesh(new THREE.ConeGeometry(0.023, 0.07, 10).rotateX(Math.PI / 2), iron);
   butt.position.z = 0.63; g.add(butt);
+  stamp07(THREE,g);
   g.userData.forgedSpear = true;
   return g;
 }
@@ -279,7 +291,7 @@ function setBowDraw(g, draw, nockAt = null) {
    (dos tramos hasta el punto de encoche) para poder tensarla. */
 const _Yax = new THREE.Vector3(0, 1, 0);
 function buildDesignBow(id) {
-  const model = buildDesign(THREE, BOWS[id]);
+  const model = buildDesign(THREE, BOWS[id],kit07);
   if (!model) return null;
   const M = mats();
   const g = new THREE.Group();
@@ -291,11 +303,13 @@ function buildDesignBow(id) {
   const top = (model.userData.stringTop || new THREE.Vector3(0, 0.6, -0.1)).clone().applyAxisAngle(_Yax, Math.PI);
   const bot = (model.userData.stringBottom || new THREE.Vector3(0, -0.6, -0.1)).clone().applyAxisAngle(_Yax, Math.PI);
   g.userData.bow = { design: true, id, top, bot, strings, tier: BOWS[id].tier };
+  g.userData.bow.flex = bend07(model, id, top, bot);
   model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   setDesignBowDraw(g, 0);
   return g;
 }
 function setDesignBowDraw(g, draw, nockAt = null) {
+  g.userData.bow.flex?.(draw);
   const { top, bot, strings } = g.userData.bow;
   // las poleas del Teseo dejan tensar más con menos curva de cuerda
   const nock = nockAt ? nockAt.clone() : new THREE.Vector3(0, (top.y + bot.y) / 2, (top.z + bot.z) / 2 + 0.005 + 0.44 * draw);
@@ -395,7 +409,7 @@ export function makeWeapon(kind, opts = {}) {
   }
   if (kind === 'machete' && opts.bladeId) {
     // hojas del diseñador: hoja +Y y filo +Z → hoja −Z y filo −Y (como el machete de serie)
-    const b = buildDesign(THREE, SWORD_MODELS[opts.bladeId]);
+    const b = buildDesign(THREE, SWORD_MODELS[opts.bladeId], kit07);
     if (b) {
       b.rotation.order = 'ZYX'; b.rotation.set(-Math.PI / 2, 0, Math.PI);
       applyWear(b, opts.wear);

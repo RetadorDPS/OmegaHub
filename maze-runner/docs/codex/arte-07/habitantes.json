@@ -1,0 +1,46 @@
+{
+  "seed": 4242,
+  "rows": {
+    "silas": {
+      "x": 197.75,
+      "y": 203,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 112,
+      "tris": 131795,
+      "face": true,
+      "body": false
+    },
+    "brann": {
+      "x": 200.75,
+      "y": 199,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 101,
+      "tris": 87405,
+      "face": true,
+      "body": false
+    },
+    "mara": {
+      "x": 200.75,
+      "y": 203,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 119,
+      "tris": 109216,
+      "face": true,
+      "body": false
+    },
+    "teo": {
+      "x": 197.75,
+      "y": 199,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 140,
+      "tris": 126721,
+      "face": true,
+      "body": false
+    }
+  },
+  "errors": []
+}

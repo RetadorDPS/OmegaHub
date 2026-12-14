@@ -3,8 +3,9 @@
 import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+const fixed = process.argv.includes('--fijo');
 const before = process.argv.includes('--antes');
-const outputDir = 'docs/codex/arte-05/lote4/';
+const outputDir = process.env.OUT07 || 'docs/codex/arte-05/lote4/';
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || '/usr/bin/chromium',
   args: ['--enable-unsafe-swiftshader'],
@@ -14,9 +15,9 @@ try {
   page.setDefaultTimeout(480000);
   await page.route(/googleapis|gstatic|supabase/, (q) => q.abort());
   page.on('pageerror', (e) => console.error(e.message));
-  await page.goto('http://127.0.0.1:' + (before ? 8454 : 8010) + '/index.html?diagnostico05=1');
+  await page.goto('http://127.0.0.1:' + ((before && process.env.PORT07) || (before ? 8454 : 8010)) + '/index.html?diagnostico05=1');
   await page.waitForFunction(() => window.__maze?.diagnostico05);
-  await page.evaluate(async () => {
+  await page.evaluate(async fixed => {
     const g = __maze.game;
     await g.startRun({
       name: 'Atalaya',
@@ -35,6 +36,19 @@ try {
     const r = g.renderer,
       render = r.render.bind(r);
     r.render = () => {};
+    if (fixed) r.setProfile('medio', { auto: false, adaptive: false });
+    // Carga de estrés sólo en la prueba. No se crean entidades, IA ni botín.
+    let herd = [], frame = 0;
+    const flash = new (await import('./vendor/three.module.js')).Color(0), state = {};
+    if (fixed) window.pack07 = async () => {
+      const { wild05 } = await import('./src/faunaOrganica.js');
+      herd = await Promise.all(['lobo', 'jabali', 'zorro', 'lince', 'oso'].map(s => wild05(s)));
+      for (const [j, a] of herd.entries()) {
+        a.obj.position.set(189 + j * 0.53, 0, 197 + j * 1.65);
+        r.scene.add(a.obj);
+      }
+      window.free07 = () => herd.forEach(a => a.dispose());
+    };
     const gl = r.renderer.getContext(),
       buffer = new Uint8Array(4);
     window.measure054 = (x, y, dir, pitch, reset) => {
@@ -47,10 +61,13 @@ try {
       }
       const begin = performance.now();
       r._dt = 1 / 30;
+      for (const a of herd) a.update(state, frame / 30, 0.04, 0, 0, 0, flash, a.obj.position.distanceTo(r.camera.position));
+      frame++;
       render(g);
       gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buffer);
       return {
         ms: performance.now() - begin,
+        profile: r.profileName,
         ...r.frameInfo,
         ...r.renderer.info.memory,
         lost: gl.isContextLost(),
@@ -58,15 +75,18 @@ try {
         height: gl.drawingBufferHeight,
       };
     };
-  }, null);
+  }, fixed);
   await page.waitForFunction(() =>
     ['brann', 'silas', 'mara', 'teo'].every((id) => __maze.game.renderer.vendorModels.get(id).g.userData.face05),
   );
+  if (process.env.OUT07 && !before) await page.waitForFunction(()=>__maze.game.renderer.charGroup.userData.art07);
   const rows = {};
   for (const [name, x, y, dir, pitch] of [
     ['fogata', 187, 199, 0.35, 0.09],
     ['puente', 201, 93, -Math.PI / 2, 0.27],
+    ...(fixed ? [['manada', 187, 199, 0.35, 0.09]] : []),
   ]) {
+    if (name === 'manada') await page.evaluate(() => window.pack07());
     const row = await page.evaluate(
       ([x, y, a, p]) => {
         const frames = [];
@@ -79,6 +99,8 @@ try {
       },
       [x, y, dir, pitch],
     );
+    if (name === 'manada') await page.evaluate(() => window.free07());
+    if (fixed) assert.ok(row.every(v => v.profile === 'medio' && v.width === row[0].width && v.height === row[0].height));
     assert.ok(!row.some((x) => x.lost));
     const median = (k) => row.map((v) => v[k]).sort((a, b) => a - b)[11];
     rows[name] = {
@@ -88,7 +110,7 @@ try {
       p95: row.map((f) => f.ms).sort((a, b) => a - b)[22],
       row,
     };
-    fs.writeFileSync(outputDir + (before ? 'antes-' : '') + 'tiempos.json', JSON.stringify(rows, null, 2));
+    fs.writeFileSync(outputDir + (before ? 'antes-' : '') + (fixed ? 'fijo.json' : 'tiempos.json'), JSON.stringify(rows, null, 2));
     console.log(name, rows[name].ms, rows[name].calls, rows[name].tris);
   }
 } finally {

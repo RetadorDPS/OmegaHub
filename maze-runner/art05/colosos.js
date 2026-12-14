@@ -1,5 +1,6 @@
 import * as T from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 const plans = [
   ['nhal', 'semilla', 3.1, 0.94, 0.87, 0.02],
   ['ossia', 'manto', 1.66, 1.24, 0.39, 0.09],
@@ -10,7 +11,7 @@ const { sin, cos, abs } = Math,
   ramp = T.MathUtils.smoothstep;
 export async function guardian(i, q) {
   const [id, node, h, z0, roughness, metalness] = plans[i];
-  const { scene } = await new GLTFLoader().loadAsync('art05/' + id + '-' + (q ? 'h' : 'm') + '.glb');
+  const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('art05/' + id + '-' + (q ? 'h' : 'm') + '.glb');
   const base = scene.getObjectByName('Cauce');
   const g = base.geometry,
     p = g.attributes.position,

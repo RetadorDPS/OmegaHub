@@ -1,0 +1,148 @@
+{
+  "all": {
+    "calls": 8,
+    "tris": 5526,
+    "materials": 1,
+    "bytes": 219816
+  },
+  "variants": {
+    "food-near": {
+      "calls": 6,
+      "tris": 4670,
+      "materials": 1,
+      "bytes": 219816
+    },
+    "food-far": {
+      "calls": 5,
+      "tris": 3574,
+      "materials": 1,
+      "bytes": 219816
+    },
+    "medkit-near": {
+      "calls": 6,
+      "tris": 4788,
+      "materials": 1,
+      "bytes": 219816
+    },
+    "medkit-far": {
+      "calls": 5,
+      "tris": 3692,
+      "materials": 1,
+      "bytes": 219816
+    },
+    "battery-near": {
+      "calls": 6,
+      "tris": 4572,
+      "materials": 1,
+      "bytes": 219816
+    },
+    "battery-far": {
+      "calls": 5,
+      "tris": 3476,
+      "materials": 1,
+      "bytes": 219816
+    }
+  },
+  "times": [
+    20.288342999999998,
+    4.4834749999999985,
+    4.273811000000023,
+    3.083059999999989,
+    3.0160809999999856,
+    3.461283000000037,
+    2.5685139999999933,
+    3.2819660000000113
+  ],
+  "bench": {
+    "motionUs": 3.083931000000007,
+    "seatedUs": 0.05809599999997772
+  },
+  "ports": [
+    {
+      "id": "area.caja.t1.silas",
+      "vendor": "silas",
+      "approach": {
+        "x": 181.8,
+        "y": 194.98,
+        "dir": -1.5707963267948966
+      },
+      "inspect": {
+        "x": 183,
+        "y": 193.82,
+        "height": 1.16
+      },
+      "returnTo": {
+        "x": 195.75,
+        "y": 203,
+        "dir": 3.141592653589793
+      },
+      "haul": "cuero"
+    },
+    {
+      "id": "area.caja.t1.mara",
+      "vendor": "mara",
+      "approach": {
+        "x": 182.6,
+        "y": 194.98,
+        "dir": -1.5707963267948966
+      },
+      "inspect": {
+        "x": 183,
+        "y": 193.82,
+        "height": 1.16
+      },
+      "returnTo": {
+        "x": 198.75,
+        "y": 203,
+        "dir": 3.141592653589793
+      },
+      "haul": "vendas"
+    },
+    {
+      "id": "area.caja.t1.brann",
+      "vendor": "brann",
+      "approach": {
+        "x": 183.4,
+        "y": 194.98,
+        "dir": -1.5707963267948966
+      },
+      "inspect": {
+        "x": 183,
+        "y": 193.82,
+        "height": 1.16
+      },
+      "returnTo": {
+        "x": 198.75,
+        "y": 199,
+        "dir": 3.141592653589793
+      },
+      "haul": "metal"
+    },
+    {
+      "id": "area.caja.t1.teo",
+      "vendor": "teo",
+      "approach": {
+        "x": 184.2,
+        "y": 194.98,
+        "dir": -1.5707963267948966
+      },
+      "inspect": {
+        "x": 183,
+        "y": 193.82,
+        "height": 1.16
+      },
+      "returnTo": {
+        "x": 195.75,
+        "y": 199,
+        "dir": 3.141592653589793
+      },
+      "haul": "víveres"
+    }
+  ],
+  "parcels": {
+    "calls": 4,
+    "tris": 2840,
+    "materials": 1,
+    "bytes": 88668
+  }
+}

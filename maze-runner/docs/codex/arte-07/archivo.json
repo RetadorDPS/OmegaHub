@@ -1,0 +1,206 @@
+{
+  "equipo": {
+    "pose": [
+      187,
+      199,
+      0.35,
+      0.09,
+      0
+    ],
+    "camera": [
+      183.05862861444524,
+      2.202,
+      197.56128713556325
+    ],
+    "calls": 288,
+    "tris": 104465,
+    "live": 0,
+    "triangles": 0,
+    "profile": "alto",
+    "resolution": [
+      1280,
+      768
+    ],
+    "hero": {
+      "t": 24114,
+      "c": 37
+    },
+    "parts": [
+      [
+        "Male_Peasant_Feet",
+        1294
+      ],
+      [
+        "Male_Ranger_Arms_1",
+        2086
+      ],
+      [
+        "Male_Ranger_Arms_2",
+        870
+      ],
+      [
+        "Male_Ranger_Arms_Bracer",
+        1636
+      ],
+      [
+        "Male_Ranger_Body_Belt_1",
+        804
+      ],
+      [
+        "Male_Ranger_Body_Belt_2",
+        804
+      ],
+      [
+        "Male_Ranger_Legs",
+        1128
+      ],
+      [
+        "guantes_brann:buril",
+        750
+      ],
+      [
+        "shield_escudo_cometa:buril",
+        920
+      ],
+      [
+        "peto_brann_hombrera:buril",
+        560
+      ],
+      [
+        "guantes_brann:buril",
+        750
+      ],
+      [
+        "",
+        244
+      ],
+      [
+        "",
+        32
+      ],
+      [
+        "",
+        232
+      ],
+      [
+        "peto_brann_hombrera:buril",
+        560
+      ],
+      [
+        "Nuca",
+        840
+      ],
+      [
+        "locks",
+        1616
+      ],
+      [
+        "casco_brann:buril",
+        1844
+      ],
+      [
+        "peto_brann:buril",
+        3796
+      ],
+      [
+        "botas_brann:buril",
+        736
+      ],
+      [
+        "pantalon_brann_espinilla:buril",
+        312
+      ],
+      [
+        "pantalon_brann_muslo:buril",
+        250
+      ],
+      [
+        "botas_brann:buril",
+        736
+      ],
+      [
+        "pantalon_brann_espinilla:buril",
+        312
+      ],
+      [
+        "pantalon_brann_muslo:buril",
+        250
+      ],
+      [
+        "pantalon_brann_cintura:buril",
+        364
+      ],
+      [
+        "",
+        12
+      ],
+      [
+        "",
+        100
+      ],
+      [
+        "",
+        96
+      ],
+      [
+        "",
+        16
+      ],
+      [
+        "",
+        40
+      ],
+      [
+        "",
+        20
+      ],
+      [
+        "",
+        40
+      ],
+      [
+        "",
+        16
+      ],
+      [
+        "",
+        16
+      ],
+      [
+        "",
+        16
+      ],
+      [
+        "",
+        16
+      ]
+    ]
+  },
+  "equipo-abierto": {
+    "pose": [
+      187,
+      199,
+      0.35,
+      0.09,
+      0
+    ],
+    "camera": [
+      189.48907233974288,
+      1.305733013218122,
+      199.20206587284903
+    ],
+    "calls": 163,
+    "tris": 143814,
+    "live": 0,
+    "triangles": 0,
+    "profile": "alto",
+    "resolution": [
+      1280,
+      768
+    ],
+    "hero": {
+      "t": 29788,
+      "c": 38
+    }
+  }
+}

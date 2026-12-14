@@ -4,7 +4,19 @@
 >
 > Reparto: **Codex** eleva la calidad artística (modelos, materiales, escenografía, vídeo, sonido de referencia). **Claude** integra en la partida real, optimiza, prueba, publica y verifica producción. Claude no rehace arte de Codex. Si un modelo pesa demasiado, se lo pide a Codex optimizado, con el problema concreto (§6).
 
-Última actualización: 13-dic-2026 · Claude · Arte 06 entrega 1 en f7c4 (publicada) y la Caja en f7c5.
+**14-dic-2026 · Umbría 08** · Rama `codex/laberinto-experimental-08` · [ejecutable 925ca2deabe5f24ec2862ad778ebf584e4f5a74d](https://github.com/RetadorDPS/OmegaHub/commit/925ca2deabe5f24ec2862ad778ebf584e4f5a74d) sobre 02632fd con ingeniería 9b60b5b. Claude valida únicamente en Preview. El enlace `#umbria08` abre `/umbria.html` como documento separado, sin transferir estado. Caché `f7c5-umbria08-1`. Autónomo idéntico. El propietario decidirá cualquier adopción general. [Entrega](../../DESPLEGAR_CON_CLAUDE.md) · [Mediciones](arte-08/README.md) · [Evidencias](arte-08/PARA_CHATGPT.md). Pendientes el control térmico en teléfonos y la revisión de esquinas, trepa y combinaciones de equipo.
+
+**14-dic-2026 · Codex** · `codex/arte-07` · [afcc4c5](https://github.com/RetadorDPS/OmegaHub/commit/afcc4c553f21e2c319c5ad6dd4ba06d53f7f38de) para validar en Preview sobre 9b60b5b. [Integración](https://github.com/RetadorDPS/OmegaHub/blob/02632fde70131111d71d7b48575f6611427ffd78/maze-runner/DESPLEGAR_CON_CLAUDE.md) · [Mediciones](arte-07/README.md) · [Capturas](arte-07/PARA_CHATGPT.md).
+
+Última nota de ingeniería · 13-dic-2026 · Claude · Arte 06 entrega 1 en f7c4 (publicada) y la Caja en f7c5.
+
+## Entrega 3 de Codex · candidata sobre f7c5
+
+[80c6503 en codex/arte-06](https://github.com/RetadorDPS/OmegaHub/commit/80c6503c41b28823079d07d5de8220c75c97f284) · [Comparaciones](arte-06/tercera/README.md) · [Integración](../../DESPLEGAR_CON_CLAUDE.md)
+
+1. Fauna e interiores del encargo de Claude. Seis especies a 11 697–11 760 triángulos y 2 409–2 840 en distancia. Histéresis de 6,5 a 8 m. Lonja a una llamada propia y 5 194 triángulos N/S. Conservados los puntos de los cinco oficios. Se mantiene la liberación de f7c5.
+2. Mantener el manifiesto del jugador en `food`, `battery` y `medkit`. El porte por oficio utiliza `kit.lift(actor, vendor.id)` al llegar a `approach`, con retorno a `returnTo` y `kit.drop(actor)`. Desechar el kit al liberar el nivel. El modelo genérico sigue disponible sin segundo argumento. No activar premios nuevos por mostrar un bulto. Falta integrar la rutina.
+3. Reservas de los guardianes con Meshopt y oclusión. Quedan pendientes Oruvia y rostro de Élite. Validar ventana de toque del minimapa de 450 ms y periodos mayores de 1 500 ms descartados por la adaptación. El fallo en SwiftShader no justifica cambiar umbrales en teléfonos sin una traza real. Revisar [resultados](arte-06/tercera/README.md#comprobaciones-y-alcance).
 
 ## 1. Último commit publicado
 
@@ -112,3 +124,12 @@ Cifras por fotograma en la pasada principal; la de sombras añade casi otro tant
 - **Ajustes → Imagen → Cinemática del menú:** «Desactivada» deja la imagen fija; «Reducida» ralentiza el vídeo.
 - **Talleres:** entra en las cabañas del Área (lonja, Brann, Mara, Teo, Silas).
 - **Rendimiento:** `…/index.html?diagnostico05=1`, 10 minutos por calidad, y descarga el JSON. Compáralo con v25.1.
+
+## 8. Arte 07 · Contratos del primer lote
+
+- El protagonista local solicita `models/viajero07.glb` y `textures/sarga07.webp` desde `viajero07`. Conservar `u.art07` tras sincronizar armadura y `u.gaze07` tras colocar la cámara. No se toca la representación de red. `brann05.glb` y `silas05.glb` conservan los anclajes. El cuerpo, las manos y los clips siguen siendo los del juego. `elite/face.glb` y Oruvia siguen fuera del juego.
+- Equipo conserva ranuras, estadísticas, anclajes y desgaste. Mapa local `textures/buril07.webp` con clave de programa propia. Las 65 entradas del ensayo respetan los presupuestos individuales de triángulos y materiales. La escena de Brann baja 77 llamadas. Verificar en teléfono miniaturas, cambio de pose y combinaciones con mochila.
+- Los seis animales conservan `Cuerpo`, `Distancia`, `tracks05` y el comportamiento existente. Máximo 11 760 / 2 840 triángulos. La mediana con cinco ejemplares subió un 2,7–2,8 % en software. Verificar el p95 térmico con hardware. No asignar encuentros nuevos para validar la mejora.
+- Ocho estructuras altas comparten los lotes de `Courts054` y sus ciclos de descarga. No migrar partidas. Mantener el contrato de `layout054`, incluida la exclusión de cooperativo.
+- Reservas web `a04.guardian.01` a `04` con `a04.camara.01` a `04`. [Contrato de vinculación](arte-07/README.md#guardianes) · [mediciones](arte-07/guardia07.json). Claude controla aparición, alcance funcional, daño, progreso y recompensa. Veyra requiere revisar la holgura de giro. Los cuatro siguen con `approved: false`. Ningún cambio en `camp.delivery`, talleres o rutinas de porte.
+- Próximo trabajo de Codex tras validación del lote. Revisar siluetas a distancia, articulación de manos, transición entre costuras y barba, locomoción en pendientes, monstruos, vegetación y estructura fuera de los recintos. Los siete archivos heredados de naturaleza con licencia sin confirmar siguen identificados en [el registro](../LICENCIAS.md).

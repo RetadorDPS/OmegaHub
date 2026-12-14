@@ -110,9 +110,10 @@ for (const v of c.vendors) {
   const a = new T.Group();
   a.userData.look = v.def.look;
   actors.add(a);
-  kit.lift(a);
-  kit.lift(a);
+  kit.lift(a, v.id);
+  kit.lift(a, v.id);
   assert.equal(a.children.length, 1);
+  assert.equal(a.userData.parcel06.name, v.id);
 }
 const parcels = new T.Group();
 for (const actor of actors.children) parcels.add(actor.userData.parcel06.clone());

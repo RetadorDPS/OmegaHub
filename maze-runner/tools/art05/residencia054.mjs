@@ -81,7 +81,7 @@ try {
     assert.equal(v[1].bytes, v[6].bytes);
     console.log(room, v[0].triangles, v[1].triangles, v[1].bytes, v[1].ms.toFixed(1), v[6].ms.toFixed(1));
   }
-  fs.writeFileSync('docs/codex/arte-05/lote4/residencia.json', JSON.stringify(list, null, 2));
+  fs.writeFileSync(process.env.RESIDENCIA07 || 'docs/codex/arte-05/lote4/residencia.json', JSON.stringify(list, null, 2));
 } finally {
   await b.close();
 }

@@ -1,0 +1,92 @@
+{
+  "seed": 4242,
+  "rows": {
+    "brann": {
+      "x": 200.75,
+      "y": 199,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 92,
+      "tris": 84833,
+      "face": true,
+      "body": false
+    },
+    "silas": {
+      "x": 197.75,
+      "y": 203,
+      "dir": 3.141592653589793,
+      "region": 0,
+      "calls": 138,
+      "tris": 136421,
+      "face": true,
+      "body": false
+    },
+    "lobo": {
+      "x": 460.75,
+      "y": 197.73108891324551,
+      "dir": 4.1887902047863905,
+      "region": 9,
+      "cid": "r02.s01.p2",
+      "calls": 97,
+      "tris": 100024,
+      "face": false,
+      "body": true
+    },
+    "caiman": {
+      "x": 635.6192596079883,
+      "y": 585.9058666578588,
+      "dir": 6.021385919380437,
+      "region": 16,
+      "cid": "r02.s08.p3",
+      "calls": 40,
+      "tris": 87432,
+      "face": false,
+      "body": true
+    },
+    "jabali": {
+      "x": 484.75,
+      "y": 24.031088913245537,
+      "dir": 4.1887902047863905,
+      "region": 10,
+      "cid": "r02.s02.p1",
+      "calls": 47,
+      "tris": 75175,
+      "face": false,
+      "body": true
+    },
+    "lince": {
+      "x": 481.25,
+      "y": 413.9689110867545,
+      "dir": 7.330382858376184,
+      "region": 11,
+      "cid": "r02.s03.wild.lince",
+      "calls": 36,
+      "tris": 59771,
+      "face": false,
+      "body": true
+    },
+    "zorro": {
+      "x": 456.5,
+      "y": 99,
+      "dir": 3.141592653589793,
+      "region": 10,
+      "cid": "r02.s02.wild.zorro",
+      "calls": 101,
+      "tris": 93509,
+      "face": false,
+      "body": true
+    },
+    "oso": {
+      "x": 54.5,
+      "y": 519,
+      "dir": 3.141592653589793,
+      "region": 19,
+      "cid": "r02.s11.wild.oso",
+      "calls": 60,
+      "tris": 130026,
+      "face": false,
+      "body": true
+    }
+  },
+  "errors": []
+}

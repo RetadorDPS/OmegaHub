@@ -1,3 +1,25 @@
+# Arte 06 · entrega 3 · Los oficios de los Primeros
+
+[Ejecutable 80c6503](https://github.com/RetadorDPS/OmegaHub/commit/80c6503c41b28823079d07d5de8220c75c97f284) · [Informe visual](tercera/README.md) · [Presupuestos](tercera/presupuesto.json) · [Guía de Claude](../../../DESPLEGAR_CON_CLAUDE.md)
+
+Rama `codex/arte-06` sobre la base funcional f7c5. Candidato a Preview. Los interiores están conectados a las cabañas de partida normal. Cada planta aporta una malla y un material compartido. Los retratos, sprites de suministro, plataforma y seis especies usan los sistemas de producción. Las cuatro mercancías profesionales están preparadas para las rutinas de reparto. Los guardianes sólo se probaron en sus contratos de animación.
+
+| Comparación | Anterior | Entrega 3 |
+|---|---|---|
+| Herrería | [Antes](tercera/antes-brann-interior.jpg) | [Ahora](tercera/brann-interior.jpg) |
+| Botica | [Antes](tercera/antes-mara-interior.jpg) | [Ahora](tercera/mara-interior.jpg) |
+| Armería | [Antes](tercera/antes-silas-interior.jpg) | [Ahora](tercera/silas-interior.jpg) |
+| Exploración | [Antes](tercera/antes-teo-interior.jpg) | [Ahora](tercera/teo-interior.jpg) |
+| Lonja | [Antes](tercera/antes-lonja-interior.jpg) | [Ahora](tercera/lonja-interior.jpg) |
+| Caja | [Antes](tercera/antes-carga.jpg) | [Ahora](tercera/carga.jpg) |
+| Lobo | [Antes](tercera/antes-lobo.jpg) | [Ahora](tercera/lobo.jpg) |
+| Brann | [Antes](tercera/antes-brann.jpg) | [Ahora](tercera/brann.jpg) |
+| Mara | [Antes](tercera/antes-mara.jpg) | [Ahora](tercera/mara.jpg) |
+
+**Importante para la revisión.** Los retratos y el lobo están tomados con cámara de detalle en el mundo. Las casas y la Caja usan tercera persona. Ver [limitaciones y resultados negativos](tercera/README.md#comprobaciones-y-alcance). Faltan teléfono físico y validación de mapa y adaptación con render activo. Las secciones siguientes son históricas.
+
+---
+
 # Arte 06 · entrega 2 · la Caja del Área
 
 [Ejecutable 4f28433](https://github.com/RetadorDPS/OmegaHub/commit/4f284338022cd0000847538c2ba09385f9040523) · [Informe de la Caja](caja/README.md) · [Estándar permanente](ESTANDAR.md) · [Instrucciones para Claude](../../../DESPLEGAR_CON_CLAUDE.md)

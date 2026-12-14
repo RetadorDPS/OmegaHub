@@ -52,79 +52,71 @@ export class Oficios06 {
     this.loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     this.material = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide });
   }
-  async load(room, job) {
-    const parts = await Promise.allSettled(
-      [room.key, 'lateral'].map((k) => this.loader.loadAsync('models/oficios/' + k + '.glb')),
-    );
-    const failed = parts.find((p) => p.status === 'rejected');
-    const lost = room.job !== job;
-    for (const p of parts)
-      if (p.status === 'fulfilled')
-        p.value.scene.traverse((m) => {
-          if (!m.isMesh) return;
-          m.material.dispose();
-          if (lost || failed) m.geometry.dispose();
-          else m.material = this.material;
+  // Un atlas para los establecimientos activos. Las fachadas E/O tienen
+  // su propia planta en las tres cabañas rectangulares.
+  atlas() {
+    if (typeof document === 'undefined' || this.material.map) return;
+    if (!this.pending) {
+      const job = new T.TextureLoader()
+        .loadAsync('textures/oficios06.webp')
+        .then((map) => {
+          if (this.pending !== job) return map.dispose();
+          map.flipY = false;
+          map.colorSpace = T.SRGBColorSpace;
+          this.material.map = map;
+          this.material.needsUpdate = true;
+        })
+        .finally(() => {
+          if (this.pending === job) this.pending = null;
         });
+      this.pending = job;
+    }
+    return this.pending;
+  }
+  unloadAtlas() {
+    if (this.rooms.some((r) => r.job || r.node)) return;
+    this.pending = null;
+    this.material.map?.dispose();
+    this.material.map = null;
+  }
+  async load(room, job) {
+    const ew = room.span !== room.len && Math.abs(Math.sin(room.yaw)) > 0.5;
+    const url = 'models/oficios/' + room.key + (ew ? '-ew' : '') + '.glb';
+    const results = await Promise.allSettled([this.loader.loadAsync(url), this.atlas()]);
+    const failed = results.find((p) => p.status === 'rejected');
+    const lost = room.job !== job;
+    const back = results[0].value?.scene;
+    back?.traverse((m) => {
+      if (!m.isMesh) return;
+      m.material.dispose();
+      if (lost || failed) m.geometry.dispose();
+      else m.material = this.material;
+    });
     if (lost) return;
     room.job = null;
     if (failed) {
       room.retry = performance.now() + 30000;
+      this.unloadAtlas();
       console.warn(room.id, failed.reason);
       return;
     }
-    const [back, side] = parts.map((p) => p.value.scene),
-      other = side.clone();
     const g = new T.Group();
     g.name = room.id;
     g.position.set(room.x, 0, room.y);
     g.rotation.y = room.yaw;
     back.position.z = -room.len / 2;
-    side.rotation.y = Math.PI / 2;
-    side.position.x = -room.span / 2;
-    other.rotation.y = -Math.PI / 2;
-    other.position.x = room.span / 2;
-    g.add(back, side, other);
-    // El hogar de la fragua permanece despejado.
-    if (room.key !== 'brann') {
-      const rug = new T.Mesh(
-        new T.PlaneGeometry(Math.min(3.35, room.span * 0.37), Math.min(5.36, room.len * 0.61)),
-        new T.MeshBasicMaterial({ alphaTest: 0.47, color: room.key === 'mara' ? 0xbbdfd8 : 0xffffff }),
-      );
-      rug.name = 'tejido06';
-      rug.rotation.x = -Math.PI / 2;
-      rug.position.y = 0.047;
-      rug.visible = false;
-      g.add(rug);
-      if (typeof document !== 'undefined')
-        new T.TextureLoader().load('textures/tejido06.webp', (map) => {
-          if (room.node !== g) {
-            map.dispose();
-            return;
-          }
-          map.colorSpace = T.SRGBColorSpace;
-          map.anisotropy = 4;
-          rug.material.map = map;
-          rug.visible = true;
-        });
-    }
+    g.add(back);
     this.parent.add(g);
     room.node = g;
   }
   release(room) {
     room.job = null;
-    if (!room.node) return;
-    room.node.removeFromParent();
-    const geometries = new Set();
-    room.node.traverse((m) => {
-      if (m.isMesh) geometries.add(m.geometry);
-      if (m.name === 'tejido06') {
-        m.material.map?.dispose();
-        m.material.dispose();
-      }
+    room.node?.removeFromParent();
+    room.node?.traverse((m) => {
+      if (m.isMesh) m.geometry.dispose();
     });
-    for (const g of geometries) g.dispose();
     room.node = null;
+    this.unloadAtlas();
   }
   // Si el vano no toca el frustum, un observador fuera no ve los muebles
   // y uno completamente dentro no ve la vegetación del claro. Mantener
