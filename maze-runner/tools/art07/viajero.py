@@ -199,19 +199,23 @@ def groom(role, o):
         for i in range(24):
             b = (i + 0.13) * 1.44 / 24
             y0 = -0.044 + 0.066 * clamp((b - 0.31) / 1.07) + rand(-0.004, 0.003)
-            length = (0.083 if age else 0.048 if role == "brann" else 0.029) * rand(0.72, 1.21)
+            # Una masa continua más larga en el centro y recortada hacia las sienes.
+            line = -0.074 + 0.059 * (b / 1.44) ** 2
+            fringe = (0.033 if age else 0.016 if role == "brann" else 0.003) * exp(-2 * b * b)
+            length = max(0.018, y0 - line + fringe + rand(-0.003, 0.003))
 
             def lock(t, s):
-                a = side * (b + s * 0.155) * (1 - 0.19 * t * t)
+                a = side * (b + s * (0.167 - 0.028 * t)) * (1 - 0.105 * t * t) + 0.021 * sin(5 * t + i * 0.35)
                 d = Vector((sin(a), -cos(a), 0))
                 y = y0 - length * t
                 v = bvh.ray_cast(Vector((0, 0, max(y, -0.065))) + d * 0.23, -d)[0]
                 if v is None:
                     v = d * 0.064
                 v.z = y
-                return v + d * (0.001 + 0.006 * sin(t * 2) + 0.003 * cos(i)), 0.53 + 0.66 * t
+                v.x *= 1 - 0.18 * clamp((-y - 0.065) / 0.036)
+                return v + d * (0.0018 + 0.006 * sin(t * 2) + 0.001 * cos(i)), 0.62 + 0.48 * t
 
-            card(lock, 4, col * rand(0.55, 1.5))
+            card(lock, 4, col * rand(0.79, 1.26))
         for i in range(8):
             x = 0.002 + i * 0.003
 
