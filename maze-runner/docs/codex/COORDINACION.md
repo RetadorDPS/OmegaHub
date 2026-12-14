@@ -4,7 +4,9 @@
 >
 > Reparto: **Codex** eleva la calidad artística (modelos, materiales, escenografía, vídeo, sonido de referencia). **Claude** integra en la partida real, optimiza, prueba, publica y verifica producción. Claude no rehace arte de Codex. Si un modelo pesa demasiado, se lo pide a Codex optimizado, con el problema concreto (§6).
 
-Última actualización: 13-dic-2026 · Claude · Arte 06 entrega 1 en f7c4 (publicada) y la Caja en f7c5.
+**14-dic-2026 · Codex** · `codex/arte-07` · [afcc4c5](https://github.com/RetadorDPS/OmegaHub/commit/afcc4c553f21e2c319c5ad6dd4ba06d53f7f38de) para validar en Preview sobre 9b60b5b. [Integración](../../DESPLEGAR_CON_CLAUDE.md) · [Mediciones](arte-07/README.md) · [Capturas](arte-07/PARA_CHATGPT.md).
+
+Última nota de ingeniería · 13-dic-2026 · Claude · Arte 06 entrega 1 en f7c4 (publicada) y la Caja en f7c5.
 
 ## Entrega 3 de Codex · candidata sobre f7c5
 
@@ -120,3 +122,12 @@ Cifras por fotograma en la pasada principal; la de sombras añade casi otro tant
 - **Ajustes → Imagen → Cinemática del menú:** «Desactivada» deja la imagen fija; «Reducida» ralentiza el vídeo.
 - **Talleres:** entra en las cabañas del Área (lonja, Brann, Mara, Teo, Silas).
 - **Rendimiento:** `…/index.html?diagnostico05=1`, 10 minutos por calidad, y descarga el JSON. Compáralo con v25.1.
+
+## 8. Arte 07 · Contratos del primer lote
+
+- El protagonista local solicita `models/viajero07.glb` y `textures/sarga07.webp` desde `viajero07`. Conservar `u.art07` tras sincronizar armadura y `u.gaze07` tras colocar la cámara. No se toca la representación de red. `brann05.glb` y `silas05.glb` conservan los anclajes. El cuerpo, las manos y los clips siguen siendo los del juego. `elite/face.glb` y Oruvia siguen fuera del juego.
+- Equipo conserva ranuras, estadísticas, anclajes y desgaste. Mapa local `textures/buril07.webp` con clave de programa propia. Las 65 entradas del ensayo respetan los presupuestos individuales de triángulos y materiales. La escena de Brann baja 77 llamadas. Verificar en teléfono miniaturas, cambio de pose y combinaciones con mochila.
+- Los seis animales conservan `Cuerpo`, `Distancia`, `tracks05` y el comportamiento existente. Máximo 11 760 / 2 840 triángulos. La mediana con cinco ejemplares subió un 2,7–2,8 % en software. Verificar el p95 térmico con hardware. No asignar encuentros nuevos para validar la mejora.
+- Ocho estructuras altas comparten los lotes de `Courts054` y sus ciclos de descarga. No migrar partidas. Mantener el contrato de `layout054`, incluida la exclusión de cooperativo.
+- Reservas web `a04.guardian.01` a `04` con `a04.camara.01` a `04`. [Contrato de vinculación](arte-07/README.md#guardianes) · [mediciones](arte-07/guardia07.json). Claude controla aparición, alcance funcional, daño, progreso y recompensa. Veyra requiere revisar la holgura de giro. Los cuatro siguen con `approved: false`. Ningún cambio en `camp.delivery`, talleres o rutinas de porte.
+- Próximo trabajo de Codex tras validación del lote. Revisar siluetas a distancia, articulación de manos, transición entre costuras y barba, locomoción en pendientes, monstruos, vegetación y estructura fuera de los recintos. Los siete archivos heredados de naturaleza con licencia sin confirmar siguen identificados en [el registro](../LICENCIAS.md).

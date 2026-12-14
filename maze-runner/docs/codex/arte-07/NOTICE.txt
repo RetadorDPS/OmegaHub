@@ -1,0 +1,36 @@
+Maze Runner · Arte 07
+Rama codex/arte-07. Recursos nuevos o adaptados con coste adicional cero.
+
+Base anatómica del Viajero, Brann, Silas, Mara y Teo
+MakeHuman Community, datos CC0 1.0, ver art04/CC0-MakeHuman.md y art05/NOTICE.txt.
+https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data
+Viajero usa base.obj y los objetivos caucasian-male-young, caucasian-male-old y
+asian-male-young. Las modificaciones de los rostros, tarjetas, sarga, pigmentos,
+mirada y expresión son del proyecto. Los cuerpos de juego, el esqueleto y los clips
+conservan el origen Quaternius CC0 acreditado en docs/LICENCIAS.md.
+
+La escultura de fauna y guardianes adapta los originales propios de Arte 05 con
+tools/art07/tegumento.py. Las fuentes de estudio fotográfico de animales se
+consultaron como referencia visual. No se distribuye ni se texturiza con esas fotos.
+https://github.com/EliSchwartz/imagenet-sample-images/tree/bc69043e2862758a1906c6a24a792bb28c6bb2ff
+Las ocho mallas art05/{nhal,ossia,urd,veyra}-{m,h}.glb, el adaptador guardia07.js
+y los cuatro avisos Ogg existentes de art05/sonidos son trabajo del proyecto.
+Los avisos sonoros se reutilizan sin cambios. No se añaden muestras comerciales.
+
+Buril, sarga, geometría de cubierta, ornamentación y flexión son obra del proyecto.
+Se reutilizan los materiales registrados en docs/licencias.csv, incluida la piedra
+de Poly Haven CC0. El registro general mantiene aparte la situación sin verificar
+del paquete de vegetación heredado. Ninguna licencia nueva resuelve ese pendiente.
+Las capturas WebGL documentan el juego y conservan la procedencia de su contenido.
+
+Herramientas de autoría externas, sin incluir ejecutables, Blender 4.3.2, gltfpack
+0.22, sharp, Chromium y Playwright. Three.js r169 y el decodificador Meshopt MIT
+conservan sus avisos en vendor. El autónomo incluye su aviso de fflate.
+
+
+Detalle de los objetivos CC0 conservados de los retratos previos
+Brann usa base.obj, caucasian-male-young y african-male-young.
+Teo usa base.obj, caucasian-male-young y asian-male-young.
+Silas usa base.obj, caucasian-male-young y caucasian-male-old.
+Ver tools/art04/blender/source.py y tools/art05/primeros.py.
+La síntesis de las voces de los guardianes está en tools/art06/voces.py.

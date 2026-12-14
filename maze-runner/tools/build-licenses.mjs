@@ -22,7 +22,24 @@ const ORIG = path.join(ROOT, '..', 'assets-originales');
 const PENDIENTE_NAT = 'PENDIENTE: aportado por el dueño del proyecto. Pista sin verificar: las rutas internas del .blend citan «_FreeModels\\Nature\\Ultimate Stylized Nature - May 2022»; los buscadores atribuyen un pack con ese nombre a Quaternius (2022), sin poder leer su licencia (ver docs/fase5/PREGUNTAS_M5A.md). No se pudo comprobar autor ni licencia desde el entorno de los agentes. Sustituto propio listo: ?natura=0 (árboles y texturas generados por el juego). Confirmar antes de cualquier uso comercial.';
 const PENDIENTE = 'PENDIENTE: aportado por el dueño del proyecto; el repositorio no documenta autor ni licencia. Confirmar antes de cualquier uso comercial.';
 const Q = (pack, url) => ({ author: 'Quaternius', source: `${pack} (versión gratuita «Standard»)`, link: url, license: 'CC0 1.0', attribution: 'No obligatoria (se acredita igualmente)', restrictions: 'Ninguna' });
+const localArt = (match, source, orig, changes) => ({
+  match, author: 'Maze Runner', source, orig, changes, link: 'docs/codex/arte-07/NOTICE.txt',
+  license: 'Propio', attribution: '—', restrictions: 'Sin dependencias comerciales de terceros'
+});
 const PACKS = [
+  { match: /^models\/(?:(?:brann|silas|teo|mara)05|viajero07)\.glb$/,
+    author: 'MakeHuman Community y Maze Runner', source: 'Base y objetivos anatómicos MakeHuman',
+    link: 'https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data',
+    license: 'Base CC0 1.0 + trabajo propio', attribution: 'No obligatoria para la base',
+    restrictions: 'Consultar art04/CC0-MakeHuman.md', changes: 'Escultura, color, reducción, tarjetas y Meshopt según personaje',
+    orig: 'art05/NOTICE.txt y docs/codex/arte-07/NOTICE.txt' },
+  localArt(/^models\/(lobo|caiman|lince|jabali|oso|zorro)05\.glb$/, 'Fauna original', 'tools/art05 y tools/art07/tegumento.py', 'Dos resoluciones, escultura local y oclusión'),
+  localArt(/^models\/oficios\/(brann|mara|teo(-ew)?|silas(-ew)?|lonja(-ew)?|lateral|fardo|torno)\.glb$/, 'Interiores, elevador y carga', 'tools/art06', 'Geometría horneada, Meshopt'),
+  localArt(/^textures\/humus(_nor)?\.webp$/, 'Sustrato del bosque', 'tools/art05/humus.py', 'Color y relieve'),
+  localArt(/^textures\/(curtido|fresno|tejido|tablones|oficios|suministros)06\.webp$/, 'Materiales y atlas', 'tools/art06', 'Texturas y composición propia'),
+  localArt(/^textures\/(buril|sarga)07\.webp$/, 'Acabados y tejido del viajero', 'tools/art07/telar.mjs', 'Mapas procedimentales'),
+  { ...localArt(/^(textures\/umbral06\.jpg|video\/umbral06\.mp4)$/, 'Rodaje WebGL de los recintos', 'tools/art06/rodaje.mjs', 'Cartel y vídeo sin sonido'),
+    license: 'Propio + CC0 1.0', source: 'Recintos propios con wall_stone_moss_diff y floor_stone_diff de Poly Haven (ver fichas)' },
   { match: /^models\/actor_[mf]\.glb$/, ...Q('Universal Base Characters + Modular Character Outfits – Fantasy', 'https://quaternius.com/packs/universalbasecharacters.html'),
     changes: 'tools/make-actors.py: unión en un esqueleto, simplificación, texturas a 1024 px, meshopt', orig: 'assets-originales/terceros/quaternius-universal-base-characters/, …-modular-character-outfits-fantasy/' },
   { match: /^models\/anims\.glb$/, ...Q('Universal Animation Library 1 y 2', 'https://quaternius.com/packs/universalanimationlibrary.html'),
@@ -73,7 +90,7 @@ fs.writeFileSync(path.join(ROOT, 'docs/licencias-audio-fuentes.json'), JSON.stri
 
 // ---------------------------------------------------------------- archivos publicados
 const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
-const files = ['models', 'textures', 'audio', 'vendor', 'icons'].flatMap(walk).sort();
+const files = ['models', 'textures', 'audio', 'vendor', 'icons', 'video'].flatMap(walk).sort();
 const rows = [], missing = [];
 const uniq = (a) => [...new Set(a.filter(Boolean))];
 for (const f of files) {
@@ -100,7 +117,11 @@ for (const f of files) {
   }
   missing.push(f);
 }
-const all = [...rows, ...REMOTE];
+const single = { file: 'tools/art05/fflate/fflate-0.8.2.min.js y MazeRunner.html', author: 'Arjun Barrett',
+  source: 'fflate 0.8.2 UMD', link: 'https://www.npmjs.com/package/fflate/v/0.8.2', license: 'MIT',
+  changes: 'Incluido en el archivo único', attribution: 'tools/art05/fflate/LICENSE y en el HTML',
+  restrictions: 'Conservar aviso de licencia', orig: 'tools/art05/fflate/' };
+const all = [...rows, ...REMOTE, single];
 
 // ---------------------------------------------------------------- salida
 const esc = (s) => String(s ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
@@ -112,11 +133,11 @@ for (const r of all) byLic[r.license] = (byLic[r.license] || 0) + 1;
 const pend = all.filter((r) => r.pending);
 let md = `# Registro consolidado de licencias (v20)
 
-Generado por \`tools/build-licenses.mjs\` a partir de los originales guardados en
-\`assets-originales/\` (no se publican). Un renglón por **cada archivo que se
-publica** en la web y en el APK. Versión CSV: \`docs/licencias.csv\`.
+El generador \`tools/build-licenses.mjs\` cubre models, textures, audio, vendor, icons y video.
+Originales y procedencia en \`assets-originales/\`, las herramientas de arte y los avisos de cada lote.
+[Anexo de Arte 07 y guardianes opcionales](codex/arte-07/NOTICE.txt) · [CSV](licencias.csv).
 
-- Archivos publicados registrados: **${rows.length}** (+ ${REMOTE.length} recurso remoto)
+- Archivos publicados registrados: **${rows.length}** (+ ${REMOTE.length} recurso remoto y fflate en el autónomo)
 - Sin registrar: **${missing.length}**${missing.length ? ' → ' + missing.join(', ') : ''}
 - Por licencia: ${Object.entries(byLic).map(([k, v]) => `${k}: ${v}`).join(' · ')}
 - **Pendientes de confirmar: ${pend.length}** (${uniq(pend.map((r) => r.source)).join('; ') || '—'})
