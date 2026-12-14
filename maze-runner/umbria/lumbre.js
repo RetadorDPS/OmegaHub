@@ -1,61 +1,108 @@
-import * as T from '../vendor/three.module.js'
-import {N,X,Z,lights,ground,clamp,floor,line,index} from './plan.js'
+import * as T from '../vendor/three.module.js';
+import { N, X, Z, lights, ground, clamp, floor, line, index } from './plan.js';
 
 // Un texel de luz cada 25 cm. El canal A contiene el baño de las antorchas.
 // Las paredes opacas cortan cada contribución en la preparación, fuera del bucle.
-function bake(){
- const n=N*4,a=new Uint8Array(n*n*4)
- const sky=[[0,6,6,103,71,41],[0,-16,5.5,50,62,69],[-15,-16,7,67,81,69],
- [-15.6,-30,6,37,106,141],[-26,-18,4,138,76,39],[15,-16,7,113,158,121],[15,-30,6,89,116,82],
- [0,-43,10,101,63,59],[0,-47,5,220,124,44],[0,-26,5,43,65,112],[14,-6,5,52,79,71]]
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-   const x=(i+.5)/4-X,z=(j+.5)/4-Z,k=(j*n+i)*4
-   if(!floor(x,z))continue
-   let r=0,g=0,b=0,w=0
-   for(const [u,v,s,R,G,B] of sky){
-    let h=Math.max(0,1-((x-u)**2+(z-v)**2)/(s*s))**2
-    r+=R*h;g+=G*h;b+=B*h
-   }
-   for(const [u,v] of lights){
-    const l=(x-u)**2+(z-v)**2
-    if(l<37&&line(x,z,u,v,true,true)) w+=1/(1+.24*l)-.10
-   }
-   a[k]=Math.min(255,r);a[k+1]=Math.min(255,g);a[k+2]=Math.min(255,b);a[k+3]=Math.min(255,w*259)
- }
- return grid(a,n,T.RGBAFormat)
+function bake() {
+  const n = N * 4,
+    a = new Uint8Array(n * n * 4);
+  const sky = [
+    [0, 6, 6, 103, 71, 41],
+    [0, -16, 5.5, 50, 62, 69],
+    [-15, -16, 7, 67, 81, 69],
+    [-15.6, -30, 6, 37, 106, 141],
+    [-26, -18, 4, 138, 76, 39],
+    [15, -16, 7, 113, 158, 121],
+    [15, -30, 6, 89, 116, 82],
+    [0, -43, 10, 101, 63, 59],
+    [0, -47, 5, 220, 124, 44],
+    [0, -26, 5, 43, 65, 112],
+    [14, -6, 5, 52, 79, 71],
+  ];
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const x = (i + 0.5) / 4 - X,
+        z = (j + 0.5) / 4 - Z,
+        k = (j * n + i) * 4;
+      if (!floor(x, z)) continue;
+      let r = 0,
+        g = 0,
+        b = 0,
+        w = 0;
+      for (const [u, v, s, R, G, B] of sky) {
+        let h = Math.max(0, 1 - ((x - u) ** 2 + (z - v) ** 2) / (s * s)) ** 2;
+        r += R * h;
+        g += G * h;
+        b += B * h;
+      }
+      for (const [u, v] of lights) {
+        const l = (x - u) ** 2 + (z - v) ** 2;
+        if (l < 37 && line(x, z, u, v, true, true)) w += 1 / (1 + 0.24 * l) - 0.1;
+      }
+      a[k] = Math.min(255, r);
+      a[k + 1] = Math.min(255, g);
+      a[k + 2] = Math.min(255, b);
+      a[k + 3] = Math.min(255, w * 259);
+    }
+  return grid(a, n, T.RGBAFormat);
 }
-function grid(a,n,fmt){
- const t=new T.DataTexture(a,n,n,fmt)
- t.magFilter=t.minFilter=T.LinearFilter;t.needsUpdate=true
- return t
+function grid(a, n, fmt) {
+  const t = new T.DataTexture(a, n, n, fmt);
+  t.magFilter = t.minFilter = T.LinearFilter;
+  t.needsUpdate = true;
+  return t;
 }
-export async function stone(){
- const images=await Promise.all(['losa','losa-n','sillar','sillar-n'].map(async name=>{
-   const t=await new T.TextureLoader().loadAsync('umbria/'+name+'.webp')
-   t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;return t
- }))
- const fog=grid(new Uint8Array(N*N*4),N*2,T.RedFormat)
- const u={tiles:{value:images[0]},tn:{value:images[1]},brick:{value:images[2]},bn:{value:images[3]},radiance:{value:bake()},
-  sight:{value:fog},hero:{value:new T.Vector3()},rear:{value:new T.Vector2()},torch:{value:new T.Vector3()},time:{value:0},range:{value:19},flick:{value:1}}
- const mat=new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
- vertexShader:`attribute vec3 ink; attribute float kind; attribute vec2 shift;
+export async function stone() {
+  const images = await Promise.all(
+    ['losa', 'losa-n', 'sillar', 'sillar-n'].map(async (name) => {
+      const t = await new T.TextureLoader().loadAsync('umbria/' + name + '.webp');
+      t.wrapS = t.wrapT = T.RepeatWrapping;
+      t.anisotropy = 4;
+      return t;
+    }),
+  );
+  const fog = grid(new Uint8Array(N * N * 4), N * 2, T.RedFormat);
+  const u = {
+    tiles: { value: images[0] },
+    tn: { value: images[1] },
+    brick: { value: images[2] },
+    bn: { value: images[3] },
+    radiance: { value: bake() },
+    sight: { value: fog },
+    hero: { value: new T.Vector3() },
+    rear: { value: new T.Vector2() },
+    torch: { value: new T.Vector3() },
+    time: { value: 0 },
+    range: { value: 19 },
+    flick: { value: 1 },
+  };
+  const mat = new T.ShaderMaterial({
+    uniforms: u,
+    side: T.DoubleSide,
+    vertexShader: `attribute vec3 ink; attribute float kind; attribute vec2 shift;
  varying vec3 P,C,V;varying vec2 S; varying float K;
  void main(){P=(modelMatrix*vec4(position,1.)).xyz;C=ink;K=kind;V=mat3(modelMatrix)*normal;S=shift;gl_Position=projectionMatrix*viewMatrix*vec4(P,1.);}`,
- fragmentShader:`varying vec3 P,C,V;varying vec2 S; varying float K;
+    fragmentShader: `varying vec3 P,C,V;varying vec2 S; varying float K;
  uniform sampler2D tiles,tn,brick,bn,radiance,sight;
  uniform vec3 hero,torch;uniform vec2 rear;uniform float time,range,flick;
  void main(){
  vec3 N=normalize(V);vec2 d=P.xz-hero.xz;
  float dist=length(d),back=dot(d,rear);
- vec2 grid=(P.xz+S+vec2(35.,56.))/72.;
+ vec2 sampleAt=P.xz+S;
+ // La reja y el paño cierran la visibilidad desde su cara frontal.
+ if(abs(P.x)<2.05&&abs(P.z+22.85)<.23)sampleAt.y+=.62;
+ if(abs(P.x+23.55)<.24&&abs(P.z+17.)<1.1)sampleAt.x+=.45;
+ vec2 grid=(sampleAt+vec2(35.,56.))/72.;
  float clear=texture2D(sight,grid).r;
  if(dist>range||clear<.015)discard;
  float h=P.y-hero.y;
  // La pared próxima queda seccionada por la proyección del jugador.
  float side=abs(dot(vec2(d.y,-d.x),rear));
- if(K>.1 && back>.19 && h>max(.028,.52*back-.24+.57*max(0.,side-.88)))discard;
- if(K>.1 && back>3.32 && h>.35)discard;
- if(back>1.3 && h>1. && K>2.5)discard;
+ float aperture=1.-smoothstep(.85,1.67,side);
+ float cut=.57*back-.15+5.*(1.-aperture);
+ if(K>.1 && back>.19 && h>max(.028,cut))discard;
+ if(K>.1 && back>2.65 && h>.45 && h>back*.65)discard;
+ if(back>1.32 && h>1. && K>2.5 && side<1.28)discard;
  vec4 light=texture2D(radiance,grid);
  float edge=(1.-smoothstep(range*.50,range,dist))*(1.-smoothstep(1.35,4.14,back+h*.48))*(1.-smoothstep(2.4,5.15,h));
  if(K>3.5 && back<0.)edge=max(edge,.73*(1.-smoothstep(11.,range,dist)));
@@ -78,6 +125,13 @@ export async function stone(){
  N=normalize(N+tangent*1.41);
  float moisture=clamp(bump.b*(.15+2.35*(1.-C.b)+light.g*.58),0.,.87);
  base*=mix(color,vec3(.27,.34,.15)*(.42+color.g),moisture);
+ }
+ if(K>2.5 && K<3.5){
+   vec2 wood=vec2(P.x+P.z,P.y);
+   if(abs(N.y)>.62)wood=vec2(P.x,P.z);
+   vec3 grain=texture2D(tiles,wood*vec2(.127,.48)).rgb;
+   base*=.43+.94*grain.r;
+   ao*=.65+.35*abs(dot(N,sun));
  }
  float inc=max(0.,dot(N,normalize(delta)));
  float glow=(light.a*.63+near*.87)*flick;
@@ -106,20 +160,30 @@ export async function stone(){
  vec3 rgb=base*lighting*ao;
  if(K>3.5)rgb=base*(.88+.09*sin(time*3.+P.y));
  gl_FragColor=vec4(rgb*edge*shadow,1.);
- }`})
- const explored=new Uint8Array(N*N),pixels=fog.image.data
- let last=''
- function reveal(p,range){
-  const key=[Math.round(p.x*6),Math.round(p.z*6),p.gate,p.secret,range].join(',')
-  if(last===key)return
-  last=key;pixels.fill(0)
-  for(let j=Math.floor((p.z+Z-range)*2);j<=(p.z+Z+range)*2;j++)for(let i=Math.floor((p.x+X-range)*2);i<=(p.x+X+range)*2;i++){
-   const x=(i+.5)/2-X,z=(j+.5)/2-Z
-   if(!floor(x,z)||(x-p.x)**2+(z-p.z)**2>range**2||!line(p.x,p.z,x,z,p.gate,p.secret))continue
-   explored[index(x,z)]=1;pixels[j*N*2+i]=255
+ }`,
+  });
+  const explored = new Uint8Array(N * N),
+    pixels = fog.image.data;
+  let last = '';
+  function reveal(p, range) {
+    const key = [Math.round(p.x * 6), Math.round(p.z * 6), p.gate, p.secret, range].join(',');
+    if (last === key) return;
+    last = key;
+    pixels.fill(0);
+    for (let j = Math.floor((p.z + Z - range) * 2); j <= (p.z + Z + range) * 2; j++)
+      for (let i = Math.floor((p.x + X - range) * 2); i <= (p.x + X + range) * 2; i++) {
+        const x = (i + 0.5) / 2 - X,
+          z = (j + 0.5) / 2 - Z;
+        if (
+          !floor(x, z) ||
+          (x - p.x) ** 2 + (z - p.z) ** 2 > range ** 2 ||
+          !line(p.x, p.z, x, z, p.gate, p.secret)
+        )
+          continue;
+        explored[index(x, z)] = 1;
+        pixels[j * N * 2 + i] = 255;
+      }
+    fog.needsUpdate = true;
   }
-  fog.needsUpdate=true
- }
- return {mat,u,explored,reveal,pixels}
+  return { mat, u, explored, reveal, pixels };
 }
-

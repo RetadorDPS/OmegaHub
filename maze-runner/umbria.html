@@ -1,34 +1,103 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#080704"><title>Umbría · Maze Runner</title>
-<link rel="icon" href="data:,"><link rel="stylesheet" href="umbria/ui.css"></head>
-<body>
-<canvas id="world"></canvas>
-<div id="hud" hidden>
-<section id="quest"><h2>Objetivo</h2><div id="goal"></div>
-<div class="key"><svg viewBox="0 0 24 24"><circle cx="12" cy="6" r="4"/><path d="M12 10V22H8V19H12M9 15h3"/></svg><span id="keys"></span></div>
-<div class="stats"><i id="life"></i><i id="energy"></i><i id="mana"></i></div></section>
-<div id="navigation"><canvas width="336" height="336" id="map"></canvas>
-<button id="bag" aria-label="Inventario y menú" title="Inventario (I)"><svg viewBox="0 0 32 32"><path d="M3 28V15Q3 3 16 4Q29 3 29 15V28ZM12 4Q16 -3 20 4M8 28V18H24V28M4 13H28M10 11V16M22 11V16"/></svg></button></div>
-<div id="target" hidden><span></span><i></i></div>
-<div id="message" aria-live="polite"></div>
-<div id="pad"><b>▲</b><b>▲</b><b>▲</b><b>▲</b><div></div></div>
-<div class="actions">
-<button id="attack" title="Atacar (F)" aria-label="Atacar">
-<svg viewBox="0 0 64 64"><path fill="#aaa199" d="M4 4L17 9L46 41L41 46L9 17Z"/><path fill="#eee3cf" d="M4 4L17 9L45 42Z"/><path fill="#854d27" d="M40 45L45 40L60 54L54 60Z"/><path fill="#c59a56" d="M32 50L50 32L55 36L36 55ZM51 59L59 51L63 55L55 63Z"/></svg>
-</button>
-<button id="drink" title="Tónico (H)" aria-label="Usar tónico"><svg viewBox="0 0 40 42"><path fill="#352722" d="M15 5H25V14A13 13 0 1 1 15 14Z"/><path fill="#922714" d="M10 22Q14 19 22 22L30 21Q34 36 20 37Q7 36 10 22"/><path d="M13 8H27M15 4H25" stroke="#d3a868" stroke-width="4"/><path d="M12 25Q11 29 14 31" stroke="#ffdcac" fill="none"/></svg><strong></strong></button>
-<button id="skill" title="Habilidad de clase (R)" aria-label="Habilidad"><svg viewBox="0 0 40 40"><path fill="#bb9964" d="M20 2Q20 19 38 20Q20 20 20 38Q19 20 2 20Q19 19 20 2"/><path d="M7 7L33 33M7 33L33 7"/></svg></button>
-<button id="dodge" title="Esquivar (Q)" aria-label="Esquivar"><svg viewBox="0 0 36 36"><path d="M5 8L16 18L5 28M18 8L29 18L18 28"/></svg></button>
-<button id="use" title="Acción (E o espacio)"></button></div>
-</div>
-<dialog id="kit">
-<header><h1>Armería del refugio</h1><button id="close" aria-label="Cerrar">×</button></header>
-<p id="info"></p><div id="roles"></div><div id="fields"></div>
-<p>Movimiento · palanca o WASD. Arrastra para girar y pellizca para acercar. F ataca, R usa la habilidad, Q esquiva y H cura. E o espacio para interactuar. I abre la mochila.</p>
-<footer><a href="index.html">Volver al menú</a><button id="rate">Equilibrado · 30</button><button id="resume">Continuar</button></footer>
-</dialog>
-<div id="intro"><small>MAZE RUNNER</small><h1>Umbría</h1><span>Abriendo el umbral…</span></div>
-<script type="module" src="umbria/main.js"></script>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#080704" />
+    <title>Umbría · Maze Runner</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="umbria/ui.css" />
+  </head>
+  <body>
+    <canvas id="world"></canvas>
+    <div id="hud" hidden>
+      <section id="quest">
+        <h2>Objetivo</h2>
+        <div id="goal"></div>
+        <div class="key">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="6" r="4" />
+            <path d="M12 10V22H8V19H12M9 15h3" /></svg
+          ><span id="keys"></span>
+        </div>
+        <div class="stats"><i id="life"></i><i id="energy"></i><i id="mana"></i></div>
+      </section>
+      <div id="navigation">
+        <canvas width="336" height="336" id="map"></canvas>
+        <button id="bag" aria-label="Inventario y menú" title="Inventario (I)">
+          <svg viewBox="0 0 32 32">
+            <path
+              d="M3 28V15Q3 3 16 4Q29 3 29 15V28ZM12 4Q16 -3 20 4M8 28V18H24V28M4 13H28M10 11V16M22 11V16"
+            />
+          </svg>
+        </button>
+      </div>
+      <div id="target" hidden><span></span><i></i></div>
+      <div id="message" aria-live="polite"></div>
+      <div id="pad">
+        <b>▲</b><b>▲</b><b>▲</b><b>▲</b>
+        <div></div>
+      </div>
+      <div class="actions">
+        <button id="attack" title="Atacar (F)" aria-label="Atacar">
+          <svg viewBox="0 0 64 64">
+            <path fill="#aaa199" d="M4 4L17 9L46 41L41 46L9 17Z" />
+            <path fill="#eee3cf" d="M4 4L17 9L45 42Z" />
+            <path fill="#854d27" d="M40 45L45 40L60 54L54 60Z" />
+            <path fill="#c59a56" d="M32 50L50 32L55 36L36 55ZM51 59L59 51L63 55L55 63Z" />
+          </svg>
+        </button>
+        <button id="drink" title="Tónico (H)" aria-label="Usar tónico">
+          <svg viewBox="0 0 40 42">
+            <path fill="#352722" d="M15 5H25V14A13 13 0 1 1 15 14Z" />
+            <path fill="#922714" d="M10 22Q14 19 22 22L30 21Q34 36 20 37Q7 36 10 22" />
+            <path d="M13 8H27M15 4H25" stroke="#d3a868" stroke-width="4" />
+            <path d="M12 25Q11 29 14 31" stroke="#ffdcac" fill="none" /></svg
+          ><strong></strong>
+        </button>
+        <button id="skill" title="Habilidad de clase (R)" aria-label="Habilidad">
+          <svg viewBox="0 0 40 40">
+            <path fill="#bb9964" d="M20 2Q20 19 38 20Q20 20 20 38Q19 20 2 20Q19 19 20 2" />
+            <path d="M7 7L33 33M7 33L33 7" />
+          </svg>
+        </button>
+        <button id="dodge" title="Esquivar (Q)" aria-label="Esquivar">
+          <svg viewBox="0 0 36 36"><path d="M5 8L16 18L5 28M18 8L29 18L18 28" /></svg>
+        </button>
+        <button id="use" title="Acción (E o espacio)"></button>
+      </div>
+    </div>
+    <dialog id="kit">
+      <header>
+        <h1>Armería del refugio</h1>
+        <button id="close" aria-label="Cerrar">×</button>
+      </header>
+      <p id="info"></p>
+      <div id="roles"></div>
+      <div id="fields"></div>
+      <p>
+        El refugio está al sur del inicio. La mesa de la armería repone tónicos y salud. Movimiento · palanca
+        o WASD. Arrastra para girar y pellizca para acercar. F ataca, R usa la habilidad, Q esquiva y H cura.
+        E o espacio para interactuar. I abre la mochila.
+      </p>
+      <details>
+        <summary>Rendimiento de esta sesión</summary>
+        <p id="report"></p>
+        <button id="restart">Reiniciar medición</button>
+      </details>
+      <footer>
+        <a href="index.html">Volver al menú</a><button id="rate">Equilibrado · 30</button
+        ><button id="resume">Continuar</button>
+      </footer>
+    </dialog>
+    <div id="intro">
+      <small>MAZE RUNNER</small>
+      <h1>Umbría</h1>
+      <span>Abriendo el umbral…</span>
+    </div>
+    <script type="module" src="umbria/main.js"></script>
+  </body>
+</html>
