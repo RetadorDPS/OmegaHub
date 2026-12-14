@@ -1395,8 +1395,17 @@ export class Game {
       case 'machete':
       case 'spear': {
         if (!p.weapons.includes(item.type)) p.weapons.push(item.type);
-        p.weapon = item.type; this.audio.pickup();
         const wp = WEAPONS[item.type];
+        // en pleno golpe, tensando o cubriéndose, el arma recogida se guarda:
+        // cambiar la empuñada cortaría el golpe a medias
+        if ((p.atk || p.draw > 0 || p.guard) && p.weapon !== item.type) {
+          this.audio.pickup();
+          if (item.type === 'machete' && !p.bladeId) p.bladeId = DEFAULT_BLADE;
+          if (item.type === 'bow') { p.arrows = Math.max(p.arrows, 6); if (!p.bowId) p.bowId = 'arco_rama'; }
+          this.toast(`${wp.icon} ${wp.name} guardado — toca el nombre del arma (o Y) para cambiar`, 3);
+          break;
+        }
+        p.weapon = item.type; this.audio.pickup();
         if (item.type === 'machete' && !p.bladeId) p.bladeId = DEFAULT_BLADE;
         if (item.type === 'bow') { p.arrows = Math.max(p.arrows, 6); if (!p.bowId) p.bowId = 'arco_rama'; this.toast('🏹 Arco: MANTÉN 🏹 para tensar y ARRASTRA el pulgar para apuntar fino. Suelta = disparar · suelta sobre ✕ = cancelar', 4.5); }
         else this.toast(`${wp.icon} ${wp.name} equipado — toca ⚔ varias veces para encadenar el combo`, 3.5);
