@@ -4,7 +4,9 @@
 >
 > Reparto: **Codex** eleva la calidad artística (modelos, materiales, escenografía, vídeo, sonido de referencia). **Claude** integra en la partida real, optimiza, prueba, publica y verifica producción. Claude no rehace arte de Codex. Si un modelo pesa demasiado, se lo pide a Codex optimizado, con el problema concreto (§6).
 
-**14-dic-2026 · Codex** · `codex/arte-07` · [afcc4c5](https://github.com/RetadorDPS/OmegaHub/commit/afcc4c553f21e2c319c5ad6dd4ba06d53f7f38de) para validar en Preview sobre 9b60b5b. [Integración](../../DESPLEGAR_CON_CLAUDE.md) · [Mediciones](arte-07/README.md) · [Capturas](arte-07/PARA_CHATGPT.md).
+**14-dic-2026 · Umbría 08** · Rama `codex/laberinto-experimental-08` · [ejecutable 925ca2deabe5f24ec2862ad778ebf584e4f5a74d](https://github.com/RetadorDPS/OmegaHub/commit/925ca2deabe5f24ec2862ad778ebf584e4f5a74d) sobre 02632fd con ingeniería 9b60b5b. Claude valida únicamente en Preview. El enlace `#umbria08` abre `/umbria.html` como documento separado, sin transferir estado. Caché `f7c5-umbria08-1`. Autónomo idéntico. El propietario decidirá cualquier adopción general. [Entrega](../../DESPLEGAR_CON_CLAUDE.md) · [Mediciones](arte-08/README.md) · [Evidencias](arte-08/PARA_CHATGPT.md). Pendientes el control térmico en teléfonos y la revisión de esquinas, trepa y combinaciones de equipo.
+
+**14-dic-2026 · Codex** · `codex/arte-07` · [afcc4c5](https://github.com/RetadorDPS/OmegaHub/commit/afcc4c553f21e2c319c5ad6dd4ba06d53f7f38de) para validar en Preview sobre 9b60b5b. [Integración](https://github.com/RetadorDPS/OmegaHub/blob/02632fde70131111d71d7b48575f6611427ffd78/maze-runner/DESPLEGAR_CON_CLAUDE.md) · [Mediciones](arte-07/README.md) · [Capturas](arte-07/PARA_CHATGPT.md).
 
 Última nota de ingeniería · 13-dic-2026 · Claude · Arte 06 entrega 1 en f7c4 (publicada) y la Caja en f7c5.
 
