@@ -1,5 +1,7 @@
 # Punto exacto de reanudación
 
+> **MISIÓN 09 · experiencia estilizada jugable · 14-dic-2026.** Rama `claude/funny-edison-k3a4i4`, commit `COMMIT_M09`, despliegue `DPL_M09`, sw `f7c6-estilo09-1`. El menú principal ofrece dos experiencias: la **original** (intacta) y la **estilizada** (`estilo.html` + `estilo/`, partidas propias en `mr_estilo_v1`, se juega en horizontal). Informe, sistemas y límites: **[docs/estilo/README.md](../estilo/README.md)**. Prueba: `node tools/test-estilo.mjs` (33/33 en SwiftShader). Capturas: `node tools/estilo/juego.mjs salida.png guion.js`. **Sin medir en un móvil físico.** El propietario decide qué dirección visual sigue el proyecto: **no retirar ninguna de las dos experiencias sin su orden.**
+
 > **Arte 07 · 14-dic-2026.** Rama independiente `codex/arte-07`, ejecutable `afcc4c5` sobre 6e31d99 y la base funcional 9b60b5b. Validación y publicación a cargo de Claude. [Procedimiento](../../DESPLEGAR_CON_CLAUDE.md) · [Pruebas y guardianes pendientes](../../docs/codex/arte-07/README.md). No desplegado por Codex.
 
 > **Arte 06 · entrega 3 para validar sobre f7c5.** Codex publicó `80c6503` en la rama artística `codex/arte-06`. Claude valida y despliega. Leer `maze-runner/DESPLEGAR_CON_CLAUDE.md` y `maze-runner/docs/codex/arte-06/tercera/README.md`. Faltan pruebas en teléfono de adaptación, gestos y temperatura. La entrega 2 ya se incorporó a f7c5.

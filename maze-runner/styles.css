@@ -1630,3 +1630,11 @@ html.force-land .sk-tree { max-height: min(46vw, 420px); }
 }
 #portada06 { background: #17191c; z-index: 1; }
 #portada06 video { opacity: 0; transition: opacity .32s ease; }
+
+/* M09: elección de experiencia (original / estilizada) */
+.t-exps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.t-expo { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid rgba(243,199,94,.35); background: rgba(20,14,8,.55); color: #e9dcc0; text-decoration: none; border-radius: 3px; text-align: left; }
+.t-expo b { font-size: .95em; letter-spacing: .06em; }
+.t-expo small { opacity: .75; font-size: .78em; }
+.t-expo.on { border-color: rgba(243,199,94,.9); box-shadow: inset 0 0 0 1px rgba(243,199,94,.35); }
+a.t-expo:hover, a.t-expo:focus { border-color: #f3c75e; background: rgba(60,40,18,.7); }

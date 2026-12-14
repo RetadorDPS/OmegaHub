@@ -4,6 +4,13 @@
 >
 > Reparto: **Codex** eleva la calidad artística (modelos, materiales, escenografía, vídeo, sonido de referencia). **Claude** integra en la partida real, optimiza, prueba, publica y verifica producción. Claude no rehace arte de Codex. Si un modelo pesa demasiado, se lo pide a Codex optimizado, con el problema concreto (§6).
 
+**14-dic-2026 · Claude · Misión 09: experiencia estilizada jugable** · `COMMIT_M09` · `DPL_M09` · caché `f7c6-estilo09-1`. El menú principal ofrece «Experiencia original» (sin cambios) y «Experiencia estilizada» (`estilo.html`, módulos en `estilo/`, partidas propias en `mr_estilo_v1`). Reutiliza de Umbría las losas y los sillares (`umbria/*.webp`) y la silueta de la viuda; de Arte 05, colosos y alacrán; de Arte 07, el actor `viajero07`. [Informe y límites](../estilo/README.md).
+**Encargos para Codex (experiencia estilizada):**
+1. Retocar la viuda y el esqueleto (`estilo/actores.js`, piezas sencillas de Claude): silueta, manto y animación propia de ataque.
+2. Sonidos grabados o de referencia para golpes, pasos sobre losa y tierra, guardián y ambiente nocturno (hoy son sintetizados en `estilo/sonido.js`).
+3. Una albardilla de muro con vegetación y un remate de torre para los muros altos vistos desde arriba (hoy se resuelven en el sombreado, `luz.js`).
+4. Medir en teléfono `estilo.html` con calidad alta y ligera (Pausa → Opciones). No hay ninguna medición física.
+
 **14-dic-2026 · Umbría 08** · Rama `codex/laberinto-experimental-08` · [ejecutable 925ca2deabe5f24ec2862ad778ebf584e4f5a74d](https://github.com/RetadorDPS/OmegaHub/commit/925ca2deabe5f24ec2862ad778ebf584e4f5a74d) sobre 02632fd con ingeniería 9b60b5b. Claude valida únicamente en Preview. El enlace `#umbria08` abre `/umbria.html` como documento separado, sin transferir estado. Caché `f7c5-umbria08-1`. Autónomo idéntico. El propietario decidirá cualquier adopción general. [Entrega](../../DESPLEGAR_CON_CLAUDE.md) · [Mediciones](arte-08/README.md) · [Evidencias](arte-08/PARA_CHATGPT.md). Pendientes el control térmico en teléfonos y la revisión de esquinas, trepa y combinaciones de equipo.
 
 **14-dic-2026 · Codex** · `codex/arte-07` · [afcc4c5](https://github.com/RetadorDPS/OmegaHub/commit/afcc4c553f21e2c319c5ad6dd4ba06d53f7f38de) para validar en Preview sobre 9b60b5b. [Integración](https://github.com/RetadorDPS/OmegaHub/blob/02632fde70131111d71d7b48575f6611427ffd78/maze-runner/DESPLEGAR_CON_CLAUDE.md) · [Mediciones](arte-07/README.md) · [Capturas](arte-07/PARA_CHATGPT.md).

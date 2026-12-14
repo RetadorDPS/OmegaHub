@@ -134,6 +134,7 @@ const boot = `
 const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 html = html.replace(/^[ \t]*<a id="umbria08"[^>]*>.*?<\/a>\r?\n/m, ''); // sector web independiente
+html = html.replace(/^[ \t]*<div class="t-exps"[^\n]*<\/div>\r?\n/m, ''); // experiencia estilizada: sólo en la web
 const swap = (re, to, what) => { if (!re.test(html)) throw new Error(`index.html: no se encontró ${what}`); html = html.replace(re, to); };
 swap(/<link rel="manifest"[^>]*>\n?/, '', 'el manifiesto');
 swap(/  if \('serviceWorker' in navigator[\s\S]*?\n  \}\n/, '', 'el registro del service worker');
