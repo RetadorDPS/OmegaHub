@@ -16,13 +16,53 @@
      para probarlas sin tocar las partidas está la partida de ensayo.
    ============================================================= */
 
-import { registrarElite, acabado, vestidor, calidad, isElite } from '../elite/equipo.js';
+import { registrarElite, registrarArma, acabado, vestidor, calidad, isElite } from '../elite/equipo.js';
+import { WEAPON_DEFS } from './data/items.js';
+import { WEAPON_GRIPS } from './data/grips.js';
 import { metalEnv } from './matlib.js';
 import { animateActor } from './actor3d.js';
 import { equipFromBag } from './inventory.js';
 
 acabado((m, k) => { if (k.startsWith('f_')) metalEnv(m, m.metalness >= 0.4 ? 0.42 : 0.3); else if (m.metalness >= 0.4) metalEnv(m); });
 registrarElite();
+
+/* ---------------------------------------------------------- Lote B: armas forjadas
+   Cinco armas modeladas en Blender (tools/elite/<file>.py → elite/<file>.glb y -m.glb),
+   versiones originales inspiradas en las referencias del propietario (docs/m11/README.md).
+   Nivel 5, categoría excepcional: salen como botín de las zonas profundas (peso 0,5 como
+   cualquier excepcional), no se venden y no son recompensas fijas. Estadísticas dentro del
+   rango de su familia y nivel (Filo del Custodio 62 · Hacha del verdugo 76): mejor acabado,
+   no más ventaja. Durabilidad, aguante, ruido y movimientos son los de su familia. */
+export const FORJADAS = [
+  { id: 'hoja_abismo', file: 'abismo', name: 'Hoja del Abismo', family: 'espada_larga', weight: 1.7,
+    stats: { dmg: 60, speed: 0.97, reach: 2.7 }, props: { stagger: 0.12, pen: 0.1 },
+    grip: { family: 'blade1h', len: 0.94, balance: 0.24, weight: 0.42, socket: { tilt: 0.42 } },
+    desc: 'Ancha y de doble filo, con el núcleo de esmalte azul abisal. Pesa más que una espada larga y lo nota quien la recibe.' },
+  { id: 'hoja_azur', file: 'azur', name: 'Hoja de Azur', family: 'espada_larga', weight: 1.25,
+    stats: { dmg: 52, speed: 1.14, reach: 2.8 }, props: { crit: 0.08 },
+    grip: { family: 'blade1h', len: 1.0, balance: 0.22, weight: 0.34, socket: { tilt: 0.42 } },
+    desc: 'Hoja larga de cristal azul tallado en facetas, con un rubí en la cruz. Ligera para su alcance; busca el hueco.' },
+  { id: 'hacha_hierro_negro', file: 'hierro', name: 'Hacha de Hierro Negro', family: 'hacha_guerra', weight: 3.6,
+    stats: { dmg: 80, speed: 0.7, reach: 2.9 }, props: { stagger: 0.2, pen: 0.15 },
+    grip: { family: 'heavy2h', len: 1.2, balance: 0.82 },
+    desc: 'Cabeza asimétrica de acero pavonado, cosida al asta con pletinas y remaches. Cada golpe es una decisión.' },
+  { id: 'hacha_antiguos', file: 'turquesa', name: 'Hacha de los Antiguos', family: 'hacha_ligera', weight: 1.6,
+    stats: { dmg: 56, speed: 0.96, reach: 2.5 }, props: { crit: 0.06, bleed: 0.12 },
+    grip: { family: 'heavy1h', len: 0.96, balance: 0.68, weight: 0.5 },
+    desc: 'Metal turquesa con glifos que nadie sabe leer y un orbe engastado en plata y cobre. Asta larga para un hacha de una mano.' },
+  { id: 'colmillo_umbra', file: 'sombra', name: 'Colmillo de Umbra', family: 'machete', weight: 1.3,
+    stats: { dmg: 50, speed: 1.18, reach: 2.45 }, props: { bleed: 0.25, back: 0.3 },
+    grip: { family: 'blade1h', len: 0.88, balance: 0.3, weight: 0.4 },
+    desc: 'Hoja oscura y curva, con el lomo dentado como una llama. Vendas turquesa donde la mano libre la sujeta.' },
+];
+for (const a of FORJADAS) {
+  const { id, file, grip, ...def } = a;
+  WEAPON_DEFS[id] ??= { cat: 'excepcional', tier: 5, price: 0, upg: 1, model: id, ...def, id };
+  WEAPON_GRIPS[id] ??= grip;
+  registrarArma(id, { file, kind: 'blade', pal: 'forja' });
+}
+// Velaria no tenía agarre propio (caía en el genérico de una mano): el de una espada larga
+WEAPON_GRIPS.velaria ??= { family: 'blade1h', len: 0.95, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } };
 
 /** Calidad de los modelos según el perfil gráfico (bajo → versión ligera -m.glb). */
 export function calidadArsenal(profileName) { calidad(profileName !== 'bajo'); }
@@ -44,6 +84,8 @@ export function animarConElite(g, p, t) {
    toca las ranuras ni la Pesadilla). Conjuntos completos de un toque. */
 export const CONJUNTOS_PRUEBA = [
   { id: 'estuario', name: 'Estuario · Velaria · Égida', pieces: ['yelmo_pleamar', 'arnes_estuario', 'guanteletes_estuario', 'quijotes_estuario', 'escarpes_estuario', 'velaria', 'egida_pleamar'] },
+  // las cinco armas forjadas, de una en una (el conjunto del Estuario se queda puesto)
+  ...FORJADAS.map((a) => ({ id: a.id, name: a.name, pieces: [a.id] })),
 ];
 /** Equipa de la mochila (ejemplares de ensayo) las piezas que falten de un conjunto. */
 export function equiparConjunto(game, pieces) {

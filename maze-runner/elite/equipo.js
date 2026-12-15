@@ -167,7 +167,7 @@ function skinned(root, pal = null) {
   return root;
 }
 /** Materiales de las armas de la Misión 11 (tools/elite/forja.py): acero liso sin los abanicos de nácar de
-    Codex, oro, cuero, tela, esmalte, cristal, gema y runa. El color va en los vértices; aquí sólo el acabado.
+    Codex, oro, cuero, tela, esmalte, cristal, gema, runa y laca (astas pintadas). El color va en los vértices; aquí sólo el acabado.
     [metal, rugosidad, mapa de rugosidad, mapa de relieve, fuerza del relieve, emisión, intensidad]
     Las caras planas de hojas y cabezas no llevan mapa de relieve: con sombreado plano lo convertía en un
     reflejo blanquecino uniforme. Su textura de forja va en el color de los vértices y en la rugosidad. */
@@ -179,7 +179,8 @@ const FORJA = {
   enamel: [0.1, 0.34, null, null, 0, 0x120a38, 0.45],
   crystal: [0.12, 0.2, null, null, 0, 0x0a2c52, 0.5],
   gem: [0.1, 0.12, null, null, 0, 0x300808, 0.6],
-  rune: [0.2, 0.3, null, null, 0, 0x2ad6c4, 1.1],
+  rune: [0.2, 0.3, null, null, 0, 0x2ad6c4, 0.55],
+  lacquer: [0.15, 0.42, 'alloy'],
 };
 function forjaSurface(k) {
   const [metal, rough, rmap, nmap, ns, em, ei] = FORJA[k];
