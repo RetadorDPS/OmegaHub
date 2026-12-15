@@ -17,6 +17,7 @@ import { metalEnv } from './matlib.js';
 import { BOWS, ARROWS, SWORD_MODELS, buildDesign } from './designs.js';
 import { buildShield, SPEAR_LOOKS, spearMetal } from './designs/arsenal.js';
 import { WEAPON_DEFS } from './data/items.js';
+import { EXTERNOS } from './externos.js';
 
 
 /* M6A: desgaste visible y ligero. Material oscurecido y mate por tramos
@@ -402,7 +403,7 @@ export function makeWeapon(kind, opts = {}) {
     }
   }
   if (kind === 'shield') {
-    const sh = buildShield(THREE, opts.shieldId);
+    const sh = EXTERNOS.shield[opts.shieldId]?.() || buildShield(THREE, opts.shieldId);   // M11: escudos GLB (src/externos.js)
     if (sh) { applyWear(sh, opts.wear); g.add(sh); g.userData.shieldId = opts.shieldId; }
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     return g;

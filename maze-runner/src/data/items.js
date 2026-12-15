@@ -284,8 +284,10 @@ for (const d of [...NEW_WEAPONS, ...UNIQUES]) WEAPON_DEFS[d.id] = d;
                          velocidad y hace ruido (gearcalc.armorMods)       */
 const DESIGN_DATA = Object.fromEntries([...HELMET_DATA, ...CHEST_DATA, ...GLOVE_DATA, ...PANTS_DATA, ...BOOT_DATA].map((d) => [d.id, d]));
 const LEGACY_ARMOR_WEIGHT = { bracers: 1.2, helmet: 1.5, vest: 3, plate: 4, alpha: 4.5, peto_saco: 2, peto_cruel: 2.5 };
+// M11: peso de las piezas que llegan de fuera (elite/equipo.js las registra al arrancar)
+export const ARMOR_KG = {};
 export function armorWeight(id, design) {
-  return LEGACY_ARMOR_WEIGHT[id] ?? SET_PIECES[id]?.kg ?? DESIGN_DATA[design || id]?.stats?.weight ?? 1.5;
+  return ARMOR_KG[id] ?? LEGACY_ARMOR_WEIGHT[id] ?? SET_PIECES[id]?.kg ?? DESIGN_DATA[design || id]?.stats?.weight ?? 1.5;
 }
 export function weightClass(kg) { return kg < 1.6 ? 'ligera' : kg <= 3 ? 'media' : 'pesada'; }
 export const WEIGHT_CLASSES = {

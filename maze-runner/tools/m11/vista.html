@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- Misión 11 · visor de armas forjadas: 4 vistas ortográficas (cara, ¾, canto, detalle).
+     Uso: tools/m11/vista.html?n=abismo[&q=0 baja calidad][&noche=1][&fy=0.12 foco del detalle][&sin=normalMap,envMap][&basic=1][&exp=1.25]
+     Captura: node tools/m11/vista.mjs <n> <salida.png> [parámetros] --><html><head><base href="../../"></head><body style="margin:0;background:#1a0606"><canvas id="c"></canvas>
+<script type="module">
+import * as T from './vendor/three.module.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { initEnv, metalEnv } from './src/matlib.js';
+import { materialesForja, acabado } from './elite/equipo.js';
+const q = new URLSearchParams(location.search), n = q.get('n') || 'abismo', lowq = q.get('q') === '0';
+const W = innerWidth, H = innerHeight;
+const r = new T.WebGLRenderer({ canvas: c, antialias: true }); r.setSize(W, H); r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = +(q.get('exp') || 1.25);
+r.setScissorTest(true);
+acabado((m, k) => { if (k.startsWith('f_')) metalEnv(m, m.metalness >= 0.4 ? 0.42 : 0.3); else if (m.metalness >= 0.4) metalEnv(m); });
+initEnv(r);
+const sc = new T.Scene();
+const night = q.get('noche') === '1';
+sc.add(new T.HemisphereLight(night ? 0x5070a0 : 0xfff2e0, night ? 0x080810 : 0x302020, night ? 0.5 : 1.4));
+const k = new T.DirectionalLight(night ? 0x9ab4ff : 0xffffff, night ? 0.9 : 2.4); k.position.set(3, 4, 2); sc.add(k);
+const rim = new T.DirectionalLight(0xffc89a, night ? 0.5 : 1.2); rim.position.set(-3, 1, -3); sc.add(rim);
+if (night) { const t = new T.PointLight(0xff9a40, 3, 3, 1.5); t.position.set(0.5, 0.3, 0.6); sc.add(t); }
+const g = await new GLTFLoader().loadAsync('./elite/' + n + (lowq ? '-m' : '') + '.glb');
+const o = materialesForja(g.scene);
+for (const key of (q.get('sin') || '').split(',').filter(Boolean)) o.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material[key] = null; } });
+if (q.get('basic')) o.traverse((m) => { if (m.isMesh) m.material = new T.MeshBasicMaterial({ vertexColors: true }); });
+sc.add(o);
+const box = new T.Box3().setFromObject(o), ctr = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());
+const L = Math.max(size.y, size.z) ;
+let tris = 0; o.traverse((m) => { if (m.isMesh) tris += m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3; });
+const views = [
+  // [dirección de la cámara, zoom, foco]
+  [[1, 0, 0], 1, ctr], [[0.75, 0.15, 0.65], 1, ctr], [[0.05, 0, 1], 1, ctr], [[0.8, 0.1, 0.45], 3.2, new T.Vector3(0, +(q.get('fy') || 0.12), 0)],
+];
+const cw = W / 4;
+views.forEach(([d, z, f], i) => {
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.01, 20);
+  const h = L * 0.56 / z, a = cw / H;
+  cam.left = -h * a; cam.right = h * a; cam.top = h; cam.bottom = -h; cam.updateProjectionMatrix();
+  const v = new T.Vector3(...d).normalize();
+  cam.position.copy(f).addScaledVector(v, 5); cam.lookAt(f);
+  r.setViewport(i * cw, 0, cw, H); r.setScissor(i * cw, 0, cw, H);
+  r.setClearColor(i % 2 ? 0x220808 : 0x2a0a0a); r.clear(); r.render(sc, cam);
+});
+document.title = `${n} · ${tris | 0} tri · ${size.x.toFixed(3)}×${size.y.toFixed(3)}×${size.z.toFixed(3)} m`;
+window.ok = true;
+</script></body></html>

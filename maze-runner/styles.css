@@ -1638,3 +1638,16 @@ html.force-land .sk-tree { max-height: min(46vw, 420px); }
 .t-expo small { opacity: .75; font-size: .78em; }
 .t-expo.on { border-color: rgba(243,199,94,.9); box-shadow: inset 0 0 0 1px rgba(243,199,94,.35); }
 a.t-expo:hover, a.t-expo:focus { border-color: #f3c75e; background: rgba(60,40,18,.7); }
+
+/* M11 · examinar el equipo (src/examinar.js) */
+#examen { position: fixed; inset: 0; z-index: 60; touch-action: none; cursor: grab; }
+#examen:active { cursor: grabbing; }
+#examen .ex-bar { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; border-radius: 14px; background: rgba(12, 14, 18, .72); backdrop-filter: blur(6px); }
+#examen .ex-bar button { min-width: 44px; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #eee; font: 600 14px system-ui, sans-serif; }
+#examen .ex-bar button.on { background: #d8b26a; color: #1b1407; border-color: #d8b26a; }
+#examen .ex-bar .ex-x { background: rgba(160, 40, 40, .55); }
+#examen .ex-tip { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 10px; background: rgba(12,14,18,.6); color: #ddd; font: 13px system-ui, sans-serif; pointer-events: none; }
+body:has(#examen) #hud, body:has(#examen) #touch, body:has(#examen) #skillSlots, body:has(#examen) #touch * { opacity: 0 !important; pointer-events: none !important; }
+#panelBag .bag-sets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
+#panelBag .bag-sets.hidden { display: none; }
+#panelBag .bag-sets button { width: auto; flex: 0 0 auto; }

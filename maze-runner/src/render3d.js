@@ -31,6 +31,9 @@ import { ChamberView, chamberLamps } from './boss3d.js';
 import { buildGladeProps, SHAFT_DEPTH } from './props3d.js';
 import { loadNature, buildNature } from './nature3d.js';
 import { onWeaponsLoaded, decorateStall } from './weapons3d.js';
+import { animarConElite, calidadArsenal } from './arsenal11.js';
+import { onExterno } from './externos.js';
+import { camaraExamen } from './examinar.js';
 import { GrieverModel } from './griever3d.js';
 import { BeastModel } from './beast3d.js';
 import { initEnv, setEnvLevel } from './matlib.js';
@@ -434,6 +437,8 @@ function rememberAdapt(profile, s) { try { const m = adaptMemory(); m[profile] =
 export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
+    // M11: cuando termina de cargar el modelo de un arma o escudo externo, se vuelve a montar en la mano
+    onExterno(() => { this._charBladeId = Symbol('rehacer'); this._charShieldId = Symbol('rehacer'); });
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -759,7 +764,8 @@ export class Renderer {
 
   /** Anima el cuerpo que toque (con esqueleto o procedural). */
   _animBody(g, p, t) {
-    if (g.userData.actor) animateActor(g, p, t); else animateCharacter(g, p, t);
+    // M11: el protagonista puede llevar piezas del arsenal de alta gama (src/arsenal11.js)
+    if (g.userData.actor) { if (g.userData.isMain) animarConElite(g, p, t); else animateActor(g, p, t); } else animateCharacter(g, p, t);
   }
 
   _animateCharacter(p) {
@@ -893,6 +899,7 @@ export class Renderer {
     const prev = this.profileName;
     this._profileSet = true;
     this.profileName = name; this.profile = PROFILES[name];
+    calidadArsenal(name); this._charBladeId = this._charShieldId = Symbol('rehacer');   // M11: modelos ligeros en «bajo»
     this.lightRig?.setProfile(name);   // M6A: cuántas luces extra se usan (el número de luces no cambia)
     this.profileAuto = !!auto; this.adaptive = adaptive !== false;
     this.quality = this.profile.quality;
@@ -2426,6 +2433,7 @@ export class Renderer {
       // se ve el personaje de espaldas, un poco transparente si tapa la mira
       if (dd < 0.9) this.charGroup.visible = false;
     }
+    if (this.inspect) camaraExamen(this, p, this._dt || 0.016, THREE);   // M11: examinar el equipo
   }
 
   /** C0: contexto de la cámara (anchura del sitio, lado abierto, rivales).

@@ -32,6 +32,8 @@ import { LIGHT_DEFS } from './data/lights.js';
 import { renderJournal } from './journal.js';
 import { Diag } from './diag.js';
 import { MapView } from './mapview.js';
+import { abrirExamen } from './examinar.js';
+import { CONJUNTOS_PRUEBA, equiparConjunto } from './arsenal11.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -290,6 +292,13 @@ export class UI {
       this.el('bagArmorPct').textContent = `· protege ${Math.round(armorReduction(p) * 100)}%${p.serum ? ` · suero ×${p.serum}` : ''} · ${COIN} ${this.game._devOn ? '∞' : p.coins}`;
       this.el('btnDevShop')?.classList.toggle('hidden', !this.game._devOn);
     }
+    // M11: armería de pruebas (sólo en la partida de ensayo): conjuntos completos de un toque
+    const sets = this.el('bagSets');
+    if (sets) {
+      sets.classList.toggle('hidden', !g._trialRun);
+      sets.innerHTML = g._trialRun ? '<span class="tiny-note">Armería de pruebas:</span>' + CONJUNTOS_PRUEBA.map((c) => `<button type="button" class="ghost" data-set="${c.id}">⚜ ${escapeHtml(c.name)}</button>`).join('') : '';
+      sets.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { const c = CONJUNTOS_PRUEBA.find((x) => x.id === b.dataset.set); if (c) { equiparConjunto(g, c.pieces); this.renderBag(); } }));
+    }
     this.renderGear();
   }
 
@@ -356,6 +365,8 @@ export class UI {
     const g = this.game;
     g.on.dev = () => this.syncDevUi();
     this.el('btnDevShop')?.addEventListener('click', () => this.openDevShop());
+    // M11: examinar el equipo puesto (cámara libre alrededor del corredor)
+    this.el('btnExaminar')?.addEventListener('click', () => { this.resumeFromOverlay(); setTimeout(() => abrirExamen(this.game), 60); });
     this.el('devBadge')?.addEventListener('click', () => this.openDevShop());
     this.el('btnDevBag')?.addEventListener('click', () => { this.renderBag(); this.showPanel('panelBag'); });
     this.el('chkDevGod')?.addEventListener('change', (e) => { g._devGod = g._devOn && e.target.checked; });

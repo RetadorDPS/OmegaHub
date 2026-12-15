@@ -1,3 +1,4 @@
+import { equiparConjunto, CONJUNTOS_PRUEBA } from './arsenal11.js';
 import { portada } from './portada06.js';
 /* =============================================================
    Maze Runner Mobile — bucle de juego, ciclo día/noche y reglas
@@ -451,6 +452,7 @@ export class Game {
     if (this._expRun && !resume) { const n = grantTestArsenal(this); if (n) this.toast(`🗡 Arsenal de prueba: ${n} piezas en Mochila → Equipo`, 4); }
     if (this._trialRun) {
       const n = grantFullArmory(this);
+      equiparConjunto(this, CONJUNTOS_PRUEBA[0].pieces);   // M11: se empieza con el arsenal nuevo puesto
       this.player.coins = Math.max(this.player.coins || 0, 5000);
       setTimeout(() => this._trialRun && this.state === 'play' && this.toast(`🧪 Partida de ensayo: ${n} piezas en Mochila → Equipo (examinar, comparar, equipar). Nada de aquí se guarda ni pasa a tus partidas.`, 8), 1200);
     }
@@ -1801,6 +1803,8 @@ export class Game {
     const p = this.player, w = this.world, inp = this.input;
 
     inp.pollKeyboard();
+    // M11: examinando el equipo (src/examinar.js) el corredor se queda quieto y no actúa
+    if (this.renderer?.inspect) { inp.moveX = inp.moveY = 0; inp.run = false; inp.lookX = inp.lookY = 0; for (const k of Object.keys(inp.press)) inp.press[k] = false; }
     if (inp.consume('flash')) { p.flashOn = !p.flashOn; this.audio.click(); }
     if (inp.consume('flare')) this.throwFlare();
     if (inp.consume('use')) this.interact();

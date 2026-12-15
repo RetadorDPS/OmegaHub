@@ -37,7 +37,9 @@ function walk(dir, filter) {
 
 // 1) módulos: reescribe los especificadores relativos a «mr:<ruta normalizada>»
 const SPEC_RE = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+)\2/g;
-const jsFiles = [...walk('src', (p) => p.endsWith('.js')), ...walk('vendor', (p) => p.endsWith('.js'))];
+// Misión 11: el original usa también el equipo élite (elite/equipo.js + elite/actors.js)
+const ELITE_JS = ['elite/actors.js', 'elite/equipo.js'];
+const jsFiles = [...walk('src', (p) => p.endsWith('.js')), ...walk('vendor', (p) => p.endsWith('.js')), ...ELITE_JS];
 const modules = {};
 const missing = [];
 for (const f of jsFiles) {
@@ -55,7 +57,9 @@ const MIME = { '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.jpeg': 'imag
   '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.json': 'application/json', '.ktx2': 'image/ktx2' };
 const assetFiles = ['models', 'textures', 'audio', 'icons']
   .filter((d) => fs.existsSync(path.join(root, d)))
-  .flatMap((d) => walk(d, (p) => MIME[path.extname(p).toLowerCase()]));
+  .flatMap((d) => walk(d, (p) => MIME[path.extname(p).toLowerCase()]))
+  // élite: texturas y modelos de equipo; fuera rostro, bestia y marea (sólo de la experiencia estilizada)
+  .concat(walk('elite', (p) => /\.(jpg|glb)$/.test(p) && !/\/(face|beast|tide)(-m)?\.glb$/.test(p)));
 const assets = {};
 let assetBytes = 0;
 for (const f of assetFiles) {

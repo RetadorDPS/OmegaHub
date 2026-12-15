@@ -19,6 +19,7 @@ import { WEAPON_DEFS, FAMILIES } from './data/items.js';
 import { makeWeapon } from './weaponmodels.js';
 import { armorShowcase } from './gear3d.js';
 import { ARMOR } from './camp.js';
+import { EXTERNOS, onExterno } from './externos.js';
 
 const SIZE = 128;
 const cache = new Map();          // id → dataURL ('' si no hay modelo)
@@ -77,6 +78,7 @@ function release() {
 
 /** Modelo suelto de una pieza del catálogo y su tipo de pose. */
 function modelOf(id) {
+  if (EXTERNOS.showcase[id]) { const o = EXTERNOS.showcase[id](); return o ? [o, 'armor'] : [null, '']; }   // M11
   const d = WEAPON_DEFS[id];
   if (d) {
     const slot = FAMILIES[d.family]?.slot;
@@ -142,10 +144,21 @@ function renderOne(id) {
   for (const fn of listeners) { try { fn(id, url); } catch { /* nada */ } }
 }
 
+// M11: los modelos GLB que aún cargan esperan fuera de la cola; al quedar listos se dibujan
+const waiting = new Set();
+onExterno((id) => {
+  if (!waiting.delete(id)) return;
+  cache.delete(id);
+  thumbUrl(id);
+});
 function pump() {
   raf = 0;
   const t0 = performance.now();
-  while (queue.length && performance.now() - t0 < 12) renderOne(queue.shift());
+  while (queue.length && performance.now() - t0 < 12) {
+    const id = queue.shift();
+    if (EXTERNOS.pending(id)) { waiting.add(id); continue; }
+    renderOne(id);
+  }
   if (queue.length) { raf = requestAnimationFrame(pump); return; }
   clearTimeout(idleT);
   idleT = setTimeout(() => { if (!queue.length) release(); }, 4000);
