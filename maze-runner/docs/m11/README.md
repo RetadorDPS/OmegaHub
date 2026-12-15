@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | A | Equipo élite traspasado al original: Yelmo de Pleamar, conjunto del Estuario, Velaria, Égida de Pleamar; armería de pruebas aislada y «👁 Examinar equipo». | `df8d785` | `dpl_9JYxjggNmb6PUkvbWjNiTvS46NCs` | `f7c6-m11-1` |
 | B | Las cinco armas forjadas en Blender (este documento). | `51dffc6` | `dpl_DLp2TWyx4HRfc5h4t289dj7kdjY1` (verificado por etag) | `f7c6-m11-2` |
-| B.1 | Refinado del Hacha de los Antiguos contra la referencia: dos muescas hondas en vez de dientes de sierra; banda de glifos más sutil. | ver `git log` («M11 B.1») | ver PUNTO_DE_REANUDACION | `f7c6-m11-3` |
+| B.1 | Refinado del Hacha de los Antiguos contra la referencia: dos muescas hondas en vez de dientes de sierra; banda de glifos más sutil. | `82fd289` | `dpl_8vkiHh3HrdtErCxkXmmiLWeMiWgW` (verificado por etag: `sw.js`, `elite/turquesa.glb`) | `f7c6-m11-3` |
 
 Si hay que volver atrás:
 - **de B.1 a B:** `dpl_DLp2TWyx4HRfc5h4t289dj7kdjY1`;
