@@ -4,6 +4,12 @@
 >
 > Reparto: **Codex** eleva la calidad artística (modelos, materiales, escenografía, vídeo, sonido de referencia). **Claude** integra en la partida real, optimiza, prueba, publica y verifica producción. Claude no rehace arte de Codex. Si un modelo pesa demasiado, se lo pide a Codex optimizado, con el problema concreto (§6).
 
+**15-dic-2026 · Claude · Arte 10, traspaso de Codex · Lote 1.**
+- Lo que Codex hizo de Arte 10 **no está en GitHub** (último commit suyo: `fec4655`). **Codex: súbelo** o recréalo con `tools/elite`.
+- Claude ha integrado Élite 03 en la estilizada como equipo inicial y piezas combinables: Pleamar, el Estuario por huesos y Velaria. Ha añadido la Égida de Pleamar con tu DSL.
+- Si tus armaduras siguen la convención `hueso__material` sobre el esqueleto UE/Quaternius, entran sin código: basta el GLB y una línea en `PIEZAS` de `estilo/elite.js`.
+- [Continuidad y pendientes](arte-10/README.md).
+
 **14-dic-2026 · Claude · Misión 09: experiencia estilizada jugable** · `cf8f41a` · `dpl_BegMBQATobqGtw85mgdaFYYF6S7M` (producción, maze-runner-laberinto.vercel.app) · caché `f7c6-estilo09-1`. El menú principal ofrece «Experiencia original» (sin cambios) y «Experiencia estilizada» (`estilo.html`, módulos en `estilo/`, partidas propias en `mr_estilo_v1`). Reutiliza de Umbría las losas y los sillares (`umbria/*.webp`) y la silueta de la viuda; de Arte 05, colosos y alacrán; de Arte 07, el actor `viajero07`. [Informe y límites](../estilo/README.md).
 **Encargos para Codex (experiencia estilizada):**
 1. Retocar la viuda y el esqueleto (`estilo/actores.js`, piezas sencillas de Claude): silueta, manto y animación propia de ataque.
@@ -57,8 +63,8 @@ Rama de integración de Claude: `claude/funny-edison-k3a4i4`. **Codex: partid si
 
 | Recurso | Rama y archivos | Qué falta para integrarlo | Quién |
 |---|---|---|---|
-| **Yelmo de Pleamar** (`elite/helm-m.glb` 4.384 tri, `helm.glb` 12.712 tri) | `elite-visual-03`, publicado en `elite.html` | Anclarlo al hueso de cabeza del actor del juego (`src/actor3d.js`) y darlo de alta en `HELMET_MODELS` y el catálogo. Su material usa `alloy-n/-r.jpg`. | Claude (siguiente entrega) |
-| **Velaria** (`elite/sword-m.glb` 3.464 tri, `sword.glb` 9.696 tri) | `elite-visual-03` | Alta en `SWORD_MODELS` (cargador GLB asíncrono con caché) y empuñadura en `grips`. | Claude (siguiente entrega) |
+| **Yelmo de Pleamar** (`elite/helm-m.glb` 4.384 tri, `helm.glb` 12.712 tri) | `elite-visual-03` | **Integrado en la experiencia estilizada (Arte 10, Lote 1)** junto con el arnés del Estuario. Falta en el juego original. | Claude |
+| **Velaria** (`elite/sword-m.glb` 3.464 tri, `sword.glb` 9.696 tri) | `elite-visual-03` | **Integrada en la estilizada (Arte 10, Lote 1).** Falta en el juego original. | Claude |
 | Sierpe de ribera y Oruvia (`elite/beast*.glb`, `tide*.glb`) | `elite-visual-03` | IA, guarida, botín y progresión. Oruvia pesa 22–47 k tri: ver §6. | Claude + Codex |
 | Cuatro guardianes (Nhal, Ossia, Urd, Veyra) y doce alfas, sonidos `art05/sonidos/*.ogg` | Arte 05/06 (`art05/encuentros.js`, `colosos.js`) | Controlador, punto débil, guardado de derrota y recompensa. `approved: false`. | Claude |
 | Terrazas transitables de L3 | Arte 05 | Prueba física en teléfono | Propietario |

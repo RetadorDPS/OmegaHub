@@ -199,7 +199,7 @@ function fit(g, armor) {
   }
 }
 // Un solo material. El color de vértice distingue el pavonado, el esmalte y las aberturas.
-function helmSetup(head) {
+export function helmSetup(head) {
   const mat = surface('gold');
   mat.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader

@@ -20,6 +20,8 @@ import { guardian } from '../art05/colosos.js';
 import { scorpion } from '../art05/alacran.js';
 import { dressFirst } from '../src/retratos.js';
 import { Batch } from './obra.js';
+import { registrarElite, precargarArmas, calidad, vestidor, escudo, espadaLigera, cargar, ESTUARIO, ELITE_SHIELD, ELITE_SWORD } from './elite.js';
+export { cargar as cargarElite };
 
 const PI = Math.PI;
 
@@ -158,10 +160,11 @@ export const runaAlba = () => albaMats().rune;
 // Conjuntos de armadura disponibles en la armería (ids del juego original).
 export function suit(id) {
   if (id === 'alba') return { ...ALBA_SET };
+  if (id === 'estuario') return { ...ESTUARIO };
   const S = ARMOR_SETS.find((s) => s.id === id);
   return S ? { ...S.pieces } : {};
 }
-export const SET_NAME = (id) => (id === 'alba' ? 'Alba' : ARMOR_SETS.find((s) => s.id === id)?.name || id);
+export const SET_NAME = (id) => (id === 'alba' ? 'Alba' : id === 'estuario' ? 'Estuario (Élite)' : ARMOR_SETS.find((s) => s.id === id)?.name || id);
 // Familia → montura del personaje.
 const BOWS = new Set(['arco', 'arco_pesado']),
   SPEARS = new Set(['lanza']),
@@ -173,9 +176,12 @@ export function mount(id) {
 }
 
 // ─────────────── Humano: protagonista, forajidos, capitán y oficios ───────────────
-export async function preparar() {
+export async function preparar(quality = 'alta') {
   await loadActors();
   registrarAlba();
+  registrarElite();
+  calidad(quality !== 'baja');
+  await precargarArmas();
 }
 export async function humano(kind = 'player', opts = {}) {
   await loadActors();
@@ -193,9 +199,17 @@ export async function humano(kind = 'player', opts = {}) {
     cache = new Map();
   function item(k, o) {
     const key = k + JSON.stringify(o);
-    if (!cache.has(key)) cache.set(key, makeWeapon(k, o));
+    if (!cache.has(key))
+      cache.set(
+        key,
+        (k === 'shield' && o?.shieldId === ELITE_SHIELD && escudo(o.shieldId, main)) ||
+          (!main && k === 'machete' && o?.bladeId === ELITE_SWORD && espadaLigera()) ||
+          makeWeapon(k, o),
+      );
     return cache.get(key);
   }
+  // Piezas élite (Codex · Élite 03 y Arte 10): se dibujan aparte y tapan el cuerpo base.
+  const vestir = vestidor(obj, main);
   let prevId, prevShield, rune;
   function arm(p) {
     if (p.wid === prevId) return;
@@ -232,16 +246,22 @@ export async function humano(kind = 'player', opts = {}) {
     p.bladeId = m.weapon === 'machete' ? p.wid : null;
     p.bowId = m.weapon === 'bow' ? p.wid : null;
     p.spearId = m.weapon === 'spear' ? p.wid : null;
+    // El actor sólo muestra el escudo si recibe su id (faltaba desde la M09: el escudo no se veía).
+    p.shieldId = p.shield || null;
     p.weapons = [p.weapon];
     p.hasBackpack = false;
     p.running = p.speedNow > 3.1;
     p.moving = p.speedNow > 0.05;
     p.stance = !!(p.guard || p.atk || p.draw);
-    const action = p.atk;
+    const action = p.atk,
+      armor = p.armor;
     if (p.bowId) p.atk = null;
+    p.armor = vestir(armor);
     animateActor(obj, p, t);
     p.atk = action;
+    p.armor = armor;
     if (camera) u.gaze07?.(camera);
+    vestir.tapar();
     // La runa del Alba respira y se aviva en combate.
     if (rune) {
       const k = 0.45 + 0.15 * Math.sin(t * 2.1) + (p.atk ? 0.6 : 0) + (p.combat ? 0.25 : 0);
@@ -261,10 +281,11 @@ export async function humano(kind = 'player', opts = {}) {
 // Muñeco de la armería: un cuerpo sin rostro que lleva un conjunto completo.
 export async function maniqui(set) {
   const h = await humano('player', { main: false, head: 1 });
-  const p = { x: 0, y: 0, z: 0, angle: 0, speedNow: 0, armor: suit(set), wid: set === 'alba' ? 'promesa_alba' : 'espada_brann', shield: null };
+  const p = { x: 0, y: 0, z: 0, angle: 0, speedNow: 0, armor: suit(set), wid: set === 'alba' ? 'promesa_alba' : set === 'estuario' ? 'velaria' : 'espada_brann', shield: set === 'estuario' ? ELITE_SHIELD : null };
   h.obj.traverse((o) => {
     if (o.isMesh && /Head|Eyes|Eyebrows|Hair/.test(o.name)) o.visible = false;
   });
+  await cargar(p.armor, false);
   h.pose(p, 0, null);
   return { obj: h.obj, p, pose: h.pose };
 }

@@ -13,6 +13,8 @@ page.on('pageerror', (e) => errs.push('PAGEERROR ' + e.message + ' ' + (e.stack 
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning' || m.text().startsWith('LOG')) errs.push(m.type() + ' ' + m.text()); });
 await page.setViewport({ width: +(process.env.W || 960), height: +(process.env.H || 540), isMobile: !!process.env.MOBILE, hasTouch: !!process.env.MOBILE });
 await page.exposeFunction('shot', async (name) => { const f = out.replace('.png', '-' + name + '.png'); await page.screenshot({ path: f }); return f; });
+// PRE: código que se ejecuta antes de cargar la página (p. ej. preparar una partida en localStorage).
+if (process.env.PRE) await page.evaluateOnNewDocument(process.env.PRE);
 const t0 = Date.now();
 await page.goto(`http://localhost:8010/estilo.html${process.env.Q || '?slot=2&nuevo=1'}`, { waitUntil: 'load' });
 try { await page.waitForFunction(() => window.lab && lab.G, { timeout: 300000 }); } catch (e) { console.log('NO CARGA', errs.join('\n')); await page.screenshot({ path: out }); process.exit(1); }

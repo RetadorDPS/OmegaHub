@@ -70,7 +70,24 @@ const r = await page.evaluate(async () => {
   const place = (x, z, r = 0) => { for (const rr of [r, r + 0.6, r + 1.2]) for (let a = 0; a < 6.3; a += 0.25) { const xx = x + Math.sin(a) * rr, zz = z + Math.cos(a) * rr; if (G.legal(p, xx, zz, W.ground(xx, zz))) { Object.assign(p, { x: xx, z: zz, y: W.ground(xx, zz), mv: null }); return true; } } return false; };
   const dist = (e) => Math.hypot(e.x - p.x, e.z - p.z);
   // Área y oficios
-  out.area = { sector: lab.info().sector, npcs: lab.npcs.length, maniquis: lab.maniquis.length, tiendas: W.things.filter((t) => t.k === 'tienda').length, equipo: { ...p.armor }, arma: p.wid };
+  out.area = { sector: lab.info().sector, npcs: lab.npcs.length, maniquis: lab.maniquis.length, tiendas: W.things.filter((t) => t.k === 'tienda').length, equipo: { ...p.armor }, arma: p.wid, escudo: p.shield };
+  // Arte 10: el arsenal élite se ve puesto y tapa el cuerpo base; al quitar el yelmo vuelve la cara
+  {
+    const frames = () => new Promise((res) => { let n = 0; const f = () => (++n > 3 ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+    await frames();
+    const u = lab.hero.obj.userData, P = u.meshes.parts;
+    const el = []; lab.hero.obj.traverse((o) => { if (o.name.startsWith('élite_') && o.visible) el.push(o.name); });
+    // visible de verdad: ella y todos sus antecesores
+    const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+    const helms = () => { let n = 0; u.head.traverse((o) => { if (o.name === 'Pleamar' && shown(o)) n++; }); return n; };
+    const face = () => { let n = 0; u.head.traverse((o) => { if (o.isMesh && o.name !== 'Pleamar' && shown(o)) n++; }); return n; };
+    const helm = helms(), face0 = face();
+    const e = { piezas: el.length, yelmo: helm, caraTapada: face0 === 0, cuerpo: Object.entries(P).filter(([k]) => /Body$|Legs/.test(k)).some(([, m]) => m.visible), escudo: !!u.shield?.visible, red: +G.stats.red.toFixed(2) };
+    G.equip('casco_cuero'); await frames();
+    e.sinYelmo = { yelmo: helms(), cara: face() > 0 };
+    G.equip('yelmo_pleamar'); await frames();
+    out.elite = e;
+  }
   // movimiento y colisiones: andar contra un muro no lo atraviesa
   const x0 = p.x, z0 = p.z;
   G.input.x = 0; G.input.z = 1; sim(1); G.input.z = 0;
@@ -143,7 +160,7 @@ const r = await page.evaluate(async () => {
   const h = W.things.find((t) => t.k === 'hogata'); S.hour = 0.92; const day0 = S.day; place(h.x, h.z + 4.4, 0); G.action('use');
   out.descanso = { dias: S.day - day0, sentado: !!p.resting }; G.action('use');
   // equipo combinable y armería
-  G.equip('casco_cuero'); out.combinado = p.armor.head === 'casco_cuero' && p.armor.torso === 'peto_alba'; G.equip('casco_alba');
+  G.equip('casco_cuero'); out.combinado = p.armor.head === 'casco_cuero' && p.armor.torso === 'arnes_estuario'; G.equip('yelmo_pleamar');
   // muerte: vuelve a la hogata
   const fz = S.fichas; place(h.x + 12, h.z + 12, 0); p.hp = 3; G.hurt(20);
   out.muerte = { casa: Math.hypot(p.x - h.x, p.z - h.z) < 7, perdidas: fz - S.fichas };
@@ -166,7 +183,9 @@ const r = await page.evaluate(async () => {
 });
 console.log(JSON.stringify(r));
 check('Área: oficios, maniquíes y talleres', r.area.npcs === 4 && r.area.maniquis >= 2 && r.area.tiendas === 5, JSON.stringify(r.area));
-check('Equipo inicial: Alba completa y Promesa del Alba', r.area.arma === 'promesa_alba' && Object.values(r.area.equipo).every((v) => /_alba$/.test(v)));
+check('Equipo inicial: conjunto élite del Estuario, Velaria y Égida de Pleamar', r.area.arma === 'velaria' && r.area.escudo === 'egida_pleamar' && Object.values(r.area.equipo).join() === 'yelmo_pleamar,arnes_estuario,guanteletes_estuario,quijotes_estuario,escarpes_estuario', JSON.stringify(r.area.equipo));
+check('Arsenal élite visible: arnés por piezas, yelmo y escudo; cuerpo base oculto', r.elite.piezas >= 12 && r.elite.yelmo === 1 && r.elite.caraTapada && !r.elite.cuerpo && r.elite.escudo, JSON.stringify(r.elite));
+check('Élite: sin yelmo vuelve la cara; defensa por debajo del tope (no invulnerable)', r.elite.sinYelmo.yelmo === 0 && r.elite.sinYelmo.cara && r.elite.red < 0.62, JSON.stringify(r.elite.sinYelmo) + ' defensa ' + r.elite.red);
 check('Movimiento', r.anda > 2, r.anda.toFixed(2) + ' m en 1 s');
 check('Colisiones: no se atraviesan muros', r.muros);
 check('Cámara: en un pasillo hondo no entra en la roca ni agujerea muros', r.camara.pasillo && !r.camara.dentro && r.camara.cut < 0.1, JSON.stringify(r.camara));
@@ -188,9 +207,13 @@ check('Guardado en la ranura propia', r.guardado === 777);
 
 // 3 · independencia de partidas y continuar
 const after = await page.evaluate(() => { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); o[k] = localStorage.getItem(k); } return o; });
-const changed = Object.keys(snap).filter((k) => after[k] !== snap[k]);
+// maze_adapt_v1 es la memoria de resolución dinámica del original (src/render3d.js), no una partida:
+// el original la escribe a destiempo según los fps del equipo, así que no cuenta como cambio.
+const NO_PARTIDA = /^maze_adapt_v1$/;
+const changed = Object.keys(snap).filter((k) => after[k] !== snap[k] && !NO_PARTIDA.test(k));
 check('Partidas originales intactas', changed.length === 0, changed.join(', ') || Object.keys(snap).length + ' claves iguales');
-check('Sólo se añade mr_estilo_v1', Object.keys(after).filter((k) => !(k in snap)).join() === 'mr_estilo_v1', Object.keys(after).filter((k) => !(k in snap)).join());
+const added = Object.keys(after).filter((k) => !(k in snap) && !NO_PARTIDA.test(k));
+check('Sólo se añade mr_estilo_v1', added.join() === 'mr_estilo_v1', added.join());
 await page.goto(`${BASE}/estilo.html?x=${Date.now()}`, { waitUntil: 'load' });
 await page.waitForSelector('#partidas [data-go="0"]');
 await page.click('#partidas [data-go="0"]');

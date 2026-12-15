@@ -8,6 +8,7 @@ import { MOVES, DODGE } from '../src/combat.js';
 import { WEAPON_DEFS, movesKey } from '../src/data/items.js';
 import { ARMOR } from '../src/camp.js';
 import { mount, suit, ALBA_SET } from './actores.js';
+import { ESTUARIO, ELITE_SHIELD, ELITE_SWORD } from './elite.js';
 
 const { sin, cos, hypot, atan2, PI, min, max, abs, floor: fl } = Math;
 export const dist = (a, b) => hypot(a.x - b.x, a.z - b.z);
@@ -60,9 +61,14 @@ export const GATES = { sellos: { need: 3, item: 'sello', label: 'Puerta de los T
 export const ARMERIA = {
   basico: { label: 'Básico', armor: ['cuero', 'explorador', 'cazador'], weapons: ['espada_chapa', 'hachuela', 'daga_hueso', 'lanza_tosca', 'arco_rama', 'baston_aprendiz', 'maza_hueso', 'escudo_tablas'], price: 0 },
   avanzado: { label: 'Avanzado', armor: ['hueso', 'guerrero', 'antiguo', 'brann'], weapons: ['espada_peregrino', 'espada_bastarda', 'montante_hierro', 'hacha_barbada', 'martillo_guerra', 'maza_rebordes', 'estilete', 'lanza_hoja', 'arco_tendon', 'vara_cristal', 'escudo_cometa', 'rodela_cuero'], price: 60 },
+  // Arte 10: armería de pruebas gratuita con el arsenal élite (Codex · Élite 03 y lo que añade Claude).
+  // Sus ventajas viven sólo en las ranuras de esta experiencia: las partidas del juego original no se tocan.
+  elite: { label: 'Élite · pruebas', armor: ['estuario', 'alba'], weapons: ['velaria', 'egida_pleamar', 'promesa_alba', 'aguja_alba'], price: 0 },
   excepcional: { label: 'Excepcional', armor: ['alba', 'custodio', 'cruel'], weapons: ['promesa_alba', 'aguja_alba', 'mandoble_ruinas', 'eco_laberinto', 'hacha_verdugo', 'quiebramuros', 'baculo_brasas', 'aguja_niebla', 'arco_cruel', 'paves_ruinas', 'egida_custodio'], price: -1 },
 };
-const SHIELDS = new Set(Object.keys(WEAPON_DEFS).filter((k) => WEAPON_DEFS[k].family === 'escudo'));
+// Escudos: se consulta en el momento (Arte 10 registra escudos nuevos en tiempo de ejecución).
+const isShield = (id) => WEAPON_DEFS[id]?.family === 'escudo';
+const REGALO_ELITE = () => [...Object.values(ESTUARIO), ELITE_SWORD, ELITE_SHIELD];
 
 function nuevo(name = 'Corredor') {
   return {
@@ -80,10 +86,11 @@ function nuevo(name = 'Corredor') {
     tonicos: 3,
     flechas: 20,
     mats: {},
-    armor: { ...ALBA_SET },
-    wid: 'promesa_alba',
-    shield: null,
-    owned: ['promesa_alba', ...Object.values(ALBA_SET), ...ARMERIA.basico.weapons, ...ARMERIA.basico.armor.flatMap((s) => Object.values(suit(s)))],
+    // Equipo inicial (Arte 10): el conjunto élite del Estuario, Velaria y la Égida de Pleamar.
+    armor: { ...ESTUARIO },
+    wid: ELITE_SWORD,
+    shield: ELITE_SHIELD,
+    owned: [...REGALO_ELITE(), 'promesa_alba', ...Object.values(ALBA_SET), ...ARMERIA.basico.weapons, ...ARMERIA.basico.armor.flatMap((s) => Object.values(suit(s)))],
     opened: [],
     killed: [],
     doors: [],
@@ -180,6 +187,12 @@ export function juego(W, L, slot, data, hooks = {}) {
     dirty: false,
   };
   p.y = W.ground(p.x, p.z);
+  // Partidas estilizadas anteriores a Arte 10: se les regala el arsenal élite (sin cambiar lo que llevan puesto).
+  if (!S.regaloElite) {
+    for (const id of REGALO_ELITE()) owned.add(id);
+    S.regaloElite = 1;
+    if (data) toast('Nuevo en la armería: conjunto del Estuario, Velaria y Égida de Pleamar', 4);
+  }
 
   // ─────────── estadísticas derivadas del equipo y el nivel ───────────
   function stats() {
@@ -1117,7 +1130,7 @@ export function juego(W, L, slot, data, hooks = {}) {
     if (!owned.has(id)) return false;
     if (ARMOR[id]) {
       p.armor[ARMOR[id].slot] = id;
-    } else if (SHIELDS.has(id)) {
+    } else if (isShield(id)) {
       if (mount(p.wid).weapon === 'bow' || WEAPON_DEFS[p.wid]?.family === 'espada_pesada') return toast('Ese arma necesita las dos manos', 2), false;
       p.shield = p.shield === id ? null : id;
     } else if (WEAPON_DEFS[id]) {

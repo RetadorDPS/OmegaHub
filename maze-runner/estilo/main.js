@@ -10,7 +10,7 @@ import { obra, PALETA } from './obra.js';
 import { cielo, esNoche } from './cielo.js';
 import { camara } from './camara.js';
 import { juego, partidas } from './juego.js';
-import { preparar, humano, criatura, oficio, maniqui } from './actores.js';
+import { preparar, humano, criatura, oficio, maniqui, cargarElite } from './actores.js';
 import { interfaz, pantallaPartidas } from './ui.js';
 import { sonido } from './sonido.js';
 import { MOVES } from '../src/combat.js';
@@ -88,7 +88,7 @@ async function start(slot, data) {
   await paso(0.04, 'Trazando el territorio…');
   const W = world();
   await paso(0.1, 'Preparando a los corredores…');
-  await preparar();
+  await preparar(quality);
   await paso(0.18, 'Cargando materiales…');
   const L = await material(W, quality === 'baja' ? 0.6 : 1);
   // Reglas y partida (las puertas abiertas cuentan para la luz y la vista).
@@ -121,6 +121,7 @@ async function start(slot, data) {
 
   // ── protagonista ──
   const hero = await humano('player');
+  await cargarElite(G.p.armor);
   scene.add(hero.obj);
   hero.obj.traverse((o) => {
     if (o.isMesh) o.frustumCulled = false;

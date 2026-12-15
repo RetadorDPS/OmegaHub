@@ -420,7 +420,7 @@ export function plan() {
     A.p('armero', 39.6, 24.1, { rot: Math.PI / 2, w: 2.6 });
     A.p('armero', 39.6, 28.6, { rot: Math.PI / 2, w: 2.6 });
     A.p('muneco', 36, 23.6, { equip: 'alba' });
-    A.p('muneco', 36, 29.4, { equip: 'antiguo' });
+    A.p('muneco', 36, 29.4, { equip: 'estuario' });
     A.p('mesa', 37.4, 26.5, { rot: Math.PI / 2, w: 1.8 });
     A.light('farol', 33.6, 22.4, 2.3);
     shop('botica', 'Botica de Mara', 35, 36, 7, 6, 'w', 'botica', 'mara');
