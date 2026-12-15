@@ -47,18 +47,29 @@ def teal_col(x, y, z):
 
 
 # ── cabeza curva: arco del filo y cuernos vueltos hacia el asta ──
+# El filo es una media luna ancha cortada por dos muescas hondas a cincel (no un serrucho):
+# cada muesca entra en ángulo desde arriba y sale en rampa, como un tajo en el metal.
+R0, CZ = 0.22, 0.02
+NOTCH = [(0.47, 0.24, 0.095), (-0.36, 0.22, 0.085)]  # (ángulo, anchura angular, hondura)
 arc = []
-for i in range(21):
-    a = -0.95 + 1.9 * i / 20
-    arc.append((0.22 * sin(a), 0.02 + 0.22 * cos(a)))
-head = [(-0.05, 0.026), (-0.10, 0.055), (-0.165, 0.072), (-0.228, 0.06), (-0.212, 0.11)] + arc + \
-       [(0.212, 0.112), (0.262, 0.07), (0.272, 0.022), (0.248, 0.04), (0.205, 0.072), (0.14, 0.064), (0.06, 0.026)]
-# muescas angulares en el filo, hondas, como talladas a cincel
-cut = []
-for j, (y, z) in enumerate(head):
-    cut.append((y, z))
-    if 6 <= j <= 24 and j % 3 == 1:
-        cut += [(y + 0.006, z - 0.034), (y + 0.016, z - 0.012)]
+na = 40
+for i in range(na + 1):
+    a = -0.95 + 1.9 * i / na
+    if any(an - w / 2 < a < an + w / 2 for an, w, d in NOTCH):
+        continue
+    arc.append((a, R0))
+# inserta cada muesca en su sitio (orden por ángulo creciente = de abajo arriba)
+pts = []
+for a, r in arc:
+    for an, w, d in NOTCH:
+        if pts and pts[-1][0] < an - w / 2 <= a:
+            pts += [(an - w / 2, R0), (an + w * 0.18, R0 - d), (an + w * 0.30, R0 - d * 0.82), (an + w / 2, R0)]
+    pts.append((a, r))
+# mellas pequeñas de uso, irregulares
+rough = [(a, r - (0.004 if random.random() < 0.25 else 0.0)) for a, r in pts]
+arc = [(r * sin(a), CZ + r * cos(a)) for a, r in rough]
+cut = [(-0.05, 0.026), (-0.10, 0.055), (-0.165, 0.072), (-0.236, 0.056), (-0.214, 0.112)] + arc + \
+      [(0.212, 0.112), (0.268, 0.074), (0.284, 0.02), (0.252, 0.042), (0.205, 0.072), (0.14, 0.064), (0.06, 0.026)]
 head = resample([(HY + y, z) for y, z in cut], N / 1000 * 3)
 plate("f-cabeza__steel", head, T_H, 0.0016, 0.022, teal_col)
 
@@ -81,7 +92,7 @@ for y0, ln, bend, w0 in ((HY + 0.035, 0.075, 0.035, 0.03), (HY + 0.09, 0.105, 0.
 # banda grabada: un arco oscuro bajo los glifos (lectura de relieve rebajado)
 band = [(HY + r * sin(a), 0.02 + r * cos(a)) for a in [-0.86 + 1.72 * i / 16 for i in range(17)] for r in (0.165,)] + \
        [(HY + r * sin(a), 0.02 + r * cos(a)) for a in [0.86 - 1.72 * i / 16 for i in range(17)] for r in (0.095,)]
-inlay("f-grabado__steel", band, T_H + 0.0003, teal_dark)
+inlay("f-grabado__steel", band, T_H + 0.0003, lambda x, y, z: mix(teal_dark, teal, 0.55))
 # ── glifos arcanos en relieve (cara y envés): alfabeto inventado, en arco junto al filo ──
 GLIFOS = [
     [[(0, 0), (0.024, 0)], [(0.012, 0), (0.012, 0.03)], [(0, 0.03), (0.02, 0.04)]],

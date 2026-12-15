@@ -5,9 +5,11 @@
 | Lote | Contenido | Commit | Despliegue (producción) | sw |
 |---|---|---|---|---|
 | A | Equipo élite traspasado al original: Yelmo de Pleamar, conjunto del Estuario, Velaria, Égida de Pleamar; armería de pruebas aislada y «👁 Examinar equipo». | `df8d785` | `dpl_9JYxjggNmb6PUkvbWjNiTvS46NCs` | `f7c6-m11-1` |
-| B | Las cinco armas forjadas en Blender (este documento). | ver `git log` (mensaje «M11 Lote B») | ver PUNTO_DE_REANUDACION | `f7c6-m11-2` |
+| B | Las cinco armas forjadas en Blender (este documento). | `51dffc6` | `dpl_DLp2TWyx4HRfc5h4t289dj7kdjY1` (verificado por etag) | `f7c6-m11-2` |
+| B.1 | Refinado del Hacha de los Antiguos contra la referencia: dos muescas hondas en vez de dientes de sierra; banda de glifos más sutil. | ver `git log` («M11 B.1») | ver PUNTO_DE_REANUDACION | `f7c6-m11-3` |
 
 Si hay que volver atrás:
+- **de B.1 a B:** `dpl_DLp2TWyx4HRfc5h4t289dj7kdjY1`;
 - **del Lote B al A:** `dpl_9JYxjggNmb6PUkvbWjNiTvS46NCs`;
 - **del Lote A a lo anterior:** `dpl_kYTumv87fpJ8GgUyCV99ps4Kmc5F` (`30f2844`).
 
@@ -30,7 +32,7 @@ La lámina **no se ha subido al repositorio**. Las hojas `cmp_*.jpg` la muestran
 | Espada del abismo | **Hoja del Abismo** (`hoja_abismo`, `abismo.glb`) | Hoja ancha de doble filo, acero oscuro con núcleo esmaltado azul abisal, guarda de oro con gemas. | Contorno propio: punta en escalón y dos mellas en el filo. Chevrones y placas embutidas de diseño propio. Puño de 8 tiras de cuero inclinadas, no helicoidal. Pomo en yunque. Sin calaveras ni motivos de la lámina. |
 | Espada de cristal azul | **Hoja de Azur** (`hoja_azur`, `azur.glb`) | Hoja larga de cristal azul facetado, guarda metálica, gema roja, puño rojo. | Sección en diamante con 6 anillos y dos nervios longitudinales propios. Muescas del contorno en otras posiciones. Engaste de oro en rombo y placa de rubí facetada. Pomo octogonal. |
 | Hacha de acero oscuro | **Hacha de Hierro Negro** (`hacha_hierro_negro`, `hierro.glb`) | Hacha de guerra a dos manos, cabeza asimétrica de acero pavonado, asta de madera con cuero. | Media luna lobulada con un vaciado en C junto al ojo, pico trasero, cubo cuadrado con dos pletinas remachadas, contera en huso con anilla. Todo de geometría propia. |
-| Hacha ancestral turquesa *(categoría excepcional)* | **Hacha de los Antiguos** (`hacha_antiguos`, `turquesa.glb`) | Cabeza de metal turquesa en media luna con muescas, glifos, orbe engastado en plata y cobre, filigrana que baja por el asta, asta lacada con anillos. | Los **cinco glifos son inventados** (no son los de la lámina). Banda grabada oscura propia. Tres garras curvas en el lomo. Volutas de filigrana (plata y cobre) con trazado propio. Remate en cruz de cuatro aletas. Espirales en relieve en el asta. |
+| Hacha ancestral turquesa *(categoría excepcional)* | **Hacha de los Antiguos** (`hacha_antiguos`, `turquesa.glb`) | Cabeza de metal turquesa en media luna con muescas, glifos, orbe engastado en plata y cobre, filigrana que baja por el asta, asta lacada con anillos. | Los **cinco glifos son inventados** (no son los de la lámina). Filo en media luna con dos muescas hondas a cincel en otras posiciones. Banda de glifos ligeramente rebajada. Tres garras curvas en el lomo. Volutas de filigrana (plata y cobre) con trazado propio. Remate en cruz de cuatro aletas. Espirales en relieve en el asta. |
 | Espada curva de las sombras | **Colmillo de Umbra** (`colmillo_umbra`, `sombra.glb`) | Hoja curva oscura con lomo de llama, vendas turquesa, guarda dorada asimétrica. | Punta de tres lenguas. Cuatro lóbulos angulosos en el lomo. Vena embutida. Falso vano con anillo de cobre. Guarda con gancho y espolón. Pomo en rombo con gemas. |
 
 Las gemas y las runas tienen un emisivo **discreto**: las runas a 0,55, la mitad de lo que tenía Arte 10. El volumen lo dan el modelado y los materiales PBR, no el brillo.
@@ -101,7 +103,7 @@ Además, Velaria tiene ya su propio agarre de espada larga. Antes caía en el ge
 | abismo | 9.332 | 513 | 4.196 | 205 |
 | azur | 6.436 | 375 | 3.726 | 196 |
 | hierro | 10.168 | 502 | 3.768 | 151 |
-| turquesa | 31.746 | 1.189 | 5.832 | 267 |
+| turquesa | 31.604 | 1.178 | 6.024 | 279 |
 | sombra | 10.926 | 510 | 3.924 | 161 |
 
 Coste en escena con el arma en la mano. Partida de ensayo, perfil alto, 960×540, `renderer.info`. La base lleva el arma inicial y la armadura élite del Lote A.
