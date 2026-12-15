@@ -129,7 +129,9 @@ Documento de continuidad. Codex o Claude retoman desde aquí sin repetir trabajo
 
 | Lote | Commit | Despliegue | Caché |
 |---|---|---|---|
-| Lote 1 · Estuario, Velaria, Égida | ver `git log` (`[skip ci] Arte 10 · Lote 1`) | ver COORDINACION §1 | `f7c6-arte10-1` |
+| Lote 1 · Estuario, Velaria, Égida | `30f2844` | `dpl_kYTumv87fpJ8GgUyCV99ps4Kmc5F` (producción, verificado por etag) | `f7c6-arte10-1` |
+
+Vuelta atrás: `dpl_BegMBQATobqGtw85mgdaFYYF6S7M` (`cf8f41a`, M09).
 
 ## 5. Punto exacto de reanudación
 

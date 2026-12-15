@@ -35,7 +35,8 @@
 
 | | Commit | Despliegue de Vercel | Caché del worker | Estado |
 |---|---|---|---|---|
-| **Producción** | `cf8f41a` | `dpl_BegMBQATobqGtw85mgdaFYYF6S7M` | `f7c6` | v26 · dos experiencias (original + estilizada `estilo.html`). Verificado en el dominio: `sw.js`, `index.html`, `estilo/main.js` y `estilo/camara.js` idénticos al repositorio |
+| **Producción** | `30f2844` | `dpl_kYTumv87fpJ8GgUyCV99ps4Kmc5F` | `f7c6-arte10-1` | v27 · Arte 10 Lote 1: arsenal élite en la estilizada. Verificado en el dominio: `sw.js`, `estilo/elite.js` y `elite/shield.glb` idénticos al repositorio |
+| Producción anterior | `cf8f41a` | `dpl_BegMBQATobqGtw85mgdaFYYF6S7M` | `f7c6-estilo09-1` | v26 · dos experiencias (original + estilizada `estilo.html`) |
 | Producción anterior | `ec33146` | `dpl_47mffvu1MHALuxUq7wULutJiVWeq` | `f7c5` | v25.3 · la Caja del Área (para volver atrás) |
 | Anterior | `be5bcb6` | `dpl_5NrTb8CzkG8LpKWQBS6PfGNiGgWf` | `f7c4` | v25.2 · portada en vídeo · talleres · adaptación recordada |
 | Producción anterior (vuelta atrás) | `60aee8c` | `dpl_2XLuhDEEqf1evQQzCKqYq1W4QGzr` | `f7c3` | v25.1 · Santuario · modo desarrollador |
