@@ -16,7 +16,7 @@
      para probarlas sin tocar las partidas está la partida de ensayo.
    ============================================================= */
 
-import { registrarElite, registrarArma, acabado, vestidor, calidad, isElite } from '../elite/equipo.js';
+import { registrarElite, registrarArma, acabado, vestidor, calidad, isElite, LOBO } from '../elite/equipo.js';
 import { WEAPON_DEFS } from './data/items.js';
 import { WEAPON_GRIPS } from './data/grips.js';
 import { metalEnv } from './matlib.js';
@@ -84,6 +84,7 @@ export function animarConElite(g, p, t) {
    toca las ranuras ni la Pesadilla). Conjuntos completos de un toque. */
 export const CONJUNTOS_PRUEBA = [
   { id: 'estuario', name: 'Estuario · Velaria · Égida', pieces: ['yelmo_pleamar', 'arnes_estuario', 'guanteletes_estuario', 'quijotes_estuario', 'escarpes_estuario', 'velaria', 'egida_pleamar'] },
+  { id: 'lobo', name: 'Lobo Áureo', pieces: Object.values(LOBO) },
   // las cinco armas forjadas, de una en una (el conjunto del Estuario se queda puesto)
   ...FORJADAS.map((a) => ({ id: a.id, name: a.name, pieces: [a.id] })),
 ];

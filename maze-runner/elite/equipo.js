@@ -23,17 +23,39 @@ import { load, surface, helmSetup, texture } from './actors.js';
 export const ESTUARIO = { head: 'yelmo_pleamar', torso: 'arnes_estuario', hands: 'guanteletes_estuario', legs: 'quijotes_estuario', feet: 'escarpes_estuario' };
 export const ELITE_SHIELD = 'egida_pleamar';
 export const ELITE_SWORD = 'velaria';
-// [ranura, nombre, reducción, descripción, kg]. Entre las cinco suman lo mismo que el conjunto de nivel 5
-// del juego original (CRUEL: 0,83): mejor acabado, no más ventaja.
-const PIEZAS = {
-  yelmo_pleamar: ['head', 'Yelmo de Pleamar', 0.16, 'Yelmo cerrado de visera calada y cresta de oleaje. Esmalte de marea en las placas.', 1.6],
-  arnes_estuario: ['torso', 'Arnés del Estuario', 0.36, 'Coraza de placas pavonadas con hombreras escalonadas, filetes de latón y capa de lana teñida.', 3.6],
-  guanteletes_estuario: ['hands', 'Guanteletes del Estuario', 0.08, 'Dedos articulados y codales de acero; latón en los nudillos.', 0.8],
-  quijotes_estuario: ['legs', 'Quijotes del Estuario', 0.15, 'Muslos y rodilleras de placas, con grebas de acero grabado.', 2.2],
-  escarpes_estuario: ['feet', 'Escarpes del Estuario', 0.08, 'Escarpes de láminas sobre bota de cuero.', 1.1],
+export const LOBO = { head: 'yelmo_lobo', torso: 'coraza_lobo', hands: 'guanteletes_lobo', legs: 'quijotes_lobo', feet: 'escarpes_lobo' };
+// Conjuntos de placas. `file`: GLB con las piezas atadas a huesos («hueso__material», tools/elite/harness.py
+// o lobo.py); `helm`: GLB aparte para el yelmo (el de Pleamar va atado a la cabeza, no al esqueleto).
+// Piezas: [ranura, nombre, reducción, descripción, kg]. Entre las cinco suman lo mismo que el conjunto de
+// nivel 5 del juego original (CRUEL: 0,83): mejor acabado, no más ventaja.
+const CONJUNTOS = {
+  estuario: {
+    file: 'harness',
+    helm: 'helm',
+    piezas: {
+      yelmo_pleamar: ['head', 'Yelmo de Pleamar', 0.16, 'Yelmo cerrado de visera calada y cresta de oleaje. Esmalte de marea en las placas.', 1.6],
+      arnes_estuario: ['torso', 'Arnés del Estuario', 0.36, 'Coraza de placas pavonadas con hombreras escalonadas, filetes de latón y capa de lana teñida.', 3.6],
+      guanteletes_estuario: ['hands', 'Guanteletes del Estuario', 0.08, 'Dedos articulados y codales de acero; latón en los nudillos.', 0.8],
+      quijotes_estuario: ['legs', 'Quijotes del Estuario', 0.15, 'Muslos y rodilleras de placas, con grebas de acero grabado.', 2.2],
+      escarpes_estuario: ['feet', 'Escarpes del Estuario', 0.08, 'Escarpes de láminas sobre bota de cuero.', 1.1],
+    },
+  },
+  // Misión 11 · diseño del propietario (docs/m11/lobo.md), modelado a mano en Blender (tools/elite/lobo.py)
+  lobo: {
+    file: 'lobo',
+    piezas: {
+      yelmo_lobo: ['head', 'Yelmo del Lobo Áureo', 0.16, 'Yelmo cerrado de acero negro con cresta y cuernos de oro, y un zafiro en la frente.', 1.8],
+      coraza_lobo: ['torso', 'Coraza del Lobo Áureo', 0.36, 'Peto de filigrana dorada, hombreras de tres capas con púas y cabezas de lobo, y capa azul de bordes en llama.', 4.0],
+      guanteletes_lobo: ['hands', 'Guanteletes del Lobo Áureo', 0.08, 'Codales con púa, avambrazos acampanados con zafiro y dedos en punta.', 0.9],
+      quijotes_lobo: ['legs', 'Quijotes del Lobo Áureo', 0.15, 'Escarcelas dentadas, quijotes en lamas, rodilleras en rombo y faldón largo de paño azul.', 2.4],
+      escarpes_lobo: ['feet', 'Escarpes del Lobo Áureo', 0.08, 'Escarpes puntiagudos de láminas con filo de oro.', 1.2],
+    },
+  },
 };
 const slotOf = (bone) =>
-  /^(thigh|calf)/.test(bone) ? 'legs' : /^(foot|ball)/.test(bone) ? 'feet' : /^(lowerarm|hand|thumb|index|middle|ring|pinky)/.test(bone) ? 'hands' : 'torso';
+  /^Head/.test(bone) ? 'head' : /^(thigh|calf)/.test(bone) ? 'legs' : /^(foot|ball)/.test(bone) ? 'feet' : /^(lowerarm|hand|thumb|index|middle|ring|pinky)/.test(bone) ? 'hands' : 'torso';
+const SLOTS = ['head', 'torso', 'hands', 'legs', 'feet'];
+const esYelmo = (a) => a?.elite === 'helm';
 const PALS = ['steel', 'gold', 'leather', 'cloth', 'light', 'scales', 'skin'];
 
 // Armas con modelo GLB (elite/<file>.glb y <file>-m.glb). kind: 'blade' (catálogo de hojas: hoja +Y,
@@ -70,10 +92,12 @@ let registered = false;
 export function registrarElite() {
   if (registered) return;
   registered = true;
-  for (const [id, [slot, name, red, desc, kg]] of Object.entries(PIEZAS)) {
-    if (!ARMOR[id]) ARMOR[id] = { slot, name, icon: '⚜', red, tier: 5, set: 'estuario', elite: 'harness', desc };
-    ARMOR_KG[id] ??= kg;
-  }
+  for (const [set, c] of Object.entries(CONJUNTOS))
+    for (const [id, [slot, name, red, desc, kg]] of Object.entries(c.piezas)) {
+      if (!ARMOR[id]) ARMOR[id] = { slot, name, icon: '⚜', red, tier: 5, set, elite: slot === 'head' && c.helm ? c.helm : c.file, desc };
+      ARMOR_KG[id] ??= kg;
+      EXTERNOS.showcase[id] = () => vitrina(id);
+    }
   if (!WEAPON_DEFS.velaria)
     WEAPON_DEFS.velaria = {
       ...WEAPON_DEFS.la_paciente,
@@ -89,14 +113,14 @@ export function registrarElite() {
       desc: 'Escudo de heráldica angulosa a juego con el yelmo: campo pavonado, cheurón de acero y olas de latón.',
     };
   for (const id of Object.keys(ARMAS)) enchufar(id);
-  for (const id of Object.keys(PIEZAS)) EXTERNOS.showcase[id] = () => vitrina(id);
   const prev = EXTERNOS.pending;
   EXTERNOS.pending = (id) => pendiente(id) || prev(id);
 }
 export const isElite = (id) => !!ARMOR[id]?.elite;
 
 // ─────────── carga bajo demanda y caché compartida ───────────
-// Por calidad (1 = alta, 0 = -m.glb): arnés repartido, nombres de hueso, inversas de reposo y yelmo.
+// Por calidad (1 = alta, 0 = -m.glb): por archivo de conjunto, piezas repartidas por ranura, nombres de
+// hueso e inversas de reposo (L.sets[file]); y el yelmo de Pleamar (L.helm).
 const cache = { q: 1, L: [{}, {}], w: {}, mats: {}, loading: {}, finish: null };
 const mat = (k) => {
   if (!cache.mats[k]) {
@@ -128,14 +152,14 @@ function pendiente(id) {
   const a = ARMOR[id];
   if (!a?.elite) return false;
   const L = cache.L[cache.q];
-  if (a.slot === 'head') return !L.helm && (helm(cache.q), true);
-  return !L.harness && (harness(cache.q), true);
+  if (esYelmo(a)) return !L.helm && (helm(cache.q), true);
+  return !L.sets?.[a.elite] && (conjunto(a.elite, cache.q), true);
 }
 // La pieza suelta (sin esqueleto) para las miniaturas: el yelmo, o las placas de su ranura en reposo.
 function vitrina(id) {
   const a = ARMOR[id],
     L = cache.L[cache.q];
-  if (a.slot === 'head') {
+  if (esYelmo(a)) {
     if (!L.helm) return null;
     const g = new T.Group(),
       h = L.helm.clone();
@@ -144,7 +168,7 @@ function vitrina(id) {
     g.add(h);
     return g;
   }
-  const parts = L.harness?.[a.slot];
+  const parts = L.sets?.[a.elite]?.parts[a.slot];
   if (!parts) return null;
   const g = new T.Group();
   for (const [m, geo] of Object.entries(parts)) g.add(new T.Mesh(geo, mat(m)));
@@ -167,7 +191,7 @@ function skinned(root, pal = null) {
   return root;
 }
 /** Materiales de las armas de la Misión 11 (tools/elite/forja.py): acero liso sin los abanicos de nácar de
-    Codex, oro, cuero, tela, esmalte, cristal, gema, runa y laca (astas pintadas). El color va en los vértices; aquí sólo el acabado.
+    Codex, oro, cuero, tela, esmalte, cristal, gema, runa, laca (astas pintadas) y zafiro (Lobo Áureo). El color va en los vértices; aquí sólo el acabado.
     [metal, rugosidad, mapa de rugosidad, mapa de relieve, fuerza del relieve, emisión, intensidad]
     Las caras planas de hojas y cabezas no llevan mapa de relieve: con sombreado plano lo convertía en un
     reflejo blanquecino uniforme. Su textura de forja va en el color de los vértices y en la rugosidad. */
@@ -181,6 +205,7 @@ const FORJA = {
   gem: [0.1, 0.12, null, null, 0, 0x300808, 0.6],
   rune: [0.2, 0.3, null, null, 0, 0x2ad6c4, 0.55],
   lacquer: [0.15, 0.42, 'alloy'],
+  zafiro: [0.1, 0.14, null, null, 0, 0x0b2a8a, 0.5],
 };
 function forjaSurface(k) {
   const [metal, rough, rmap, nmap, ns, em, ei] = FORJA[k];
@@ -204,11 +229,11 @@ export function materialesForja(root) {
 export function calidad(q) {
   cache.q = q ? 1 : 0;
 }
-// Arnés: geometría por ranura y material, con índices de hueso fijos (los de `L.bones`).
-function harness(q) {
+// Conjunto de placas: geometría por ranura y material, con índices de hueso fijos (los de `bones`).
+function conjunto(file, q) {
   const L = cache.L[q];
-  return once('harness' + q, async () => {
-    const g = await load('harness', q);
+  return once(file + q, async () => {
+    const g = await load(file, q);
     const names = [],
       out = {};
     const id = (n) => (names.includes(n) ? names.indexOf(n) : names.push(n) - 1);
@@ -238,13 +263,12 @@ function harness(q) {
       ((out[s] ??= {})[m] ??= []).push(geo);
     });
     for (const s in out) for (const m in out[s]) out[s][m] = mergeGeometries(out[s][m]);
-    L.bones = names;
     // Matrices inversas de reposo: las de un actor recién construido, en el origen y sin animar.
     const fresh = buildActor('player', { main07: true, makeWeapon });
     fresh.updateMatrixWorld(true);
-    L.inv = names.map((n) => fresh.userData.root.getObjectByName(n).matrixWorld.clone().invert());
-    L.harness = out;
-    for (const [id, a] of Object.entries(ARMOR)) if (a.elite && a.slot !== 'head') avisarExterno(id);
+    const inv = names.map((n) => fresh.userData.root.getObjectByName(n).matrixWorld.clone().invert());
+    (L.sets ??= {})[file] = { bones: names, inv, parts: out };
+    for (const [id, a] of Object.entries(ARMOR)) if (a.elite === file) avisarExterno(id);
   });
 }
 function helm(q) {
@@ -253,7 +277,7 @@ function helm(q) {
     helmSetup(h);
     h.traverse((o) => (o.castShadow = !!o.isMesh));
     cache.L[q].helm = h;
-    for (const [id, a] of Object.entries(ARMOR)) if (a.elite && a.slot === 'head') avisarExterno(id);
+    for (const [id, a] of Object.entries(ARMOR)) if (esYelmo(a)) avisarExterno(id);
   });
 }
 // Velaria y la Égida se precargan (son el equipo inicial): las de la calidad elegida y las -m para los demás.
@@ -284,11 +308,8 @@ export function espadaLigera() {
 // Espera a que estén cargadas las piezas élite de una armadura (para no verlas aparecer de golpe).
 export async function cargar(armor = {}, detalle = true) {
   const q = detalle ? cache.q : 0;
-  const ids = Object.values(armor).filter(isElite);
-  const job = [];
-  if (ids.some((id) => ARMOR[id].slot !== 'head')) job.push(harness(q));
-  if (ids.some((id) => ARMOR[id].slot === 'head')) job.push(helm(q));
-  await Promise.all(job);
+  const files = new Set(Object.values(armor).filter(isElite).map((id) => ARMOR[id].elite));
+  await Promise.all([...files].map((f) => (f === 'helm' ? helm(q) : conjunto(f, q))));
 }
 // El escudo se monta en el mismo encaje que los de src/designs/arsenal.js (cara en XY, frente +Z).
 export function escudo(id, detalle = true) {
@@ -311,9 +332,9 @@ export function vestidor(obj, detalle = true) {
     L = cache.L[q];
   const u = obj.userData,
     P = u.meshes?.parts || {};
-  let skeleton = null,
-    helmObj = null;
-  const meshes = {}; // ranura → [SkinnedMesh]
+  let helmObj = null;
+  const skels = {}; // archivo → THREE.Skeleton de este personaje
+  const meshes = {}; // 'archivo|ranura' → [SkinnedMesh]
   const pick = (re) => Object.entries(P).filter(([k]) => re.test(k)).map(([, v]) => v);
   const HIDE = {
     head: [...pick(/Head|Eyes|Eyebrows|Hair|Hood/), ...(u.meshes?.hair || [])],
@@ -322,13 +343,15 @@ export function vestidor(obj, detalle = true) {
     legs: pick(/Legs/),
     feet: [...pick(/Feet|Boots/), u.meshes?.shoes].filter(Boolean),
   };
-  function build(slot) {
-    if (meshes[slot] || !L.harness?.[slot]) return;
-    skeleton ??= new T.Skeleton(
-      L.bones.map((n) => u.root.getObjectByName(n)),
-      L.inv,
-    );
-    meshes[slot] = Object.entries(L.harness[slot]).map(([m, geo]) => {
+  function build(file, slot) {
+    const S = L.sets?.[file],
+      k = file + '|' + slot;
+    if (meshes[k] || !S?.parts[slot]) return;
+    const skeleton = (skels[file] ??= new T.Skeleton(
+      S.bones.map((n) => u.root.getObjectByName(n)),
+      S.inv,
+    ));
+    meshes[k] = Object.entries(S.parts[slot]).map(([m, geo]) => {
       const sm = new T.SkinnedMesh(geo, mat(m));
       sm.name = 'élite_' + slot + '_' + m;
       sm.frustumCulled = false;
@@ -348,32 +371,43 @@ export function vestidor(obj, detalle = true) {
       if (isElite(id)) on[slot] = id;
       else base[slot] = id;
     }
-    const want = ['torso', 'hands', 'legs', 'feet'].filter((s) => on[s]);
-    if (want.length) {
-      if (!L.harness) harness(q);
-      else for (const s of want) build(s);
+    const fileOn = {}; // ranura → archivo que la viste ahora
+    for (const s of SLOTS) {
+      const a = on[s] && ARMOR[on[s]];
+      if (!a) continue;
+      fileOn[s] = a.elite;
+      if (esYelmo(a)) {
+        if (helmObj) continue;
+        if (!L.helm) helm(q);
+        else {
+          helmObj = L.helm.clone();
+          u.head.add(helmObj);
+        }
+      } else if (!L.sets?.[a.elite]) conjunto(a.elite, q);
+      else build(a.elite, s);
     }
-    if (on.head && !helmObj) {
-      if (!L.helm) helm(q);
-      else {
-        helmObj = L.helm.clone();
-        u.head.add(helmObj);
-      }
+    for (const [k, list] of Object.entries(meshes)) {
+      const [file, s] = k.split('|');
+      for (const m of list) m.visible = fileOn[s] === file;
     }
-    for (const s of ['torso', 'hands', 'legs', 'feet']) for (const m of meshes[s] || []) m.visible = !!on[s];
-    if (helmObj) helmObj.visible = !!on.head;
+    if (helmObj) helmObj.visible = fileOn.head === 'helm';
     return base;
   }
   aplicar.tapar = function tapar() {
     // Lo que tapa cada pieza, sólo cuando la pieza ya está cargada y visible. Lo que se ocultó y ya no
     // hace falta ocultar se vuelve a mostrar (nadie más lo haría: el cuerpo base no se toca en src/).
-    const shown = (s) => (s === 'head' ? !!(helmObj && on.head) : !!(meshes[s] && on[s]));
+    const shown = (s) => (s === 'head' && helmObj?.visible) || !!meshes[ARMOR[on[s]]?.elite + '|' + s]?.[0]?.visible;
     const hide = new Set();
     if (shown('head')) {
       for (const m of HIDE.head) hide.add(m);
       for (const c of u.head.children) if (c !== helmObj && (c.isMesh || c.isGroup)) hide.add(c);
     }
-    if (shown('torso')) for (const m of HIDE.torso) hide.add(m);
+    if (shown('torso')) {
+      for (const m of HIDE.torso) hide.add(m);
+      // el manto del viajero (retratos.js) sólo se oculta con armadura del juego original: bajo una coraza
+      // élite asomaba por encima de las hombreras
+      hide.add(obj.getObjectByName('Manto'));
+    }
     if (shown('torso') && shown('hands')) for (const m of HIDE.arms) hide.add(m);
     if (shown('legs')) for (const m of HIDE.legs) hide.add(m);
     if (shown('feet')) for (const m of HIDE.feet) hide.add(m);
