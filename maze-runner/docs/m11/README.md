@@ -7,9 +7,10 @@
 | A | Equipo élite traspasado al original: Yelmo de Pleamar, conjunto del Estuario, Velaria, Égida de Pleamar; armería de pruebas aislada y «👁 Examinar equipo». | `df8d785` | `dpl_9JYxjggNmb6PUkvbWjNiTvS46NCs` | `f7c6-m11-1` |
 | B | Las cinco armas forjadas en Blender (este documento). | `51dffc6` | `dpl_DLp2TWyx4HRfc5h4t289dj7kdjY1` (verificado por etag) | `f7c6-m11-2` |
 | B.1 | Refinado del Hacha de los Antiguos contra la referencia: dos muescas hondas en vez de dientes de sierra; banda de glifos más sutil. | `82fd289` | `dpl_8vkiHh3HrdtErCxkXmmiLWeMiWgW` (verificado por etag: `sw.js`, `elite/turquesa.glb`) | `f7c6-m11-3` |
-| C | **Armadura del Lobo Áureo** (diseño del propietario, reconstruido a mano en Blender): cinco piezas vestibles, conjuntos por archivo en `elite/equipo.js`, botón en la armería de pruebas. Detalle: **[lobo.md](lobo.md)**. | ver `lobo.md` | ver `lobo.md` | `f7c6-m11-4` |
+| C | **Armadura del Lobo Áureo** (diseño del propietario, reconstruido a mano en Blender): cinco piezas vestibles, conjuntos por archivo en `elite/equipo.js`, botón en la armería de pruebas. Detalle: **[lobo.md](lobo.md)**. | `40c1c2c` | `dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK` (verificado por etag: `sw.js`, `elite/equipo.js`, `elite/lobo.glb`) | `f7c6-m11-4` |
 
 Si hay que volver atrás:
+- **de C a B.1:** `dpl_8vkiHh3HrdtErCxkXmmiLWeMiWgW`;
 - **de B.1 a B:** `dpl_DLp2TWyx4HRfc5h4t289dj7kdjY1`;
 - **del Lote B al A:** `dpl_9JYxjggNmb6PUkvbWjNiTvS46NCs`;
 - **del Lote A a lo anterior:** `dpl_kYTumv87fpJ8GgUyCV99ps4Kmc5F` (`30f2844`).

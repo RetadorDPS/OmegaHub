@@ -2,6 +2,8 @@
 
 **Estado (16-dic-2026):** conjunto completo de cinco piezas, **modelado a mano en Blender** a partir del diseño del propietario. Se viste en el juego original con el mismo sistema que el Estuario de Codex.
 
+**En producción:** `40c1c2c` · `dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK` · sw `f7c6-m11-4` (verificado por etag: `sw.js`, `elite/equipo.js`, `elite/lobo.glb`). **Vuelta atrás:** `dpl_8vkiHh3HrdtErCxkXmmiLWeMiWgW` (B.1).
+
 ![Comparación con la referencia](lobo_comparacion.jpg)
 
 ## 1. Origen del diseño y derechos
