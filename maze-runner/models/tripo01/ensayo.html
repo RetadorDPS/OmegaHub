@@ -1,0 +1,11 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Laberinto · Armería</title>
+<style>
+*{box-sizing:border-box}body{height:100dvh;margin:0;color:#f6ebd6;background:radial-gradient(ellipse at 50% 42%,#344458,#141c26 53%,#090f16 85%);font:14px system-ui}canvas{position:fixed;inset:0;touch-action:none;cursor:grab}header,footer{position:fixed;left:0;right:0;text-align:center;pointer-events:none}header{top:max(env(safe-area-inset-top),14px)}footer{bottom:max(env(safe-area-inset-bottom),14px)}small{font:11px system-ui;letter-spacing:3px;color:#dcbb86}h1{font:normal 28px Georgia;margin:4px}aside{position:fixed;right:10px;top:10px;font:11px monospace;color:#98c6ce}button{pointer-events:auto;font:500 14px system-ui;color:#eee5d9;padding:10px 12px;border:1px solid #8a8b8b66;background:#0d141ee6;border-radius:7px;min-height:42px}button[aria-pressed=true]{color:#1b1813;background:#e6c690}nav{display:flex;gap:5px;justify-content:center;margin-top:6px}p{text-shadow:0 1px 3px black;color:#c6d0dc;margin:3px;font-size:12px}
+@media(max-height:540px){header{left:10px;right:auto}footer{left:auto;right:8px}nav{flex-direction:column;display:inline-flex;vertical-align:bottom}p{display:none}button{font-size:12px;padding:6px;min-height:36px}h1{font-size:20px}}
+</style>
+<canvas></canvas><header><small>LABERINTO</small><h1>Armería</h1></header><aside></aside>
+<footer><p>Cargando modelos…</p>
+<nav><button data-id="Mateo">Mateo</button><button data-id="Iria">Iria</button><button id="armor">Marea</button><button id="blade">Fragua</button></nav>
+<nav><button data-speed="0">Reposo</button><button data-speed=".52">Caminar</button><button data-speed="1">Correr</button><button id="strike">Atacar</button></nav></footer>
+<script type="module" src="./ensayo.js"></script></html>
