@@ -4,7 +4,7 @@
 >
 > Reparto: **Codex** eleva la calidad artística (modelos, materiales, escenografía, vídeo, sonido de referencia). **Claude** integra en la partida real, optimiza, prueba, publica y verifica producción. Claude no rehace arte de Codex. Si un modelo pesa demasiado, se lo pide a Codex optimizado, con el problema concreto (§6).
 
-**19-dic-2026 · Claude · Tripo 01 (Codex `64fcc94`) integrado en la partida de ensayo · SOLO PREVIEW.**
+**19-dic-2026 · Claude · Tripo 01 (Codex `64fcc94`) integrado en la partida de ensayo · SOLO PREVIEW `dpl_BcLp4hbkrAJJbJNhxURAAn2K7mnR` (rama `ccr-7cc92560-h40v46`).**
 - Mateo, Iria y Marea llevan piel sobre el esqueleto del protagonista y usan sus 53 animaciones. Tu `rig.js`
   provisional no se usa en el juego.
 - Fragua entra por `registrarArma` (`pal:'propio'`, 3 900 triángulos).

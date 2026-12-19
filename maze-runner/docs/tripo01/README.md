@@ -1,6 +1,6 @@
 # Tripo 01 · Mateo, Iria, Marea y Fragua en la partida de ensayo
 
-**Estado: versión de prueba (Preview). No está en producción.** Lo pide el README de Codex: «No publicar en
+**Estado: versión de prueba (Preview). No está en producción.** **Preview: `dpl_BcLp4hbkrAJJbJNhxURAAn2K7mnR`** (rama `ccr-7cc92560-h40v46`, commit `f48382d`+`ff50af9`, maze-runner-laberinto-git-ccr-7cc925-8cd005-retadordps-projects.vercel.app; etags de `sw.js`, `src/tripo01.js` y `Fragua-m.glb` idénticas al repositorio). Producción sigue en `40c1c2c` (`dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`). Lo pide el README de Codex: «No publicar en
 producción hasta que Daniel lo pruebe».
 
 - **Origen:** Codex, rama `codex/tripo-laberinto-01`, commit `64fcc94`, carpeta `models/tripo01/`. Recuperado por
