@@ -33,8 +33,9 @@ import { renderJournal } from './journal.js';
 import { Diag } from './diag.js';
 import { MapView } from './mapview.js';
 import { abrirExamen } from './examinar.js';
-import { CONJUNTOS_PRUEBA, equiparConjunto } from './arsenal11.js';
-import { IDENTIDADES, elegir as elegirTripo, leerEleccion } from './tripo01.js';
+import { CONJUNTOS_PRUEBA, equiparConjunto, darEquipoTripo } from './arsenal11.js';
+import { IDENTIDADES, elegir as elegirTripo, leerEleccion, PERSONAJES } from './tripo01.js';
+import { CharView } from './charview.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -371,13 +372,13 @@ export class UI {
     el.innerHTML = `<div class="cmp-h" style="color:${R.color}">${escapeHtml(d?.name || inst.def)} <small>${R.name}${inst.var ? ` · ${escapeHtml(inst.var.v)}` : ''}</small></div>`
       + `<div class="cmp-d">${escapeHtml(d?.desc || '')}</div>${aff}${trait}${only}${twoH}`
       + `<div class="cmp-t">${cur ? `<div class="cmp-r hd"><span></span><span>Este</span><span>Llevas</span></div>` : ''}${rows}</div>`
-      + `<div class="row wrap">${isOn ? (slot === 'shield' ? '<button type="button" class="ghost" data-cmp="off">Quitar escudo</button>' : '') : `<button type="button" class="primary" data-cmp="eq">Equipar</button><button type="button" class="ghost" data-cmp="del">Desmontar (+${coins} ${COIN})</button>`}<button type="button" class="ghost" data-cmp="x">Cerrar</button></div>`;
+      + `<div class="row wrap">${isOn ? (slot === 'shield' ? '<button type="button" class="ghost" data-cmp="off">Quitar escudo</button>' : ARMOR_SLOTS[slot] ? `<button type="button" class="ghost" data-cmp="off">Quitar ${escapeHtml(d?.name || '')}</button>` : '') : `<button type="button" class="primary" data-cmp="eq">Equipar</button><button type="button" class="ghost" data-cmp="del">Desmontar (+${coins} ${COIN})</button>`}<button type="button" class="ghost" data-cmp="x">Cerrar</button></div>`;
     el.classList.remove('hidden');
     el.querySelectorAll('[data-cmp]').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.cmp;
       if (a === 'eq') { equipFromBag(g, uid); g.audio?.pickup?.(); }
       else if (a === 'del') { discard(g, uid); g.audio?.coin?.(); }
-      else if (a === 'off') unequip(g, 'shield');
+      else if (a === 'off') unequip(g, slot);
       this._cmpUid = null; el.classList.add('hidden');
       g.syncGear?.();
       this.renderBag();
@@ -447,7 +448,7 @@ export class UI {
       if (d.family === 'baston') return 'baston';
       return slotOf(id);
     };
-    const ids = [...Object.keys(WEAPON_DEFS), ...Object.keys(ARMOR)].filter((id) => slotOf(id) && defOf(id)?.only !== 'ensayo');   // Tripo 01: Fragua sólo en el ensayo
+    const ids = [...Object.keys(WEAPON_DEFS), ...Object.keys(ARMOR)].filter((id) => slotOf(id));
     const tab = this._devTab || 'blade';
     this.el('devTabs').innerHTML = TABS.map(([k, n]) => `<button type="button" class="ghost${k === tab ? ' on' : ''}" data-devtab="${k}">${n} · ${ids.filter((id) => tabOf(id) === k).length}</button>`).join('');
     this.el('devTabs').querySelectorAll('[data-devtab]').forEach((b) => b.addEventListener('click', () => { this._devTab = b.dataset.devtab; this._devSel = null; this.renderDevShop(); }));
@@ -653,6 +654,8 @@ export class UI {
     if (name === 'panelTitle') { this.refreshContinue?.(); this.squadUi?.refreshTitle(); }
     if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
+    // M12: el visor del personaje sólo vive con «Nueva partida» abierto (contexto WebGL propio)
+    if (name === 'panelNew') this.charView?.open(); else if (this.charView?.r) this.charView.close();
     const inMenu = this.menuPanels.includes(name) || (name === 'panelSettings' && !this._settingsFromPause);
     this.el('menus').classList.toggle('title-mode', inMenu);
     this.el('menus').classList.toggle('hidden', !name);
@@ -810,7 +813,30 @@ export class UI {
       + (!s.empty ? '<em class="sl-warn">se sobrescribirá</em>' : '') + '</button>').join('');
   }
 
-  openNew(slot) { this._newSlot = slot || null; this.renderNewSlots(); this.showPanel('panelNew'); }
+  openNew(slot) { this._newSlot = slot || null; this.renderNewSlots(); this.renderChars(); this.showPanel('panelNew'); }
+
+  /** M12: selector de personaje (Mateo, Iria…) con su visor 3D (src/charview.js). */
+  renderChars() {
+    const pick = this.el('charPick');
+    if (!pick) return;
+    if (!this._personaje) { try { this._personaje = localStorage.getItem('mazerunner.personaje'); } catch { /* ignorar */ } }
+    if (!PERSONAJES.some((x) => x.id === this._personaje)) this._personaje = PERSONAJES[0].id;
+    const P = PERSONAJES.find((x) => x.id === this._personaje);
+    pick.innerHTML = PERSONAJES.map((x) => `<button type="button" class="char-chip${x.id === P.id ? ' on' : ''}" data-char="${x.id}" role="radio" aria-checked="${x.id === P.id}"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.tag)}</small></button>`).join('');
+    this.el('charDesc').textContent = P.desc + ' Misma progresión para todos: cualquier arma, armadura o técnica.';
+    this.el('charName').textContent = P.name;
+    if (!this.charView) {
+      this.charView = new CharView(this.el('charCanvas'));
+      pick.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-char]'); if (!b) return;
+        this._personaje = b.dataset.char;
+        try { localStorage.setItem('mazerunner.personaje', this._personaje); } catch { /* ignorar */ }
+        this.game.audio?.click?.();
+        this.renderChars();
+      });
+    }
+    this.charView.set(P.id);
+  }
 
   async onSaveAction(act, n) {
     if (act === 'load') { setActiveSlot(n); this.continueRun(); return; }
@@ -860,7 +886,7 @@ export class UI {
     this.el('btnNewGame')?.addEventListener('click', () => this.openNew());
     this.el('btnLoadGame')?.addEventListener('click', () => { this.renderSaves(); this.showPanel('panelSaves'); });
     this.el('btnCoop')?.addEventListener('click', () => { this.coop?.open?.() ?? this.showPanel('panelCoop'); });
-    this.el('btnControls')?.addEventListener('click', () => this.ctl.open('panelTitle'));
+    this.el('btnControls')?.addEventListener('click', () => this.ctl.open('panelSettings'));   // M12: dentro de Configuración
     this.el('btnPauseControls')?.addEventListener('click', () => this.ctl.open('panelPause'));
     this.el('newSlots')?.addEventListener('click', (e) => { const b = e.target.closest('[data-slot]'); if (b) { this._newSlot = +b.dataset.slot; this.renderNewSlots(); } });
     this.el('saveSlots')?.addEventListener('click', (e) => {
@@ -896,6 +922,14 @@ export class UI {
     this.el('btnRevive')?.addEventListener('click', () => { if (g.revive()) this.showPanel(null); });
     this.el('btnHelp').addEventListener('click', () => this.showPanel('panelHelp'));
     this.el('btnSettings')?.addEventListener('click', () => this.showPanel('panelSettings'));
+    // M12: acceso temporal a Marea y Fragua para partidas guardadas de antes (Ajustes → Modo desarrollador)
+    this.el('btnDevTripo')?.addEventListener('click', () => {
+      const note = this.el('devTripoNote');
+      if (!g.player || !(g.state === 'play' || g.state === 'paused') || g._coopRun) { if (note) note.textContent = 'Primero abre o continúa una partida y entra aquí desde Pausa → Ajustes.'; return; }
+      const n = darEquipoTripo(g);
+      if (note) note.textContent = n ? `Hecho: ${n === 2 ? 'Fragua en la mano y Marea en la mochila' : 'lo que faltaba ya está en tu equipo'}.` : 'Ya tenías Marea y Fragua (mano, cuerpo o mochila).';
+      g.audio?.reward?.();
+    });
     this.el('shopList')?.addEventListener('click', (e) => {
       const b = e.target.closest('[data-shop]');
       if (!b) return;
@@ -1184,7 +1218,7 @@ export class UI {
       seedMode = this.seedMode;
       seed = parseInt(this.el('inpSeed').value, 10) || 0;
     }
-    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty, slot: getActiveSlot(), cls: this.skillUi?.newCls };
+    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty, slot: getActiveSlot(), personaje: this._personaje || PERSONAJES[0].id };
     clearRun(); // partida nueva en la ranura activa (ya confirmada si estaba ocupada)
     this.lastOpts = opts;
     this.showPanel(null);

@@ -21,8 +21,11 @@
    cadera; al quitarlo vuelven las del explorador. Las armas cuelgan de
    las manos, así que siguen a las manos nuevas.
 
-   Sólo en la partida de ensayo (game._trialRun): la elección se guarda
-   aparte (localStorage 'mazerunner.tripo01'), nunca en una partida.
+   M12: Mateo e Iria son LOS personajes del juego (se eligen en «Nueva
+   partida» y se guardan en la partida: p.personaje). Marea es una
+   armadura del inventario (ARMOR.marea, src/arsenal11.js): llevarla en el
+   torso pone su cuerpo. La partida de ensayo (oculta) conserva su
+   elección aparte (localStorage 'mazerunner.tripo01').
    ============================================================= */
 import * as T from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
@@ -35,7 +38,16 @@ export const IDENTIDADES = [
   ['mateo', 'Mateo', 'Camiseta, pantalón de faena y botas. La armadura que lleves protege, pero no se dibuja encima.'],
   ['iria', 'Iria', 'Polo, pantalón de faena y botas. La armadura que lleves protege, pero no se dibuja encima.'],
 ];
-const ARCHIVO = { mateo: 'Mateo', iria: 'Iria', marea: 'Marea' };
+/** Personajes jugables (M12). Para añadir uno: su GLB con piel en models/tripo01/juego/ (tools/tripo01/) y una fila aquí. */
+export const PERSONAJES = [
+  { id: 'mateo', name: 'Mateo', file: 'Mateo', tag: 'Corredor', desc: 'Camiseta, pantalón de faena y botas. Una persona de hoy, sin poderes, que despertó en el Área sin saber cómo llegó.' },
+  { id: 'iria', name: 'Iria', file: 'Iria', tag: 'Corredora', desc: 'Polo, pantalón de faena y botas. Una persona de hoy, sin poderes, que despertó en el Área sin saber cómo llegó.' },
+];
+/** ¿Se dibujan las armaduras sobre Mateo e Iria? (diagnóstico y pruebas: ARMADURA_VISIBLE.on = false las oculta). */
+export const ARMADURA_VISIBLE = { on: true };
+/** Armaduras que ponen un cuerpo entero (id del catálogo → archivo). */
+export const CUERPOS_ARMADURA = { marea: 'Marea' };
+const ARCHIVO = { ...Object.fromEntries(PERSONAJES.map((x) => [x.id, x.file])), marea: 'Marea' };
 const CLAVE = 'mazerunner.tripo01';
 
 /* ------------------------------------------------ elección (sólo ensayo) */
@@ -58,10 +70,14 @@ export function elegir(game, cambio) {
 }
 /** Archivo del cuerpo que toca (null: el del explorador). */
 function quien(p) {
-  const e = p?.tripo;
-  if (!e) return null;
-  return e.marea ? 'Marea' : ARCHIVO[e.identidad] || null;
+  if (!p) return null;
+  const arm = CUERPOS_ARMADURA[p.armor?.torso];   // Marea puesta (inventario real)
+  if (arm) return arm;
+  const e = p.tripo;                               // partida de ensayo
+  if (e) return e.marea ? 'Marea' : ARCHIVO[e.identidad] || null;
+  return ARCHIVO[p.personaje] || null;             // Mateo o Iria
 }
+export const personajeDe = (p) => PERSONAJES.find((x) => x.id === p?.personaje) || null;
 
 /* ------------------------------------------------ calidad y carga */
 let alta = false;
@@ -149,6 +165,8 @@ function cambiar(g, S, k) {
   }).catch((e) => console.warn('Tripo 01: se queda el explorador', e));
 }
 
+const SUELA = { Mateo: 0.030, Iria: 0.028, Marea: 0.038 };   // metros que se sube cada cuerpo (3 mm de apoyo)
+const _q = new T.Quaternion(), _m = new T.Matrix4(), _s = new T.Vector3(), _v = new T.Vector3();
 /** Al principio del fotograma (antes de animar): deshace lo del fotograma anterior. */
 export function antesTripo(g) {
   const S = g.userData.tripo;
@@ -171,17 +189,35 @@ export function despuesTripo(g, p) {
   S.raw ??= new T.Vector3();
   S.raw.copy(S.pelvis.position);
   S.pelvis.position.multiplyScalar(S.r);
+  // M12: las suelas de Tripo bajan más que el calzado del explorador (medido en reposo: Mateo 3,3 cm,
+  // Iria 3,1, Marea 4,1). Se sube el cuerpo entero (y lo que lleva) para que pise el suelo sin hundirse.
+  const sube = SUELA[S.k.split('-')[0]] || 0;
+  if (sube) {
+    const par = S.pelvis.parent;
+    par.updateWorldMatrix(true, false);
+    _q.setFromRotationMatrix(_m.extractRotation(par.matrixWorld)).invert();
+    par.getWorldScale(_s);
+    S.pelvis.position.add(_v.set(0, sube, 0).applyQuaternion(_q).divide(_s));
+  }
   const u = g.userData;
   // todo lo que viste el cuerpo del explorador: sus mallas con piel (ropa, piel, pelo; algunas vienen en varias
   // submallas con el mismo nombre), el calzado, lo que cuelga de la cabeza (retrato, yelmos), la armadura del
   // juego original, las piezas élite y el manto
   if (!u._tripoPiel) { u._tripoPiel = []; u.root.traverse((o) => { if (o.isSkinnedMesh) u._tripoPiel.push(o); }); }
+  // M12: sobre Mateo e Iria se ven las armaduras de siempre (juego original, Blender y élite: van atadas a los
+  // mismos huesos, que ya tienen sus medidas); Marea, que es un cuerpo entero, las tapa todas
+  const armadura = S.k?.startsWith('Marea') || !ARMADURA_VISIBLE.on;
+  // de la cabeza cuelgan el retrato del explorador, su pelo, gafas y sombreros (fuera siempre) y los yelmos
+  // del juego original (se quedan sobre Mateo e Iria)
+  const piezas = new Set(Object.values(u.armor?.built || {}).flat());
   const hide = [
     ...u._tripoPiel, ...Object.values(u.meshes?.parts || {}), ...(u.meshes?.hair || []), u.meshes?.shoes,
-    ...(u.head ? u.head.children : []),
-    ...Object.values(u.armor?.built || {}).flat(),
-    ...g.children.filter((c) => c.name?.startsWith('élite_')),
-    (u._manto ??= g.getObjectByName('Manto')),
+    ...(u.head ? u.head.children.filter((c) => armadura || !piezas.has(c)) : []),
+    (u._manto ??= g.getObjectByName('Manto')),   // la bufanda del explorador (retratos.js viajero07): no es armadura
+    ...(armadura ? [
+      ...Object.values(u.armor?.built || {}).flat(),
+      ...g.children.filter((c) => c.name?.startsWith('élite_')),
+    ] : []),
   ];
   for (const o of hide) {
     if (!o || o === S.cuerpo || S.hidden.has(o)) continue;
@@ -189,6 +225,16 @@ export function despuesTripo(g, p) {
     o.visible = false;
   }
   g.updateMatrixWorld(true);
+}
+/** Quita el cuerpo y suelta su plantilla (visor de «Nueva partida» al cerrarse). */
+export function soltarTripo(g) {
+  const S = g?.userData?.tripo;
+  if (!S) return;
+  S.ver++; S.pend = null;
+  for (const [o, v] of S.hidden) o.visible = v;
+  S.hidden.clear();
+  if (S.raw && S.pelvis) S.pelvis.position.copy(S.raw);
+  quitar(g, S);
 }
 /** ¿Qué lleva puesto ahora? (diagnóstico y pruebas) */
 export function cuerpoTripo(g) { const S = g?.userData?.tripo; return S?.cuerpo ? { k: S.k, tris: S.cuerpo.geometry.index.count / 3, r: S.r } : null; }

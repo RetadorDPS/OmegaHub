@@ -260,7 +260,7 @@ export class Player {
       speed = Math.max(speed, Math.min(asked, this._fatCap));
     }
     if (this.crouch) speed = Math.min(speed, SP.crouch);
-    speed *= this.gearMods?.speed ?? 1;   // M6A: peso del equipo (src/gearcalc.js armorMods)
+    speed *= (this.gearMods?.speed ?? 1) * Math.min(1.08, mod(this, 'moveSpeed'));   // M6A: peso del equipo (src/gearcalc.js armorMods) · M12: Agilidad
     if (this.draw > 0) speed *= Math.min(1, 0.55 * mod(this, 'drawMove'));   // M7B: disparo en movimiento
     else if (this.atk?.charging) speed *= 0.45;
     else if (this.atk) speed *= this.atk.heavy ? 0.4 : 0.6;

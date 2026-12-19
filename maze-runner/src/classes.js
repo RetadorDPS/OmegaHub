@@ -1,29 +1,42 @@
 /* =============================================================
-   Maze Runner — Progresión del personaje (Misión 7B)
+   Maze Runner — Progresión universal del personaje (Misión 12)
 
-   Estado que se guarda (un solo campo nuevo y opcional, p.cls):
-     { v, id, spec, attrs{fue,des,vit,res,int,pre}, ap, sp,
-       skills{id:rango}, slots[4], mastery{familia:xp}, peak }
-   · id null + pending: partida de antes de la 7B; el jugador elige
-     clase UNA vez (los puntos de sus niveles se le dan entonces).
-   · La clase y la especialización no se cambian nunca: no se puede
-     esquivar una penalización cambiando de clase.
-   · Puntos sólo al superar el nivel más alto alcanzado (peak): perder
-     un nivel al morir (Difícil) no quita puntos ni los duplica al volver.
+   Sustituye a las clases de la 7B. Estado que se guarda (p.cls, el mismo
+   campo de siempre para que las partidas sigan cargando):
+     { v:2, attrs{vit,res,fue,des,agi,con}, ap, sp, skills{id:rango},
+       slots[4], mastery{familia:xp}, peak, ecos, ecoSrc{fuente:1} }
+   · Sin clase: cualquier arma, armadura, técnica o misterio sirve a
+     cualquiera en cuanto lo desbloquea.
+   · Técnicas de armas y de arco: se aprenden PRACTICANDO (grado de
+     dominio del grupo de armas, golpeando o parando a criaturas reales;
+     unos pocos golpes por criatura: no se puede exprimir a una sola ni a
+     un muñeco). Lo aprendido no se pierde al cambiar de arma.
+   · Habilidades del cuerpo: con puntos, al llegar al nivel.
+   · Misterios: aparecen al reunir ecos (fuentes únicas: noches, códigos,
+     secretos, guardianes…). El eco (antes maná) sólo existe desde el
+     primer eco.
+   · Puntos sólo al superar el nivel más alto alcanzado (peak).
 
-   Lo demás se recalcula (apply): fuentes del kit de combate 'attr',
-   'afin', 'spec', 'pas', 'dominio', la vida y el aguante extra
-   (p.clsHp, p.clsStam) y el maná máximo. Nada de esto se guarda.
+   Migración de las partidas de la 7B (v1, con clase): se conservan nivel,
+   experiencia, objetos, habilidades aprendidas con sus rangos, ranuras,
+   puntos de habilidad y dominio; los atributos se reparten de nuevo (base
+   común + todos los puntos de sus niveles para asignar) y, si eran magos,
+   reciben los ecos que piden los hechizos que ya sabían.
+
+   Lo demás se recalcula (apply): fuentes del kit de combate 'attr', 'pas',
+   'dominio', 'domEsc', la vida y el aguante extra (p.clsHp, p.clsStam),
+   la carga (p.carryBonus) y el eco máximo (p.maxMana). Nada se guarda.
    ============================================================= */
 
-import { CLASSES, CLASS_IDS, SPECS, SKILL_DEFS, ATTRS, ATTR_IDS, ATTR_FLOORS, PROG, PASSIVE_CAPS, attrEff, maxRankOf, MASTERY_FAMILIES } from './data/classes.js';
+import { SKILL_DEFS, ATTRS, ATTR_IDS, ATTR_FLOORS, ATTR_CAPS, BASE_ATTRS, PROG, PASSIVE_CAPS, attrEff, maxRankOf, MASTERY_FAMILIES, WEAPON_GROUPS, ECO_SOURCES, START_SKILLS, autoLearned } from './data/classes.js';
 import { addMod, removeMod, mod, bonus } from './combatkit.js';
 import { refreshPlayerStats } from './rules.js';
-import { defOf, makeInstance, equipNew } from './inventory.js';
+import { defOf } from './inventory.js';
 import { familyOf } from './data/items.js';
 import { armorReduction } from './gearcalc.js';
+import { implemented } from './skills.js';
 
-const ADD_KEYS = new Set(['crit', 'arrowKeep', 'killStam', 'aplomo', 'remate']);
+const ADD_KEYS = new Set(['crit', 'arrowKeep', 'killStam', 'killMana', 'aplomo', 'remate']);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ---------------------------------------------------------- estado */
@@ -32,16 +45,19 @@ export function ensureCls(p) {
   if (!p) return null;
   let c = p.cls;
   if (!c || typeof c !== 'object') c = p.cls = { v: 1, id: null, pending: true };
-  if (c.id && !CLASSES[c.id]) { c.id = null; c.pending = true; }
-  if (c.spec && (!SPECS[c.spec] || SPECS[c.spec].cls !== c.id)) c.spec = null;
-  if (!c.attrs || typeof c.attrs !== 'object') c.attrs = {};
-  for (const k of ATTR_IDS) if (!(c.attrs[k] >= 0)) c.attrs[k] = 0;
+  if (!(c.v >= 2)) migrate(p, c);
+  if (!c.attrs || typeof c.attrs !== 'object') c.attrs = { ...BASE_ATTRS };
+  for (const k of ATTR_IDS) if (!(c.attrs[k] >= 0)) c.attrs[k] = BASE_ATTRS[k];
+  for (const k of Object.keys(c.attrs)) if (!ATTRS[k]) delete c.attrs[k];
   if (!(c.ap >= 0)) c.ap = 0;
   if (!(c.sp >= 0)) c.sp = 0;
+  if (!(c.ecos >= 0)) c.ecos = 0;
+  c.ecos = Math.min(PROG.ecoMax, c.ecos | 0);
+  if (!c.ecoSrc || typeof c.ecoSrc !== 'object') c.ecoSrc = {};
   if (!c.skills || typeof c.skills !== 'object') c.skills = {};
   for (const k of Object.keys(c.skills)) {
     const d = SKILL_DEFS[k];
-    if (!d || d.cls !== c.id) { delete c.skills[k]; continue; }
+    if (!d) { delete c.skills[k]; continue; }
     c.skills[k] = clamp(c.skills[k] | 0, 0, maxRankOf(d));
     if (!c.skills[k]) delete c.skills[k];
   }
@@ -56,67 +72,72 @@ export function ensureCls(p) {
   return c;
 }
 
-export const clsOf = (p) => (p?.cls?.id ? CLASSES[p.cls.id] : null);
-export const rankOf = (p, id) => p?.cls?.skills?.[id] || 0;
-export const hasSpec = (p, id) => p?.cls?.spec === id;
-
-/* ---------------------------------------------------------- elegir clase */
-
-/** Elige la clase (una sola vez). fresh = partida nueva: da el equipo inicial. */
-export function chooseClass(game, id, fresh = false) {
-  const p = game.player, C = CLASSES[id];
-  if (!p || !C) return false;
-  const c = ensureCls(p);
-  if (c.id) return false;   // la clase no se cambia
-  c.id = id; c.pending = false; c.spec = null;
-  c.attrs = { ...C.base };
-  // los niveles que ya tenías (partidas de antes de la 7B) dan sus puntos ahora
-  const L = p.level || 1;
+/** De la 7B (clases) a la progresión universal, sin perder nada de lo ganado. */
+function migrate(p, c) {
+  const L = Math.max(c.peak || 1, p.level || 1);
+  const chose = !!c.id;
+  c.attrs = { ...BASE_ATTRS };
+  c.ap = (L - 1) * PROG.apPerLevel;           // todos los puntos de sus niveles, para repartir de nuevo
+  if (!chose) { c.sp = (L - 1) * PROG.spPerLevel; c.skills = {}; }   // nunca eligió clase: sus puntos de habilidad
+  // magos de la 7B: los ecos que piden los hechizos que ya sabían
+  let eco = 0;
+  for (const k of Object.keys(c.skills || {})) { const d = SKILL_DEFS[k]; if (d?.req?.eco) eco = Math.max(eco, d.req.eco); }
+  c.ecos = Math.max(c.ecos || 0, eco);
+  if (eco) c.ecoSrc = { ...(c.ecoSrc || {}), clase_mago: 1 };
+  c.skills = c.skills || {};
+  for (const s of START_SKILLS) if (!c.skills[s]) c.skills[s] = 1;
+  c.migrated = L > 1 || chose ? (c.id || 'sin_clase') : null;
   c.peak = L;
-  c.sp = (L - 1) * PROG.spPerLevel;
-  c.ap = (L - 1) * PROG.apPerLevel;
-  c.skills = {};
-  for (const s of C.start.skills) c.skills[s] = 1;
-  c.slots = Array.from({ length: PROG.slots }, (_, i) => C.start.skills[i] || null);
-  if (fresh) grantStart(game, C);
-  apply(game);
-  if (C.resource === 'mana') p.mana = p.maxMana;
-  game.events?.emit?.('class.chosen', { id, fresh });
-  return true;
+  delete c.id; delete c.spec; delete c.pending;
+  c.v = 2;
 }
 
-function grantStart(game, C) {
+/** Partida nueva: base común y técnicas de partida en las ranuras. */
+export function startFresh(game) {
   const p = game.player;
-  for (const [def, rar] of C.start.gear) {
-    if (!defOf(def)) continue;
-    const inst = makeInstance(p, def, { rar, from: 'clase', mode: game.difficulty });
-    if (inst) equipNew(game, inst);   // el arma de la clase sustituye al machete de serie (sin ejemplar)
-  }
-  if (C.start.arrows) p.arrows = (p.arrows || 0) + C.start.arrows;
-  for (const [k, n] of Object.entries(C.start.items || {})) for (let i = 0; i < n; i++) game.addToBag?.(k);
-  // en la mano, el arma de la clase
-  if (C.id === 'arquero' && p.weapons.includes('bow')) p.weapon = 'bow';
-  else if (p.weapons.includes('machete')) p.weapon = 'machete';
-  game.syncGear?.(true);
+  p.cls = { v: 2, attrs: { ...BASE_ATTRS }, ap: 0, sp: 0, skills: {}, slots: [], mastery: {}, peak: p.level || 1, ecos: 0, ecoSrc: {} };
+  for (const s of START_SKILLS) p.cls.skills[s] = 1;
+  ensureCls(p);
+  p.cls.slots = Array.from({ length: PROG.slots }, (_, i) => START_SKILLS[i] || null);
+  apply(game);
 }
 
-/** El jugador elige especialización (una vez, al nivel PROG.specLevel). */
-export function chooseSpec(game, id) {
-  const p = game.player, c = ensureCls(p), S = SPECS[id];
-  if (!S || !c.id || c.spec || S.cls !== c.id || (p.level || 1) < PROG.specLevel) return false;
-  c.spec = id;
-  if (S.skill) { c.skills[S.skill] = 1; const free = c.slots.indexOf(null); if (free >= 0) c.slots[free] = S.skill; }
-  apply(game);
-  game.events?.emit?.('class.spec', { id });
-  return true;
+export const rankOf = (p, id) => p?.cls?.skills?.[id] || 0;
+
+/* ---------------------------------------------------------- requisitos */
+
+export function groupGrade(p, grp) {
+  const G = WEAPON_GROUPS[grp];
+  if (!G) return 0;
+  let g = 0;
+  for (const f of G.fams) g = Math.max(g, masteryGrade(p?.cls?.mastery?.[f] || 0));
+  return g;
 }
+/** Grado de dominio que pide el rango r+1 de una técnica (cada rango, un grado más de práctica). */
+const domNeed = (d, r) => d.req.g + r;
+export function reqMet(p, d, r = 0) {
+  const q = d?.req, c = p?.cls;
+  if (!q || !c) return false;
+  if (q.lvl) return (p.level || 1) >= q.lvl;
+  if (q.dom) return groupGrade(p, q.dom) >= domNeed(d, r);
+  if (q.eco) return (c.ecos || 0) >= q.eco;
+  return false;
+}
+export function reqText(d, r = 0) {
+  const q = d.req;
+  if (q.lvl) return `nivel ${q.lvl}`;
+  if (q.dom) return `dominio de ${WEAPON_GROUPS[q.dom].name.toLowerCase()} grado ${domNeed(d, r)}`;
+  if (q.eco) return 'un misterio por descubrir';
+  return 'no disponible';
+}
+/** ¿Lo ve el jugador? Los misterios no se enseñan hasta que se descubren. */
+export const visibleTo = (p, d) => d.rama !== 'misterio' || rankOf(p, d.id) > 0 || reqMet(p, d);
 
 /* ---------------------------------------------------------- puntos */
 
 /** Llamado al subir de nivel: puntos sólo por niveles nuevos (por encima del pico). */
 export function onLevel(game, L) {
   const p = game.player, c = ensureCls(p);
-  if (!c.id) { c.peak = Math.max(c.peak || 1, L); return 0; }
   const gained = Math.max(0, L - (c.peak || 1));
   if (!gained) return 0;
   c.peak = L;
@@ -129,30 +150,60 @@ export function onLevel(game, L) {
 /** ¿Se puede aprender o subir de rango? Devuelve null o el motivo. */
 export function learnBlock(p, id) {
   const c = p?.cls, d = SKILL_DEFS[id];
-  if (!c?.id || !d) return 'no disponible';
-  if (d.cls !== c.id) return 'de otra clase';
-  if (d.spec && d.spec !== c.spec) return `de la especialización ${SPECS[d.spec]?.name}`;
+  if (!c || !d) return 'no disponible';
   const r = c.skills[id] || 0;
   if (r >= maxRankOf(d)) return 'al máximo';
+  if (!reqMet(p, d, d.req.dom ? r : 0)) return reqText(d, r);
   const need = (d.lvl || 1) + (PROG.rankLevel[r] || 0);
   if ((p.level || 1) < need) return `nivel ${need}`;
   if (c.sp < 1) return 'sin puntos';
   return null;
 }
+function learnRank(game, id) {
+  const c = game.player.cls, d = SKILL_DEFS[id];
+  c.skills[id] = (c.skills[id] || 0) + 1;
+  if (d.kind === 'active' && c.skills[id] === 1 && !c.slots.includes(id)) { const free = c.slots.indexOf(null); if (free >= 0) c.slots[free] = id; }
+}
 export function learn(game, id) {
   const p = game.player, c = ensureCls(p);
   if (learnBlock(p, id)) return false;
   c.sp -= 1;
-  c.skills[id] = (c.skills[id] || 0) + 1;
-  const d = SKILL_DEFS[id];
-  if (d.kind === 'active' && c.skills[id] === 1 && !c.slots.includes(id)) { const free = c.slots.indexOf(null); if (free >= 0) c.slots[free] = id; }
+  learnRank(game, id);
   apply(game);
   game.events?.emit?.('skill.learned', { id, rank: c.skills[id] });
   return true;
 }
+
+/**
+ * Lo que se aprende solo: técnicas cuyo grado de dominio ya se alcanzó y
+ * misterios cuyos ecos ya se reunieron (rango 1, gratis). Devuelve los ids.
+ */
+export function autoLearn(game, quiet = false) {
+  const p = game.player, c = p?.cls;
+  if (!c) return [];
+  const got = [];
+  for (const d of Object.values(SKILL_DEFS)) {
+    if (!autoLearned(d) || c.skills[d.id] || !reqMet(p, d)) continue;
+    if (d.kind === 'active' && !implemented(d.id)) continue;
+    learnRank(game, d.id);
+    got.push(d.id);
+  }
+  if (got.length) {
+    apply(game);
+    for (const id of got) game.events?.emit?.('skill.learned', { id, rank: 1, auto: true });
+    if (!quiet) {
+      const names = got.map((id) => SKILL_DEFS[id].name).join(', ');
+      const mys = got.some((id) => SKILL_DEFS[id].rama === 'misterio');
+      game.toast?.(mys ? `✧ Algo ha despertado en ti: ${names} (P)` : `⚔ La práctica da sus frutos: has aprendido ${names} (P)`, 4);
+      game.audio?.reward?.();
+    }
+  }
+  return got;
+}
+
 export function spendAttr(game, k) {
   const p = game.player, c = ensureCls(p);
-  if (!c.id || !ATTRS[k] || c.ap < 1) return false;
+  if (!ATTRS[k] || c.ap < 1) return false;
   c.ap -= 1; c.attrs[k] += 1;
   apply(game);
   return true;
@@ -176,6 +227,28 @@ export function setSlot(game, i, id) {
   return true;
 }
 
+/* ---------------------------------------------------------- ecos */
+
+/** Un eco de una fuente única. Devuelve true si era nuevo. */
+export function gainEco(game, src, msg) {
+  const p = game.player, c = p?.cls;
+  if (!c || c.ecoSrc[src] || c.ecos >= PROG.ecoMax) return false;
+  c.ecoSrc[src] = 1;
+  const first = !c.ecos;
+  c.ecos += 1;
+  apply(game);
+  if (first) p.mana = p.maxMana;
+  game.events?.emit?.('eco.gained', { src, ecos: c.ecos });
+  game.toast?.(`✧ ${msg || 'Un eco del Laberinto se queda contigo.'}${first ? ' Notas una energía nueva (eco).' : ''}`, 4.2);
+  setTimeout(() => autoLearn(game), 1600);
+  return true;
+}
+/** Descubrimientos (src/progress.js discover): ¿alguno es fuente de eco? */
+export function onDiscover(game, key) {
+  for (const [re, msg] of ECO_SOURCES) if (re.test(key)) return gainEco(game, key, msg);
+  return false;
+}
+
 /* ---------------------------------------------------------- familia del arma */
 
 export function familyKey(p) {
@@ -185,7 +258,7 @@ export function familyKey(p) {
   if (p.weapon === 'machete') return defOf(p.bladeId)?.family || 'machete';
   return 'puños';
 }
-/** Bastón arcano en la mano (bonus de los hechizos). */
+/** Bastón arcano en la mano (bonus de los misterios). */
 export function arcaneOf(p) {
   if (p?.weapon !== 'machete') return null;
   return defOf(p.bladeId)?.arcane || (familyOf(p.bladeId)?.moves === 'baston' ? { spell: 1.05, mana: 1.05 } : null);
@@ -205,39 +278,56 @@ export function masteryInfo(p, fam) {
 }
 function gainMastery(game, fam, n) {
   const p = game.player, c = p?.cls;
-  if (!c?.id || !MASTERY_FAMILIES[fam] || !(n > 0)) return;
-  const k = c.spec ? (SPECS[c.spec].masteryK || 1) : 1;
+  if (!c || !MASTERY_FAMILIES[fam] || !(n > 0)) return;
   const before = masteryGrade(c.mastery[fam] || 0);
-  c.mastery[fam] = Math.round(((c.mastery[fam] || 0) + n * k) * 10) / 10;
+  c.mastery[fam] = Math.round(((c.mastery[fam] || 0) + n) * 10) / 10;
   const after = masteryGrade(c.mastery[fam]);
   if (after > before) {
     game.toast?.(`⚔ Dominio de ${MASTERY_FAMILIES[fam].toLowerCase()}: grado ${after}`, 2.2);
     applyMastery(p);
+    autoLearn(game);
   }
 }
 function applyMastery(p) {
   const fam = familyKey(p), g = masteryGrade(p.cls?.mastery?.[fam] || 0), M = PROG.mastery.perGrade;
-  if (!g) { removeMod(p, 'dominio'); p._domFam = fam; return; }
-  const k = fam === 'arco' ? { bowDmg: 1 + M.dmg * g, drawSpeed: 1 + M.speed * g } : { dmg: 1 + M.dmg * g, atkSpeed: 1 + M.speed * g };
-  addMod(p, 'dominio', k);
+  if (!g) removeMod(p, 'dominio');
+  else addMod(p, 'dominio', fam === 'arco' ? { bowDmg: 1 + M.dmg * g, drawSpeed: 1 + M.speed * g } : { dmg: 1 + M.dmg * g, atkSpeed: 1 + M.speed * g });
   p._domFam = fam;
+  // escudo: guardia más firme y barata con el escudo puesto
+  const gs = p.shieldId ? masteryGrade(p.cls?.mastery?.escudo || 0) : 0;
+  if (gs) addMod(p, 'domEsc', { guardBlock: 1 + M.guard * gs, guardCost: 1 - M.guard * gs });
+  else removeMod(p, 'domEsc');
+  p._domSh = p.shieldId || null;
 }
 
 /** Golpe que llega a una criatura de verdad (no muñecos, no muertas): dominio limitado por criatura. */
 export function onDamage(game, gr, dmg, killed, opts) {
   const p = game.player, c = p?.cls;
-  if (!c?.id || !gr || gr.dummy) return;
+  if (!c || !gr || gr.dummy) return;
   const fam = opts?.spell ? 'magia' : familyKey(p);
   const M = PROG.mastery;
   const n = (gr._domHits || 0);
-  if (n < M.hitsPerFoe) { gr._domHits = n + 1; gainMastery(game, fam, M.perHit); }
+  if (n < M.hitsPerFoe && dmg > 0) { gr._domHits = n + 1; gainMastery(game, fam, M.perHit); }
   if (killed) {
     gainMastery(game, fam, M.perKill);
     const ks = bonus(p, 'killStam');
     if (ks > 0) p.stamina = Math.min(p.maxStamina || 100, p.stamina + ks);
+    const km = bonus(p, 'killMana');
+    if (km > 0 && p.maxMana > 0) p.mana = Math.min(p.maxMana, (p.mana || 0) + km);
+    if (gr.alpha) onDiscover(game, 'alpha_' + (gr.variant || gr.kind || 'x'));
+    if (gr.bossId) onDiscover(game, 'boss_' + gr.bossId);
   }
-  // Furia (berserker): cada golpe cura un poco
+  // Furia: cada golpe cura un poco
   if (p.fx?.some((e) => e.id === 'furia' && e.t > 0) && dmg > 0) p.health = Math.min(p.maxHealth, p.health + dmg * 0.06);
+}
+/** Parada o bloqueo con escudo de un ataque de una criatura de verdad. */
+export function onBlock(game, src, parry) {
+  const p = game.player, c = p?.cls;
+  if (!c || !src || src.dummy || !p.shieldId || src.x === undefined) return;
+  const n = src._domBlk || 0;
+  if (n >= PROG.mastery.blocksPerFoe) return;
+  src._domBlk = n + 1;
+  gainMastery(game, 'escudo', PROG.mastery.perBlock * (parry ? 1.5 : 1));
 }
 
 /* ---------------------------------------------------------- experiencia */
@@ -251,35 +341,28 @@ export function killXpFactor(p, gr) {
 
 /* ---------------------------------------------------------- aplicar */
 
-/** Recalcula todo lo derivado de la clase: fuentes del kit, vida, aguante, maná. */
+/** Recalcula todo lo derivado de la progresión: fuentes del kit, vida, aguante, carga, eco. */
 export function apply(game) {
   const p = game.player;
   if (!p) return;
-  const c = ensureCls(p), C = clsOf(p);
-  for (const s of ['attr', 'innato', 'afin', 'spec', 'pas', 'dominio']) removeMod(p, s);
+  const c = ensureCls(p);
+  for (const s of ['attr', 'innato', 'afin', 'spec', 'pas', 'dominio', 'domEsc', 'bers']) removeMod(p, s);
   p.clsHp = 0; p.clsStam = 0;
-  if (!C) {
-    p.maxMana = 0; p.mana = 0;
-    refreshPlayerStats(game);
-    return;
-  }
-  // atributos (rendimientos decrecientes, con suelos en los costes)
+  // atributos (rendimientos decrecientes, con suelos y techos)
   const k = {}, add = {};
-  let mana = 0;
+  let mana = 0, carry = 0;
   for (const id of ATTR_IDS) {
     const e = attrEff(c.attrs[id]);
     for (const [key, per, , type] of ATTRS[id].per) {
-      if (type === 'flat') { if (key === 'hp') p.clsHp += per * e; else if (key === 'stam') p.clsStam += per * e; else if (key === 'mana') mana += per * e; }
-      else if (type === 'add') add[key] = (add[key] || 0) + per * e;
-      else k[key] = Math.max(ATTR_FLOORS[key] || 0.5, (k[key] ?? 1) * (1 + per * e));
+      if (type === 'flat') {
+        if (key === 'hp') p.clsHp += per * e; else if (key === 'stam') p.clsStam += per * e;
+        else if (key === 'mana') mana += per * e; else if (key === 'carry') carry += per * e;
+      } else if (type === 'add') add[key] = (add[key] || 0) + per * e;
+      else k[key] = Math.min(ATTR_CAPS[key] || 10, Math.max(ATTR_FLOORS[key] || 0.5, (k[key] ?? 1) * (1 + per * e)));
     }
   }
   addMod(p, 'attr', k, 0, add);
-  // rasgo innato de la clase (el guerrero: más vida por nivel y piel curtida)
-  const I = C.innate;
-  if (I?.hpLvl) p.clsHp += I.hpLvl * Math.max(0, (p.level || 1) - 1);
-  if (I?.mods || I?.add) addMod(p, 'innato', I.mods || {}, 0, I.add || {});
-  // pasivas aprendidas + especialización (con topes)
+  // pasivas aprendidas (con topes)
   const pk = {}, pa = {};
   for (const [id, r] of Object.entries(c.skills)) {
     const d = SKILL_DEFS[id];
@@ -292,37 +375,27 @@ export function apply(game) {
   for (const key of Object.keys(pk)) { const cap = PASSIVE_CAPS[key]; if (cap) pk[key] = clamp(pk[key], cap[0], cap[1]); }
   for (const key of Object.keys(pa)) { const cap = PASSIVE_CAPS[key]; if (cap) pa[key] = clamp(pa[key], cap[0], cap[1]); }
   addMod(p, 'pas', pk, 0, pa);
-  if (c.spec) { const S = SPECS[c.spec]; addMod(p, 'spec', S.mods || {}, 0, S.add || {}); }
-  applyAffinity(p);
   applyMastery(p);
-  // maná: sólo quien lo usa (el mago)
-  if (C.resource === 'mana') {
-    p.maxMana = Math.round((40 + mana) * mod(p, 'manaMax'));
+  // carga: la Fuerza retrasa la penalización por peso (src/gearcalc.js armorMods)
+  const cb = Math.round(carry * 10) / 10;
+  if (cb !== p.carryBonus) { p.carryBonus = cb; game.syncGear?.(true); }
+  // eco (el recurso de los misterios): sólo desde el primer eco
+  if (c.ecos > 0) {
+    p.maxMana = Math.round((PROG.manaBase + mana) * mod(p, 'manaMax'));
     if (!(p.mana >= 0)) p.mana = p.maxMana;
     p.mana = Math.min(p.mana, p.maxMana);
   } else { p.maxMana = 0; p.mana = 0; }
   refreshPlayerStats(game);
 }
 
-function applyAffinity(p) {
-  const C = clsOf(p);
-  const fam = familyKey(p);
-  const famId = fam === 'arco' ? (defOf(p.bowId)?.family || 'arco') : fam;
-  if (C && (C.affinity.includes(famId) || (fam === 'arco' && C.affinity.includes('arco')))) addMod(p, 'afin', C.affinityMods);
-  else removeMod(p, 'afin');
-  p._afinFam = fam;
-}
-
 /* ---------------------------------------------------------- cada frame */
 
 export function tick(game, dt) {
   const p = game.player, c = p?.cls;
-  if (!c?.id) return;
-  // cambio de arma: afinidad y dominio
-  const fam = familyKey(p);
-  if (fam !== p._afinFam) applyAffinity(p);
-  if (fam !== p._domFam) applyMastery(p);
-  // maná
+  if (!c) return;
+  // cambio de arma o de escudo: dominio
+  if (familyKey(p) !== p._domFam || (p.shieldId || null) !== p._domSh) applyMastery(p);
+  // eco
   if (p.maxMana > 0) {
     if (p.manaPause > 0) p.manaPause -= dt;
     else if (p.mana < p.maxMana) {
@@ -330,17 +403,15 @@ export function tick(game, dt) {
       p.mana = Math.min(p.maxMana, p.mana + 3.2 * mod(p, 'manaRegen') * (ar?.mana || 1) * (p.resting ? 2 : 1) * dt);
     }
   }
-  // berserker: con poca vida, pega más
-  if (c.spec === 'berserker') {
-    const low = p.health < p.maxHealth * 0.4;
-    if (low !== !!p._bersLow) { p._bersLow = low; if (low) addMod(p, 'bers', { dmg: 1.2 }); else removeMod(p, 'bers'); }
-  }
 }
 
 /** Fachada que usan el combate y la progresión (game.cls). */
 export function api(game) {
   return {
     onDamage: (gr, dmg, killed, opts) => onDamage(game, gr, dmg, killed, opts),
+    onBlock: (src, parry) => onBlock(game, src, parry),
+    onDiscover: (key) => onDiscover(game, key),
+    eco: (src, msg) => gainEco(game, src, msg),
     tick: (dt) => tick(game, dt),
     onLevel: (L) => onLevel(game, L),
   };
@@ -348,7 +419,7 @@ export function api(game) {
 
 /* ---------------------------------------------------------- estadísticas finales (UI) */
 
-/** Lo que el jugador ve: cómo el nivel, el equipo y la clase dan la cifra final. */
+/** Lo que el jugador ve: cómo el nivel, el equipo, los atributos y el dominio dan la cifra final. */
 export function finalStats(game) {
   const p = game.player;
   const pct = (v) => Math.round((v - 1) * 100);
@@ -357,6 +428,7 @@ export function finalStats(game) {
     dmg: pct((p.lvlDmg || 1) * mod(p, 'dmg')), bowDmg: pct((p.lvlDmg || 1) * mod(p, 'bowDmg')), spell: pct((p.lvlDmg || 1) * mod(p, 'spellDmg') * (arcaneOf(p)?.spell || 1)),
     atkSpeed: pct(mod(p, 'atkSpeed')), drawSpeed: pct(mod(p, 'drawSpeed')), crit: Math.round(bonus(p, 'crit') * 1000) / 10,
     taken: pct(mod(p, 'dmgTaken')), dodgeCost: pct(mod(p, 'dodgeCost')), guardCost: pct(mod(p, 'guardCost')),
+    moveSpeed: pct(mod(p, 'moveSpeed')), carry: 7 + (p.carryBonus || 0), kg: p.gearMods?.kg || 0,
     armor: Math.round(armorReduction(p) * 100),
   };
 }

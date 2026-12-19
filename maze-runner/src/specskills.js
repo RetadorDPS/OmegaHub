@@ -1,9 +1,9 @@
 /* =============================================================
-   Maze Runner — Habilidades exclusivas de especialización (Misión 7B, E2)
+   Maze Runner — Técnicas avanzadas (Misión 7B, E2) y misterios nuevos (M12)
 
-   Una por especialización (las del mago están en src/spells.js). Se
-   desbloquean al elegir la especialización (nivel 8, src/classes.js
-   chooseSpec) y usan los mismos sistemas que todo lo demás:
+   Antes, una por especialización; desde la Misión 12 se desbloquean por
+   práctica, nivel o ecos (src/data/classes.js REQ) y usan los mismos
+   sistemas que todo lo demás:
    · Baluarte: las criaturas cercanas pasan a perseguirte A TI (estado
      de persecución con tu posición), con −30 % de daño recibido.
    · Furia: efecto con modificadores (daño, velocidad, coste) y robo de
@@ -135,6 +135,88 @@ IMPL.patada_salto = {
     p.dodge = { t: 0, dx: -Math.cos(by), dy: -Math.sin(by), side: 0, kind: 'back', dur, speed: 3.2 / (dur * 0.567), iframes: 0.3, cost: 0 };
     p.dodgeCd = 0.4;
     if (p.weapons.includes('bow')) { p.weapon = 'bow'; addEffect(p, 'quickdraw', 2.4, { mods: { drawSpeed: 4 } }); }
+    return true;
+  },
+};
+
+/* ============================================================= misterios (M12)
+   Fenómenos que el corredor descubre (ecos). Gastan eco (p.mana). */
+
+// Percepción: notas a las criaturas cercanas, también tras los muros.
+IMPL.percepcion = {
+  free: true,
+  use(game, R) {
+    const p = game.player;
+    let n = 0;
+    for (const o of game.grievers) {
+      if (!o.active || o.dead || o.floor !== p.floor || o.stone) continue;
+      if (Math.hypot(o.x - p.x, o.y - p.y) > R.rad) continue;
+      game.skills.mark(o, R.dur, 0x8fd8ff, 'sense');
+      o.sensedT = R.dur;
+      n++;
+    }
+    game.skills.ring(p.x, p.y, R.rad * 0.35, 0.9, 0x8fd8ff);
+    game.audio.skill?.('arcane');
+    game.toast?.(n ? `✧ Notas ${n} criatura${n > 1 ? 's' : ''} a tu alrededor` : '✧ Silencio: nada vivo cerca', 1.8);
+    return true;
+  },
+};
+
+// Filo de eco: el arma pega y aturde más un rato.
+IMPL.filo_eco = {
+  free: true,
+  use(game, R) {
+    const p = game.player;
+    ensureWeapon(game, 'melee');
+    addEffect(p, 'filo_eco', R.dur, { mods: { dmg: R.dmg, stagger: R.stagger || 1.1 } });
+    game.combat.sparkBurst(p.x, p.y, 1.1, p.floor, 16, 0x8fd8ff);
+    game.audio.skill?.('arcane');
+    return true;
+  },
+};
+
+// Paso de eco: desplazamiento corto y rapidísimo, invulnerable; el muro lo para (shove de la esquiva).
+IMPL.paso_eco = {
+  free: true,
+  block: (game) => (game.player.dodge ? 'ahora no' : null),
+  use(game, R) {
+    const p = game.player, dur = 0.2;
+    const by = p.body ?? p.dir;   // hacia donde miras (corriendo, hacia donde corres)
+    p.atk = null; p.guard = null;
+    p.dodge = { t: 0, dx: Math.cos(by), dy: Math.sin(by), side: 0, kind: 'roll', dur, speed: R.dist / (dur * 0.567), iframes: dur + 0.05, cost: 0, eco: true };
+    p.dodgeCd = 0.3;
+    p.skillIfr = Math.max(p.skillIfr || 0, dur + 0.05);
+    game.skills.ring(p.x, p.y, 0.9, 0.35, 0x8fd8ff);
+    game.combat.sparkBurst(p.x, p.y, 0.9, p.floor, 10, 0x8fd8ff);
+    game.audio.skill?.('dodge');
+    return true;
+  },
+};
+
+// Senda oculta: las salas y pasajes secretos cercanos quedan señalados en el mapa.
+IMPL.senda_oculta = {
+  free: true,
+  use(game, R) {
+    const p = game.player;
+    let n = 0;
+    const D = game.disc, st = D?.st, L = D?.layer;
+    if (st && L?.secrets) {
+      for (const s of L.secrets) {
+        if (st.done[s.id] || st.hint[s.id] || !s.outer) continue;
+        if (Math.hypot(s.outer[0] - p.x, s.outer[1] - p.y) > R.rad) continue;
+        st.hint[s.id] = 1; n++;
+        game.skills.ring(s.outer[0], s.outer[1], 1.4, 3, 0xc890ff, p.floor);
+      }
+    }
+    const X = game.wx?.state?.secrets;
+    for (const q of game.world.pois || []) {
+      if (q.kind !== 'crack' || (X && X[q.link]) || q.floor !== undefined && q.floor !== p.floor) continue;
+      if (Math.hypot(q.x - p.x, q.y - p.y) > R.rad) continue;
+      game.skills.ring(q.x, q.y, 1.2, 6, 0xc890ff, p.floor);
+      n++;
+    }
+    game.audio.skill?.('arcane');
+    game.toast?.(n ? `✧ La piedra zumba: ${n} lugar${n > 1 ? 'es esconden' : ' esconde'} algo (mira el mapa y busca el brillo violeta)` : '✧ Nada oculto cerca… por ahora', 3);
     return true;
   },
 };

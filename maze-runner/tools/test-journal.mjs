@@ -83,7 +83,7 @@ const B = await page.evaluate(async () => {
   return out;
 });
 ok(B.same, 'El catálogo de diagnóstico no cambia nada de la partida (guardado idéntico)');
-ok(B.counts.weapons >= 40 && B.counts.weapons <= 66 /* 6B2: 40-60, + armas de clase de la 7B (bastones) */ && B.counts.playable === B.counts.weapons && B.counts.sets >= 8 && B.counts.sets <= 12 && B.counts.guardians === 1, 'Cuenta el contenido real', JSON.stringify(B.counts));
+ok(B.counts.weapons >= 40 && B.counts.weapons <= 80 /* 6B2: 40-60, + bastones (7B), forjadas y élite (M11) y Fragua (M12) */ && B.counts.playable === B.counts.weapons && B.counts.sets >= 8 && B.counts.sets <= 12 && B.counts.guardians === 1, 'Cuenta el contenido real', JSON.stringify(B.counts));
 
 const D = await page.evaluate(async () => {
   const INV = await import('/src/inventory.js');

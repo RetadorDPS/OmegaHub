@@ -1,5 +1,6 @@
 /* Misión 09 — Experiencia estilizada: prueba automática de extremo a extremo.
-   1. Menú principal: aparecen las dos experiencias; la original sigue arrancando.
+   1. Menú principal (M12): sólo el juego original, sin selector de experiencias; la
+      estilizada sigue en estilo.html (código y datos intactos, fuera del menú).
    2. Partidas independientes: una partida original guardada no cambia al jugar la estilizada.
    3. La estilizada no descarga el renderizador del original, ni el original la estilizada.
    4. Ranuras propias (mr_estilo_v1): nueva, guardar, continuar con el estado restaurado.
@@ -36,9 +37,8 @@ await page.goto(`${BASE}/index.html?x=${Date.now()}`, { waitUntil: 'load' });
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 60000 });
-const menu = await page.evaluate(() => ({ orig: document.querySelector('#expOriginal')?.textContent, est: document.querySelector('#expEstilo')?.textContent, href: document.querySelector('#expEstilo')?.getAttribute('href') }));
-check('Menú: experiencia original', /original/i.test(menu.orig || ''), menu.orig);
-check('Menú: experiencia estilizada', /estilizada/i.test(menu.est || '') && menu.href === 'estilo.html', menu.est);
+const menu = await page.evaluate(() => ({ sel: !!document.querySelector('#expOriginal, #expEstilo'), link: [...document.querySelectorAll('#panelTitle a')].filter((a) => a.offsetParent && /estilo\.html/.test(a.getAttribute('href') || '')).length }));
+check('Menú (M12): sin selector de experiencias ni enlace visible a la estilizada', !menu.sel && !menu.link, JSON.stringify(menu));
 await page.evaluate(() => document.getElementById('btnNewGame')?.click());
 await page.type('#inpName', 'Original');
 await page.click('#btnStart');
@@ -53,8 +53,7 @@ check('Original no descarga la estilizada', !reqs.some((u) => /\/estilo\//.test(
 // 2 · a la estilizada desde el menú
 reqs.length = 0;
 await page.goto(`${BASE}/index.html?x=${Date.now()}`, { waitUntil: 'load' });
-await page.waitForSelector('#expEstilo');
-await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.click('#expEstilo')]);
+await page.goto(`${BASE}/estilo.html?x=${Date.now()}`, { waitUntil: 'load' });   // M12: fuera del menú; se abre directamente
 await page.waitForSelector('#partidas [data-new="0"]', { timeout: 30000 });
 check('Estilizada: pantalla de partidas propia', true);
 await page.click('#partidas [data-new="0"]');

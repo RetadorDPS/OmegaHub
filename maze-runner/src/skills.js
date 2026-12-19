@@ -19,7 +19,7 @@
    reenviar ambos para reproducirlo en otro cliente.
    ============================================================= */
 
-import { SKILL_DEFS, CLASSES } from './data/classes.js';
+import { SKILL_DEFS } from './data/classes.js';
 import { registerSkill, SKILLS, useSkill, skillBlock, skillCost, addEffect, hasEffect, mod, cdLeft } from './combatkit.js';
 import { rankOf } from './classes.js';
 import { HEAVY, movesFor, movesKey, heldStats, hurtOf, shove } from './combat.js';
@@ -69,7 +69,7 @@ export const GCD = 0.6;   // s entre habilidades no instantáneas
 
 function blockOf(game, d, I) {
   const p = game.player;
-  if (!p?.cls?.id || !rankOf(p, d.id)) return 'no aprendida';
+  if (!p?.cls || !rankOf(p, d.id)) return 'no aprendida';
   if (game.state !== 'play' || game.intro || p.health <= 0) return 'ahora no';
   if (p.resting || handsBusy(p) || p.fall) return 'manos ocupadas';
   if (game.skills?.busy && !I.free) return 'ocupado';
@@ -297,7 +297,7 @@ IMPL.disparo_debilitador = {
   use: (game, R) => shoot(game, R, { range: 60, nock: 0.45, shot: { exact: true, dmg: 0.9, trailCol: [0.8, 0.45, 1],
     onImpact(a, gr) {
       if (!gr) return;
-      const k = game.player.cls?.spec === 'cazador' ? 1.4 : 1;
+      const k = 1;
       gr.weakT = R.t * k; gr.weakK = R.weak; gr.slowT = Math.max(gr.slowT || 0, R.t * 0.5 * k);
       game.combat.sparkBurst(gr.x, gr.y, 1.2, gr.floor, 14, 0xb070ff);
       game.skills.mark(gr, R.t * k, 0xb070ff);
@@ -375,7 +375,7 @@ export class SkillRuntime {
     if (why) {
       if (why !== 'recarga' && g.time > this._msgT) {
         this._msgT = g.time + 1.2;
-        const txt = { 'maná': '💧 Sin maná', aguante: '⚡ Sin aguante', 'sin flechas': '🏹 Sin flechas', 'sin arco': '🏹 Necesitas un arco', 'sin arma': '🗡 Necesitas un arma cuerpo a cuerpo', 'aguante lleno': 'Tienes el aguante lleno' }[why];
+        const txt = { 'maná': '✧ Sin eco', aguante: '⚡ Sin aguante', 'sin flechas': '🏹 Sin flechas', 'sin arco': '🏹 Necesitas un arco', 'sin arma': '🗡 Necesitas un arma cuerpo a cuerpo', 'aguante lleno': 'Tienes el aguante lleno' }[why];
         if (txt) g.toast?.(txt, 1);
       }
       g.audio.click?.();
@@ -469,4 +469,3 @@ export function slotInfo(game, i) {
   if (!id || !SKILLS[id]) return null;
   return { id, def: SKILL_DEFS[id], left: cdLeft(p, id), block: skillBlock(game, id), cost: skillCost(game, id), active: hasEffect(p, id) || hasEffect(p, id === 'contraataque' ? 'riposte' : id) };
 }
-export { CLASSES };

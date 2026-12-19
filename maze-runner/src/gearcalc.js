@@ -163,7 +163,7 @@ export function armorMods(p) {
   // el escudo también pesa
   const sh = p.shieldId && WEAPON_DEFS[p.shieldId];
   if (sh) kg += sh.weight || 0;
-  const over = Math.max(0, kg - 7);
+  const over = Math.max(0, kg - 7 - (p.carryBonus || 0));   // M12: la Fuerza deja cargar más sin penalización
   return {
     kg: Math.round(kg * 10) / 10, heavy, light,
     speed: cl(1 - over * 0.006, 0.9, 1),

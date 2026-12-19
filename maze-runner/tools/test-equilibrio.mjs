@@ -1,4 +1,8 @@
-/* M7B — Equilibrio de clases contra todos los tipos de criatura.
+/* RETIRADA EN M12: ya no hay clases (progresión universal, ver tools/test-clases.mjs).
+   Se conserva como referencia para una futura prueba de equilibrio por estilos de juego
+   (espada, arco, misterios); fallaba desde antes de M11.
+
+   M7B — Equilibrio de clases contra todos los tipos de criatura.
    Duelos simulados en el juego real (g.update a paso fijo, la IA de la
    criatura ataca de verdad). El corredor lo lleva un bot sencillo e igual
    para todos: se encara, se acerca o mantiene distancia según su clase,
@@ -32,6 +36,7 @@
    Cada duelo se repite REP veces (2) con su propio azar y se promedia.
    Requiere servidor en :8010. Uso: node tools/test-equilibrio.mjs */
 import puppeteer from 'puppeteer-core';
+if (!process.env.FORZAR) { console.log('⏸ test-equilibrio retirada en M12 (sin clases). Ver cabecera.'); process.exit(0); }
 
 let fails = 0;
 const t = (name, ok, extra = '') => { console.log(`${ok ? '✅' : '❌'} ${name}${extra ? ' — ' + extra : ''}`); if (!ok) fails++; };

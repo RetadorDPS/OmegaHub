@@ -25,10 +25,9 @@ import { IMPL, pickTarget, pose, ensureWeapon, aimH } from './skills.js';
 import { addEffect, hasEffect, mod } from './combatkit.js';
 import { hurtOf, shove } from './combat.js';
 import { arcaneOf } from './classes.js';
-import { SPECS } from './data/classes.js';
 
 const MAX_BOLTS = 12;
-const specK = (p, key) => (p?.cls?.spec && SPECS[p.cls.spec]?.[key]) || 1;
+const specK = () => 1;   // M12: sin especializaciones (antes, piromante/crionista)
 
 /** Multiplicador de daño de un hechizo (sin el nivel: lo pone damageGriever). */
 export function spellPower(p, kind) {
@@ -89,7 +88,7 @@ function bolt(game, o) {
 IMPL.proyectil_magico = {
   use(game, R) {
     const p = game.player;
-    const n = R.n + (p.cls?.spec === 'arcanista' && R.rank >= 2 ? 1 : 0);
+    const n = R.n;
     return cast(game, () => {
       for (let i = 0; i < n; i++) {
         bolt(game, { k: 'orb', kind: 'arcane', speed: 24, range: 40, size: 0.32, col: 0x7fb8ff, homing: 2.6, yaw: n > 1 ? (i - (n - 1) / 2) * 0.16 : 0, dmg: R.dmg,
@@ -125,14 +124,14 @@ function explode(game, b, R) {
     if (!w.hasLineOfSight(b.floor, x, y, gr.x, gr.y, rad + 2)) continue;   // la piedra para la onda
     const fall = d < 1 ? 1 : Math.max(0.5, 1 - (d - 1) / rad);
     hitSpell(game, gr, R.dmg * pw * fall, 0.7, 1.4, { x, y }, true);
-    if (!gr.dead) gr.burnT = Math.max(gr.burnT || 0, 3 * (p.cls?.spec === 'piromante' ? 1.6 : 1));
+    if (!gr.dead) gr.burnT = Math.max(gr.burnT || 0, 3);
   }
   game.combat.shockwave(x, y, b.floor, rad * 0.8);
   game.combat.sparkBurst(x, y, 0.8, b.floor, 26, 0xff9a40);
   game.skills.ring(x, y, rad, 0.45, 0xff8a30, b.floor);
   game.audio.skill?.('boom');
   game.camKick = { x: 0, y: -0.02, t: 0.18 };
-  const flames = R.flames || (p.cls?.spec === 'piromante' ? 4 : 0);
+  const flames = R.flames || 0;
   if (flames) flame(game, x, y, b.floor, flames, 1.4);
 }
 /** Una llama en el suelo: luz del juego (las criaturas se apartan) y quema a lo que la pisa. */
@@ -201,7 +200,7 @@ IMPL.lanza_hielo = {
           hitSpell(game, gr, b.dmg * pw, 0.5, 0.5, b);
           if (gr.dead) return;
           gr.slowT = Math.max(gr.slowT || 0, R.slow * specK(p, 'iceK'));
-          const fr = R.freeze || (p.cls?.spec === 'crionista' && wasSlow ? 1 : 0);
+          const fr = R.freeze || 0;
           if (wasSlow && fr) { freeze(game, gr, fr); }
           game.skills.mark(gr, Math.min(3, R.slow), 0x9fe8ff);
           game.combat.sparkBurst(b.x, b.y, b.h, b.floor, 12, 0xd0f6ff);
@@ -223,7 +222,7 @@ IMPL.barrera = {
   use(game, R) {
     const p = game.player;
     return cast(game, () => {
-      const hp = Math.round(R.hp * (1 + 0.02 * (p.cls?.attrs?.int || 0)));
+      const hp = Math.round(R.hp * (1 + 0.02 * (p.cls?.attrs?.con || 0)));
       p.barrier = hp; p.barrierMax = hp; p.barrierT = R.dur; p.barrierBurst = R.burst || 0;
       addEffect(p, 'barrera', R.dur, {});
       game.skills.ring(p.x, p.y, 1.4, 0.4, 0xa8c8ff);

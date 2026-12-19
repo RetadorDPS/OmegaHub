@@ -1,5 +1,13 @@
 # Punto exacto de reanudación
 
+> **MISIÓN 12 · un solo juego: Mateo e Iria, sin clases · 19-dic-2026 · SOLO PREVIEW (rama `ccr-7cc92560-h40v46`, sw `f7c7-m12-1`). Producción sigue en `40c1c2c` hasta que el propietario lo pruebe: NO promover sin su orden.**
+> - **Menú:** el menú principal sólo ofrece Continuar, Nueva partida, Cargar y Configuración.
+> - **Fuera de la vista, con el código intacto:** el ensayo, la estilizada y Umbría, la expedición y el cooperativo local; los botones siguen en `.t-legacy`.
+> - **Nueva partida:** se elige personaje, Mateo o Iria, en un visor 3D (`src/charview.js`).
+> - **Sin clases:** la progresión es universal. Seis atributos, dominio por práctica que enseña las técnicas de cada arma, y misterios que se despiertan con ecos únicos. Las partidas de la 7B migran sin perder nada (`src/classes.js`, `src/data/classes.js`).
+> - **Marea y Fragua:** son equipo real y el inicio temporal de las partidas nuevas. Las partidas guardadas las reciben desde Configuración → modo desarrollador.
+> - **Detalle:** informe, mediciones (sólo SwiftShader) y pendientes en **[docs/m12/README.md](../m12/README.md)**. La prueba principal es `node tools/test-clases.mjs`; `test-equilibrio` queda retirada.
+
 > **TRIPO 01 · Mateo, Iria, Marea y Fragua en la partida de ensayo · 19-dic-2026 · SOLO PREVIEW `dpl_BcLp4hbkrAJJbJNhxURAAn2K7mnR` (rama `ccr-7cc92560-h40v46`).** Codex subió los cuatro modelos (`codex/tripo-laberinto-01`, `64fcc94`, `models/tripo01/`). Claude los ha hecho piel sobre el esqueleto del protagonista: los mismos 65 huesos y sus 53 animaciones. Están en `models/tripo01/juego/` (dos calidades) y el proceso en `tools/tripo01/`. En la partida de ensayo, Mochila → «Cuerpo (Tripo 01)»: Explorador, Mateo o Iria, y Vestir/Quitar Marea; Fragua en la armería del ensayo. Código: `src/tripo01.js`, `src/arsenal11.js`, `src/ui.js`, `src/game.js`, `elite/equipo.js`. sw `f7c6-t01-1`. **No promover a producción hasta que Daniel lo pruebe en su móvil.** Informe, mediciones (solo SwiftShader) y plan de medida en Android: **[docs/tripo01/README.md](../tripo01/README.md)**.
 
 > **MISIÓN 11 · regreso al Maze Runner original y arsenal de alta calidad · 15-dic-2026.** El **juego original vuelve a ser la línea principal**. La estilizada se queda como experimento y no se amplía. Rama `claude/funny-edison-k3a4i4`.

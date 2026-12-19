@@ -65,9 +65,10 @@ export class SkillFx3D {
       m.position.set(x, h, y); m.scale.set(r, r, 1);
       m.material.color.setHex(col); m.material.opacity = op; m.visible = true;
     };
-    const glow = (x, h, y, sz, col, op) => {
+    const glow = (x, h, y, sz, col, op, xray = false) => {
       if (gi >= GLOWS) return;
       const s = this.glows[gi++];
+      if (s.material.depthTest === xray) { s.material.depthTest = !xray; s.renderOrder = xray ? 20 : 0; }   // M12: Percepción se ve a través de la piedra
       s.position.set(x, h, y); s.scale.set(sz, sz, 1);
       s.material.color.setHex(col); s.material.opacity = op; s.visible = true;
     };
@@ -79,6 +80,7 @@ export class SkillFx3D {
         if (e.k === 'ring') { if (e.floor === f) ring(e.x, e.y, 0.06, e.r * (0.35 + 0.75 * Math.sqrt(k)), e.col, 0.85 * (1 - k)); }
         else if (e.gr && e.gr.floor === f && !e.gr.dead) {
           const gr = e.gr, sc = gr.V?.scale || 1, top = (gr.jumpH || 0) + 1.6 * sc + 0.35;
+          if (e.k === 'sense') { glow(gr.x, top - 0.5 * sc, gr.y, 0.55 * sc * (0.85 + 0.15 * Math.sin(t * 4)), e.col, 0.75 * (1 - k * 0.6), true); continue; }
           if (e.k === 'stars') {
             for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.094; glow(gr.x + Math.cos(a) * 0.35 * sc, top, gr.y + Math.sin(a) * 0.35 * sc, 0.16, e.col, 0.9); }
           } else {

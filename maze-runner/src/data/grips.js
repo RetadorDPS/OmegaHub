@@ -280,7 +280,7 @@ export const WEAPON_GRIPS = {
   vara_cristal: { family: 'staff', len: 1.34, balance: 0.5 },
   baculo_brasas: { family: 'staff', len: 1.35, balance: 0.5 },
   pata_cabra: { family: 'heavy1h', len: 0.7, balance: 0.65, weight: 0.5 },
-  escudo_hueso: { family: 'shield' }, paves_ruinas: { family: 'shield' }, egida_custodio: { family: 'shield' },
+  escudo_hueso: { family: 'shield' }, paves_ruinas: { family: 'shield' }, egida_custodio: { family: 'shield' }, egida_pleamar: { family: 'shield' },
   // modelos del paquete (models/weapons.glb), aún no se empuñan en el juego
   Axe_Small: { family: 'heavy1h', len: 0.72, balance: 0.75 },
   Axe: { family: 'heavy1h', len: 0.95, balance: 0.78, weight: 0.75 },

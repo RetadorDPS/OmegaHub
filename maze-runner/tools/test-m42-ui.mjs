@@ -165,7 +165,7 @@ const dz = await page.evaluate(() => { const e = document.getElementById('btnDod
 ok(dz.w > 60 && Math.abs(+dz.op - 0.5) < 0.01, 'tamaño y opacidad por botón', JSON.stringify(dz));
 await click('ceSave');
 await sleep(100);
-ok(await visiblePanel() === 'panelTitle' && (await st()).ui === 'menu', 'Guardar vuelve al menú');
+ok(await visiblePanel() === 'panelSettings' && (await st()).ui === 'settings' && (await st()).state === 'menu', 'Guardar vuelve a Configuración, desde donde se abrió (M12: los controles están dentro de Configuración)', JSON.stringify({ p: await visiblePanel(), s: await st() }));
 const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('mazerunner.settings.v1')).ctl);
 ok(saved && saved.profile === 'custom' && saved.btn.btnAttack && saved.btn.btnDodge.o === 0.5, 'la disposición queda guardada en relativo', JSON.stringify(saved.btn.btnAttack));
 await page.reload({ waitUntil: 'load' });

@@ -58,8 +58,9 @@ const MIME = { '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.jpeg': 'imag
 const assetFiles = ['models', 'textures', 'audio', 'icons']
   .filter((d) => fs.existsSync(path.join(root, d)))
   .flatMap((d) => walk(d, (p) => MIME[path.extname(p).toLowerCase()]))
-  // Tripo 01: sólo la partida de ensayo y bajo demanda (sin él se queda el explorador); fuera del archivo único
-  .filter((p) => !p.startsWith('models/tripo01/'))
+  // Tripo 01: M12, Mateo, Iria, Marea y Fragua son los protagonistas: dentro sus versiones de juego
+  // (models/tripo01/juego/); fuera los originales de Codex (models/tripo01/*.glb)
+  .filter((p) => !p.startsWith('models/tripo01/') || p.startsWith('models/tripo01/juego/'))
   // élite: texturas y modelos de equipo; fuera rostro, bestia y marea (sólo de la experiencia estilizada)
   .concat(walk('elite', (p) => /\.(jpg|glb)$/.test(p) && !/\/(face|beast|tide)(-m)?\.glb$/.test(p)));
 const assets = {};

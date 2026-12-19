@@ -17,7 +17,9 @@
    ============================================================= */
 
 import { registrarElite, registrarArma, acabado, vestidor, calidad, isElite, LOBO } from '../elite/equipo.js';
-import { WEAPON_DEFS } from './data/items.js';
+import { WEAPON_DEFS, ARMOR_KG } from './data/items.js';
+import { ARMOR } from './camp.js';
+import { ensureGear, makeInstance, equipNew } from './inventory.js';
 import { WEAPON_GRIPS } from './data/grips.js';
 import { metalEnv } from './matlib.js';
 import { animateActor } from './actor3d.js';
@@ -62,17 +64,44 @@ for (const a of FORJADAS) {
   WEAPON_GRIPS[id] ??= grip;
   registrarArma(id, { file, kind: 'blade', pal: 'forja' });
 }
-/* ---------------------------------------------------------- Tripo 01 (Codex): Fragua
-   Espada de Tripo (models/tripo01/Fragua.glb de Codex → models/tripo01/juego/Fragua*.glb: punta arriba,
-   centrada en el puño, 3 900 / 1 950 triángulos). SÓLO en la partida de ensayo (only: 'ensayo'): no sale
-   como botín, no se vende, y si apareciera en una partida normal se retiraría al cargarla. */
+/* ---------------------------------------------------------- Tripo 01 (Codex): Fragua y Marea
+   Fragua: espada de Tripo (models/tripo01/Fragua.glb de Codex → models/tripo01/juego/Fragua*.glb: punta
+   arriba, centrada en el puño, 3 900 / 1 950 triángulos). Marea: armadura completa con casco (su cuerpo
+   con piel lo pone src/tripo01.js). M12: equipo real del juego (antes sólo en la partida de ensayo).
+   Equipo inicial TEMPORAL de las partidas nuevas (darEquipoTripo); `reward: 'tripo'` las deja fuera del
+   botín al azar y de las tiendas hasta que pasen al botín, recompensas y cofres. */
 WEAPON_DEFS.fragua ??= {
   id: 'fragua', name: 'Fragua', family: 'espada_larga', cat: 'excepcional', tier: 5, weight: 1.8, price: 0, upg: 1,
-  model: 'fragua', only: 'ensayo', stats: { dmg: 60, speed: 0.98, reach: 2.75 }, props: { stagger: 0.12 },
+  model: 'fragua', reward: 'tripo', stats: { dmg: 60, speed: 0.98, reach: 2.75 }, props: { stagger: 0.12 },
   desc: 'Hoja ancha de acero gastado con una ranura de sangre, puño de cuero cruzado y una cruz de hierro con brasas engastadas. Prueba de Tripo (Codex).',
 };
 WEAPON_GRIPS.fragua ??= { family: 'blade1h', len: 1.0, balance: 0.26, weight: 0.45, socket: { tilt: 0.42 } };
 registrarArma('fragua', { file: 'Fragua', dir: 'models/tripo01/juego/', kind: 'blade', pal: 'propio' });
+// Marea: cuerpo completo (casco, hombros, brazos, guanteletes, torso, cintura, rodillas, piernas y botas).
+// Va en la ranura del torso y, mientras se lleva, deja libres las demás (full): protege como un conjunto.
+ARMOR.marea ??= { slot: 'torso', name: 'Marea', icon: '🌊', red: 0.42, tier: 5, reward: 'tripo', full: true, tripo: 'Marea',
+  desc: 'Armadura completa con casco de placas azul oscuro, ribetes de bronce y cota bajo las juntas. Cubre todo el cuerpo: mientras la llevas no hace falta (ni cabe) otra pieza. Prueba de Tripo (Codex).' };
+ARMOR_KG.marea ??= 9.5;
+
+/** M12: Fragua (en la mano) y Marea (en la mochila) para una partida nueva o, desde Ajustes → modo desarrollador, para una guardada. */
+export function darEquipoTripo(game, { equipar = true } = {}) {
+  const p = game.player;
+  if (!p) return 0;
+  const G = ensureGear(p);
+  const tiene = (id) => G.bag.some((x) => x.def === id) || Object.values(G.on).some((x) => x?.def === id);
+  let n = 0;
+  for (const id of ['fragua', 'marea']) {
+    if (tiene(id)) continue;
+    const inst = makeInstance(p, id, { rar: 'epico', from: 'tripo', mode: game.difficulty });
+    if (!inst) continue;
+    delete inst.only;
+    if (id === 'fragua' && equipar) { equipNew(game, inst); if (!p.weapons.includes('machete')) p.weapons.push('machete'); p.weapon = 'machete'; }
+    else { G.bag.push(inst); G.ver = (G.ver || 0) + 1; }
+    n++;
+  }
+  game.syncGear?.(true);
+  return n;
+}
 
 // Velaria no tenía agarre propio (caía en el genérico de una mano): el de una espada larga
 WEAPON_GRIPS.velaria ??= { family: 'blade1h', len: 0.95, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } };

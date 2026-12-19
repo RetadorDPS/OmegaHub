@@ -1,3 +1,11 @@
+> **MISIÓN 12 · un solo juego: Mateo e Iria, sin clases · 19-dic-2026 · SOLO PREVIEW (rama `ccr-7cc92560-h40v46`, sw `f7c7-m12-1`). Producción sigue en `40c1c2c` hasta que el propietario lo pruebe: NO promover sin su orden.**
+> - **Menú:** el menú principal sólo ofrece Continuar, Nueva partida, Cargar y Configuración.
+> - **Fuera de la vista, con el código intacto:** el ensayo, la estilizada y Umbría, la expedición y el cooperativo local; los botones siguen en `.t-legacy`.
+> - **Nueva partida:** se elige personaje, Mateo o Iria, en un visor 3D (`src/charview.js`).
+> - **Sin clases:** la progresión es universal. Seis atributos, dominio por práctica que enseña las técnicas de cada arma, y misterios que se despiertan con ecos únicos. Las partidas de la 7B migran sin perder nada (`src/classes.js`, `src/data/classes.js`).
+> - **Marea y Fragua:** son equipo real y el inicio temporal de las partidas nuevas. Las partidas guardadas las reciben desde Configuración → modo desarrollador.
+> - **Detalle:** informe, mediciones (sólo SwiftShader) y pendientes en **[docs/m12/README.md](docs/m12/README.md)**. La prueba principal es `node tools/test-clases.mjs`; `test-equilibrio` queda retirada.
+
 > **TRIPO 01 · 19-dic-2026 · SOLO PREVIEW `dpl_BcLp4hbkrAJJbJNhxURAAn2K7mnR` (rama `ccr-7cc92560-h40v46`) (no promover hasta que Daniel lo pruebe).** Mateo, Iria, Marea y Fragua (de Codex, `64fcc94`) se pueden elegir y equipar en la partida de ensayo. Usan la piel sobre el esqueleto y las animaciones del protagonista (`src/tripo01.js`; GLB en `models/tripo01/juego/`; proceso en `tools/tripo01/`). Informe y plan de medida en Android: **[docs/tripo01/README.md](docs/tripo01/README.md)**.
 
 > **MISIÓN 11 · regreso al Maze Runner original y arsenal de alta calidad · 15-dic-2026.** El **juego original vuelve a ser la línea principal**. La estilizada se queda como experimento y no se amplía. Rama `claude/funny-edison-k3a4i4`.
