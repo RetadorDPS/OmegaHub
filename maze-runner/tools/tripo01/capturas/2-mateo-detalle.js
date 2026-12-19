@@ -1,0 +1,14 @@
+const T = await import('/src/tripo01.js');
+const ex = await import('/src/examinar.js');
+await wait(1500);
+R.setProfile?.('alto', { auto: false });
+const set = async (ident, marea) => { T.elegir(g, { identidad: ident, marea }); for (let i = 0; i < 80; i++) { await frames(2); if (ident === 'explorador' || (T.cuerpoTripo(R.charGroup) && T.cuerpoTripo(R.charGroup).k.startsWith(marea ? 'Marea' : ident === 'mateo' ? 'Mateo' : 'Iria'))) break; await wait(100); } await frames(6); };
+ex.abrirExamen(g);
+const cam = async (name, yaw, pitch, dist, focus) => { Object.assign(R.inspect, { yaw: g.player.dir + yaw, pitch, dist, focus }); await frames(30); await shot(name); };
+await set('mateo', false);
+await cam('m_front', 0, 0.1, 2.4, 'cuerpo');
+await cam('m_arm', 0.9, 0.1, 1.2, 'cuerpo');
+await cam('m_back', Math.PI, 0.1, 2.4, 'cuerpo');
+await cam('m_feet', 0.4, 0.5, 1.6, 'cuerpo');
+const bb = new (await import('/vendor/three.module.js')).Box3().setFromObject(R.charGroup.children.find(c => c.name.startsWith('tripo01')), true);
+return { min: bb.min.toArray().map(v => +v.toFixed(3)), max: bb.max.toArray().map(v => +v.toFixed(3)), y: R.charGroup.position.y, t: T.cuerpoTripo(R.charGroup) };

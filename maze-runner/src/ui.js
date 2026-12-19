@@ -34,6 +34,7 @@ import { Diag } from './diag.js';
 import { MapView } from './mapview.js';
 import { abrirExamen } from './examinar.js';
 import { CONJUNTOS_PRUEBA, equiparConjunto } from './arsenal11.js';
+import { IDENTIDADES, elegir as elegirTripo, leerEleccion } from './tripo01.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -298,6 +299,31 @@ export class UI {
       sets.classList.toggle('hidden', !g._trialRun);
       sets.innerHTML = g._trialRun ? '<span class="tiny-note">Armería de pruebas:</span>' + CONJUNTOS_PRUEBA.map((c) => `<button type="button" class="ghost" data-set="${c.id}">⚜ ${escapeHtml(c.name)}</button>`).join('') : '';
       sets.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { const c = CONJUNTOS_PRUEBA.find((x) => x.id === b.dataset.set); if (c) { equiparConjunto(g, c.pieces); this.renderBag(); } }));
+      // Tripo 01 (src/tripo01.js): identidad del protagonista y Marea (cuerpo completo). Sólo apariencia:
+      // la protección es la de la armadura que lleves puesta.
+      if (g._trialRun && g.player) {
+        const e = g.player.tripo || leerEleccion();
+        const row = document.createElement('div');
+        row.className = 'bag-sets tripo01';
+        row.innerHTML = '<span class="tiny-note">Cuerpo (Tripo 01):</span>'
+          + IDENTIDADES.map(([id, n, d]) => `<button type="button" class="ghost${e.identidad === id ? ' on' : ''}" data-ident="${id}" title="${escapeHtml(d)}" aria-pressed="${e.identidad === id}">${id === 'explorador' ? '🧭' : '👤'} ${escapeHtml(n)}</button>`).join('')
+          + `<button type="button" class="ghost${e.marea ? ' on' : ''}" data-marea="1" aria-pressed="${e.marea}" title="Armadura completa con casco: sustituye al cuerpo mientras la llevas. Al quitarla vuelve la identidad elegida.">🛡 ${e.marea ? 'Quitar Marea' : 'Vestir Marea'}</button>`;
+        sets.appendChild(row);
+        const say = (t) => this.game.toast?.(t, 4);
+        row.querySelectorAll('[data-ident]').forEach((b) => b.addEventListener('click', () => {
+          const id = b.dataset.ident, n = IDENTIDADES.find((x) => x[0] === id)?.[1];
+          // con Marea puesta sólo cambia quién vuelve al quitársela
+          const ya = elegirTripo(g, { identidad: id });
+          say(ya?.marea ? `👤 ${n}: será tu cuerpo al quitarte Marea.` : id === 'explorador' ? '🧭 Vuelves al explorador de siempre.' : `👤 ${n}. La armadura que lleves protege, pero no se dibuja sobre su ropa.`);
+          this.renderBag();
+        }));
+        row.querySelector('[data-marea]').addEventListener('click', () => {
+          const on = !(g.player.tripo || e).marea;
+          elegirTripo(g, { marea: on });
+          say(on ? '🛡 Marea: cuerpo completo con casco. Tu protección sigue siendo la de la armadura puesta.' : `🛡 Te quitas Marea: vuelve ${IDENTIDADES.find((x) => x[0] === g.player.tripo.identidad)?.[1] || 'tu cuerpo'}.`);
+          this.renderBag();
+        });
+      }
     }
     this.renderGear();
   }
@@ -421,7 +447,7 @@ export class UI {
       if (d.family === 'baston') return 'baston';
       return slotOf(id);
     };
-    const ids = [...Object.keys(WEAPON_DEFS), ...Object.keys(ARMOR)].filter((id) => slotOf(id));
+    const ids = [...Object.keys(WEAPON_DEFS), ...Object.keys(ARMOR)].filter((id) => slotOf(id) && defOf(id)?.only !== 'ensayo');   // Tripo 01: Fragua sólo en el ensayo
     const tab = this._devTab || 'blade';
     this.el('devTabs').innerHTML = TABS.map(([k, n]) => `<button type="button" class="ghost${k === tab ? ' on' : ''}" data-devtab="${k}">${n} · ${ids.filter((id) => tabOf(id) === k).length}</button>`).join('');
     this.el('devTabs').querySelectorAll('[data-devtab]').forEach((b) => b.addEventListener('click', () => { this._devTab = b.dataset.devtab; this._devSel = null; this.renderDevShop(); }));

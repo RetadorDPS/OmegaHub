@@ -1651,3 +1651,5 @@ body:has(#examen) #hud, body:has(#examen) #touch, body:has(#examen) #skillSlots,
 #panelBag .bag-sets { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 4px 0 8px; }
 #panelBag .bag-sets.hidden { display: none; }
 #panelBag .bag-sets button { width: auto; flex: 0 0 auto; }
+#panelBag .bag-sets.tripo01 { margin: 2px 0 0; flex-basis: 100%; }
+#panelBag .bag-sets button.on { border-color: #e6c690; color: #f3dcae; background: rgba(230, 198, 144, 0.14); }

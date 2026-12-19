@@ -22,6 +22,7 @@ import { WEAPON_GRIPS } from './data/grips.js';
 import { metalEnv } from './matlib.js';
 import { animateActor } from './actor3d.js';
 import { equipFromBag } from './inventory.js';
+import { antesTripo, despuesTripo, calidadTripo } from './tripo01.js';
 
 acabado((m, k) => { if (k.startsWith('f_')) metalEnv(m, m.metalness >= 0.4 ? 0.42 : 0.3); else if (m.metalness >= 0.4) metalEnv(m); });
 registrarElite();
@@ -61,15 +62,28 @@ for (const a of FORJADAS) {
   WEAPON_GRIPS[id] ??= grip;
   registrarArma(id, { file, kind: 'blade', pal: 'forja' });
 }
+/* ---------------------------------------------------------- Tripo 01 (Codex): Fragua
+   Espada de Tripo (models/tripo01/Fragua.glb de Codex → models/tripo01/juego/Fragua*.glb: punta arriba,
+   centrada en el puño, 3 900 / 1 950 triángulos). SÓLO en la partida de ensayo (only: 'ensayo'): no sale
+   como botín, no se vende, y si apareciera en una partida normal se retiraría al cargarla. */
+WEAPON_DEFS.fragua ??= {
+  id: 'fragua', name: 'Fragua', family: 'espada_larga', cat: 'excepcional', tier: 5, weight: 1.8, price: 0, upg: 1,
+  model: 'fragua', only: 'ensayo', stats: { dmg: 60, speed: 0.98, reach: 2.75 }, props: { stagger: 0.12 },
+  desc: 'Hoja ancha de acero gastado con una ranura de sangre, puño de cuero cruzado y una cruz de hierro con brasas engastadas. Prueba de Tripo (Codex).',
+};
+WEAPON_GRIPS.fragua ??= { family: 'blade1h', len: 1.0, balance: 0.26, weight: 0.45, socket: { tilt: 0.42 } };
+registrarArma('fragua', { file: 'Fragua', dir: 'models/tripo01/juego/', kind: 'blade', pal: 'propio' });
+
 // Velaria no tenía agarre propio (caía en el genérico de una mano): el de una espada larga
 WEAPON_GRIPS.velaria ??= { family: 'blade1h', len: 0.95, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } };
 
 /** Calidad de los modelos según el perfil gráfico (bajo → versión ligera -m.glb). */
-export function calidadArsenal(profileName) { calidad(profileName !== 'bajo'); }
+export function calidadArsenal(profileName) { calidad(profileName !== 'bajo'); calidadTripo(profileName); }
 
 /** Anima al protagonista con las piezas élite puestas (las demás las dibuja actor3d como siempre). */
 export function animarConElite(g, p, t) {
   const v = (g.userData.vestir11 ??= vestidor(g, true));
+  antesTripo(g);   // Tripo 01: deshace lo del fotograma anterior (pelvis y lo que se ocultó)
   const armor = p.armor || {};
   const base = v(armor);
   // los guanteletes cubren el antebrazo: los brazales (ranura de brazos) no se dibujan encima
@@ -77,6 +91,7 @@ export function animarConElite(g, p, t) {
   p.armor = base;
   try { animateActor(g, p, t); } finally { p.armor = armor; }
   v.tapar();
+  despuesTripo(g, p);   // Tripo 01: Mateo, Iria o Marea en lugar del explorador (sólo en la partida de ensayo)
 }
 
 /* ---------------------------------------------------------- armería de pruebas
@@ -87,6 +102,7 @@ export const CONJUNTOS_PRUEBA = [
   { id: 'lobo', name: 'Lobo Áureo', pieces: Object.values(LOBO) },
   // las cinco armas forjadas, de una en una (el conjunto del Estuario se queda puesto)
   ...FORJADAS.map((a) => ({ id: a.id, name: a.name, pieces: [a.id] })),
+  { id: 'fragua', name: 'Fragua (Tripo)', pieces: ['fragua'] },
 ];
 /** Equipa de la mochila (ejemplares de ensayo) las piezas que falten de un conjunto. */
 export function equiparConjunto(game, pieces) {

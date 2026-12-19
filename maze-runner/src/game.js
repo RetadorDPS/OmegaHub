@@ -1,4 +1,5 @@
 import { equiparConjunto, CONJUNTOS_PRUEBA } from './arsenal11.js';
+import { prepararEnsayo } from './tripo01.js';
 import { portada } from './portada06.js';
 /* =============================================================
    Maze Runner Mobile — bucle de juego, ciclo día/noche y reglas
@@ -453,6 +454,7 @@ export class Game {
     if (this._trialRun) {
       const n = grantFullArmory(this);
       equiparConjunto(this, CONJUNTOS_PRUEBA[0].pieces);   // M11: se empieza con el arsenal nuevo puesto
+      prepararEnsayo(this);   // Tripo 01: identidad (Explorador, Mateo o Iria) y Marea, de la última partida de ensayo
       this.player.coins = Math.max(this.player.coins || 0, 5000);
       setTimeout(() => this._trialRun && this.state === 'play' && this.toast(`🧪 Partida de ensayo: ${n} piezas en Mochila → Equipo (examinar, comparar, equipar). Nada de aquí se guarda ni pasa a tus partidas.`, 8), 1200);
     }

@@ -11,6 +11,8 @@
 // una geometría por ranura y material, un material por acabado, un esqueleto por personaje.
 // La calidad baja usa los -m.glb de Codex (≈ 1/6 de vértices).
 import * as T from '../vendor/three.module.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { buildActor } from '../src/actor3d.js';
 import { makeWeapon } from '../src/weaponmodels.js';
@@ -58,8 +60,9 @@ const SLOTS = ['head', 'torso', 'hands', 'legs', 'feet'];
 const esYelmo = (a) => a?.elite === 'helm';
 const PALS = ['steel', 'gold', 'leather', 'cloth', 'light', 'scales', 'skin'];
 
-// Armas con modelo GLB (elite/<file>.glb y <file>-m.glb). kind: 'blade' (catálogo de hojas: hoja +Y,
+// Armas con modelo GLB (elite/<file>.glb y <file>-m.glb, o <dir><file>…). kind: 'blade' (catálogo de hojas: hoja +Y,
 // filo +Z, agarre en el origen) o 'shield' (cara en XY, frente +Z). turn: giro en Y para llevar el filo a +Z.
+// pal: 'forja' (materiales de tools/elite/forja.py), 'propio' (el del GLB) o nada (los de Codex por nombre).
 export const ARMAS = {
   velaria: { file: 'sword', kind: 'blade', turn: Math.PI },
   egida_pleamar: { file: 'shield', kind: 'shield' },
@@ -140,7 +143,7 @@ function plantilla(id, q) {
   if (cache.w[k]) return cache.w[k];
   if (ARMAS[id])
     once('w' + k, async () => {
-      cache.w[k] = skinned(await load(ARMAS[id].file, q), ARMAS[id].pal);
+      cache.w[k] = skinned(await cargarGLB(ARMAS[id], q), ARMAS[id].pal);
       avisarExterno(id);
     });
   return null;
@@ -180,9 +183,17 @@ function once(key, fn) {
     delete cache.loading[key];
   }));
 }
+// Armas de otra carpeta (`dir`, GLB comprimidos con meshopt; p. ej. Fragua de Tripo 01): mismo convenio de
+// archivos (<file>.glb y <file>-m.glb). Las demás, las de elite/ (actors.js).
+const propios = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const cargarGLB = async (A, q) => (A.dir ? (await propios.loadAsync(A.dir + A.file + (q === 0 ? '-m' : '') + '.glb')).scene : load(A.file, q));
 function skinned(root, pal = null) {
   root.traverse((o) => {
-    if (o.isMesh) {
+    // pal 'propio': el GLB trae su material PBR con mapas (Tripo); sólo el acabado del juego que lo aloja
+    if (o.isMesh && pal === 'propio') {
+      cache.finish?.(o.material, 'propio');
+      o.castShadow = true;
+    } else if (o.isMesh) {
       const m = o.name.split('__')[1];
       o.material = pal === 'forja' ? mat('f_' + (FORJA[m] ? m : 'steel')) : mat(PALS.includes(m) ? m : 'steel');
       o.castShadow = true;
