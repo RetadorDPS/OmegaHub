@@ -1,5 +1,20 @@
 # Punto exacto de reanudación
 
+> **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026.** Encargo literal: `misiones/EXP01_fase_critica_estructura_camara.md`. Informe: **[docs/exp01/INFORME_FASE_CRITICA.md](../exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`.
+> - **Cámara volumétrica** (`src/camvol.js` + `render3d._updateCamera`/`_camSafe`):
+>   - antes, 185 de 5532 fotogramas tenían el plano cercano dentro de un muro (`tools/test-camwall.mjs`);
+>   - después, 0 (ver el informe).
+> - **Espacios interiores** en la masa de la expansión (`src/hollows.js`):
+>   - salas, pasadizos, refugios, cámaras, trampas y especiales;
+>   - portón enrasado: cerrado, es muro macizo;
+>   - mismo motor de secretos que la 4B;
+>   - prueba `tools/test-hollows.mjs`.
+> - **Acústica por muro** (`src/acoustics.js`) para la EXP-03.
+> - **Pasos especiales preparados:** `src/data/passages.js` y `docs/exp01/PASOS_ESPECIALES.md` (faltan las animaciones del otro Claude).
+> - **Pendiente del propietario:** ¿espacios también en la Región 1? Hay una opción recomendada en el informe.
+> - Las demás fases de la EXP-01 y la EXP-03 **no están en el repositorio**: hay que pedir su texto.
+> - **Sin medir en un móvil físico.**
+
 > **MISIÓN 11 · regreso al Maze Runner original y arsenal de alta calidad · 15-dic-2026.** El **juego original vuelve a ser la línea principal**. La estilizada se queda como experimento y no se amplía. Rama `claude/funny-edison-k3a4i4`.
 > - **Lote A** (`df8d785`, `dpl_9JYxjggNmb6PUkvbWjNiTvS46NCs`, sw `f7c6-m11-1`): Pleamar, el Estuario, Velaria y la Égida de Pleamar pasan al original (`src/arsenal11.js`, `elite/equipo.js`, `src/externos.js`). Añade la armería de pruebas en la partida de ensayo («🧪», no se guarda) y «👁 Examinar equipo».
 > - **Lote B** (`51dffc6`, `dpl_DLp2TWyx4HRfc5h4t289dj7kdjY1`, sw `f7c6-m11-2`; refinado B.1 del hacha turquesa: `82fd289`, `dpl_8vkiHh3HrdtErCxkXmmiLWeMiWgW`, sw `f7c6-m11-3`, **en producción y verificado**): cinco armas forjadas en Blender (`tools/elite/{abismo,azur,hierro,turquesa,sombra}.py`). Son **versiones originales** de la lámina del propietario, porque no se pudieron comprobar sus derechos. Las armas: Hoja del Abismo, Hoja de Azur, Hacha de Hierro Negro, Hacha de los Antiguos y Colmillo de Umbra. Son excepcionales de nivel 5: salen como botín y no se venden.

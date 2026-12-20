@@ -48,7 +48,9 @@ await page.evaluate(async () => {
     let found = 0;
     for (let ly = 2; ly < w.lh - 2; ly++) for (let lx = 2; lx < w.lw - n - 2; lx++) {
       let ok = true;
-      for (let k = 0; k < n && ok; k++) ok = open(lx + k, ly) && !glade(C(lx + k), C(ly)) && !(w.cliff && w.inCliff(C(lx + k), C(ly)));
+      // EXP-01: libre también de obstáculos (plataformas de parkour de la M5B, accesorios):
+      // antes el pasillo n.º 40 tenía una plataforma justo donde se colocaba la criatura
+      for (let k = 0; k < n && ok; k++) ok = open(lx + k, ly) && !glade(C(lx + k), C(ly)) && !(w.cliff && w.inCliff(C(lx + k), C(ly))) && !w.circleBlocked(0, C(lx + k), C(ly), 0.9);
       if (!ok) continue;
       const a = { x: C(lx), y: C(ly) }, b = { x: C(lx + n - 1), y: C(ly) };
       if (!w.hasLineOfSight(0, a.x, a.y, b.x, b.y, 200)) continue;

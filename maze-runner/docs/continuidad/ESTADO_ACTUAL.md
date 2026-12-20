@@ -1,5 +1,20 @@
 # Estado técnico actual
 
+> **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026.** Encargo literal: `misiones/EXP01_fase_critica_estructura_camara.md`. Informe: **[docs/exp01/INFORME_FASE_CRITICA.md](../exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`.
+> - **Cámara volumétrica** (`src/camvol.js` + `render3d._updateCamera`/`_camSafe`):
+>   - antes, 185 de 5532 fotogramas tenían el plano cercano dentro de un muro (`tools/test-camwall.mjs`);
+>   - después, 0 (ver el informe).
+> - **Espacios interiores** en la masa de la expansión (`src/hollows.js`):
+>   - salas, pasadizos, refugios, cámaras, trampas y especiales;
+>   - portón enrasado: cerrado, es muro macizo;
+>   - mismo motor de secretos que la 4B;
+>   - prueba `tools/test-hollows.mjs`.
+> - **Acústica por muro** (`src/acoustics.js`) para la EXP-03.
+> - **Pasos especiales preparados:** `src/data/passages.js` y `docs/exp01/PASOS_ESPECIALES.md` (faltan las animaciones del otro Claude).
+> - **Pendiente del propietario:** ¿espacios también en la Región 1? Hay una opción recomendada en el informe.
+> - Las demás fases de la EXP-01 y la EXP-03 **no están en el repositorio**: hay que pedir su texto.
+> - **Sin medir en un móvil físico.**
+
 > **Arte 07 · 14-dic-2026.** Rama independiente `codex/arte-07`, ejecutable `afcc4c5` sobre 6e31d99 y la base funcional 9b60b5b. Validación y publicación a cargo de Claude. [Procedimiento](../../DESPLEGAR_CON_CLAUDE.md) · [Pruebas y guardianes pendientes](../../docs/codex/arte-07/README.md). No desplegado por Codex.
 
 > **Arte 06 · entrega 3 para validar sobre f7c5.** Codex publicó `80c6503` en la rama artística `codex/arte-06`. Claude valida y despliega. Leer `maze-runner/DESPLEGAR_CON_CLAUDE.md` y `maze-runner/docs/codex/arte-06/tercera/README.md`. Faltan pruebas en teléfono de adaptación, gestos y temperatura. La entrega 2 ya se incorporó a f7c5.
