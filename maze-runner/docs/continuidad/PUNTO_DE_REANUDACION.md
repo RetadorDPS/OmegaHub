@@ -1,18 +1,22 @@
 # Punto exacto de reanudación
 
-> **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026.** Encargo literal: `misiones/EXP01_fase_critica_estructura_camara.md`. Informe: **[docs/exp01/INFORME_FASE_CRITICA.md](../exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`.
+> **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026 · §1–§9 CERRADA.** Encargo literal: `misiones/EXP01_fase_critica_estructura_camara.md`. Informe con antes/después y regresión: **[docs/exp01/INFORME_FASE_CRITICA.md](../exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`, sw `f7c6-exp01-1`.
 > - **Cámara volumétrica** (`src/camvol.js` + `render3d._updateCamera`/`_camSafe`):
 >   - antes, 185 de 5532 fotogramas tenían el plano cercano dentro de un muro (`tools/test-camwall.mjs`);
->   - después, 0 (ver el informe).
+>   - después, **0 de 14 592** en 23 escenarios: 0 detrás de un sólido, 0 dentro del cuerpo, 0 bloques sin construir.
 > - **Espacios interiores** en la masa de la expansión (`src/hollows.js`):
->   - salas, pasadizos, refugios, cámaras, trampas y especiales;
->   - portón enrasado: cerrado, es muro macizo;
+>   - salas, pasadizos, refugios (⌂ en el mapa), cámaras, trampas y especiales: unos 21–23 por semilla;
+>   - portón enrasado: cerrado, es muro macizo para la colisión, la cámara, el sonido y la vista;
 >   - mismo motor de secretos que la 4B;
->   - prueba `tools/test-hollows.mjs`.
+>   - prueba `tools/test-hollows.mjs` (34/34).
 > - **Acústica por muro** (`src/acoustics.js`) para la EXP-03.
 > - **Pasos especiales preparados:** `src/data/passages.js` y `docs/exp01/PASOS_ESPECIALES.md` (faltan las animaciones del otro Claude).
+> - **Regresión completa** (52 pruebas). Se arreglaron fallos reales que ya existían: las guaridas norte/sur sin señales (`ecology.js`) y giradas 45° (`fauna3d.js`), y la Égida de Pleamar sujeta como una espada (`arsenal11.js`). También se corrigieron 6 pruebas que medían mal.
+> - **Siguen pendientes:**
+>   - `test-equilibrio`: el mago de nivel 14 no vence al Custodio. Es una decisión de equilibrio de clases.
+>   - `test-irion` y `test-visual-lab`: dependen del entorno.
 > - **Pendiente del propietario:** ¿espacios también en la Región 1? Hay una opción recomendada en el informe.
-> - Las demás fases de la EXP-01 y la EXP-03 **no están en el repositorio**: hay que pedir su texto.
+> - Las demás fases de la EXP-01 y la EXP-03 **no están en el repositorio**: hay que pedir su texto antes de seguir.
 > - **Sin medir en un móvil físico.**
 
 > **MISIÓN 11 · regreso al Maze Runner original y arsenal de alta calidad · 15-dic-2026.** El **juego original vuelve a ser la línea principal**. La estilizada se queda como experimento y no se amplía. Rama `claude/funny-edison-k3a4i4`.

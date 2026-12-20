@@ -42,11 +42,11 @@
 
 | | Antes (`3443cd8`, guion rápido) | Después (guion completo) |
 |---|---|---|
-| Fotogramas | 5532 | RESULTADO_TOTAL |
-| Plano cercano dentro de un sólido | **185 (3,34 %)** | RESULTADO_NEAR |
-| Cámara detrás de un sólido | 0 | RESULTADO_BEHIND |
-| Cámara dentro del cuerpo visible | 3 | RESULTADO_BODY |
-| Bloques sin construir junto a la cámara | 0 | RESULTADO_UNLOADED |
+| Fotogramas | 5532 | **14 592** (23 escenarios) |
+| Plano cercano dentro de un sólido | **185 (3,34 %)** | **0 (0,00 %)** |
+| Cámara detrás de un sólido | 0 | **0** |
+| Cámara dentro del cuerpo visible | 3 | **0** |
+| Bloques sin construir junto a la cámara | 0 | **0** (antes del arreglo de §8: 2) |
 
 - **Escenarios.** Los del guion rápido más los del completo:
   - pegado al muro;
@@ -158,7 +158,40 @@ Ejemplos:
 
 ## Regresión
 
-RESULTADO_REGRESION
+Prueba automática en SwiftShader (no en un móvil). Tanda completa de 52 pruebas sobre el código de la fase, comparada con la base `3443cd8`.
+
+**En verde sin cambios:** test-world, test-sectors (Región 1 idéntica), test-nav, test-explore 45/45, test-oldsave, test-biomes, test-hollows 34/34, test-camwall (0/14 592), test-loco, test-stream, test-stream-gate, test-expansion, test-parkour 47/47, test-gameplay, test-xnav, test-combate, test-criaturas, test-species, test-slots, test-difficulty, test-expedition, test-loot, test-lootdrop, test-craft, test-mobile, test-m42-ui, test-controls6b, test-walk6b2, test-pisada, test-audio, test-escape, test-v19, test-boss, test-squad, test-clases, test-grips, test-bowpad, test-cine, test-dev, test-devtools, test-adapt-memoria, test-c0, test-portada-ciclo, test-title-after-run, test-coop-slots, test-estilo, test-arte05-gate, test-ecolargo.
+
+**Causados por esta fase y arreglados:**
+
+| Prueba | Causa | Arreglo |
+|---|---|---|
+| test-camara | El hueco libre se medía en la dirección del brazo nuevo y la cámara se colocaba en la suavizada: saltos de 0,8 u al dejar un obstáculo. | Se mide en la dirección suavizada (`render3d._updateCamera`). |
+| test-occlusion (1 de 60) | El sorteo metía al jugador dentro de un tronco de bioma; la cámara volumétrica, con razón, no sale de un sólido (la anterior lo ignoraba). | El sorteo usa la colisión real (`circleBlocked`). 60/60, peor 0,002 %. |
+| test-experiencia (hueco de 157 s) | Los espacios nuevos atraen al explorador automático a zonas con rodeos largos. Allí chocaba con puntos de paso que caen dentro de troncos, y salía de un muro abierto sin entrar en lo que guarda. | El explorador rodea esos puntos y entra al abrir. Hueco máximo: 126 s solo y 80 s en escuadra (límite: 150 s; la base daba 74 s). |
+| test-biomes | Los espacios evitan el parkour, que depende de los biomas. | Se comparan los dos mundos sin espacios (documentado en la prueba). |
+
+**Ya fallaban en la base `3443cd8` y se han arreglado («los errores son errores»):**
+
+| Prueba | Qué era | Arreglo |
+|---|---|---|
+| test-eco | **Fallo real:** `ecology.js` leía la dirección de la guarida con `q.ox \|\| 1`. Las 11 de 21 guaridas abiertas al norte o al sur apuntaban en diagonal al muro y no tenían arañazos ni excrementos. | `hasDir ? q.ox \|\| 0 : 1`. 32/32 y 3 señales. |
+| (sin prueba) | **Fallo real:** el mismo `ox \|\| 1` en `fauna3d.js` giraba 45° el modelo de esas guaridas. | `q.ox ?? 1`. |
+| test-journal | **Fallo real:** la Égida de Pleamar (M11) no tenía agarre y se sujetaba como una espada (`gripFor` → `blade1h`). El tope de armas de la prueba no contaba las 7 élite. | Agarre de escudo (`arsenal11.js`); el catálogo cuenta los escudos élite; tope 76. |
+| test-ai | El pasillo de patrulla elegido tenía una plataforma de parkour. | El pasillo exige que no haya obstáculos (`circleBlocked`). |
+| test-crew | Medía la línea recta de un equipo que explora: 18 m. | Mide lo recorrido: 184 m en 60 s. |
+| test-arsenal | Condición de carrera: miraba el escudo antes de que se montase el personaje con esqueleto. | Espera a que esté montado. |
+| test-estilo-oldsave | Con una versión «old» que ya trae el arsenal élite, el aviso de regalo no se repite, que es lo correcto. | La prueba distingue los dos casos. |
+
+**Siguen fallando (no se han tocado):**
+
+| Prueba | Por qué |
+|---|---|
+| test-equilibrio (1 de 30) | El mago de nivel 14 muere contra el Custodio en 41–42 s, incluso manteniendo siempre la distancia y con 3 botiquines. El guerrero gana en 19 s y el arquero en 29 s. Falla desde antes de la M11. Arreglarlo es **equilibrar clases** (daño o maná del mago, o resistencias del jefe): es una decisión de diseño. |
+| test-irion | Necesita un servidor propio en :8013. Es del entorno, no del juego. |
+| test-visual-lab | Importa `playwright-core`, que no está instalado. Es del entorno, no del juego. |
+
+Pruebas de cierre (test-oldsave, test-slots, test-coop-slots, test-coop, test-perf, test-hollows, test-sectors, test-world, test-singlefile): ver `docs/continuidad/checkpoints/EXP01.md`.
 
 ## Límites (dicho claramente)
 
