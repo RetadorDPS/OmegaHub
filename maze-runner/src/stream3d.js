@@ -192,6 +192,7 @@ export class SectorStream {
     for (const [, L] of this.loaded) this._free(L);
     this.loaded.clear();
     this.queue = [];
+    this.t = 0;          // EXP-01 §8: el siguiente fotograma vuelve a pedir lo cercano (sin esperar 0,25 s al vacío)
   }
 
   dispose() { this.clear(); for (const r of this.roots) this.R.scene.remove(r); }
@@ -258,7 +259,9 @@ export class SectorStream {
       if (this.loaded.has(c.key)) { this.queue.shift(); continue; }
       const urgent = c.d < 40;
       if (performance.now() - t0 > budget && !urgent) break;
-      if (performance.now() - t0 > budget * 4) break;
+      // EXP-01 §8: lo que toca al jugador o a la cámara (< 12 u) se construye
+      // siempre en este fotograma, sea cual sea el presupuesto: nunca el vacío
+      if (performance.now() - t0 > budget * 4 && c.d >= 12) break;
       this.queue.shift();
       this._build(c);
     }
@@ -297,7 +300,7 @@ export class SectorStream {
     const R = this.R, w = this.world, f = c.f, fns = this.fns;
     const grp = new THREE.Group();
     grp.name = 'bloque ' + c.key;
-    const meshes = [], colliders = [], doors = [], props = [];
+    const meshes = [], colliders = [], doors = [], props = [], L0 = {};
     const tag = (m) => { m.userData.cx = c.cx; m.userData.cy = c.cy; meshes.push(m); grp.add(m); return m; };
     for (const rect of c.rects) {
       for (const [, qb] of fns.buildFloorGeoms(w, f, false, rect)) {
@@ -342,6 +345,14 @@ export class SectorStream {
           holder.add(m); doors.push(m); colliders.push(m); meshes.push(m); halves.push(m);
         }
         if (g.ex) decorateSecretGate(halves, g, h);   // M4B: la pista sutil del muro secreto
+        // EXP-01: portón enrasado de un espacio interior: mientras está cerrado,
+        // una cara de muro idéntica a la de al lado tapa la boca
+        if (g.flush && fns.buildFlushPatch) {
+          const vm = new THREE.Mesh(fns.buildFlushPatch(g, h), R.wallMat[w.biome[f][i]] || R.wallMat[3]);
+          vm.castShadow = true; vm.receiveShadow = true;
+          vm.userData = { veneer: g, cx: c.cx, cy: c.cy };
+          grp.add(vm); meshes.push(vm); (L0.veneers ||= []).push(vm);
+        }
         grp.add(holder);
       }
     }
@@ -354,7 +365,7 @@ export class SectorStream {
     this.roots[f].add(grp);
     let bytes = 0;
     for (const m of meshes) for (const a of Object.values(m.geometry?.attributes || {})) bytes += a.array.byteLength;
-    const L = { cell: c, group: grp, meshes, colliders, doors, props, bytes, pending };
+    const L = { cell: c, group: grp, meshes, colliders, doors, props, bytes, pending, veneers: L0.veneers || [] };
     this.loaded.set(c.key, L);
     R.camColliders[f].push(...colliders);
     R._visAdd?.(meshes, f);
@@ -427,6 +438,7 @@ export class SectorStream {
     const now = performance.now() / 1000;
     for (const [, L] of this.loaded) {
       for (const m of L.doors) { const { door, side } = m.userData; m.position.x = side * door.open * (DIL / 2); }
+      for (const v of L.veneers) v.visible = (v.userData.veneer.open || 0) < 0.05;
       for (const o of L.props) {
         if (o.userData.exP) { animateExProp(o, o.userData.exHz ? { ...o.userData.exP, hz: true } : o.userData.exP, game, now, dt); continue; }
         const p = o.userData.poi;

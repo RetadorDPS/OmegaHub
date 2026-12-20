@@ -49,8 +49,12 @@ for (const seed of SEEDS) {
   const w = new World(seed);
   const w2 = new World(seed);
   t(`[${seed}] La capa de biomas es determinista`, sig(w) === sig(w2));
-  World.noBiomes = true; const w0 = new World(seed); World.noBiomes = false;
-  t(`[${seed}] Los biomas no alteran la rejilla, las regiones ni el consumo de azar del mundo`, gridSig(w) === gridSig(w0) && w.seed === w0.seed && w.exit.x === w0.exit.x && w.exit.y === w0.exit.y);
+  // EXP-01: los espacios interiores se tallan al final y evitan el parkour (que
+  // sí depende del bioma); se comparan los dos mundos sin ellos para medir solo
+  // la capa de biomas (su determinismo lo comprueba tools/test-hollows.mjs)
+  World.noHollows = true; const w1 = new World(seed);
+  World.noBiomes = true; const w0 = new World(seed); World.noBiomes = false; World.noHollows = false;
+  t(`[${seed}] Los biomas no alteran la rejilla, las regiones ni el consumo de azar del mundo`, gridSig(w1) === gridSig(w0) && w1.seed === w0.seed && w1.exit.x === w0.exit.x && w1.exit.y === w0.exit.y);
   // sectores por bioma
   for (const s of w.sectors || []) (perBiome[s.def.biome] = perBiome[s.def.biome] || new Set()).add(s.id);
 

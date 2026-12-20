@@ -620,7 +620,11 @@ export class Discovery {
     // pasadizos descubiertos y secretos señalados por un altar
     for (const s of L.secrets) {
       if (s.floor !== f) continue;
-      if (st.done[s.id]) glyph(s.door[0] * DIL + 3, s.door[1] * DIL + 3, '⇢', '#3a5a2a');
+      if (st.done[s.id]) {
+        glyph(s.door[0] * DIL + 3, s.door[1] * DIL + 3, '⇢', '#3a5a2a');
+        // EXP-01 §6: un refugio descubierto lleva su propia marca (solo tras abrirlo)
+        if (s.hollow === 'refugio') glyph(s.inner[0], s.inner[1], '⌂', '#2a5a7a', 1.3);   // distinto del ⛺ de los campamentos
+      }
       else if (st.hint[s.id] && full) glyph(s.outer[0], s.outer[1], '?', '#8a2a8a', 1.2);
     }
     // peligros conocidos (sólo en el mapa grande)

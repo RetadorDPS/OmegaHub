@@ -150,6 +150,19 @@ export class BiomeLayer {
     return r;
   }
 
+  /** EXP-01: reserva un círculo sin obstáculos (delante de la boca de un
+      espacio interior, tallado después de esta capa). Los bloques ya
+      colocados que lo tocan se rehacen (deterministas) respetándolo. */
+  reserve(f, x, y, r) {
+    const W = this.w.W, C = this.clear[f];
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const xx = Math.floor(x) + dx, yy = Math.floor(y) + dy;
+      if (xx >= 0 && yy >= 0 && xx < W && yy < this.w.H && dx * dx + dy * dy <= r * r) C[yy * W + xx] = 1;
+    }
+    const ix0 = Math.floor((x - r - 2) / CH), ix1 = Math.floor((x + r + 2) / CH), iy0 = Math.floor((y - r - 2) / CH), iy1 = Math.floor((y + r + 2) / CH);
+    for (let iy = iy0; iy <= iy1; iy++) for (let ix = ix0; ix <= ix1; ix++) this.chunks.delete((f * this.ny + iy) * this.nx + ix);
+  }
+
   /** ¿Choca un círculo con algún obstáculo de la capa? (nunca en la Región 1) */
   blocked(f, x, y, r) {
     const R1 = this.r1;

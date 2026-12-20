@@ -86,7 +86,12 @@ export function pathBetween(w, f, ax, ay, bx, by, opts = {}) {
         if (t === T.DOOR) {
           const di = w.doorIdx[f][i];
           const d = di >= 0 ? w.doorAt(di) : null;
-          if (d && d !== doorSeen) { doorSeen = d; const open = Math.max(0, Math.min(1, d.open || 0)); out.doors.push({ open }); out.dampingDb += DOOR_DB * (1 - open); if (open < 0.5) out.los = false; }
+          if (d && d !== doorSeen) {
+            doorSeen = d; const open = Math.max(0, Math.min(1, d.open || 0)); out.doors.push({ open, hidden: !!d.flush });
+            // un portón enrasado cerrado suena como el muro que aparenta
+            out.dampingDb += d.flush && open < 0.05 ? (WALL_MAT[w.biome[f][i]] || WALL_MAT[1]).dbPerU * 6 + 5 : DOOR_DB * (1 - open);
+            if (open < 0.5) out.los = false;
+          }
         }
       }
     }

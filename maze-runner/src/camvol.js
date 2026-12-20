@@ -41,6 +41,7 @@ function d2Box(x, y, z, x0, y0, z0, x1, y1, z1) {
 function doorBoxes(d, h, out) {
   const open = Math.max(0, Math.min(1, d.open || 0));
   if (open >= 0.999) return out;
+  if (d.flush && open < 0.05) { out.push([d.x, BASE, d.y, d.x + DIL, h, d.y + DIL]); return out; }   // portón enrasado cerrado
   const cx = d.x + DIL / 2, cz = d.y + DIL / 2, half = DIL / 2, t = DOOR_THICK / 2, gap = open * half;
   // 'v': la hoja va a lo largo de x (u = x), el paso es en y
   for (const s of [-1, 1]) {

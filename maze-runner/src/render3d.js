@@ -394,6 +394,16 @@ function buildDoorHalf(side, h) {
   return qb.toGeometry();
 }
 
+/** EXP-01: cara de muro enrasada que tapa la boca de un portón oculto de los
+    espacios interiores (misma proyección de textura que buildWallGeoms: no
+    se distingue del muro). g.face = dirección de la sala hacia el pasillo. */
+function buildFlushPatch(g, h) {
+  const qb = new QuadBuilder(), [dx, dy] = g.face, x0 = g.x, y0 = g.y, x1 = g.x + DIL, y1 = g.y + DIL;
+  if (dy !== 0) { const z = dy > 0 ? y1 : y0; qb.addWallQuad(x0, BASE, z, x1, BASE, z, h - BASE, 0, 0, dy, x0); }
+  else { const px = dx > 0 ? x1 : x0; qb.addWallQuad(px, BASE, y0, px, BASE, y1, h - BASE, dx, 0, 0, y0); }
+  return qb.toGeometry();
+}
+
 function makeSkyDome() {
   const mat = new THREE.ShaderMaterial({
     uniforms: {
@@ -2868,7 +2878,7 @@ export class Renderer {
     // cargan alrededor de la cámara (y se sueltan al alejarse, como en la
     // partida), con la vegetación de los muros y el vestido de los biomas.
     // Al empezar la partida el mundo cambia y todo esto se libera.
-    if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf });
+    if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf, buildFlushPatch });
     this.stream.update(a, dt, { maxR: 150 });   // ligero: sólo alrededor del plano
     floorUniforms.uWallMask.value = this.wallMasks?.[0] || null;
     floorUniforms.uMaskSize.value.set(w.W, w.H);
@@ -3132,7 +3142,7 @@ export class Renderer {
     // mismo fotograma, y sus colisionadores tienen que existir cuando la
     // cámara comprueba los muros; si no, el primer fotograma podía quedar
     // detrás de un muro que aún no estaba cargado.
-    if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf });
+    if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf, buildFlushPatch });
     this.stream.update(game, this._dt ?? 0.016);
     this.courts?.update(p,this._visOn && this._visFloor===p.floor ? this._vis:null);
     this.arcade?.update(p,this._dt ?? 0.016);

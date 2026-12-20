@@ -20,6 +20,7 @@ import { expandWorld, GATE_BASE } from './worldx.js';
 import { buildCourts, excavate } from './recintos.js';
 import { buildBiomeLayer } from './biomeworld.js';
 import { buildExploreLayer } from './exploreworld.js';
+import { carveHollows } from './hollows.js';
 import { buildPopulation } from './population.js';
 import { buildParkourLayer } from './parkour.js';
 import { sectorName, isLegacy } from './sectors.js';
@@ -99,6 +100,10 @@ export class World {
     // (fuera de la Región 1, sin azar, después de todo lo anterior)
     this.chamber = World.legacyOnly || World.noChamber ? null : carveGuardianChamber(this, { T, FL });
     this.courts = this.courtVersion && this.pk ? buildCourts(this,T,DIL) : [];
+    // EXP-01: espacios interiores en la masa sólida de la expansión (salas,
+    // pasadizos, refugios, cámaras…). Lo último, con azar propio: los portones
+    // van al final de w.gates y nada de lo anterior se mueve.
+    this.hollows = World.legacyOnly || World.noHollows ? null : carveHollows(this, { T, FL, DIL });
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */
@@ -821,6 +826,7 @@ export class World {
     if (di < 0) return false;
     const d = this.doorAt(di);
     if (d.open >= 0.999) return false;
+    if (d.flush && d.open < 0.05) return true;   // EXP-01: portón enrasado cerrado = muro
     const ccx = d.x + DIL / 2, ccy = d.y + DIL / 2;
     const u = d.axis === 'v' ? x - ccx : y - ccy; // a lo largo del muro
     const n = d.axis === 'v' ? y - ccy : x - ccx; // a lo largo del paso
