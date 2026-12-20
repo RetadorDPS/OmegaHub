@@ -340,6 +340,10 @@ export function profileOf(id, night) {
 
 /** Especies de un bioma para un sector de cierto peligro. */
 export function speciesFor(biome, danger, layer = 1) {
+  // EXP-01B: la Región 3 llega a peligro 5 y las especies están definidas hasta 4.
+  // Para ELEGIR especie se usa como mucho 4 (el peligro 5 se nota en niveles y
+  // rangos). En la R1 y la R2 nada pasa de 4: allí no cambia nada.
+  danger = Math.min(danger, 4);
   return SPECIES_IDS.filter((id) => {
     const S = SPECIES[id];
     return (S.layer || 1) === layer && S.biomes.includes(biome) && danger >= S.danger[0] && danger <= S.danger[1];

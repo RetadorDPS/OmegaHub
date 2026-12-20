@@ -99,6 +99,8 @@ const R = await page.evaluate(async () => {
   }
   // --- puertas selladas: nunca se abren
   out.sealed = w.gates.filter((x) => x.kind === 'sealed').map((x) => ({ open: x.open, blocks: !passable(x) }));
+  // EXP-01B: con la Región 3, la Puerta de Hierro deja de estar sellada (puerta con palanca hacia las Murallas)
+  out.hierroR3 = !!w.links?.find((r) => r.hierro && r.b === 'r03.s04');
   // --- cofre y veta
   const chest = w.pois.find((q) => q.kind === 'chest');
   const before = { ...p.mats }, coins0 = p.coins || 0;
@@ -184,7 +186,7 @@ ok(R.brecha.exists && R.brecha.lever && R.brecha.closedBlocks && R.brecha.passab
 ok(R.lockedLow?.target === 0 && R.lockedHigh?.target === 1 && R.lockedHigh?.passable, `reja con nivel: cerrada a nivel 1, abierta con el nivel pedido (${JSON.stringify(R.lockedHigh)})`);
 ok(R.secretBefore?.hidden && R.secretBefore?.blocks && !R.secretAfter?.hidden && R.secretAfter?.passable && R.secretAfter?.saved, 'pasaje secreto: oculto y cerrado hasta examinar la grieta; luego abierto y guardado');
 ok(R.onewayBack < 0.05 && R.onewayFrom > 0.5, `sentido único: cerrado desde atrás (${R.onewayBack}), se abre desde su lado (${R.onewayFrom})`);
-ok(R.sealed.length >= 2 && R.sealed.every((x) => x.open === 0 && x.blocks), `puertas selladas (misiones futuras): ${R.sealed.length}, cerradas`);
+ok(R.sealed.length >= (R.hierroR3 ? 1 : 2) && R.sealed.every((x) => x.open === 0 && x.blocks), `puertas selladas (misiones futuras): ${R.sealed.length}, cerradas${R.hierroR3 ? ' (la de Hierro ya abre a la Región 3)' : ''}`);
 ok(R.chest.opened && R.chest.gotMats && R.chest.coins > 0 && R.chestTwice, `cofre: botín una sola vez (+${R.chest.coins} piezas y materiales)`);
 ok(R.mat.got > 0 && R.mat.taken && R.mat.regrown, 'veta: se arranca, desaparece y vuelve a crecer a los 3 días');
 ok(R.refugeHeal > 0, `refugio: recupera vida (+${R.refugeHeal} en 2 s)`);

@@ -2405,6 +2405,23 @@ export class Renderer {
       }
     }
     this._camFwd.set(arm.fx, arm.fy, arm.fz);
+    // EXP-01B: histéresis al volver de un brazo alto (espalda contra un muro)
+    // al normal. Si el brazo nuevo sólo cambia la altura (mismo rumbo) y por
+    // la dirección actual hay más hueco, se sigue con la actual: al girar de
+    // «encima de la cabeza» a «detrás» la dirección intermedia apunta al muro
+    // de atrás y la cámara se acercaba 0,6–0,7 m de golpe al alejarse de él
+    // (test-camara, «al dejar el obstáculo»). Cambia cuando el brazo nuevo
+    // da tanto hueco como el actual: entonces el giro ya no choca.
+    if (this._armDir) {
+      const A = this._armDir, hA = Math.hypot(A.x, A.z), hN = Math.hypot(arm.fx, arm.fz);
+      const sameHeading = hA < 0.35 || (hN > 1e-3 && (A.x * arm.fx + A.z * arm.fz) / (hA * hN) > 0.96);
+      if (sameHeading && Math.abs(A.y - arm.fy) > 0.05) {
+        const gv = camSweep(w, p.floor, p.x, originY, p.y, A.x, A.y, A.z, arm.L, camR);
+        const h = this._camHits(p.floor, p.x, originY, p.y, arm.L, 0.25, true);
+        const curFree = Math.min(gv, h < arm.L ? Math.max(0, h - camR) : arm.L);
+        if (curFree > arm.free + 0.05) this._camFwd.copy(A);
+      }
+    }
     // dirección suavizada (cambiar de brazo no da un salto)
     if (!this._armDir) this._armDir = this._camFwd.clone();
     this._armDir.lerp(this._camFwd, Math.min(1, dt * 8)).normalize();

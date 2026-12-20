@@ -60,6 +60,7 @@ await page.evaluate(() => {
       for (const [dx, dy] of dirs) {
         let ok = true;
         for (let s = -4; s <= 8 && ok; s++) ok = free(f, x + dx * s, y + dy * s) && !free(f, x + dx * s - dy * 1.2, y + dy * s + dx * 1.2) && !free(f, x + dx * s + dy * 1.2, y + dy * s - dx * 1.2);
+        for (let s = 9; s <= 14 && ok; s++) ok = free(f, x + dx * s, y + dy * s);   // EXP-01B: el paseo es de 13,5 m; antes sólo se miraban 8 y a veces acababa dentro de un muro
         if (ok) return { x, y, dir: Math.atan2(dy, dx) };
       }
     }
@@ -75,7 +76,7 @@ await page.evaluate(() => {
       for (const [dx, dy] of dirs) {
         // detrás, muro de verdad (dos casillas de muro, no un accesorio)
         if (w.typeAt(f, Math.floor(x - dx), Math.floor(y - dy)) !== 1 || w.typeAt(f, Math.floor(x - 2 * dx), Math.floor(y - 2 * dy)) !== 1) continue;
-        let ok = true; for (let s = 1; s <= 4 && ok; s++) ok = free(f, x + dx * s, y + dy * s);
+        let ok = true; for (let s = 1; s <= 11 && ok; s++) ok = free(f, x + dx * s, y + dy * s);   // EXP-01B: 11 m (se aleja 10 m del muro)
         if (ok) return { x, y, dir: Math.atan2(dy, dx) };
       }
     }
@@ -148,7 +149,10 @@ if (tight) {
 const moves = await page.evaluate(() => {
   const g = window.__maze.game, R = g.renderer, p = g.player;
   const s = window.__corr(0); window.__place(s);
-  for (let i = 0; i < 40; i++) window.__frame();
+  // EXP-01B: y0 con la cámara ya quieta (antes se tomaba a los 40 fotogramas,
+  // a veces aún bajando tras la prueba anterior: «vuelve a 0,10 m» era eso)
+  let yPrev = -1e9, still = 0;
+  for (let i = 0; i < 240 && still < 10; i++) { window.__frame(); const y = R.camera.position.y; still = Math.abs(y - yPrev) < 1e-3 ? still + 1 : 0; yPrev = y; }
   const y0 = R.camera.position.y;
   let camMax = -1e9, camMin = 1e9;
   p.mv.st = 'air';

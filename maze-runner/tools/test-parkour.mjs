@@ -565,7 +565,16 @@ const strm = await page.evaluate(async () => {
   // DESPUÉS de construir la capa (y actualizan stats.feats); según la semilla del día hay o no
   // recintos. Determinista = la capa reconstruida es un prefijo exacto de w.pk.feats y los
   // escondites coinciden
-  const same = L2.feats.length > 0 && L2.feats.length <= w.pk.feats.length && L2.feats.every((f, i) => f.k === w.pk.feats[i].k && f.x0 === w.pk.feats[i].x0 && f.y0 === w.pk.feats[i].y0) && L2.caches.map((c) => c.id).join() === w.pk.caches.map((c) => c.id).join();
+  // EXP-01B: antes se comparaba con la capa reconstruida sobre la rejilla FINAL, pero los
+  // espacios interiores (EXP-01) y los pasos a la R3 se tallan DESPUÉS de construir la capa:
+  // según la semilla no podía coincidir (fallaba ya en 69fddce con 42 y 12345). Determinista
+  // de verdad = el mismo mundo construido otra vez da la misma capa (y la reconstrucción
+  // sobre la misma rejilla, siempre la misma).
+  const w2 = new WM.World(w.seed, w.art053, w.courtVersion);
+  const fk = (L) => L.feats.map((f) => `${f.k}:${f.x0}:${f.y0}`), key = (L) => fk(L).join('|') + '#' + L.caches.map((c) => c.id).join();
+  const A = fk(w2.pk), B = fk(w.pk);   // f7c5: los recintos de Arte 05 pueden añadir piezas al final en la partida
+  const L3 = st.buildParkourLayer(w, { T: WM.T, FL: WM.FL });
+  const same = L2.feats.length > 0 && A.length > 0 && A.length <= B.length && A.every((k, i) => k === B[i]) && w2.pk.caches.map((c) => c.id).join() === w.pk.caches.map((c) => c.id).join() && key(L2) === key(L3);
   // consultas por fotograma
   const q0 = performance.now(); let n = 0;
   for (let i = 0; i < 20000; i++) { const x = 40 + (i * 37) % 700, y = 40 + (i * 53) % 700; if (w.pk.blocked(0, x, y, 0.4, null)) n++; }
