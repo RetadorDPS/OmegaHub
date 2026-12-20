@@ -49,6 +49,20 @@ export const ARMADURA_VISIBLE = { on: true };
 /** Armaduras que ponen un cuerpo entero (id del catálogo → archivo). */
 export const CUERPOS_ARMADURA = { marea: 'Marea' };
 const ARCHIVO = { ...Object.fromEntries(PERSONAJES.map((x) => [x.id, x.file])), marea: 'Marea' };
+/* M13-B.6 · Cuerpos del lote Tripo 02 con piel sobre el mismo esqueleto (tools/m13b/cuerpos): personas, criaturas
+   bípedas y armaduras de cuerpo entero. Plantilla «t2/<archivo>» → models/tripo02/juego/cuerpos/<archivo>.glb.
+   No se guardan en la partida: los pide el laboratorio de modelos (p.cuerpoT2) y, cuando se conecten, los PNJ y las
+   criaturas del otro equipo. */
+export const CUERPOS_T2 = [
+  'explorador', 'exploradora', 'cazador', 'viajero-calavera',
+  'armadura-acero', 'armadura-azul', 'armadura-carmesi', 'armadura-nocturna', 'armadura-verde', 'traje-viajero',
+  'esqueleto-asta', 'esqueleto-pesado', 'demonio-guardia', 'demonio-alado', 'golem', 'gigante-glacial', 'aleta-glacial',
+  'entidad-hielo', 'licantropo-guerrero', 'minotauro', 'minotauro-martillo', 'bosque', 'campana', 'corona-nocturna',
+  'oyente', 'espectro', 'licantropo',
+];
+const DIR_T2 = 'models/tripo02/juego/cuerpos/';
+const rutaPlantilla = (k) => (k.startsWith('t2/') ? DIR_T2 + k.slice(3) : DIR + k) + '.glb';
+const base = (k) => k.replace(/-m$/, '');
 const CLAVE = 'mazerunner.tripo01';
 
 /* ------------------------------------------------ elección (sólo ensayo) */
@@ -72,6 +86,7 @@ export function elegir(game, cambio) {
 /** Archivo del cuerpo que toca (null: el del explorador). */
 function quien(p) {
   if (!p) return null;
+  if (p.cuerpoT2 && CUERPOS_T2.includes(p.cuerpoT2)) return 't2/' + p.cuerpoT2;   // M13-B.6 (laboratorio, PNJ)
   const arm = CUERPOS_ARMADURA[p.armor?.torso];   // Marea puesta (inventario real)
   if (arm) return arm;
   const e = p.tripo;                               // partida de ensayo
@@ -88,7 +103,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const plantillas = new Map();   // 'Mateo' / 'Mateo-m' → promesa de { geometry, material, pos, inv }
 function plantilla(k) {
   if (!plantillas.has(k))
-    plantillas.set(k, loader.loadAsync(DIR + k + '.glb').then((gl) => {
+    plantillas.set(k, loader.loadAsync(rutaPlantilla(k)).then((gl) => {
       let sm = null;
       gl.scene.traverse((o) => { if (o.isSkinnedMesh) sm = o; });
       if (!sm) throw new Error('sin malla con piel: ' + k);
@@ -96,7 +111,7 @@ function plantilla(k) {
       sm.skeleton.bones.forEach((b, i) => { pos.set(b.name, b.position.clone()); inv.set(b.name, sm.skeleton.boneInverses[i].clone()); });
       const m = sm.material;
       // los metales de Marea reflejan el entorno como el resto de armaduras del juego original
-      if (k.startsWith('Marea')) metalEnv(m, 0.55);
+      if (k.startsWith('Marea') || k.startsWith('t2/armadura')) metalEnv(m, 0.55);
       m.userData.tripo01 = k;
       sm.skeleton.dispose();
       return { k, geometry: sm.geometry, material: m, pos, inv };
@@ -236,7 +251,7 @@ export function despuesTripo(g, p) {
   const want = quien(p);
   if (!want && !g.userData.tripo?.pend) return;
   const S = estado(g);
-  const k = want ? want + (alta ? '' : '-m') : null;
+  const k = want ? want + (alta || want.startsWith('t2/') ? '' : '-m') : null;   // Tripo 02: una sola calidad
   if (k !== S.pend) {   // otra identidad, Marea puesta o quitada, u otra calidad
     S.pend = k;
     cambiar(g, S, k);
@@ -247,7 +262,7 @@ export function despuesTripo(g, p) {
   S.pelvis.position.multiplyScalar(S.r);
   // M12: las suelas de Tripo bajan más que el calzado del explorador (medido en reposo: Mateo 3,3 cm,
   // Iria 3,1, Marea 4,1). Se sube el cuerpo entero (y lo que lleva) para que pise el suelo sin hundirse.
-  const sube = SUELA[S.k.split('-')[0]] || 0;
+  const sube = SUELA[base(S.k)] || 0;
   if (sube) {
     const par = S.pelvis.parent;
     par.updateWorldMatrix(true, false);
@@ -262,7 +277,7 @@ export function despuesTripo(g, p) {
   if (!u._tripoPiel) { u._tripoPiel = []; u.root.traverse((o) => { if (o.isSkinnedMesh) u._tripoPiel.push(o); }); }
   // M12: sobre Mateo e Iria se ven las armaduras de siempre (juego original, Blender y élite: van atadas a los
   // mismos huesos, que ya tienen sus medidas); Marea, que es un cuerpo entero, las tapa todas
-  const armadura = S.k?.startsWith('Marea') || !ARMADURA_VISIBLE.on;
+  const armadura = S.k?.startsWith('Marea') || S.k?.startsWith('t2/') || !ARMADURA_VISIBLE.on;   // cuerpos enteros
   // de la cabeza cuelgan el retrato del explorador, su pelo, gafas y sombreros (fuera siempre) y los yelmos
   // del juego original (se quedan sobre Mateo e Iria)
   const piezas = new Set(Object.values(u.armor?.built || {}).flat());

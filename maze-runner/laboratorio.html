@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <link rel="icon" href="data:," />
+  <title>Maze Runner — Laboratorio de modelos</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --oro: #d8b46a; --oro2: #f0d79a; --piedra: #15181c; --piedra2: #1d2126; --borde: #d8b46a40; --tinta: #e9e1cf; --gris: #9a948a;
+      --juego: #5fbf6a; --listo: #4f8fe6; --adaptar: #d99a3a; --reserva: #7b7f86;
+      --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px);
+    }
+    html, body { margin: 0; height: 100%; background: #0d0f12; color: var(--tinta); font: 13px/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; overflow: hidden; }
+    #vista { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; }
+    .panel { position: fixed; background: linear-gradient(180deg, #1b1f24ee, #121519ee); border: 1px solid var(--borde); border-radius: 10px; box-shadow: 0 6px 24px #0008; backdrop-filter: blur(6px); }
+    h1 { margin: 0; font: 600 14px/1.2 Georgia, 'Times New Roman', serif; letter-spacing: 0.06em; color: var(--oro2); text-transform: uppercase; }
+    h2 { margin: 0 0 4px; font: 600 17px/1.2 Georgia, serif; color: var(--oro2); }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    /* lista */
+    #izq { top: calc(8px + var(--st)); left: calc(8px + var(--sl)); bottom: calc(8px + var(--sb)); width: 260px; display: flex; flex-direction: column; padding: 10px; gap: 8px; }
+    #izq header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    #buscar { width: 100%; background: #0c0e11; border: 1px solid var(--borde); border-radius: 6px; color: var(--tinta); padding: 6px 8px; font: inherit; }
+    #resumen { display: flex; flex-wrap: wrap; gap: 4px; }
+    #resumen button { background: #0c0e11; border: 1px solid #ffffff18; border-radius: 12px; padding: 2px 8px; font-size: 11px; }
+    #resumen button.on { border-color: var(--oro); color: var(--oro2); }
+    #lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; overscroll-behavior: contain; }
+    #lista .grupo { margin: 8px 2px 4px; font: 600 11px Georgia, serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--oro); display: flex; justify-content: space-between; }
+    #lista .grupo span { color: var(--gris); }
+    #lista button { display: block; width: 100%; text-align: left; background: none; border: 1px solid transparent; border-radius: 6px; padding: 5px 6px 5px 22px; position: relative; }
+    #lista button small { display: block; color: var(--gris); font-size: 10.5px; }
+    #lista button:hover { background: #ffffff0a; }
+    #lista button.on { background: #d8b46a1c; border-color: var(--borde); }
+    #lista button i { position: absolute; left: 7px; top: 10px; }
+    i[class^="e-"] { display: inline-block; width: 9px; height: 9px; border-radius: 2px; transform: rotate(45deg); margin-right: 6px; vertical-align: 1px; }
+    i.e-juego { background: var(--juego); } i.e-listo { background: var(--listo); } i.e-adaptar { background: var(--adaptar); border-radius: 50%; transform: none; } i.e-reserva { background: transparent; border: 1.5px solid var(--reserva); }
+    /* ficha */
+    #ficha { top: calc(8px + var(--st)); right: calc(8px + var(--sr)); width: 300px; max-height: calc(100dvh - 110px - var(--st) - var(--sb)); overflow-y: auto; padding: 12px; }
+    #ficha p { margin: 6px 0; }
+    #ficha .estado { font-weight: 600; }
+    #ficha .estado span { font-weight: 400; color: var(--gris); }
+    #ficha table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 12px; }
+    #ficha th { text-align: left; color: var(--gris); font-weight: 400; padding: 3px 6px 3px 0; vertical-align: top; white-space: nowrap; }
+    #ficha td { padding: 3px 0; }
+    #ficha code { font-size: 11px; color: var(--oro2); word-break: break-all; }
+    #ficha .opt { display: block; margin-top: 8px; color: var(--gris); }
+    #ficha .cargando { color: var(--oro2); }
+    #ficha .error { color: #ff8a7a; }
+    body.ficha-cerrada #ficha { display: none; }
+    /* animaciones */
+    #pie { left: calc(276px + var(--sl)); right: calc(8px + var(--sr)); bottom: calc(8px + var(--sb)); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    #anims { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
+    #anims button { flex: none; background: linear-gradient(180deg, #2a2620, #1a1815); border: 1px solid var(--borde); border-radius: 6px; padding: 7px 12px; white-space: nowrap; }
+    #anims button.on { border-color: var(--oro); color: #1a1408; background: linear-gradient(180deg, var(--oro2), var(--oro)); font-weight: 600; }
+    #barra { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--gris); font-size: 11.5px; }
+    #barra .botones { display: flex; gap: 6px; }
+    #barra button { background: #0c0e11; border: 1px solid var(--borde); border-radius: 6px; padding: 4px 9px; }
+    #botonLista, #botonFicha { display: none; }
+    a { color: var(--oro2); }
+    /* móvil en horizontal: la lista se abre por encima */
+    @media (max-width: 900px), (max-height: 520px) {
+      #izq { width: 230px; transform: translateX(calc(-100% - 20px - var(--sl))); transition: transform 0.2s; z-index: 3; }
+      body.lista-abierta #izq { transform: none; }
+      #pie { left: calc(8px + var(--sl)); }
+      #botonLista, #botonFicha { display: inline-block; }
+      #ficha { width: 240px; font-size: 12px; max-height: calc(100dvh - 104px - var(--st) - var(--sb)); }
+      #ficha h2 { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="vista"></canvas>
+  <aside id="izq" class="panel">
+    <header><h1>Laboratorio de modelos</h1></header>
+    <input id="buscar" type="search" placeholder="Buscar modelo…" autocomplete="off" />
+    <div id="resumen"></div>
+    <ul id="lista"></ul>
+  </aside>
+  <section id="ficha" class="panel"></section>
+  <footer id="pie" class="panel">
+    <div id="anims"></div>
+    <div id="barra">
+      <span id="medidas"></span>
+      <span class="botones">
+        <button type="button" id="botonLista" title="Lista de modelos">☰ Modelos</button>
+        <button type="button" id="botonFicha" title="Ficha">Ficha</button>
+        <button type="button" id="girar" title="Giro automático">⟲ Girar</button>
+        <button type="button" id="reencuadrar" title="Volver al encuadre (doble toque)">⌖ Encuadre</button>
+        <a href="index.html">Volver al juego</a>
+      </span>
+    </div>
+  </footer>
+  <script type="module" src="src/laboratorio/laboratorio.js"></script>
+</body>
+</html>

@@ -34,9 +34,18 @@ export const REGISTRO = [
     // zancada que crece al correr (galope largo), salto con patas recogidas, retroceso al recibir
     zancada: 0.55, salto: 0.62, retroceso: 1,
   },
-  // Preparado y apagado: misma familia de cuadrúpedos, pero en pose de paso (patas cruzadas):
-  // necesita reponerse a cuatro apoyos antes de usar la marcha procedural sin deslizar.
-  { id: 't2.fauna.depredador', estado: 'reserva', especie: 'carronero', archivo: null, reserva: null },
+  // M13-B.6 · Cuadrúpedos preparados y APAGADOS en la partida (estado 'reserva', sin especie): mismo esqueleto y marcha
+  // que el lobo, medidos y pesados por tools/m13b/cuadrupedos.mjs. Se ven y se animan en el laboratorio de modelos
+  // (wild05(especie, entradaT2(id))). Para usarlos en el mundo basta con darles «especie» y estado 'activo' (lo decide
+  // el equipo de mundo y ecosistema; docs/m13b/README.md §conexiones).
+  { id: 't2.fauna.depredador', estado: 'reserva', especie: null, archivo: 'depredador.glb', reserva: null, anat: [0.307, 0.314, 0.22, 0.78, 0.236, 0.144, 1.047], pasos: [0.6, 0.42, 0.15, 0.018], zancada: 0.5, salto: 0.7, retroceso: 1 },
+  { id: 't2.fauna.leopardo', estado: 'reserva', especie: null, archivo: 'leopardo.glb', reserva: null, anat: [0.366, 0.375, 0.22, 0.78, 0.282, 0.172, 0.794], pasos: [0.606, 0.38, 0.13, 0.018], zancada: 0.5, salto: 0.75, retroceso: 1 },
+  { id: 't2.fauna.jabali', estado: 'reserva', especie: null, archivo: 'jabali.glb', reserva: null, anat: [0.227, 0.232, 0.22, 0.78, 0.174, 0.106, 0.992], pasos: [0.628, 0.33, 0.09, 0.027], zancada: 0.5, salto: 0.3, retroceso: 1 },
+  { id: 't2.fauna.ciervo', estado: 'reserva', especie: null, archivo: 'ciervo.glb', reserva: null, anat: [0.323, 0.33, 0.22, 0.78, 0.248, 0.151, 1.488], pasos: [0.6, 0.4, 0.16, 0.016], zancada: 0.5, salto: 0.5, retroceso: 1 },
+  { id: 't2.fauna.toro-yeti', estado: 'reserva', especie: null, archivo: 'toro-yeti.glb', reserva: null, anat: [0.644, 0.659, 0.22, 0.78, 0.496, 0.302, 1.874], pasos: [0.664, 0.25, 0.12, 0.035], zancada: 0.5, salto: 0.2, retroceso: 1 },
+  { id: 't2.fauna.castor', estado: 'reserva', especie: null, archivo: 'castor.glb', reserva: null, anat: [0.516, 0.528, 0.22, 0.78, 0.397, 0.242, 0.419], pasos: [0.66, 0.3, 0.07, 0.03], zancada: 0.5, salto: 0.15, retroceso: 1 },
+  { id: 't2.fauna.ignarion', estado: 'reserva', especie: null, archivo: 'ignarion.glb', reserva: null, anat: [0.565, 0.578, 0.22, 0.78, 0.435, 0.265, 1.764], pasos: [0.6, 0.4, 0.15, 0.02], zancada: 0.5, salto: 0.6, retroceso: 1 },
+  { id: 't2.fauna.coloso-glacial', estado: 'reserva', especie: null, archivo: 'coloso-glacial.glb', reserva: null, anat: [0.543, 0.555, 0.22, 0.78, 0.418, 0.255, 2.867], pasos: [0.68, 0.22, 0.12, 0.04], zancada: 0.5, salto: 0, retroceso: 1 },
   // Cofre con la tapa separada y bisagra (tools/tripo02/py/cofre.py). Sustituye la caja procedural
   // de los cofres en alto (parkour3d) y de los de la expansión (stream3d); la cripta dorada y los
   // alijos de descubrimiento siguen con su modelo propio.
@@ -67,6 +76,11 @@ function lotesApagados() {
 /** Para pruebas y el panel de desarrollo. */
 export function activarLote(on) { apagado = !on; }
 
+/** Una entrada del registro por su ID, esté activa o no (laboratorio de modelos). */
+export function entradaT2(id) {
+  const r = REGISTRO.find((x) => x.id === id);
+  return r && r.archivo ? { ...r, ruta: LOTE + r.archivo } : null;
+}
 /** La pieza activa que representa a una especie, o null (se queda la de siempre). */
 export function sustitutoFauna(especie) {
   const r = porEspecie.get(especie);
