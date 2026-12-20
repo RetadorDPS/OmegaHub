@@ -1,0 +1,340 @@
+{
+ "espada-acero": {
+  "id": "espada_acero",
+  "tipo": "espada",
+  "largo": 1.05,
+  "alto": 0.9808,
+  "escala": 1.0706,
+  "guarda": 0.6949,
+  "puno": 0.8339,
+  "puntaAbajo": true,
+  "filoX": false,
+  "punta": 0.8925,
+  "archivos": [
+   {
+    "archivo": "espada-acero",
+    "tri": 3630,
+    "kb": 185
+   },
+   {
+    "archivo": "espada-acero-m",
+    "tri": 1980,
+    "kb": 80
+   }
+  ]
+ },
+ "espada-clara": {
+  "id": "espada_clara",
+  "tipo": "espada",
+  "largo": 1.1,
+  "alto": 0.9812,
+  "escala": 1.121,
+  "guarda": 0.6746,
+  "puno": 0.8218,
+  "puntaAbajo": true,
+  "filoX": false,
+  "punta": 0.9213,
+  "archivos": [
+   {
+    "archivo": "espada-clara",
+    "tri": 3628,
+    "kb": 201
+   },
+   {
+    "archivo": "espada-clara-m",
+    "tri": 1978,
+    "kb": 86
+   }
+  ]
+ },
+ "espada-marfil": {
+  "id": "espada_marfil",
+  "tipo": "espada",
+  "largo": 1.3,
+  "alto": 0.981,
+  "escala": 1.3251,
+  "guarda": 0.7563,
+  "puno": 0.8585,
+  "puntaAbajo": true,
+  "filoX": false,
+  "punta": 1.1375,
+  "archivos": [
+   {
+    "archivo": "espada-marfil",
+    "tri": 3628,
+    "kb": 239
+   },
+   {
+    "archivo": "espada-marfil-m",
+    "tri": 1978,
+    "kb": 97
+   }
+  ]
+ },
+ "hacha-doble": {
+  "id": "hacha_gemela",
+  "tipo": "hacha",
+  "largo": 1.12,
+  "alto": 0.9805,
+  "escala": 1.1423,
+  "puno": 0.1569,
+  "cabeza": 0.7763,
+  "filoX": false,
+  "punta": 0.9408,
+  "regaton": -0.1792,
+  "archivos": [
+   {
+    "archivo": "hacha-doble",
+    "tri": 3630,
+    "kb": 228
+   },
+   {
+    "archivo": "hacha-doble-m",
+    "tri": 1980,
+    "kb": 91
+   }
+  ]
+ },
+ "hacha-lava": {
+  "id": "hacha_lava",
+  "tipo": "hacha",
+  "largo": 1.05,
+  "alto": 0.9806,
+  "escala": 1.0708,
+  "puno": 0.1569,
+  "cabeza": 0.7354,
+  "filoX": false,
+  "punta": 0.882,
+  "regaton": -0.168,
+  "archivos": [
+   {
+    "archivo": "hacha-lava",
+    "tri": 3630,
+    "kb": 240
+   },
+   {
+    "archivo": "hacha-lava-m",
+    "tri": 2000,
+    "kb": 95
+   }
+  ]
+ },
+ "hacha-ornada": {
+  "id": "hacha_ornada",
+  "tipo": "hacha",
+  "largo": 1.15,
+  "alto": 0.9797,
+  "escala": 1.1739,
+  "puno": 0.1572,
+  "cabeza": 0.8169,
+  "filoX": false,
+  "punta": 0.966,
+  "regaton": -0.184,
+  "archivos": [
+   {
+    "archivo": "hacha-ornada",
+    "tri": 3630,
+    "kb": 254
+   },
+   {
+    "archivo": "hacha-ornada-m",
+    "tri": 1980,
+    "kb": 99
+   }
+  ]
+ },
+ "baston": {
+  "id": "baston_vigia",
+  "tipo": "baston",
+  "largo": 1.75,
+  "alto": 0.9804,
+  "escala": 1.7849,
+  "puno": 0.4119,
+  "cabeza": 0.7763,
+  "filoX": false,
+  "punta": 1.015,
+  "regaton": -0.735,
+  "archivos": [
+   {
+    "archivo": "baston",
+    "tri": 3624,
+    "kb": 205
+   },
+   {
+    "archivo": "baston-m",
+    "tri": 2900,
+    "kb": 103
+   }
+  ]
+ },
+ "lanza-hueso": {
+  "id": "lanza_hueso",
+  "tipo": "lanza",
+  "largo": 2.35,
+  "alto": 0.9808,
+  "escala": 2.3961,
+  "puno": 0.2501,
+  "punta": -1.7507,
+  "regaton": 0.5993,
+  "archivos": [
+   {
+    "archivo": "lanza-hueso",
+    "tri": 3628,
+    "kb": 241
+   },
+   {
+    "archivo": "lanza-hueso-m",
+    "tri": 1976,
+    "kb": 100
+   }
+  ]
+ },
+ "lanza-ornada": {
+  "id": "lanza_ornada",
+  "tipo": "lanza",
+  "largo": 2.35,
+  "alto": 0.9808,
+  "escala": 2.396,
+  "puno": 0.2501,
+  "punta": -1.7508,
+  "regaton": 0.5992,
+  "archivos": [
+   {
+    "archivo": "lanza-ornada",
+    "tri": 3626,
+    "kb": 190
+   },
+   {
+    "archivo": "lanza-ornada-m",
+    "tri": 1974,
+    "kb": 83
+   }
+  ]
+ },
+ "lanza-roja": {
+  "id": "lanza_roja",
+  "tipo": "lanza",
+  "largo": 2.35,
+  "alto": 0.9806,
+  "escala": 2.3966,
+  "puno": 0.2503,
+  "punta": -1.7508,
+  "regaton": 0.5993,
+  "archivos": [
+   {
+    "archivo": "lanza-roja",
+    "tri": 3630,
+    "kb": 236
+   },
+   {
+    "archivo": "lanza-roja-m",
+    "tri": 1980,
+    "kb": 96
+   }
+  ]
+ },
+ "arco-de-marfil": {
+  "id": "arco_marfil",
+  "tipo": "arco",
+  "largo": 1.45,
+  "alto": 0.9805,
+  "escala": 1.4788,
+  "puno": 0.4905,
+  "cuerdaArriba": [
+   0,
+   0.7141,
+   0.3222
+  ],
+  "cuerdaAbajo": [
+   0,
+   -0.7141,
+   0.3069
+  ],
+  "archivos": [
+   {
+    "archivo": "arco-de-marfil",
+    "tri": 3630,
+    "kb": 244
+   },
+   {
+    "archivo": "arco-de-marfil-m",
+    "tri": 1980,
+    "kb": 99
+   }
+  ]
+ },
+ "arco-oscuro": {
+  "id": "arco_oscuro",
+  "tipo": "arco",
+  "largo": 1.45,
+  "alto": 0.9798,
+  "escala": 1.4799,
+  "puno": 0.4902,
+  "cuerdaArriba": [
+   0,
+   0.7141,
+   0.3417
+  ],
+  "cuerdaAbajo": [
+   0,
+   -0.7141,
+   0.3423
+  ],
+  "archivos": [
+   {
+    "archivo": "arco-oscuro",
+    "tri": 3630,
+    "kb": 213
+   },
+   {
+    "archivo": "arco-oscuro-m",
+    "tri": 1980,
+    "kb": 91
+   }
+  ]
+ },
+ "escudo-facetado": {
+  "id": "escudo_facetado",
+  "tipo": "escudo",
+  "largo": 0.78,
+  "alto": 0.9799,
+  "escala": 0.796,
+  "frente": "+X",
+  "ancho": 0.4463,
+  "grosor": 0.1355,
+  "archivos": [
+   {
+    "archivo": "escudo-facetado",
+    "tri": 3628,
+    "kb": 187
+   },
+   {
+    "archivo": "escudo-facetado-m",
+    "tri": 2108,
+    "kb": 81
+   }
+  ]
+ },
+ "escudo-punta": {
+  "id": "escudo_punta",
+  "tipo": "escudo",
+  "largo": 0.95,
+  "alto": 0.9803,
+  "escala": 0.9691,
+  "frente": "+X",
+  "ancho": 0.538,
+  "grosor": 0.1502,
+  "archivos": [
+   {
+    "archivo": "escudo-punta",
+    "tri": 3626,
+    "kb": 229
+   },
+   {
+    "archivo": "escudo-punta-m",
+    "tri": 2514,
+    "kb": 100
+   }
+  ]
+ }
+}

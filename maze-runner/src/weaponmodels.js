@@ -390,9 +390,79 @@ export function makeArrow(scale = 1) {
 }
 
 /** Arma apuntando hacia -Z, con el agarre principal en el origen. */
+/* M13-B.2: arco con modelo GLB (Tripo 02, EXTERNOS.bow). El modelo ya viene en el marco del juego (palas en Y,
+   cuerda en +Z, puño en el origen) con las puntas de la cuerda medidas. Al tensar, las palas se doblan hacia la
+   cuerda con un morph (como bend07) calculado una vez por geometría: el GLB va cuantizado, así que el
+   desplazamiento se calcula en el espacio del arco y se pasa al de cada malla. */
+const _m4 = new THREE.Matrix4(), _m3 = new THREE.Matrix3(), _pv = new THREE.Vector3(), _dv = new THREE.Vector3();
+function flexGLB(model, top, bot) {
+  const H = Math.min(top.y, -bot.y), start = 0.16 * H / 0.7, reach = 0.075 * H / 0.7, rise = 0.032 * H / 0.7;
+  const delta = (y, out) => {
+    const u = Math.min(1, Math.max(0, (Math.abs(y) - start) / ((y > 0 ? top.y : -bot.y) - start)));
+    const q = u * u * (1.55 - 0.55 * u);
+    return out.set(0, -Math.sign(y) * rise * q, reach * q);
+  };
+  model.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(model.matrixWorld).invert();
+  const parts = [];
+  model.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const geo = mesh.geometry;
+    if (!geo.userData.flexGLB) {
+      const p = geo.attributes.position, off = new Float32Array(p.count * 3);
+      _m4.multiplyMatrices(inv, mesh.matrixWorld);                  // malla → arco
+      _m3.setFromMatrix4(new THREE.Matrix4().copy(_m4).invert());   // desplazamientos arco → malla
+      for (let j = 0; j < p.count; j++) {
+        _pv.fromBufferAttribute(p, j).applyMatrix4(_m4);
+        delta(_pv.y, _dv);
+        if (!_dv.z) continue;
+        _dv.applyMatrix3(_m3);
+        off[3 * j] = _dv.x; off[3 * j + 1] = _dv.y; off[3 * j + 2] = _dv.z;
+      }
+      geo.morphTargetsRelative = true;
+      geo.morphAttributes.position = [new THREE.Float32BufferAttribute(off, 3)];
+      geo.userData.flexGLB = true;
+    }
+    mesh.updateMorphTargets();
+    parts.push(mesh.morphTargetInfluences);
+  });
+  const a = top.clone(), b = bot.clone(), da = delta(a.y, new THREE.Vector3()), db = delta(b.y, new THREE.Vector3());
+  let prev = -1;
+  return (draw) => {
+    const f = Math.max(0, Math.min(1, draw));
+    if (prev === f) return;
+    prev = f;
+    top.copy(a).addScaledVector(da, f);
+    bot.copy(b).addScaledVector(db, f);
+    for (const part of parts) if (part) part[0] = f;
+  };
+}
+function buildGLBBow(spec) {
+  const M = mats();
+  const g = new THREE.Group();
+  g.add(spec.model);
+  const strGeo = new THREE.CylinderGeometry(1, 1, 1, 4, 1);
+  const strings = [new THREE.Mesh(strGeo, M.string), new THREE.Mesh(strGeo, M.string)];
+  g.add(...strings);
+  const top = spec.top.clone(), bot = spec.bot.clone();
+  g.userData.bow = { design: true, glb: true, top, bot, strings };
+  g.userData.bow.flex = flexGLB(spec.model, top, bot);
+  spec.model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  setDesignBowDraw(g, 0);
+  return g;
+}
+
 export function makeWeapon(kind, opts = {}) {
   const M = mats();
   const g = new THREE.Group();
+  if (kind === 'bow' && opts.bowId && EXTERNOS.bow[opts.bowId]) {
+    const spec = EXTERNOS.bow[opts.bowId]();
+    if (spec) {
+      const b = buildGLBBow(spec);
+      applyWear(b, opts.wear);
+      g.add(b); g.userData.bowGroup = b; g.userData.bowId = opts.bowId; return g;
+    }
+  }
   if (kind === 'bow' && opts.bowId) {
     const U = WEAPON_DEFS[opts.bowId];
     const db = buildDesignBow(U?.bowBase || opts.bowId);
@@ -434,7 +504,10 @@ export function makeWeapon(kind, opts = {}) {
     g.add(blade, edge, guard, handle, pommel);
   } else if (kind === 'spear') {
     // extra M4.2: lanza de verdad (antes: el modelo del pack, finísimo — "un palillo")
-    g.add(applyWear(buildSpear(M, SPEAR_LOOKS[opts.spearId] || null), opts.wear));
+    // M13-B.2: lanzas GLB (Tripo 02) por EXTERNOS.spear; mientras cargan, la de siempre
+    const ext = EXTERNOS.spear[opts.spearId]?.();
+    g.add(applyWear(ext || buildSpear(M, SPEAR_LOOKS[opts.spearId] || null), opts.wear));
+    if (ext) g.userData.spearId = opts.spearId;
   } else if (kind === 'bow') {
     const bow = buildBow(M);
     g.add(bow);

@@ -46,3 +46,60 @@ Registro único por nombre de los anclajes que ya existen. No crea anclajes nuev
 
 Prueba (partida de ensayo, Mateo): todos los puntos salen con su hueso. La hoja está en la vaina (`pelvis`), el
 escudo en el brazo y el farol en la cadera.
+
+## B.2 · Las 14 armas y escudos de Tripo 02 en el juego
+
+Todas parten de copias derivadas: `tools/m13b/armas.mjs` lee `models/tripo02/<archivo>.glb` (no lo modifica) y
+escribe `models/tripo02/juego/<archivo>.glb` (~3 600 triángulos, mapas de 512 px) y `<archivo>-m.glb` (~2 000,
+256 px, perfil gráfico bajo). Mide cada pieza con un perfil de 48 franjas a lo largo del eje largo (guarda,
+empuñadura, cabeza, puntas de la cuerda, cara del escudo). Guarda las medidas en `tools/m13b/datos/armas.json`.
+
+| Arma | id | Familia | Largo | Hueco | Medido |
+|---|---|---|---|---|---|
+| espada-acero | `espada_acero` | espada larga | 1,05 m | hoja | guarda 0,69 · puño a 0,83 de alto |
+| espada-clara | `espada_clara` | espada larga | 1,10 m | hoja | guarda 0,67 |
+| espada-marfil | `espada_marfil` | espada pesada (2 manos) | 1,30 m | hoja | guarda 0,76 |
+| hacha-doble | `hacha_gemela` | hacha de guerra | 1,12 m | hoja | puño al 16 % desde abajo |
+| hacha-lava | `hacha_lava` | hacha de guerra | 1,05 m | hoja | idem |
+| hacha-ornada | `hacha_ornada` | hacha de guerra | 1,15 m | hoja | idem |
+| baston | `baston_vigia` | bastón | 1,75 m | hoja | puño al 42 % |
+| lanza-hueso / ornada / roja | `lanza_*` | lanza | 2,35 m | lanza | punta −1,75 · regatón +0,60 |
+| arco-de-marfil | `arco_marfil` | arco | 1,45 m | arco | cuerda en reposo a 0,32 m del puño |
+| arco-oscuro | `arco_oscuro` | arco pesado | 1,45 m | arco | cuerda a 0,34 m |
+| escudo-facetado | `escudo_facetado` | escudo | 0,78 m | escudo | cara en XY, frente +Z |
+| escudo-punta | `escudo_punta` | escudo | 0,95 m | escudo | idem |
+
+**Cómo entran.** En `src/arsenal11.js`, `ARMAS_TRIPO02` define cada una: ficha del catálogo con las
+estadísticas en la escala de su familia y nivel, agarre por arma (`WEAPON_GRIPS`: largo, equilibrio, segunda
+mano; el mandoble usa las posturas de los mandobles) y modelo (`registrarArma`). Llevan `reward: 'tripo'`: no
+salen en el botín al azar ni en las tiendas normales hasta que el propietario decida dónde aparecen. Se pueden
+probar en la partida de ensayo (armería de pruebas, una a una) y en la tienda de desarrollo.
+
+**Enganches nuevos.**
+- `EXTERNOS.spear` y `EXTERNOS.bow` (`src/externos.js`), que rellena `elite/equipo.js`.
+- En `makeWeapon` (`src/weaponmodels.js`), la lanza GLB sustituye a la procedural mientras exista. El arco GLB
+  lleva cuerda y flexión: `flexGLB` dobla las palas con un morph calculado una vez por geometría (el GLB va
+  cuantizado: el desplazamiento se pasa del espacio del arco al de cada malla). La cuerda sale de las puntas
+  medidas y va a la mano que tensa.
+- Cuando termina de cargar un modelo, el renderizador vuelve a montar también el arco y la lanza, no sólo la
+  hoja y el escudo.
+
+**Error antiguo arreglado.** `bowStats` (`src/combat.js`) sólo conocía los arcos de `BOWS` y los que
+llevan `bowBase`. Cualquier otro arco del catálogo disparaba con las estadísticas por defecto. Ahora usa su
+ficha. Medido: Arco de Marfil, tensado de 0,8 s; Arco Oscuro, 1,0 s.
+
+**Comprobado (partida de ensayo, Chrome sin GPU, SwiftShader).** No se ha probado en un móvil físico.
+- Las 14 en la mano de Mateo, en reposo y en guardia (`cap/b2-reposo.jpg`, `cap/b2-guardia.jpg`): hojas y
+  hachas en la mano derecha con la cabeza hacia delante; bastón y lanzas con la punta arriba; escudos en el
+  antebrazo con la cara hacia fuera.
+- Arcos: tensado hasta 1,0. Las palas se doblan (la punta de arriba pasa de 0,714 / 0,322 a 0,681 / 0,399).
+  Cada uno disparó su flecha: 30 → 29 → 28 (`cap/b2-arco-tensado.jpg`).
+- Golpes reales con pulsación de ATACAR: espada → `slashR`; hacha, bastón y mandoble → `sweep`; lanza →
+  `thrust`.
+- Regresión: `test-sectors` (8 semillas, Región 1 idéntica), `test-mobile` (0 errores JS) y `test-combate`
+  correctos.
+
+**Pendiente de B.2.**
+- Revisar a 360° la cara del escudo facetado en el laboratorio de modelos (B.L). En guardia se ve la cara
+  que el perfil marcó como frente, pero la pieza es casi simétrica.
+- Revisar la convivencia de arco y lanza a la espalda con la mochila de Tripo (B.4/B.9).

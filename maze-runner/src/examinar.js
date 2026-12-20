@@ -87,7 +87,9 @@ export function camaraExamen(R, p, dt, THREE) {
   let fx = p.x, fz = p.y;
   const base = (p.z || 0);
   if (I.focus === 'arma') {
-    const w = g?.userData.weapons?.machete;
+    // M13-B.2: el arma que se lleva en la mano (hoja, lanza o arco); con hoja y escudo, la hoja
+    const W = g?.userData.weapons || {};
+    const w = W[p.weapon === 'bow' ? 'bow' : p.weapon === 'spear' ? 'spear' : 'machete'] || W.machete;
     const v = R._exV || (R._exV = new THREE.Vector3());
     if (w && w.children.length) {
       w.updateWorldMatrix(true, true);

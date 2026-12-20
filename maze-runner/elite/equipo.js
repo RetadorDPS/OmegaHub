@@ -88,7 +88,23 @@ function enchufar(id) {
         return g;
       },
     };
+  else if (A.kind === 'spear') EXTERNOS.spear[id] = () => copia(id);
+  else if (A.kind === 'bow')
+    EXTERNOS.bow[id] = () => {
+      const model = copia(id);
+      if (!model) return null;
+      const [t, b] = A.cuerda || [[0, 0.7, 0.3], [0, -0.7, 0.3]];
+      return { model, top: new T.Vector3(...t), bot: new T.Vector3(...b) };
+    };
   else EXTERNOS.shield[id] = () => escudo(id);
+}
+// M13-B.2: lanzas y arcos GLB (Tripo 02). Una copia de la plantilla (la geometría se comparte).
+function copia(id) {
+  const t = plantilla(id, cache.q);
+  if (!t) return null;
+  const g = new T.Group();
+  g.add(t.clone());
+  return g;
 }
 
 let registered = false;
