@@ -1,6 +1,6 @@
 # Punto exacto de reanudación
 
-> **MISIÓN 13 · Tripo 02 dentro del juego · 20-dic-2026 · SOLO PREVIEW (rama `ccr-7cc92560-h40v46`, sw `f7c7-m13-1`). Producción sigue en `40c1c2c`: NO promover sin la orden del propietario.**
+> **MISIÓN 13 · Tripo 02 dentro del juego · 20-dic-2026 · SOLO PREVIEW `dpl_3ecdFBc75Ya84hydrnK6kGS5uoUV` (rama `ccr-7cc92560-h40v46`, commit `640f18e`, sw `f7c7-m13-1`). Producción sigue en `40c1c2c`: NO promover sin la orden del propietario.**
 > - **Lote de Codex** `codex/laberinto-tripo-02` (`88617fa`): 61 GLB en `models/tripo02/`. Activos sólo cuatro, por ID estable en `src/tripo02.js`, con alternativa y carga perezosa por sector: lobo (sustituye la malla del lobo 05), cofre, mochila y espada-brasa (armería de pruebas). El resto, en reserva o bloqueo con motivo. `sw.js` no precarga nada del lote; apagarlo: `?t2=0`.
 > - **Caras** (petición del propietario): cuello y cabeza de todo cuerpo Tripo giran ya con su pecho (`src/tripo01.js`, `cuelloAPlomo`). Iria tenía la cabeza caída 50° y el cuello estirado. Las corazas élite bajan el cuello sobre Mateo e Iria (morph «cuello bajo» en `elite/equipo.js`) y la gola se oculta.
 > - **Farol de cintura** colgado del cinturón en Mateo e Iria (antes, dentro del muslo). En el explorador sigue medio metido en la cadera: es antiguo y queda pendiente de decisión.

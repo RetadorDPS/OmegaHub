@@ -4,6 +4,8 @@
 Lote de Codex: `codex/laberinto-tripo-02`, commit `88617fa`, 61 GLB en `models/tripo02/` (copiados tal cual; `node maze-runner/models/tripo02/verificar.mjs` → «61 GLB verificados»).
 **Sólo en Preview. Producción sigue en `40c1c2c` (`dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`) hasta que el propietario lo apruebe.**
 
+**Preview verificada:** `dpl_3ecdFBc75Ya84hydrnK6kGS5uoUV` (commit `640f18e`, READY, target Preview). `maze-runner-laberinto-pvfjrdv7b-retadordps-projects.vercel.app`. Las etags de `sw.js` (`f7c7-m13-1`) y `src/tripo01.js` coinciden con el md5 del commit.
+
 Todas las cifras son de pruebas automáticas en Chrome sin GPU (SwiftShader) en el contenedor de trabajo. **Nada se ha probado en un móvil físico.** Con SwiftShader no se puede leer temperatura ni GPU, y sus fotogramas no son los de un teléfono.
 
 ## 1. Qué entra en esta misión (y qué no)
