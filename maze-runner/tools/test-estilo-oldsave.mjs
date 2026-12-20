@@ -12,7 +12,7 @@ p.on('pageerror', (e) => errs.push(e.message));
 await p.setViewport({ width: 960, height: 540 });
 await p.goto(`${BASE}/old/estilo.html?slot=1&nuevo=1`);
 await p.waitForFunction(() => window.lab && lab.G, { timeout: 300000 });
-const a = await p.evaluate(() => { lab.G.S.fichas = 555; lab.G.equip('casco_cuero'); lab.G.save(); return { armor: { ...lab.G.p.armor }, wid: lab.G.p.wid }; });
+const a = await p.evaluate(() => { lab.G.S.fichas = 555; lab.G.equip('casco_cuero'); lab.G.save(); return { armor: { ...lab.G.p.armor }, wid: lab.G.p.wid, regalo: ['velaria', 'egida_pleamar', 'yelmo_pleamar', 'arnes_estuario', 'guanteletes_estuario', 'quijotes_estuario', 'escarpes_estuario'].every((id) => lab.G.owned?.has?.(id)) }; });
 await p.goto(`${BASE}/new/estilo.html?slot=1`);
 await p.waitForFunction(() => window.lab && lab.G, { timeout: 300000 });
 await new Promise((r) => setTimeout(r, 2500));
@@ -21,7 +21,10 @@ let fail = 0;
 const check = (name, ok, info = '') => { console.log(`${ok ? '✅' : '❌'} ${name}${info ? ' — ' + info : ''}`); if (!ok) fail++; };
 check('Conserva el equipo puesto', JSON.stringify(n.armor) === JSON.stringify(a.armor) && n.wid === a.wid, JSON.stringify(n.armor));
 check('Conserva las fichas', n.fichas === 555);
-check('Recibe el arsenal élite con aviso', n.regalo && n.aviso);
+// EXP-01: si la versión «old» ya traía el arsenal élite (cualquier commit posterior al
+// Arte 10), la partida ya lo tenía: se conserva y el aviso de regalo NO se repite
+if (a.regalo) check('Conserva el arsenal élite que ya tenía (sin repetir el aviso de regalo)', n.regalo && !n.aviso);
+else check('Recibe el arsenal élite con aviso', n.regalo && n.aviso);
 check('Sin errores de página', !errs.length, errs.join(' | '));
 await b.close();
 process.exit(fail ? 1 : 0);

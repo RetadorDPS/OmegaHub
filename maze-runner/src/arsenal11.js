@@ -63,6 +63,9 @@ for (const a of FORJADAS) {
 }
 // Velaria no tenía agarre propio (caía en el genérico de una mano): el de una espada larga
 WEAPON_GRIPS.velaria ??= { family: 'blade1h', len: 0.95, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } };
+// EXP-01 (arreglo): la Égida de Pleamar tampoco tenía agarre y caía en el de
+// espada de una mano (gripFor → blade1h): se sujetaba como una hoja, no como escudo
+WEAPON_GRIPS.egida_pleamar ??= { family: 'shield' };
 
 /** Calidad de los modelos según el perfil gráfico (bajo → versión ligera -m.glb). */
 export function calidadArsenal(profileName) { calidad(profileName !== 'bajo'); }

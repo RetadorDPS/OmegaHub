@@ -405,6 +405,11 @@ t('Panel «Equipo»: comparación con lo puesto (▲/▼) y rasgo de la única',
 t('Panel «Equipo»: equipar desde la reserva', eq.blade === 'la_paciente' && eq.rar === 'legendario', JSON.stringify(eq));
 
 // ---------------------------------------------------------------- 13
+// EXP-01 (arreglo de la prueba): el personaje con esqueleto se monta de forma
+// asíncrona (compila sombreadores y sube texturas fotograma a fotograma); con los
+// pasos síncronos de arriba a veces aún no estaba y se medía el cuerpo de reserva,
+// que no tiene encaje de escudo. Se espera a que esté (es lo que se comprueba).
+await page.waitForFunction(() => window.__maze.game.renderer.charGroup?.userData.actor, { timeout: 90000 }).catch(() => {});
 await page.evaluate(() => { const g = window.__maze.game; g.ui?.closeAll?.(); document.querySelectorAll('.panel').forEach((x) => x.classList.add('hidden')); });
 const fp = await page.evaluate(() => {
   const g = window.__maze.game, p = g.player, inv = window.__inv;

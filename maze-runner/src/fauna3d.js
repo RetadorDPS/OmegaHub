@@ -179,7 +179,7 @@ export class Fauna3D {
           o = q.kind === 'lair' ? buildLair(q) : buildStash(q);
           o.position.set(q.x, 0, q.y);
           // la boca del callejón (ox, oy) hacia +X local
-          o.rotation.y = -Math.atan2(q.oy || 0, q.ox || 1);
+          o.rotation.y = -Math.atan2(q.oy || 0, q.ox ?? 1);   // EXP-01: `ox || 1` giraba 45° las guaridas abiertas al norte/sur
           this.r.scene.add(o); this.live.set(q.id, o);
         } else if (o && d > FAR) {
           this.r.scene.remove(o);

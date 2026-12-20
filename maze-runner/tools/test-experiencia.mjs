@@ -171,6 +171,10 @@ async function expedition(mode, minutes) {
       let used = false; try { used = s.sys.interact(); } catch (e) { S.err = (S.err || []).concat(`${s.kind}: ${e.message}`).slice(-5); }
       if (used) {
         S.opened[s.kind] = (S.opened[s.kind] || 0) + 1; reg().opened++; content('contenedor');
+        // EXP-01 (arreglo de la prueba): al abrir un muro secreto, lo que guarda (alijo,
+        // cámara) deja de ser inalcanzable: se entra ya, como haría una persona, en vez
+        // de esperar al siguiente reintento y volver más tarde dando un rodeo
+        if (s.kind === 'secret' && s.q.secret) for (let i = later.length - 1; i >= 0; i--) if (later[i].q.secret === s.q.secret) left.push(later.splice(i, 1)[0]);
         // lo de las guaridas y las bajas cae al suelo en una bolsa: se cuenta lo que hay dentro
         const dropped = (g.items || []).filter((o) => o.type === 'lootbag' && !bags0.has(o) && Math.hypot(o.x - p.x, o.y - p.y) < 6)
           .reduce((n, o) => n + (o.pack || []).filter((e) => e.k === 'inst').length, 0);
@@ -207,6 +211,11 @@ async function expedition(mode, minutes) {
         if (!path || pi >= path.length) { arrive(); nextGoal(); }
         if (path && pi < path.length) {
           const q = path[pi], dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy);
+          // EXP-01 (arreglo de la prueba): el punto de paso de la navegación es el ancla
+          // de la casilla lógica y a veces cae dentro de un tronco o una columna de la
+          // capa de biomas (las criaturas lo rodean con su evasión; este explorador va en
+          // línea recta). Una persona lo rodea: cerca de él, se da por alcanzado
+          if (d < 2.5 && pi < path.length - 1 && w.circleBlocked(p.floor, q.x, q.y, 0.34)) { pi++; best = Infinity; return; }
           if (d < best - 0.05) { best = d; stuck = 0; } else if (++stuck > 40) {
             stuck = 0; S.walkJumps++;
             // si ni poniéndolo en el punto avanza (una puerta cerrada que la ruta forzada

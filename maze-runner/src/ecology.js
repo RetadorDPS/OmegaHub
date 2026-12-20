@@ -664,7 +664,10 @@ export class Ecology {
       this._lairSigns.add(q.id);
       let s = hash(q.id);
       const r = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
-      const ox = q.ox || 1, oy = q.oy || 0;
+      // EXP-01 (arreglo): antes `q.ox || 1` convertía ox = 0 en 1 y las guaridas que se
+      // abren al norte o al sur (11 de 21) apuntaban en diagonal al muro: sin señales
+      const hasDir = q.ox != null || q.oy != null;
+      const ox = hasDir ? q.ox || 0 : 1, oy = hasDir ? q.oy || 0 : 0;
       const w = this.game.world;
       const put = (k, dist, side) => {
         const x = q.x + ox * dist - oy * side, y = q.y + oy * dist + ox * side;

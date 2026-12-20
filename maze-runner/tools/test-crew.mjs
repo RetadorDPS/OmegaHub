@@ -151,11 +151,18 @@ const r6 = await page.evaluate(() => {
   window.__step(0.5);
   const sims = s.liveTeams().map((t) => t.sim);
   const x0 = L.x, y0 = L.y;
-  const st = window.__step(60);
+  // EXP-01 (arreglo de la prueba): se mide lo RECORRIDO, segundo a segundo. Antes se
+  // medía la distancia en línea recta entre el principio y el final, y un equipo que
+  // explora (va a un hueco, vuelve por otro pasillo) daba «18 m» habiendo andado ~190
+  let st = null, moved = 0, px = x0, py = y0;
+  for (let i = 0; i < 60; i++) {
+    const r = window.__step(1); if (!st) st = r; else { st.wall += r.wall; st.maxJump = Math.max(st.maxJump, r.maxJump); st.frameMs = Math.max(st.frameMs, r.frameMs); }
+    const Lk = s.teamLeader(t0); moved += Math.hypot(Lk.x - px, Lk.y - py); px = Lk.x; py = Lk.y;
+  }
   const L2 = s.teamLeader(t0);
-  return { sims, moved: Math.hypot(L2.x - x0, L2.y - y0), farTicks: s.stats.far, wall: st.wall, jump: st.maxJump, ms: st.frameMs };
+  return { sims, moved, net: Math.hypot(L2.x - x0, L2.y - y0), farTicks: s.stats.far, wall: st.wall, jump: st.maxJump, ms: st.frameMs };
 });
-t('Lejos: simulación lógica y sigue avanzando (sin que tú te muevas)', !r6.skip && r6.sims.every((x) => x === 'far') && r6.moved > 20 && r6.wall === 0, `${r6.sims} · ${r6.moved?.toFixed(0)} m en 60 s · ${r6.ms?.toFixed(2)} ms/fotograma`);
+t('Lejos: simulación lógica y sigue avanzando (sin que tú te muevas)', !r6.skip && r6.sims.every((x) => x === 'far') && r6.moved > 60 && r6.wall === 0, `${r6.sims} · ${r6.moved?.toFixed(0)} m recorridos en 60 s (${r6.net?.toFixed(0)} m en línea recta) · ${r6.ms?.toFixed(2)} ms/fotograma`);
 // volver junto a la escuadra A: los miembros a la vista no saltan
 const r6b = await page.evaluate(() => {
   const g = window.__maze.game, s = g.squad, p = g.player;

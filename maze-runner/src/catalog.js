@@ -20,6 +20,7 @@ import ARSENAL, { SHIELD_IDS, SPEAR_LOOKS } from './designs/arsenal.js';
 import { ROLES, FUTURE_ROLES } from './data/crew.js';
 import { RECIPES, STATIONS, UPGRADE, FUSION } from './data/recipes.js';
 import { BOSS } from './boss.js';
+import { EXTERNOS } from './externos.js';
 
 export function contentCatalog() {
   const W = Object.values(WEAPON_DEFS);
@@ -28,7 +29,7 @@ export function contentCatalog() {
   // un arma es «jugable» si tiene modelo propio y (hoja o escudo) agarre calibrado
   const LOOK_IDS = new Set([...ARSENAL.map((a) => a.id), ...SHIELD_IDS, ...Object.keys(SPEAR_LOOKS)]);
   const slot = (d) => d.slot || FAMILIES[d.family]?.slot;
-  const hasModel = (d) => LOOK_IDS.has(d.id) || !!d.model || !!d.legacy || !!d.bowBase || slot(d) === 'bow' || slot(d) === 'spear';
+  const hasModel = (d) => LOOK_IDS.has(d.id) || !!EXTERNOS.shield[d.id] || !!d.model || !!d.legacy || !!d.bowBase || slot(d) === 'bow' || slot(d) === 'spear';
   const needsGrip = (d) => slot(d) === 'blade' || slot(d) === 'shield';
   const noModel = W.filter((d) => !hasModel(d)).map((d) => d.id);
   const noGrip = W.filter((d) => needsGrip(d) && !WEAPON_GRIPS[d.id]).map((d) => d.id);

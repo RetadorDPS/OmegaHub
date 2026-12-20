@@ -40,9 +40,12 @@ await page.evaluate(async () => {
     // pegada a un muro, la cámara lo recortaría con su plano cercano y se vería
     // a través, cosa que en el juego no puede pasar)
     // (ni sobre el vacío del Acantilado: el jugador caería)
+    // EXP-01: ni dentro de un obstáculo que el juego no deja pisar (troncos,
+    // columnas y rocas de bioma, parkour): el caso 6 dejaba al jugador dentro
+    // de un tronco y la cámara volumétrica, con razón, no salía de él
     const wallAt = (px, py) => { const c = w.grid[floor][Math.floor(py) * w.W + Math.floor(px)]; return c === W.T.WALL || c === W.T.VOID; };
     const R0 = 0.45;
-    for (let t = 0; t < 500; t++) { x = 3 + rnd() * (w.W - 6); y = 3 + rnd() * (w.H - 6); if (!wallAt(x, y) && !wallAt(x - R0, y - R0) && !wallAt(x + R0, y - R0) && !wallAt(x - R0, y + R0) && !wallAt(x + R0, y + R0) && !wallAt(x - R0, y) && !wallAt(x + R0, y) && !wallAt(x, y - R0) && !wallAt(x, y + R0)) break; }
+    for (let t = 0; t < 500; t++) { x = 3 + rnd() * (w.W - 6); y = 3 + rnd() * (w.H - 6); if (!wallAt(x, y) && !wallAt(x - R0, y - R0) && !wallAt(x + R0, y - R0) && !wallAt(x - R0, y + R0) && !wallAt(x + R0, y + R0) && !wallAt(x - R0, y) && !wallAt(x + R0, y) && !wallAt(x, y - R0) && !wallAt(x, y + R0) && !w.circleBlocked(floor, x, y, R0)) break; }
     p.floor = floor; p.x = x; p.y = y; p.dir = rnd() * Math.PI * 2; p.pitch = (rnd() - 0.4) * 0.6;
     // entre caso y caso el bucle del juego sigue: sin caída ni salto pendientes
     p.fall = null; p.fallY = 0; p.z = 0; p.vz = 0; p.health = 1e6;
