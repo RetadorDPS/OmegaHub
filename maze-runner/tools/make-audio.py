@@ -577,9 +577,25 @@ def music():
         SOURCES['music/' + k] = ['musica/' + f]
 
 
+# ---------------------------------------------------------------- EXP-01B · el Verdugo
+def verdugo():
+    """El Verdugo arrastra una espada gigante por la piedra: se oye antes de
+    verlo. Raspado metálico grave (dos raspados bajados de tono), un anillo
+    de metal muy filtrado por encima y grava debajo; y el golpe al alzarla y
+    al dejarla caer."""
+    for i, (a, b, st) in enumerate([('scrape_2', 'scrape_1', -5), ('scrape_1', 'scrape_2', -7), ('scrape_2', 'scrape_2', -9)]):
+        base = ffx(load(a), vs(st) + ',highpass=f=120,lowpass=f=3800')
+        under = ffx(load(b), vs(st - 4) + ',lowpass=f=900')
+        ring = ffx(load('metal_light_1'), vs(-3) + ',highpass=f=1800')
+        grit = ffx(load('foot_gravel_src'), 'highpass=f=300,lowpass=f=5000')
+        sfx(f'sword_drag_{i + 1}', clip(mix((base, 0, 0), (under, -6, 0.05), (ring, -18, 0.3 + 0.2 * i), (clip(grit, 0.5 * i, 2.4), -16, 0)), 0, 2.6), rms=-19, fo=0.5)
+    sfx('sword_lift', mix((ffx(load('metal_heavy_1'), vs(-5)), 0, 0), (ffx(load('scrape_1'), vs(-3) + ',highpass=f=400'), -8, 0)), rms=-18, fo=0.3)
+    sfx('sword_slam', mix((ffx(load('metal_slam'), vs(-6)), 0, 0), (load('stones_fall_src', 'lowpass=f=1400') if os.path.exists(os.path.join(RAW, 'stones_fall_src.ogg')) else ffx(load('metal_heavy_2'), vs(-12) + ',lowpass=f=600'), -4, 0.04)), rms=-15, fo=0.6)
+
+
 if __name__ == '__main__':
     only = os.environ.get('ONLY')
-    for fn in (player, combat, creatures, world, ui, music):
+    for fn in (player, combat, creatures, world, ui, music, verdugo):
         if not only or fn.__name__ in only.split(','):
             print('·', fn.__name__, flush=True)
             fn()

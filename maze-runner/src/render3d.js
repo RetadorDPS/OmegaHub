@@ -1981,6 +1981,9 @@ export class Renderer {
     const gSeen = new Set();
     // M6B-2: la Cámara del Custodio y el Custodio (src/boss3d.js), aparte de los Griever
     this._syncChamber(game, now);
+    // EXP-01B §5C: el Verdugo del Paso (cuerpo provisional hasta el modelo de la M13-B)
+    if (this._verdugo !== game.verdugo) { this._verdugo?.dispose(); this._verdugo = game.verdugo; }
+    game.verdugo?.sync3d(this.scene);
     for (const gv of game.grievers || []) {
       if (gv.bossId) continue;
       const far = Math.hypot(gv.x - p.x, gv.y - p.y) > 95;

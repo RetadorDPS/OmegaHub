@@ -1549,6 +1549,31 @@
 "loop": false,
 "bytes": 4641
 },
+"sfx/sword_drag_1": {
+"dur": 1.973,
+"loop": false,
+"bytes": 16344
+},
+"sfx/sword_drag_2": {
+"dur": 2.554,
+"loop": false,
+"bytes": 20941
+},
+"sfx/sword_drag_3": {
+"dur": 2.6,
+"loop": false,
+"bytes": 21359
+},
+"sfx/sword_lift": {
+"dur": 1.197,
+"loop": false,
+"bytes": 10075
+},
+"sfx/sword_slam": {
+"dur": 0.562,
+"loop": false,
+"bytes": 5059
+},
 "sfx/thunder_1": {
 "dur": 6.0,
 "loop": false,

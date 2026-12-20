@@ -81,6 +81,7 @@ import { Director } from './director.js';
 import { TouchUI, setIcon, weaponIcon } from './touchui.js';
 const SPIT_CTX = { who: 'player', z: 0, crouch: false };   // 6C: choque de proyectiles con la capa de parkour
 import { icon } from './icons.js';
+import { Verdugo } from './verdugo.js';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
 export const DAY_LEN = 600;
@@ -366,6 +367,7 @@ export class Game {
     this.spawnEntities();
     // M3: criaturas y estado de las Ruinas Exteriores (al final de la lista de Grievers)
     this.wx = new Expansion(this);
+    this.verdugo = Verdugo.from(this);   // EXP-01B §5C: el Verdugo del Paso (ronda real; modelo de la M13-B)
     this.fauna = new Fauna(this);   // M6B-1: especies, manadas, guaridas, botín por especie
     this.wx.spawnCreatures();
     // M4B: secretos, recursos, peligros y relatos de los biomas (estado dentro de wx)
@@ -1906,6 +1908,7 @@ export class Game {
     this.pk?.update(dt);
     this._updateStones(dt);
     this.wx?.update(dt);
+    this.verdugo?.update(dt);
     this.fauna?.update(dt);
     // C0: cuerpos sólidos (jugador, criaturas, compañeros y Primeros no se atraviesan)
     resolveBodies(this);

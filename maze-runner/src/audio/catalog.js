@@ -83,6 +83,10 @@ export const SOUNDS = {
   'world.stoneDoor': sndDef('stone_door', { cat: 'arch', vol: 1, max: 3, pri: 3, ref: 8, far: 160, load: 'world' }),
   'world.wallGrind': sndDef('wall_grind', { cat: 'arch', vol: 1, max: 3, pri: 3, ref: 8, far: 160, load: 'world' }),
   'world.wallBoom': sndDef('wall_boom', { cat: 'arch', vol: 1, max: 2, pri: 3, ref: 8, far: 200, load: 'world' }),
+  // EXP-01B · el Verdugo: la espada arrastrada se oye antes de verlo (mucho alcance)
+  'world.swordDrag': sndDef('sword_drag', { cat: 'creatures', vol: 0.95, pr: 0.8, max: 1, pri: 3, ref: 7, far: 120, load: 'world' }),
+  'world.swordLift': sndDef('sword_lift', { cat: 'creatures', vol: 0.9, max: 1, pri: 3, ref: 5, far: 70, load: 'world' }),
+  'world.swordSlam': sndDef('sword_slam', { cat: 'creatures', vol: 1, max: 1, pri: 3, ref: 6, far: 140, load: 'world' }),
   'world.chains': sndDef('chains', { cat: 'arch', vol: 0.8, max: 2, ref: 4, far: 70, load: 'world' }),
   'world.mechanism': sndDef('mechanism', { cat: 'arch', vol: 0.75, max: 2, ref: 3, far: 60, load: 'world' }),
   'world.ironDoor': sndDef('iron_door', { cat: 'arch', vol: 0.8, max: 1, ref: 3, far: 50, load: 'world' }),
