@@ -14,6 +14,7 @@ export function r1Fingerprint(seed) {
     for (let y = R.y0; y < R.y1; y++) for (let x = R.x0; x < R.x1; x++) {
       const i = y * w.W + x;
       if (w.r1Gate && w.r1Gate.cells?.has?.(f * 1e7 + i)) continue; // la(s) celda(s) de la brecha hacia la expansión
+      if (w.r1Hollow && w.r1Hollow.cells?.has?.(f * 1e7 + i)) continue; // EXP-01B.1: la capa de espacios interiores de la R1
       h = fnv(h, w.grid[f][i]); h = fnv(h, w.region[f][i]); h = fnv(h, w.biome[f][i]);
       h = fnv(h, w.wallH[f][i]); h = fnv(h, w.doorIdx[f][i] + 1);
     }

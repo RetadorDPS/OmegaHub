@@ -25,8 +25,16 @@
    (no mueve nada de lo anterior). Los portones nuevos van al final de
    `w.gates` (los índices guardados no cambian). Los identificadores llevan
    el prefijo `<sector>.esp<n>`. Solo talla muro macizo: ningún pasillo,
-   punto de interés ni posición de una partida cambia. La Región 1 no se toca
-   (regla vigente: misma estructura y huella; ver el informe de la fase).
+   punto de interés ni posición de una partida cambia.
+
+   EXP-01B.1 · Región 1 (aprobado por el propietario): una CAPA independiente,
+   tallada después de todo lo demás (también de la expansión) con su propio
+   azar (`hollow:r01.sNN`). La generación original no cambia: ni su rejilla
+   lógica (`w.lgrid`, la que leen la navegación de siempre y el reparto de
+   objetos y Grievers), ni las listas de celdas, ni el consumo de su RNG.
+   Solo se abren casillas FÍSICAS de masa maciza; quedan registradas en
+   `w.r1Hollow.cells` (como las de los enlaces en `w.r1Gate`) para que la
+   prueba de la huella las distinga y la navegación las decida por lo físico.
 
    Sin three.js ni DOM. */
 import { makeRng, hashString } from './rng.js';
@@ -36,6 +44,10 @@ import { BIOME_EXPLORE, SECRET_KINDS, HAZARDS } from './data/exploration.js';
 export const HOLLOW_VERSION = 1;
 /** Reparto orientativo del encargo (ajustable). */
 export const HOLLOW_MIX = [['solido', 70], ['sala', 8], ['pasadizo', 6], ['refugio', 5], ['camara', 5], ['trampa', 3], ['especial', 3]];
+/** EXP-01B.1: en la Región 1 la masa aprovechable es escasa (muros de una
+    casilla; solo las fronteras dobles entre bloques), así que casi toda se usa:
+    el resto del muro ya es macizo. Mismas proporciones entre los destinos. */
+export const HOLLOW_MIX_R1 = [['solido', 20], ['sala', 8 * 2.6], ['pasadizo', 6 * 2.6], ['refugio', 5 * 2.6], ['camara', 5 * 2.6], ['trampa', 3 * 2.6], ['especial', 3 * 2.6]];
 export const HOLLOW_INFO = {
   sala: { name: 'Sala oculta', icon: '🕳' },
   pasadizo: { name: 'Pasadizo secreto', icon: '↔' },
@@ -72,14 +84,27 @@ class HollowLayer {
     const X = w.xl;
     this.li = (x, y) => y * X.lw + x;
     for (const s of w.sectors) if (s.rect) this._sector(s);
+    // EXP-01B.1: la capa de la Región 1, al final (no cambia nada de lo anterior)
+    w.r1Hollow = { cells: new Set(), list: [] };
+    if (w.r1 && w.lgrid && !HollowLayer.noR1) { this._r1s = r1Sectors(w); for (const s of this._r1s) this._sector(s); }
   }
 
   _sector(s) {
     const w = this.w, X = w.xl, T = this.T, DIL = this.DIL, f = s.floor ?? 0, li = this.li;
-    const G = X.grid[f];
+    const r1 = !!s.r1;
+    // la R1 se lee en su rejilla lógica de siempre (la de la expansión allí es todo muro)
+    const G = r1 ? w.lgrid[f] : X.grid[f], LWg = r1 ? w.r1.lw : X.lw, LHg = r1 ? w.r1.lh : X.lh;
     const r = s.rect, lx0 = Math.ceil(r.x0 / DIL), ly0 = Math.ceil(r.y0 / DIL), lx1 = Math.floor((r.x0 + r.w) / DIL), ly1 = Math.floor((r.y0 + r.h) / DIL);
-    const at = (x, y) => (x < 0 || y < 0 || x >= X.lw || y >= X.lh ? -1 : G[li(x, y)]);
-    const inR1 = (x, y) => x < w.r1.lw && y < w.r1.lh;
+    const at = (x, y) => (x < 0 || y < 0 || x >= LWg || y >= LHg ? -1 : G[y * LWg + x]);
+    const inR1 = r1 ? () => false : (x, y) => x < w.r1.lw && y < w.r1.lh;
+    // R1: la boca puede dar al pasillo del bloque vecino (la masa maciza está en
+    // las fronteras dobles entre bloques), pero nunca al de El Área
+    const own = r1 ? (x, y) => (w.lregion[f][y * LWg + x] || 0) > 0 : () => true;
+    // R1: de noche el laberinto se mueve (world.reshuffleSector re-excava el
+    // INTERIOR de un sector y lo vuelca a la rejilla física). La sala y su boca
+    // solo pueden ocupar casillas del anillo de los bloques, que nunca se tocan.
+    const r1Inner = (x, y) => (w.blocks || []).some((b) => { const bx = b.x0 / DIL, by = b.y0 / DIL, bw = b.w / DIL, bh = b.h / DIL; return x > bx && y > by && x < bx + bw - 1 && y < by + bh - 1; });
+    const r1Busy = (x, y) => r1 && ((w.r1Hollow.taken?.has(y * LWg + x) || false) || r1Inner(x, y));
     const rng = streamRng(w.seed, 'hollow:' + s.id);
     // celdas físicas ocupadas por algo (masks de la 4B, cámara del Custodio, parkour)
     const physBusy = (lx, ly) => {
@@ -97,7 +122,7 @@ class HollowLayer {
       return false;
     };
     const mass = (x, y) => {
-      if (inR1(x, y) || at(x, y) !== T.WALL || X.lock?.[li(x, y)]) return false;
+      if (inR1(x, y) || at(x, y) !== T.WALL || (!r1 && X.lock?.[li(x, y)]) || r1Busy(x, y)) return false;
       // los muros lógicos del laberinto tienen una casilla de grueso: el hueco es
       // una casilla de muro con sus 4 vecinas también muro; se talla con 1 u de
       // margen (las esquinas en diagonal con un pasillo conservan ≥ 1 u de roca)
@@ -107,7 +132,7 @@ class HollowLayer {
     // pasillo llano junto a la masa (sin puertas, escotillas ni cosas cerca)
     const pois = [...(w.pois || []), ...(w.ex.pois || []), ...(w.ex.hazards || [])].filter((p) => (p.floor ?? 0) === f);
     const corridorOk = (x, y) => {
-      if (at(x, y) !== T.FLOOR || inR1(x, y)) return false;
+      if (at(x, y) !== T.FLOOR || inR1(x, y) || !own(x, y)) return false;
       const cx = x * DIL + 3, cy = y * DIL + 3;
       for (let yy = 0; yy < DIL; yy++) for (let xx = 0; xx < DIL; xx++) { const i = (y * DIL + yy) * w.W + x * DIL + xx; if (w.grid[f][i] !== T.FLOOR || w.ex.mask[f][i]) return false; }
       if (pois.some((p) => Math.hypot(p.x - cx, p.y - cy) < 7)) return false;
@@ -116,17 +141,18 @@ class HollowLayer {
     };
     // entradas posibles de una celda de masa R: R+d es muro (la boca) y R+2d, pasillo
     // la boca E = R+d también ha de estar flanqueada por muro (cara continua al pasillo)
-    const mouths = (x, y) => N4.filter(([dx, dy]) => at(x + dx, y + dy) === T.WALL && !physBusy(x + dx, y + dy)
+    const mouths = (x, y) => N4.filter(([dx, dy]) => at(x + dx, y + dy) === T.WALL && !physBusy(x + dx, y + dy) && !r1Busy(x + dx, y + dy)
       && at(x + dx + dy, y + dy + dx) === T.WALL && at(x + dx - dy, y + dy - dx) === T.WALL && corridorOk(x + 2 * dx, y + 2 * dy));
 
     // candidatos: masa con al menos una boca posible; repartidos con separación
     const cand = [];
-    for (let y = Math.max(1, ly0); y < Math.min(X.lh - 1, ly1); y++) for (let x = Math.max(1, lx0); x < Math.min(X.lw - 1, lx1); x++) if (mass(x, y) && mouths(x, y).length) cand.push([x, y]);
+    for (let y = Math.max(1, ly0); y < Math.min(LHg - 1, ly1); y++) for (let x = Math.max(1, lx0); x < Math.min(LWg - 1, lx1); x++) if (mass(x, y) && mouths(x, y).length) cand.push([x, y]);
     this.stats.candidates += cand.length;
     rng.shuffle(cand);
     const used = this.used;
     const far = (x, y, d) => used.every(([ux, uy]) => Math.abs(ux - x) + Math.abs(uy - y) >= d);
-    const total = HOLLOW_MIX.reduce((a, b) => a + b[1], 0);
+    const MIX = r1 ? HOLLOW_MIX_R1 : HOLLOW_MIX;
+    const total = MIX.reduce((a, b) => a + b[1], 0);
     let picked = 0;
     for (const [x, y] of cand) {
       if (picked >= PER_SECTOR) break;
@@ -136,24 +162,25 @@ class HollowLayer {
       picked++; used.push([x, y]);
       // destino según el reparto
       let u = rng.next() * total, cls = 'solido';
-      for (const [k, wt] of HOLLOW_MIX) { if ((u -= wt) < 0) { cls = k; break; } }
+      for (const [k, wt] of MIX) { if ((u -= wt) < 0) { cls = k; break; } }
       this.stats.byClass[cls] = (this.stats.byClass[cls] || 0) + 1;
       if (cls === 'solido') continue;              // se queda como masa: ni geometría ni proceso
       // pasadizo: dos bocas opuestas que unen pasillos lejanos (un atajo)
       let doors = [M[0]];
       if (cls === 'pasadizo') {
         const opp = M.find(([dx, dy]) => M.some(([ex, ey]) => ex === -dx && ey === -dy));
-        if (opp && this._detour(f, x + 2 * opp[0], y + 2 * opp[1], x - 2 * opp[0], y - 2 * opp[1]) >= 8) doors = [opp, [-opp[0], -opp[1]]];
+        if (opp && this._detour(f, x + 2 * opp[0], y + 2 * opp[1], x - 2 * opp[0], y - 2 * opp[1], r1) >= 8) doors = [opp, [-opp[0], -opp[1]]];
         else cls = 'sala';
       }
+      if (r1) { const t = (w.r1Hollow.taken ||= new Set()); t.add(y * LWg + x); for (const [dx, dy] of doors) t.add((y + dy) * LWg + x + dx); }
       this._carve(s, f, cls, x, y, doors, rng);
     }
     this.stats.picked += picked;
   }
 
   /** Distancia por pasillos (casillas lógicas) entre dos celdas, hasta 40. */
-  _detour(f, ax, ay, bx, by) {
-    const X = this.w.xl, G = X.grid[f], T = this.T, li = this.li;
+  _detour(f, ax, ay, bx, by, r1 = false) {
+    const w = this.w, X = r1 ? { grid: w.lgrid, lw: w.r1.lw, lh: w.r1.lh } : w.xl, G = X.grid[f], T = this.T, li = (x, y) => y * X.lw + x;
     const seen = new Set([li(ax, ay)]); let q = [[ax, ay]], d = 0;
     while (q.length && d < 40) {
       const nq = [];
@@ -167,11 +194,16 @@ class HollowLayer {
   }
 
   _carve(s0, f, cls, rx, ry, doors, rng) {
-    const w = this.w, X = w.xl, T = this.T, DIL = this.DIL, li = this.li;
+    const w = this.w, T = this.T, DIL = this.DIL;
+    const r1 = !!s0.r1;
+    // R1: nada se escribe en la rejilla lógica de la expansión (allí todo es muro);
+    // la casilla física y el registro bastan (la de siempre, w.lgrid, no se toca)
+    const X = r1 ? { grid: [new Uint8Array(1), new Uint8Array(1)], region: [new Uint8Array(1), new Uint8Array(1)], gate: [new Int16Array(1), new Int16Array(1)] } : w.xl;
+    const li = r1 ? () => 0 : this.li;
     // el hueco pertenece al sector del pasillo por el que se entra (región,
     // bioma, peligro e identificador), aunque la masa caiga en la frontera
     const cl = li(rx + 2 * doors[0][0], ry + 2 * doors[0][1]);
-    const s = w.sectors.find((q) => q.floor === f && q.n === X.region[f][cl]) || s0;
+    const s = r1 ? (this._r1s?.find((q) => q.n === w.lregion[f][(ry + 2 * doors[0][1]) * w.r1.lw + rx + 2 * doors[0][0]]) || s0) : (w.sectors.find((q) => q.floor === f && q.n === X.region[f][cl]) || s0);
     const n = (this.count[s.id] = (this.count[s.id] || 0) + 1);
     const id = `${s.id}.esp${n}`;
     const E = BIOME_EXPLORE[s.def?.biome] || BIOME_EXPLORE.ruinas;
@@ -189,6 +221,7 @@ class HollowLayer {
         if (w.sky?.[f]) w.sky[f][i] = w.sky[f][refI];
         w.region[f][i] = w.region[f][refI];
         w.ex.mask[f][i] = 1;                    // la capa de biomas lo sigue tratando como muro
+        if (r1) w.r1Hollow.cells.add(f * 1e7 + i);
       }
     };
     // la capa de biomas sigue viendo muro aquí (ADR-015: su vestido es el de la M4A)
@@ -218,6 +251,7 @@ class HollowLayer {
     const inner = [rx * DIL + 3, ry * DIL + 3];
     const outerOf = ([ex, ey, dx, dy]) => [(ex + dx) * DIL + 3, (ey + dy) * DIL + 3];
     const rec = { id, cls, sid: s.id, floor: f, cells: [[rx, ry]], doors: doors.map(([dx, dy]) => [rx + dx, ry + dy]), outer: outerOf(outers[0]), inner, gates };
+    if (r1) { rec.r1 = true; w.r1Hollow.list.push(rec); }
     this.list.push(rec);
     // en el motor de secretos de la 4B: una entrada por portón (el pasadizo tiene dos)
     const P = (kind, x, y, extra) => { const p = { id: `${id}${kind[0]}${w.ex.pois.length}`, kind, sid: s.id, biome: s.def?.biome, floor: f, x, y, danger: s.def?.danger || 1, hollow: id, ...extra }; w.ex.pois.push(p); return p; };
@@ -258,4 +292,19 @@ class HollowLayer {
     }
     return null;
   }
+}
+
+/* ---------------------------------------------------------------- Región 1 */
+// biomas de la R1 (world.js BIOME) → claves del catálogo de exploración
+const R1_BIOME = { 1: 'ruinas', 2: 'fortaleza', 3: 'ruinas' };
+const R1_DANGER = { 1: 1, 2: 2, 3: 1, 4: 3, 5: 1, 6: 2, 7: 1, 8: 3 };
+/** Sectores de la R1 como «sectores» de la capa: bloques 1..8 (El Área no). */
+function r1Sectors(w) {
+  const out = [];
+  for (const b of w.blocks || []) {
+    if (b.isGlade || !b.sector) continue;
+    const id = `r01.s0${b.sector}`;
+    out.push({ id, n: b.sector, floor: 0, r1: true, rect: { x0: b.x0, y0: b.y0, w: b.w, h: b.h }, def: { biome: R1_BIOME[b.biome] || 'ruinas', danger: R1_DANGER[b.sector] || 1, legacy: true } });
+  }
+  return out;
 }

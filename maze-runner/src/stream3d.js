@@ -154,13 +154,22 @@ export class SectorStream {
     if (!world?.r1 || world.W === world.r1.W && world.H === world.r1.H) return;
     const W = world.W, H = world.H, R1 = world.r1;
     const ncx = Math.ceil(W / CH), ncy = Math.ceil(H / CH);
+    // puntos de los espacios interiores de la R1 (sala y bocas)
+    const r1h = [];
+    for (const h of world.r1Hollow?.list || []) for (const c of [...h.cells, ...h.doors]) r1h.push({ floor: h.floor, cx: c[0] * DIL + 3, cy: c[1] * DIL + 3 });
     for (let f = 0; f < 2; f++) {
       const g = world.grid[f];
       for (let cy = 0; cy < ncy; cy++) for (let cx = 0; cx < ncx; cx++) {
         const x0 = cx * CH, y0 = cy * CH, x1 = Math.min(W, x0 + CH), y1 = Math.min(H, y0 + CH);
         // el bloque menos la Región 1 (que ya está construida): hasta 2 rectángulos
         const rects = [];
-        if (x1 <= R1.x1 && y1 <= R1.y1) continue;
+        if (x1 <= R1.x1 && y1 <= R1.y1) {
+          // EXP-01B.1: dentro de la Región 1 (ya construida entera) solo se
+          // piden los bloques con un espacio interior: su portón oculto, su
+          // cara enrasada y lo que hay dentro (sin geometría de muro ni suelo)
+          if (r1h.some((h) => h.floor === f && h.cx >= x0 && h.cy >= y0 && h.cx < x1 && h.cy < y1)) this.cells.push({ key: `${f}:${cx}:${cy}`, f, cx, cy, x0, y0, x1, y1, rects: [], r1Only: true });
+          continue;
+        }
         if (x0 >= R1.x1 || y0 >= R1.y1) rects.push({ x0, y0, x1, y1 });
         else {
           if (x1 > R1.x1) rects.push({ x0: R1.x1, y0, x1, y1: Math.min(y1, R1.y1) });

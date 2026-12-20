@@ -31,7 +31,9 @@ export function r2Fingerprint(seed, { allowCells = null, world = null } = {}) {
     for (let y = R.y0; y < R.y0 + R.h; y++) for (let x = R.x0; x < R.x0 + R.w; x++) {
       if (allowCells?.has(`${f}:${x}:${y}`)) { skipped++; continue; }
       const i = y * w.W + x;
-      h = fnv(h, w.grid[f][i]); h = fnv(h, w.region[f][i]); h = fnv(h, w.wallH[f][i]); h = fnv(h, w.doorIdx[f][i]);
+      h = fnv(h, w.grid[f][i]); h = fnv(h, w.region[f][i]); h = fnv(h, w.wallH[f][i]);
+      // el índice de portón (1000 + posición en w.gates) depende de cuántos portones haya antes: se guarda su id
+      const di = w.doorIdx[f][i]; h = fnvStr(h, di >= 1000 ? 'g:' + (w.gates[di - 1000]?.id ?? '?') : String(di));
     }
   }
   out.rejilla = { h: h.toString(16), skipped };

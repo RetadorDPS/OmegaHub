@@ -41,6 +41,7 @@ function buildExt(w) {
   const E = { lw: LW, lh: LH, type: [], door: [], anc: [], edge: [], phys: [] };
   const blockT = (t) => t === T.WALL || t === T.PROP || t === T.VOID;
   const gateCells = w.r1Gate?.cells;
+  const hollowCells = w.r1Hollow?.cells;   // EXP-01B.1: espacios interiores de la R1 (se deciden por lo físico)
   // orden de preferencia del ancla: el centro y alrededor
   const OFF = [[3, 3], [2, 3], [3, 2], [2, 2], [4, 3], [3, 4], [4, 4], [2, 4], [4, 2], [1, 3], [3, 1], [5, 3], [3, 5], [1, 1], [5, 5], [1, 5], [5, 1]];
   for (let f = 0; f < 2; f++) {
@@ -55,6 +56,7 @@ function buildExt(w) {
         // borde de la Región 1 abierto para un enlace: se decide por lo físico
         for (let yy = 0; yy < DIL && legacy; yy++) for (let xx = 0; xx < DIL; xx++) if (gateCells.has(f * 1e7 + (ly * DIL + yy) * w.W + lx * DIL + xx)) { legacy = false; break; }
       }
+      if (legacy && hollowCells?.size && hollowCells.has(f * 1e7 + (ly * DIL + 3) * w.W + lx * DIL + 3)) legacy = false;
       if (legacy) {
         const t = lg[ly * R.lw + lx];
         type[i] = t === T.WALL || t === T.VOID ? 0 : t === T.DOOR ? 2 : 1;

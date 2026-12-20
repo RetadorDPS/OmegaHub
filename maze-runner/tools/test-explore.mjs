@@ -10,14 +10,16 @@
 import puppeteer from 'puppeteer-core';
 import { World } from '../src/world.js';
 // ---------- 0) en Node: la capa es determinista y está en todas las semillas
+// (EXP-01B.1: los espacios interiores de la R1 son una capa aparte aprobada:
+//  sus secretos llevan el sector r01.s0N y sus casillas se excluyen)
 const nodeRows = [];
 for (const seed of [1, 7, 42, 1234, 31337]) {
   const a = new World(seed), b = new World(seed), L = a.ex;
   const sig = (w) => JSON.stringify([w.ex.secrets.map((q) => [q.id, q.kind, q.door]), w.ex.pois.map((q) => [q.id, q.kind, +q.x.toFixed(2), +q.y.toFixed(2)]), w.ex.hazards.map((h) => h.id)]);
-  nodeRows.push({ seed, same: sig(a) === sig(b), secrets: L.secrets.length, biomes: new Set(L.secrets.map((x) => a.sectorById.get(x.sid).def.biome)).size, rare: L.pois.filter((q) => q.kind === 'rare').length, haz: L.hazards.length });
+  nodeRows.push({ seed, same: sig(a) === sig(b), secrets: L.secrets.length, biomes: new Set(L.secrets.map((x) => (a.sectorById.get(x.sid) || a.hollows?._r1s?.find((q) => q.id === x.sid))?.def?.biome)).size, rare: L.pois.filter((q) => q.kind === 'rare').length, haz: L.hazards.length });
 }
 World.noExplore = true; const plain = new World(42); World.noExplore = false; const withEx = new World(42);
-const r1Same = (() => { const R = withEx.r1; for (let f = 0; f < 2; f++) for (let y = 0; y < R.y1; y++) for (let x = 0; x < R.x1; x++) { const i = y * withEx.W + x; if (plain.grid[f][i] !== withEx.grid[f][i]) return false; } return true; })();
+const r1Same = (() => { const R = withEx.r1; for (let f = 0; f < 2; f++) for (let y = 0; y < R.y1; y++) for (let x = 0; x < R.x1; x++) { const i = y * withEx.W + x; if (plain.grid[f][i] !== withEx.grid[f][i] && !withEx.r1Hollow?.cells.has(f * 1e7 + i)) return false; } return true; })();
 const BASE = process.env.BASE || 'http://localhost:8010/';
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 900000,
   args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -74,7 +76,9 @@ const R = await page.evaluate(async () => {
   const bioOf = (sid) => w.sectorById.get(sid)?.def?.biome;
   out.secrets = L.secrets.length;
   out.secretKinds = [...new Set(L.secrets.map((s) => s.kind))];
-  out.secretBiomes = [...new Set(L.secrets.map((s) => bioOf(s.sid)))];
+  // EXP-01B.1: los espacios interiores de la R1 son otra capa (ids «r01.…»), no la M4B
+  const notR1h = (q) => !String(q.id).startsWith('r01.') && !String(q.sid || '').startsWith('r01.');
+  out.secretBiomes = [...new Set(L.secrets.filter(notR1h).map((s) => bioOf(s.sid)))];
   const kinds = {}; for (const q of L.pois) kinds[q.kind] = (kinds[q.kind] || 0) + 1;
   out.kinds = kinds;
   out.resBiomes = BIOMES.filter((b) => L.pois.some((q) => q.kind === 'resource' && q.biome === b));
@@ -84,7 +88,7 @@ const R = await page.evaluate(async () => {
   out.storyBiomes = BIOMES.filter((b) => L.pois.some((q) => q.biome === b && ['explorer', 'skeleton', 'camp', 'inscription'].includes(q.kind)));
   // ningún punto de la M4B en la Región 1 ni encima de otro
   const r1 = w.r1;
-  out.inR1 = L.pois.filter((q) => q.floor === 0 && q.x < r1.x1 && q.y < r1.y1).length + L.hazards.filter((h) => h.floor === 0 && h.x < r1.x1 && h.y < r1.y1).length;
+  out.inR1 = L.pois.filter((q) => notR1h(q) && q.floor === 0 && q.x < r1.x1 && q.y < r1.y1).length + L.hazards.filter((h) => notR1h(h) && h.floor === 0 && h.x < r1.x1 && h.y < r1.y1).length;
   let close = 0; for (let i = 0; i < L.pois.length; i++) for (let j = i + 1; j < L.pois.length; j++) { const a = L.pois[i], b = L.pois[j]; if (a.floor === b.floor && Math.hypot(a.x - b.x, a.y - b.y) < 0.9) close++; }
   out.overlap = close;
   // recursos/tesoros alcanzables (nada sale dentro de un muro)

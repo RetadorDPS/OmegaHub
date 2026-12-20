@@ -32,10 +32,20 @@ for (const seed of [20261105, 777777, 1234]) {
   const a = new World(seed), b = new World(seed);
   const sig = (w) => JSON.stringify(w.hollows.list.map((h) => [h.id, h.cls, h.cells, h.doors]));
   ok(sig(a) === sig(b), `[${seed}] determinista`, `${a.hollows.list.length} huecos`);
-  // la Región 1, idéntica con y sin huecos
-  let diff = 0;
-  for (const f of [0, 1]) for (let y = 0; y < a.r1.lh * DIL; y++) for (let x = 0; x < a.r1.lw * DIL; x++) { const i = y * a.W + x; if (a.grid[f][i] !== a0.grid[f][i]) diff++; }
-  ok(diff === 0, `[${seed}] Región 1 sin tocar`, `${diff} casillas distintas`);
+  // la Región 1: idéntica con y sin huecos salvo las casillas de su capa (EXP-01B.1)
+  let diff = 0, layer = 0;
+  for (const f of [0, 1]) for (let y = 0; y < a.r1.lh * DIL; y++) for (let x = 0; x < a.r1.lw * DIL; x++) { const i = y * a.W + x; if (a.grid[f][i] !== a0.grid[f][i]) { if (a.r1Hollow.cells.has(f * 1e7 + i)) layer++; else diff++; } }
+  ok(diff === 0, `[${seed}] Región 1: fuera de su capa de espacios, nada cambia`, `${diff} casillas distintas, ${layer} de la capa`);
+  const r1l = a.r1Hollow.list;
+  ok(r1l.length >= 3, `[${seed}] la Región 1 tiene espacios interiores`, r1l.map((h) => `${h.id}:${h.cls}`).join(' '));
+  ok(a.lgrid[0].every((v, i) => v === a0.lgrid[0][i]) && a.lgrid[1].every((v, i) => v === a0.lgrid[1][i]), `[${seed}] la rejilla lógica de la R1 (navegación y reparto de siempre) no cambia`);
+  ok(Object.keys(a0.cellsByRegion[0]).every((r) => (a0.cellsByRegion[0][r] || []).length === (a.cellsByRegion[0][r] || []).length), `[${seed}] el reparto de celdas de la R1 (objetos y Grievers) no cambia`);
+  // de noche el laberinto se mueve: la capa sigue intacta tras mover cada sector
+  const m = new World(seed);
+  const snap = () => [...m.r1Hollow.cells].map((k) => m.grid[Math.floor(k / 1e7)][k % 1e7]).join('');
+  const before = snap();
+  for (const sct of [1, 2, 3, 4, 5, 6, 7, 8]) m.reshuffleSector(sct, seed + sct * 7919);
+  ok(snap() === before, `[${seed}] el laberinto se mueve de noche y los espacios de la R1 siguen intactos`);
   // nada fuera de los huecos cambia
   let other = 0; const mine = new Set();
   for (const h of a.hollows.list) for (const [lx, ly] of [...h.cells, ...h.doors]) mine.add(`${h.floor}:${lx}:${ly}`);
@@ -125,11 +135,12 @@ const pick = await page.evaluate(() => {
   const one = H.list.find((h) => h.doors.length === 1 && h.cls !== 'refugio') || H.list[0];
   const ref = H.list.find((h) => h.cls === 'refugio');
   const pas = H.list.find((h) => h.doors.length === 2);
-  return { n: H.list.length, ids: [one?.id, ref?.id, pas?.id], one: one && H.list.indexOf(one), ref: ref && H.list.indexOf(ref), pas: pas ? H.list.indexOf(pas) : -1 };
+  const r1 = H.list.find((h) => h.r1 && h.doors.length === 1);
+  return { n: H.list.length, ids: [one?.id, ref?.id, pas?.id], one: one && H.list.indexOf(one), ref: ref && H.list.indexOf(ref), pas: pas ? H.list.indexOf(pas) : -1, r1: r1 ? H.list.indexOf(r1) : -1, r1id: r1?.id };
 });
 ok(pick && pick.n > 0, 'la partida tiene espacios interiores', pick);
 
-const R = await page.evaluate(async (pick) => {
+const probe = async (pick) => page.evaluate(async (pick) => {
   const g = window.__maze.game, w = g.world, D = g.disc, H = window.__H, p = g.player;
   const out = {};
   H.calm();
@@ -183,7 +194,20 @@ const R = await page.evaluate(async (pick) => {
   if (pick.pas >= 0) { const ps = w.hollows.list[pick.pas]; out.pasGates = w.ex.secrets.filter((s) => s.hollowId === ps.id).length; }
   return out;
 }, pick);
+// EXP-01B.1: primero un espacio de la Región 1 (capa nueva), luego el de la expansión
+ok(pick.r1 >= 0, 'hay un espacio interior en la Región 1', pick.r1id);
+const R1 = pick.r1 >= 0 ? await probe({ one: pick.r1, ref: null, pas: -1 }) : null;
+const R = await probe(pick);
 
+console.log(JSON.stringify(R1));
+if (R1) {
+  ok(R1.closed.hidden && R1.closed.open === 0 && R1.closed.flush, 'R1: el portón empieza oculto, cerrado y enrasado');
+  ok(R1.veneerClosed.length >= 1 && R1.veneerClosed.every(Boolean), 'R1: la cara de muro enrasada está puesta', R1.veneerClosed);
+  ok(R1.rayClosed.every((d) => d != null && Math.abs(d - 2.5) < 0.06), 'R1: desde el pasillo la boca está a ras del muro', R1.rayClosed);
+  ok(R1.roomUnseen && R1.hiddenOnMap, 'R1: ni el minimapa ni el mapa la delatan', { roomUnseen: R1.roomUnseen, hiddenOnMap: R1.hiddenOnMap });
+  ok(R1.opened.done && !R1.opened.hidden && R1.opened.open > 0.95 && R1.veneerOpen.every((v) => !v), 'R1: al descubrirla se abre y la cara desaparece', R1.opened);
+  ok(R1.rayOpen.some((d) => d == null || d > 3.5) && R1.walkIn === 0, 'R1: la mirada y el paso entran en la sala', { ray: R1.rayOpen, walkIn: R1.walkIn });
+}
 console.log(JSON.stringify(R));
 ok(R.closed.hidden && R.closed.open === 0 && R.closed.flush, 'el portón empieza oculto, cerrado y enrasado');
 ok(R.veneerClosed.length >= 1 && R.veneerClosed.every(Boolean), 'la cara de muro enrasada está puesta', R.veneerClosed);

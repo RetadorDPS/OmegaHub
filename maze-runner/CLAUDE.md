@@ -1,3 +1,13 @@
+> **EXP-01B · GRAN EXPANSIÓN TERRITORIAL · EN CURSO · 20-dic-2026.** Encargo literal: `docs/continuidad/misiones/EXP01B_gran_expansion_territorial.md`. Checkpoints: `docs/continuidad/checkpoints/EXP01B.md`. Rama `claude/funny-edison-k3a4i4`.
+> - **Hecho:**
+>   - **EXP01B.0** (`1fbf0ad`): integra la rama del otro Claude (M12, Tripo 01/02, M13, M13-B.1) y añade la huella de la Región 2 (`tools/r2-fingerprint.mjs`, 8 semillas).
+>   - **EXP01B.1**: espacios interiores también en la Región 1, como capa aparte (`w.r1Hollow`). La rejilla lógica, el azar y los caminos de la R1 no cambian. Pruebas: `test-hollows` 53/53, `test-sectors`, `test-nav`, huella R2 = 0, `test-oldsave`, `test-camwall`, `test-ai`, `test-coop-slots`, `test-world`, `test-explore` 45/45.
+> - **Siguiente, EXP01B.2: Región 3.**
+>   - Seis sectores: Galerías, Colosos, Verdugo, Murallas, Distrito y Raíces, más la primera zona del Bosque Hundido (piso 2).
+>   - Se desarrolla en `src/worldx3.js` (todavía no está importado: no cambia nada del juego).
+>   - Requisito: la Región 2 debe seguir idéntica, salvo la Puerta de Hierro, que pasa a ser puerta con palanca hacia las Murallas Huecas.
+> - **Sin medir en un móvil físico.**
+
 > **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026 · §1–§9 CERRADA.** Encargo literal: `docs/continuidad/misiones/EXP01_fase_critica_estructura_camara.md`. Informe con antes/después y regresión: **[docs/exp01/INFORME_FASE_CRITICA.md](docs/exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `docs/continuidad/checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`, cierre `69fddce`, **en producción: `dpl_8yguYk33BaZLZAP1Y4aNjuTweJWW`, sw `f7c6-exp01-1` (verificado)**; vuelta atrás `dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`.
 > - **Cámara volumétrica** (`src/camvol.js` + `render3d._updateCamera`/`_camSafe`):
 >   - antes, 185 de 5532 fotogramas tenían el plano cercano dentro de un muro (`tools/test-camwall.mjs`);

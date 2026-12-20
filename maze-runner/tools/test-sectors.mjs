@@ -43,10 +43,11 @@ for (const seed of SEEDS) {
     ok(fpOld.hash === g.hash && fpOld.rngNext === g.rngNext, `semilla ${seed}: la Región 1 (modo sin expansión) difiere de la de antes (${fpOld.hash} ≠ ${g.hash})`);
     ok(fpL.rngNext === g.rngNext, `semilla ${seed}: el azar del mundo tras generarlo cambió`);
     // celda a celda: R1 del mundo ampliado == R1 sin expansión (salvo los huecos de los enlaces)
-    let diffs = 0;
+    let diffs = 0, hollowCells = 0;
     for (let f = 0; f < 2; f++) for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
       const i = y * w.W + x, j = y * L.W + x;
       if (w.r1Gate.cells.has(f * 1e7 + i)) continue;
+      if (w.r1Hollow?.cells.has(f * 1e7 + i)) { hollowCells++; continue; }   // EXP-01B.1: capa de espacios interiores de la R1
       if (w.grid[f][i] !== L.grid[f][j] || w.region[f][i] !== L.region[f][j] || w.biome[f][i] !== L.biome[f][j] || w.wallH[f][i] !== L.wallH[f][j] || w.doorIdx[f][i] !== L.doorIdx[f][j]) diffs++;
     }
     ok(diffs === 0, `semilla ${seed}: ${diffs} celdas de la Región 1 distintas`);
