@@ -658,9 +658,11 @@ export function detail3(P, X, s, rng, f) {
       }
       if (feat.descent) {
         const x0 = feat.descent.x * DIL + 3, y0 = feat.descent.y * DIL + 3, feet = [];
-        for (let k = 0; k < 5; k++) {
-          const a = (k / 5) * Math.PI * 2 + rng.next() * 0.6;
-          for (let d = 6; d < 40; d++) { const x = Math.round(x0 + Math.cos(a) * d), y = Math.round(y0 + Math.sin(a) * d); if (allW(x - 1, y - 1, 3, 3)) { feet.push([x, y]); break; } }
+        // EXP-01B: 8 rumbos y hasta 60 u (con 5 y 40 u, en cavernas grandes no
+        // siempre llegaba a 3 pies y la Raíz Madre no aparecía: semilla 20261105)
+        for (let k = 0; k < 8 && feet.length < 5; k++) {
+          const a = (k / 8) * Math.PI * 2 + rng.next() * 0.4;
+          for (let d = 6; d < 60; d++) { const x = Math.round(x0 + Math.cos(a) * d), y = Math.round(y0 + Math.sin(a) * d); if (allW(x - 1, y - 1, 3, 3)) { feet.push([x, y]); break; } }
         }
         if (feet.length >= 3) lm.push({ kind: 'raizmadre', x: x0, y: y0, h: 40, feet });
       }
