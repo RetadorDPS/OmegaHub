@@ -77,6 +77,19 @@ WEAPON_DEFS.fragua ??= {
 };
 WEAPON_GRIPS.fragua ??= { family: 'blade1h', len: 1.0, balance: 0.26, weight: 0.45, socket: { tilt: 0.42 } };
 registrarArma('fragua', { file: 'Fragua', dir: 'models/tripo01/juego/', kind: 'blade', pal: 'propio' });
+/* ---------------------------------------------------------- Tripo 02 (Codex, 88617fa): espada de brasa
+   models/tripo02/espada-brasa.glb → models/tripo02/juego/espada-brasa(-m).glb (tools/tripo02/derivar.mjs:
+   hoja +Y, filo +Z, centro del puño en el origen, 3 600 / 3 000 triángulos, mapas 512 / 256). Registro
+   t2.arma.espada-brasa (src/tripo02.js). Fuera del botín y de las tiendas (`reward: 'tripo'`): armería
+   de prueba y tienda de desarrollo. El modelo baja sólo al empuñarla o al ver su miniatura. */
+WEAPON_DEFS.espada_brasa ??= {
+  id: 'espada_brasa', name: 'Brasa', family: 'espada_larga', cat: 'excepcional', tier: 5, weight: 1.7, price: 0, upg: 1,
+  model: 'espada_brasa', reward: 'tripo', stats: { dmg: 58, speed: 1.0, reach: 2.7 }, props: { stagger: 0.1 },
+  desc: 'Hoja ennegrecida con una vena de brasa viva en el canal, guarda de cuernos dorados y pomo de púas. Prueba de Tripo 02 (Codex).',
+};
+// puño de 15 cm (más corto que Fragua): misma familia y equilibrio algo más adelantado
+WEAPON_GRIPS.espada_brasa ??= { family: 'blade1h', len: 1.0, balance: 0.27, weight: 0.42, socket: { tilt: 0.42 } };
+registrarArma('espada_brasa', { file: 'espada-brasa', dir: 'models/tripo02/juego/', kind: 'blade', pal: 'propio' });
 // Marea: cuerpo completo (casco, hombros, brazos, guanteletes, torso, cintura, rodillas, piernas y botas).
 // Va en la ranura del torso y, mientras se lleva, deja libres las demás (full): protege como un conjunto.
 ARMOR.marea ??= { slot: 'torso', name: 'Marea', icon: '🌊', red: 0.42, tier: 5, reward: 'tripo', full: true, tripo: 'Marea',
@@ -132,6 +145,7 @@ export const CONJUNTOS_PRUEBA = [
   // las cinco armas forjadas, de una en una (el conjunto del Estuario se queda puesto)
   ...FORJADAS.map((a) => ({ id: a.id, name: a.name, pieces: [a.id] })),
   { id: 'fragua', name: 'Fragua (Tripo)', pieces: ['fragua'] },
+  { id: 'espada_brasa', name: 'Brasa (Tripo 02)', pieces: ['espada_brasa'] },
 ];
 /** Equipa de la mochila (ejemplares de ensayo) las piezas que falten de un conjunto. */
 export function equiparConjunto(game, pieces) {

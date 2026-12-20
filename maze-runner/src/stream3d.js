@@ -18,6 +18,7 @@
    Los portones, cofres, palancas, vetas, restos y refugios de cada bloque se
    dibujan aquí también, y reflejan el estado persistente (abierto, saqueado…).
    ============================================================= */
+import { vestirCofre, soltarCofre } from './tripo02props.js';
 import * as THREE from '../vendor/three.module.js';
 import { T, FL, DIL } from './world.js';
 import { buildWallDecor } from './walldecor.js';
@@ -75,6 +76,7 @@ function buildChest(p) {
   mesh(G.box, M.gold, 0, 0.0, 0.72, 0.14, 0.16, 0.05, lid);
   g.userData.lid = lid;
   if (p.tier >= 3) mesh(G.box, M.rust, 0, 0.02, 0, 1.3, 0.04, 0.9, g);
+  vestirCofre(g, 1.1);   // M13: el cofre de Tripo 02 cuando llega
   return g;
 }
 /** Veta de material: piedras con el color del recurso. */
@@ -411,6 +413,7 @@ export class SectorStream {
     R._visRemove?.(L.meshes, f);
     const shared = SHARED_GEOS();
     const skip = new Set();
+    for (const o of L.props) soltarCofre(o);   // M13: la malla del cofre es compartida
     for (const o of L.props) o.traverse((c) => { if (c.userData.explore && !skip.has(c)) { disposeExploreObject(c); c.traverse((d) => skip.add(d)); } });
     L.group.traverse((o) => {
       if (skip.has(o)) return;

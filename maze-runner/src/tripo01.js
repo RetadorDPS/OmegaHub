@@ -31,6 +31,7 @@ import * as T from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { metalEnv } from './matlib.js';
+import { LANTERN_HIP } from './designs/lantern.js';
 
 const DIR = 'models/tripo01/juego/';
 export const IDENTIDADES = [
@@ -120,6 +121,21 @@ function liberar(k) {
 function estado(g) {
   return (g.userData.tripo ??= { pend: null, k: null, cuerpo: null, orig: new Map(), r: 1, raw: null, hidden: new Map(), ver: 0 });
 }
+/** M13: el morph «cuello bajo» de las corazas élite (elite/equipo.js) sobre Mateo e Iria; 0 con el explorador. */
+function cuelloBajo(g, v) {
+  for (const c of g.children) if (c.morphTargetInfluences && c.name?.startsWith('élite_')) c.morphTargetInfluences[0] = v;
+}
+/* M13 · El farol de cintura (src/designs/lantern.js) cuelga de la cadera a 20 cm del eje, a la altura del muslo.
+   Sobre Mateo e Iria, de caderas y muslos más anchos que el explorador (medido en reposo: muslo a 22–29 cm del
+   eje entre 0,65 y 0,75 m), quedaba dentro de la pierna y sólo asomaba la correa. Se cuelga del cinturón,
+   más arriba y por fuera; con el explorador vuelve a su sitio de siempre. */
+const FAROL_TRIPO = { x: -0.053, y: 0.066, z: 0.108 };
+function farolCinturon(g, tripo) {
+  const lt = g.userData.lanternObj;
+  if (!lt) return;
+  lt.position.set(LANTERN_HIP.x, LANTERN_HIP.y, LANTERN_HIP.z);
+  if (tripo) lt.position.add(FAROL_TRIPO);
+}
 function quitar(g, S) {
   if (S.cuerpo) {
     g.remove(S.cuerpo);
@@ -128,20 +144,60 @@ function quitar(g, S) {
   }
   for (const [b, v] of S.orig) b.position.copy(v);
   S.orig.clear();
+  cuelloBajo(g, 0);
+  farolCinturon(g, false);
   if (S.k) liberar(S.k);
   S.k = null; S.raw = null; S.r = 1;
+}
+/* M13 · Cuello y cabeza a plomo con el pecho. Al vestir el cuerpo sólo se copian las POSICIONES de sus huesos:
+   las rotaciones son las del explorador. Donde el reposo del modelo Tripo gira distinto que el del explorador, la
+   malla de ese hueso queda girada esa diferencia. Medido (tools/tripo02, sonda de reposo): pecho / cuello y cabeza
+   Mateo −12,7° / −12,3°, Iria −19,2° / +31° (50° de quiebro: cabeza caída y rasgos estirados donde se mezclan los
+   pesos del cuello), Marea −11,8° / −0,4°. Aquí el reposo de cuello y cabeza se rehace para que giren lo mismo que
+   su pecho: sin quiebro, la cara queda como se modeló y la cabeza a la altura de la mirada. Vale para todo cuerpo. */
+const CADENA = ['neck_01', 'Head', 'head'];
+const _qa = new T.Quaternion(), _qb = new T.Quaternion(), _qc = new T.Quaternion(), _pa = new T.Vector3(), _sa = new T.Vector3();
+function reposoExplorador(u) {
+  if (u._reposoExp) return u._reposoExp;
+  let sk = null;
+  u.root.traverse((o) => { if (!sk && o.isSkinnedMesh && o.skeleton.bones.some((b) => b.name === 'spine_03')) sk = o.skeleton; });
+  if (!sk) return null;
+  const r = new Map();
+  sk.bones.forEach((b, i) => { sk.boneInverses[i].clone().invert().decompose(_pa, _qa, _sa); r.set(b.name, _qa.clone()); });
+  return (u._reposoExp = r);
+}
+function cuelloAPlomo(u, t) {
+  if (t.invFix) return t.invFix;
+  const exp = reposoExplorador(u), fix = new Map();
+  const giro = (n) => {   // giro que sufre la malla del hueso n en reposo: R_explorador · R_cuerpo⁻¹
+    const ie = exp?.get(n), ib = t.inv.get(n);
+    if (!ie || !ib) return null;
+    ib.clone().invert().decompose(_pa, _qb, _sa);
+    return ie.clone().multiply(_qb.clone().invert());
+  };
+  const pecho = giro('spine_03');
+  if (pecho) for (const n of CADENA) {
+    const ib = t.inv.get(n), ie = exp.get(n);
+    if (!ib || !ie) continue;
+    const M = ib.clone().invert(); M.decompose(_pa, _qc, _sa);
+    // nuevo reposo del cuerpo: el que, con las rotaciones del explorador, gira la malla lo mismo que el pecho
+    const q = pecho.clone().invert().multiply(ie);
+    fix.set(n, new T.Matrix4().compose(_pa, q, _sa).invert());
+  }
+  return (t.invFix = fix);
 }
 function poner(g, S, t) {
   const u = g.userData, root = u.root;
   quitar(g, S);
   const bones = [], inverses = [];
+  const fix = cuelloAPlomo(u, t);
   for (const [name, p] of t.pos) {
     const b = root.getObjectByName(name);
     if (!b) continue;
     S.orig.set(b, b.position.clone());
     if (name !== 'root') b.position.copy(p);
     bones.push(b);
-    inverses.push(t.inv.get(name));
+    inverses.push(fix.get(name) || t.inv.get(name));
   }
   const pel = root.getObjectByName('pelvis');
   S.pelvis = pel;
@@ -214,11 +270,16 @@ export function despuesTripo(g, p) {
     ...u._tripoPiel, ...Object.values(u.meshes?.parts || {}), ...(u.meshes?.hair || []), u.meshes?.shoes,
     ...(u.head ? u.head.children.filter((c) => armadura || !piezas.has(c)) : []),
     (u._manto ??= g.getObjectByName('Manto')),   // la bufanda del explorador (retratos.js viajero07): no es armadura
+    // M13: la gola de las piezas élite (elite/equipo.js, «#cuello»): medida para el cuello del explorador, sobre
+    // Mateo e Iria tapaba la barbilla (Iria: la cara entera). El cuello del cuerpo Tripo queda a la vista
+    ...g.children.filter((c) => c.name?.startsWith('élite_') && c.name.endsWith('#cuello')),
     ...(armadura ? [
       ...Object.values(u.armor?.built || {}).flat(),
       ...g.children.filter((c) => c.name?.startsWith('élite_')),
     ] : []),
   ];
+  cuelloBajo(g, armadura ? 0 : 1);
+  farolCinturon(g, true);
   for (const o of hide) {
     if (!o || o === S.cuerpo || S.hidden.has(o)) continue;
     S.hidden.set(o, o.visible);

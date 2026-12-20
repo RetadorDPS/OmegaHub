@@ -38,6 +38,7 @@ import { atkPhase, DODGE } from './combat.js';
 import { attachArmor, syncArmor, dressCharacter, gearMats } from './gear3d.js';
 import { bodyMaterials, buildQuiver } from './body3d.js';
 import { gripFor } from './data/grips.js';
+import { vestirMochila } from './tripo02props.js';   // M13: mochila de Tripo (src/tripo02.js)
 import { handFrame, buildSocket, updateSocket, offSocketCfg, buildStow, fingerRig, curlFingers, applyGripLayer, applyOffHand, placeGrip } from './grips.js';
 import { moveAnim, handsBusy } from './moveset.js';
 import { applyLife } from './actorlife.js';
@@ -180,6 +181,7 @@ function buildBackpack() {
     mk(new THREE.CapsuleGeometry(0.04, 0.08, 4, 10), M.felt, s * 0.165, 0.24, -0.2, 0.8, 1, 0.9);       // bolsas laterales
     const strap = mk(new THREE.TorusGeometry(0.15, 0.013, 6, 16, Math.PI), M.strap, s * 0.105, 0.34, -0.03);
     strap.rotation.set(0, Math.PI / 2, Math.PI / 2 + 0.25);
+    strap.userData.correa = true;   // M13: se queda con la mochila de Tripo (src/tripo02props.js)
   }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
@@ -742,6 +744,8 @@ export function animateActor(g, p, t) {
 
   // ---- ropa, armadura, mochila, carcaj
   u.bag.visible = !!p.hasBackpack;
+  // M13: la mochila de Tripo baja la primera vez que se lleva (no antes)
+  if (u.bag.visible && u.bag.userData.t2 === undefined && !u.look) vestirMochila(u.bag);
   if (u.armor) syncArmor(u.armor, p.armor);
   const A = p.armor || {};
   u.art07?.(t,A,p);
@@ -760,6 +764,9 @@ export function animateActor(g, p, t) {
   // vaina o a la espalda (M5A). Sin encajes (otros personajes): sólo la activa.
   // M5B: trepando, colgado, superando un obstáculo o sentado, el arma va a su vaina
   const stowAll = handsBusy(p) || !!p.resting;
+  // M13: con mochila, lo guardado a la espalda va por fuera de ella (sobre su cara exterior)
+  const fuera = !u.bag.visible ? 0 : u.bag.userData.t2 ? u.bag.userData.t2.fondo : 0.08;
+  for (const st of Object.values(u.stows || {})) if (st?.userData.atras) st.position.copy(st.userData.base).addScaledVector(st.userData.atras, fuera);
   for (const [k, w] of Object.entries(u.weapons)) {
     const active = p.weapon === k && !stowAll;
     const home = active ? u.sockets?.[k] : (p.weapons?.includes(k) ? u.stows?.[k] : null);
