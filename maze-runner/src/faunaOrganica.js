@@ -1,6 +1,7 @@
 import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import * as T from '../vendor/three.module.js';
 import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { sustitutoFauna, marcarCaido, tomar, soltar } from './tripo02.js';
 
 // Nuca, grupa, carpo, cruz, eje de las patas, amplitud, talla. Metros de autor.
 export const anatomy05 = {
@@ -11,7 +12,6 @@ export const anatomy05 = {
   lince: [0.351, 0.467, 0.177, 0.546, 0.282, 0.197, 1.1],
   oso: [0.72, 0.742, 0.316, 0.81, 0.477, 0.279, 1.32],
 };
-const cache = new Map();
 const smooth = T.MathUtils.smoothstep;
 function rig(g, spec) {
   const [neck, hip, knee, height, leg] = anatomy05[spec],
@@ -85,40 +85,55 @@ function mantle(shader, reptile) {
     diffuseColor.rgb*=1.+(hair-.5)*.8/(1.+length(fwidth(grain))); `,
     );
 }
-export async function wild05(spec) {
-  if (!cache.has(spec)) {
-    const dir = 'models';
-    cache.set(
-      spec,
-      new GLTFLoader()
-        .setMeshoptDecoder(MeshoptDecoder)
-        .loadAsync(dir + '/' + spec + '05.glb')
-        .then(({ scene }) => {
-          const mesh = scene.getObjectByName('Cuerpo');
-          mesh.material.dispose();
-          const low = scene.getObjectByName('Distancia');
-          return [rig(mesh.geometry, spec), low ? rig(low.geometry, spec) : null];
-        })
-        .catch((e) => {
-          cache.delete(spec);
-          throw e;
-        }),
-    );
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+// Malla compartida por especie (o por pieza de tripo02): [cerca, lejos, material del GLB o null].
+// Se pide al acercarse, se reutiliza entre instancias y se suelta 40 s después de la última (M13).
+function cargar(ruta, spec, horneado) {
+  return loader.loadAsync(ruta).then(({ scene }) => {
+    const mesh = scene.getObjectByName('Cuerpo');
+    const low = scene.getObjectByName('Distancia');
+    // copias de tripo02: pesos ya horneados (tools/tripo02/derivar.mjs) y mapas propios
+    const fix = (g) => (horneado && g.attributes.skinIndex ? g : rig(g, spec));
+    const mat = horneado ? mesh.material : (mesh.material.dispose(), null);
+    return [fix(mesh.geometry), low ? fix(low.geometry) : null, mat];
+  });
+}
+function liberarMalla([geo, far, mat]) {
+  geo.dispose();
+  far?.dispose();
+  if (mat) {
+    for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) mat[k]?.dispose();
+    mat.dispose();
   }
-  const [geo, farGeometry] = await cache.get(spec);
-  const [neck, hip, knee, height, leg, amplitude, scale] = anatomy05[spec],
+}
+async function malla(spec) {
+  const alt = sustitutoFauna(spec);
+  if (alt) {
+    try {
+      return { clave: alt.id, alt, data: await tomar(alt.id, () => cargar(alt.ruta, spec, true), liberarMalla) };
+    } catch (e) {
+      marcarCaido(alt.id, e);   // la copia no llegó o no se decodifica: el lobo de siempre
+    }
+  }
+  return { clave: spec, alt: null, data: await tomar(spec, () => cargar('models/' + spec + '05.glb', spec, false), liberarMalla) };
+}
+export async function wild05(spec) {
+  const { clave, alt, data } = await malla(spec);
+  const [geo, farGeometry, glbMat] = data;
+  const [neck, hip, knee, height, leg, amplitude, scale] = alt?.anat || anatomy05[spec],
     reptile = spec === 'caiman';
-  const skin = new T.MeshStandardMaterial({ vertexColors: true, roughness: reptile ? 0.62 : 0.87 });
+  const skin = glbMat ? glbMat.clone() : new T.MeshStandardMaterial({ vertexColors: true, roughness: reptile ? 0.62 : 0.87 });
+  if (glbMat) skin.emissive = new T.Color(0);   // destello de golpe por individuo; los mapas se comparten
   skin.onBeforeCompile = (shader) => {
-    mantle(shader, reptile);
+    if (!glbMat) mantle(shader, reptile);
     // Luz difusa rebotada, modulada por el pigmento para recuperar el hocico a contraluz.
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
-    totalEmissiveRadiance+=diffuseColor.rgb*${reptile ? '0.358' : '0.159'};`,
+    totalEmissiveRadiance+=diffuseColor.rgb*${reptile ? '0.358' : glbMat ? '0.12' : '0.159'};`,
     );
   };
-  skin.customProgramCacheKey = () => (reptile ? 'caiman05' : 'pelo05');
+  skin.customProgramCacheKey = () => (reptile ? 'caiman05' : glbMat ? 'tripo02' : 'pelo05');
   const obj = new T.Group(),
     bones = [];
   const bone = (y, z) => {
@@ -164,45 +179,69 @@ export async function wild05(spec) {
   );
   shade.position.y = 0.018;
   obj.add(shade);
-  const [stance, offset, rise, bob] = tracks05[spec];
-  let phase = 0;
+  const [stance, offset, rise, bob] = alt?.pasos || tracks05[spec];
+  let phase = 0,
+    gallop = 0,
+    gone = false;
   return {
     obj,
     body,
+    id: alt?.id || null,
     dispose() {
+      if (gone) return;
+      gone = true;
       body.skeleton.dispose();
       pad.dispose();
       shade.material.dispose();
       skin.dispose();
       obj.removeFromParent();
+      soltar(clave);
     },
     update(gv, t, step, wind, strike, dk, flash, distance = 0, dt = 1 / 30) {
       if (farGeometry && (distance > 8 || distance < 6.5)) body.geometry = distance > 8 ? farGeometry : geo;
       const rest = gv.sleeping || ['sleep', 'rest', 'stone'].includes(gv.posture);
-      const flex = rest || dk ? 0 : Math.min(1, step / Math.max(0.001, 1.2 * dt));
-      const low = gv.submerged ? 0.15 : rest ? height * 0.42 : wind * height * 0.126;
+      // M13 (tripo02): salto con las patas recogidas; la marcha se congela en el aire
+      const a = gv.atk,
+        leapP = alt?.salto && a?.kind === 'leap' && a.phase === 'strike' ? Math.min(1, a.t / (a.dur || 0.44)) : -1,
+        airborne = leapP >= 0;
+      const flex = rest || dk || airborne ? 0 : Math.min(1, step / Math.max(0.001, 1.2 * dt));
+      // M13 (tripo02): al correr la zancada se alarga (galope), sin cambiar el apoyo: la mano sigue clavada
+      if (alt?.zancada) {
+        const run = smooth(step / Math.max(1e-3, dt), 2.2, 5.5);
+        gallop += (run - gallop) * Math.min(1, dt * 1.5);
+      }
+      const stride = amplitude * (1 + (alt?.zancada || 0) * gallop);
+      const low = gv.submerged ? 0.15 : rest ? height * 0.42 : wind * height * (alt ? 0.16 : 0.126);
       const arc = spec === 'jabali' ? 0.29 : spec === 'oso' ? 0.18 : 0.11;
-      const attack = strike * (gv.atk?.kind === 'leap' ? 0.27 : 0.1);
+      const attack = airborne
+        ? alt.salto * Math.sin(leapP * Math.PI)
+        : strike * (a?.kind === 'leap' ? (alt ? 0 : 0.27) : 0.1);
+      // mordisco: en el salto, la boca llega adelante al caer (el golpe cuenta a partir del 60 %)
+      const bite = airborne ? smooth(leapP, 0.3, 0.7) * (1 - smooth(leapP, 0.9, 1)) : strike;
+      const hurt = alt?.retroceso && gv.hitT > 0 ? Math.min(1, gv.hitT / 0.25) : 0;
       if (flex > 0)
         phase =
-          (phase + Math.min(Math.PI, (step * Math.PI * stance) / (amplitude * scale * flex))) % (2 * Math.PI);
+          (phase + Math.min(Math.PI, (step * Math.PI * stance) / (stride * scale * flex))) % (2 * Math.PI);
       shade.visible = !dk && !gv.submerged && distance < 15;
       shade.position.y = 0.018 - attack;
       shade.material.opacity = 1 - attack * 2;
+      // con mapas propios el rojo del golpe satura antes que con colores de vértice
       skin.emissive.copy(flash);
+      if (glbMat) skin.emissive.multiplyScalar(0.5);
       obj.rotation.z = dk * 1.53;
       obj.position.y = attack + dk * (reptile ? 0.22 : 0.191) * scale;
-      torso.position.y = height + 0.008 * Math.sin(t * 2.7) + bob * flex * Math.cos(2 * phase) - low;
+      torso.position.y = height + 0.008 * Math.sin(t * 2.7) + bob * flex * Math.cos(2 * phase) - low - 0.035 * hurt;
       torso.rotation.y = reptile ? 0.105 * flex * Math.sin(phase) : 0.026 * flex * Math.sin(phase);
       torso.rotation.z = (reptile ? 0.012 : bob * 1.6) * flex * Math.sin(phase);
-      head.position.y = torso.position.y + strike * 0.038;
-      head.position.z = neck + 0.126 * strike - 0.048 * wind;
+      head.position.y = torso.position.y + bite * 0.038;
+      head.position.z = neck + (alt ? 0.16 : 0.126) * bite - 0.048 * wind - 0.05 * hurt;
       head.rotation.x =
         (rest ? 0.23 : gv.posture === 'feed' ? 0.32 : 0) +
         arc * wind -
-        0.16 * strike +
-        0.028 * Math.sin(2.17 * t);
-      head.rotation.y = 0.086 * Math.sin(t * 1.31) - torso.rotation.y;
+        0.16 * bite +
+        0.028 * Math.sin(2.17 * t) -
+        0.3 * hurt;
+      head.rotation.y = 0.086 * Math.sin(t * 1.31) - torso.rotation.y + 0.22 * hurt * Math.sin(t * 31);
       tail.position.y = torso.position.y;
       // La cola continúa el balanceo de la grupa con retardo distal.
       const sweep = reptile ? 0.27 : spec === 'oso' ? 0.038 : spec === 'zorro' ? 0.182 : 0.116;
@@ -221,7 +260,7 @@ export async function wild05(spec) {
         const air = Math.max(0, (cycle - stance) / (1 - stance));
         // En apoyo la suela retrocede step/scale. El retorno empieza y termina en reposo.
         const swing =
-          amplitude * flex * (cycle <= stance ? 1 - (2 * cycle) / stance : -Math.cos(air * Math.PI));
+          stride * flex * (cycle <= stance ? 1 - (2 * cycle) / stance : -Math.cos(air * Math.PI));
         const lift = Math.sin(air * Math.PI) ** 2 * flex;
         lower.position.x = (j >= 2 ? 1 : -1) * lift * (reptile ? 0.057 : 0.012);
         upper.position.z = f * leg + 0.43 * swing + f * (reptile ? -0.05 : 0.063) * lift;
@@ -231,6 +270,17 @@ export async function wild05(spec) {
         // Sólo durante el vuelo. Mantener el plano de apoyo del pie al plantar.
         lower.rotation.x = (reptile ? 0.042 : 0.142) * lift * Math.cos(air * Math.PI);
         upper.rotation.x = (reptile ? 0.034 : 0.093) * lift * f;
+        if (airborne) {
+          // en el aire: manos estiradas hacia la presa, pies empujando atrás, ambas recogidas
+          const s = Math.sin(leapP * Math.PI), reach = smooth(leapP, 0.15, 0.6);
+          lower.position.z += f > 0 ? 0.26 * reach : -0.2 * s;
+          lower.position.y += (f > 0 ? 0.1 : 0.16) * s;
+          upper.position.z += f > 0 ? 0.08 * reach : -0.06 * s;
+          lower.rotation.x = (f > 0 ? -0.5 : 0.6) * s;
+        } else if (alt && wind > 0 && a?.kind === 'leap') {
+          // preparación del salto: pies recogidos bajo la grupa
+          lower.position.z += f > 0 ? 0 : 0.1 * wind;
+        }
       }
     },
   };

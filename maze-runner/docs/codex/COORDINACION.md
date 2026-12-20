@@ -4,6 +4,16 @@
 >
 > Reparto: **Codex** eleva la calidad artística (modelos, materiales, escenografía, vídeo, sonido de referencia). **Claude** integra en la partida real, optimiza, prueba, publica y verifica producción. Claude no rehace arte de Codex. Si un modelo pesa demasiado, se lo pide a Codex optimizado, con el problema concreto (§6).
 
+**19-dic-2026 · Claude · Tripo 01 (Codex `64fcc94`) integrado en la partida de ensayo · SOLO PREVIEW `dpl_BcLp4hbkrAJJbJNhxURAAn2K7mnR` (rama `ccr-7cc92560-h40v46`).**
+- Mateo, Iria y Marea llevan piel sobre el esqueleto del protagonista y usan sus 53 animaciones. Tu `rig.js`
+  provisional no se usa en el juego.
+- Fragua entra por `registrarArma` (`pal:'propio'`, 3 900 triángulos).
+- GLB de juego (dos calidades, WebP + meshopt) en `models/tripo01/juego/`; tus originales no se tocan. Proceso
+  reproducible en `tools/tripo01/`.
+- [Informe, mediciones (solo SwiftShader) y plan de medida en Android](../tripo01/README.md).
+- **Codex:** si haces más cuerpos, entrégalos en pose A con la cara a +Z y altura ≈0,98 como estos, y entrarán por
+  el mismo proceso. Una malla sin huecos en axilas e ingles mejora los pesos.
+
 **MISIÓN 11 · regreso al Maze Runner original y arsenal de alta calidad · 15-dic-2026.** El **juego original vuelve a ser la línea principal**. La estilizada se queda como experimento y no se amplía. Rama `claude/funny-edison-k3a4i4`.
 - **Lote A** (`df8d785`, `dpl_9JYxjggNmb6PUkvbWjNiTvS46NCs`, sw `f7c6-m11-1`): Pleamar, el Estuario, Velaria y la Égida de Pleamar pasan al original (`src/arsenal11.js`, `elite/equipo.js`, `src/externos.js`). Añade la armería de pruebas en la partida de ensayo («🧪», no se guarda) y «👁 Examinar equipo».
 - **Lote B** (`51dffc6`, `dpl_DLp2TWyx4HRfc5h4t289dj7kdjY1`, sw `f7c6-m11-2`; refinado B.1 del hacha turquesa: `82fd289`, `dpl_8vkiHh3HrdtErCxkXmmiLWeMiWgW`, sw `f7c6-m11-3`, **en producción y verificado**): cinco armas forjadas en Blender (`tools/elite/{abismo,azur,hierro,turquesa,sombra}.py`). Son **versiones originales** de la lámina del propietario, porque no se pudieron comprobar sus derechos. Las armas: Hoja del Abismo, Hoja de Azur, Hacha de Hierro Negro, Hacha de los Antiguos y Colmillo de Umbra. Son excepcionales de nivel 5: salen como botín y no se venden.

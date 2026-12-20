@@ -11,6 +11,8 @@
 // una geometría por ranura y material, un material por acabado, un esqueleto por personaje.
 // La calidad baja usa los -m.glb de Codex (≈ 1/6 de vértices).
 import * as T from '../vendor/three.module.js';
+import { GLTFLoader } from '../vendor/GLTFLoader.js';
+import { MeshoptDecoder } from '../vendor/meshopt_decoder.module.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { buildActor } from '../src/actor3d.js';
 import { makeWeapon } from '../src/weaponmodels.js';
@@ -58,8 +60,9 @@ const SLOTS = ['head', 'torso', 'hands', 'legs', 'feet'];
 const esYelmo = (a) => a?.elite === 'helm';
 const PALS = ['steel', 'gold', 'leather', 'cloth', 'light', 'scales', 'skin'];
 
-// Armas con modelo GLB (elite/<file>.glb y <file>-m.glb). kind: 'blade' (catálogo de hojas: hoja +Y,
+// Armas con modelo GLB (elite/<file>.glb y <file>-m.glb, o <dir><file>…). kind: 'blade' (catálogo de hojas: hoja +Y,
 // filo +Z, agarre en el origen) o 'shield' (cara en XY, frente +Z). turn: giro en Y para llevar el filo a +Z.
+// pal: 'forja' (materiales de tools/elite/forja.py), 'propio' (el del GLB) o nada (los de Codex por nombre).
 export const ARMAS = {
   velaria: { file: 'sword', kind: 'blade', turn: Math.PI },
   egida_pleamar: { file: 'shield', kind: 'shield' },
@@ -140,7 +143,7 @@ function plantilla(id, q) {
   if (cache.w[k]) return cache.w[k];
   if (ARMAS[id])
     once('w' + k, async () => {
-      cache.w[k] = skinned(await load(ARMAS[id].file, q), ARMAS[id].pal);
+      cache.w[k] = skinned(await cargarGLB(ARMAS[id], q), ARMAS[id].pal);
       avisarExterno(id);
     });
   return null;
@@ -171,7 +174,7 @@ function vitrina(id) {
   const parts = L.sets?.[a.elite]?.parts[a.slot];
   if (!parts) return null;
   const g = new T.Group();
-  for (const [m, geo] of Object.entries(parts)) g.add(new T.Mesh(geo, mat(m)));
+  for (const [m, geo] of Object.entries(parts)) g.add(new T.Mesh(geo, mat(m.split('#')[0])));
   return g;
 }
 function once(key, fn) {
@@ -180,9 +183,17 @@ function once(key, fn) {
     delete cache.loading[key];
   }));
 }
+// Armas de otra carpeta (`dir`, GLB comprimidos con meshopt; p. ej. Fragua de Tripo 01): mismo convenio de
+// archivos (<file>.glb y <file>-m.glb). Las demás, las de elite/ (actors.js).
+const propios = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const cargarGLB = async (A, q) => (A.dir ? (await propios.loadAsync(A.dir + A.file + (q === 0 ? '-m' : '') + '.glb')).scene : load(A.file, q));
 function skinned(root, pal = null) {
   root.traverse((o) => {
-    if (o.isMesh) {
+    // pal 'propio': el GLB trae su material PBR con mapas (Tripo); sólo el acabado del juego que lo aloja
+    if (o.isMesh && pal === 'propio') {
+      cache.finish?.(o.material, 'propio');
+      o.castShadow = true;
+    } else if (o.isMesh) {
       const m = o.name.split('__')[1];
       o.material = pal === 'forja' ? mat('f_' + (FORJA[m] ? m : 'steel')) : mat(PALS.includes(m) ? m : 'steel');
       o.castShadow = true;
@@ -230,6 +241,25 @@ export function calidad(q) {
   cache.q = q ? 1 : 0;
 }
 // Conjunto de placas: geometría por ranura y material, con índices de hueso fijos (los de `bones`).
+/* M13 · Cuello bajo para los cuerpos Tripo. El cuello alto de las corazas (lo atado a spine_03) se modeló para el
+   explorador; Mateo e Iria tienen la barbilla más baja (medido en partida: barbilla 1,52 m, borde del acolchado
+   del Estuario 1,58) y el cuello de la pieza les tapaba la boca. Este morph aplasta hacia abajo sólo la franja del
+   cuello (|x| < 12 cm, por encima de 1,45 m); src/tripo01.js lo enciende sobre esos cuerpos y el explorador
+   sigue con la pieza tal cual. Devuelve null si la pieza no llega a esa altura. */
+const CUELLO = { y0: 1.45, queda: 0.38, x0: 0.07, x1: 0.12 };
+function cuelloBajo(p) {
+  const d = new Float32Array(p.count * 3);
+  let hay = false;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i), ax = Math.abs(p.getX(i));
+    if (y <= CUELLO.y0 || ax >= CUELLO.x1) continue;
+    const t = ax <= CUELLO.x0 ? 1 : (CUELLO.x1 - ax) / (CUELLO.x1 - CUELLO.x0),
+      f = t * t * (3 - 2 * t);
+    d[i * 3 + 1] = -(y - CUELLO.y0) * (1 - CUELLO.queda) * f;
+    hay = true;
+  }
+  return hay ? d : null;
+}
 function conjunto(file, q) {
   const L = cache.L[q];
   return once(file + q, async () => {
@@ -259,10 +289,26 @@ function conjunto(file, q) {
       }
       geo.setAttribute('skinIndex', new T.BufferAttribute(ids, 4));
       geo.setAttribute('skinWeight', new T.BufferAttribute(w, 4));
+      if (bone === 'spine_03') geo.userData.cuello = cuelloBajo(p);
       const s = slotOf(bone);
-      ((out[s] ??= {})[m] ??= []).push(geo);
+      // M13: la gola (lo atado al cuello) va en su propia malla: sobre Mateo e Iria, de cuello más corto que el
+      // explorador, la cabeza se hundía en ella (src/tripo01.js la oculta en esos cuerpos)
+      ((out[s] ??= {})[bone === 'neck_01' ? m + '#cuello' : m] ??= []).push(geo);
     });
-    for (const s in out) for (const m in out[s]) out[s][m] = mergeGeometries(out[s][m]);
+    for (const s in out)
+      for (const m in out[s]) {
+        const gs = out[s][m];
+        // morph «cuello bajo» (ver cuelloBajo): en el grupo entero o en ninguna, que mergeGeometries lo exige
+        if (gs.some((q) => q.userData.cuello))
+          for (const q of gs) {
+            q.morphAttributes.position = [new T.BufferAttribute(q.userData.cuello || new Float32Array(q.attributes.position.count * 3), 3)];
+            q.morphTargetsRelative = true;
+          }
+        for (const q of gs) delete q.userData.cuello;
+        out[s][m] = mergeGeometries(gs);
+        // mergeGeometries no copia morphTargetsRelative: sin esto el morph se lee como posiciones absolutas
+        if (out[s][m]?.morphAttributes.position) out[s][m].morphTargetsRelative = true;
+      }
     // Matrices inversas de reposo: las de un actor recién construido, en el origen y sin animar.
     const fresh = buildActor('player', { main07: true, makeWeapon });
     fresh.updateMatrixWorld(true);
@@ -352,7 +398,7 @@ export function vestidor(obj, detalle = true) {
       S.inv,
     ));
     meshes[k] = Object.entries(S.parts[slot]).map(([m, geo]) => {
-      const sm = new T.SkinnedMesh(geo, mat(m));
+      const sm = new T.SkinnedMesh(geo, mat(m.split('#')[0]));
       sm.name = 'élite_' + slot + '_' + m;
       sm.frustumCulled = false;
       sm.castShadow = true;

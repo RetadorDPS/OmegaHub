@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><base href="../../"><title>M13 · banco del cofre</title>
+<style>html,body{margin:0;background:#2a2e33;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Banco del cofre de M13: el mismo vestirCofre() que usan parkour3d y stream3d, sobre una caja procedural igual.
+import * as THREE from './vendor/three.module.js';
+import { vestirCofre } from './src/tripo02props.js';
+const W = 900, H = 520;
+const ren = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+ren.setSize(W, H); ren.setPixelRatio(1); ren.shadowMap.enabled = true; ren.outputColorSpace = THREE.SRGBColorSpace; ren.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a2e33);
+scene.add(new THREE.HemisphereLight(0xdfe6ee, 0x3a342c, 1.2));
+const key = new THREE.DirectionalLight(0xfff2e0, 2.2); key.position.set(3, 6, 4); key.castShadow = true; scene.add(key);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const cam = new THREE.PerspectiveCamera(30, W / H, 0.05, 50);
+// copia literal de buildCache('cofre') de parkour3d (la reserva)
+function caja() {
+  const g = new THREE.Group(), M = { wood: new THREE.MeshStandardMaterial({ color: 0x6b4a2a }), iron: new THREE.MeshStandardMaterial({ color: 0x333333 }), woodDark: new THREE.MeshStandardMaterial({ color: 0x4a3018 }), gold: new THREE.MeshStandardMaterial({ color: 0xc8a040 }) };
+  const box = (sx, sy, sz, x, y, z) => new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z);
+  const B = (sx, sy, sz, x, y, z, m) => { const q = new THREE.Mesh(box(sx, sy, sz, x, y, z), m); q.castShadow = true; g.add(q); return q; };
+  B(0.9, 0.5, 0.56, 0, 0.25, 0, M.wood);
+  for (const x of [-0.34, 0.34]) B(0.07, 0.52, 0.58, x, 0.26, 0, M.iron);
+  const lid = new THREE.Group(); lid.position.set(0, 0.5, -0.28); g.add(lid);
+  lid.add(new THREE.Mesh(box(0.92, 0.16, 0.58, 0, 0.08, 0.28), M.woodDark));
+  lid.add(new THREE.Mesh(box(0.12, 0.13, 0.05, 0, 0.0, 0.58), M.gold));
+  g.userData.lid = lid;
+  return g;
+}
+const reserva = caja(); reserva.position.x = -0.75; scene.add(reserva);
+const nuevo = caja(); nuevo.position.x = 0.75; scene.add(nuevo);
+vestirCofre(nuevo, 0.9);
+window.lab = {
+  listo: async () => { for (let i = 0; i < 200 && !nuevo.userData.t2cofre; i++) await new Promise((r) => setTimeout(r, 50)); return !!nuevo.userData.t2cofre; },
+  abrir: (a) => { reserva.userData.lid.rotation.x = nuevo.userData.lid.rotation.x = a; },
+  ver: (az = 0.5, el = 0.35, d = 3.4) => { cam.position.set(Math.sin(az) * d * Math.cos(el), 0.3 + Math.sin(el) * d, Math.cos(az) * d * Math.cos(el)); cam.lookAt(0, 0.3, 0); ren.render(scene, cam); },
+};
+window.__ready = true;
+</script></body></html>

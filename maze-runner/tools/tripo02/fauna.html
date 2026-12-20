@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><base href="../../"><title>M13 · banco de fauna</title>
+<style>html,body{margin:0;background:#2a2e33;overflow:hidden}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+// Banco de pruebas de M13: la criatura con el código del juego (src/beast3d.js → faunaOrganica.js).
+// ?spec=lobo&t2=1|0&w=900&h=520  ·  window.lab: paso a paso, capturas y medida de deslizamiento.
+import * as THREE from './vendor/three.module.js';
+import { BeastModel } from './src/beast3d.js';
+import { activarLote, estadoLote } from './src/tripo02.js';
+const q = new URLSearchParams(location.search);
+const spec = q.get('spec') || 'lobo', W = +q.get('w') || 900, H = +q.get('h') || 520;
+activarLote(q.get('t2') !== '0');
+const cv = document.getElementById('c');
+const ren = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+ren.setSize(W, H); ren.setPixelRatio(1); ren.shadowMap.enabled = true;
+ren.outputColorSpace = THREE.SRGBColorSpace; ren.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x2a2e33);
+scene.add(new THREE.HemisphereLight(0xdfe6ee, 0x3a342c, 1.25));
+const key = new THREE.DirectionalLight(0xfff2e0, 2.2); key.position.set(4, 7, 5); key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); scene.add(key);
+const back = new THREE.DirectionalLight(0xb8c8ff, 0.8); back.position.set(-5, 3, -6); scene.add(back);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0x4a4640, roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const grid = new THREE.GridHelper(400, 800, 0x6a6a6a, 0x55524c); grid.position.y = 0.002; scene.add(grid);
+const cam = new THREE.PerspectiveCamera(32, W / H, 0.05, 200);
+
+const gv = { spec, x: 0, y: 0, fx: 1, fy: 0, V: { scale: 1 }, posture: null, atk: null, hitT: 0, dead: false, deadT: 0, state: 0 };
+const beast = new BeastModel(spec, gv); scene.add(beast.root);
+let T = 0;
+const ctx = { distance05: 4, night: false };
+function step(dt = 1 / 30) { T += dt; beast.update(gv, T, dt, ctx); }
+function render() { ren.render(scene, cam); }
+function look(view = 'lado', d = 4.2) {
+  const c = new THREE.Vector3(gv.x, 0.55, gv.y), h = beast.heading;
+  const dirs = { lado: [Math.cos(h + Math.PI / 2), 0.18, Math.sin(h + Math.PI / 2)], frente: [Math.cos(h), 0.25, Math.sin(h)], tres: [Math.cos(h + 0.75), 0.35, Math.sin(h + 0.75)], detras: [-Math.cos(h), 0.3, -Math.sin(h)], arriba: [0.01, 1, 0.01] };
+  const v = dirs[view] || dirs.lado; cam.position.set(c.x + v[0] * d, c.y + v[1] * d, c.z + v[2] * d); cam.lookAt(c);
+}
+// ¿Ya cambió a la malla orgánica / de tripo02?
+async function listo(ms = 20000) { const t0 = performance.now(); while (!beast.wild && performance.now() - t0 < ms) { step(); await new Promise((r) => setTimeout(r, 30)); } return !!beast.wild; }
+
+// patas: vértices más bajos de cada cuadrante (en reposo), para medir apoyo y patinaje
+function pies() {
+  const m = beast.wild.body, g = m.geometry, p = g.attributes.position, v = new THREE.Vector3(), out = [[], [], [], []];
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); if (v.y < 0.035) out[(v.x > 0 ? 2 : 0) + (v.z > 0 ? 1 : 0)].push(i); }
+  return out;
+}
+/** Avanza recto a velocidad v (m/s) durante seg segundos; devuelve patinaje medio de las patas apoyadas. */
+function andar(v, seg, dt = 1 / 30, giro = 0) {
+  const m = beast.wild?.body; if (!m) return null;
+  const p0 = m.geometry.attributes.position;
+  const P = pies(), tmp = new THREE.Vector3(), last = P.map(() => null);
+  let contacto = 0, desliz = 0, recorrido = 0, maxSlip = 0, minY = 9;
+  const s0 = beast.wild.obj.scale.x * beast.root.scale.x;
+  const rest = P.map((idx) => idx.length ? idx.reduce((a, i) => a + p0.getY(i), 0) / idx.length * s0 : 0);
+  const ang = Math.atan2(gv.fy, gv.fx);
+  for (let f = 0; f < seg / dt; f++) {
+    const a = ang + giro * f * dt; gv.fx = Math.cos(a); gv.fy = Math.sin(a);
+    gv.x += gv.fx * v * dt; gv.y += gv.fy * v * dt; recorrido += v * dt; step(dt);
+    beast.root.updateMatrixWorld(true); m.skeleton.update();
+    P.forEach((idx, k) => {
+      if (!idx.length) return;
+      let x = 0, y = 0, z = 0; for (const i of idx) { m.getVertexPosition(i, tmp); tmp.applyMatrix4(m.matrixWorld); x += tmp.x; y += tmp.y; z += tmp.z; }
+      x /= idx.length; y /= idx.length; z /= idx.length; minY = Math.min(minY, y);
+      const L = last[k]; last[k] = [x, y, z];
+      if (L && y < rest[k] + 0.008 && L[1] < rest[k] + 0.008 && f > 15) { const d = Math.hypot(x - L[0], z - L[2]); contacto += dt; desliz += d; maxSlip = Math.max(maxSlip, d / dt); }
+    });
+  }
+  return { v, seg, recorrido: +recorrido.toFixed(2), contacto: +contacto.toFixed(2), deslizM: +desliz.toFixed(3), deslizMs: +(desliz / Math.max(1e-6, contacto)).toFixed(3), picoMs: +maxSlip.toFixed(2), pieMinY: +minY.toFixed(3) };
+}
+function info() {
+  const m = beast.wild?.body;
+  return { spec, wild: !!beast.wild, id: beast.wild?.id || null, tris: m ? m.geometry.index.count / 3 : 0, mapas: m?.material.map ? [m.material.map.image.width, m.material.map.image.height] : null, lote: estadoLote() };
+}
+window.lab = { gv, beast, step, render, look, listo, andar, info, set: (o) => Object.assign(gv, o), ctx };
+window.__ready = true;
+</script></body></html>

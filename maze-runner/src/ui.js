@@ -33,7 +33,10 @@ import { renderJournal } from './journal.js';
 import { Diag } from './diag.js';
 import { MapView } from './mapview.js';
 import { abrirExamen } from './examinar.js';
-import { CONJUNTOS_PRUEBA, equiparConjunto } from './arsenal11.js';
+import { CONJUNTOS_PRUEBA, equiparConjunto, darEquipoTripo } from './arsenal11.js';
+import { IDENTIDADES, elegir as elegirTripo, leerEleccion, PERSONAJES } from './tripo01.js';
+import { CharView } from './charview.js';
+import { installRotatedScroll } from './rotscroll.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -117,6 +120,7 @@ export class UI {
 
     migrateLegacy(); // M4.2: la partida única antigua pasa a la ranura 1 (una sola vez, con copia)
     this.decorateWindows();
+    installRotatedScroll();   // M12: con el juego girado, las listas se desplazan con el dedo
     this.ctl = new ControlsEditor(this);
     this.bind();
     this.loadCfg();
@@ -298,6 +302,31 @@ export class UI {
       sets.classList.toggle('hidden', !g._trialRun);
       sets.innerHTML = g._trialRun ? '<span class="tiny-note">Armería de pruebas:</span>' + CONJUNTOS_PRUEBA.map((c) => `<button type="button" class="ghost" data-set="${c.id}">⚜ ${escapeHtml(c.name)}</button>`).join('') : '';
       sets.querySelectorAll('[data-set]').forEach((b) => b.addEventListener('click', () => { const c = CONJUNTOS_PRUEBA.find((x) => x.id === b.dataset.set); if (c) { equiparConjunto(g, c.pieces); this.renderBag(); } }));
+      // Tripo 01 (src/tripo01.js): identidad del protagonista y Marea (cuerpo completo). Sólo apariencia:
+      // la protección es la de la armadura que lleves puesta.
+      if (g._trialRun && g.player) {
+        const e = g.player.tripo || leerEleccion();
+        const row = document.createElement('div');
+        row.className = 'bag-sets tripo01';
+        row.innerHTML = '<span class="tiny-note">Cuerpo (Tripo 01):</span>'
+          + IDENTIDADES.map(([id, n, d]) => `<button type="button" class="ghost${e.identidad === id ? ' on' : ''}" data-ident="${id}" title="${escapeHtml(d)}" aria-pressed="${e.identidad === id}">${id === 'explorador' ? '🧭' : '👤'} ${escapeHtml(n)}</button>`).join('')
+          + `<button type="button" class="ghost${e.marea ? ' on' : ''}" data-marea="1" aria-pressed="${e.marea}" title="Armadura completa con casco: sustituye al cuerpo mientras la llevas. Al quitarla vuelve la identidad elegida.">🛡 ${e.marea ? 'Quitar Marea' : 'Vestir Marea'}</button>`;
+        sets.appendChild(row);
+        const say = (t) => this.game.toast?.(t, 4);
+        row.querySelectorAll('[data-ident]').forEach((b) => b.addEventListener('click', () => {
+          const id = b.dataset.ident, n = IDENTIDADES.find((x) => x[0] === id)?.[1];
+          // con Marea puesta sólo cambia quién vuelve al quitársela
+          const ya = elegirTripo(g, { identidad: id });
+          say(ya?.marea ? `👤 ${n}: será tu cuerpo al quitarte Marea.` : id === 'explorador' ? '🧭 Vuelves al explorador de siempre.' : `👤 ${n}. La armadura que lleves protege, pero no se dibuja sobre su ropa.`);
+          this.renderBag();
+        }));
+        row.querySelector('[data-marea]').addEventListener('click', () => {
+          const on = !(g.player.tripo || e).marea;
+          elegirTripo(g, { marea: on });
+          say(on ? '🛡 Marea: cuerpo completo con casco. Tu protección sigue siendo la de la armadura puesta.' : `🛡 Te quitas Marea: vuelve ${IDENTIDADES.find((x) => x[0] === g.player.tripo.identidad)?.[1] || 'tu cuerpo'}.`);
+          this.renderBag();
+        });
+      }
     }
     this.renderGear();
   }
@@ -345,13 +374,13 @@ export class UI {
     el.innerHTML = `<div class="cmp-h" style="color:${R.color}">${escapeHtml(d?.name || inst.def)} <small>${R.name}${inst.var ? ` · ${escapeHtml(inst.var.v)}` : ''}</small></div>`
       + `<div class="cmp-d">${escapeHtml(d?.desc || '')}</div>${aff}${trait}${only}${twoH}`
       + `<div class="cmp-t">${cur ? `<div class="cmp-r hd"><span></span><span>Este</span><span>Llevas</span></div>` : ''}${rows}</div>`
-      + `<div class="row wrap">${isOn ? (slot === 'shield' ? '<button type="button" class="ghost" data-cmp="off">Quitar escudo</button>' : '') : `<button type="button" class="primary" data-cmp="eq">Equipar</button><button type="button" class="ghost" data-cmp="del">Desmontar (+${coins} ${COIN})</button>`}<button type="button" class="ghost" data-cmp="x">Cerrar</button></div>`;
+      + `<div class="row wrap">${isOn ? (slot === 'shield' ? '<button type="button" class="ghost" data-cmp="off">Quitar escudo</button>' : ARMOR_SLOTS[slot] ? `<button type="button" class="ghost" data-cmp="off">Quitar ${escapeHtml(d?.name || '')}</button>` : '') : `<button type="button" class="primary" data-cmp="eq">Equipar</button><button type="button" class="ghost" data-cmp="del">Desmontar (+${coins} ${COIN})</button>`}<button type="button" class="ghost" data-cmp="x">Cerrar</button></div>`;
     el.classList.remove('hidden');
     el.querySelectorAll('[data-cmp]').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.cmp;
       if (a === 'eq') { equipFromBag(g, uid); g.audio?.pickup?.(); }
       else if (a === 'del') { discard(g, uid); g.audio?.coin?.(); }
-      else if (a === 'off') unequip(g, 'shield');
+      else if (a === 'off') unequip(g, slot);
       this._cmpUid = null; el.classList.add('hidden');
       g.syncGear?.();
       this.renderBag();
@@ -627,6 +656,8 @@ export class UI {
     if (name === 'panelTitle') { this.refreshContinue?.(); this.squadUi?.refreshTitle(); }
     if (name === 'panelTitle') { this._inRun = false; this.updateOrientation(); }
     for (const p of this.panels) this.el(p).classList.toggle('hidden', p !== name);
+    // M12: el visor del personaje sólo vive con «Nueva partida» abierto (contexto WebGL propio)
+    if (name === 'panelNew') this.charView?.open(); else if (this.charView?.r) this.charView.close();
     const inMenu = this.menuPanels.includes(name) || (name === 'panelSettings' && !this._settingsFromPause);
     this.el('menus').classList.toggle('title-mode', inMenu);
     this.el('menus').classList.toggle('hidden', !name);
@@ -675,6 +706,9 @@ export class UI {
       while (p.firstChild) body.appendChild(p.firstChild);
       head.append(h, x);
       p.append(head, body);
+      // M12: los botones del pie (Entrar / Volver) quedan fijos debajo, fuera de lo que se desplaza
+      const foot = body.querySelector(':scope > .win-foot');
+      if (foot) p.append(foot);
       p.classList.add('win');
     }
     // ningún toque atraviesa una ventana ni el fondo del menú hacia el juego
@@ -784,7 +818,30 @@ export class UI {
       + (!s.empty ? '<em class="sl-warn">se sobrescribirá</em>' : '') + '</button>').join('');
   }
 
-  openNew(slot) { this._newSlot = slot || null; this.renderNewSlots(); this.showPanel('panelNew'); }
+  openNew(slot) { this._newSlot = slot || null; this.renderNewSlots(); this.renderChars(); this.showPanel('panelNew'); }
+
+  /** M12: selector de personaje (Mateo, Iria…) con su visor 3D (src/charview.js). */
+  renderChars() {
+    const pick = this.el('charPick');
+    if (!pick) return;
+    if (!this._personaje) { try { this._personaje = localStorage.getItem('mazerunner.personaje'); } catch { /* ignorar */ } }
+    if (!PERSONAJES.some((x) => x.id === this._personaje)) this._personaje = PERSONAJES[0].id;
+    const P = PERSONAJES.find((x) => x.id === this._personaje);
+    pick.innerHTML = PERSONAJES.map((x) => `<button type="button" class="char-chip${x.id === P.id ? ' on' : ''}" data-char="${x.id}" role="radio" aria-checked="${x.id === P.id}"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.tag)}</small></button>`).join('');
+    this.el('charDesc').textContent = P.desc + ' Misma progresión para todos: cualquier arma, armadura o técnica.';
+    this.el('charName').textContent = P.name;
+    if (!this.charView) {
+      this.charView = new CharView(this.el('charCanvas'));
+      pick.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-char]'); if (!b) return;
+        this._personaje = b.dataset.char;
+        try { localStorage.setItem('mazerunner.personaje', this._personaje); } catch { /* ignorar */ }
+        this.game.audio?.click?.();
+        this.renderChars();
+      });
+    }
+    this.charView.set(P.id);
+  }
 
   async onSaveAction(act, n) {
     if (act === 'load') { setActiveSlot(n); this.continueRun(); return; }
@@ -834,7 +891,7 @@ export class UI {
     this.el('btnNewGame')?.addEventListener('click', () => this.openNew());
     this.el('btnLoadGame')?.addEventListener('click', () => { this.renderSaves(); this.showPanel('panelSaves'); });
     this.el('btnCoop')?.addEventListener('click', () => { this.coop?.open?.() ?? this.showPanel('panelCoop'); });
-    this.el('btnControls')?.addEventListener('click', () => this.ctl.open('panelTitle'));
+    this.el('btnControls')?.addEventListener('click', () => this.ctl.open('panelSettings'));   // M12: dentro de Configuración
     this.el('btnPauseControls')?.addEventListener('click', () => this.ctl.open('panelPause'));
     this.el('newSlots')?.addEventListener('click', (e) => { const b = e.target.closest('[data-slot]'); if (b) { this._newSlot = +b.dataset.slot; this.renderNewSlots(); } });
     this.el('saveSlots')?.addEventListener('click', (e) => {
@@ -870,6 +927,14 @@ export class UI {
     this.el('btnRevive')?.addEventListener('click', () => { if (g.revive()) this.showPanel(null); });
     this.el('btnHelp').addEventListener('click', () => this.showPanel('panelHelp'));
     this.el('btnSettings')?.addEventListener('click', () => this.showPanel('panelSettings'));
+    // M12: acceso temporal a Marea y Fragua para partidas guardadas de antes (Ajustes → Modo desarrollador)
+    this.el('btnDevTripo')?.addEventListener('click', () => {
+      const note = this.el('devTripoNote');
+      if (!g.player || !(g.state === 'play' || g.state === 'paused') || g._coopRun) { if (note) note.textContent = 'Primero abre o continúa una partida y entra aquí desde Pausa → Ajustes.'; return; }
+      const n = darEquipoTripo(g);
+      if (note) note.textContent = n ? `Hecho: ${n === 2 ? 'Fragua en la mano y Marea en la mochila' : 'lo que faltaba ya está en tu equipo'}.` : 'Ya tenías Marea y Fragua (mano, cuerpo o mochila).';
+      g.audio?.reward?.();
+    });
     this.el('shopList')?.addEventListener('click', (e) => {
       const b = e.target.closest('[data-shop]');
       if (!b) return;
@@ -1015,6 +1080,9 @@ export class UI {
     const changed = root.classList.contains('force-land') !== force;
     root.classList.toggle('force-land', force);
     root.classList.toggle('short', force && window.innerWidth <= 480);
+    // M12: pantalla baja (móvil en horizontal, girado o no): ventanas en columnas, sin desplazar
+    const alto = force ? window.innerWidth : window.innerWidth > window.innerHeight ? window.innerHeight : Infinity;
+    root.classList.toggle('flat', alto <= 560);
     if (force) this.el('rotate').classList.remove('armed');
     if (changed) {
       this.game.input?._releaseAll?.();
@@ -1158,7 +1226,7 @@ export class UI {
       seedMode = this.seedMode;
       seed = parseInt(this.el('inpSeed').value, 10) || 0;
     }
-    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty, slot: getActiveSlot(), cls: this.skillUi?.newCls };
+    const opts = { name, seedMode, seed, quality, sound, cfg: Store.getConfig(), difficulty: this.difficulty, slot: getActiveSlot(), personaje: this._personaje || PERSONAJES[0].id };
     clearRun(); // partida nueva en la ranura activa (ya confirmada si estaba ocupada)
     this.lastOpts = opts;
     this.showPanel(null);

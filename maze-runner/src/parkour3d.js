@@ -10,6 +10,7 @@
    —asideros de piedra clara y cuerdas o enredaderas verdes— para que se
    reconozcan a distancia. Lo que no lleva eso no se escala.
    ============================================================= */
+import { vestirCofre, soltarCofre } from './tripo02props.js';
 import * as THREE from '../vendor/three.module.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 import { PK, SIDE } from './parkour.js';
@@ -446,6 +447,7 @@ function buildCache(M, c) {
     const l = new THREE.Mesh(box(0.92, 0.16, 0.58, 0, 0.08, 0.28), M.woodDark); lid.add(l);
     const k = new THREE.Mesh(box(0.12, 0.13, 0.05, 0, 0.0, 0.58), M.gold); lid.add(k);
     g.userData.lid = lid;
+    vestirCofre(g, 0.9);   // M13: el cofre de Tripo 02 cuando llega (la caja de arriba es la reserva)
   } else {
     // restos de un explorador: mochila y un trapo
     B(0.5, 0.42, 0.32, 0, 0.21, 0, M.plank);
@@ -547,6 +549,7 @@ export class Parkour3D {
     const g = this.built.get(id); if (!g) return;
     const cols = this.R?.camColliders?.[g.userData.floor];
     if (cols && g.userData.cols?.length) for (const o of g.userData.cols) { const i = cols.indexOf(o); if (i >= 0) cols.splice(i, 1); }
+    for (const c of g.userData.caches || []) soltarCofre(c);   // M13: la malla del cofre es compartida
     g.traverse((o) => { if (o.isMesh) { o.geometry?.dispose(); } });
     this.root.remove(g);
     this.built.delete(id);

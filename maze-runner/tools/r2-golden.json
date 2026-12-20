@@ -1,0 +1,474 @@
+[
+ {
+  "seed": 1,
+  "sectores": {
+   "n": 12,
+   "h": "3afecb7d"
+  },
+  "rejilla": {
+   "h": "a4e2b0da",
+   "skipped": 0
+  },
+  "portones": {
+   "n": 45,
+   "h": "5304e15c"
+  },
+  "pois": {
+   "n": 84,
+   "h": "2d7f7ea8"
+  },
+  "ex.pois": {
+   "n": 274,
+   "h": "212638e"
+  },
+  "ex.secretos": {
+   "n": 35,
+   "h": "102ca663"
+  },
+  "ex.peligros": {
+   "n": 50,
+   "h": "b1f16044"
+  },
+  "huecos": {
+   "n": 20,
+   "h": "97033a9b"
+  },
+  "criaturas.sector": {
+   "n": 45,
+   "h": "96c222d1"
+  },
+  "criaturas.especies": {
+   "n": 182,
+   "h": "5f9af08f"
+  },
+  "guaridas": {
+   "n": 20,
+   "h": "f8cd4136"
+  },
+  "alijos": {
+   "n": 31,
+   "h": "cdf5bded"
+  },
+  "parkour": {
+   "n": 200,
+   "h": "306eadff"
+  },
+  "biomas.obstaculos": {
+   "n": 1944,
+   "h": "fd90fac"
+  }
+ },
+ {
+  "seed": 7,
+  "sectores": {
+   "n": 12,
+   "h": "b8c86813"
+  },
+  "rejilla": {
+   "h": "69161a53",
+   "skipped": 0
+  },
+  "portones": {
+   "n": 44,
+   "h": "ce88b0c"
+  },
+  "pois": {
+   "n": 84,
+   "h": "c42e5479"
+  },
+  "ex.pois": {
+   "n": 271,
+   "h": "c6a603fc"
+  },
+  "ex.secretos": {
+   "n": 34,
+   "h": "12949239"
+  },
+  "ex.peligros": {
+   "n": 45,
+   "h": "e93d7d72"
+  },
+  "huecos": {
+   "n": 17,
+   "h": "b987ae2"
+  },
+  "criaturas.sector": {
+   "n": 49,
+   "h": "cd56e7e3"
+  },
+  "criaturas.especies": {
+   "n": 176,
+   "h": "a63ca4ed"
+  },
+  "guaridas": {
+   "n": 21,
+   "h": "e02947d4"
+  },
+  "alijos": {
+   "n": 35,
+   "h": "4f2626cc"
+  },
+  "parkour": {
+   "n": 181,
+   "h": "6cc92fd3"
+  },
+  "biomas.obstaculos": {
+   "n": 1956,
+   "h": "2b73728d"
+  }
+ },
+ {
+  "seed": 42,
+  "sectores": {
+   "n": 12,
+   "h": "615c5e98"
+  },
+  "rejilla": {
+   "h": "b4b38c07",
+   "skipped": 0
+  },
+  "portones": {
+   "n": 49,
+   "h": "802e814a"
+  },
+  "pois": {
+   "n": 83,
+   "h": "647d5a8b"
+  },
+  "ex.pois": {
+   "n": 276,
+   "h": "8dabc22"
+  },
+  "ex.secretos": {
+   "n": 39,
+   "h": "8e2d3f60"
+  },
+  "ex.peligros": {
+   "n": 46,
+   "h": "9704a09d"
+  },
+  "huecos": {
+   "n": 24,
+   "h": "60caeb85"
+  },
+  "criaturas.sector": {
+   "n": 42,
+   "h": "d0051b5b"
+  },
+  "criaturas.especies": {
+   "n": 177,
+   "h": "89c07966"
+  },
+  "guaridas": {
+   "n": 27,
+   "h": "282da156"
+  },
+  "alijos": {
+   "n": 14,
+   "h": "46d89227"
+  },
+  "parkour": {
+   "n": 179,
+   "h": "dc203936"
+  },
+  "biomas.obstaculos": {
+   "n": 2032,
+   "h": "a282b208"
+  }
+ },
+ {
+  "seed": 1234,
+  "sectores": {
+   "n": 12,
+   "h": "25ca9dee"
+  },
+  "rejilla": {
+   "h": "2024e164",
+   "skipped": 0
+  },
+  "portones": {
+   "n": 47,
+   "h": "ef552560"
+  },
+  "pois": {
+   "n": 84,
+   "h": "9f4ab753"
+  },
+  "ex.pois": {
+   "n": 274,
+   "h": "ad4343e6"
+  },
+  "ex.secretos": {
+   "n": 37,
+   "h": "a4fd2af4"
+  },
+  "ex.peligros": {
+   "n": 51,
+   "h": "58e99f6c"
+  },
+  "huecos": {
+   "n": 21,
+   "h": "55136f47"
+  },
+  "criaturas.sector": {
+   "n": 48,
+   "h": "6e588155"
+  },
+  "criaturas.especies": {
+   "n": 184,
+   "h": "37a6b1c5"
+  },
+  "guaridas": {
+   "n": 20,
+   "h": "e2ecd930"
+  },
+  "alijos": {
+   "n": 33,
+   "h": "1a9732d0"
+  },
+  "parkour": {
+   "n": 210,
+   "h": "6ae7e070"
+  },
+  "biomas.obstaculos": {
+   "n": 2047,
+   "h": "9af7e96b"
+  }
+ },
+ {
+  "seed": 99991,
+  "sectores": {
+   "n": 12,
+   "h": "17b72121"
+  },
+  "rejilla": {
+   "h": "cd975281",
+   "skipped": 0
+  },
+  "portones": {
+   "n": 40,
+   "h": "2bb43ee0"
+  },
+  "pois": {
+   "n": 84,
+   "h": "f5be0e1c"
+  },
+  "ex.pois": {
+   "n": 258,
+   "h": "b2d66ab2"
+  },
+  "ex.secretos": {
+   "n": 30,
+   "h": "455aae2b"
+  },
+  "ex.peligros": {
+   "n": 49,
+   "h": "37208465"
+  },
+  "huecos": {
+   "n": 15,
+   "h": "7bb28c69"
+  },
+  "criaturas.sector": {
+   "n": 43,
+   "h": "21d77c5f"
+  },
+  "criaturas.especies": {
+   "n": 177,
+   "h": "bca5eca"
+  },
+  "guaridas": {
+   "n": 24,
+   "h": "cf66bc0d"
+  },
+  "alijos": {
+   "n": 33,
+   "h": "e29b7183"
+  },
+  "parkour": {
+   "n": 195,
+   "h": "aab41824"
+  },
+  "biomas.obstaculos": {
+   "n": 2043,
+   "h": "527a1383"
+  }
+ },
+ {
+  "seed": 12648430,
+  "sectores": {
+   "n": 12,
+   "h": "66c54594"
+  },
+  "rejilla": {
+   "h": "dddd55f0",
+   "skipped": 0
+  },
+  "portones": {
+   "n": 40,
+   "h": "398d6c60"
+  },
+  "pois": {
+   "n": 84,
+   "h": "5e4109fa"
+  },
+  "ex.pois": {
+   "n": 261,
+   "h": "8fcaada2"
+  },
+  "ex.secretos": {
+   "n": 30,
+   "h": "e46b1e9e"
+  },
+  "ex.peligros": {
+   "n": 48,
+   "h": "93a926ad"
+  },
+  "huecos": {
+   "n": 15,
+   "h": "d0a3c37c"
+  },
+  "criaturas.sector": {
+   "n": 43,
+   "h": "98be0349"
+  },
+  "criaturas.especies": {
+   "n": 180,
+   "h": "3c328e83"
+  },
+  "guaridas": {
+   "n": 20,
+   "h": "9f82e717"
+  },
+  "alijos": {
+   "n": 31,
+   "h": "fabc508c"
+  },
+  "parkour": {
+   "n": 179,
+   "h": "4e0c648"
+  },
+  "biomas.obstaculos": {
+   "n": 1979,
+   "h": "64954f96"
+  }
+ },
+ {
+  "seed": 2026,
+  "sectores": {
+   "n": 12,
+   "h": "bff82639"
+  },
+  "rejilla": {
+   "h": "a4f3d189",
+   "skipped": 0
+  },
+  "portones": {
+   "n": 33,
+   "h": "3facc83e"
+  },
+  "pois": {
+   "n": 82,
+   "h": "4d402c2a"
+  },
+  "ex.pois": {
+   "n": 241,
+   "h": "e7667"
+  },
+  "ex.secretos": {
+   "n": 23,
+   "h": "3b8cca53"
+  },
+  "ex.peligros": {
+   "n": 46,
+   "h": "42fa4ccd"
+  },
+  "huecos": {
+   "n": 10,
+   "h": "60f27b90"
+  },
+  "criaturas.sector": {
+   "n": 49,
+   "h": "3c985f6f"
+  },
+  "criaturas.especies": {
+   "n": 180,
+   "h": "8a86c601"
+  },
+  "guaridas": {
+   "n": 22,
+   "h": "8ecba868"
+  },
+  "alijos": {
+   "n": 32,
+   "h": "447b29bd"
+  },
+  "parkour": {
+   "n": 174,
+   "h": "42314415"
+  },
+  "biomas.obstaculos": {
+   "n": 1991,
+   "h": "e7c7888f"
+  }
+ },
+ {
+  "seed": 31337,
+  "sectores": {
+   "n": 12,
+   "h": "d604ba4e"
+  },
+  "rejilla": {
+   "h": "dd204ea",
+   "skipped": 0
+  },
+  "portones": {
+   "n": 37,
+   "h": "131db487"
+  },
+  "pois": {
+   "n": 84,
+   "h": "8523c61f"
+  },
+  "ex.pois": {
+   "n": 256,
+   "h": "14f7bf56"
+  },
+  "ex.secretos": {
+   "n": 27,
+   "h": "70454863"
+  },
+  "ex.peligros": {
+   "n": 44,
+   "h": "fc913108"
+  },
+  "huecos": {
+   "n": 13,
+   "h": "6ab433db"
+  },
+  "criaturas.sector": {
+   "n": 47,
+   "h": "40cf34f4"
+  },
+  "criaturas.especies": {
+   "n": 167,
+   "h": "ee9de296"
+  },
+  "guaridas": {
+   "n": 23,
+   "h": "caba3356"
+  },
+  "alijos": {
+   "n": 34,
+   "h": "54985476"
+  },
+  "parkour": {
+   "n": 189,
+   "h": "7555bb02"
+  },
+  "biomas.obstaculos": {
+   "n": 1924,
+   "h": "977f7a17"
+  }
+ }
+]

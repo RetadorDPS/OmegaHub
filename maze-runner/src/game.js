@@ -1,4 +1,5 @@
-import { equiparConjunto, CONJUNTOS_PRUEBA } from './arsenal11.js';
+import { equiparConjunto, CONJUNTOS_PRUEBA, darEquipoTripo } from './arsenal11.js';
+import { prepararEnsayo, PERSONAJES } from './tripo01.js';
 import { portada } from './portada06.js';
 /* =============================================================
    Maze Runner Mobile — bucle de juego, ciclo día/noche y reglas
@@ -64,8 +65,7 @@ import { mod, bonus } from './combatkit.js';
 import { SkillRuntime, registerAll as registerSkills, implemented } from './skills.js';
 import { Spells } from './spells.js';   // M7B: hechizos del mago (registra sus IMPL antes de registerSkills)
 import './specskills.js';   // M7B (E2): habilidades exclusivas de especialización
-import { ensureCls, chooseClass, apply as clsApplyAll, api as clsApi, killXpFactor } from './classes.js';
-import { CLASSES, SPECS } from './data/classes.js';
+import { ensureCls, startFresh, autoLearn, apply as clsApplyAll, api as clsApi, killXpFactor } from './classes.js';
 import { collect, nearby, clearDockHint } from './suministros06.js';
 import { Camp, COIN, armorReduction, ARMOR } from './camp.js';
 import { Progress } from './progress.js';
@@ -434,17 +434,25 @@ export class Game {
         this.toast('⚠ La partida guardada no se pudo cargar del todo; empiezas desde el Área', 4);
       }
     }
-    // M7B: la clase del corredor. Partida nueva: la elegida al crearla (equipo
-    // inicial incluido). Partida de antes de la 7B: sin clase hasta que el
-    // jugador la elija una vez en el panel (P); sus niveles le dan los puntos.
+    // M12: progresión universal (sin clases, src/classes.js). Partida nueva:
+    // atributos de base y técnicas de partida. Partida guardada: se migra
+    // la de la 7B (atributos para repartir de nuevo; lo demás se conserva).
+    if (!resume) startFresh(this);
+    // M12: el personaje (Mateo o Iria) va en la partida; las de antes, Mateo
+    if (!PERSONAJES.some((x) => x.id === this.player.personaje)) this.player.personaje = PERSONAJES.some((x) => x.id === opts.personaje) ? opts.personaje : PERSONAJES[0].id;
+    // M12: equipo inicial TEMPORAL de las partidas nuevas: Fragua en la mano y Marea en la mochila
+    if (!resume && !this._coopRun && !this._expRun && !this._trialRun) {
+      darEquipoTripo(this);
+      setTimeout(() => this.state === 'play' && this.toast('🗡 Llevas Fragua en la mano. 🌊 Marea, armadura completa, está en tu mochila (Mochila → Equipo): póntela y quítatela cuando quieras.', 7), 9000);
+    }
     ensureCls(this.player);
-    // cooperativo y expedición no pasan por «Nueva partida»: usan la última clase elegida en la portada
-    let wantCls = opts.cls;
-    if (!wantCls && (opts.coop || opts.expedition)) { try { wantCls = localStorage.getItem('mazerunner.cls'); } catch { /* ignorar */ } }
-    if (wantCls && !CLASSES[wantCls]?.start.skills.every((s) => implemented(s))) wantCls = null;   // clase aún no jugable
-    if (!resume && wantCls && CLASSES[wantCls] && !this.player.cls.id) chooseClass(this, wantCls, true);
     clsApplyAll(this);
-    if (resume && this.player.cls.pending) setTimeout(() => this.state === 'play' && this.toast('✦ Novedad: elige la clase de tu corredor (Guerrero, Arquero o Mago) en el panel de habilidades (P o ✦). Tus niveles ya te dan sus puntos.', 7), 2500);
+    autoLearn(this, true);
+    if (resume && this.player.cls.migrated) {
+      const ap = this.player.cls.ap;
+      delete this.player.cls.migrated;
+      setTimeout(() => this.state === 'play' && this.toast(`✦ Novedad: ya no hay clases. Cualquier arma, armadura o técnica es para ti. Tus atributos se han repartido de nuevo: tienes ${ap} punto${ap === 1 ? '' : 's'} para asignar (P). Conservas nivel, experiencia, objetos, habilidades y dominio.`, 8), 2500);
+    }
     this.runLock = diffLock(this.runId, this.difficulty, this.runCreated);
     // E2: registro del corredor en el servidor (sin bloquear: funciona sin red)
     if (!this._coopRun && !this._expRun && !this._trialRun) { registerRun(this); flushDeaths(); }
@@ -453,6 +461,7 @@ export class Game {
     if (this._trialRun) {
       const n = grantFullArmory(this);
       equiparConjunto(this, CONJUNTOS_PRUEBA[0].pieces);   // M11: se empieza con el arsenal nuevo puesto
+      prepararEnsayo(this);   // Tripo 01: identidad (Explorador, Mateo o Iria) y Marea, de la última partida de ensayo
       this.player.coins = Math.max(this.player.coins || 0, 5000);
       setTimeout(() => this._trialRun && this.state === 'play' && this.toast(`🧪 Partida de ensayo: ${n} piezas en Mochila → Equipo (examinar, comparar, equipar). Nada de aquí se guarda ni pasa a tus partidas.`, 8), 1200);
     }
@@ -1362,6 +1371,7 @@ export class Game {
           this.toast(`🔷 Código CRUEL ${p.codes}/3 — secuencia: ${txt}${this.seq.complete() ? '. ¡Ya la tienes entera! Llévala al panel del Acantilado' : ''}`, 4.5);
         }
         this.progress?.gainXp(35, 'código CRUEL');
+        this.cls?.onDiscover?.('code' + p.codes);   // M12: el primer y el tercer código dejan un eco
         this.progress?.addDiary(`🔷 Encontraste el código CRUEL ${p.codes}/3.`);
         break;
       case 'note': {
@@ -2257,15 +2267,11 @@ export class Game {
     // v15.2: nivel + XP, y la vida del último Griever con el que peleaste
     if (e.lvlNum) {
       const L = p.level || 1;
-      // M7B: la clase (o la especialización, cuando la tiene) junto al nivel, con su color
-      const ck = `${L}|${p.cls?.id || ''}|${p.cls?.spec || ''}`;
+      const ck = `${L}`;
       if (e._lvl !== ck) {
         if (e._lvl && e._lvl.split('|')[0] !== String(L)) { e.lvlChip.classList.remove('up'); void e.lvlChip.offsetWidth; e.lvlChip.classList.add('up'); }
         e._lvl = ck;
-        const C = CLASSES[p.cls?.id], S = p.cls?.spec ? SPECS[p.cls.spec] : null;
-        e.lvlNum.textContent = C ? `Nv ${L} · ${S ? S.name : C.name}` : `Nv ${L}`;
-        e.lvlChip.style.setProperty('--cc', C?.color || '');
-        e.lvlChip.classList.toggle('cls', !!C);
+        e.lvlNum.textContent = `Nv ${L}`;
       }
       e.lvlFill.style.width = `${Math.round((this.progress?.levelProgress() || 0) * 100)}%`;
     }

@@ -585,6 +585,7 @@ export class Combat {
         g.audio.clank?.(); g.audio.parry?.();
         g.hitStop = Math.max(g.hitStop || 0, 0.11); g.slowMo = Math.max(g.slowMo || 0, 0.22);
         p.shieldUpT = 0.45; p.parries = (p.parries || 0) + 1;
+        if (G.shield) g.cls?.onBlock?.(src, true);   // M12: dominio del escudo (parando a criaturas de verdad)
         if (g.stats) g.stats.parries = (g.stats.parries || 0) + 1;
         g.events?.emit?.('combat.parry', { shield: G.shield });
         if (!(this._parryMsgT > g.time)) { this._parryMsgT = g.time + 5; g.toast('⚔ ¡Parada! Contraataca ahora', 1.2); }
@@ -601,6 +602,7 @@ export class Combat {
       this.sparkBurst(fx, fy, 1.2, p.floor, 10, 0xffe0a0);
       p.shieldUpT = 0.4; p.blocks = (p.blocks || 0) + 1;
       if (g.stats) g.stats.blocks = (g.stats.blocks || 0) + 1;
+      if (G.shield && k >= 1) g.cls?.onBlock?.(src, false);   // M12: dominio del escudo
       if (k < 1) {
         Gd.broke = true; p.guard = null; p.guardBreakT = 0.9; p.hitT = 0.6;
         g.toast('🛡 ¡Guardia rota! Te has quedado sin aguante', 1.4);
@@ -1339,7 +1341,6 @@ export class Combat {
             const big = (gr.V?.scale || 1) >= 1.25 || gr.bossId;
             const hopt = { type: 'perfora' };
             if (a.pen) hopt.pen = a.pen;
-            if (g.player.cls?.spec === 'cazador') hopt.beast = 1.15;
             this.damageGriever(gr, dmg, (a.power > 0.8 ? 0.6 : 0.25) + (eff === 'perfora' ? 0.3 : 0) + (eff === 'empuje' ? 0.4 : 0) + (a.knockMul > 1 ? 0.4 : 0), (eff === 'empuje' ? 2.2 : 0.6) * (a.knockMul || 1), hopt);
             if (a.stunT && !gr.dead) gr.stun = Math.max(gr.stun || 0, a.stunT * (big ? 0.5 : 1));
             g.audio.arrowFlesh?.(a.x, a.y);

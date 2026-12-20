@@ -166,38 +166,42 @@
         <div class="t-sub"><i></i>EL LABERINTO<i></i></div>
         <p class="t-quote">«Los primeros llegaron hace muchos inviernos. Encontraron la salida… y no se abrió para ellos. Ahora te esperan junto al fuego.»</p>
         <nav class="t-menu" aria-label="Menú principal">
-          <div class="t-exps" role="group" aria-label="Experiencia"><span class="t-expo on" id="expOriginal" aria-current="true"><b>Maze Runner</b><small>Experiencia original</small></span><a class="t-expo" id="expEstilo" href="estilo.html"><b>Maze Runner</b><small>Experiencia estilizada · nueva</small></a></div>
+          <!-- M12: un solo juego, el original. Sólo cuatro entradas. -->
           <div id="contBox" class="t-continue hidden">
-            <button id="btnContinue" class="t-play cont" type="button"><b>⟲</b> CONTINUAR</button>
+            <button id="btnContinue" class="t-play cont" type="button"><b>⟲</b> CONTINUAR PARTIDA</button>
             <span id="contInfo" class="t-continfo"></span>
           </div>
           <button id="btnNewGame" class="t-play" type="button"><b>▶</b> NUEVA PARTIDA</button>
-          <a id="umbria08" class="t-item t-exp" style="text-decoration:none" href="umbria.html"><b>♢</b> Laberinto experimental <small class="soon">Umbría · 3D</small></a>
-          <div class="t-grid">
+          <div class="t-grid t-grid2">
             <button id="btnLoadGame" class="t-item" type="button"><b>💾</b> Cargar partida</button>
-            <button id="btnExpedition" class="t-item t-exp" type="button"><b>🧭</b> Expedición asistida <small id="expInfo" class="soon">equipo de 4 que te guía</small></button>
-            <button id="btnTrial" class="t-item" type="button"><b>🧪</b> Partida de ensayo <small class="soon">armería completa · no se guarda</small></button>
-            <button id="btnCoop" class="t-item" type="button"><b>👥</b> Multijugador cooperativo <small class="soon">2–3 amigos</small></button>
-            <button id="btnSettings" class="t-item" type="button"><b>⚙</b> Ajustes</button>
-            <button id="btnControls" class="t-item" type="button"><b>🎮</b> Personalizar controles</button>
+            <button id="btnSettings" class="t-item" type="button"><b>⚙</b> Configuración</button>
           </div>
-          <div class="t-links">
-            <button class="link" id="btnHelp" type="button">Cómo jugar</button>
-            <button class="link" id="btnScores" type="button">Clasificación</button>
-            <a class="link" href="arte.html" target="_blank" rel="noopener">Estudio de arte</a>
-            <a class="link" href="visual-lab.html" target="_blank" rel="noopener">Visual Lab</a>
-            <a class="link" href="elite.html" target="_blank" rel="noopener">Élite 03</a>
+          <!-- M12: fuera del menú (el código y los datos se conservan; el cooperativo en línea sigue intacto). -->
+          <div class="t-legacy" hidden aria-hidden="true">
+            <button id="btnExpedition" type="button" tabindex="-1"></button><small id="expInfo"></small>
+            <button id="btnTrial" type="button" tabindex="-1"></button>
+            <button id="btnCoop" type="button" tabindex="-1"></button>
+            <button id="btnScores" type="button" tabindex="-1"></button>
           </div>
         </nav>
       </div>
-      <div class="t-foot"><span id="verLabel">v29.2 · Lobo Áureo · f7c6</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
+      <div class="t-foot"><span id="verLabel">v30 · Mateo e Iria · f7c7</span> · semilla <b id="seedHint">diaria</b> · <a href="#" id="lnkHardReload">¿no carga bien? recargar limpio</a></div>
     </section>
 
     <section id="panelNew" class="panel hidden" data-title="NUEVA PARTIDA">
-      <div class="new-grid">
-        <div class="new-col">
+      <div class="new-grid char-grid">
+        <div class="char-stage">
+          <canvas id="charCanvas" class="char-cv" aria-label="Tu personaje en 3D: arrastra para girarlo, pellizca o usa la rueda para acercarte"></canvas>
+          <div class="char-name" id="charName"></div>
+          <div class="char-hint">↻ arrastra para girar · pellizca para acercar</div>
+        </div>
+        <div class="new-col char-col">
+          <div id="charPick" class="char-pick" role="radiogroup" aria-label="Personaje"></div>
+          <p id="charDesc" class="tiny-note char-desc"></p>
           <label class="field"><span>Nombre del corredor</span><input id="inpName" type="text" maxlength="16" placeholder="Tu nombre"></label>
-          <div class="field"><span>Dificultad</span>
+        </div>
+        <div class="new-col">
+          <div class="field f-diff"><span>Dificultad</span>
             <div class="t-diff" id="diffChips" role="radiogroup" aria-label="Dificultad">
               <button type="button" class="dchip" data-diff="facil">🌿 Fácil</button>
               <button type="button" class="dchip on" data-diff="normal">⚔ Normal</button>
@@ -206,13 +210,7 @@
             </div>
             <span id="diffDesc" class="t-diffdesc"></span>
           </div>
-        </div>
-        <div class="new-col">
-          <div class="field"><span>Clase <small class="tiny-note">(para toda la partida)</small></span>
-            <div id="clsPick" class="cls-pick" role="radiogroup" aria-label="Clase"></div>
-            <div id="clsCard" class="cls-card"></div>
-          </div>
-          <div class="field"><span>Ranura de guardado</span></div>
+          <div class="field f-slot"><span>Ranura de guardado</span></div>
           <div id="newSlots" class="slot-list compact"></div>
         </div>
       </div>
@@ -341,6 +339,10 @@
           <div class="row wrap">
             <label class="check"><input id="chkDev" type="checkbox"> Modo desarrollador</label>
           </div>
+          <div class="row wrap">
+            <button id="btnDevTripo" class="ghost" type="button">🌊 Dar Marea y Fragua a la partida en curso</button>
+            <span id="devTripoNote" class="tiny-note">Acceso temporal para partidas guardadas de antes: Fragua a la mano y Marea a la mochila (no hace falta encender el modo desarrollador y no cambia la puntuación). Ábrelo desde Pausa → Ajustes.</span>
+          </div>
         </details>
         <details class="adv" open>
           <summary>Cámara y movimiento</summary>
@@ -407,7 +409,11 @@
           <p class="tiny-note">Déjalo vacío para jugar sólo con ranking local.</p>
         </details>
       </div>
-      <button class="ghost" data-back type="button">Volver</button>
+      <div class="row wrap">
+        <button id="btnControls" class="ghost" type="button">🎮 Personalizar controles</button>
+        <button id="btnHelp" class="ghost" type="button">📖 Cómo jugar</button>
+        <button class="ghost" data-back type="button">Volver</button>
+      </div>
     </section>
 
     <section id="panelHelp" class="panel hidden">
@@ -493,7 +499,7 @@
       <h2>PAUSA</h2>
       <div id="pauseStats" class="stats"></div>
       <button id="btnResume" class="primary" type="button">▶ Continuar</button>
-      <button id="btnPauseSkills" class="ghost" type="button">✦ Clase, habilidades y atributos (P)</button>
+      <button id="btnPauseSkills" class="ghost" type="button">✦ Habilidades, atributos y dominio (P)</button>
       <button id="btnPauseSettings" class="ghost" type="button">⚙ Cámara, sensibilidad y sonido</button>
       <button id="btnPauseSlots" class="ghost" type="button">✚ Accesos rápidos (botiquín, batería…)</button>
       <button id="btnPauseControls" class="ghost" type="button">🎮 Personalizar controles</button>
@@ -602,7 +608,7 @@
     </section>
 
     <section id="panelSkills" class="panel hidden">
-      <h2>CLASE Y HABILIDADES</h2>
+      <h2>PROGRESIÓN</h2>
       <div id="skHead" class="sk-head"></div>
       <div id="skTabs" class="craft-tabs" role="tablist">
         <button type="button" data-sktab="tree" class="on">Habilidades</button><button type="button" data-sktab="attrs">Atributos y cifras</button><button type="button" data-sktab="mastery">Dominio de armas</button>

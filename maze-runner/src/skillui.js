@@ -1,18 +1,18 @@
 /* =============================================================
-   Maze Runner — Clase, árbol de habilidades y ranuras (Misión 7B)
+   Maze Runner — Progresión, habilidades y ranuras (7B; sin clases desde la M12)
 
    · HUD: 4 ranuras (#skillSlots) con icono, coste, recarga (sector que
      se vacía), disponible/no disponible y efecto activo. Toque = usar
      (multitáctil: cada botón es su propio puntero, como SALTAR o
      ESQUIVA); mantener ≈0,5 s = abrir el panel. Teclas 4–7, panel P.
-   · Panel (#panelSkills): árbol por niveles (se arrastra y se pellizca
-     para acercar), atributos con su efecto medible y las cifras finales
-     (nivel + equipo + clase), especialización y dominio de armas.
-   · Elección de clase: tarjetas en «Nueva partida» y, en una partida
-     anterior a la 7B, la primera vez que se abre el panel.
+   · Panel (#panelSkills): habilidades por ramas (Armas y Arco, que se
+     aprenden practicando; Cuerpo, con puntos al llegar al nivel; y
+     Misterios, que no se ven hasta descubrirlos), atributos con su efecto
+     medible y las cifras finales (nivel + equipo + atributos + dominio) y
+     el dominio de cada familia de armas (también el escudo).
    ============================================================= */
 
-import { CLASSES, CLASS_IDS, SPECS, SKILL_DEFS, ATTRS, ATTR_IDS, PROG, attrEff, maxRankOf, MASTERY_FAMILIES } from './data/classes.js';
+import { SKILL_DEFS, ATTRS, ATTR_IDS, PROG, attrEff, maxRankOf, MASTERY_FAMILIES, RAMAS, WEAPON_GROUPS, autoLearned } from './data/classes.js';
 import * as K from './classes.js';
 import { implemented, slotInfo } from './skills.js';
 import { cdFrac } from './combatkit.js';
@@ -71,61 +71,22 @@ export function svg(name, cls = 'skico') {
   return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 }
 
-/* ---------------------------------------------------------- tarjeta de clase (portada y panel) */
-export function classCardHtml(id) {
-  const C = CLASSES[id];
-  if (!C) return '';
-  const start = C.start.skills.map((s) => SKILL_DEFS[s]?.name).filter(Boolean).join(' · ');
-  const specs = C.specs.map((s) => `<b>${esc(SPECS[s].name)}</b>`).join(' · ');
-  return `<div class="cls-card-in" style="--cc:${C.color}">
-    <div class="cls-art">${svg(C.emblem, 'cls-emb')}<div class="cls-attrs">${ATTR_IDS.map((k) => `<span title="${ATTRS[k].name}"><i>${ATTRS[k].short}</i><b>${C.base[k]}</b></span>`).join('')}</div></div>
-    <div class="cls-txt">
-      <h4>${esc(C.name)} <small>${esc(C.tagline)}</small></h4>
-      <p>${esc(C.desc)}</p>
-      <p class="cls-style">⚔ ${esc(C.style)} · ${C.resource === 'mana' ? '💧 maná' : '⚡ aguante'}</p>
-      <div class="cls-pros"><div><i>Puntos fuertes</i>${C.strengths.map((s) => `<span class="pro">+ ${esc(s)}</span>`).join('')}</div>
-        <div><i>Puntos débiles</i>${C.weaknesses.map((s) => `<span class="con">− ${esc(s)}</span>`).join('')}</div></div>
-      <p class="cls-meta"><i>Equipo inicial</i> ${esc(C.gearText)}</p>
-      <p class="cls-meta"><i>Habilidades iniciales</i> ${esc(start)}</p>
-      <p class="cls-meta"><i>Especializaciones (nivel ${PROG.specLevel})</i> ${specs}</p>
-    </div></div>`;
-}
-/** Una clase se puede elegir cuando sus habilidades iniciales ya funcionan (el mago llega en la entrega 2). */
-export const playable = (id) => !!CLASSES[id] && CLASSES[id].start.skills.every((s) => implemented(s));
-export function classPickHtml(sel) {
-  return CLASS_IDS.map((id) => { const C = CLASSES[id], ok = playable(id); return `<button type="button" class="cls-chip${id === sel ? ' on' : ''}${ok ? '' : ' soon'}" data-cls="${id}" style="--cc:${C.color}" role="radio" aria-checked="${id === sel}"${ok ? '' : ' disabled title="Llega en la próxima entrega"'}>${svg(C.emblem)}<b>${esc(C.name)}</b>${ok ? '' : '<small>pronto</small>'}</button>`; }).join('');
-}
-
 /* ---------------------------------------------------------- UI */
+
+const RAMA_COL = { cuerpo: '#d8794a', arco: '#7fb85a', fisica: '#e8c25a', misterio: '#8fb8ff' };
+const RAMA_IDS = ['cuerpo', 'arco', 'fisica', 'misterio'];
 
 export class SkillUI {
   constructor(ui) {
     this.ui = ui; this.game = ui.game;
-    this.tab = 'tree'; this.sel = null; this.zoom = 1;
+    this.tab = 'tree'; this.rama = 'cuerpo'; this.sel = null; this.zoom = 1;
     this.slotsEl = document.getElementById('skillSlots');
     this.body = document.getElementById('skBody');
-    this._built = false;
-    this._choice = null;
   }
 
   boot() {
     const g = this.game;
     g.on.skills = () => this.open();
-    // portada: elegir clase al crear la partida
-    const pick = document.getElementById('clsPick');
-    if (pick) {
-      let sel = 'guerrero';
-      try { const s = localStorage.getItem('mazerunner.cls'); if (playable(s)) sel = s; } catch { /* ignorar */ }
-      this.newCls = sel;
-      const paint = () => { pick.innerHTML = classPickHtml(this.newCls); document.getElementById('clsCard').innerHTML = classCardHtml(this.newCls); };
-      pick.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-cls]'); if (!b || !playable(b.dataset.cls)) return;
-        this.newCls = b.dataset.cls;
-        try { localStorage.setItem('mazerunner.cls', this.newCls); } catch { /* ignorar */ }
-        paint();
-      });
-      paint();
-    }
     document.getElementById('skTabs')?.addEventListener('click', (e) => {
       const b = e.target.closest('[data-sktab]'); if (!b) return;
       this.tab = b.dataset.sktab; this.render();
@@ -141,7 +102,7 @@ export class SkillUI {
   _bindSlots() {
     const el = this.slotsEl; if (!el) return;
     el.innerHTML = Array.from({ length: PROG.slots }, (_, i) => `<button type="button" class="skill empty" data-sk="${i}" aria-label="Habilidad ${i + 1}"><span class="sk-ic"></span><span class="sk-cd"></span><b class="sk-cost"></b><i class="sk-key">${i + 4}</i></button>`).join('')
-      + `<button type="button" class="skill skmenu" data-skmenu="1" aria-label="Clase y habilidades">${svg('plus')}</button>`;
+      + `<button type="button" class="skill skmenu" data-skmenu="1" aria-label="Habilidades y atributos">${svg('plus')}</button>`;
     for (const b of el.querySelectorAll('[data-sk]')) {
       const i = +b.dataset.sk;
       let timer = 0, pid = null, long = false;
@@ -180,7 +141,7 @@ export class SkillUI {
         b._id = id;
         b.classList.toggle('empty', !id);
         b.querySelector('.sk-ic').innerHTML = id ? svg(info.def.icon) : '';
-        b.style.setProperty('--cc', id ? CLASSES[info.def.cls]?.color || '#e8a33c' : '#777');
+        b.style.setProperty('--cc', id ? RAMA_COL[info.def.rama] || '#e8a33c' : '#777');
         b.title = id ? `${info.def.name} (${i + 4})` : 'Ranura libre: asigna una habilidad en el panel (P)';
       }
       if (!id) continue;
@@ -196,7 +157,7 @@ export class SkillUI {
       const ce = b.querySelector('.sk-cost');
       ce.textContent = cost; ce.className = 'sk-cost' + (info.cost.mana ? ' mana' : '');
     }
-    const pts = (c.sp || 0) + (c.ap || 0) > 0 || c.pending || (!c.spec && c.id && (p.level || 1) >= PROG.specLevel);
+    const pts = (c.sp || 0) + (c.ap || 0) > 0;
     this._menuEl?.classList.toggle('glow', !!pts);
   }
 
@@ -206,8 +167,7 @@ export class SkillUI {
     const g = this.game;
     if (!g.player || (g.state !== 'play' && g.state !== 'paused')) return;
     K.ensureCls(g.player);
-    this.sel = this.sel && SKILL_DEFS[this.sel]?.cls === g.player.cls.id ? this.sel : null;
-    this._choice = null;
+    if (this.sel && !K.visibleTo(g.player, SKILL_DEFS[this.sel] || {})) this.sel = null;
     this.render();
     this.ui.pauseInto('panelSkills');
   }
@@ -216,45 +176,50 @@ export class SkillUI {
     const g = this.game, p = g.player, c = K.ensureCls(p);
     const head = document.getElementById('skHead');
     for (const b of document.querySelectorAll('#skTabs [data-sktab]')) b.classList.toggle('on', b.dataset.sktab === this.tab);
-    document.getElementById('skTabs')?.classList.toggle('hidden', !c.id);
-    if (!c.id) {
-      head.innerHTML = `<p class="tiny-note">Tu corredor viene de antes de las clases. Elige una <b>(para siempre)</b>: recibirás los puntos de los ${Math.max(0, (p.level || 1) - 1)} niveles que ya tienes. Tu equipo no cambia.</p>`;
-      this.body.innerHTML = this._choose();
-      return;
-    }
-    const C = K.clsOf(p);
-    head.innerHTML = `<div class="sk-hd" style="--cc:${C.color}">${svg(C.emblem, 'sk-emb')}<div><b>${esc(C.name)}${c.spec ? ` · ${esc(SPECS[c.spec].name)}` : ''}</b><span>Nivel ${p.level || 1}</span></div>
+    const name = p.charName || g.runName || 'Corredor';
+    head.innerHTML = `<div class="sk-hd"><div><b>${esc(name)}</b><span>Nivel ${p.level || 1}${c.ecos ? ` · ✧ ${c.ecos} eco${c.ecos === 1 ? '' : 's'}` : ''}</span></div>
       <div class="sk-pts"><span class="${c.sp ? 'hot' : ''}">✦ ${c.sp} punto${c.sp === 1 ? '' : 's'} de habilidad</span><span class="${c.ap ? 'hot' : ''}">◆ ${c.ap} de atributo</span></div></div>`;
     this.body.innerHTML = this.tab === 'attrs' ? this._attrs() : this.tab === 'mastery' ? this._mastery() : this._tree();
     if (this.tab === 'tree') this._bindTree();
   }
 
-  _choose() {
-    const sel = this._choice || 'guerrero';
-    return `<div class="cls-pick">${classPickHtml(sel)}</div><div class="cls-card">${classCardHtml(sel)}</div>
-      <div class="row wrap"><button type="button" class="primary" data-choose="${sel}">Ser ${esc(CLASSES[sel].name.toLowerCase())}</button></div>`;
+  _ramaTabs() {
+    const p = this.game.player;
+    return `<div class="sk-ramas" role="tablist">${RAMA_IDS.map((r) => {
+      const n = Object.values(SKILL_DEFS).filter((d) => d.rama === r && K.rankOf(p, d.id) > 0).length;
+      return `<button type="button" data-rama="${r}" class="${this.rama === r ? 'on' : ''}" style="--cc:${RAMA_COL[r]}">${svg(RAMAS[r].icon)}<b>${esc(RAMAS[r].name)}</b>${n ? `<small>${n}</small>` : ''}</button>`;
+    }).join('')}</div>`;
   }
 
   _tree() {
-    const g = this.game, p = g.player, c = p.cls, C = K.clsOf(p);
-    const defs = Object.values(SKILL_DEFS).filter((d) => d.cls === c.id && (d.kind === 'passive' || implemented(d.id)));
-    const base = defs.filter((d) => !d.spec), mine = defs.filter((d) => d.spec);
-    const tiers = [...new Set(base.map((d) => d.lvl))].sort((a, b) => a - b);
+    const g = this.game, p = g.player, c = p.cls, rama = this.rama;
+    const defs = Object.values(SKILL_DEFS).filter((d) => d.rama === rama && (d.kind === 'passive' || implemented(d.id)));
     const node = (d) => {
       const r = c.skills[d.id] || 0, mx = maxRankOf(d), why = K.learnBlock(p, d.id);
       const st = r ? (r >= mx ? 'max' : 'got') : why && why !== 'sin puntos' ? 'locked' : 'open';
-      const can = !why;
-      return `<button type="button" class="sk-node ${st}${d.kind === 'passive' ? ' pas' : ''}${this.sel === d.id ? ' sel' : ''}${can ? ' can' : ''}" data-node="${d.id}">
+      return `<button type="button" class="sk-node ${st}${d.kind === 'passive' ? ' pas' : ''}${this.sel === d.id ? ' sel' : ''}${!why ? ' can' : ''}" data-node="${d.id}" style="--cc:${RAMA_COL[rama]}">
         ${svg(d.icon)}<b>${esc(d.name)}</b><i class="pips">${Array.from({ length: mx }, (_, k) => `<u class="${k < r ? 'on' : ''}"></u>`).join('')}</i>${c.slots.includes(d.id) ? `<em>${c.slots.indexOf(d.id) + 1}</em>` : ''}</button>`;
     };
-    let h = `<div class="sk-zoom"><button type="button" data-zoom="-1" aria-label="Alejar">−</button><button type="button" data-zoom="1" aria-label="Acercar">+</button></div>
+    const hidden = (n) => `<button type="button" class="sk-node locked mystery" data-mystery="1">${svg('eye')}<b>???</b><i class="pips"></i></button>`.repeat(n);
+    let h = this._ramaTabs() + `<p class="tiny-note sk-rama-txt">${esc(RAMAS[rama].desc)}</p>
+      <div class="sk-zoom"><button type="button" data-zoom="-1" aria-label="Alejar">−</button><button type="button" data-zoom="1" aria-label="Acercar">+</button></div>
       <div class="sk-tree" id="skTree"><div class="sk-tree-in" style="--z:${this.zoom}">`;
-    for (const L of tiers) h += `<div class="sk-tier"><span class="sk-lv">Nv ${L}</span>${base.filter((d) => d.lvl === L).map(node).join('')}</div>`;
-    // especialización
-    if (!c.spec) {
-      const ok = (p.level || 1) >= PROG.specLevel;
-      h += `<div class="sk-tier spec"><span class="sk-lv">Nv ${PROG.specLevel}</span><div class="sk-specs">${C.specs.map((s) => { const S = SPECS[s]; return `<button type="button" class="sk-spec${ok ? '' : ' locked'}" data-spec="${s}">${svg(SKILL_DEFS[S.skill]?.icon || 'surge')}<b>${esc(S.name)}</b><span>${esc(S.desc)}</span></button>`; }).join('')}</div></div>`;
-    } else h += `<div class="sk-tier spec"><span class="sk-lv">${esc(SPECS[c.spec].name)}</span>${mine.filter((d) => d.spec === c.spec).map(node).join('')}<span class="sk-perks">${SPECS[c.spec].perks.map(esc).join(' · ')}</span></div>`;
+    if (rama === 'misterio') {
+      const tiers = [...new Set(defs.map((d) => d.req.eco))].sort((a, b) => a - b);
+      for (const e of tiers) {
+        const list = defs.filter((d) => d.req.eco === e), vis = list.filter((d) => K.visibleTo(p, d));
+        h += `<div class="sk-tier"><span class="sk-lv">${vis.length ? `✧ ${e}` : '✧ ?'}</span>${vis.map(node).join('')}${hidden(list.length - vis.length)}</div>`;
+      }
+    } else if (rama === 'fisica') {
+      const tiers = [...new Set(defs.map((d) => d.req.lvl))].sort((a, b) => a - b);
+      for (const L of tiers) h += `<div class="sk-tier"><span class="sk-lv">Nv ${L}</span>${defs.filter((d) => d.req.lvl === L).map(node).join('')}</div>`;
+    } else {
+      const groups = [...new Set(defs.map((d) => d.req.dom))];
+      for (const G of groups) {
+        const gr = K.groupGrade(p, G);
+        h += `<div class="sk-tier"><span class="sk-lv" title="Grado de dominio">${esc(WEAPON_GROUPS[G].name)} · ${gr}</span>${defs.filter((d) => d.req.dom === G).sort((a, b) => a.req.g - b.req.g).map(node).join('')}</div>`;
+      }
+    }
     h += '</div></div>';
     h += `<div class="sk-detail" id="skDetail">${this._detail()}</div>`;
     return h;
@@ -262,17 +227,20 @@ export class SkillUI {
 
   _detail() {
     const g = this.game, p = g.player, c = p.cls;
-    if (this._specPick) {
-      const S = SPECS[this._specPick];
-      const ok = (p.level || 1) >= PROG.specLevel;
-      return `<h4>${esc(S.name)}</h4><p>${esc(S.desc)}</p><p class="tiny-note">${S.perks.map(esc).join(' · ')} · Habilidad propia: <b>${esc(SKILL_DEFS[S.skill]?.name)}</b> — ${esc(SKILL_DEFS[S.skill]?.desc)}</p>
-        ${ok ? `<button type="button" class="primary" data-takespec="${S.id}">Especializarme en ${esc(S.name)} (no se puede cambiar)</button>` : `<p class="miss">Se desbloquea al nivel ${PROG.specLevel}.</p>`}`;
-    }
+    if (this._mys) return `<h4>${svg('eye')} ???</h4><p>Algo que todavía no entiendes. Dicen que el Laberinto deja <b>ecos</b> en quien lo recorre: noches superadas, códigos, inscripciones antiguas, pasajes secretos, guardianes caídos…</p>`;
     const d = SKILL_DEFS[this.sel];
-    if (!d) return `<p class="tiny-note">Toca una habilidad para ver qué hace, cuánto cuesta y cómo mejora. Arrastra el árbol para moverte; pellizca o usa − / + para acercar.</p>`;
+    if (!d) return `<p class="tiny-note">Toca una habilidad para ver qué hace, cuánto cuesta y cómo se aprende. Las de <b>Armas</b> y <b>Arco</b> se aprenden solas practicando con criaturas de verdad; las de <b>Cuerpo</b>, con puntos; los <b>Misterios</b>, al descubrirlos.</p>`;
     const r = c.skills[d.id] || 0, mx = maxRankOf(d), why = K.learnBlock(p, d.id);
-    const cost = d.kind === 'active' ? [d.cost?.mana ? `💧 ${d.cost.mana} de maná` : d.cost?.stam ? `⚡ ${d.cost.stam} de aguante` : 'sin coste', `⟳ ${(d.r?.[Math.max(0, r - 1)]?.cd ?? d.cd)} s`, d.range ? `↔ ${d.range} m` : '', d.need === 'bow' ? 'con arco' : d.need === 'melee' ? 'con arma cuerpo a cuerpo' : ''].filter(Boolean).join(' · ') : 'Pasiva (siempre activa)';
-    const ranks = d.ranks.map((t, k) => `<li class="${k < r ? 'on' : k === r ? 'next' : ''}"><b>${k + 1}</b> ${esc(t)}${k > 0 ? ` <small>(nivel ${(d.lvl || 1) + PROG.rankLevel[k]})</small>` : ''}</li>`).join('');
+    const res = d.cost?.mana ? `✧ ${d.cost.mana} de eco` : d.cost?.stam ? `⚡ ${d.cost.stam} de aguante` : 'sin coste';
+    const cost = d.kind === 'active' ? [res, `⟳ ${(d.r?.[Math.max(0, r - 1)]?.cd ?? d.cd)} s`, d.range ? `↔ ${d.range} m` : '', d.need === 'bow' ? 'con arco' : d.need === 'melee' ? 'con arma cuerpo a cuerpo' : ''].filter(Boolean).join(' · ') : 'Pasiva (siempre activa)';
+    const rankReq = (k) => {
+      const parts = [];
+      if (k > 0) parts.push(`nivel ${(d.lvl || 1) + PROG.rankLevel[k]}`);
+      if (d.req.dom && k > 0) parts.push(`grado ${d.req.g + k}`);
+      return parts.length ? ` <small>(${parts.join(', ')})</small>` : '';
+    };
+    const ranks = d.ranks.map((t, k) => `<li class="${k < r ? 'on' : k === r ? 'next' : ''}"><b>${k + 1}</b> ${esc(t)}${rankReq(k)}</li>`).join('');
+    const how = !r ? (autoLearned(d) ? `Se aprende sola: ${esc(K.reqText(d))}.` : `Se aprende con 1 punto desde el ${esc(K.reqText(d))}.`) : '';
     let act = '';
     if (!why) act += `<button type="button" class="primary" data-learn="${d.id}">${r ? `Mejorar a rango ${r + 1}` : 'Aprender'} (1 ✦)</button>`;
     else if (r < mx) act += `<span class="miss">${why === 'sin puntos' ? 'Sin puntos: sube de nivel' : `Requiere ${esc(why)}`}</span>`;
@@ -280,42 +248,47 @@ export class SkillUI {
       const lock = K.inCombat(g);
       act += `<div class="sk-slotpick"><span>Ranura:</span>${c.slots.map((s, i) => `<button type="button" data-slot="${i}" class="${s === d.id ? 'on' : ''}"${lock ? ' disabled' : ''}>${i + 1}${s && s !== d.id ? `<small>${esc(SKILL_DEFS[s]?.name.split(' ')[0])}</small>` : ''}</button>`).join('')}${c.slots.includes(d.id) ? `<button type="button" data-unslot="${d.id}"${lock ? ' disabled' : ''}>Quitar</button>` : ''}${lock ? '<span class="miss">No en pleno combate</span>' : ''}</div>`;
     }
-    return `<h4>${svg(d.icon)} ${esc(d.name)} <small>${r ? `rango ${r}/${mx}` : `nivel ${d.lvl}`}</small></h4><p>${esc(d.desc)}</p><p class="tiny-note">${cost}${d.vfx ? ` · se ve: ${esc(d.vfx)}` : ''}</p><ol class="sk-ranks">${ranks}</ol><div class="row wrap">${act}</div>`;
+    return `<h4>${svg(d.icon)} ${esc(d.name)} <small>${r ? `rango ${r}/${mx}` : esc(RAMAS[d.rama].name)}</small></h4><p>${esc(d.desc)}</p><p class="tiny-note">${cost}${d.vfx ? ` · se ve: ${esc(d.vfx)}` : ''}${how ? ` · ${how}` : ''}</p><ol class="sk-ranks">${ranks}</ol><div class="row wrap">${act}</div>`;
   }
 
   _attrs() {
     const g = this.game, p = g.player, c = p.cls, F = K.finalStats(g);
     const rows = ATTR_IDS.map((k) => {
       const A = ATTRS[k], v = c.attrs[k], e = attrEff(v);
-      const eff = A.per.map(([, per, lb, type]) => {
+      const eff = A.per.map(([key, per, lb, type]) => {
         const val = per * e;
-        return type === 'flat' ? `+${Math.round(val)} ${lb}` : type === 'add' ? `+${Math.round(val * 1000) / 10} % ${lb}` : `${val >= 0 ? '+' : '−'}${Math.abs(Math.round(val * 100))} % ${lb}`;
-      }).join(' · ');
+        if (key === 'mana' && !(c.ecos > 0)) return null;
+        return type === 'flat' ? `+${Math.round(val * 10) / 10} ${lb}` : type === 'add' ? `+${Math.round(val * 1000) / 10} % ${lb}` : `${val >= 0 ? '+' : '−'}${Math.abs(Math.round(val * 1000) / 10)} % ${lb}`;
+      }).filter(Boolean).join(' · ');
       return `<div class="sk-attr"><span class="sk-ab">${svg(A.icon)}<b>${A.short}</b><i>${v}</i></span><span class="sk-ad"><b>${esc(A.name)}</b> ${esc(A.desc)}<small>${eff}${v > 20 ? ' (rinde la mitad por encima de 20)' : ''}</small></span>${c.ap > 0 ? `<button type="button" data-attr="${k}" aria-label="Subir ${A.name}">+</button>` : ''}</div>`;
     }).join('');
     const pc = (n) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n)} %`;
-    const fin = `<div class="sk-final"><h4>Cifras finales <small>(nivel + equipo + clase + dominio)</small></h4>
+    const fin = `<div class="sk-final"><h4>Cifras finales <small>(nivel + equipo + atributos + dominio)</small></h4>
       <div class="sk-grid">
         <span>Vida máxima</span><b>${F.maxHealth}</b><span>Aguante máximo</span><b>${F.maxStamina}</b>
-        ${F.maxMana ? `<span>Maná máximo</span><b>${F.maxMana}</b>` : ''}
+        ${F.maxMana ? `<span>Eco máximo</span><b>${F.maxMana}</b>` : ''}
         <span>Daño cuerpo a cuerpo</span><b>${pc(F.dmg)}</b><span>Daño con arco</span><b>${pc(F.bowDmg)}</b>
-        ${F.maxMana ? `<span>Daño de hechizos</span><b>${pc(F.spell)}</b>` : ''}
+        ${F.maxMana ? `<span>Poder de los misterios</span><b>${pc(F.spell)}</b>` : ''}
         <span>Velocidad de golpe</span><b>${pc(F.atkSpeed)}</b><span>Velocidad de tensado</span><b>${pc(F.drawSpeed)}</b>
+        <span>Velocidad de movimiento</span><b>${pc(F.moveSpeed)}</b><span>Carga sin penalización</span><b>${F.kg} / ${Math.round(F.carry * 10) / 10} kg</b>
         <span>Crítico extra</span><b>+${F.crit} %</b><span>Daño recibido</span><b>${pc(F.taken)}</b>
         <span>Armadura (equipo)</span><b>−${F.armor} %</b><span>Coste de esquivar / bloquear</span><b>${pc(F.dodgeCost)} / ${pc(F.guardCost)}</b>
       </div></div>`;
-    return `<p class="tiny-note">Cada nivel da 1 punto de atributo. Los efectos son medibles y bajan a la mitad por encima de 20 puntos (tope en 50).</p>${rows}${fin}`;
+    return `<p class="tiny-note">Cada nivel da 1 punto de atributo, para repartir como quieras: ningún reparto es para siempre obligatorio, cualquier arma sirve a cualquiera. Los efectos bajan a la mitad por encima de 20 puntos (tope en 50).</p>${rows}${fin}`;
   }
 
   _mastery() {
     const p = this.game.player, c = p.cls;
     const fams = Object.keys(MASTERY_FAMILIES).filter((f) => (c.mastery[f] || 0) > 0);
     const cur = K.familyKey(p);
+    const M0 = PROG.mastery.perGrade;
     const rows = (fams.length ? fams : [cur]).map((f) => {
       const M = K.masteryInfo(p, f), k = M.next ? (M.xp - M.prev) / (M.next - M.prev) : 1;
-      return `<div class="sk-mast${f === cur ? ' cur' : ''}"><b>${esc(M.name)}</b><span>grado ${M.grade}</span><i><u style="width:${Math.round(k * 100)}%"></u></i><small>+${Math.round(M.grade * PROG.mastery.perGrade.dmg * 1000) / 10} % de daño · +${Math.round(M.grade * PROG.mastery.perGrade.speed * 1000) / 10} % de velocidad</small></div>`;
+      const eff = f === 'escudo' ? `+${Math.round(M.grade * M0.guard * 1000) / 10} % de bloqueo · −${Math.round(M.grade * M0.guard * 1000) / 10} % de aguante al bloquear`
+        : `+${Math.round(M.grade * M0.dmg * 1000) / 10} % de daño · +${Math.round(M.grade * M0.speed * 1000) / 10} % de velocidad`;
+      return `<div class="sk-mast${f === cur ? ' cur' : ''}"><b>${esc(M.name)}</b><span>grado ${M.grade}</span><i><u style="width:${Math.round(k * 100)}%"></u></i><small>${eff}</small></div>`;
     }).join('');
-    return `<p class="tiny-note">El dominio sube golpeando y abatiendo criaturas de verdad con cada familia de armas (unos pocos golpes por criatura: no se puede exprimir a una sola). Da un bonus moderado con esa familia, hasta 10 grados.</p>${rows}`;
+    return `<p class="tiny-note">El dominio sube golpeando, abatiendo y parando (con escudo) a criaturas de verdad, unas pocas veces por criatura: no se puede exprimir a una sola, ni a un muñeco ni a un objeto. Cada grado da un bonus moderado y abre técnicas nuevas de ese tipo de arma (pestaña Habilidades). Lo aprendido no se pierde al cambiar de arma.</p>${rows}`;
   }
 
   _bindTree() {
@@ -339,20 +312,11 @@ export class SkillUI {
 
   _click(e) {
     const g = this.game, b = e.target.closest('button');
-    if (!b) {
-      const chip = e.target.closest('[data-cls]');
-      if (chip) { this._choice = chip.dataset.cls; this.render(); }
-      return;
-    }
-    if (b.dataset.cls) { if (playable(b.dataset.cls)) { this._choice = b.dataset.cls; this.render(); } return; }
-    if (b.dataset.choose) {
-      if (playable(b.dataset.choose) && K.chooseClass(g, b.dataset.choose, false)) { g.audio.reward?.(); g.toast?.(`✦ Ahora eres ${CLASSES[b.dataset.choose].name.toLowerCase()}`, 2.4); }
-      this.tab = 'tree'; this.render(); return;
-    }
+    if (!b) return;
+    if (b.dataset.rama) { this.rama = b.dataset.rama; this.sel = null; this._mys = false; this.render(); return; }
     if (b.dataset.zoom) { this._setZoom(this.zoom * (b.dataset.zoom > 0 ? 1.15 : 0.87)); return; }
-    if (b.dataset.node) { this.sel = b.dataset.node; this._specPick = null; this.render(); return; }
-    if (b.dataset.spec) { this._specPick = b.dataset.spec; this.sel = null; this.render(); return; }
-    if (b.dataset.takespec) { if (K.chooseSpec(g, b.dataset.takespec)) { g.audio.reward?.(); g.toast?.(`✦ Especialización: ${SPECS[b.dataset.takespec].name}`, 2.4); } this._specPick = null; this.render(); return; }
+    if (b.dataset.mystery) { this._mys = true; this.sel = null; this.render(); return; }
+    if (b.dataset.node) { this.sel = b.dataset.node; this._mys = false; this.render(); return; }
     if (b.dataset.learn) { if (K.learn(g, b.dataset.learn)) g.audio.levelUp?.(); this.render(); return; }
     if (b.dataset.attr) { if (K.spendAttr(g, b.dataset.attr)) g.audio.click?.(); this.render(); return; }
     if (b.dataset.slot) { K.setSlot(g, +b.dataset.slot, this.sel); this.render(); return; }

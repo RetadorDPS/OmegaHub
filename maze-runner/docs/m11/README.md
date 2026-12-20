@@ -81,7 +81,10 @@ Además, Velaria tiene ya su propio agarre de espada larga. Antes caía en el ge
    - arrastrar para girar;
    - pellizcar o usar la rueda para acercar o alejar;
    - botones **Cabeza / Cuerpo / Arma** para el encuadre, **⟲** para volver al principio, **+ / −** para el zoom y **✕** para salir.
-4. Para probar el combate, cerrar la mochila y atacar. El Área tiene sitio de sobra y de noche aparecen criaturas.
+4. **Tripo 01** (19-dic-2026): en la misma mochila, la fila «Cuerpo (Tripo 01)» cambia el protagonista por Mateo
+   o Iria, o le viste Marea. «⚜ Fragua (Tripo)» pone la espada de Codex. Detalle en
+   [docs/tripo01/README.md](../tripo01/README.md).
+5. Para probar el combate, cerrar la mochila y atacar. El Área tiene sitio de sobra y de noche aparecen criaturas.
 
 ## 4. Técnica
 

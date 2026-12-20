@@ -1,6 +1,5 @@
 import { ARMOR_SETS, SET_BY_PIECE } from '../src/data/armorsets.js';
 import { RARITY_ORDER } from '../src/data/items.js';
-import { CLASSES } from '../src/data/classes.js';
 import { registry, suits, slots, helms, fauna, treasures, fromInventory } from './registro.js';
 
 // Proyección de sólo lectura. Los huecos ausentes no conceden piezas.
@@ -39,7 +38,7 @@ export function equipment(p) {
   return gear;
 }
 export function classPreview(id) {
-  if (!Object.hasOwn(CLASSES, id)) return null;
+  // M12: ya no hay clases en el juego; se conserva la vista previa por estilo de combate
   const [i, held] = { guerrero: [14, 'espada'], arquero: [7, 'arco'], mago: [9, 'baston'] }[id] || [];
   return suits[i] ? { suit: suits[i].id, item: 'a04.' + held + '.01' } : null;
 }

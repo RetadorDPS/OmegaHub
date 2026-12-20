@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Tripo 02 · hoja de inspección</title>
+<style>body{margin:0;background:#1b1d20;color:#ddd;font:12px system-ui} canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+/* Hoja de inspección de los GLB de models/tripo02 (M13).
+   ?m=lobo,depredador&modo=neutra|rasante|normales&w=1100&fila=230
+   Cada fila: un modelo en 5 vistas (frente, 3/4, lado, espalda, arriba), con suelo y una
+   rejilla de 0,1 unidades. Luz neutra (estudio), rasante (una sola luz casi horizontal para
+   ver normales y relieve) o MeshNormalMaterial. window.__info: medidas por modelo. */
+import * as T from '../../vendor/three.module.js';
+import { GLTFLoader } from '../../vendor/GLTFLoader.js';
+import { MeshoptDecoder } from '../../vendor/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search);
+const names = (q.get('m') || '').split(',').filter(Boolean);
+const dir = q.get('dir') || '../../models/tripo02/';
+const modo = q.get('modo') || 'neutra';
+const W = +q.get('w') || 1100, RH = +q.get('fila') || 230, COLS = 5;
+const r = new T.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(W, RH * names.length);
+r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.1;
+r.setScissorTest(true); r.autoClear = false;
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const pot = (n) => (n & (n - 1)) === 0;
+const info = [];
+const views = [[0, 0.15, 'frente'], [Math.PI / 4, 0.25, '3/4'], [Math.PI / 2, 0.1, 'lado'], [Math.PI, 0.15, 'espalda'], [0.3, 1.35, 'arriba']];
+for (let row = 0; row < names.length; row++) {
+  const n = names[row];
+  const sc = new T.Scene(); sc.background = new T.Color(0x2a2d31);
+  let g;
+  try { g = await loader.loadAsync(dir + n + '.glb'); } catch (e) { info.push({ n, error: String(e) }); continue; }
+  const o = g.scene; sc.add(o);
+  o.updateMatrixWorld(true);
+  const box = new T.Box3().setFromObject(o), size = box.getSize(new T.Vector3()), ctr = box.getCenter(new T.Vector3());
+  let tris = 0, verts = 0, tan = false, nrm = true, uv = true; const tex = [];
+  o.traverse((m) => {
+    if (!m.isMesh) return;
+    const ge = m.geometry; verts += ge.attributes.position.count;
+    tris += (ge.index ? ge.index.count : ge.attributes.position.count) / 3;
+    tan ||= !!ge.attributes.tangent; nrm &&= !!ge.attributes.normal; uv &&= !!ge.attributes.uv;
+    for (const mt of [m.material].flat()) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) {
+      const t = mt[k]; if (!t?.image) continue;
+      const im = t.image; tex.push(`${k}:${im.width}x${im.height}${pot(im.width) && pot(im.height) ? '' : '!NPOT'}`);
+    }
+    if (modo === 'normales') m.material = new T.MeshNormalMaterial();
+    m.castShadow = m.receiveShadow = true;
+  });
+  info.push({ n, size: size.toArray().map((v) => +v.toFixed(3)), min: box.min.toArray().map((v) => +v.toFixed(3)), tris: Math.round(tris), verts, tangentes: tan, normales: nrm, uv, tex: [...new Set(tex)] });
+  // suelo y rejilla
+  const R = Math.max(size.x, size.z) * 0.9 + 0.2;
+  const grid = new T.GridHelper(R * 2, Math.round(R * 20), 0x555a60, 0x3a3e43); grid.position.set(ctr.x, box.min.y, ctr.z); sc.add(grid);
+  if (modo === 'rasante') {
+    sc.add(new T.AmbientLight(0xffffff, 0.04));
+    const d = new T.DirectionalLight(0xfff2e0, 3.2); d.position.set(ctr.x - 3, box.min.y + size.y * 0.35, ctr.z + 1.2); d.target.position.copy(ctr); sc.add(d, d.target);
+  } else {
+    sc.add(new T.HemisphereLight(0xdfe8ff, 0x4a4036, 1.1));
+    const k = new T.DirectionalLight(0xffffff, 1.9); k.position.set(ctr.x + 2, box.max.y + 2.5, ctr.z + 3); sc.add(k);
+    const b = new T.DirectionalLight(0xbcd0ff, 0.8); b.position.set(ctr.x - 2.5, box.max.y + 1, ctr.z - 2.5); sc.add(b);
+  }
+  const cam = new T.PerspectiveCamera(30, (W / COLS) / RH, 0.01, 100);
+  const rad = size.length() * 0.5;
+  for (let c = 0; c < COLS; c++) {
+    const [az, el] = views[c];
+    const dist = rad / Math.sin(T.MathUtils.degToRad(15)) * 1.02;
+    cam.position.set(ctr.x + Math.sin(az) * Math.cos(el) * dist, ctr.y + Math.sin(el) * dist, ctr.z + Math.cos(az) * Math.cos(el) * dist);
+    cam.lookAt(ctr);
+    const x = c * (W / COLS), y = (names.length - 1 - row) * RH;
+    r.setViewport(x, y, W / COLS, RH); r.setScissor(x, y, W / COLS, RH);
+    r.clear(); r.render(sc, cam);
+  }
+}
+window.__info = info; window.__done = true;
+</script></body></html>

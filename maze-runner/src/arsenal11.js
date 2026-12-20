@@ -17,11 +17,14 @@
    ============================================================= */
 
 import { registrarElite, registrarArma, acabado, vestidor, calidad, isElite, LOBO } from '../elite/equipo.js';
-import { WEAPON_DEFS } from './data/items.js';
+import { WEAPON_DEFS, ARMOR_KG } from './data/items.js';
+import { ARMOR } from './camp.js';
+import { ensureGear, makeInstance, equipNew } from './inventory.js';
 import { WEAPON_GRIPS } from './data/grips.js';
 import { metalEnv } from './matlib.js';
 import { animateActor } from './actor3d.js';
 import { equipFromBag } from './inventory.js';
+import { antesTripo, despuesTripo, calidadTripo } from './tripo01.js';
 
 acabado((m, k) => { if (k.startsWith('f_')) metalEnv(m, m.metalness >= 0.4 ? 0.42 : 0.3); else if (m.metalness >= 0.4) metalEnv(m); });
 registrarElite();
@@ -61,6 +64,58 @@ for (const a of FORJADAS) {
   WEAPON_GRIPS[id] ??= grip;
   registrarArma(id, { file, kind: 'blade', pal: 'forja' });
 }
+/* ---------------------------------------------------------- Tripo 01 (Codex): Fragua y Marea
+   Fragua: espada de Tripo (models/tripo01/Fragua.glb de Codex → models/tripo01/juego/Fragua*.glb: punta
+   arriba, centrada en el puño, 3 900 / 1 950 triángulos). Marea: armadura completa con casco (su cuerpo
+   con piel lo pone src/tripo01.js). M12: equipo real del juego (antes sólo en la partida de ensayo).
+   Equipo inicial TEMPORAL de las partidas nuevas (darEquipoTripo); `reward: 'tripo'` las deja fuera del
+   botín al azar y de las tiendas hasta que pasen al botín, recompensas y cofres. */
+WEAPON_DEFS.fragua ??= {
+  id: 'fragua', name: 'Fragua', family: 'espada_larga', cat: 'excepcional', tier: 5, weight: 1.8, price: 0, upg: 1,
+  model: 'fragua', reward: 'tripo', stats: { dmg: 60, speed: 0.98, reach: 2.75 }, props: { stagger: 0.12 },
+  desc: 'Hoja ancha de acero gastado con una ranura de sangre, puño de cuero cruzado y una cruz de hierro con brasas engastadas. Prueba de Tripo (Codex).',
+};
+WEAPON_GRIPS.fragua ??= { family: 'blade1h', len: 1.0, balance: 0.26, weight: 0.45, socket: { tilt: 0.42 } };
+registrarArma('fragua', { file: 'Fragua', dir: 'models/tripo01/juego/', kind: 'blade', pal: 'propio' });
+/* ---------------------------------------------------------- Tripo 02 (Codex, 88617fa): espada de brasa
+   models/tripo02/espada-brasa.glb → models/tripo02/juego/espada-brasa(-m).glb (tools/tripo02/derivar.mjs:
+   hoja +Y, filo +Z, centro del puño en el origen, 3 600 / 3 000 triángulos, mapas 512 / 256). Registro
+   t2.arma.espada-brasa (src/tripo02.js). Fuera del botín y de las tiendas (`reward: 'tripo'`): armería
+   de prueba y tienda de desarrollo. El modelo baja sólo al empuñarla o al ver su miniatura. */
+WEAPON_DEFS.espada_brasa ??= {
+  id: 'espada_brasa', name: 'Brasa', family: 'espada_larga', cat: 'excepcional', tier: 5, weight: 1.7, price: 0, upg: 1,
+  model: 'espada_brasa', reward: 'tripo', stats: { dmg: 58, speed: 1.0, reach: 2.7 }, props: { stagger: 0.1 },
+  desc: 'Hoja ennegrecida con una vena de brasa viva en el canal, guarda de cuernos dorados y pomo de púas. Prueba de Tripo 02 (Codex).',
+};
+// puño de 15 cm (más corto que Fragua): misma familia y equilibrio algo más adelantado
+WEAPON_GRIPS.espada_brasa ??= { family: 'blade1h', len: 1.0, balance: 0.27, weight: 0.42, socket: { tilt: 0.42 } };
+registrarArma('espada_brasa', { file: 'espada-brasa', dir: 'models/tripo02/juego/', kind: 'blade', pal: 'propio' });
+// Marea: cuerpo completo (casco, hombros, brazos, guanteletes, torso, cintura, rodillas, piernas y botas).
+// Va en la ranura del torso y, mientras se lleva, deja libres las demás (full): protege como un conjunto.
+ARMOR.marea ??= { slot: 'torso', name: 'Marea', icon: '🌊', red: 0.42, tier: 5, reward: 'tripo', full: true, tripo: 'Marea',
+  desc: 'Armadura completa con casco de placas azul oscuro, ribetes de bronce y cota bajo las juntas. Cubre todo el cuerpo: mientras la llevas no hace falta (ni cabe) otra pieza. Prueba de Tripo (Codex).' };
+ARMOR_KG.marea ??= 9.5;
+
+/** M12: Fragua (en la mano) y Marea (en la mochila) para una partida nueva o, desde Ajustes → modo desarrollador, para una guardada. */
+export function darEquipoTripo(game, { equipar = true } = {}) {
+  const p = game.player;
+  if (!p) return 0;
+  const G = ensureGear(p);
+  const tiene = (id) => G.bag.some((x) => x.def === id) || Object.values(G.on).some((x) => x?.def === id);
+  let n = 0;
+  for (const id of ['fragua', 'marea']) {
+    if (tiene(id)) continue;
+    const inst = makeInstance(p, id, { rar: 'epico', from: 'tripo', mode: game.difficulty });
+    if (!inst) continue;
+    delete inst.only;
+    if (id === 'fragua' && equipar) { equipNew(game, inst); if (!p.weapons.includes('machete')) p.weapons.push('machete'); p.weapon = 'machete'; }
+    else { G.bag.push(inst); G.ver = (G.ver || 0) + 1; }
+    n++;
+  }
+  game.syncGear?.(true);
+  return n;
+}
+
 // Velaria no tenía agarre propio (caía en el genérico de una mano): el de una espada larga
 WEAPON_GRIPS.velaria ??= { family: 'blade1h', len: 0.95, balance: 0.25, weight: 0.38, socket: { tilt: 0.42 } };
 // EXP-01 (arreglo): la Égida de Pleamar tampoco tenía agarre y caía en el de
@@ -68,11 +123,12 @@ WEAPON_GRIPS.velaria ??= { family: 'blade1h', len: 0.95, balance: 0.25, weight: 
 WEAPON_GRIPS.egida_pleamar ??= { family: 'shield' };
 
 /** Calidad de los modelos según el perfil gráfico (bajo → versión ligera -m.glb). */
-export function calidadArsenal(profileName) { calidad(profileName !== 'bajo'); }
+export function calidadArsenal(profileName) { calidad(profileName !== 'bajo'); calidadTripo(profileName); }
 
 /** Anima al protagonista con las piezas élite puestas (las demás las dibuja actor3d como siempre). */
 export function animarConElite(g, p, t) {
   const v = (g.userData.vestir11 ??= vestidor(g, true));
+  antesTripo(g);   // Tripo 01: deshace lo del fotograma anterior (pelvis y lo que se ocultó)
   const armor = p.armor || {};
   const base = v(armor);
   // los guanteletes cubren el antebrazo: los brazales (ranura de brazos) no se dibujan encima
@@ -80,6 +136,7 @@ export function animarConElite(g, p, t) {
   p.armor = base;
   try { animateActor(g, p, t); } finally { p.armor = armor; }
   v.tapar();
+  despuesTripo(g, p);   // Tripo 01: Mateo, Iria o Marea en lugar del explorador (sólo en la partida de ensayo)
 }
 
 /* ---------------------------------------------------------- armería de pruebas
@@ -90,6 +147,8 @@ export const CONJUNTOS_PRUEBA = [
   { id: 'lobo', name: 'Lobo Áureo', pieces: Object.values(LOBO) },
   // las cinco armas forjadas, de una en una (el conjunto del Estuario se queda puesto)
   ...FORJADAS.map((a) => ({ id: a.id, name: a.name, pieces: [a.id] })),
+  { id: 'fragua', name: 'Fragua (Tripo)', pieces: ['fragua'] },
+  { id: 'espada_brasa', name: 'Brasa (Tripo 02)', pieces: ['espada_brasa'] },
 ];
 /** Equipa de la mochila (ejemplares de ensayo) las piezas que falten de un conjunto. */
 export function equiparConjunto(game, pieces) {

@@ -243,6 +243,17 @@ export function equipNew(game, inst) {
   if (!slot) return false;
   const old = g.on[slot];
   if (old) { captureVar(p, slot, old); stash(game, old); }
+  // M12: armadura de cuerpo completo (Marea): no se combina con otras piezas
+  if (ARMOR_SLOT_SET.has(slot)) {
+    const full = !!ARMOR[inst.def]?.full;
+    for (const s of ARMOR_SLOT_SET) {
+      const o = g.on[s];
+      if (s === slot || !o || !(full || ARMOR[o.def]?.full)) continue;
+      captureVar(p, s, o); delete g.on[s];
+      p.armor = p.armor || {}; p.armor[s] = null;
+      stash(game, o);
+    }
+  }
   g.on[slot] = inst;
   setLegacy(p, slot, inst.def);
   applyVar(p, slot, inst);
@@ -282,13 +293,14 @@ export function discard(game, uid) {
   return coins;
 }
 
-/** Quita el escudo (vuelve a la reserva). */
+/** Quita el escudo o una pieza de armadura (vuelve a la reserva). */
 export function unequip(game, slot) {
   const p = game.player, g = ensureGear(p);
   const inst = g.on[slot];
-  if (!inst || slot !== 'shield') return false;
+  if (!inst || !(slot === 'shield' || ARMOR_SLOT_SET.has(slot))) return false;
   delete g.on[slot];
-  p.shieldId = null;
+  if (slot === 'shield') p.shieldId = null;
+  else { captureVar(p, slot, inst); p.armor = p.armor || {}; p.armor[slot] = null; }
   stash(game, inst);
   g.ver = (g.ver || 0) + 1;
   return true;

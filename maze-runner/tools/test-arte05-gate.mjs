@@ -79,7 +79,7 @@ const T = await page.evaluate(async () => {
     before, after, scores: JSON.stringify(localStorage.getItem('mazerunner.scores')) === scores0, diff: g.difficulty };
 });
 console.log(JSON.stringify(T));
-ok(T.trial && T.cls === 'arquero' && T.diff === 'normal', 'ensayo: arranca con la clase elegida y en normal');
+ok(T.trial && T.cls === undefined && T.diff === 'normal', 'ensayo (interno): arranca en normal y sin clases (M12)');
 ok(T.bag >= 110 && T.n >= 110, 'ensayo: todas las armas y armaduras en la reserva', `${T.bag} piezas`);
 ok(T.eqW && T.eqA, 'ensayo: se equipan arma y armadura desde la reserva', `${T.bladeId} · ${T.torso}`);
 ok(T.saved === false && T.dead === 'dead' && T.rev === true && T.scored === false, 'ensayo: no guarda, la muerte no cuesta nada y no puntúa');

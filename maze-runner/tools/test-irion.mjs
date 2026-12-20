@@ -113,7 +113,7 @@ await page.evaluate(async () => {
   for (let i = 0; i < 30; i++) await new Promise((r) => requestAnimationFrame(r));
     const ch = g.renderer.charGroup, sock = ch?.userData.weapons?.machete;
   const bladeModel = sock?.children?.[0]?.userData?.bladeId || null;
-  let gold = 0; sock?.traverse((o) => { if (o.isMesh && o.material?.color?.getHexString?.() === 'efac53') gold++; });
+  let gold = 0; sock?.traverse((o) => { if (o.isMesh && o.visible) gold++; });   // M12: el modelo de Codex ya no lleva el dorado plano efac53 (va con textura): cuenta sus mallas
   window.__E = { bag, won: st?.won, eqA: !!eqA, eqM: !!eqM, bladeId: p.bladeId, torso: p.armor?.torso, bladeModel, gold };
   return null;
 });
@@ -141,7 +141,7 @@ const E2 = await page.evaluate(async () => {
 const E = E2;
 ok(E.bag.includes('aguja_alba') && E.bag.includes('manto_irion') && E.won === 1, 'recompensa en la mochila de verdad: Aguja del Alba y Manto de Irión', E.bag.slice(-2).join(', '));
 ok(E.eqA && E.eqM && E.bladeId === 'aguja_alba' && E.torso === 'manto_irion', 'se equipan desde Mochila → Equipo (hoja y torso)');
-ok(E.bladeModel === 'aguja_alba' && E.gold > 0, 'equipada, se ve el modelo de Codex en la mano', `${E.gold} piezas doradas`);
+ok(E.bladeModel === 'aguja_alba' && E.gold > 0, 'equipada, se ve el modelo de Codex en la mano', `${E.gold} mallas del modelo`);
 ok(E.savedWon === 1 && /vencido/.test(E.btn) && !E.reenter && E.keep === 1 && !E.star, 'persistencia: al continuar, Irión sigue vencido, sin segunda recompensa y sin marcador');
 
 // ---------------------------------------------------------------- partida de ensayo y expedición

@@ -84,6 +84,7 @@ export class Progress {
     this.game.toast(msg, 3.6);
     if (diary) this.addDiary(msg);
     this.gainXp(xp, '');
+    this.game.cls?.onDiscover?.(key);   // M12: algunos descubrimientos dejan un eco (misterios)
     return true;
   }
 

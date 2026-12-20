@@ -690,6 +690,7 @@ export class BeastModel {
       if (a) want = Math.atan2(a.dy ?? gv.fy ?? 0, a.dx ?? gv.fx ?? 1);
       else if (sp > 1e-3) want = Math.atan2(dy, dx);
       else if (gv.fx != null && (gv.posture === 'warn' || gv.posture === 'stalk')) want = Math.atan2(gv.fy, gv.fx);
+      const h0 = this.heading;
       if (want != null) { let dd = want - this.heading; dd = Math.atan2(Math.sin(dd), Math.cos(dd)); this.heading += dd * Math.min(1, dt * (a ? 12 : 7)); }
       this.speed += ((sp / Math.max(dt, 1e-3)) - this.speed) * Math.min(1, dt * 8);
       // M7C (§14): en los cuadrúpedos que andan, el ciclo avanza lo que barre el pie apoyado (sin patinar):
@@ -697,7 +698,8 @@ export class BeastModel {
       const M = this.meta, A = (0.42 + 0.25 * Math.min(1.6, this.speed / 4)) * Math.max(0.12, Math.min(1, this.speed / 3.2));   // la amplitud real (× «moving» de _quad)
       const k = M.kind === 'quad' && M.legH > 0 ? Math.PI / (2 * M.legH * (gv.V?.scale || 1) * this.leaderK * Math.sin(A)) / (M.gait === 'hop' ? 0.8 : 1) : (M.step ?? 2.2);   // el salto usa w·0,8
       this.walk += sp * k;
-      step05 = sp;
+      // M13: al girar en el sitio las patas también dan pasos (arco que recorre la mano, ~0,55 m del centro)
+      step05 = sp + Math.abs(this.heading - h0) * 0.55 * (gv.V?.scale || 1);
     } else { this.prev = { x: gv.x, y: gv.y }; }
     this.prev.x = gv.x; this.prev.y = gv.y;
     root.position.set(gv.x, 0, gv.y);

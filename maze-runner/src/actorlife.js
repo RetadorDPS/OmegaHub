@@ -50,6 +50,7 @@ function chooseTarget(u, p, out) {
     const d = Math.hypot(o.x - gx, o.y - gz);
     if (d < bd) { bd = d; best = o; }
   }
+  u._threat = best;
   if (u.look) {
     // los Primeros
     if (P && P.floor === 0) {
@@ -109,6 +110,7 @@ export function applyLife(g, u, p, v, dt, k) {
   const lk = !u.noLook && !(p.draw > 0) && !p.dodge ? k : 0;
   u._lookK = (u._lookK || 0) + (lk - (u._lookK || 0)) * Math.min(1, dt * 5);
   let tYaw = 0, tPitch = 0;
+  u._threat = null;
   const T = lk > 0 ? chooseTarget(u, p, _h) : null;
   if (T) {
     B.head.getWorldPosition(_v);
@@ -123,6 +125,43 @@ export function applyLife(g, u, p, v, dt, k) {
     u.glanceT = (u.glanceT ?? 2 + Math.random() * 3) - dt;
     if (u.glanceT <= 0) { u.glanceT = 2.5 + Math.random() * 4.5; u.glY = (Math.random() - 0.5) * 1.3; u.glP = (Math.random() - 0.4) * 0.25; }
     tYaw = u.glY || 0; tPitch = u.glP || 0;
+  }
+  // M13-B · porte del protagonista (y de quien mira la cámara en el inventario, u.isMain):
+  //  · la mirada sigue a la cámara, pero no se hunde con ella: bajar la cámara no es «mirar al suelo»
+  //    (antes llegaba a −0,55 rad, unos 31°, y el personaje parecía triste o abatido);
+  //  · en calma, barbilla un poco alzada y la atención va y viene por el entorno (vistazos breves);
+  //  · el cansancio sí la baja (y adelanta los hombros) y un golpe la aparta del lado del impacto.
+  if (u.isMain && !u.look) {
+    const tired = p.maxStamina ? clamp(1 - (p.stamina ?? p.maxStamina) / p.maxStamina, 0, 1) : 0;
+    const calm = !u._threat;
+    if (calm && !(p.draw > 0)) tPitch = Math.max(tPitch, -0.16);
+    // vistazos al entorno: sólo parado o andando, sin amenazas, cada 4–9 s y medio segundo largo
+    const quiet = calm && v < 2.4 && !p.attack && !p.stance;
+    u.glanceT = (u.glanceT ?? 3 + Math.random() * 3) - dt;
+    if (u.glanceT <= 0) {
+      u.glanceT = quiet ? 4 + Math.random() * 5 : 2;
+      u.glUntil = quiet ? 0.6 + Math.random() * 0.7 : 0;
+      u.glY = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.45);
+      u.glP = (Math.random() - 0.3) * 0.16;
+    }
+    if (u.glUntil > 0) { u.glUntil -= dt; if (quiet) { tYaw += u.glY; tPitch += u.glP; } }
+    // microgestos: dos senos lentos y desfasados (nunca quieto del todo, nunca un tic)
+    u._mt = (u._mt || Math.random() * 50) + dt;
+    tYaw += Math.sin(u._mt * 0.53) * 0.035 + Math.sin(u._mt * 1.31 + 1.7) * 0.012;
+    tPitch += Math.sin(u._mt * 0.41 + 0.6) * 0.02;
+    // seguridad en calma (barbilla +2,3°) · cansancio: −0,2 rad al agotarse
+    tPitch += (calm ? 0.04 : 0) * (1 - tired) - 0.2 * Math.max(0, tired - 0.45) / 0.55;
+    if (B.clavL && B.clavR && tired > 0.45) {   // hombros vencidos hacia delante
+      const sh = 0.07 * (tired - 0.45) / 0.55 * k;
+      _v.set(1, 0, 0).applyQuaternion(_gq);
+      rot(B.clavL, _v, sh); rot(B.clavR, _v, sh);
+    }
+  }
+  // golpe recibido (game.js: p.hitT 0,3–0,35 s y p.hitDir, 0 = de frente, +π/2 = derecha): la cabeza se aparta
+  if (p.hitT > 0 && typeof p.hitDir === 'number') {
+    const f = clamp(p.hitT / 0.35, 0, 1) * 0.22;
+    tYaw -= Math.sin(p.hitDir) * f;
+    tPitch += Math.cos(p.hitDir) * f * 0.6;
   }
   tYaw = clamp(tYaw, -1.15, 1.15); tPitch = clamp(tPitch, -0.55, 0.45);
   // muelle crítico (sin rebotes ni sacudidas)

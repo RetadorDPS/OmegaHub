@@ -119,6 +119,9 @@ export function buildStow(root, cfg, prev = null) {
   if (o.parent !== bone) bone.add(o);
   o.position.set(st.pos[0], st.pos[1], st.pos[2]).applyQuaternion(R.qInv).divideScalar(R.s);
   o.quaternion.copy(R.qInv).multiply(Wq);
+  // M13: lo que va a la espalda sale hacia fuera cuando se lleva mochila (actor3d: stowFuera)
+  o.userData.base = o.position.clone();
+  o.userData.atras = st.bone === 'spine_03' ? V().set(0, 0, -1).applyQuaternion(R.qInv).divideScalar(R.s) : null;
   return o;
 }
 
