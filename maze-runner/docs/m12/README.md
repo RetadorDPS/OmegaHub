@@ -166,3 +166,22 @@ Errores arreglados por el camino:
   - colisiones finas de Fragua con el cuerpo;
   - separar Marea en piezas.
 - Fragua y Marea son equipo inicial **temporal**: su paso al botín está pendiente.
+
+## 10. Corrección tras la primera prueba del propietario (20-dic-2026)
+
+El propietario no pudo elegir personaje en su móvil: «no me deja deslizar hasta abajo, se queda en el primero».
+
+Causas (reproducidas en Chrome móvil simulado, `scratchpad/m12/nuevapj.mjs` y `scrollrot.mjs`):
+
+1. **Con el móvil en vertical el juego se gira solo** (`html.force-land`, `#app` con `rotate(90deg)`) y **Chrome no desplaza con el dedo ninguna lista dentro de una capa girada**: 0 px en cualquier dirección. Afectaba a todas las ventanas desplazables, no sólo a Nueva partida (Configuración, Cargar, el árbol de habilidades…). Sin giro sí se desplazaba.
+2. En «Nueva partida», con el juego girado, las media queries ven el móvil en vertical: una sola columna y el visor 3D ocupaba toda la altura visible. Como el visor se queda los toques (`touch-action: none`, para girarlo), no había nada más que tocar. En horizontal real, el botón «Entrar» quedaba fuera, debajo.
+
+Arreglos:
+
+- `src/rotscroll.js` (nuevo): sólo con el juego girado, el desplazamiento con el dedo se hace a mano (el gesto físico se pasa a los ejes de la capa girada), con inercia; un arrastre no pulsa el botón donde empezó. Salta lo que tiene sus propios gestos (`touch-action: none`: visor, mapa, mandos) y los deslizadores. Sin giro no hace nada.
+- `html.flat` (pantalla baja ≤ 560 px, girada o no; `ui.updateOrientation`): «Nueva partida» en tres columnas (visor a toda la altura · personaje, descripción y nombre · dificultad y ranura) y cada columna se desplaza por su cuenta.
+- El pie con «Entrar en el laberinto» y «Volver» queda fijo debajo de la ventana (`decorateWindows` saca `.win-foot` del cuerpo desplazable).
+- El visor se gira arrastrando en la dirección que el jugador ve como horizontal, también con el juego girado.
+- sw `f7c7-m12-2`.
+
+Prueba (`nuevapj.mjs`, 4 tamaños: 390×844 y 360×740 en vertical, 844×390 y 740×360 en horizontal): Mateo, Iria, nombre, dificultad, ranura, visor y «Entrar» se ven y responden a un toque; el visor gira con el dedo; la ranura 3 se alcanza deslizando; tocar Iria y «Entrar» empieza la partida con Iria. 4/4. Sigue siendo una prueba automática en un Chrome simulado, no un móvil físico.

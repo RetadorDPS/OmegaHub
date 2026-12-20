@@ -118,13 +118,15 @@ export class CharView {
 
   _bind() {
     const cv = this.cv, pts = new Map();
+    // con el juego girado (móvil sujeto en vertical) el «horizontal» de la pantalla es el eje Y del dedo
+    const hx = (e) => (document.documentElement.classList.contains('force-land') ? e.clientY : e.clientX);
     let d0 = 0, z0 = 0, lx = 0;
-    cv.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, e); lx = e.clientX; this.auto = false; try { cv.setPointerCapture(e.pointerId); } catch { /* ignorar */ } if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); z0 = this.dist; } });
+    cv.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, e); lx = hx(e); this.auto = false; try { cv.setPointerCapture(e.pointerId); } catch { /* ignorar */ } if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); z0 = this.dist; } });
     cv.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId)) return;
       pts.set(e.pointerId, e);
       if (pts.size === 2 && d0 > 0) { const [a, b] = [...pts.values()]; this._zoom(z0 * d0 / Math.max(10, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY))); return; }
-      if (pts.size === 1) { this.yaw += (e.clientX - lx) * 0.012; lx = e.clientX; }
+      if (pts.size === 1) { const x = hx(e); this.yaw += (x - lx) * 0.012; lx = x; }
     });
     const up = (e) => { pts.delete(e.pointerId); if (pts.size < 2) d0 = 0; };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);

@@ -190,18 +190,18 @@
 
     <section id="panelNew" class="panel hidden" data-title="NUEVA PARTIDA">
       <div class="new-grid char-grid">
+        <div class="char-stage">
+          <canvas id="charCanvas" class="char-cv" aria-label="Tu personaje en 3D: arrastra para girarlo, pellizca o usa la rueda para acercarte"></canvas>
+          <div class="char-name" id="charName"></div>
+          <div class="char-hint">↻ arrastra para girar · pellizca para acercar</div>
+        </div>
         <div class="new-col char-col">
-          <div class="char-stage">
-            <canvas id="charCanvas" class="char-cv" aria-label="Tu personaje en 3D: arrastra para girarlo, pellizca o usa la rueda para acercarte"></canvas>
-            <div class="char-name" id="charName"></div>
-            <div class="char-hint">↻ arrastra para girar · pellizca para acercar</div>
-          </div>
           <div id="charPick" class="char-pick" role="radiogroup" aria-label="Personaje"></div>
           <p id="charDesc" class="tiny-note char-desc"></p>
+          <label class="field"><span>Nombre del corredor</span><input id="inpName" type="text" maxlength="16" placeholder="Tu nombre"></label>
         </div>
         <div class="new-col">
-          <label class="field"><span>Nombre del corredor</span><input id="inpName" type="text" maxlength="16" placeholder="Tu nombre"></label>
-          <div class="field"><span>Dificultad</span>
+          <div class="field f-diff"><span>Dificultad</span>
             <div class="t-diff" id="diffChips" role="radiogroup" aria-label="Dificultad">
               <button type="button" class="dchip" data-diff="facil">🌿 Fácil</button>
               <button type="button" class="dchip on" data-diff="normal">⚔ Normal</button>
@@ -210,7 +210,7 @@
             </div>
             <span id="diffDesc" class="t-diffdesc"></span>
           </div>
-          <div class="field"><span>Ranura de guardado</span></div>
+          <div class="field f-slot"><span>Ranura de guardado</span></div>
           <div id="newSlots" class="slot-list compact"></div>
         </div>
       </div>

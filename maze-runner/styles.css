@@ -1666,12 +1666,12 @@ body:has(#examen) #hud, body:has(#examen) #touch, body:has(#examen) #skillSlots,
 .sk-node.mystery b { letter-spacing: 3px; }
 
 /* M12: Nueva partida — elegir personaje con su visor 3D */
-.char-grid { grid-template-columns: minmax(220px, 1.1fr) 1fr; align-items: start; }
+.char-grid { grid-template-columns: minmax(200px, 1.05fr) 1fr 1fr; align-items: start; }
 .char-col { display: flex; flex-direction: column; gap: 6px; }
 .char-stage { position: relative; border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 5; max-height: min(58vh, 440px); width: 100%;
   background: radial-gradient(ellipse at 50% 30%, rgba(120,140,170,.20), transparent 60%), radial-gradient(ellipse at 50% 100%, rgba(232,163,60,.16), transparent 55%), linear-gradient(180deg, #151820 0%, #0d0c0b 100%);
   border: 1px solid rgba(255,255,255,.10); box-shadow: inset 0 0 40px rgba(0,0,0,.6); }
-.char-cv { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.char-cv { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .char-cv.loading { opacity: .55; transition: opacity .3s; }
 .char-name { position: absolute; left: 12px; top: 8px; font: 700 22px/1 var(--title-font, serif); letter-spacing: 3px; color: #f3e2ba; text-shadow: 0 2px 10px #000; text-transform: uppercase; pointer-events: none; }
 .char-hint { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 11px; color: rgba(243,226,186,.6); pointer-events: none; }
@@ -1681,6 +1681,35 @@ body:has(#examen) #hud, body:has(#examen) #touch, body:has(#examen) #skillSlots,
 .char-chip b { font-size: 15px; letter-spacing: 1px; } .char-chip small { font-size: 11px; color: var(--dim); }
 .char-chip.on { border-color: #e8a33c; background: rgba(232,163,60,.18); box-shadow: 0 0 14px rgba(232,163,60,.28); }
 .char-desc { margin: 0; }
-@media (max-height: 430px) and (orientation: landscape) { .char-stage { aspect-ratio: auto; height: 56vh; } }
 @media (max-width: 640px) and (orientation: portrait) { .char-grid { grid-template-columns: 1fr; } .char-stage { max-height: 46vh; } }
+/* pie fijo (Entrar / Volver) bajo el contenido desplazable */
+.panel.win > .win-foot { flex: none; margin: 0; padding: 8px clamp(12px, calc(2.4 * var(--vw)), 22px) calc(8px + var(--safe-b, 0px));
+  border-top: 1px solid rgba(200,154,76,.22); background: rgba(0,0,0,.28); }
+/* pantalla baja (móvil en horizontal, girado o no): todo a la vista, sin desplazar.
+   Visor a la izquierda, a toda la altura; personaje y nombre en medio; dificultad y ranura a la derecha. */
+html.flat #panelNew { width: min(940px, 98%); max-height: 100%; }
+html.flat #panelNew .win-head { min-height: 44px; }
+html.flat #panelNew .win-body { padding: 8px 12px; overflow: hidden; display: flex; }
+html.flat .char-grid { flex: 1; min-height: 0; grid-template-columns: minmax(150px, 0.8fr) 1fr 1fr; grid-template-rows: minmax(0, 1fr); gap: 0 14px; align-items: stretch; }
+html.flat .char-stage { aspect-ratio: auto; width: 100%; height: auto; max-height: none; min-height: 0; }
+html.flat #panelNew .new-col { min-height: 0; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-right: 2px; }
+html.flat .char-name { font-size: 17px; letter-spacing: 2px; }
+html.flat .char-hint { font-size: 10px; }
+html.flat .char-pick .char-chip { min-height: 44px; padding: 4px 8px; }
+html.flat .char-desc { font-size: 11px; line-height: 1.3; }
+html.flat #panelNew .field > span { font-size: 11px; }
+html.flat #panelNew .field input { padding: 8px 10px; }
+html.flat #panelNew .t-diff { gap: 5px; margin: 3px 0 1px; }
+html.flat #panelNew .dchip { min-height: 34px; padding: 4px 9px; }
+html.flat #panelNew .slot-list { gap: 5px; margin: 4px 0 0; }
+html.flat #panelNew .slot-list.compact .slot-card { padding: 4px 8px; min-height: 40px; }
+html.flat #panelNew .sl-n { width: 24px; height: 24px; }
+html.flat #panelNew .new-col:last-child { display: flex; flex-direction: column; gap: 4px; }
+html.flat #panelNew .f-diff { display: contents; }
+html.flat #panelNew .f-slot { order: 3; margin-top: 4px; }
+html.flat #panelNew #newSlots { order: 4; }
+html.flat #panelNew #diffDesc { order: 5; margin-top: 6px; font-size: 10.5px; }
+html.flat #panelNew > .win-foot { padding: 6px 12px; flex-wrap: nowrap; }
+html.flat #panelNew > .win-foot .t-play { padding: 9px 18px; font-size: 15px; }
+html.flat #panelNew > .win-foot .ghost { padding: 9px 16px; min-height: 40px; }
 .t-legacy { display: none !important; }

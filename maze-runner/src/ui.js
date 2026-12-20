@@ -36,6 +36,7 @@ import { abrirExamen } from './examinar.js';
 import { CONJUNTOS_PRUEBA, equiparConjunto, darEquipoTripo } from './arsenal11.js';
 import { IDENTIDADES, elegir as elegirTripo, leerEleccion, PERSONAJES } from './tripo01.js';
 import { CharView } from './charview.js';
+import { installRotatedScroll } from './rotscroll.js';
 
 const ITEMS_UI = {
   medkit: { icon: '❤', name: 'Botiquín', use: '+40 vida · tecla 1' },
@@ -119,6 +120,7 @@ export class UI {
 
     migrateLegacy(); // M4.2: la partida única antigua pasa a la ranura 1 (una sola vez, con copia)
     this.decorateWindows();
+    installRotatedScroll();   // M12: con el juego girado, las listas se desplazan con el dedo
     this.ctl = new ControlsEditor(this);
     this.bind();
     this.loadCfg();
@@ -704,6 +706,9 @@ export class UI {
       while (p.firstChild) body.appendChild(p.firstChild);
       head.append(h, x);
       p.append(head, body);
+      // M12: los botones del pie (Entrar / Volver) quedan fijos debajo, fuera de lo que se desplaza
+      const foot = body.querySelector(':scope > .win-foot');
+      if (foot) p.append(foot);
       p.classList.add('win');
     }
     // ningún toque atraviesa una ventana ni el fondo del menú hacia el juego
@@ -1075,6 +1080,9 @@ export class UI {
     const changed = root.classList.contains('force-land') !== force;
     root.classList.toggle('force-land', force);
     root.classList.toggle('short', force && window.innerWidth <= 480);
+    // M12: pantalla baja (móvil en horizontal, girado o no): ventanas en columnas, sin desplazar
+    const alto = force ? window.innerWidth : window.innerWidth > window.innerHeight ? window.innerHeight : Infinity;
+    root.classList.toggle('flat', alto <= 560);
     if (force) this.el('rotate').classList.remove('armed');
     if (changed) {
       this.game.input?._releaseAll?.();
