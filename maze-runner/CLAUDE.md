@@ -1,11 +1,11 @@
 > **EXP-01B · GRAN EXPANSIÓN TERRITORIAL · EN CURSO · 20-dic-2026.** Encargo literal: `docs/continuidad/misiones/EXP01B_gran_expansion_territorial.md`. Checkpoints: `docs/continuidad/checkpoints/EXP01B.md`. Rama `claude/funny-edison-k3a4i4`.
 > - **Hecho:**
 >   - **EXP01B.0** (`1fbf0ad`): integra la rama del otro Claude (M12, Tripo 01/02, M13, M13-B.1) y añade la huella de la Región 2 (`tools/r2-fingerprint.mjs`, 8 semillas).
->   - **EXP01B.1**: espacios interiores también en la Región 1, como capa aparte (`w.r1Hollow`). La rejilla lógica, el azar y los caminos de la R1 no cambian. Pruebas: `test-hollows` 53/53, `test-sectors`, `test-nav`, huella R2 = 0, `test-oldsave`, `test-camwall`, `test-ai`, `test-coop-slots`, `test-world`, `test-explore` 45/45.
-> - **Siguiente, EXP01B.2: Región 3.**
->   - Seis sectores: Galerías, Colosos, Verdugo, Murallas, Distrito y Raíces, más la primera zona del Bosque Hundido (piso 2).
->   - Se desarrolla en `src/worldx3.js` (todavía no está importado: no cambia nada del juego).
->   - Requisito: la Región 2 debe seguir idéntica, salvo la Puerta de Hierro, que pasa a ser puerta con palanca hacia las Murallas Huecas.
+>   - **EXP01B.1** (`7922179`): espacios interiores también en la Región 1, como capa aparte (`w.r1Hollow`). La R1 lógica no cambia.
+>   - **EXP01B.2** (`824ede4`, `71aba93`, `fd484c1`): **Región 3 «El Laberinto Antiguo»** (6 sectores, `src/worldx3.js`) y **piso 2 «El Bosque Hundido»** (primera zona, no terminado). Hitos monumentales (`src/landmarks3d.js`), abismos (`w.voids`), hongos luminosos. La R2 sigue idéntica salvo la Puerta de Hierro (ahora con palanca hacia las Murallas) y el camino seco al paso nuevo del pantano. `tools/test-r3.mjs` 88/88.
+>   - **EXP01B.4 [WIP]** (`288ce30`): **el Verdugo del Paso** (`src/verdugo.js`): ronda real, arrastre de espada audible (sonidos nuevos `sword_*`), vista sólo con línea de visión, golpe avisado. Cuerpo provisional con `setModel()` para la M13-B. `tools/test-verdugo.mjs` 16/16.
+> - **En curso:** regresión completa sobre la instantánea `71aba93` (`scratchpad/regr3.sh`). Arreglados: `test-oldsave` (la prueba no contaba con que la R3 amplía el mundo) y `test-biomes` (el pantano dejaba aislado el paso nuevo: fallo real, arreglado en `worldx.dryLink`). `test-camara`: 2 fallos en estudio (¿anteriores a la R3?).
+> - **Después:** fusionar `origin/ccr-7cc92560-h40v46` (`318af67`, M13-B.2), subir la VERSION del sw, regresión y desplegar la etapa (§0). Luego: mapa (§12), refugios y narrativa, vestido, parkour vertical, catálogo de pisos 3–6, rendimiento e informe con los 15 entregables.
 > - **Sin medir en un móvil físico.**
 
 > **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026 · §1–§9 CERRADA.** Encargo literal: `docs/continuidad/misiones/EXP01_fase_critica_estructura_camara.md`. Informe con antes/después y regresión: **[docs/exp01/INFORME_FASE_CRITICA.md](docs/exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `docs/continuidad/checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`, cierre `69fddce`, **en producción: `dpl_8yguYk33BaZLZAP1Y4aNjuTweJWW`, sw `f7c6-exp01-1` (verificado)**; vuelta atrás `dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`.
