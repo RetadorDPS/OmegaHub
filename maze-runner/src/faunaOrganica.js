@@ -106,8 +106,8 @@ function liberarMalla([geo, far, mat]) {
     mat.dispose();
   }
 }
-async function malla(spec) {
-  const alt = sustitutoFauna(spec);
+async function malla(spec, forzado = null) {
+  const alt = forzado || sustitutoFauna(spec);
   if (alt) {
     try {
       return { clave: alt.id, alt, data: await tomar(alt.id, () => cargar(alt.ruta, spec, true), liberarMalla) };
@@ -117,8 +117,9 @@ async function malla(spec) {
   }
   return { clave: spec, alt: null, data: await tomar(spec, () => cargar('models/' + spec + '05.glb', spec, false), liberarMalla) };
 }
-export async function wild05(spec) {
-  const { clave, alt, data } = await malla(spec);
+/** forzado: una entrada de tripo02 (entradaT2) aunque esté apagada; sólo el laboratorio de modelos. */
+export async function wild05(spec, forzado = null) {
+  const { clave, alt, data } = await malla(spec, forzado);
   const [geo, farGeometry, glbMat] = data;
   const [neck, hip, knee, height, leg, amplitude, scale] = alt?.anat || anatomy05[spec],
     reptile = spec === 'caiman';

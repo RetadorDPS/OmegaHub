@@ -394,6 +394,8 @@ export class UI {
     const g = this.game;
     g.on.dev = () => this.syncDevUi();
     this.el('btnDevShop')?.addEventListener('click', () => this.openDevShop());
+    // M13-B: laboratorio de modelos (página aparte; la partida sigue donde está)
+    this.el('btnLab')?.addEventListener('click', () => { window.open('laboratorio.html', '_blank', 'noopener'); });
     // M11: examinar el equipo puesto (cámara libre alrededor del corredor)
     this.el('btnExaminar')?.addEventListener('click', () => { this.resumeFromOverlay(); setTimeout(() => abrirExamen(this.game), 60); });
     this.el('devBadge')?.addEventListener('click', () => this.openDevShop());

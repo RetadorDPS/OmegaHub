@@ -456,7 +456,7 @@ export class Renderer {
   constructor(canvas) {
     this.canvas = canvas;
     // M11: cuando termina de cargar el modelo de un arma o escudo externo, se vuelve a montar en la mano
-    onExterno(() => { this._charBladeId = Symbol('rehacer'); this._charShieldId = Symbol('rehacer'); });
+    onExterno(() => { this._charBladeId = Symbol('rehacer'); this._charShieldId = Symbol('rehacer'); this._charBowId = Symbol('rehacer'); this._charSpearId = Symbol('rehacer'); });
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;

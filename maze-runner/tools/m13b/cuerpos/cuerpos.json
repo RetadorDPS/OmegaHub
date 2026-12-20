@@ -1,0 +1,156 @@
+{
+ "_doc": "M13-B.6 · Cuerpos de Tripo 02 sobre el esqueleto del protagonista. altura: metros en el juego (K = altura / alto del modelo). ajustes: claves que sustituyen a la estimación automática de adivinar.py (alturas en unidades del modelo, 0..1) y «fijos» (articulaciones a mano). grupo: personas (PNJ), criaturas o armaduras (cuerpo entero, como Marea). corte: altura (unidades del modelo) bajo la que se quita la peana. objetivo: triángulos máximos (junta las mallas y simplifica, para el licántropo de 98 000).",
+ "explorador": {
+  "grupo": "personas",
+  "altura": 1.82
+ },
+ "exploradora": {
+  "grupo": "personas",
+  "altura": 1.72
+ },
+ "cazador": {
+  "grupo": "personas",
+  "altura": 1.85
+ },
+ "viajero-calavera": {
+  "grupo": "personas",
+  "altura": 1.9
+ },
+ "armadura-acero": {
+  "grupo": "armaduras",
+  "altura": 1.86
+ },
+ "armadura-azul": {
+  "grupo": "armaduras",
+  "altura": 1.86
+ },
+ "armadura-carmesi": {
+  "grupo": "armaduras",
+  "altura": 1.86
+ },
+ "armadura-nocturna": {
+  "grupo": "armaduras",
+  "altura": 1.86
+ },
+ "armadura-verde": {
+  "grupo": "armaduras",
+  "altura": 1.86
+ },
+ "traje-viajero": {
+  "grupo": "armaduras",
+  "altura": 1.84
+ },
+ "esqueleto-asta": {
+  "grupo": "criaturas",
+  "altura": 2.0
+ },
+ "esqueleto-pesado": {
+  "grupo": "criaturas",
+  "altura": 2.3
+ },
+ "demonio-guardia": {
+  "grupo": "criaturas",
+  "altura": 2.6,
+  "ajustes": {
+   "armpit": 0.66,
+   "tip": 0.42,
+   "sh_y": 0.72,
+   "Head": 0.86,
+   "neck_01": 0.8
+  }
+ },
+ "demonio-alado": {
+  "grupo": "criaturas",
+  "altura": 3.0,
+  "ajustes": {
+   "armpit": 0.66,
+   "tip": 0.27,
+   "sh_y": 0.73,
+   "sh_x": 0.22,
+   "cl_y": 0.75,
+   "cl_x": 0.04,
+   "neck_01": 0.79,
+   "Head": 0.84,
+   "spine_03": 0.7,
+   "arm_min": 0.2
+  }
+ },
+ "golem": {
+  "grupo": "criaturas",
+  "altura": 3.0
+ },
+ "gigante-glacial": {
+  "grupo": "criaturas",
+  "altura": 3.4
+ },
+ "aleta-glacial": {
+  "grupo": "criaturas",
+  "altura": 2.2
+ },
+ "entidad-hielo": {
+  "grupo": "criaturas",
+  "altura": 2.1
+ },
+ "licantropo-guerrero": {
+  "grupo": "criaturas",
+  "altura": 2.5
+ },
+ "minotauro": {
+  "grupo": "criaturas",
+  "altura": 2.5
+ },
+ "minotauro-martillo": {
+  "grupo": "criaturas",
+  "altura": 2.6,
+  "corte": 0.06
+ },
+ "bosque": {
+  "grupo": "criaturas",
+  "altura": 2.8,
+  "ajustes": {
+   "armpit": 0.62,
+   "tip": 0.27,
+   "sh_y": 0.68,
+   "sh_x": 0.2,
+   "cl_y": 0.7,
+   "cl_x": 0.035,
+   "neck_01": 0.72,
+   "Head": 0.78,
+   "spine_03": 0.66,
+   "arm_min": 0.17
+  }
+ },
+ "campana": {
+  "grupo": "criaturas",
+  "altura": 2.2
+ },
+ "corona-nocturna": {
+  "grupo": "criaturas",
+  "altura": 2.3,
+  "ajustes": {
+   "armpit": 0.66,
+   "tip": 0.4,
+   "sh_y": 0.71,
+   "sh_x": 0.075,
+   "cl_y": 0.73,
+   "cl_x": 0.015,
+   "neck_01": 0.77,
+   "Head": 0.82,
+   "spine_03": 0.68,
+   "arm_min": 0.08
+  }
+ },
+ "oyente": {
+  "grupo": "criaturas",
+  "altura": 2.4
+ },
+ "espectro": {
+  "grupo": "criaturas",
+  "altura": 2.0
+ },
+ "licantropo": {
+  "grupo": "criaturas",
+  "altura": 2.4,
+  "objetivo": 24000
+ }
+}

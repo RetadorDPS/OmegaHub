@@ -55,6 +55,42 @@ for v in me.vertices:
         if g.weight > 1e-4: NW[v.index, col[gi[g.group]]] = g.weight
 empty = (NW.sum(1) < 1e-6)
 print('vértices sin peso', int(empty.sum()))
+if empty.mean() > 0.3:
+    # M13-B.6: el calor no encuentra solución en mallas abiertas o con muchas piezas sueltas (Tripo 02). Se calcula sobre
+    # una copia cerrada (remallado por vóxeles) y cada vértice toma los pesos del punto más cercano de la copia.
+    from scipy.spatial import cKDTree
+    ob.parent = None; ob.modifiers.clear(); ob.vertex_groups.clear()
+    px = ob.copy(); px.data = me.copy(); bpy.context.scene.collection.objects.link(px)
+    m = px.modifiers.new('vox', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = float(top) / 140
+    for o in bpy.context.selected_objects: o.select_set(False)
+    bpy.context.view_layer.objects.active = px; px.select_set(True); bpy.ops.object.modifier_apply(modifier='vox')
+    for o in bpy.context.selected_objects: o.select_set(False)
+    px.select_set(True); ao.select_set(True); bpy.context.view_layer.objects.active = ao
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    gx = {g.index: g.name for g in px.vertex_groups}
+    PW = np.zeros((len(px.data.vertices), len(DEF)))
+    for v in px.data.vertices:
+        for g in v.groups:
+            if g.weight > 1e-4: PW[v.index, col[gx[g.group]]] = g.weight
+    PV = np.array([(v.co.x, v.co.z, -v.co.y) for v in px.data.vertices])
+    ok = PW.sum(1) > 1e-6
+    print('copia cerrada', len(PV), 'vértices, con peso', int(ok.sum()))
+    if ok.mean() > 0.5:
+        _, k = cKDTree(PV[ok]).query(U); NW = PW[ok][k]
+    else:
+        # último recurso: por distancia a cada hueso (segmento cabeza-cola), 1/d⁴, sólo los que están cerca
+        print('sin solución de calor: pesos por distancia a los huesos')
+        segs = []
+        for n in DEF:
+            b = arm.bones[n]; segs.append(((b.head_local.x, b.head_local.z, -b.head_local.y), (b.tail_local.x, b.tail_local.z, -b.tail_local.y)))
+        A = np.array([a for a, _ in segs]); B = np.array([b for _, b in segs])
+        D = np.empty((len(U), len(DEF)))
+        for c in range(len(DEF)):
+            ab = B[c] - A[c]; t = np.clip(((U - A[c]) @ ab) / max(1e-9, ab @ ab), 0, 1)
+            D[:, c] = np.linalg.norm(U - (A[c] + t[:, None] * ab), axis=1)
+        dmin = D.min(1, keepdims=True)
+        NW = np.where(D < dmin * 1.6 + 0.05, 1.0 / (D + 0.02) ** 4, 0.0)
+    empty = (NW.sum(1) < 1e-6)
 if empty.any():   # sin solución de calor: el hueso más cercano
     from scipy.spatial import cKDTree
     have = np.where(~empty)[0]; t = cKDTree(U[have]); _, k = t.query(U[empty]); NW[empty] = NW[have[k]]

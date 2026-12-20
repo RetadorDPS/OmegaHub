@@ -58,10 +58,18 @@ export function movesFor(p, weapon = p.weapon) {
   return MOVES[weapon] || MOVES.fists;
 }
 
+// M13-B.2: arcos del catálogo sin bowBase (los GLB de Tripo 02, registrados después de cargar este módulo):
+// sus estadísticas salen de su ficha (WEAPON_DEFS) en lugar de las de un arco por defecto
+function catalogBow(id) {
+  if (WEAPON_BOWS[id] || BOWS[id]) return WEAPON_BOWS[id] || null;
+  const d = WEAPON_DEFS[id];
+  return d?.stats?.drawTime ? { stats: d.stats } : null;
+}
 export function bowStats(p) {
-  const d = BOWS[p.bowId] || (WEAPON_BOWS[p.bowId] && BOWS[WEAPON_BOWS[p.bowId].base]);
+  const W = catalogBow(p.bowId);
+  const d = BOWS[p.bowId] || (W && (BOWS[W.base] || W));
   if (!d) return { drawTime: BOW.drawTime, dmgMax: BOW.dmgMax, speedMax: BOW.speedMax };
-  const st = WEAPON_BOWS[p.bowId]?.stats || d.stats, M = bowMods(p);
+  const st = W?.stats || d.stats, M = bowMods(p);
   return { drawTime: st.drawTime * M.draw, dmgMax: st.dmg * 1.5 * dmgMul(p, 'bow', p.runDiff) * M.dmg, speedMax: BOW.speedMax * Math.sqrt(st.range / 52), crit: M.crit, critMul: M.critMul, assist: M.assist };
 }
 

@@ -26,8 +26,14 @@ function inv4(m) {   // inversa de una matriz rígida 4x4 (filas) → columna ma
   return [R[0][0], R[1][0], R[2][0], 0, R[0][1], R[1][1], R[2][1], 0, R[0][2], R[1][2], R[2][2], 0, ti[0], ti[1], ti[2], 1];
 }
 
-const BODIES = { Mateo: {}, Iria: {}, Marea: {} };
-const Q = {   // calidad: [proporción de triángulos, lado de color, lado de normal y metal/rugosidad]
+// M13-B.6: TRIPO01_CUERPOS=a,b,c monta otros cuerpos (tools/m13b/cuerpos) con mapas más pequeños y sin Fragua
+const OTROS = process.env.TRIPO01_CUERPOS ? process.env.TRIPO01_CUERPOS.split(',') : null;
+const BODIES = OTROS ? Object.fromEntries(OTROS.map((n) => [n, {}])) : { Mateo: {}, Iria: {}, Marea: {} };
+const Q = OTROS ? {
+  // una sola calidad: sin simplificar (las UV de Tripo 02 tienen cientos de islas y se revuelven) y el color a su
+  // tamaño de origen (640 px); una versión «-m» sólo ahorraba los mapas pequeños
+  alta: { ratio: 1, base: 1024, other: 512, suffix: '' },
+} : {   // calidad: [proporción de triángulos, lado de color, lado de normal y metal/rugosidad]
   alta: { ratio: 1, base: 2048, other: 1024, suffix: '' },
   ligera: { ratio: 0.42, base: 1024, other: 512, suffix: '-m' },
 };
@@ -62,11 +68,13 @@ for (const name of Object.keys(BODIES)) {
     const skin = doc.createSkin('esqueleto').setSkeleton(nodes.root)
       .setInverseBindMatrices(doc.createAccessor().setType('MAT4').setArray(ibm).setBuffer(buf));
     for (const bn of SK.order) skin.addJoint(nodes[bn]);
-    meshNode.setSkin(skin).setExtras({ tripo01: { K: SK.K, fuente: 'models/tripo01/' + name + '.glb (Codex)', esqueleto: 'actor del protagonista (src/actor3d.js)' } });
+    meshNode.setSkin(skin).setExtras({ tripo01: { K: SK.K, fuente: (OTROS ? 'models/tripo02/' : 'models/tripo01/') + name + '.glb (Codex)', esqueleto: 'actor del protagonista (src/actor3d.js)' } });
     await doc.transform(weld(), dedup());
     if (q.ratio < 1) await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: q.ratio, error: 0.002, lockBorder: false }));
     // texturas: color a q.base, normal y metal/rugosidad a q.other, todas en WebP
     const mat = prim.getMaterial();
+    // M13-B.6: el mapa de metal de Tripo 02 marca piel y tela como metal (reflejos naranjas): sin metal salvo armaduras
+    if (OTROS && !name.startsWith('armadura')) mat.setMetallicFactor(0);
     const size = (t, s) => t && textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [s, s], slots: new RegExp('^' + t + '$'), quality: t === 'baseColorTexture' ? 86 : 90 });
     await doc.transform(size('baseColorTexture', q.base), size('normalTexture', q.other), size('metallicRoughnessTexture', q.other));
     await doc.transform(prune(), quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12, quantizeWeight: 8 }), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
@@ -79,7 +87,7 @@ for (const name of Object.keys(BODIES)) {
 console.table(report);
 
 // ── Fragua: hoja del catálogo (hoja +Y, filo +Z, agarre en el origen), ≤ 4000 triángulos
-{
+if (!OTROS) {
   const GRIP = 0.862, LEN = 1.0;   // centro del puño en el GLB de Codex (punta abajo, pomo arriba); largo final 1 m
   for (const [qn, ratio, tex, suffix, err] of [['alta', 0.6, 1024, '', 0.001], ['ligera', 0.3, 512, '-m', 0.006]]) {
     const doc = await io.read(path.join(SRC, 'Fragua.glb'));
