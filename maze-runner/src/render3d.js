@@ -2363,12 +2363,26 @@ export class Renderer {
     // EXP-01: antes era max(MIN_D, libre): con un muro a menos de 1,05 m la
     // cámara se colocaba DENTRO del muro. Ahora manda el choque; si queda muy
     // cerca, el cuerpo se oculta (paso 5) en vez de atravesar la pared.
-    const wantD = arm.free;
+    // El hueco libre se mide en la dirección que de verdad se usa (la
+    // suavizada): medido en la del brazo nuevo, la distancia saltaba antes
+    // de que la dirección girase.
+    // Se mide hasta la distancia actual si es mayor: así se sabe si acercarse
+    // es por un choque (deprisa, la seguridad manda) o porque el encuadre
+    // pide un brazo más corto (despacio, sin saltos).
+    let wantD = arm.free, safeNow = true;
+    {
+      const F = this._camFwd, Lc = Math.max(arm.L, this._camD ?? 0);
+      const gv = camSweep(w, p.floor, p.x, originY, p.y, F.x, F.y, F.z, Lc, camR);
+      const h = this._camHits(p.floor, p.x, originY, p.y, Lc, 0.25, true);
+      const free = Math.min(gv, h < Lc ? Math.max(0, h - camR) : Lc);
+      wantD = Math.min(arm.L, free);
+      safeNow = free >= (this._camD ?? 0) - 0.01;
+    }
     // 4) Acercarse deprisa al chocar; alejarse despacio y solo tras un
     //    instante libre (pasar junto a pilares o esquinas no hace bombear la
     //    cámara) — así se recupera la distancia después de un obstáculo.
     if (this._camD === undefined) this._camD = wantD;
-    if (wantD < this._camD - 0.02) { this._camD += (wantD - this._camD) * Math.min(1, dt * 20); this._camHoldT = 0.3; this._camDV = 0; }
+    if (wantD < this._camD - 0.02) { this._camD += (wantD - this._camD) * Math.min(1, dt * (safeNow ? 3 : 20)); this._camHoldT = 0.3; this._camDV = 0; }
     else if ((this._camHoldT = (this._camHoldT || 0) - dt) <= 0) {
       // muelle con amortiguación crítica: arranca suave y llega sin rebotar
       const w0 = 3.2, h = Math.min(dt, 0.05);
