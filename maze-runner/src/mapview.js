@@ -90,7 +90,7 @@ export class MapView {
     const tools = document.createElement('div');
     tools.className = 'map-tools';
     const T = [['close', 'close', 'Cerrar el mapa'], ['in', 'plus', 'Acercar'], ['out', 'minus', 'Alejar'], ['center', 'center', 'Centrar en mí'],
-      ['fit', 'fit', 'Ajustar todo el mapa'], ['regions', 'region', 'Regiones'], ['squads', 'squad', 'Escuadras'], ['mark', 'point', 'Marcar']];
+      ['fit', 'fit', 'Ajustar todo el mapa'], ['floor', 'layers', 'Cambiar de piso'], ['regions', 'region', 'Regiones'], ['squads', 'squad', 'Escuadras'], ['mark', 'point', 'Marcar']];
     tools.innerHTML = T.map(([k, ic, t]) => `<button type="button" data-mv="${k}" title="${t}" aria-label="${t}">${icon(ic)}</button>`).join('');
     wrap.appendChild(tools);
     const sideEl = document.createElement('div');
@@ -133,7 +133,9 @@ export class MapView {
     const g = this.game, p = g?.player; if (!p) return;
     this.ptr.clear(); this.g0 = null; this.cv.style.transform = '';
     this._resize();
-    if (!this.view || this.view.f !== p.floor) this.view = { cx: p.x, cy: p.y, size: 110, f: p.floor, follow: true };
+    if (!this.view || this.view.f !== p.floor) this.view = { cx: p.x, cy: p.y, size: 110, f: p.floor, vf: p.floor, follow: true };
+    // EXP-01B §12: al abrir se ve el piso donde estás (el selector cambia de piso)
+    if (this.view.vf !== p.floor) { this.view.vf = p.floor; this.view.follow = true; }
     if (this.view.follow) { this.view.cx = p.x; this.view.cy = p.y; }
     this._setMode(null);
     if (this.side) this._showSide(this.side);
@@ -145,17 +147,17 @@ export class MapView {
     const p = this.game?.player, v = this.view; if (!p || !v) return;
     if (v.f !== p.floor) { this.view = null; this.open(); return; }
     if (this.ptr.size || this.pick) return;            // no redibujar en mitad de un gesto o eligiendo marcador
-    if (v.follow) { v.cx = p.x; v.cy = p.y; }
+    if (v.follow && v.vf === p.floor) { v.cx = p.x; v.cy = p.y; }
     if (this.side === 'squads') this._showSide('squads');
     this.render();
   }
 
   /** Lo cartografiado en este piso (más el corredor), con margen. */
   _bounds() {
-    const g = this.game, mm = g.minimap, p = g.player, f = p.floor, w = g.world;
+    const g = this.game, mm = g.minimap, p = g.player, f = this.view?.vf ?? p.floor, w = g.world;
     const b = mm.bounds?.[f];
     let x0 = b ? b.x0 : p.x - 60, y0 = b ? b.y0 : p.y - 60, x1 = b ? b.x1 : p.x + 60, y1 = b ? b.y1 : p.y + 60;
-    x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y);
+    if (f === p.floor) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
     const m = 16;
     return { x0: Math.max(0, x0 - m), y0: Math.max(0, y0 - m), x1: Math.min(w.W, x1 + m), y1: Math.min(w.H, y1 + m) };
   }
@@ -179,11 +181,11 @@ export class MapView {
     this._clamp();
     const oc = mm.cv, ox = mm.ctx;
     mm.cv = cv; mm.ctx = cv.getContext('2d');
-    try { mm.draw(g, { labels: true, full: true, view: this.view }); } finally { mm.cv = oc; mm.ctx = ox; }
+    try { mm.draw(g, { labels: true, full: true, view: this.view, floor: this.view.vf ?? g.player.floor }); } finally { mm.cv = oc; mm.ctx = ox; }
     if (this.side === 'regions') this._drawRegionNames();
     cv.style.transform = '';
     const pct = Math.round(mm.percentExplored() * 100);
-    const el = this.ui.el?.('mapPct'); if (el) el.textContent = `${pct}% explorado · ${Math.round(this.view.size)} m${this.view.follow ? ' · siguiéndote' : ''}`;
+    const el = this.ui.el?.('mapPct'); if (el) el.textContent = `${(this.view.vf ?? g.player.floor) ? 'Bajo tierra' : 'Superficie'} · ${pct}% explorado · ${Math.round(this.view.size)} m${this.view.follow ? ' · siguiéndote' : ''}`;
   }
 
   /* --- regiones y escuadras --- */
@@ -277,12 +279,21 @@ export class MapView {
     const p = this.game.player;
     if (t === 'in') { v.size /= 1.6; this.render(); }
     else if (t === 'out') { v.size *= 1.6; this.render(); }
-    else if (t === 'center') { v.cx = p.x; v.cy = p.y; v.follow = true; this.render(); }
+    else if (t === 'center') { v.vf = p.floor; v.cx = p.x; v.cy = p.y; v.follow = true; this._floorBtn(); this.render(); }
+    else if (t === 'floor') {
+      // EXP-01B §12: ver el otro piso (superficie / bajo tierra) si ya has estado en él
+      const other = v.vf === 0 ? 1 : 0, b = this.game.minimap?.bounds?.[other];
+      if (!b && other !== p.floor) { this.hint.textContent = other ? 'Aún no has estado bajo tierra' : 'Aún no has estado en la superficie'; return; }
+      v.vf = other; v.follow = other === p.floor; this._floorBtn();
+      this._tool('fit'); if (other === p.floor) { v.cx = p.x; v.cy = p.y; v.follow = true; this.render(); }
+      this.hint.textContent = other === p.floor ? '' : `Viendo ${other ? 'bajo tierra' : 'la superficie'} · «centrar» vuelve a tu piso`;
+    }
     else if (t === 'fit' || t === 'all') { v.follow = false; v.size = this._fitSize(); const b = this._bounds(); v.cx = (b.x0 + b.x1) / 2; v.cy = (b.y0 + b.y1) / 2; this.render(); }
     else if (t === 'mark') this._setMode(this.mode === 'mark' ? null : 'mark');
     else if (t === 'regions' || t === 'squads') { this._showSide(this.side === t ? null : t); this.render(); }
     else if (t === 'close') this.game.setMapLive(false);
   }
+  _floorBtn() { this.tools?.querySelector('[data-mv="floor"]')?.classList.toggle('on', !!this.view && this.view.vf !== this.game.player.floor); }
   _setMode(m) {
     this.mode = m;
     this.tools?.querySelector('[data-mv="mark"]')?.classList.toggle('on', m === 'mark');
@@ -367,7 +378,7 @@ export class MapView {
 
   /* --- marcadores --- */
   _tapMark(x, y) {
-    const g = this.game, wpt = this._toWorld(x, y), f = g.player.floor;
+    const g = this.game, wpt = this._toWorld(x, y), f = this.view?.vf ?? g.player.floor;   // EXP-01B: se marca en el piso que se ve
     const cell = Math.min(this.cv.width, this.cv.height) / this.view.size;
     const tol = Math.max(1.5, 22 / cell);
     const list = g.markers || (g.markers = []);

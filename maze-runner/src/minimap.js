@@ -218,7 +218,8 @@ export class Minimap {
   draw(game, opts = {}) {
     const full = !!opts.full;
     const labels = !!opts.labels;
-    const w = this.world, p = game.player, f = p.floor;
+    // EXP-01B §12: el mapa grande puede ver otro piso (opts.floor); el corredor sólo se dibuja en el suyo
+    const w = this.world, p = game.player, f = opts.floor ?? p.floor, here = f === p.floor;
     const cv = this.cv, ctx = this.ctx;
     const W = cv.width, H = cv.height;
     ctx.clearRect(0, 0, W, H);
@@ -374,7 +375,7 @@ export class Minimap {
         if (q.f !== f) { started = false; continue; }
         if (!started) { ctx.moveTo(toX(q.x), toY(q.y)); started = true; } else ctx.lineTo(toX(q.x), toY(q.y));
       }
-      ctx.lineTo(toX(p.x), toY(p.y));
+      if (here) ctx.lineTo(toX(p.x), toY(p.y));
       ctx.stroke(); ctx.setLineDash([]);
     }
 
@@ -507,6 +508,23 @@ export class Minimap {
       const qx = toX(q.x), qy = toY(q.y); if (qx < -10 || qy < -10 || qx > W + 10 || qy > H + 10) continue;
       ctx.save(); ctx.font = `${full ? 15 : 10}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔥', qx, qy); ctx.restore();
     }
+    // EXP-01B §12: hitos monumentales ya vistos (colosos, arcos, torres, la Raíz Madre…)
+    if (full) {
+      const LM = { coloso: ['♙', 'Coloso'], arco: ['∩', 'Arco'], torre: ['♜', 'Torre'], raizmadre: ['❦', 'La Raíz Madre'], arbol: ['♣', 'El Árbol Bajo la Piedra'], campamento: ['⛺', 'Campamento'] };
+      ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const l of w.landmarks || []) {
+        const D = LM[l.kind]; if (!D || (l.floor || 0) !== f) continue;
+        let known = false;
+        for (let dy = -3; dy <= 3 && !known; dy += 3) for (let dx = -3; dx <= 3 && !known; dx += 3) { const i = Math.floor(l.y + dy) * WW + Math.floor(l.x + dx); known = !!seen[i]; }
+        if (!known) continue;
+        const lx = toX(l.x), ly = toY(l.y); if (lx < -20 || ly < -20 || lx > W + 20 || ly > H + 20) continue;
+        const fs = Math.max(13, Math.min(26, cell * 3));
+        ctx.font = `${fs}px Georgia, serif`; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,246,222,0.9)';
+        ctx.strokeText(D[0], lx, ly); ctx.fillStyle = '#3a2410'; ctx.fillText(D[0], lx, ly);
+        if (labels && cell > 1.1) { ctx.font = `italic ${Math.max(10, fs * 0.55)}px Georgia, serif`; ctx.strokeText(D[1], lx, ly + fs * 0.85); ctx.fillStyle = '#5a3a1a'; ctx.fillText(D[1], lx, ly + fs * 0.85); }
+      }
+      ctx.restore();
+    }
     drawMarkers(ctx, game, toX, toY, cell, f, full, W, H);
     this.frame = { wx0, wy0, cell, f };
 
@@ -604,6 +622,7 @@ export class Minimap {
       }
       ctx.restore();
     }
+    if (!here) return;
     ctx.save();
     ctx.translate(pxx, pyy);
     ctx.rotate(p.dir + Math.PI / 2);
