@@ -243,6 +243,7 @@ const DIRS = [
   { dx: 0, dy: 1, nx: 0, nz: 1 },   // sur
   { dx: 0, dy: -1, nx: 0, nz: -1 }, // norte
 ];
+const _FUNGUS = new THREE.Vector3(4, 1.6, 4);   // EXP-01B: sombrerete de hongo luminoso (escala de la bombilla)
 const BASE = -0.3; // la base del muro baja del suelo: sin grietas de píxeles en la junta
 
 function buildWallGeoms(world, floor, rect = null, caps = false) {
@@ -1425,11 +1426,27 @@ export class Renderer {
     const buckets = new Set();
     const B = 12;
     const hash = (x, y) => { let h = (x * 73856093) ^ (y * 19349663); h = (h ^ (h >>> 13)) * 1274126177; return ((h >>> 0) % 1000) / 1000; };
+    // EXP-01B: en el Bosque Hundido (piso 2) no hay lámparas de CRUEL sino
+    // hongos luminosos, más juntos y a ras de suelo
+    const forestN = new Set((world.sectors || []).filter((s) => s.floor === f && s.arch === 'bosquehundido').map((s) => s.n));
+    const inForest = (x, y) => forestN.size > 0 && forestN.has(world.region[f][y * W + x]);
     for (let y = 2; y < H - 2; y += 2) {
       for (let x = 2; x < W - 2; x += 2) {
         if (blocked(x, y)) continue;
-        const key = `${Math.floor(x / B)},${Math.floor(y / B)}`;
-        if (buckets.has(key) || hash(x, y) > 0.35) continue;
+        const fo = inForest(x, y);
+        const key = fo ? `f${Math.floor(x / 7)},${Math.floor(y / 7)}` : `${Math.floor(x / B)},${Math.floor(y / B)}`;
+        if (buckets.has(key) || hash(x, y) > (fo ? 0.6 : 0.35)) continue;
+        if (fo) {
+          const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+          for (const [dx, dy] of dirs) {
+            if (!blocked(x + dx, y + dy)) continue;
+            buckets.add(key);
+            const tone = hash(y + 3, x) < 0.3 ? 0x9fe86a : 0x4fe8c8;
+            lamps.push({ x: x + 0.5 + dx * 0.4, y: y + 0.5 + dy * 0.4, nx: -dx, ny: -dy, broken: false, ph: hash(x + 7, y) * 6.28, fungus: true, z: 0.35 + hash(x, y + 5) * 0.8, color: tone });
+            break;
+          }
+          continue;
+        }
         // pegada al primer muro vecino
         const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
         for (const [dx, dy] of dirs) {
@@ -1455,11 +1472,11 @@ export class Renderer {
     const put = (L, color) => {
       entries.push({ L, color });
       col.setHex(color);
-      glowPos.push(L.x + L.nx * 0.12, 2.5, L.y + L.ny * 0.12);
+      glowPos.push(L.x + L.nx * 0.12, L.fungus ? L.z : 2.5, L.y + L.ny * 0.12);
       glowCol.push(col.r, col.g, col.b);
       all.push(L);
     };
-    lamps.forEach((L) => { L.color = 0xff2a14; put(L, L.broken ? 0x661008 : 0xff2a14); });
+    lamps.forEach((L) => { if (L.fungus) { put(L, L.color); return; } L.color = 0xff2a14; put(L, L.broken ? 0x661008 : 0xff2a14); });
     for (const s of safe) {
       // sala segura: 4 lámparas verdes alrededor de la escotilla
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -1480,6 +1497,13 @@ export class Renderer {
       const bulb = new THREE.InstancedMesh(bulbGeo, bulbMat, b.list.length);
       b.list.forEach(({ L, color }, i) => {
         q.setFromAxisAngle(_UP, Math.atan2(L.nx, L.ny));
+        if (L.fungus) {
+          // hongo: sin carcasa (escala 0); el sombrerete luminoso es la «bombilla», más grande y aplastada
+          m4.makeScale(0, 0, 0); housing.setMatrixAt(i, m4);
+          v.set(L.x, L.z, L.y); m4.compose(v, q, _FUNGUS); bulb.setMatrixAt(i, m4);
+          col.setHex(color); bulb.setColorAt(i, col);
+          return;
+        }
         v.set(L.x, 2.5, L.y); m4.compose(v, q, sc); housing.setMatrixAt(i, m4);
         v.set(L.x + L.nx * 0.09, 2.5, L.y + L.ny * 0.09); m4.compose(v, q, sc); bulb.setMatrixAt(i, m4);
         col.setHex(color); bulb.setColorAt(i, col);
@@ -1548,7 +1572,7 @@ export class Renderer {
       // parpadeo: las rotas fallan a ratos; las buenas laten despacio
       let k = L.safe ? 1 : 0.8 + 0.2 * Math.sin(now * 2.2 + L.ph);
       if (L.broken) k = (Math.sin(now * 23 + L.ph) > 0.3 && Math.sin(now * 1.7 + L.ph) > -0.2) ? 0.6 : 0.04;
-      l.intensity = (L.safe ? 9 : 11) * k;
+      l.intensity = (L.safe ? 9 : L.fungus ? 6 : 11) * k;
     });
   }
 

@@ -38,23 +38,41 @@ const sph = (r, k = 1) => paint(metricUV(new THREE.SphereGeometry(r, 12, 8), Mat
 
 /* ------------------------------------------------------------ cada hito */
 
-// un gigante encapuchado con la espada clavada delante (de pie sobre su pedestal)
+// cilindro entre dos puntos (brazos, ramas)
+function limb(a, b, r0, r1, k = 1) {
+  const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length();
+  const g = cyl(r1, r0, L, 9, k);   // r0 en A (abajo de la geometría), r1 en B
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  g.applyQuaternion(q);
+  const m = A.clone().add(B).multiplyScalar(0.5);
+  g.translate(m.x, m.y, m.z);
+  return g;
+}
+
+// un gigante encapuchado, con las dos manos sobre el pomo de una espada
+// clavada delante (de pie sobre su pedestal de 5 u)
 function coloso(l) {
-  const H = l.h, b = l.base || 5, s = H / 40, parts = [];
-  const hip = b + 15 * s, sh = b + 30 * s;
-  parts.push(place(cyl(5.2 * s, 6.6 * s, hip - b, 10, 0.92), 0, b + (hip - b) / 2, 0));                 // faldón del manto
-  parts.push(place(cyl(4.4 * s, 5.2 * s, sh - hip, 10, 0.95), 0, hip + (sh - hip) / 2, 0));            // torso
-  parts.push(place(box(13 * s, 3 * s, 6 * s, 0.9), 0, sh, 0));                                          // hombros
-  parts.push(place(sph(3.2 * s, 0.85), 0, sh + 4.2 * s, 0.4 * s));                                      // cabeza
-  parts.push(place(cyl(1.2 * s, 4.2 * s, 7 * s, 10, 0.8), 0, sh + 5 * s, -0.6 * s, 0, -0.25));          // capucha
-  for (const sd of [-1, 1]) {                                                                           // brazos hacia la empuñadura
-    parts.push(place(cyl(1.5 * s, 1.8 * s, 13 * s, 8, 0.93), sd * 5.6 * s, sh - 6 * s, 2.2 * s, 0, 0.35, -sd * 0.28));
+  const H = l.h, b = l.base || 5, s = (H - b) / 36, parts = [];
+  const knee = b + 9 * s, hip = b + 16 * s, sh = b + 28 * s, z = 0;
+  parts.push(place(cyl(5.4 * s, 7.2 * s, knee - b, 12, 0.9), 0, b + (knee - b) / 2, z));            // bajo del manto
+  parts.push(place(cyl(4.6 * s, 5.4 * s, hip - knee, 12, 0.93), 0, knee + (hip - knee) / 2, z));     // manto
+  parts.push(place(cyl(5.2 * s, 4.4 * s, sh - hip, 12, 0.96), 0, hip + (sh - hip) / 2, z));          // pecho, más ancho arriba
+  parts.push(place(box(12.5 * s, 2.6 * s, 5.4 * s, 0.9), 0, sh, z));                                  // hombros
+  parts.push(place(sph(2.6 * s, 0.82), 0, sh + 3.6 * s, 0.6 * s));                                    // cabeza (en sombra)
+  parts.push(place(cyl(1.0 * s, 3.8 * s, 7.4 * s, 12, 0.88), 0, sh + 4.2 * s, -0.5 * s, 0, -0.22));    // capucha
+  const pommel = [0, sh - 9 * s, 5.2 * s];
+  for (const sd of [-1, 1]) {
+    const shoulder = [sd * 5.4 * s, sh - 0.4 * s, z], elbow = [sd * 5.8 * s, sh - 6.5 * s, 2.6 * s], hand = [sd * 1.1 * s, pommel[1] + 0.6 * s, pommel[2]];
+    parts.push(limb(shoulder, elbow, 1.9 * s, 1.6 * s, 0.93));
+    parts.push(limb(elbow, hand, 1.6 * s, 1.3 * s, 0.93));
+    parts.push(place(sph(1.4 * s, 0.9), ...hand));                                                    // puño
   }
-  // la espada: hoja, guarda y pomo; la punta en el pedestal
-  const bl = sh - 10 * s - b;
-  parts.push(place(box(1.6 * s, bl, 0.5 * s, 1.08), 0, b + bl / 2, 5.6 * s));
-  parts.push(place(box(7 * s, 0.9 * s, 1.1 * s, 0.85), 0, b + bl, 5.6 * s));
-  parts.push(place(box(1.1 * s, 3.6 * s, 1.1 * s, 0.8), 0, b + bl + 2.2 * s, 5.6 * s));
+  // la espada: pomo, puño, guarda y hoja hasta el pedestal
+  const blade0 = b, guard = pommel[1] - 3.6 * s;
+  parts.push(place(sph(1.0 * s, 0.75), pommel[0], pommel[1] + 1.4 * s, pommel[2]));
+  parts.push(place(box(0.9 * s, 3.6 * s, 0.9 * s, 0.7), pommel[0], pommel[1] - 1.2 * s, pommel[2]));
+  parts.push(place(box(8 * s, 0.9 * s, 1.2 * s, 0.8), pommel[0], guard, pommel[2]));
+  parts.push(place(box(1.8 * s, guard - blade0, 0.45 * s, 1.1), pommel[0], blade0 + (guard - blade0) / 2, pommel[2]));
   const g = mergeGeometries(parts.map(strip));
   // mira hacia la avenida (face ±1 en y)
   place(g, l.x, 0, l.y, (l.face || 1) > 0 ? 0 : Math.PI);
