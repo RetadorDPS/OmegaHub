@@ -34,6 +34,7 @@ import { onWeaponsLoaded, decorateStall } from './weapons3d.js';
 import { animarConElite, calidadArsenal } from './arsenal11.js';
 import { onExterno } from './externos.js';
 import { camaraExamen } from './examinar.js';
+import { sweep as camSweep, sphereSolid as camSolid, nearCornerDist, clearance as camClear } from './camvol.js';
 import { GrieverModel } from './griever3d.js';
 import { BeastModel } from './beast3d.js';
 import { initEnv, setEnvLevel } from './matlib.js';
@@ -1782,7 +1783,7 @@ export class Renderer {
         const geo = qb.toGeometry(); if (!geo) continue;
         const m = new THREE.Mesh(geo, this.wallMat[qb.bio]);
         m.castShadow = true; m.receiveShadow = true;
-        m.userData.cx = qb.cx; m.userData.cy = qb.cy;
+        m.userData.cx = qb.cx; m.userData.cy = qb.cy; m.userData.gridWall = true;
         grp.add(m);
         this.camColliders[f].push(m);
       }
@@ -2187,6 +2188,7 @@ export class Renderer {
   /* ---------------------------------------------------------- cámara */
 
   _updateCamera(game) {
+    this._frameNo = (this._frameNo || 0) + 1;
     const p = game.player, w = game.world;
     const dirX = Math.cos(p.dir), dirZ = Math.sin(p.dir);
     const bob = (p.bobOffset || 0) * 2.2;
@@ -2309,6 +2311,9 @@ export class Renderer {
     const horiz = camDist * Math.cos(p.pitch * 0.5);
     const wantY = Math.max(0.35, camHeight - (front ? p.pitch * 0.8 : p.pitch * 2.2)) + cz;
     const originY = Math.min(1.2 - 0.35 * crouchK + cz, ceilMargin);
+    // EXP-01: radio de la cámara = esfera que envuelve su plano cercano
+    if (this.camera.near !== 0.1) { this.camera.near = 0.1; this.camera.updateProjectionMatrix(); }
+    const camR = nearCornerDist(this.camera) + 0.03;
     // 3) Colisión con volumen (5 rayos ≈ esfera) por el brazo normal y, si
     //    choca, por un brazo más alto (por encima del hombro). Se queda el que
     //    deja la cámara más lejos: en un pasillo estrecho la cámara SUBE y mira
@@ -2317,15 +2322,21 @@ export class Renderer {
       this._camFwd.set(ox * horiz * hk, wantY + lift - originY, oz * horiz * hk);
       const L = this._camFwd.length();
       this._camFwd.normalize();
-      const h = this._camHits(p.floor, p.x, originY, p.y, L, 0.25);
-      return { L, free: h < L ? Math.max(0.5, h - 0.3) : L, hit: h < L, fx: this._camFwd.x, fy: this._camFwd.y, fz: this._camFwd.z };
+      // EXP-01: volumen exacto contra la rejilla (muros, suelo, techos,
+      // puertas, parkour, biomas) + rayos contra las mallas que no están en
+      // ella (accesorios del Área, Acantilado, recintos). Sin mínimos que
+      // ignoren el choque: la seguridad de la colisión manda.
+      const gv = camSweep(w, p.floor, p.x, originY, p.y, this._camFwd.x, this._camFwd.y, this._camFwd.z, L, camR);
+      const h = this._camHits(p.floor, p.x, originY, p.y, L, 0.25, true);
+      const free = Math.min(gv, h < L ? Math.max(0, h - camR) : L);
+      return { L, free, hit: free < L - 1e-3, fx: this._camFwd.x, fy: this._camFwd.y, fz: this._camFwd.z };
     };
     let arm = tryArm(0);
     if (arm.hit && arm.free < arm.L * 0.75) {
       // brazos alternativos, de menos a más empinados: por encima del hombro
       // y, con la espalda contra un muro, por encima de la cabeza mirando abajo
       const room = Math.max(0, ceilMargin - wantY);
-      for (const [lift, hk] of [[0.9, 1], [1.6, 1], [1.6, 0.45], [2.0, 0.18]]) {
+      for (const [lift, hk] of [[0.9, 1], [1.6, 1], [1.6, 0.45], [2.0, 0.18], [2.4, 0]]) {   // EXP-01: el último, vertical (espalda contra el muro)
         const lf = Math.min(lift, room + 0.6);
         if (lf < 0.3) break;
         const alt = tryArm(lf, hk);
@@ -2339,8 +2350,10 @@ export class Renderer {
     if (!this._armDir) this._armDir = this._camFwd.clone();
     this._armDir.lerp(this._camFwd, Math.min(1, dt * 8)).normalize();
     this._camFwd.copy(this._armDir);
-    const MIN_D = 1.05;   // más cerca, la cámara se metería en el personaje
-    const wantD = Math.max(Math.min(MIN_D, arm.L), arm.free);
+    // EXP-01: antes era max(MIN_D, libre): con un muro a menos de 1,05 m la
+    // cámara se colocaba DENTRO del muro. Ahora manda el choque; si queda muy
+    // cerca, el cuerpo se oculta (paso 5) en vez de atravesar la pared.
+    const wantD = arm.free;
     // 4) Acercarse deprisa al chocar; alejarse despacio y solo tras un
     //    instante libre (pasar junto a pilares o esquinas no hace bombear la
     //    cámara) — así se recupera la distancia después de un obstáculo.
@@ -2434,6 +2447,59 @@ export class Renderer {
       if (dd < 0.9) this.charGroup.visible = false;
     }
     if (this.inspect) camaraExamen(this, p, this._dt || 0.016, THREE);   // M11: examinar el equipo
+    this._camSafe(w, p, originY, camR);
+  }
+
+  /** EXP-01 · última barrera: la pose FINAL de la cámara (tras suavizado,
+      hombro, esquiva, arco y examen) se valida con volumen desde el punto
+      de seguimiento. Interpolar entre dos posiciones válidas puede cortar
+      una esquina: si el tramo choca, la cámara se queda en lo libre y el
+      suavizado se reinicia ahí (no vuelve a cruzar). Si ni siquiera eso es
+      posible (rincón imposible), se usa la última posición segura o se
+      encoge el plano cercano para que no corte la superficie. */
+  _camSafe(w, p, oy, r) {
+    const c = this.camera.position, f = p.floor;
+    const ox = p.x, oz = p.y;
+    let dx = c.x - ox, dy = c.y - oy, dz = c.z - oz;
+    const L = Math.hypot(dx, dy, dz);
+    let fixed = false;
+    if (L > 1e-4) {
+      dx /= L; dy /= L; dz /= L;
+      const g = camSweep(w, f, ox, oy, oz, dx, dy, dz, L, r);
+      if (g < L - 1e-3) { c.set(ox + dx * g, oy + dy * g, oz + dz * g); fixed = true; }
+    }
+    // también el recorrido desde la pose anterior (giros rápidos en esquinas):
+    // si cruzaría un sólido, no se interpola a través: se corta el plano
+    const prev = this._camLastSafe;
+    if (prev && prev.f === f) {
+      const ex = c.x - prev.x, ey = c.y - prev.y, ez = c.z - prev.z, M = Math.hypot(ex, ey, ez);
+      if (M > 1e-3 && camSweep(w, f, prev.x, prev.y, prev.z, ex / M, ey / M, ez / M, M, r * 0.5) < M - 1e-3) this.camCuts = (this.camCuts || 0) + 1;
+    }
+    // ¿cabe la esfera completa? si no, el plano cercano se encoge
+    let near = 0.1;
+    if (camSolid(w, f, c.x, c.y, c.z, r)) {
+      const cl = camClear(w, f, c.x, c.y, c.z, r);
+      // plano cercano que cabe en lo libre (las esquinas a ≤ cl del centro)
+      const k = r > 0 ? cl / r : 0;
+      near = Math.max(0.02, 0.1 * k * 0.9);
+      if (cl < 0.02 && this._camSafePos) { c.copy(this._camSafePos); near = 0.02; }
+      this.camNearShrinks = (this.camNearShrinks || 0) + 1;
+    } else {
+      (this._camSafePos || (this._camSafePos = c.clone())).copy(c);
+    }
+    if (Math.abs(this.camera.near - near) > 1e-4) { this.camera.near = near; this.camera.updateProjectionMatrix(); }
+    if (fixed) {
+      this.camGuardHits = (this.camGuardHits || 0) + 1;
+      if (this._camPos) this._camPos.copy(c);          // el suavizado sigue desde lo válido
+    }
+    // nunca se ve el cuerpo por dentro: si la cámara acaba en su volumen
+    // (cabeza incluida), ese instante el cuerpo no se dibuja
+    {
+      const hd = Math.hypot(c.x - p.x, c.z - p.y), vy = c.y - ((p.z || 0) + (p.fallY || 0) + 0.9);
+      if (hd < 0.42 && vy > -0.95 && vy < 1.05) this.charGroup.visible = false;
+    }
+    (this._camLastSafe || (this._camLastSafe = { x: 0, y: 0, z: 0, f: 0 }));
+    Object.assign(this._camLastSafe, { x: c.x, y: c.y, z: c.z, f });
   }
 
   /** C0: contexto de la cámara (anchura del sitio, lado abierto, rivales).
@@ -2507,8 +2573,18 @@ export class Renderer {
 
   /** Distancia libre más corta de 3 rayos paralelos (centro, izquierda y
       derecha a `side` u) desde (ox,oy,oz) en la dirección this._camFwd. */
-  _camHits(floor, ox, oy, oz, far, side) {
-    const f = this._camFwd, col = this.camColliders[floor] || [];
+  _camHits(floor, ox, oy, oz, far, side, meshOnly = false) {
+    const f = this._camFwd;
+    let col = this.camColliders[floor] || [];
+    // EXP-01: los muros de la rejilla ya los cubre el volumen exacto (camvol)
+    if (meshOnly) {
+      const k = this._camMeshKey;
+      if (!k || k.f !== floor || k.n !== col.length || k.frame !== this._frameNo) {
+        this._camMeshes = col.filter((m) => !m.userData.gridWall);
+        this._camMeshKey = { f: floor, n: col.length, frame: this._frameNo };
+      }
+      col = this._camMeshes;
+    }
     const hl = Math.hypot(f.x, f.z) || 1, sx = -f.z / hl, sz = f.x / hl;
     let best = far;
     // M4.1: además de izquierda/derecha, arriba y abajo (aproximación a un

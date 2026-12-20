@@ -317,6 +317,7 @@ export class SectorStream {
         geo.computeBoundingSphere();
         const m = tag(new THREE.Mesh(geo, R.wallMat[qb.bio] || R.wallMat[3]));
         m.castShadow = true; m.receiveShadow = true;
+        m.userData.gridWall = true;   // EXP-01: la cámara lo cubre con la rejilla (camvol)
         colliders.push(m);
       }
       for (const m of buildWallDecor(w, f, { rect, seed: hashString(`${w.seed}:decor:${c.key}:${rect.x0}:${rect.y0}`) })) tag(m);
