@@ -1079,6 +1079,49 @@ function placePois(w, P, X, s, links, gates, rng, li, f) {
        Cuarteles (el cartel de «sellada» pasa a ser la palanca, mismo id).
     Así todo lo que la R2 tenía (cofres, salas, criaturas, espacios) sigue
     exactamente donde estaba. */
+/** El paso tardío a la R3 se abre después de la capa de biomas: si entra en
+    un sector con agua (el pantano), el agua puede dejarlo aislado. Se abre un
+    camino seco (barro, 2 de ancho) por el atajo más corto desde el paso hasta
+    la zona seca principal del sector. Sólo toca casillas de agua. */
+function dryLink(w, K, cellsA) {
+  const { T, FL, DIL } = K, f = FL.SURFACE, Tr = w.bio?.terrain?.[f];
+  if (!Tr) return;
+  const W = w.W, H = w.H, grid = w.grid[f], reg = w.region[f], WATER = 1, MUD = 2;
+  const pass = new Set();
+  for (const [x, y] of cellsA) for (let yy = 0; yy < DIL; yy++) for (let xx = 0; xx < DIL; xx++) pass.add((y * DIL + yy) * W + x * DIL + xx);
+  // el sector de la R2 al que da el paso: el paso se talla dentro de su región
+  const cnt = new Map();
+  for (const i of pass) cnt.set(reg[i], (cnt.get(reg[i]) || 0) + 1);
+  let n = null, best = 0; for (const [k, v] of cnt) if (v > best) { best = v; n = k; }
+  if (n == null) return;
+  const inS = (j) => j >= 0 && j < W * H && grid[j] !== T.WALL && (reg[j] === n || pass.has(j));
+  // componente seca principal del sector (la mayor, sin contar el paso)
+  const comp = new Int32Array(W * H).fill(-1); let main = -1, mainN = 0, id = 0;
+  const R = w.sectors?.find((q) => q.n === n && (q.floor || 0) === f)?.rect;
+  const x0 = R ? Math.max(0, R.x0 - 2) : 0, x1 = R ? Math.min(W, R.x0 + R.w + 2) : W, y0 = R ? Math.max(0, R.y0 - 2) : 0, y1 = R ? Math.min(H, R.y0 + R.h + 2) : H;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+    const s0 = y * W + x;
+    if (comp[s0] >= 0 || pass.has(s0) || !inS(s0) || Tr[s0] === WATER) continue;
+    const q = [s0]; comp[s0] = id;
+    for (let h = 0; h < q.length; h++) for (const d of [1, -1, W, -W]) { const j = q[h] + d; if (comp[j] >= 0 || pass.has(j) || !inS(j) || Tr[j] === WATER) continue; comp[j] = id; q.push(j); }
+    if (q.length > mainN) { mainN = q.length; main = id; }
+    id++;
+  }
+  if (main < 0) return;
+  // ¿el paso ya llega seco a la zona principal?
+  const prev = new Map(), q = [];
+  for (const i of pass) { prev.set(i, -1); q.push(i); }
+  let hit = -1;
+  for (let h = 0; h < q.length && hit < 0; h++) {
+    const i = q[h];
+    if (comp[i] === main) { hit = i; break; }
+    for (const d of [1, -1, W, -W]) { const j = i + d; if (prev.has(j) || !inS(j)) continue; prev.set(j, i); q.push(j); }
+  }
+  for (let i = hit; i >= 0; i = prev.get(i)) {
+    for (const j of [i, i + 1, i + W]) if (Tr[j] === WATER && inS(j)) Tr[j] = MUD;
+  }
+}
+
 export function finishR3Links(w, K) {
   const { T, FL, DIL } = K, X = w.xl;
   if (!X || !w.links) return;
@@ -1106,6 +1149,7 @@ export function finishR3Links(w, K) {
     res.inner = { a: c.floorA, b: c.innerB };
     res.unused = res.late.filter((q) => q !== c).map((q) => q.cellB);
     delete res.late;
+    dryLink(w, K, c.cellsA);
   }
   const hr = w.links.find((r) => r.hierro);
   const g = hr && w.gates.find((q) => q.link === hr.id);

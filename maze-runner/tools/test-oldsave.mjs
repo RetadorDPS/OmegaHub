@@ -59,7 +59,7 @@ const after = await page.evaluate((cells) => {
   const xs = g.grievers.filter((x) => x.sid).length;
   // M6B-1: las especies se añaden al final de la lista (los índices de antes no cambian)
   const nSpec = g.grievers.filter((x) => x.spec).length, firstSpec = g.grievers.findIndex((x) => x.spec);
-  return { nSpec, firstSpec, W: w.W, H: w.H, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, sig: g.grievers.map((x) => `${x.cid || ''}:${x.spec || x.variant}`), expansion: xs, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
+  return { nSpec, firstSpec, W: w.W, H: w.H, r2b: w.r2b ? [w.r2b.W, w.r2b.H] : null, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, sig: g.grievers.map((x) => `${x.cid || ''}:${x.spec || x.variant}`), expansion: xs, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
 }, cellsBefore);
 console.log('después', JSON.stringify(after));
 // 3) y se vuelve a guardar con el formato nuevo y a cargar
@@ -78,7 +78,12 @@ const ok = (c, m) => { console.log((c ? 'OK   ' : 'FALLA ') + m); if (!c) fail++
 // el mundo no crece ni aparecen criaturas nuevas; todo debe quedar idéntico.
 const oldX = !!before.r1;
 console.log(oldX ? '(partida de una versión con expansión: el mundo debe quedar idéntico)' : '(partida de antes de la expansión: el mundo crece)');
-if (oldX) ok(after.W === before.W && after.H === before.H && after.r1[0] === before.r1[0] && after.r1[1] === before.r1[1], `mundo y Región 1 idénticos (${after.W}×${after.H}, R1 ${after.r1.join('×')})`);
+// EXP-01B: la Región 3 crece a la derecha del borde viejo; lo de antes (R1+R2) conserva medidas y coordenadas
+const sameR1 = after.r1[0] === before.r1[0] && after.r1[1] === before.r1[1];
+const grewR3 = !!after.r2b && after.r2b[0] === before.W && after.r2b[1] === before.H && after.W >= before.W && after.H >= before.H;
+if (oldX) ok(sameR1 && ((after.W === before.W && after.H === before.H) || grewR3), grewR3 && after.W !== before.W
+  ? `Región 1 y Región 2 idénticas (${before.W}×${before.H}); la Región 3 amplía el mundo a ${after.W}×${after.H}`
+  : `mundo y Región 1 idénticos (${after.W}×${after.H}, R1 ${after.r1.join('×')})`);
 else ok(after.r1[0] === before.W && after.r1[1] === before.H, `la Región 1 conserva sus medidas (${before.W}×${before.H}); el mundo crece a ${after.W}×${after.H}`);
 ok(after.x === before.x && after.y === before.y && after.label === before.label, `el corredor reaparece en el mismo sitio (${after.label})`);
 ok(after.coins === before.coins && after.hierro === before.hierro && after.level === before.level && after.day === before.day && after.kills === before.kills, 'piezas, materiales, nivel, día y abatidos intactos');
@@ -90,8 +95,8 @@ if (oldX) {
   const sameList = after.grievers === before.grievers && after.nSpec > 0;
   // 6C: una partida que ya traía especies recibe al final la capa 2 (ids «.eN»); las de antes no cambian de índice
   const samePrefix = JSON.stringify(after.sig.slice(0, before.grievers)) === JSON.stringify(before.sig);
-  const layer2 = after.grievers > before.grievers && samePrefix && after.sig.slice(before.grievers).every((k) => /\.e\d+:|\.wild\./.test(k));   // Arte 05: zorro, lince y oso (.wild.) también al final
-  if (layer2) ok(after.expansion > 0, `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.grievers - before.grievers} añadidas al final: capa 2 de la 6C y visitantes de Arte 05)`);
+  const layer2 = after.grievers > before.grievers && samePrefix && after.sig.slice(before.grievers).every((k) => /\.e\d+:|\.wild\.|^r0[34]\./.test(k));   // EXP-01B: las de la Región 3 (r03.*, r04.*) también al final   // Arte 05: zorro, lince y oso (.wild.) también al final
+  if (layer2) ok(after.expansion > 0, `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.grievers - before.grievers} añadidas al final: capa 2 de la 6C, visitantes de Arte 05 y Región 3)`);
   else ok(after.expansion > 0 && (addedAtEnd || sameList), sameList && !addedAtEnd
     ? `criaturas intactas (${before.grievers} → ${after.grievers}; la partida ya traía sus ${after.nSpec} especies)`
     : `criaturas intactas (${before.grievers} de antes en sus mismos índices; ${after.nSpec} especies nuevas añadidas al final desde el índice ${after.firstSpec})`);
