@@ -422,7 +422,7 @@ export class Player {
     } else this.bob += dt * 1.5;
 
     // V19: con el centro del cuerpo sobre el vacío, se cae
-    if (this.floor === FL.SURFACE && w.cliff && w.grid[FL.SURFACE][Math.floor(this.y) * w.W + Math.floor(this.x)] === T.VOID) {
+    if (this.floor === FL.SURFACE && (w.cliff || w.voids?.length) && w.grid[FL.SURFACE][Math.floor(this.y) * w.W + Math.floor(this.x)] === T.VOID) {
       this.fall = { t: 0 };
       this.fallY = 0;
       game.audio?.abyss?.();
@@ -466,7 +466,7 @@ export class Player {
     // trotar o correr, la inercia puede llevarte más allá del canto. Si ya
     // se está asomado (parte del cuerpo sobre el vacío) se puede seguir
     // moviendo para volver a la losa.
-    const vf = this.gait >= 1 || (w.cliff && w.circleBlocked(this.floor, this.x, this.y, r) && !w.circleBlocked(this.floor, this.x, this.y, r, true));
+    const vf = this.gait >= 1 || ((w.cliff || w.voids?.length) && w.circleBlocked(this.floor, this.x, this.y, r) && !w.circleBlocked(this.floor, this.x, this.y, r, true));
     const free = (x, y) => { if (pc) { pc.px = this.x; pc.py = this.y; } return !w.circleBlocked(this.floor, x, y, r, vf); };
     if (dx === 0 && dy === 0) return;
 

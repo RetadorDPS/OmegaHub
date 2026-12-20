@@ -22,6 +22,7 @@
 import { makeRng, hashString } from './rng.js';
 import { BIOMES, REGIONS, SECTORS, LINKS } from './data/regions.js';
 import { NO_SECTOR } from './sectors.js';
+import { ARCH3, detail3 } from './worldx3.js';
 
 /** doorIdx >= GATE_BASE ⇒ world.gates[doorIdx - GATE_BASE] (portones de los enlaces). */
 export const GATE_BASE = 1000;
@@ -37,12 +38,18 @@ const streamRng = (seed, key) => makeRng((hashString(`${seed >>> 0}:${key}`) ^ 0
 export function expandWorld(w, K) {
   const { T, FL, DIL } = K;
   const reg = REGIONS.r02;
+  // EXP-01B: Región 3 (franja al este de la R2) y piso 2 debajo. expandWorld.noR3
+  // genera el mundo de antes (para las pruebas de huella).
+  const reg3 = REGIONS.r03, R3 = reg3?.gen === 'sectors' && !expandWorld.noR3;
+  const EW3 = R3 ? reg3.size.east : 0;
   const LW1 = w.lw, LH1 = w.lh, W1 = w.W, H1 = w.H;
   w.r1 = { x0: 0, y0: 0, x1: W1, y1: H1, W: W1, H: H1, lw: LW1, lh: LH1 };
   w.r1DoorCount = w.doors.length;
+  // EXP-01B: extensión de la R1+R2 (lo que era el mundo entero antes de la R3)
+  w.r2b = { lw: LW1 + reg.size.east, lh: LH1 + reg.size.south, W: (LW1 + reg.size.east) * DIL, H: (LH1 + reg.size.south) * DIL };
   w.r1HatchCount = w.hatches.length;
   w.xgenVersion = XGEN_VERSION;
-  const LW = LW1 + reg.size.east, LH = LH1 + reg.size.south;
+  const LW = LW1 + reg.size.east + EW3, LH = LH1 + reg.size.south;
   const N = LW * LH;
   const X = {
     lw: LW, lh: LH,
@@ -54,6 +61,7 @@ export function expandWorld(w, K) {
     mode: new Uint8Array(N),        // 1 = pasillo estrecho al dilatar
     lock: new Uint8Array(N),        // 1 = reservado (vacío del Acantilado o su muro)
     tag: new Uint8Array(N),         // 1 = zona derrumbada, 2 = sala, 3 = plaza (para el detalle)
+    ceil: new Uint16Array(N),       // EXP-01B: techo propio del subsuelo (1/16 u); 0 = el de siempre
   };
   const li = (x, y) => y * LW + x;
   const inR1 = (x, y) => x < LW1 && y < LH1;
@@ -64,7 +72,7 @@ export function expandWorld(w, K) {
   const rowB = [0, w.blocks[3].y0 / DIL, w.blocks[6].y0 / DIL, LH1];
   const EW = reg.size.east;
   const ew0 = Math.round(EW / 3) + 2 * (rrng.int(3) - 1), ew1 = Math.round(EW / 3) + 2 * (rrng.int(3) - 1);
-  const eCol = [LW1, LW1 + ew0, LW1 + ew0 + ew1, LW];
+  const eCol = [LW1, LW1 + ew0, LW1 + ew0 + ew1, LW1 + EW];
   const eRow = [0, rowB[1], rowB[2], LH];
   const sCol = colB, sRow = [LH1, LH];
   const sectors = [];
@@ -75,20 +83,45 @@ export function expandWorld(w, K) {
     const x0 = C[sl.c], x1 = C[sl.c + cw], y0 = R[sl.r], y1 = R[sl.r + rh];
     sectors.push({ id, n: d.n, def: d, floor: FL.SURFACE, lr: { x0, y0, w: x1 - x0, h: y1 - y0 } });
   }
-  for (const [id, d] of Object.entries(SECTORS)) {
-    if (d.region !== 'r02' || d.floor !== 'under') continue;
-    const rs = d.under.map((u) => sectors.find((s) => s.id === u)).filter(Boolean);
-    const x0 = Math.min(...rs.map((s) => s.lr.x0)), y0 = Math.min(...rs.map((s) => s.lr.y0));
-    const x1 = Math.max(...rs.map((s) => s.lr.x0 + s.lr.w)), y1 = Math.max(...rs.map((s) => s.lr.y0 + s.lr.h));
-    sectors.push({ id, n: d.n, def: d, floor: FL.UNDER, lr: { x0, y0, w: x1 - x0, h: y1 - y0 } });
+  const underSectors = (rid) => {
+    for (const [id, d] of Object.entries(SECTORS)) {
+      if (d.region !== rid || d.floor !== 'under') continue;
+      const rs = d.under.map((u) => sectors.find((s) => s.id === u)).filter(Boolean);
+      if (!rs.length) continue;
+      const x0 = Math.min(...rs.map((s) => s.lr.x0)), y0 = Math.min(...rs.map((s) => s.lr.y0));
+      const x1 = Math.max(...rs.map((s) => s.lr.x0 + s.lr.w)), y1 = Math.max(...rs.map((s) => s.lr.y0 + s.lr.h));
+      sectors.push({ id, n: d.n, def: d, floor: FL.UNDER, lr: { x0, y0, w: x1 - x0, h: y1 - y0 } });
+    }
+  };
+  underSectors('r02');
+  // EXP-01B: Región 3. Siempre DESPUÉS de los de la R2 en todas las listas
+  // (ids de parkour, portones, huecos…): lo de la R2 conserva sus índices.
+  if (R3 && !expandWorld.r3Empty) {
+    const r3rng = streamRng(w.seed, 'region:r03');
+    const x3 = LW1 + EW, cw0 = reg3.size.cols[0] + 2 * (r3rng.int(3) - 1);
+    const C3 = [x3, x3 + cw0, LW];
+    // columna 0: mismas filas que la R2 (cada sector linda con su vecino de las Ruinas);
+    // columna 1: filas desplazadas para que la encrucijada linde con dos sectores de la columna 0
+    const rowsA = eRow;
+    const b1 = Math.min(rowB[2] - 6, rowB[1] + 8 + r3rng.int(3)), b2 = Math.min(LH - 30, rowB[2] + 13 + r3rng.int(4));
+    const rowsB = [0, b1, b2, LH];
+    for (const [id, d] of Object.entries(SECTORS)) {
+      if (d.region !== 'r03' || d.floor === 'under') continue;
+      const sl = d.slot, R = sl.c === 0 ? rowsA : rowsB;
+      const x0 = C3[sl.c], x1 = C3[sl.c + 1], y0 = R[sl.r], y1 = R[sl.r + 1];
+      sectors.push({ id, n: d.n, def: d, floor: FL.SURFACE, lr: { x0, y0, w: x1 - x0, h: y1 - y0 } });
+    }
+    underSectors('r03');
+    underSectors('r04');
   }
   const byId = new Map(sectors.map((s) => [s.id, s]));
   for (const s of sectors) {
     const { x0, y0, w: sw, h: sh } = s.lr, f = s.floor, bio = BIOMES[s.def.biome]?.tile ?? 3;
-    const hh = Math.round((s.def.wallH || 12) * 16);
+    const hh = Math.round((s.def.wallH || 12) * 16), ch = s.def.ceil ? Math.round(s.def.ceil * 16) : 0;
     for (let y = y0; y < y0 + sh; y++) for (let x = x0; x < x0 + sw; x++) {
       const i = li(x, y);
       X.region[f][i] = s.n; X.biome[f][i] = bio; X.hgt[f][i] = hh;
+      if (ch && f === FL.UNDER) X.ceil[i] = ch;
     }
   }
 
@@ -111,6 +144,7 @@ export function expandWorld(w, K) {
   }
 
   /* ---------------------------------------------- 3. arquetipos */
+  const rectsById = new Map(sectors.map((s) => [s.id, { lr: s.lr, floor: s.floor }]));
   for (const s of sectors) {
     const rng = streamRng(w.seed, 'sector:' + s.id);
     const G = X.grid[s.floor];
@@ -124,7 +158,14 @@ export function expandWorld(w, K) {
     };
     s.ctx = ctx;
     s.feat = { rooms: [], plaza: null, tower: null, collapse: [], chambers: [] };
-    (ARCH[s.def.arch] || ARCH.derrumbe)(ctx, s);
+    if (ARCH3[s.def.arch]) {
+      // EXP-01B: ayudas y contexto de los arquetipos de la R3 (no cambia nada de la R2)
+      ctx.H = { maze, room, openRoom, fitRooms, carveLink };
+      ctx.rects = rectsById;
+      ctx.links = LINKS.filter((L) => L.a === s.id || L.b === s.id);
+      ctx.descents = LINKS.filter((L) => L.type === 'vertical' && L.b === s.id).map((L) => byId.get(L.a)?.feat?.descent).filter(Boolean);
+      ARCH3[s.def.arch](ctx, s);
+    } else (ARCH[s.def.arch] || ARCH.derrumbe)(ctx, s);
   }
 
   /* ---------------------------------------------- 4. enlaces */
@@ -138,7 +179,11 @@ export function expandWorld(w, K) {
   };
   const physOpens = [];   // celdas lógicas de la R1 que se abren (sólo en la rejilla física)
   const linkRes = [];
+  const isR3 = (id) => /^r0[34]\./.test(id || '');
+  const r3Link = (L) => isR3(L.a) || isR3(L.b);
+  const deferred = [];
   for (const L of LINKS) {
+    if (r3Link(L)) { if (R3 && !expandWorld.r3Empty) deferred.push(L); continue; }
     let a = L.a, b = L.b;
     if (L.pick) {
       const exitN = w.exitBlock?.sector;
@@ -155,6 +200,87 @@ export function expandWorld(w, K) {
     carveBetween(res, A, B, lrng);
   }
   w.links = linkRes;
+  /** EXP-01B: enlaces de la R3, tallados después de la conectividad de la R2
+      (ni su azar ni sus portones mueven nada de lo anterior). */
+  function carveR3Links() {
+    for (const L of deferred) {
+      const lrng = streamRng(w.seed, 'link:' + L.id);
+      const res = { id: L.id, type: L.type, a: L.a, b: L.b, def: L, ok: false };
+      linkRes.push(res);
+      if (L.type === 'vertical') { carveVertical(res, sectorAt(L.a), sectorAt(L.b), lrng); continue; }
+      if (L.r3) { carveR3Entry(res, sectorAt(L.a), sectorAt(L.b), lrng); continue; }
+      carveBetween(res, sectorAt(L.a), sectorAt(L.b), lrng);
+      if (res.ok && L.type === 'open' && (L.wide || 1) > 1) widen(res, L.wide);
+    }
+    // la Puerta de Hierro: misma celda y mismo azar de siempre; ahora se abre a las Murallas
+    // (el lado de la R2 —portón, cartel, entradas— no cambia hasta el final:
+    // finishR3Links, cuando ya está generado todo lo de la R2)
+    const hr = linkRes.find((r) => r.def.opensTo && r.ok && r.type === 'sealed');
+    const D = hr && sectorAt(hr.def.opensTo);
+    if (hr && D) {
+      const [x, y] = hr.cells[0], inB = [x + 2, y];
+      X.grid[FL.SURFACE][li(x + 1, y)] = T.FLOOR;
+      tunnel(D, inB, 1, 0);
+      Object.assign(hr, { b: D.id, cells: [[x, y], [x + 1, y]], inner: { b: inB }, axis: 'h', hierro: true });
+    }
+  }
+  /** EXP-01B: paso de un sector de la R2 (a la izquierda) a uno de la R3. Aquí
+      sólo se talla el lado de la R3; el de la R2 (1–4 casillas de su muro
+      hasta su suelo) se abre al final de World.build (finishR3Links), cuando
+      la R2 ya tiene todo lo suyo: nada de la R2 cambia salvo esas casillas. */
+  function carveR3Entry(res, A, B, lrng) {
+    const ra = A.lr, rb = B.lr;
+    if (ra.x0 + ra.w !== rb.x0) { res.error = 'no son vecinos (R2 al oeste)'; return; }
+    const lo = Math.max(ra.y0, rb.y0) + 1, hi = Math.min(ra.y0 + ra.h, rb.y0 + rb.h) - 2;
+    const xa = ra.x0 + ra.w - 1, xb = rb.x0, G0 = X.grid[FL.SURFACE];
+    const cands = [];
+    for (let k = lo; k <= hi; k++) {
+      const innerB = [xb + 1, k];
+      if (X.lock[li(...innerB)] || !B.ctx.free(...innerB)) continue;
+      let d = -1;
+      for (let j = 1; j <= 4; j++) {
+        const t = G0[li(xa - j, k)];
+        if (X.lock[li(xa - j, k)]) break;
+        if (t === T.FLOOR) { d = j; break; }
+        if (t !== T.WALL) break;
+      }
+      if (d < 1) continue;
+      cands.push({ k, d, sc: -d + lrng.next() * 1.5 + (G0[li(...innerB)] === T.FLOOR ? 1 : 0), innerB });
+    }
+    cands.sort((p, q) => q.sc - p.sc);
+    const pick = [];
+    for (const c of cands) { if (pick.length >= 3) break; if (pick.every((q) => Math.abs(q.k - c.k) >= 3)) pick.push(c); }
+    if (!pick.length) { res.error = 'sin muro con suelo detrás en la R2'; return; }
+    res.late = [];
+    for (const c of pick) {
+      G0[li(xb, c.k)] = T.FLOOR;
+      tunnel(B, c.innerB, 1, 0);
+      const cellsA = []; for (let j = 0; j < c.d; j++) cellsA.push([xa - j, c.k]);
+      res.late.push({ k: c.k, cellsA, floorA: [xa - c.d, c.k], cellB: [xb, c.k], innerB: c.innerB });
+    }
+    res.inner = { b: pick[0].innerB };
+    res.cells = [[xa, pick[0].k], [xb, pick[0].k]];
+    res.axis = 'h';
+    res.ok = true;
+  }
+  /** Ensancha un paso abierto a `wd` casillas (avenidas que se encuentran). */
+  function widen(res, wd) {
+    const [ca, cb] = res.cells, horiz = res.axis === 'h';
+    const A = sectorAt(res.a), B = sectorAt(res.b);
+    for (let k = 1; k < wd; k++) {
+      for (const sg of [1, -1]) {
+        const o = Math.ceil(k / 2) * sg;
+        if ((k % 2 === 1) !== (sg === 1)) continue;
+        const pa = horiz ? [ca[0], ca[1] + o] : [ca[0] + o, ca[1]], pb = horiz ? [cb[0], cb[1] + o] : [cb[0] + o, cb[1]];
+        const ia = horiz ? [res.inner.a[0], res.inner.a[1] + o] : [res.inner.a[0] + o, res.inner.a[1]];
+        const ib = horiz ? [res.inner.b[0], res.inner.b[1] + o] : [res.inner.b[0] + o, res.inner.b[1]];
+        if (!A.ctx.free(...ia) || !B.ctx.free(...ib)) continue;
+        if (X.lock[li(...pa)] || X.lock[li(...pb)]) continue;
+        X.grid[FL.SURFACE][li(...pa)] = T.FLOOR; X.grid[FL.SURFACE][li(...pb)] = T.FLOOR;
+        X.grid[FL.SURFACE][li(...ia)] = T.FLOOR; X.grid[FL.SURFACE][li(...ib)] = T.FLOOR;
+      }
+    }
+  }
 
   function makeGate(res, kind, lx, ly, axis, extra = {}) {
     const g = { id: res.id, kind, lx, ly, axis, open: 0, target: 0, link: res.id, a: res.a, b: res.b, name: res.def.name || '', ...extra };
@@ -278,6 +404,9 @@ export function expandWorld(w, K) {
       let n = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (G[li(x + dx, y + dy)] === T.FLOOR) n++;
       if (n >= 2) opts.push({ x, y, sc: lrng.next() + (GU[li(x, y)] === T.FLOOR ? 0.5 : 0) });
     }
+    // EXP-01B: la R3 elige su bajada (la Gran Bajada, el Pozo del Distrito)
+    const want = S.feat?.descent;
+    if (want && G[li(want.x, want.y)] === T.FLOOR && U.ctx.free(want.x, want.y)) opts.push({ x: want.x, y: want.y, sc: 99 });
     if (!opts.length) { res.error = 'sin celda para la escalera'; return; }
     opts.sort((p, q) => q.sc - p.sc);
     const c = opts[0];
@@ -333,7 +462,8 @@ export function expandWorld(w, K) {
   }
 
   /* ---------------------------------------------- 5. conectividad lógica por sector */
-  for (const s of sectors) {
+  // EXP-01B: primero los de siempre; luego los enlaces y los sectores de la R3
+  const connect = (s) => {
     const G = X.grid[s.floor], ctx = s.ctx;
     // semillas: las entradas del sector (pasillos de enlace, escaleras)
     const seeds = [];
@@ -371,7 +501,9 @@ export function expandWorld(w, K) {
       const k = li(x, y);
       if (G[k] === T.FLOOR && !seen[k]) G[k] = T.WALL;     // bolsas sin salida: se rellenan
     }
-  }
+  };
+  for (const s of sectors) if (!isR3(s.id)) connect(s);
+  if (R3) { carveR3Links(); for (const s of sectors) if (isR3(s.id)) connect(s); }
 
   /* ---------------------------------------------- 6. rejilla física nueva */
   const W = LW * DIL, H = LH * DIL, NP = W * H;
@@ -396,7 +528,7 @@ export function expandWorld(w, K) {
       if (inR1(lx, ly)) continue;
       const i = li(lx, ly);
       const t = X.grid[f][i], reg2 = X.region[f][i], bio = X.biome[f][i];
-      const hh = f === FL.UNDER ? underH : (X.hgt[f][i] || K.HEIGHTS[bio] || 160);
+      const hh = f === FL.UNDER ? (X.ceil[i] || underH) : (X.hgt[f][i] || K.HEIGHTS[bio] || 160);
       const did = X.gate[f][i] >= 0 ? GATE_BASE + X.gate[f][i] : -1;
       const narrow = f === FL.SURFACE && X.mode[i] === 1 && t === T.FLOOR;
       for (let dy = 0; dy < DIL; dy++) {
@@ -411,7 +543,7 @@ export function expandWorld(w, K) {
             tt = ok ? T.FLOOR : T.WALL;
           }
           grid[f][p] = tt; region[f][p] = reg2; biome[f][p] = bio; sky[f][p] = f === FL.SURFACE ? 1 : 0;
-          wallH[f][p] = hh; ceilH[f][p] = f === FL.UNDER ? underH : hh;
+          wallH[f][p] = hh; ceilH[f][p] = hh;
           if (did >= 0) doorIdx[f][p] = did;
         }
       }
@@ -428,6 +560,29 @@ export function expandWorld(w, K) {
     w.r1Gate.list.push({ x: o.x, y: o.y });
   }
   Object.assign(w, { W, H, grid, region, biome, sky, wallH, ceilH, doorIdx });
+  // EXP-01B: los abismos de la Región 3 (simas, el foso de los Colosos):
+  // rectángulos físicos por componente, para el canto de roca, el fondo y la caída
+  w.voids = [];
+  if (R3) {
+    const seen = new Uint8Array(LW * LH), x0 = w.r2b.lw;
+    for (let ly = 0; ly < LH; ly++) for (let lx = x0; lx < LW; lx++) {
+      const i0 = li(lx, ly);
+      if (seen[i0] || X.grid[FL.SURFACE][i0] !== T.VOID) continue;
+      const q = [[lx, ly]]; seen[i0] = 1;
+      let ax = lx, ay = ly, bx = lx, by = ly, n = 0;
+      while (q.length) {
+        const [cx, cy] = q.pop(); n++;
+        ax = Math.min(ax, cx); ay = Math.min(ay, cy); bx = Math.max(bx, cx); by = Math.max(by, cy);
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = cx + dx, ny = cy + dy;
+          if (nx < x0 || ny < 0 || nx >= LW || ny >= LH) continue;
+          const j = li(nx, ny);
+          if (!seen[j] && X.grid[FL.SURFACE][j] === T.VOID) { seen[j] = 1; q.push([nx, ny]); }
+        }
+      }
+      w.voids.push({ x0: ax * DIL, y0: ay * DIL, x1: (bx + 1) * DIL, y1: (by + 1) * DIL, cells: n });
+    }
+  }
   w.flowDist = new Int32Array(NP); w.flowStamp = new Int32Array(NP).fill(-1); w.flowQueue = new Int32Array(NP);
   w.flowStampId = 0; w.flowValidFloor = -1;
   for (const g of gates) { g.x = g.lx * DIL; g.y = g.ly * DIL; }
@@ -439,6 +594,7 @@ export function expandWorld(w, K) {
     s.rect = { x0: s.lr.x0 * DIL, y0: s.lr.y0 * DIL, w: s.lr.w * DIL, h: s.lr.h * DIL };
     s.details = [];
     if (s.floor === FL.SURFACE) detailSector(P, X, s, rng, li);
+    if (ARCH3[s.def.arch]) detail3(P, X, s, streamRng(w.seed, 'detail3:' + s.id), s.floor);
   }
   // escaleras de la expansión: también son escotillas del motor
   for (const r of linkRes) if (r.hatch) { const h = { x: r.hatch.x * DIL, y: r.hatch.y * DIL, x2: true, link: r.id }; w.hatches.push(h); r.hatchPhys = h; }
@@ -467,9 +623,20 @@ export function expandWorld(w, K) {
     center: { x: s.rect.x0 + s.rect.w / 2, y: s.rect.y0 + s.rect.h / 2 },
     links: linkRes.filter((r) => r.a === s.id || r.b === s.id).map((r) => r.id),
     feat: { plaza: s.feat.plaza, tower: s.feat.tower, rooms: s.feat.rooms.length },
+    // EXP-01B: lo que cada arquetipo de la R3 deja para el resto del juego
+    ...(ARCH3[s.def.arch] ? { arch: s.def.arch, r3: summarize(s), patrol: s.patrol || null, landmarks: s.landmarks || [] } : {}),
   }));
+  w.landmarks = w.sectors.flatMap((s) => (s.landmarks || []).map((l) => ({ ...l, sid: s.id, floor: l.floor ?? s.floor })));
   w.sectorByN = new Map(w.sectors.map((s) => [s.n, s]));
   w.sectorById = new Map(w.sectors.map((s) => [s.id, s]));
+}
+
+/** Resumen serializable de los rasgos de un sector de la R3 (para el mapa, la
+    ecología y la acústica de las misiones siguientes). */
+function summarize(s) {
+  const f = s.feat, o = {};
+  for (const k of ['camps', 'hides', 'colossi', 'chasm', 'arena', 'axis', 'cross', 'chambers', 'breakables', 'posterns', 'buildings', 'streets', 'caves', 'sinks', 'descent', 'glades', 'tree']) if (f[k] != null) o[k] = f[k];
+  return o;
 }
 
 /* ==================================================================
@@ -903,4 +1070,50 @@ function placePois(w, P, X, s, links, gates, rng, li, f) {
   }
   w.xspawns[s.id] = sp;
   void T;
+}
+
+/** EXP-01B: lo último de World.build (después de los espacios interiores).
+    1. Pasos de la R2 a la R3: se abre en la R2 el primer candidato que no
+       toca ningún espacio oculto (sala secreta, espacio interior, su boca).
+    2. La Puerta de Hierro deja de estar sellada: portón con palanca en los
+       Cuarteles (el cartel de «sellada» pasa a ser la palanca, mismo id).
+    Así todo lo que la R2 tenía (cofres, salas, criaturas, espacios) sigue
+    exactamente donde estaba. */
+export function finishR3Links(w, K) {
+  const { T, FL, DIL } = K, X = w.xl;
+  if (!X || !w.links) return;
+  const W = w.W, LW = X.lw, G = X.grid[FL.SURFACE], grid = w.grid[FL.SURFACE];
+  const hollowCells = new Set();
+  for (const h of w.hollows?.list || []) if ((h.floor ?? 0) === FL.SURFACE) for (const c of [...(h.cells || []), ...(h.doors || [])]) hollowCells.add(c[1] * LW + c[0]);
+  const physWall = (lx, ly) => {
+    for (let yy = 0; yy < DIL; yy++) for (let xx = 0; xx < DIL; xx++) {
+      const i = (ly * DIL + yy) * W + lx * DIL + xx;
+      if (grid[i] !== T.WALL || w.ex?.mask?.[FL.SURFACE]?.[i] || w.doorIdx[FL.SURFACE][i] >= 0) return false;
+    }
+    return true;
+  };
+  const near = (x, y) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => hollowCells.has((y + dy) * LW + x + dx));
+  for (const res of w.links) {
+    if (!res.late) continue;
+    const c = res.late.find((q) => q.cellsA.every(([x, y]) => physWall(x, y) && !near(x, y)));
+    if (!c) { res.ok = false; res.error = 'sin paso libre en la R2'; delete res.late; continue; }
+    for (const [x, y] of c.cellsA) {
+      G[y * LW + x] = T.FLOOR;
+      for (let yy = 0; yy < DIL; yy++) for (let xx = 0; xx < DIL; xx++) grid[(y * DIL + yy) * W + x * DIL + xx] = T.FLOOR;
+    }
+    res.cells = [c.cellsA[0], c.cellB];
+    res.r2cells = c.cellsA;
+    res.inner = { a: c.floorA, b: c.innerB };
+    res.unused = res.late.filter((q) => q !== c).map((q) => q.cellB);
+    delete res.late;
+  }
+  const hr = w.links.find((r) => r.hierro);
+  const g = hr && w.gates.find((q) => q.link === hr.id);
+  if (hr && g) {
+    Object.assign(g, { kind: 'door', b: hr.b, leverSide: hr.def.lever || 'a', horiz: true, aDir: -1, inner: { a: g.inner.a, b: hr.inner.b } });
+    delete g.to;
+    Object.assign(hr, { type: 'door', inner: { a: g.inner.a, b: hr.inner.b } });
+    const p = w.pois.find((q) => q.kind === 'sealed' && q.link === hr.id);
+    if (p) { p.kind = 'lever'; delete p.to; }
+  }
 }

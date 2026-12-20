@@ -18,10 +18,10 @@ const r = (v) => Math.round((v || 0) * 10);
 const isR2 = (sid) => typeof sid === 'string' && sid.startsWith('r02');
 
 /** Categorías de la huella. `allowCells` (Set de "f:x:y" físicas) se salta en la rejilla. */
-export function r2Fingerprint(seed, { allowCells = null, world = null } = {}) {
+export function r2Fingerprint(seed, { allowCells = null, world = null, raw = false } = {}) {
   const w = world || new World(seed);
   const out = {};
-  const cat = (name, items) => { let h = 2166136261; for (const it of items) h = fnvStr(h, it + '|'); out[name] = { n: items.length, h: h.toString(16) }; };
+  const cat = (name, items) => { let h = 2166136261; for (const it of items) h = fnvStr(h, it + '|'); out[name] = { n: items.length, h: h.toString(16), ...(raw ? { items } : {}) }; };
   const r2s = w.sectors.filter((s) => isR2(s.id));
   cat('sectores', r2s.map((s) => `${s.id}:${JSON.stringify(s.lrect)}:${s.floor}`));
   // rejilla física de cada sector de la R2 (su rectángulo), por piso

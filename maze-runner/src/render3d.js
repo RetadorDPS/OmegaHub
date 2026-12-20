@@ -43,6 +43,7 @@ import { Signs3D } from './signs3d.js';
 import { PalidoModel, loadPalido } from './palido3d.js';
 import { ExploreView } from './explore3d.js';
 import { buildCliff } from './cliff3d.js';
+import { buildLandmarks } from './landmarks3d.js';
 import { buildEscape } from './escape3d.js';
 import { atkPhase } from './combat.js';
 import { buildCharacter, animateCharacter, weaponTrailPoints, setCharacterBow, setCharacterBlade, setCharacterShield } from './character3d.js';
@@ -337,14 +338,19 @@ function buildWallGeoms(world, floor, rect = null, caps = false) {
   // V19 — El Acantilado: el borde de la cornisa es una pared de roca hasta el
   // fondo del abismo; las losas y la plataforma del Agujero cuelgan con un
   // canto de SLAB u (piedra del bioma, como los muros)
-  if (floor === FL.SURFACE && world.cliff) {
-    const r = world.cliff.rect, SLAB = 1.6;
+  // EXP-01B: lo mismo en los abismos de la Región 3 (world.voids, con 1 u de margen)
+  const voidRects = floor !== FL.SURFACE ? [] : [
+    ...(world.cliff ? [{ ...world.cliff.rect, cliff: true }] : []),
+    ...(world.voids || []).map((v) => ({ x0: v.x0 - 1, y0: v.y0 - 1, x1: v.x1 + 1, y1: v.y1 + 1 })),
+  ];
+  for (const r of voidRects) {
+    const SLAB = 1.6;
     const isVoid = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.VOID;
     for (let y = Math.max(r.y0, RY0); y < Math.min(r.y1, RY1); y++) {
       for (let x = Math.max(r.x0, RX0); x < Math.min(r.x1, RX1); x++) {
         const t = grid[y * W + x];
         if (t === T.WALL || t === T.VOID) continue;
-        const depth = world.isSlab(x, y) ? SLAB : CLIFF_DEPTH;
+        const depth = r.cliff && world.isSlab(x, y) ? SLAB : CLIFF_DEPTH;
         const qb = get(biome[y * W + x], x, y);
         for (const d of DIRS) {
           if (!isVoid(x + d.dx, y + d.dy)) continue;
@@ -1849,6 +1855,22 @@ export class Renderer {
         // V19: El Acantilado (abismo, boca del Agujero y panel de la secuencia)
         const cl = buildCliff(world, this.wallMat);
         if (cl) { grp.add(cl.root); this.camColliders[f].push(...cl.colliders); }
+        // EXP-01B: el fondo de los abismos de la Región 3 (plano oscuro, como el del Acantilado)
+        if (f === FL.SURFACE) for (const v of world.voids || []) {
+          const ab = new THREE.Mesh(new THREE.PlaneGeometry(v.x1 - v.x0 + 40, v.y1 - v.y0 + 40), new THREE.MeshBasicMaterial({ color: 0x0a0d12 }));
+          ab.rotation.x = -Math.PI / 2; ab.position.set((v.x0 + v.x1) / 2, -CLIFF_DEPTH, (v.y0 + v.y1) / 2);
+          ab.name = 'abismo-r3';
+          grp.add(ab);
+        }
+        // EXP-01B: hitos monumentales de la Región 3 (colosos, arcos, torres, raíces, el gran árbol)
+        if (world.landmarks?.length) {
+          this.lmMats = this.lmMats || {
+            stone: new THREE.MeshLambertMaterial({ map: (this.wallMat[8] || this.wallMat[3]).map, vertexColors: true }),
+            wood: new THREE.MeshLambertMaterial({ color: 0x8a6a4e, vertexColors: true }),
+          };
+          const lmk = buildLandmarks(world, f, this.lmMats);
+          if (lmk.root.children.length) { grp.add(lmk.root); this.camColliders[f].push(...lmk.colliders); }
+        }
         if (world.decor?.campfire && this.trailWorld !== world) {
           this.trailWorld=world;
           const {x0,y0,w,h}=world.blocks[4];

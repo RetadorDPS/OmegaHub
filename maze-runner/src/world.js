@@ -16,7 +16,7 @@
 
 import { carveGuardianChamber, gateBlocks, inChamber } from './legacyworld.js';
 import { makeRng } from './rng.js';
-import { expandWorld, GATE_BASE } from './worldx.js';
+import { expandWorld, finishR3Links, GATE_BASE } from './worldx.js';
 import { buildCourts, excavate } from './recintos.js';
 import { buildBiomeLayer } from './biomeworld.js';
 import { buildExploreLayer } from './exploreworld.js';
@@ -104,6 +104,8 @@ export class World {
     // pasadizos, refugios, cámaras…). Lo último, con azar propio: los portones
     // van al final de w.gates y nada de lo anterior se mueve.
     this.hollows = World.legacyOnly || World.noHollows ? null : carveHollows(this, { T, FL, DIL });
+    // EXP-01B: los pasos de la R2 a la R3 se abren al final (la R2 no cambia)
+    if (!World.legacyOnly) finishR3Links(this, { T, FL, DIL });
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */

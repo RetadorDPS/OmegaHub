@@ -63,7 +63,7 @@ export function validateCatalog() {
     if (s.floor === 'under') {
       if (!Array.isArray(s.under) || !s.under.length) errs.push(`${id}: un sector subterráneo necesita 'under'`);
       for (const u of s.under || []) if (!SECTORS[u]) errs.push(`${id}: 'under' apunta a ${u}, que no existe`);
-    } else if (!s.slot || !['east', 'south'].includes(s.slot.band)) errs.push(`${id}: falta slot (band east|south)`);
+    } else if (!s.slot || !['east', 'south', 'r03'].includes(s.slot.band)) errs.push(`${id}: falta slot (band east|south|r03)`);
     if (s.fauna && !(s.fauna[0] <= s.fauna[1] && s.fauna[2] >= 0 && s.fauna[2] <= 1)) errs.push(`${id}: fauna inválida`);
   }
   const lids = new Set();
@@ -72,7 +72,11 @@ export function validateCatalog() {
     lids.add(l.id);
     if (!LINK_TYPES.includes(l.type)) errs.push(`${l.id}: tipo desconocido ${l.type}`);
     if (!SECTORS[l.a]) errs.push(`${l.id}: el lado a (${l.a}) no existe`);
-    if (l.type === 'sealed') { if (!REGIONS[l.b] || REGIONS[l.b].gen !== 'future') errs.push(`${l.id}: una puerta sellada lleva a una región futura`); }
+    if (l.type === 'sealed') {
+      // EXP-01B: una sellada hacia una región que ya se genera se abre a un sector concreto (`opensTo`)
+      if (!REGIONS[l.b]) errs.push(`${l.id}: región desconocida ${l.b}`);
+      else if (REGIONS[l.b].gen !== 'future' && !(SECTORS[l.opensTo]?.region === l.b)) errs.push(`${l.id}: una puerta sellada lleva a una región futura o abre a un sector suyo (opensTo)`);
+    }
     else if (!SECTORS[l.b]) errs.push(`${l.id}: el lado b (${l.b}) no existe`);
     if (l.type === 'door' && !['a', 'b'].includes(l.lever)) errs.push(`${l.id}: el portón necesita 'lever' a|b`);
     if (l.type === 'shortcut' && !['a', 'b'].includes(l.openFrom)) errs.push(`${l.id}: el atajo necesita 'openFrom' a|b`);

@@ -26,6 +26,9 @@ export const CHAMBER = { W: 70, H: 58, MARGIN: 6, R: 21, HALL_CEIL: 208, ANTE_CE
 /** Busca un bolsillo de roca maciza en el subsuelo (fuera de la Región 1). */
 function findPocket(w, T, FL) {
   const W = w.W, H = w.H, g = w.grid[FL.UNDER], R1 = w.r1 || { x1: 0, y1: 0 };
+  // EXP-01B: se busca sólo en la extensión de siempre (R1 + R2) y con sus
+  // bordes, para que la cámara no cambie de sitio al crecer el mundo (R3)
+  const SW = Math.min(W, w.r2b?.W || W), SH = Math.min(H, w.r2b?.H || H);
   const S = new Int32Array((W + 1) * (H + 1));
   for (let y = 0; y < H; y++) {
     let row = 0;
@@ -37,12 +40,12 @@ function findPocket(w, T, FL) {
   const sum = (x0, y0, x1, y1) => S[y1 * (W + 1) + x1] - S[y0 * (W + 1) + x1] - S[y1 * (W + 1) + x0] + S[y0 * (W + 1) + x0];
   const M = CHAMBER.MARGIN, cw = CHAMBER.W, ch = CHAMBER.H;
   let best = null, bestS = -Infinity;
-  for (let y = M; y + ch + M <= H; y += 3) {
-    for (let x = M; x + cw + M <= W; x += 3) {
+  for (let y = M; y + ch + M <= SH; y += 3) {
+    for (let x = M; x + cw + M <= SW; x += 3) {
       if (x < R1.x1 + M && y < R1.y1 + M) continue;            // nunca en la Región 1
       if (sum(x - M, y - M, x + cw + M, y + ch + M) !== 0) continue;
       // preferimos lo más hondo: lejos del borde del mundo y de la R1 (determinista)
-      const sc = Math.min(x, y, W - x - cw, H - y - ch) * 2 + (x + y) * 0.01;
+      const sc = Math.min(x, y, SW - x - cw, SH - y - ch) * 2 + (x + y) * 0.01;
       if (sc > bestS) { bestS = sc; best = { x, y }; }
     }
   }

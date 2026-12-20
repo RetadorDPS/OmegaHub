@@ -60,6 +60,7 @@ const PER_SECTOR = 14;      // espacios residuales aprovechables por sector (ant
 const MIN_H = 8;            // altura mínima del muro que aloja un hueco (u)
 const MIN_SEP = 4;          // separación mínima entre huecos (casillas lógicas)
 const N4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const R3ID = /^r0[34]\./;
 const streamRng = (seed, key) => makeRng((hashString(`${seed >>> 0}:exp01:${key}`) ^ 0x2545f491) >>> 0);
 
 export function carveHollows(w, K) {
@@ -94,9 +95,14 @@ class HollowLayer {
     const r1 = !!s.r1;
     // la R1 se lee en su rejilla lógica de siempre (la de la expansión allí es todo muro)
     const G = r1 ? w.lgrid[f] : X.grid[f], LWg = r1 ? w.r1.lw : X.lw, LHg = r1 ? w.r1.lh : X.lh;
+    // EXP-01B: la R2 sigue viendo el borde del mundo donde estaba antes de la R3
+    // (su borde este era el final del mundo): mismos candidatos, mismos espacios
+    const LWb = !r1 && w.r2b && !R3ID.test(s.id) ? w.r2b.lw : LWg;
     const r = s.rect, lx0 = Math.ceil(r.x0 / DIL), ly0 = Math.ceil(r.y0 / DIL), lx1 = Math.floor((r.x0 + r.w) / DIL), ly1 = Math.floor((r.y0 + r.h) / DIL);
-    const at = (x, y) => (x < 0 || y < 0 || x >= LWg || y >= LHg ? -1 : G[y * LWg + x]);
-    const inR1 = r1 ? () => false : (x, y) => x < w.r1.lw && y < w.r1.lh;
+    const at = (x, y) => (x < 0 || y < 0 || x >= LWb || y >= LHg ? -1 : G[y * LWg + x]);
+    // EXP-01B: los de la R3 y el piso 2 no tocan nada de la R1+R2 (ni su masa ni sus pasillos)
+    const isNew = !r1 && R3ID.test(s.id) && w.r2b;
+    const inR1 = r1 ? () => false : isNew ? (x, y) => x < w.r2b.lw : (x, y) => x < w.r1.lw && y < w.r1.lh;
     // R1: la boca puede dar al pasillo del bloque vecino (la masa maciza está en
     // las fronteras dobles entre bloques), pero nunca al de El Área
     const own = r1 ? (x, y) => (w.lregion[f][y * LWg + x] || 0) > 0 : () => true;
@@ -146,7 +152,7 @@ class HollowLayer {
 
     // candidatos: masa con al menos una boca posible; repartidos con separación
     const cand = [];
-    for (let y = Math.max(1, ly0); y < Math.min(LHg - 1, ly1); y++) for (let x = Math.max(1, lx0); x < Math.min(LWg - 1, lx1); x++) if (mass(x, y) && mouths(x, y).length) cand.push([x, y]);
+    for (let y = Math.max(1, ly0); y < Math.min(LHg - 1, ly1); y++) for (let x = Math.max(1, lx0); x < Math.min(LWb - 1, lx1); x++) if (mass(x, y) && mouths(x, y).length) cand.push([x, y]);
     this.stats.candidates += cand.length;
     rng.shuffle(cand);
     const used = this.used;
@@ -254,7 +260,11 @@ class HollowLayer {
     if (r1) { rec.r1 = true; w.r1Hollow.list.push(rec); }
     this.list.push(rec);
     // en el motor de secretos de la 4B: una entrada por portón (el pasadizo tiene dos)
-    const P = (kind, x, y, extra) => { const p = { id: `${id}${kind[0]}${w.ex.pois.length}`, kind, sid: s.id, biome: s.def?.biome, floor: f, x, y, danger: s.def?.danger || 1, hollow: id, ...extra }; w.ex.pois.push(p); return p; };
+    // el número del id es cuántos objetos de exploración había antes (así se
+    // guarda en las partidas). EXP-01B: los de la R3 y el piso 2 no cuentan,
+    // así los de la R1 y la R2 conservan su id de siempre.
+    const nOld = () => { let n = 0; for (const q of w.ex.pois) if (!R3ID.test(q.sid || '')) n++; return n; };
+    const P = (kind, x, y, extra) => { const p = { id: `${id}${kind[0]}${nOld()}`, kind, sid: s.id, biome: s.def?.biome, floor: f, x, y, danger: s.def?.danger || 1, hollow: id, ...extra }; w.ex.pois.push(p); return p; };
     for (const o of outers) {
       const [ex, ey, dx, dy, gid, gi] = o;
       const sec = { id: gid, gate: gi, kind: how, sid: s.id, floor: f, door: [ex, ey], first: [rx, ry], cells: [[rx, ry]], outer: outerOf(o), inner, size: 1, horiz: dy === 0, hollow: cls, hollowId: id };

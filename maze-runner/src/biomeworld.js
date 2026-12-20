@@ -131,10 +131,13 @@ export class BiomeLayer {
     const C = this.coarse[f], own = C[key];
     const best = new Map();
     const R = Math.ceil(INF_R / COARSE);
+    // EXP-01B: la R3 no influye en la R1+R2 (ni al revés): cada lado del viejo borde, lo suyo
+    const b2 = this.w.r2b ? this.w.r2b.W : Infinity, inOld = ci * COARSE < b2;
     for (let dj = -R; dj <= R; dj++) {
       const j = cj + dj; if (j < 0 || j >= this.chh) continue;
       for (let di = -R; di <= R; di++) {
         const i = ci + di; if (i < 0 || i >= this.cw) continue;
+        if ((i * COARSE < b2) !== inOld) continue;
         const b = C[j * this.cw + i];
         if (b === own || b === 255) continue;
         const d = Math.hypot(di, dj) * COARSE;
@@ -214,7 +217,9 @@ export class BiomeLayer {
     for (let f = 0; f < 2; f++) {
       const B = w.biome[f], C = this.coarse[f];
       for (let j = 0; j < this.chh; j++) for (let i = 0; i < this.cw; i++) {
-        const x = Math.min(w.W - 1, i * COARSE + 2), y = Math.min(w.H - 1, j * COARSE + 2);
+        // EXP-01B: lo que empieza dentro de la R1+R2 se mide como antes de la R3 (su borde)
+        const xMax = w.r2b && i * COARSE < w.r2b.W ? w.r2b.W : w.W;
+        const x = Math.min(xMax - 1, i * COARSE + 2), y = Math.min(w.H - 1, j * COARSE + 2);
         // El Área (región 0 en superficie) no emite influencia: no es un bioma del laberinto
         const reg = w.region[f][y * w.W + x];
         C[j * this.cw + i] = f === 0 && reg === 0 && x < this.r1.x1 && y < this.r1.y1 ? 255 : TILE_CAT[B[y * w.W + x]] ?? 255;
@@ -312,6 +317,9 @@ export class BiomeLayer {
     // dos secuencias: la Región 1 y la expansión (independientes entre sí)
     const rndX = mulberry(hash32(this.seed, ix + f * 977, iy));
     const rndR = mulberry(hash32(this.seed ^ 0x13579, ix + f * 977, iy));
+    // EXP-01B: tercera secuencia para la R3 (el bloque del viejo borde no cambia para la R2)
+    const rndZ = mulberry(hash32(this.seed ^ 0x2468a, ix + f * 977, iy));
+    const b2W = w.r2b ? w.r2b.W : Infinity;
     const wallAt = (x, y) => x < 0 || y < 0 || x >= W || y >= H || grid[y * W + x] === T.WALL;
     const isFloor = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.FLOOR;
     const Tr = this.terrain[f], CL = this.clear[f];
@@ -321,7 +329,7 @@ export class BiomeLayer {
       if (grid[i] !== T.FLOOR) continue;
       const r1 = inR1(x, y);
       if (r1 && f === 0 && reg[i] === 0) continue;          // El Área tiene su propia vegetación
-      const rnd = r1 ? rndR : rndX;
+      const rnd = r1 ? rndR : x >= b2W ? rndZ : rndX;
       const infl = this.influence(f, x + 0.5, y + 0.5);
       if (!infl.length) continue;
       // muros vecinos

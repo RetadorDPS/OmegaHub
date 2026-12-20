@@ -63,9 +63,20 @@ export const REGIONS = {
     // de la R1 y las conexiones entre regiones siempre caen en un muro común.
     grid: { eastCols: 3 },
   },
-  // Regiones futuras: existen como destino de puertas selladas (no se generan).
-  r03: { id: 'r03', name: 'Más allá de la Puerta de Hierro', gen: 'future' },
-  r04: { id: 'r04', name: 'Las Profundidades', gen: 'future' },
+  // EXP-01B: la Puerta de Hierro ya lleva a algún sitio. Franja al este de la
+  // R2, con 2 columnas de sectores: la primera alineada con las filas de la R2
+  // (cada sector linda con su vecino de las Ruinas), la segunda con sus filas.
+  r03: {
+    id: 'r03', name: 'El Laberinto Antiguo', gen: 'sectors', genVersion: 1,
+    lore: 'Lo que había antes del primer laberinto. Muros de otra escala, construidos por alguien que no pensaba en personas. Las expediciones bajaron por aquí; casi ninguna volvió a subir.',
+    size: { east: 72, cols: [38, 34], rows1: [0.36, 0.68] },
+  },
+  // Pisos inferiores (EXP-01B §6). El piso 2 (El Bosque Hundido) tiene ya una
+  // primera zona jugable bajo El Umbral de las Raíces; los demás están
+  // catalogados en src/data/floors.js y no se generan todavía.
+  r04: { id: 'r04', name: 'El Bosque Hundido', gen: 'sectors', genVersion: 1, floorN: 2,
+    lore: 'Debajo del laberinto hay un bosque. Nadie sabe de dónde le llega la luz.' },
+  r05: { id: 'r05', name: 'Las Profundidades', gen: 'future' },
 };
 
 /* ---------------------------------------------------------------- sectores
@@ -117,6 +128,19 @@ export const SECTORS = {
   'r02.s10': { n: 18, region: 'r02', name: 'El Osario',          slot: { band: 'south', c: 1, r: 0 }, arch: 'salas',    biome: 'ruinas',   danger: 2, wallH: 15, fauna: [2, 4, 0.2], loot: { chests: 1, remains: 4, mats: 1 }, landmark: 'Los Huesos' },
   'r02.s11': { n: 19, region: 'r02', name: 'Los Arcos Enramados', slot: { band: 'south', c: 0, r: 0 }, arch: 'derrumbe', biome: 'bosque', legacyBiome: 'jardin', danger: 3, wallH: 12, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 1, mats: 3 } },
   'r02.s12': { n: 20, region: 'r02', name: 'Las Criptas',        floor: 'under', under: ['r02.s07', 'r02.s08'], arch: 'cripta', biome: 'cavernas', legacyBiome: 'cripta', danger: 4, wallH: 3.4, fauna: [3, 4, 1], loot: { chests: 2, remains: 2, mats: 2 } },
+
+  // EXP-01B · Región 3: El Laberinto Antiguo. wallH es la altura de la masa
+  // de muro (≤ 25: la oclusión la asume); lo monumental de 30–100 u (colosos,
+  // arcos, el Verdugo) son hitos aparte (src/landmarks3d.js) que se ven por
+  // encima de los muros. `scale` documenta las medidas de referencia (u = m).
+  'r03.s01': { n: 21, region: 'r03', name: 'Las Galerías de los Exploradores', slot: { band: 'r03', c: 0, r: 0 }, arch: 'galerias', biome: 'ruinas', danger: 2, wallH: 17, fauna: [2, 4, 0.2], loot: { chests: 2, remains: 4, mats: 2 }, refuge: true, landmark: 'El Último Campamento', dress: 'exploradores' },
+  'r03.s02': { n: 22, region: 'r03', name: 'La Avenida de los Colosos', slot: { band: 'r03', c: 1, r: 0 }, arch: 'colosos', biome: 'ruinas', danger: 4, wallH: 24, fauna: [3, 5, 0.3], loot: { chests: 2, remains: 2, mats: 3 }, landmark: 'Los Colosos', dress: 'colosos', giants: true },
+  'r03.s03': { n: 23, region: 'r03', name: 'El Paso del Verdugo', slot: { band: 'r03', c: 1, r: 1 }, arch: 'verdugo', biome: 'fortaleza', danger: 4, wallH: 22, fauna: [1, 2, 0.2], loot: { chests: 1, remains: 5, mats: 1 }, landmark: 'La Encrucijada del Verdugo', dress: 'verdugo', verdugo: { reserved: 'M13-B', name: 'El Verdugo' } },
+  'r03.s04': { n: 24, region: 'r03', name: 'Las Murallas Huecas', slot: { band: 'r03', c: 0, r: 1 }, arch: 'murallas', biome: 'fortaleza', danger: 3, wallH: 20, fauna: [2, 4, 0.3], loot: { chests: 3, remains: 2, mats: 2 }, refuge: true, dress: 'murallas', hollowRich: true },
+  'r03.s05': { n: 25, region: 'r03', name: 'El Distrito Sepultado', slot: { band: 'r03', c: 0, r: 2 }, arch: 'distrito', biome: 'ruinas', danger: 3, wallH: 14, fauna: [3, 5, 0.3], loot: { chests: 3, remains: 3, mats: 3 }, refuge: true, landmark: 'El Pozo del Distrito', dress: 'distrito' },
+  'r03.s06': { n: 26, region: 'r03', name: 'El Umbral de las Raíces', slot: { band: 'r03', c: 1, r: 2 }, arch: 'raices', biome: 'bosque', danger: 5, wallH: 18, fauna: [3, 5, 0.35], loot: { chests: 2, remains: 2, mats: 4 }, landmark: 'La Raíz Madre', dress: 'raices' },
+  // Piso 2 · El Bosque Hundido (primera zona): caverna alta bajo el Umbral.
+  'r04.s01': { n: 27, region: 'r04', name: 'El Bosque Hundido', floor: 'under', under: ['r03.s06', 'r03.s05'], arch: 'bosquehundido', biome: 'bosque', danger: 5, wallH: 18, ceil: 19, fauna: [3, 5, 1], loot: { chests: 2, remains: 2, mats: 4 }, refuge: true, landmark: 'El Árbol Bajo la Piedra', dress: 'bosquehundido', floorN: 2 },
 };
 
 /* ---------------------------------------------------------------- enlaces
@@ -153,8 +177,24 @@ export const LINKS = [
   { id: 'r02.s10-s11', a: 'r02.s10', b: 'r02.s11', type: 'door', lever: 'a', name: 'Portón de los Arcos' },
   { id: 'r02.s07-s12', a: 'r02.s07', b: 'r02.s12', type: 'vertical', name: 'Escalera de los Cuarteles' },
   { id: 'r02.s08-s12', a: 'r02.s08', b: 'r02.s12', type: 'vertical', name: 'Pozo del Jardín' },
-  { id: 'r02-r03.hierro',   a: 'r02.s07', b: 'r03', type: 'sealed', side: 'east',  name: 'La Puerta de Hierro' },
-  { id: 'r02-r04.bajada',   a: 'r02.s11', b: 'r04', type: 'sealed', side: 'south', name: 'La Escalera Sellada' },
+  // EXP-01B: la Puerta de Hierro se talla igual que siempre (mismo azar, mismo
+  // sitio) y, con la R3 generada, pasa a ser un portón hacia Las Murallas Huecas.
+  { id: 'r02-r03.hierro',   a: 'r02.s07', b: 'r03', type: 'sealed', side: 'east',  name: 'La Puerta de Hierro', opensTo: 'r03.s04', lever: 'a' },
+  { id: 'r02-r04.bajada',   a: 'r02.s11', b: 'r05', type: 'sealed', side: 'south', name: 'La Escalera Sellada' },
+  // ---- EXP-01B · Región 3 (siempre DESPUÉS de los de la R2: su azar y sus
+  // portones no mueven nada de lo anterior)
+  { id: 'r02-r03.galerias', a: 'r02.s06', b: 'r03.s01', type: 'open', name: 'La Boca de las Galerías', r3: true },
+  { id: 'r02-r03.distrito', a: 'r02.s08', b: 'r03.s05', type: 'open', name: 'El Desagüe del Jardín', r3: true },
+  { id: 'r03.s01-s04', a: 'r03.s01', b: 'r03.s04', type: 'open' },
+  { id: 'r03.s04-s05', a: 'r03.s04', b: 'r03.s05', type: 'door', lever: 'a', name: 'La Poterna' },
+  { id: 'r03.s04-s03', a: 'r03.s04', b: 'r03.s03', type: 'open', name: 'La Gran Arcada', wide: 3 },
+  { id: 'r03.s03-s02', a: 'r03.s03', b: 'r03.s02', type: 'open', name: 'La Escalinata de los Colosos', wide: 3 },
+  { id: 'r03.s03-s06', a: 'r03.s03', b: 'r03.s06', type: 'open', name: 'El Arco de las Raíces', wide: 2 },
+  { id: 'r03.s03-s05', a: 'r03.s03', b: 'r03.s05', type: 'oneway', from: 'a', name: 'La Rampa del Verdugo' },
+  { id: 'r03.s01-s02', a: 'r03.s01', b: 'r03.s02', type: 'secret', name: 'El Paso de los Que Huyeron', traps: true },
+  { id: 'r03.s05-s06', a: 'r03.s05', b: 'r03.s06', type: 'shortcut', openFrom: 'b', name: 'El Colector' },
+  { id: 'r03-r04.bajada',   a: 'r03.s06', b: 'r04.s01', type: 'vertical', name: 'La Bajada de las Raíces', big: true },
+  { id: 'r03-r04.pozo',     a: 'r03.s05', b: 'r04.s01', type: 'vertical', name: 'El Pozo del Distrito' },
 ];
 
 /** Tipos de enlace que dejan pasar sin condiciones una vez abiertos. */
