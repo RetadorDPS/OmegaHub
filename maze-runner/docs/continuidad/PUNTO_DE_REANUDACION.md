@@ -1,6 +1,6 @@
 # Punto exacto de reanudación
 
-> **MISIÓN 12 · un solo juego: Mateo e Iria, sin clases · 19-dic-2026 · SOLO PREVIEW (rama `ccr-7cc92560-h40v46`, sw `f7c7-m12-1`). Producción sigue en `40c1c2c` hasta que el propietario lo pruebe: NO promover sin su orden.**
+> **MISIÓN 12 · un solo juego: Mateo e Iria, sin clases · 19-dic-2026 · SOLO PREVIEW `dpl_3R1xCAYHeANPNAh3jAAKAkz6gSnm` (rama `ccr-7cc92560-h40v46`, commit `3dbef9a`, sw `f7c7-m12-1`). Producción sigue en `40c1c2c` hasta que el propietario lo pruebe: NO promover sin su orden.**
 > - **Menú:** el menú principal sólo ofrece Continuar, Nueva partida, Cargar y Configuración.
 > - **Fuera de la vista, con el código intacto:** el ensayo, la estilizada y Umbría, la expedición y el cooperativo local; los botones siguen en `.t-legacy`.
 > - **Nueva partida:** se elige personaje, Mateo o Iria, en un visor 3D (`src/charview.js`).

@@ -3,6 +3,8 @@
 19-dic-2026 · rama `ccr-7cc92560-h40v46` · sw `f7c7-m12-1` · versión «v30 · Mateo e Iria».
 **Sólo en Preview. Producción sigue en `40c1c2c` (`dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`) hasta que el propietario lo pruebe.**
 
+Preview verificada: `dpl_3R1xCAYHeANPNAh3jAAKAkz6gSnm` (commit `3dbef9a`, READY, sin destino de producción). `sw.js`, `index.html`, `src/tripo01.js`, `src/classes.js` y `src/charview.js` servidos con el mismo md5 que el commit.
+
 Todas las mediciones son de pruebas automáticas en Chrome sin GPU (SwiftShader). **Nada de esto se ha probado en un móvil físico.**
 
 ## 1. Auditoría inicial (por qué no se veían los cambios de Tripo)
