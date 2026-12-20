@@ -1,0 +1,612 @@
+[
+  {
+    "file": "abismo.glb",
+    "propuesta": "Cisterna / jefe acuático",
+    "bytes": 772880,
+    "sha256": "06468915ef4fea0f9afdfb5c91e3968b6694535699c256afb04c7385e4140e97",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "aleta-glacial.glb",
+    "propuesta": "Glaciar / fauna y emboscada",
+    "bytes": 843516,
+    "sha256": "281167d4706e43f1b5bb85ed52158cc6eb3e78e403842b5b4c4950f27d706e1f",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "arco-de-marfil.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 834360,
+    "sha256": "fddfe421574625136ddf6ce71adfcd81dcc8fbb47615465ec3a35de9ae04ab89",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "arco-oscuro.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 765768,
+    "sha256": "b119159a4f6ce020eaba4fa6a91df954d66a3bfc603613af2a7c44de7141318d",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "armadura-acero.glb",
+    "propuesta": "Armería / ajustar al cuerpo",
+    "bytes": 848656,
+    "sha256": "202aff92377b922c10da54c5d6677c9781440f70d8a75ef3508fb03fe9cdc0c5",
+    "triangles": 16490,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "armadura-azul.glb",
+    "propuesta": "Armería / ajustar al cuerpo",
+    "bytes": 816904,
+    "sha256": "14b3ab8ddfd2d36dbcd7847545e8b0b26c07b061145b958cdf472abead61e37e",
+    "triangles": 16486,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "armadura-carmesi.glb",
+    "propuesta": "Armería / ajustar al cuerpo",
+    "bytes": 743796,
+    "sha256": "2947006bad6a46d93bf28d4a87724e00a7862957fecc7d2e647739ee4472a4c7",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "armadura-nocturna.glb",
+    "propuesta": "Armería / ajustar al cuerpo",
+    "bytes": 794072,
+    "sha256": "b7e10d18bb6f6cb1f6ab69d238fa5f4b3ca4b1b02320377a5f9f65450eccda86",
+    "triangles": 16496,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "armadura-verde.glb",
+    "propuesta": "Armería / ajustar al cuerpo",
+    "bytes": 801448,
+    "sha256": "47fb5599db4b9eb69d7bb42773445674f404b78a4b899865f507608321c4789f",
+    "triangles": 16484,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "arquero.glb",
+    "propuesta": "Despiece previo",
+    "bytes": 653828,
+    "sha256": "f539719410974f29652817b26ea00a60a4a586119fbeff48f66a8182df1e11ff",
+    "triangles": 16392,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "ave-azul.glb",
+    "propuesta": "Bosque / fauna",
+    "bytes": 881940,
+    "sha256": "6815d8f0ba012a455162f0f7527b5ca9d788c0292f63ace33101b5464a5f0679",
+    "triangles": 16434,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "baston.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 795500,
+    "sha256": "f6a21d0ae9753d142b8c29b4f4bdc098680877afc0f2dc15b6f234139d5fcee3",
+    "triangles": 16484,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "bosque.glb",
+    "propuesta": "Bosque / guardián",
+    "bytes": 747072,
+    "sha256": "b3e2988cd13f4ec9f7d1494efa75a925e811945fbf452bab3e712ef5ee10d83c",
+    "triangles": 16384,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "campana.glb",
+    "propuesta": "Galerías / patrulla o élite",
+    "bytes": 782192,
+    "sha256": "b6cf482e4f12c782e1ad23d278f0226ae4f7b142511d6ae4b5f195794b667377",
+    "triangles": 16474,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "castor.glb",
+    "propuesta": "Glaciar / fauna y emboscada",
+    "bytes": 858968,
+    "sha256": "27c8069faeb9e22f77aba488d6f3a92c4f6350765a698cde7db56dc23aae9a31",
+    "triangles": 16424,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "cazador.glb",
+    "propuesta": "Refugio / candidato NPC o jugador",
+    "bytes": 589728,
+    "sha256": "673ee8b6c3a6056cce7c45edbb0d7265d1dc5d32c5b5388326906caa2ada9941",
+    "triangles": 16498,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "ciervo.glb",
+    "propuesta": "Bosque / fauna",
+    "bytes": 1431712,
+    "sha256": "a74a7a7ba5d79fca5e23f219eb9ea050a8297f58f3edd3a8ef63f16e1bfe54dc",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "ciguena.glb",
+    "propuesta": "Bosque / fauna",
+    "bytes": 850020,
+    "sha256": "5380eeaf3bc00d0b48fc674b047d233380efd41f61779b568bdcba17bce2cde4",
+    "triangles": 16446,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "cofre.glb",
+    "propuesta": "Refugio / utilería",
+    "bytes": 727956,
+    "sha256": "457964b0f45fc677bc385557ed02e8d666c7a7981311adb1130517135aa772cd",
+    "triangles": 16492,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "coloso-glacial.glb",
+    "propuesta": "Glaciar / guardianes alternativos",
+    "bytes": 802604,
+    "sha256": "c5772aa12baf32d41c3b72bb2627c086f342fb6809a407b22baf2bd7b58c5919",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "conjunto.glb",
+    "propuesta": "Despiece previo",
+    "bytes": 743216,
+    "sha256": "1f9cc9d5b7051da4046e8cf27265b383e6c2b535de3fe0a3dd505b3b0e680e8d",
+    "triangles": 16498,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "corona-nocturna.glb",
+    "propuesta": "Cripta / aparición",
+    "bytes": 779128,
+    "sha256": "70cc86f6d0e3a829c1fb08f2e1bbdac448cd6348cfe225d6548fbc3d588cdc08",
+    "triangles": 16480,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "demonio-alado.glb",
+    "propuesta": "Fundición / jefe de sector",
+    "bytes": 796144,
+    "sha256": "91c02201fdad07a840acd27c15c5de8d012fc0b62472ab26d558801a1b9e3dac",
+    "triangles": 16456,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "demonio-guardia.glb",
+    "propuesta": "Fundición / élite",
+    "bytes": 759060,
+    "sha256": "1e483422b1240980a548b91eb9e19c25ea58c499837454569c1be5abe9b20919",
+    "triangles": 16492,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "depredador.glb",
+    "propuesta": "Galerías / sustitución candidata",
+    "bytes": 654216,
+    "sha256": "085328b9475d07281a57871b23eb90dcd219d9d8e23fd76fa7e3793feb130207",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "entidad-hielo.glb",
+    "propuesta": "Glaciar / guardianes alternativos",
+    "bytes": 784492,
+    "sha256": "29afcda6bf3d28ca39a81b710c28d5de10da9b22c8685618dd398883d359f48b",
+    "triangles": 16494,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "escudo-facetado.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 713664,
+    "sha256": "86e96ed23f2b02d1b36db971eacbaac2c1c8a2728f515f7953e50a6dc9f17e22",
+    "triangles": 16498,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "escudo-punta.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 811600,
+    "sha256": "d6bb103897770abc36b2b11af500fc8ebc34eba79d5db27cdfe81b32e53c3906",
+    "triangles": 16498,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "espada-acero.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 705148,
+    "sha256": "e54c9a0b1e642479749ba18002a8abb866e12613e44b4b65d98be9ea554b70ec",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "espada-brasa.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 857640,
+    "sha256": "749e5a6cf8b64e52bede391a1743c42ef2849c92bb9b8234fe23d8f71a8b7d98",
+    "triangles": 16496,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "espada-clara.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 734780,
+    "sha256": "b43ece942001455b756603ce5247f0d20ed9fdadeed6a7126b718b64719cfdd0",
+    "triangles": 16498,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "espada-marfil.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 815124,
+    "sha256": "add309e23c9f08642893e0c098d8ac1373dacb55d1d99f316947f289a597ada7",
+    "triangles": 16498,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "espectro.glb",
+    "propuesta": "Cripta / aparición",
+    "bytes": 770484,
+    "sha256": "738cc5a6d2bab92221424858a43da2e2193a52c30a2f485b6bfe288946f5dec8",
+    "triangles": 16482,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "esqueleto-asta.glb",
+    "propuesta": "Galerías / patrulla o élite",
+    "bytes": 598204,
+    "sha256": "c8bf2baffc12a5e16677fcadeaaa9349da4e84cb62c9e977442b1e3bfec5bba3",
+    "triangles": 16492,
+    "images": 1,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "esqueleto-pesado.glb",
+    "propuesta": "Galerías / patrulla o élite",
+    "bytes": 614072,
+    "sha256": "85b39065b164aaff0615acd5f31a6e9b4a2766d584c3948660df574efef1b9b2",
+    "triangles": 16416,
+    "images": 1,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "explorador.glb",
+    "propuesta": "Refugio / candidato NPC o jugador",
+    "bytes": 635180,
+    "sha256": "931e1ab1794b3a532c3039447e28ca82cf84f6eb57f107b20bed8ec0b8caa936",
+    "triangles": 16482,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "exploradora.glb",
+    "propuesta": "Refugio / candidato NPC o jugador",
+    "bytes": 619720,
+    "sha256": "9d0a6c869c9a7b48d5ed718c975fddd7dcb45f55de252e6986a774f4b205203e",
+    "triangles": 16498,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "gigante-glacial.glb",
+    "propuesta": "Glaciar / élite",
+    "bytes": 922620,
+    "sha256": "1a4d9394091ec572979eb142595dbe933d7ef2b666d9c93c1a9b3285a76d0199",
+    "triangles": 16396,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "golem.glb",
+    "propuesta": "Fundición / élite",
+    "bytes": 705100,
+    "sha256": "8060506555a8359a1f0ce29a9db5924a282e53db5c39e2d7ffb06fd38e58859c",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "hacha-doble.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 774612,
+    "sha256": "dc64a925ff6872485b2c5e9708719ad4e0670b9c95ad2177a81fbb8d15b780a1",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "hacha-lava.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 814876,
+    "sha256": "a0ffc5791f3304684e4981c2f470dcb284327d518caf381bd4df2f60ccf859cb",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "hacha-ornada.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 806404,
+    "sha256": "23784bc49e162db02acad5055ce1fdc4efdfc81e7c43d57462df93f8dfa36d24",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "ignarion.glb",
+    "propuesta": "Sala oculta / jefe único",
+    "bytes": 814624,
+    "sha256": "94d85b73ace3256daa18ceb2c3488b87ee5f0d359738a075e0f08d47d63888a4",
+    "triangles": 16486,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "jabali.glb",
+    "propuesta": "Bosque / fauna",
+    "bytes": 680592,
+    "sha256": "01c381dc14acf013c3a6485e8342a779f6d1c87c9db4628d3b216126fe2fe8bf",
+    "triangles": 16492,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "lanza-hueso.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 782584,
+    "sha256": "e5e71b7f3788f5b1814647d5fe34005f973e5f0c31cc508f0ea81415593d1e52",
+    "triangles": 16498,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "lanza-ornada.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 714672,
+    "sha256": "1a354dcd35e828c9b6968880e9e9fd7d8fd5a81ea0d2b661c78262b5bf2bf936",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "lanza-roja.glb",
+    "propuesta": "Armería / equipable",
+    "bytes": 780228,
+    "sha256": "582ab3c20ba74cfbafbbde3976efbbc1ca505242a3702f4df823d2af7eacb473",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "leopardo.glb",
+    "propuesta": "Glaciar / fauna y emboscada",
+    "bytes": 842796,
+    "sha256": "37666c54886657b44c97f827cc5ef95ad1a58625a93c2dfd409ebeb2851571b9",
+    "triangles": 16498,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "libelula.glb",
+    "propuesta": "Bosque / fauna",
+    "bytes": 853228,
+    "sha256": "04bb0256486796b6d5e254436e41b19f4350150656c041544dcf6a7b386a7d38",
+    "triangles": 16490,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "licantropo.glb",
+    "propuesta": "Bosque / cazador",
+    "bytes": 3863660,
+    "sha256": "66774841d3402a1df1ef4a35860c01861f3cf38af4b30608250feab27e8cb2b4",
+    "triangles": 97948,
+    "images": 1,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "licantropo-guerrero.glb",
+    "propuesta": "Bosque / cazador",
+    "bytes": 969392,
+    "sha256": "47d51fc23176c319c5a884a3e624944046fda1077803702ff82e8afa858cb0bd",
+    "triangles": 16500,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "lobo.glb",
+    "propuesta": "Galerías / sustitución candidata",
+    "bytes": 742864,
+    "sha256": "d42ee4fb2f7bbed12e1f078671ffa1f8fba7009d49fdc289d07d948fd45e33f5",
+    "triangles": 16486,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "marea-p2.glb",
+    "propuesta": "Referencia sin texturas",
+    "bytes": 190652,
+    "sha256": "4ff73e754d032d4ffbd0a3cd3f9a2043a31dce2f575d777e94a31b21cb1a11ff",
+    "triangles": 10142,
+    "images": 0,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "mateo-p2.glb",
+    "propuesta": "Referencia sin texturas",
+    "bytes": 191448,
+    "sha256": "203cf8be65365f3806a4647f4252f1f8da191d5e9f8568ca6bd8e89460d73801",
+    "triangles": 9861,
+    "images": 0,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "minotauro.glb",
+    "propuesta": "Varios pisos / rival persistente",
+    "bytes": 706632,
+    "sha256": "bbf2142d31f1fd217cd6f3188ed36749bc27406c65849667517f5d01321f020a",
+    "triangles": 16450,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "minotauro-martillo.glb",
+    "propuesta": "Varios pisos / rival persistente",
+    "bytes": 591620,
+    "sha256": "3624b09c2dc745f65bbebd0eaf91e200b18a8ade34f30286b85b4a6498161d8d",
+    "triangles": 16484,
+    "images": 1,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "mochila.glb",
+    "propuesta": "Refugio / utilería",
+    "bytes": 632432,
+    "sha256": "318a109263ac452e7bb81b0d89e809688f7693ab1e8970bc7130b1ed7f825b3f",
+    "triangles": 16474,
+    "images": 1,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "oyente.glb",
+    "propuesta": "Nocturno / acecho",
+    "bytes": 657408,
+    "sha256": "5fe7d7e487c553b778f7e0aea0a807348d5cc97a21063692d1369a68bc2b83e2",
+    "triangles": 16262,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "toro-yeti.glb",
+    "propuesta": "Glaciar / élite",
+    "bytes": 799260,
+    "sha256": "6784993376390f6dbbfcdc36291b3fd1a243b872f34518c3546211cd47bd31cc",
+    "triangles": 16438,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "traje-viajero.glb",
+    "propuesta": "Refugio / utilería",
+    "bytes": 722564,
+    "sha256": "e40df123ba7e6ca3d7c29182a5b0e90b3f249f7a9c63d4739f955c454f44b468",
+    "triangles": 16492,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  },
+  {
+    "file": "viajero-calavera.glb",
+    "propuesta": "Refugio / candidato NPC o jugador",
+    "bytes": 1301340,
+    "sha256": "a6056505b337526d5fd2646a4746368d60b152ad2d042c681c0cc6f278b097c0",
+    "triangles": 16499,
+    "images": 3,
+    "skins": 0,
+    "animations": 0
+  }
+]
