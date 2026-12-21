@@ -21,6 +21,7 @@
    · Sin three.js (la parte visual es src/discovery3d.js).
    ============================================================= */
 import { SELLO } from './data/refugios.js';
+import { VESTIDO_KINDS, vestidoUsable, vestidoHint, vestidoInteract } from './vestido.js';
 const SELLO_GLYPH = SELLO.glyph;
 import { rollLoot, rollLootAt } from './loot.js';
 import { FL, DIL } from './world.js';
@@ -124,6 +125,7 @@ export class Discovery {
       case 'resource': case 'rare': return !this.isTaken(q);
       case 'explorer': case 'camp': case 'vault': case 'cache': return !st.done[q.id];
       case 'secret': case 'mystery': case 'blocked': case 'mechanism': case 'symbol': return !st.done[q.secret];
+      case 'caido': case 'mochila': case 'mapa': case 'mensaje': case 'tapiada': case 'decor': return vestidoUsable(this, q);   // EXP-01B §5
       default: return true;   // lectura (inscripciones, esqueletos, altar)
     }
   }
@@ -151,7 +153,7 @@ export class Discovery {
       case 'sello': return 'Pulsa ⚡ para examinar el signo del muro';
       case 'cartel': return `Pulsa ⚡ para leer el cartel («${q.label}»)`;
       case 'rastro': return 'Pulsa ⚡ para examinar el rastro';
-      default: return '';
+      default: return VESTIDO_KINDS.includes(q.kind) ? vestidoHint(q) : '';
     }
   }
 
@@ -239,6 +241,8 @@ export class Discovery {
         return true;
       }
       case 'vault': case 'cache': return this._openTreasure(q);
+      // EXP-01B §5: caídos, mochilas, mapas, mensajes, puertas tapiadas y restos de pelea
+      case 'caido': case 'mochila': case 'mapa': case 'mensaje': case 'tapiada': case 'decor': return vestidoInteract(this, q, coinGain);
       default: return false;
     }
   }

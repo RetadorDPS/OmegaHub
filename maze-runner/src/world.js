@@ -22,6 +22,7 @@ import { buildBiomeLayer } from './biomeworld.js';
 import { buildExploreLayer } from './exploreworld.js';
 import { carveHollows } from './hollows.js';
 import { placeRefugios } from './refugios.js';
+import { placeVestido } from './vestido.js';
 import { buildPopulation } from './population.js';
 import { buildParkourLayer } from './parkour.js';
 import { sectorName, isLegacy } from './sectors.js';
@@ -109,6 +110,8 @@ export class World {
     if (!World.legacyOnly) finishR3Links(this, { T, FL, DIL });
     // EXP-01B §7–§8: refugios y relatos de la R3 (azar propio, lo último de todo)
     this.refugios = World.legacyOnly || World.noRefugios ? null : placeRefugios(this, { T });
+    // EXP-01B §5: el vestido de la R3 (caídos, campamentos, trampas del paso A–B, anclas del Distrito)
+    this.vestido = World.legacyOnly || World.noVestido ? null : placeVestido(this, { T });
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */

@@ -132,6 +132,10 @@ const R = await page.evaluate(async () => {
       p.level = 9; use(trig); p.level = 1;
     } else use(trig);
     res.done = !!D.st.done[sec.id];
+    // los guardianes de las cámaras están despiertos y hieren de verdad, y una subida de nivel
+    // recalcula la vida máxima (deshace el «1000»): sin esto, a veces el corredor moría aquí
+    // y todo lo que venía después (peligros, pistas de oído) fallaba sin motivo
+    p.maxHealth = p.health = 1000;
     tick(150);
     res.open = +gateOpen(sec).open.toFixed(2); res.passable = passable(sec); res.hidden = gateOpen(sec).hidden;
     res.savedGate = g.wx.state.gates[gateOpen(sec).id] === 1;
@@ -174,9 +178,13 @@ const R = await page.evaluate(async () => {
   // vender a Brann (valor > 0 y los recursos desaparecen)
   p.mats.madera = 3; const val = D.resourceValue(), c0 = p.coins;
   out.sell = { value: val, ok: D.sellAll() && p.coins === c0 + val && !(p.mats.madera > 0) };
+  // el «await» deja correr el bucle real del juego: se espera en el Área, con la vida llena
+  // (a veces una criatura despierta remataba al jugador junto al recurso y fallaban los peligros)
+  at(w.spawn.x, w.spawn.y, 0); p.maxHealth = p.health = 1000; calm();
   out.shop = !!(window.__maze.game.camp && (await import('/src/camp.js')).SHOPS?.brann?.some?.((it) => it.id === 'sell_res'));
 
   // ---------- 6) peligros
+  p.maxHealth = p.health = 1000; calm();
   const hz = (k) => L.hazards.find((h) => h.kind === k);
   const fango = hz('fango') || hz('zarzas');
   if (fango) { at(fango.x, fango.y, fango.floor); tick(12); out.slow = +D.slowAt().toFixed(2); out.slowPlayer = +p._slowK.toFixed(2); at(fango.x + 40, fango.y + 40, fango.floor); }

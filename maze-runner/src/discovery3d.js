@@ -20,6 +20,7 @@ import { DIL, DOOR_THICK } from './world.js';
 import { hashString } from './rng.js';
 import { buildRemains } from './explore3d.js';
 import { buildVigilia } from './refugios3d.js';
+import { buildVestido, animateVestido } from './vestido3d.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 
 /* ---------------------------------------------------------- materiales y geometrías */
@@ -249,6 +250,7 @@ export function buildExProp(p, world) {
 function buildExPropRaw(p, world) {
   const M = mats(), G = geos(), g = new THREE.Group(), seed = hashString(p.id);
   if (buildVigilia(p, g)) return g;   // EXP-01B §8: documentos, el Sello, carteles y rastros
+  if (buildVestido(p, g)) return g;   // EXP-01B §5: caídos, mochilas, mapas, mensajes y decorado de la R3
   switch (p.kind) {
     case 'resource': case 'rare': resLook(p.res, g, seed); break;
     case 'explorer': {
@@ -406,6 +408,7 @@ export function animateExProp(o, p, game, now, dt) {
     return;
   }
   switch (p.kind) {
+    case 'mochila': animateVestido(o, p, st); break;   // EXP-01B §5
     case 'resource': case 'rare': o.visible = !D.isTaken(p); if (u.glint) u.glint.material.opacity = 0.12 + 0.5 * Math.pow(Math.max(0, Math.sin(now * 1.3 + p.x)), 8); break;
     case 'vault': case 'cache': if (u.lid) { const tgt = st.done[p.id] ? -1.9 : 0; u.lid.rotation.x += (tgt - u.lid.rotation.x) * Math.min(1, dt * 4); } break;
     case 'altar': if (u.ember) { u.ember.visible = !!st.done[p.id]; if (u.ember.visible) u.ember.scale.y = 0.08 + 0.03 * Math.sin(now * 7); } break;

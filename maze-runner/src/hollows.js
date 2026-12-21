@@ -264,7 +264,11 @@ class HollowLayer {
     // guarda en las partidas). EXP-01B: los de la R3 y el piso 2 no cuentan,
     // así los de la R1 y la R2 conservan su id de siempre.
     const nOld = () => { let n = 0; for (const q of w.ex.pois) if (!R3ID.test(q.sid || '')) n++; return n; };
-    const P = (kind, x, y, extra) => { const p = { id: `${id}${kind[0]}${nOld()}`, kind, sid: s.id, biome: s.def?.biome, floor: f, x, y, danger: s.def?.danger || 1, hollow: id, ...extra }; w.ex.pois.push(p); return p; };
+    // EXP-01B.5: en la R3 nOld no cambia dentro de un mismo espacio y dos piezas con la misma
+    // inicial (las dos bocas de un pasadizo) salían con el mismo id: la segunda lleva sufijo
+    // (la primera conserva el suyo, así las partidas guardadas no pierden nada)
+    const uid = (base) => { let u = base, k = 1; while (w.ex.pois.some((q) => q.id === u)) u = `${base}.${++k}`; return u; };
+    const P = (kind, x, y, extra) => { const p = { id: uid(`${id}${kind[0]}${nOld()}`), kind, sid: s.id, biome: s.def?.biome, floor: f, x, y, danger: s.def?.danger || 1, hollow: id, ...extra }; w.ex.pois.push(p); return p; };
     for (const o of outers) {
       const [ex, ey, dx, dy, gid, gi] = o;
       const sec = { id: gid, gate: gi, kind: how, sid: s.id, floor: f, door: [ex, ey], first: [rx, ry], cells: [[rx, ry]], outer: outerOf(o), inner, size: 1, horiz: dy === 0, hollow: cls, hollowId: id };

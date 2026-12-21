@@ -59,6 +59,13 @@ export const POI_TYPES = {
   sello: { name: 'El Sello', persist: 'permanent', map: '⊖', mapWhen: 'found', danger: 0, interact: 'read' },
   cartel: { name: 'Cartel', persist: 'permanent', map: null, danger: 0, interact: 'read' },
   rastro: { name: 'Rastro', persist: 'permanent', map: null, danger: 0, interact: 'read' },
+  // --- EXP-01B §5: el vestido de la R3 (src/vestido.js)
+  caido: { name: 'Restos de un explorador', persist: 'permanent', map: '✝', mapWhen: 'found', danger: 0, interact: 'read' },
+  mochila: { name: 'Mochila', persist: 'permanent', map: null, danger: 0, interact: 'search' },
+  mapa: { name: 'Mapa incompleto', persist: 'permanent', map: null, danger: 0, interact: 'search' },
+  mensaje: { name: 'Mensaje en el muro', persist: 'permanent', map: null, danger: 0, interact: 'read' },
+  tapiada: { name: 'Puerta tapiada', persist: 'permanent', map: '▦', mapWhen: 'found', danger: 0, interact: 'read' },
+  decor: { name: 'Restos', persist: 'permanent', map: null, danger: 0, interact: 'none' },
 };
 
 /* ---------------------------------------------------------- recursos */
