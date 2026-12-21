@@ -49,7 +49,16 @@
 >   - medido: tras una pared, más bajo (48/48, mediana −9 dB) y más apagado que en el corredor abierto a la misma distancia; un portón abierto deja pasar unos 42 dB más que cerrado;
 >   - `tools/test-acustica.mjs` 20/20.
 > - **Etapa EXP01B.5+.6+.10+.11 desplegada** (`331180b`, sw `f7c7-exp01b-7`, **`dpl_2BKLip8KWProaYuQFRyYRuJXHi9v`, verificado: dominio, versión y APK**; vuelta atrás `dpl_8bnMAj4wMcZNGQGZSJDyfjYJfxBH`). Regresión de 20 pruebas en verde, incluida `test-camwall` (0 de 18 288 fotogramas).
-> - **Después:** mediciones de rendimiento antes/después (§13), capturas por sector, parkour vertical e informe con los 15 entregables.
+> - **EXP01B.9 · rendimiento antes/después (§13)** (`ea23d1f`; `tools/bench-exp01b.mjs`, datos en `docs/exp01b/bench-{antes,despues}.json`): recorrido R1 → Gran Plaza → 6 sectores de la R3 → piso 2 → R1, dos vueltas, contra `69fddce` (sin la EXP-01B). Al volver al inicio la memoria se queda igual entre vueltas (174 → 175 MB; antes 134 → 131), así que no hay fuga. Sólo SwiftShader.
+> - **EXP01B.12 · escaleras, plantas altas y balcones de la R3** (sw `f7c7-exp01b-8`; `src/vertical.js`, estilos `loft`/`balcon` en `src/parkour3d.js`; detalle en `docs/exp01b/VERTICAL.md`):
+>   - Distrito: escalera interior y planta alta de madera a 3,2 u en las casas de dos plantas donde cabe (87 de 140 en 10 semillas), con un cofre o unos restos arriba. Si el muro entero no está libre, la planta ocupa un tramo de 10 u con barandilla en el canto al aire;
+>   - Colosos, Murallas y Galerías: escalinatas hasta balcones y adarves de piedra a 3,6 u, con mirador (34 en 10 semillas);
+>   - peldaños de 0,4 u (el paso es 0,42): se sube andando, sin saltar. Las criaturas no suben;
+>   - se coloca lo último, con azar propio, y no mueve nada de lo anterior. No tapa puertas, refugios, vestido, trampas, recursos ni criaturas, y no corta ninguna calle;
+>   - la regresión encontró dos fallos de la capa nueva: apariciones bajo una plancha (`test-species`) y un balcón sobre una criatura de las Galerías (`test-sectors`, semilla 31337). Están arreglados;
+>   - **fallo que ya existía, arreglado:** con las semillas 5 y 7 había criaturas que aparecían dentro de un obstáculo del bioma. `bio.reserve()` rehacía su bloque después de la población. `Population.settle()` las mueve al punto libre más cercano, con el mismo id;
+>   - `tools/test-vertical.mjs` 16/16. `test-camwall` sube escaleras y escalinatas girando la cámara: **0 de 19 975** fotogramas con fallo. Regresión de 22 pruebas en verde.
+> - **Después:** desplegar la EXP01B.12, capturas por sector (`tools/shots-exp01b.mjs`) e informe con los 15 entregables (`docs/exp01b/README.md`).
 > - **Sin medir en un móvil físico.**
 
 > **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026 · §1–§9 CERRADA.** Encargo literal: `misiones/EXP01_fase_critica_estructura_camara.md`. Informe con antes/después y regresión: **[docs/exp01/INFORME_FASE_CRITICA.md](../exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`, cierre `69fddce`, **en producción: `dpl_8yguYk33BaZLZAP1Y4aNjuTweJWW`, sw `f7c6-exp01-1` (verificado)**; vuelta atrás `dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`.
