@@ -187,7 +187,7 @@ export class Diag {
       const n = w.regionAt(p.floor, p.x, p.y);
       m.lugar = w.regionLabel(p.floor, p.x, p.y);
       m.sector = w.sectorByN?.get(n)?.id || (n <= 8 ? `R1·${n}` : '—');
-      m.pos = `${p.x.toFixed(1)}, ${p.y.toFixed(1)} · piso ${p.floor}`;
+      m.pos = `${p.x.toFixed(1)}, ${p.y.toFixed(1)} · ${p.floor ? 'subsuelo' : 'superficie'}`;
       const gr = g.grievers || [];
       m.criaturas = gr.filter((x) => !x.dead).length;
       m.activas = gr.filter((x) => !x.dead && !x.dormant && x.active && !x.parked).length;
@@ -262,7 +262,7 @@ export class Diag {
       'No medido (el navegador no lo da): temperatura, uso de GPU.',
       ...(this.compare() || ['Antes/después: sin marca (pulsa «Marcar» para comparar)']),
       `Caídas de FPS (${this.drops.length}):`,
-      ...this.drops.map((d) => `  ${d.at} · ${d.fps} FPS · fotograma ${d.ms} ms · ${d.lugar} (${d.x}, ${d.y}, piso ${d.piso}) · enemigos ${d.enemigos} · dibujo ${d.dibujo} · ${d.tri} tri`),
+      ...this.drops.map((d) => `  ${d.at} · ${d.fps} FPS · fotograma ${d.ms} ms · ${d.lugar} (${d.x}, ${d.y}, ${d.piso ? 'subsuelo' : 'superficie'}) · enemigos ${d.enemigos} · dibujo ${d.dibujo} · ${d.tri} tri`),
       'Eventos recientes del juego:',
       ...(this.gameEvents.length ? this.gameEvents.map((e) => `  ${e.at} ${e.type}${e.n > 1 ? ` ×${e.n}` : ''}`) : ['  (ninguno desde que se abrió el panel)']),
       'Avisos recientes:',

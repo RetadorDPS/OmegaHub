@@ -71,9 +71,9 @@ export const REGIONS = {
     lore: 'Lo que había antes del primer laberinto. Muros de otra escala, construidos por alguien que no pensaba en personas. Las expediciones bajaron por aquí; casi ninguna volvió a subir.',
     size: { east: 72, cols: [38, 34], rows1: [0.36, 0.68] },
   },
-  // Pisos inferiores (EXP-01B §6). El piso 2 (El Bosque Hundido) tiene ya una
-  // primera zona jugable bajo El Umbral de las Raíces; los demás están
-  // catalogados en src/data/floors.js y no se generan todavía.
+  // El Bosque Hundido: primera zona jugable bajo El Umbral de las Raíces. M14 §2: es el SUBSUELO del
+  // piso 1 (src/data/floors.js, FLOORS[0].levels), no un piso aparte. `floorN: 2` se conserva como
+  // identificador interno heredado de la EXP-01B (no se muestra ni cambia la generación ni las partidas).
   r04: { id: 'r04', name: 'El Bosque Hundido', gen: 'sectors', genVersion: 1, floorN: 2,
     lore: 'Debajo del laberinto hay un bosque. Nadie sabe de dónde le llega la luz.' },
   r05: { id: 'r05', name: 'Las Profundidades', gen: 'future' },

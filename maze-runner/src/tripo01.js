@@ -34,8 +34,10 @@ import { metalEnv } from './matlib.js';
 import { LANTERN_HIP } from './designs/lantern.js';
 
 const DIR = 'models/tripo01/juego/';
+/* M14 §8: el explorador procedural ya no es protagonista. Ni la armería de ensayo lo ofrece ni se ve mientras
+   cargan Mateo o Iria (despuesTripo oculta el actor hasta que su cuerpo está listo). Sigue siendo el esqueleto y
+   la ropa base sobre la que se montan los cuerpos, y el último recurso si ningún archivo de cuerpo llega a cargar. */
 export const IDENTIDADES = [
-  ['explorador', 'Explorador', 'El protagonista de siempre: su ropa y sus armaduras se ven como hasta ahora.'],
   ['mateo', 'Mateo', 'Camiseta, pantalón de faena y botas. La armadura que lleves protege, pero no se dibuja encima.'],
   ['iria', 'Iria', 'Polo, pantalón de faena y botas. La armadura que lleves protege, pero no se dibuja encima.'],
 ];
@@ -69,11 +71,11 @@ const CLAVE = 'mazerunner.tripo01';
 export function leerEleccion() {
   try {
     const v = JSON.parse(localStorage.getItem(CLAVE) || '{}');
-    return { identidad: ARCHIVO[v.identidad] ? v.identidad : 'explorador', marea: !!v.marea };
-  } catch { return { identidad: 'explorador', marea: false }; }
+    return { identidad: PERSONAJES.some((x) => x.id === v.identidad) ? v.identidad : 'mateo', marea: !!v.marea };   // «explorador» guardado → Mateo
+  } catch { return { identidad: 'mateo', marea: false }; }
 }
 function guardarEleccion(e) { try { localStorage.setItem(CLAVE, JSON.stringify(e)); } catch { /* sin almacenamiento */ } }
-/** Al empezar la partida de ensayo: la última elección (por defecto, el explorador). */
+/** Al empezar la partida de ensayo: la última elección (por defecto, Mateo). */
 export function prepararEnsayo(game) { if (game._trialRun && game.player) game.player.tripo = leerEleccion(); }
 /** Cambia la identidad o Marea (botones de la armería de pruebas). */
 export function elegir(game, cambio) {
@@ -83,15 +85,15 @@ export function elegir(game, cambio) {
   guardarEleccion(p.tripo);
   return p.tripo;
 }
-/** Archivo del cuerpo que toca (null: el del explorador). */
+/** Archivo del cuerpo que toca. M14 §8: siempre hay uno (Mateo si la partida no dice otro). */
 function quien(p) {
   if (!p) return null;
   if (p.cuerpoT2 && CUERPOS_T2.includes(p.cuerpoT2)) return 't2/' + p.cuerpoT2;   // M13-B.6 (laboratorio, PNJ)
   const arm = CUERPOS_ARMADURA[p.armor?.torso];   // Marea puesta (inventario real)
   if (arm) return arm;
   const e = p.tripo;                               // partida de ensayo
-  if (e) return e.marea ? 'Marea' : ARCHIVO[e.identidad] || null;
-  return ARCHIVO[p.personaje] || null;             // Mateo o Iria
+  if (e) return e.marea ? 'Marea' : ARCHIVO[e.identidad] || ARCHIVO[p.personaje] || 'Mateo';
+  return ARCHIVO[p.personaje] || 'Mateo';          // Mateo o Iria (partidas antiguas sin personaje: Mateo)
 }
 export const personajeDe = (p) => PERSONAJES.find((x) => x.id === p?.personaje) || null;
 
@@ -99,6 +101,7 @@ export const personajeDe = (p) => PERSONAJES.find((x) => x.id === p?.personaje) 
 let alta = false;
 /** «alto» usa los mapas de 2048 y la malla entera; el resto, la versión ligera (-m). */
 export function calidadTripo(profileName) { alta = profileName === 'alto'; }
+const listas = new Set();   // plantillas ya cargadas (para saber si la versión ligera puede adelantarse)
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const plantillas = new Map();   // 'Mateo' / 'Mateo-m' → promesa de { geometry, material, pos, inv }
 function plantilla(k) {
@@ -114,6 +117,7 @@ function plantilla(k) {
       if (k.startsWith('Marea') || k.startsWith('t2/armadura')) metalEnv(m, 0.55);
       m.userData.tripo01 = k;
       sm.skeleton.dispose();
+      listas.add(k);
       return { k, geometry: sm.geometry, material: m, pos, inv };
     }).catch((e) => { plantillas.delete(k); throw e; }));
   return plantillas.get(k);
@@ -122,6 +126,7 @@ function liberar(k) {
   const pr = plantillas.get(k);
   if (!pr) return;
   plantillas.delete(k);
+  listas.delete(k);
   pr.then((t) => {
     t.geometry.dispose();
     for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap']) t.material[key]?.dispose();
@@ -153,6 +158,8 @@ function farolCinturon(g, tripo) {
 }
 function quitar(g, S) {
   if (S.cuerpo) {
+    const f = S.cuerpo.userData.fundido;
+    if (f) { S.cuerpo.material = f.orig; f.m.dispose(); }
     g.remove(S.cuerpo);
     S.cuerpo.skeleton.dispose();
     S.cuerpo = null;
@@ -226,15 +233,45 @@ function poner(g, S, t) {
   sm.bind(new T.Skeleton(bones, inverses), new T.Matrix4());
   S.cuerpo = sm; S.k = t.k;
 }
+/* M14 §8 · Carga sin protagonista ajeno:
+   · la versión ligera (-m, ~430 kB) se pone primero si la buena (2048, malla entera) aún no está, y se cambia
+     por la buena al llegar;
+   · si la buena falla, se queda (o se carga) la ligera; sólo si fallan las dos se marca S.falla y se ve el
+     explorador, último recurso para no dejar al jugador invisible. */
 function cambiar(g, S, k) {
   const ver = ++S.ver;
+  S.falla = null;
   if (!k) { quitar(g, S); return; }
   if (k === S.k) return;
-  plantilla(k).then((t) => {
-    if (ver !== S.ver) { if (t.k !== S.k && t.k !== S.pend) liberar(t.k); return; }   // otra elección por medio: no se queda en memoria
+  const ligera = !k.startsWith('t2/') && !k.endsWith('-m') ? k + '-m' : null;
+  const vale = () => ver === S.ver;
+  let buena = false;
+  const ponerLigera = () => plantilla(ligera).then((t) => {
+    if (!vale() || buena) { if (t.k !== S.k) liberar(t.k); return; }
     poner(g, S, t);
-  }).catch((e) => console.warn('Tripo 01: se queda el explorador', e));
+  });
+  if (ligera && !listas.has(k) && S.k !== ligera) ponerLigera().catch(() => {});
+  plantilla(k).then((t) => {
+    if (!vale()) { if (t.k !== S.k && t.k !== S.pend) liberar(t.k); return; }   // otra elección por medio: no se queda en memoria
+    buena = true;
+    poner(g, S, t);
+  }).catch((e) => {
+    if (!vale()) return;
+    console.warn('Tripo 01: no carga', k, e);
+    if (ligera && S.k !== ligera) ponerLigera().catch(() => { if (vale() && !S.cuerpo) S.falla = k; });
+    else if (!S.cuerpo) S.falla = k;
+  });
 }
+/** Precarga el cuerpo del personaje (menú y selector) para que la partida empiece ya con él puesto. */
+export function precargarTripo(personaje) {
+  const f = ARCHIVO[personaje] || 'Mateo';
+  const ligera = plantilla(f + '-m');
+  ligera.catch(() => {});
+  if (alta) plantilla(f).catch(() => {});
+  return ligera;
+}
+/** ¿Está ya en memoria el cuerpo ligero del personaje? (para no enseñar la espera si no hace falta) */
+export const tripoListo = (personaje) => listas.has((ARCHIVO[personaje] || 'Mateo') + '-m');
 
 const SUELA = { Mateo: 0.030, Iria: 0.028, Marea: 0.038 };   // metros que se sube cada cuerpo (3 mm de apoyo)
 const _q = new T.Quaternion(), _m = new T.Matrix4(), _s = new T.Vector3(), _v = new T.Vector3();
@@ -256,7 +293,14 @@ export function despuesTripo(g, p) {
     S.pend = k;
     cambiar(g, S, k);
   }
-  if (!S.cuerpo) return;   // mientras carga, el explorador de siempre
+  if (!S.cuerpo) {   // M14 §8: mientras carga no se ve a nadie (antes, el explorador durante segundos)
+    if (S.falla !== k) {
+      S.oculto ??= performance.now();
+      g.traverse((o) => { if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !S.hidden.has(o)) { S.hidden.set(o, o.visible); o.visible = false; } });
+    }
+    return;
+  }
+  aparecer(S);
   S.raw ??= new T.Vector3();
   S.raw.copy(S.pelvis.position);
   S.pelvis.position.multiplyScalar(S.r);
@@ -301,6 +345,28 @@ export function despuesTripo(g, p) {
     o.visible = false;
   }
   g.updateMatrixWorld(true);
+}
+/* M14 §8 · Aparición: si el actor estuvo oculto esperando el cuerpo más de un instante (ya se le veía en
+   escena), el cuerpo entra con un fundido de 0,35 s sobre una copia transparente del material; al terminar
+   vuelve el material de siempre (opaco, con su sombra). Con el cuerpo listo antes de empezar, no hay fundido. */
+const FUNDIDO = 350;
+function aparecer(S) {
+  const sm = S.cuerpo;
+  if (S.oculto != null) {
+    const esperado = performance.now() - S.oculto;
+    S.oculto = null;
+    if (esperado > 150 && !sm.userData.fundido) {
+      const m = sm.material.clone();
+      m.transparent = true; m.opacity = 0; m.depthWrite = true;
+      sm.userData.fundido = { orig: sm.material, m, t0: performance.now() };
+      sm.material = m;
+    }
+  }
+  const f = sm.userData.fundido;
+  if (!f) return;
+  const a = Math.min(1, (performance.now() - f.t0) / FUNDIDO);
+  f.m.opacity = a * a * (3 - 2 * a);
+  if (a >= 1) { sm.material = f.orig; f.m.dispose(); sm.userData.fundido = null; }
 }
 /** Quita el cuerpo y suelta su plantilla (visor de «Nueva partida» al cerrarse). */
 export function soltarTripo(g) {

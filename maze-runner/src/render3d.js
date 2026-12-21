@@ -570,6 +570,9 @@ export class Renderer {
     this.charGroup = this._buildCharacter();
     this.charGroup.visible = false;
     this.scene.add(this.charGroup);
+    // M14 §8: el protagonista procedural (anterior a Mateo e Iria) no se enseña mientras llega el actor con
+    // esqueleto; sólo se queda como último recurso si los personajes con esqueleto no pueden cargarse
+    this._esperaActor = true;
     // M6A: las armas son procedurales (src/designs/arsenal.js): ya no se
     // espera a models/weapons.glb, cuya licencia está sin confirmar
     // v13: Los Primeros (cuatro supervivientes con ropa, cara y oficio propios)
@@ -595,7 +598,7 @@ export class Renderer {
     }
     // v18: personajes con esqueleto y animaciones reales (si no cargan,
     // se quedan los procedurales)
-    loadActors().then(() => {}, (e) => console.warn('personajes con esqueleto no disponibles:', e?.message || e));
+    loadActors().then(() => {}, (e) => { this._esperaActor = false; console.warn('personajes con esqueleto no disponibles:', e?.message || e); });
     onActorsLoaded(() => this._useActors());
     loadWallFlora().catch((e) => console.warn('vegetación de los muros no disponible:', e?.message || e));
     loadAnimals().catch((e) => console.warn('ganado no disponible:', e?.message || e));
@@ -870,13 +873,21 @@ export class Renderer {
     return buildCharacter(makeWeapon);
   }
 
+  /** M14 §8: ¿ya está el actor con esqueleto (o se sabe que no llegará)? */
+  actorListo() { return !!this.charGroup?.userData.actor || !this._esperaActor; }
+  /** M14 §8: espera al actor con esqueleto y al cuerpo del personaje (como mucho ms). */
+  esperarProtagonista(cuerpo, ms = 9000) {
+    const actor = new Promise((res) => { const mira = () => (this.actorListo() ? res() : setTimeout(mira, 60)); mira(); });
+    return Promise.race([Promise.all([actor, Promise.resolve(cuerpo).catch(() => {})]), new Promise((r) => setTimeout(r, ms))]);
+  }
+
   /** v18: cambia el jugador y los Primeros por los personajes con esqueleto.
       Antes de enseñarlos se compilan sus sombreadores y se suben sus texturas
       repartidas en varios fotogramas (sin tirón al aparecer). */
   async _useActors() {
     try {
       const g = buildActor('player', { makeWeapon, main07: true });
-      if (!g) return;
+      if (!g) { this._esperaActor = false; return; }
       g.userData.isMain = true;   // C0: su mirada sigue a la cámara (src/actorlife.js)
       const npcs = [];
       for (const [id, vm] of this.vendorModels) { const a = buildActor(id, { look: vm.def.look }); if (a) npcs.push([vm, a]); }
@@ -910,7 +921,7 @@ export class Renderer {
         vm.g = a; vm.shadow = undefined;
       }
       this._portraits = {};
-    } catch (e) { console.warn('no se pudieron montar los personajes con esqueleto:', e); }
+    } catch (e) { this._esperaActor = false; console.warn('no se pudieron montar los personajes con esqueleto:', e); }
   }
 
   /** Anima el cuerpo que toque (con esqueleto o procedural). */
@@ -1978,7 +1989,7 @@ export class Renderer {
     this.mode = 'third';
     this._camPos = null;
     this._camD = undefined;
-    this.charGroup.visible = true;
+    this.charGroup.visible = !(this._esperaActor && !this.charGroup.userData.actor);   // M14 §8
   }
 
   /** Vista alrededor del personaje: detrás → lado → frente → otro lado. */
@@ -2546,7 +2557,7 @@ export class Renderer {
     if (Math.abs(this.camera.fov - fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
 
 
-    this.charGroup.visible = true;
+    this.charGroup.visible = !(this._esperaActor && !this.charGroup.userData.actor);   // M14 §8
     this.charGroup.position.set(p.x, (p.fallY || 0) + pz, p.y);
     this.charGroup.rotation.y = -(p.body ?? p.dir) + Math.PI / 2;   // M4.1: el cuerpo, no la cámara
     this._animateCharacter(p);

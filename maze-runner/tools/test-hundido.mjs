@@ -19,9 +19,10 @@ const ok = (c, msg, d) => { console.log(`  ${c ? '✓' : '✗'} ${msg} ${d !== u
 
 /* ---------------------------------------------------------- Node */
 ok(validateBiomes().length === 0, 'catálogo de biomas válido (con el bioma «hundido»)', validateBiomes());
-ok(validateFloors(REGIONS).length === 0, 'catálogo de pisos válido (6 pisos)', validateFloors(REGIONS));
-ok(FLOORS.filter((f) => f.n >= 3).every((f) => f.status === 'arquitectura' && f.plane == null && !f.regions.length) && FLOORS[1].status === 'primera-zona',
-  'pisos 3–6 sólo con arquitectura (no se generan) y el 2 marcado como primera zona, no terminado', FLOORS.map((f) => `${f.n}:${f.status}`).join(' '));
+ok(validateFloors(REGIONS).length === 0, 'catálogo de pisos válido (5 pisos)', validateFloors(REGIONS));
+ok(FLOORS.filter((f) => f.n >= 2).every((f) => f.status === 'arquitectura' && f.plane == null && !f.regions.length)
+  && FLOORS[0].regions.includes('r04') && FLOORS[0].levels.find((l) => l.id === 'subsuelo')?.status === 'primera-zona',
+  'M14 §2: el Bosque Hundido es el subsuelo del piso 1 (primera zona, no terminado); pisos 2–5 sólo con arquitectura', FLOORS.map((f) => `${f.n}:${f.status}`).join(' '));
 ok(BIOME_CATALOG.hundido && !BIOME_CATALOG.hundido.main && BIOME_CATALOG.hundido.dressAs === 'bosque', 'el bioma «hundido» no cuenta como principal y se viste como el bosque (+ piezas propias)');
 
 const hsh = (a) => { let x = 0; for (let i = 0; i < a.length; i++) x = (x * 31 + a[i]) | 0; return x; };
@@ -69,8 +70,8 @@ for (const seed of SEEDS) {
   rows.push({ seed, in10, inOther, out10, glowcap: kinds.glowcap || 0, hangRoots: kinds.hangRoots || 0, tree: kinds.tree || 0, shafts: kinds.lightShaft || 0, hangBad, extraBlock, blockers: a.nBlock, diff });
 }
 console.table(rows.map((r) => ({ ...r, diff: r.diff.join(',') || '—' })));
-ok(rows.every((r) => r.in10 > 0 && r.inOther === 0 && r.out10 === 0), 'el piso 2 entero usa la casilla del Bosque Hundido y ninguna otra zona la usa');
-ok(rows.every((r) => r.glowcap >= 20 && r.hangRoots >= 20), 'hongos luminosos y raíces colgantes en el piso 2', rows.map((r) => `${r.glowcap}/${r.hangRoots}`).join(' '));
+ok(rows.every((r) => r.in10 > 0 && r.inOther === 0 && r.out10 === 0), 'el Bosque Hundido (subsuelo del piso 1) entero usa su casilla y ninguna otra zona la usa');
+ok(rows.every((r) => r.glowcap >= 20 && r.hangRoots >= 20), 'hongos luminosos y raíces colgantes en el Bosque Hundido', rows.map((r) => `${r.glowcap}/${r.hangRoots}`).join(' '));
 ok(rows.every((r) => r.hangBad === 0 && r.extraBlock === 0), 'las raíces cuelgan del techo y las piezas nuevas nunca cortan el paso');
 ok(rows.every((r) => r.diff.length === 0), 'la generación no cambia: rejilla, exploración, refugios, vestido, criaturas y obstáculos (partidas intactas)', rows.filter((r) => r.diff.length).map((r) => `${r.seed}:${r.diff.join(',')}`).join(' ') || undefined);
 

@@ -13,5 +13,7 @@ Cada archivo reproduce **íntegro** un encargo del propietario. El texto se copi
 | `M07_A_combate_avanzado.md` | Misión 7A: combate avanzado, realismo físico y control del personaje. La 7B (clases, habilidades) **no empieza hasta que se pida** |
 | `M07_B_clases_habilidades.md` | Misión 7B: clases, habilidades y evolución del personaje (dos entregas con publicación automática). La 7C (reconstrucción artística) **no empieza hasta que se pida** |
 | `M07_C1_reconstruccion_artistica.md` | Misión 7C, parte 1/2: reconstrucción artística de personajes, equipamiento y criaturas (publicación automática). La parte 2 (ambiente, arquitectura, vegetación, iluminación, parkour natural) **no empieza hasta que se pida** |
+| `EXP01B_gran_expansion_territorial.md` | Expansión territorial EXP-01B (otro agente) |
+| `M14_gran_actualizacion_jugabilidad.md` | M14: jugabilidad, animaciones, combate, equipamiento, cámara, efectos e integración de los 65 modelos. **Autoriza publicar directamente en producción** (dominio maze-runner-laberinto.vercel.app), con regresión y versión recuperable |
 | `TRANSVERSAL_continuidad_y_relevo.md` | Misión transversal: continuidad permanente y relevo entre agentes (activa siempre) |
 | `anteriores-a-fase1/` | Encargos anteriores a la Fase 1 que quedaban en el historial (mejora general, recursos 3D, misiones 1/3 y 3/3 de audio y experiencia, M4.1). Faltan algunos encargos antiguos, porque el historial disponible no los conserva. |

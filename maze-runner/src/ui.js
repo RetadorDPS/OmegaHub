@@ -34,7 +34,7 @@ import { Diag } from './diag.js';
 import { MapView } from './mapview.js';
 import { abrirExamen } from './examinar.js';
 import { CONJUNTOS_PRUEBA, equiparConjunto, darEquipoTripo } from './arsenal11.js';
-import { IDENTIDADES, elegir as elegirTripo, leerEleccion, PERSONAJES } from './tripo01.js';
+import { IDENTIDADES, elegir as elegirTripo, leerEleccion, PERSONAJES, precargarTripo } from './tripo01.js';
 import { CharView } from './charview.js';
 import { installRotatedScroll } from './rotscroll.js';
 
@@ -309,7 +309,7 @@ export class UI {
         const row = document.createElement('div');
         row.className = 'bag-sets tripo01';
         row.innerHTML = '<span class="tiny-note">Cuerpo (Tripo 01):</span>'
-          + IDENTIDADES.map(([id, n, d]) => `<button type="button" class="ghost${e.identidad === id ? ' on' : ''}" data-ident="${id}" title="${escapeHtml(d)}" aria-pressed="${e.identidad === id}">${id === 'explorador' ? '🧭' : '👤'} ${escapeHtml(n)}</button>`).join('')
+          + IDENTIDADES.map(([id, n, d]) => `<button type="button" class="ghost${e.identidad === id ? ' on' : ''}" data-ident="${id}" title="${escapeHtml(d)}" aria-pressed="${e.identidad === id}">👤 ${escapeHtml(n)}</button>`).join('')
           + `<button type="button" class="ghost${e.marea ? ' on' : ''}" data-marea="1" aria-pressed="${e.marea}" title="Armadura completa con casco: sustituye al cuerpo mientras la llevas. Al quitarla vuelve la identidad elegida.">🛡 ${e.marea ? 'Quitar Marea' : 'Vestir Marea'}</button>`;
         sets.appendChild(row);
         const say = (t) => this.game.toast?.(t, 4);
@@ -317,7 +317,7 @@ export class UI {
           const id = b.dataset.ident, n = IDENTIDADES.find((x) => x[0] === id)?.[1];
           // con Marea puesta sólo cambia quién vuelve al quitársela
           const ya = elegirTripo(g, { identidad: id });
-          say(ya?.marea ? `👤 ${n}: será tu cuerpo al quitarte Marea.` : id === 'explorador' ? '🧭 Vuelves al explorador de siempre.' : `👤 ${n}. La armadura que lleves protege, pero no se dibuja sobre su ropa.`);
+          say(ya?.marea ? `👤 ${n}: será tu cuerpo al quitarte Marea.` : `👤 ${n}. La armadura que lleves protege, pero no se dibuja sobre su ropa.`);
           this.renderBag();
         }));
         row.querySelector('[data-marea]').addEventListener('click', () => {
@@ -829,6 +829,7 @@ export class UI {
     if (!this._personaje) { try { this._personaje = localStorage.getItem('mazerunner.personaje'); } catch { /* ignorar */ } }
     if (!PERSONAJES.some((x) => x.id === this._personaje)) this._personaje = PERSONAJES[0].id;
     const P = PERSONAJES.find((x) => x.id === this._personaje);
+    precargarTripo(P.id);   // M14 §8: la partida empieza con su cuerpo ya cargado
     pick.innerHTML = PERSONAJES.map((x) => `<button type="button" class="char-chip${x.id === P.id ? ' on' : ''}" data-char="${x.id}" role="radio" aria-checked="${x.id === P.id}"><b>${escapeHtml(x.name)}</b><small>${escapeHtml(x.tag)}</small></button>`).join('');
     this.el('charDesc').textContent = P.desc + ' Misma progresión para todos: cualquier arma, armadura o técnica.';
     this.el('charName').textContent = P.name;
