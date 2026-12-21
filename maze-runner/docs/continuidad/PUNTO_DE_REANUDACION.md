@@ -1,5 +1,9 @@
 # Punto exacto de reanudación
 
+> **M14 · GRAN ACTUALIZACIÓN DE JUGABILIDAD · EN CURSO · 21-dic-2026.** Encargo literal: `docs/continuidad/misiones/M14_gran_actualizacion_jugabilidad.md`. Registro de la misión (fases, pruebas, pendientes): **`docs/m14/README.md`**. Producción autorizada directamente (§1): cada fase funcional se publica en https://maze-runner-laberinto.vercel.app tras la regresión.
+> - **M14.1** (sw `f7c8-m14-1`): protagonistas obsoletos fuera (§8: el explorador procedimental ya no es seleccionable ni aparece mientras carga Mateo/Iria), Piso 1 = superficie + subsuelo (§2, `src/data/floors.js`), pantalla «Preparando a …» y carga ligera primero. `tools/test-m14-protagonista.mjs`.
+> - **M14.2** (en curso): escaleras con medios peldaños de 0,2, pies apoyados con IK y cuerpo/cámara por una rampa suave (`tools/test-m14-escaleras.mjs`). Siguiente: escalada y parkour con contactos reales (§5).
+
 > **EXP-01B · GRAN EXPANSIÓN TERRITORIAL · ENTREGADA · 21-dic-2026.** Encargo literal: `docs/continuidad/misiones/EXP01B_gran_expansion_territorial.md`. Checkpoints: `docs/continuidad/checkpoints/EXP01B.md`. Rama `claude/funny-edison-k3a4i4`.
 > - **Hecho:**
 >   - **EXP01B.0** (`1fbf0ad`): integra la rama del otro Claude (M12, Tripo 01/02, M13, M13-B.1) y añade la huella de la Región 2 (`tools/r2-fingerprint.mjs`, 8 semillas).

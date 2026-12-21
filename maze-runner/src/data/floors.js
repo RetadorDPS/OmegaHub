@@ -12,10 +12,11 @@
                        aparece en el juego y NO debe presentarse como hecho.
 
    Correspondencia con el motor:
-     · el motor tiene dos planos físicos (FL.SURFACE = 0, FL.UNDER = 1). El
-       piso 1 vive en el plano 0 (y sus túneles de CRUEL en el 1); el piso 2
-       comparte el plano 1, en sectores propios (`floorN: 2` en regions.js).
-     · `plane` dice en qué plano físico se generará cada piso. Los pisos 3–6
+     · el motor tiene dos planos físicos (FL.SURFACE = 0, FL.UNDER = 1). M14 §2:
+       los dos pertenecen al PISO 1 (superficie y subsuelo: túneles de CRUEL y
+       Bosque Hundido; ver `levels`). Un «piso» es un piso general del
+       Laberinto, no un plano, ni una región, ni la planta de un edificio.
+     · `plane` dice en qué plano físico se generará cada piso. Los pisos 2–5
        necesitarán planos nuevos (`plane: null` = por decidir en su misión):
        el formato de partida ya guarda `seen`/`bounds` por plano, de modo que
        añadir planos no invalida las partidas (los campos nuevos son opcionales).
@@ -49,31 +50,32 @@ export const FLOOR_PERSIST = {
  */
 export const FLOORS = [
   {
+    // M14 §2: TODO lo construido hasta hoy es el PRIMER PISO: la superficie (Área, R1–R3, edificios de varias
+    // plantas, balcones, salas ocultas, refugios) y su subsuelo (túneles de CRUEL y el Bosque Hundido). Antes el
+    // Bosque Hundido figuraba como «piso 2»: ahora es un nivel del piso 1. Los ids internos de regiones, sectores
+    // y planos no cambian (generación y partidas guardadas intactas).
     n: 1, id: 'piso1', name: 'El Laberinto', status: 'jugable', plane: 0,
-    regions: ['r01', 'r02', 'r03'], biome: null, tile: null, depth: 0, ceil: null,
-    theme: 'Laberinto original ampliado: arquitectura monumental, ruinas, corredores, secretos, expediciones humanas y territorios peligrosos.',
-    hazards: ['Grievers', 'el Verdugo del Paso', 'trampas', 'derrumbes', 'noche'],
-    creatures: ['Grievers', 'especies de la M6', 'el Verdugo'],
+    regions: ['r01', 'r02', 'r03', 'r04'], biome: null, tile: null, depth: 0, ceil: null,
+    theme: 'Laberinto original ampliado: arquitectura monumental, ruinas, corredores, edificios de varias plantas, secretos, expediciones humanas, territorios peligrosos y, bajo tierra, el Bosque Hundido.',
+    hazards: ['Grievers', 'el Verdugo del Paso', 'trampas', 'derrumbes', 'noche', 'oscuridad y raíces del subsuelo'],
+    creatures: ['Grievers', 'especies de la M6', 'el Verdugo', 'acechadores y fauna del Bosque Hundido'],
     access: ['el ascensor de El Área'],
     exits: ['la Huida (CRUEL)'],
-    shortcuts: ['la Puerta de Hierro (palanca hacia las Murallas)', 'pasos secretos de la R3'],
-    ambient: { dayNight: true, weather: true, note: 'ciclo de día y noche, lluvia y niebla por bioma' },
+    shortcuts: ['la Puerta de Hierro (palanca hacia las Murallas)', 'pasos secretos de la R3', '(previsto) escala de raíces que sólo se suelta desde abajo'],
+    ambient: { dayNight: true, weather: true, note: 'ciclo de día y noche, lluvia y niebla por bioma; en el subsuelo, sin día ni noche' },
+    /* Niveles físicos DENTRO del piso 1 (no son pisos): `plane` es el plano del motor (FL.SURFACE / FL.UNDER).
+       Distinción del §2: piso general (este) · región (regions.js) · sector · bioma · nivel arquitectónico
+       (planta de un edificio, vertical.js) · altura física (z) · subsuelo (plano 1) · sala (salas ocultas). */
+    levels: [
+      { id: 'superficie', name: 'Superficie', plane: 0, regions: ['r01', 'r02', 'r03'], note: 'incluye plantas altas, balcones y azoteas de la R3 (vertical.js): siguen dentro de los muros del Laberinto' },
+      { id: 'subsuelo', name: 'Subsuelo', plane: 1, regions: ['r04'], status: 'primera-zona', depth: 30, ceil: 19, biome: 'hundido', tile: 10,
+        note: 'túneles de CRUEL (Huida) y el Bosque Hundido; se baja por la Bajada de las Raíces (r03.s06) y el Pozo del Distrito (r03.s05) y se vuelve por las mismas bocas',
+        todo: ['ríos y agua corriente', 'fauna propia (EXP-02)', 'más claros y sectores', 'atajo de subida', 'medición en un móvil físico'] },
+    ],
     todo: [],
   },
   {
-    n: 2, id: 'piso2', name: 'El Bosque Hundido', status: 'primera-zona', plane: 1,
-    regions: ['r04'], biome: 'hundido', tile: 10, depth: 30, ceil: 19,
-    theme: 'Vegetación gigantesca, raíces, árboles subterráneos, depredadores, fauna, ríos y humedad.',
-    hazards: ['oscuridad', 'raíces', 'depredadores'],
-    creatures: ['acechadores', 'Grievers comunes', 'fauna del piso (EXP-02)'],
-    access: ['la Bajada de las Raíces (r03.s06)', 'el Pozo del Distrito (r03.s05)'],
-    exits: ['las mismas dos bocas, de subida'],
-    shortcuts: ['(previsto) escala de raíces que sólo se suelta desde abajo'],
-    ambient: { dayNight: false, weather: false, note: 'sin día ni noche: luz de hongos, esporas, goteo y bosque (bioma «hundido»)' },
-    todo: ['ríos y agua corriente', 'fauna propia (EXP-02)', 'más claros y sectores', 'atajo de subida', 'medición en un móvil físico'],
-  },
-  {
-    n: 3, id: 'piso3', name: 'Las Cisternas Abisales', status: 'arquitectura', plane: null,
+    n: 2, id: 'piso2', name: 'Las Cisternas Abisales', status: 'arquitectura', plane: null,
     regions: [], biome: null, tile: null, depth: 70, ceil: 24,
     theme: 'Ruinas inundadas, mecanismos antiguos, puentes, agua profunda y criaturas acuáticas.',
     hazards: ['agua profunda', 'corrientes', 'compuertas', 'puentes que ceden'],
@@ -85,7 +87,7 @@ export const FLOORS = [
     todo: ['generador', 'agua navegable', 'mecanismos', 'criaturas', 'materiales', 'sonido', 'pruebas'],
   },
   {
-    n: 4, id: 'piso4', name: 'El Glaciar Hueco', status: 'arquitectura', plane: null,
+    n: 3, id: 'piso3', name: 'El Glaciar Hueco', status: 'arquitectura', plane: null,
     regions: [], biome: null, tile: null, depth: 120, ceil: 30,
     theme: 'Cavernas congeladas, temperaturas extremas, tormentas localizadas, estructuras de hielo y criaturas adaptadas.',
     hazards: ['frío (temperatura)', 'hielo resbaladizo', 'tormentas localizadas', 'grietas'],
@@ -97,7 +99,7 @@ export const FLOORS = [
     todo: ['generador', 'temperatura', 'superficies de hielo', 'tormentas', 'criaturas', 'materiales', 'sonido', 'pruebas'],
   },
   {
-    n: 5, id: 'piso5', name: 'La Fundición Olvidada', status: 'arquitectura', plane: null,
+    n: 4, id: 'piso4', name: 'La Fundición Olvidada', status: 'arquitectura', plane: null,
     regions: [], biome: null, tile: null, depth: 170, ceil: 28,
     theme: 'Antiguas estructuras industriales, hornos, calor extremo, lava, mecanismos y criaturas especiales.',
     hazards: ['calor (temperatura)', 'lava', 'mecanismos', 'vapor'],
@@ -109,7 +111,7 @@ export const FLOORS = [
     todo: ['generador', 'lava', 'temperatura', 'mecanismos', 'criaturas', 'materiales', 'sonido', 'pruebas'],
   },
   {
-    n: 6, id: 'piso6', name: 'La Necrópolis Subterránea', status: 'arquitectura', plane: null,
+    n: 5, id: 'piso5', name: 'La Necrópolis Subterránea', status: 'arquitectura', plane: null,
     regions: [], biome: null, tile: null, depth: 220, ceil: 22,
     theme: 'Tumbas monumentales, criptas, arquitectura funeraria, oscuridad, secretos y criaturas desconocidas.',
     hazards: ['oscuridad total', 'criptas selladas', 'trampas funerarias'],
@@ -139,6 +141,7 @@ export function validateFloors(REGIONS = null) {
     if (f.status !== 'jugable' && !f.todo.length) errs.push(`piso ${f.n}: no está terminado y no dice qué falta`);
     if (REGIONS) for (const r of f.regions) if (!REGIONS[r]) errs.push(`piso ${f.n}: región ${r} desconocida`);
   });
-  if (FLOORS.length !== 6) errs.push(`hay ${FLOORS.length} pisos (deben ser 6)`);
+  if (FLOORS.length !== 5) errs.push(`hay ${FLOORS.length} pisos (deben ser 5: el 1 jugable y 2–5 en arquitectura)`);
+  for (const l of FLOORS[0].levels || []) if (REGIONS) for (const r of l.regions) if (!REGIONS[r]) errs.push(`nivel ${l.id}: región ${r} desconocida`);
   return errs;
 }

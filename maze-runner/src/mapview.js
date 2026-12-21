@@ -90,7 +90,7 @@ export class MapView {
     const tools = document.createElement('div');
     tools.className = 'map-tools';
     const T = [['close', 'close', 'Cerrar el mapa'], ['in', 'plus', 'Acercar'], ['out', 'minus', 'Alejar'], ['center', 'center', 'Centrar en mí'],
-      ['fit', 'fit', 'Ajustar todo el mapa'], ['floor', 'layers', 'Cambiar de piso'], ['regions', 'region', 'Regiones'], ['squads', 'squad', 'Escuadras'], ['mark', 'point', 'Marcar']];
+      ['fit', 'fit', 'Ajustar todo el mapa'], ['floor', 'layers', 'Superficie / subsuelo'], ['regions', 'region', 'Regiones'], ['squads', 'squad', 'Escuadras'], ['mark', 'point', 'Marcar']];
     tools.innerHTML = T.map(([k, ic, t]) => `<button type="button" data-mv="${k}" title="${t}" aria-label="${t}">${icon(ic)}</button>`).join('');
     wrap.appendChild(tools);
     const sideEl = document.createElement('div');
@@ -286,7 +286,7 @@ export class MapView {
       if (!b && other !== p.floor) { this.hint.textContent = other ? 'Aún no has estado bajo tierra' : 'Aún no has estado en la superficie'; return; }
       v.vf = other; v.follow = other === p.floor; this._floorBtn();
       this._tool('fit'); if (other === p.floor) { v.cx = p.x; v.cy = p.y; v.follow = true; this.render(); }
-      this.hint.textContent = other === p.floor ? '' : `Viendo ${other ? 'bajo tierra' : 'la superficie'} · «centrar» vuelve a tu piso`;
+      this.hint.textContent = other === p.floor ? '' : `Viendo ${other ? 'el subsuelo' : 'la superficie'} · «centrar» vuelve a donde estás`;
     }
     else if (t === 'fit' || t === 'all') { v.follow = false; v.size = this._fitSize(); const b = this._bounds(); v.cx = (b.x0 + b.x1) / 2; v.cy = (b.y0 + b.y1) / 2; this.render(); }
     else if (t === 'mark') this._setMode(this.mode === 'mark' ? null : 'mark');

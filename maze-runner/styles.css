@@ -751,6 +751,7 @@ html.force-land.short #toast { font-size: 11.5px; }
 :root { --serif: "Cinzel", "Cormorant Garamond", "Trajan Pro", Georgia, "Times New Roman", serif;
   --serif2: "Cormorant Garamond", Georgia, "Times New Roman", serif; }
 #titleFade { position: absolute; inset: 0; z-index: 29; background: #000; opacity: 0; pointer-events: none; transition: opacity .25s linear; }
+#titleFade .prep-pj { position: absolute; left: 0; right: 0; bottom: 18%; text-align: center; color: #d9cfb8; font: 600 15px/1.4 system-ui, sans-serif; letter-spacing: .08em; opacity: .85; }
 #menus.title-mode::after {
   background:
     linear-gradient(90deg, rgba(3,4,5,.86) 0%, rgba(3,4,5,.55) 34%, rgba(3,4,5,0) 62%),

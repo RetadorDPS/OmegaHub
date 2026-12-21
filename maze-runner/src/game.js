@@ -1,5 +1,5 @@
 import { equiparConjunto, CONJUNTOS_PRUEBA, darEquipoTripo } from './arsenal11.js';
-import { prepararEnsayo, PERSONAJES } from './tripo01.js';
+import { prepararEnsayo, PERSONAJES, precargarTripo, tripoListo } from './tripo01.js';
 import { portada } from './portada06.js';
 /* =============================================================
    Maze Runner Mobile — bucle de juego, ciclo día/noche y reglas
@@ -293,6 +293,22 @@ export class Game {
   /* ---------------------------------------------------------- partida */
 
   async startRun(opts = {}) {
+    // M14 §8: se entra con Mateo o Iria ya puestos. Si su cuerpo o el actor con esqueleto aún no han llegado
+    // (primer arranque con mala red), fundido a negro con aviso hasta que estén (como mucho 9 s); nunca se
+    // enseña entretanto otro protagonista.
+    if (this._arrancando) return;
+    {
+      const pj = PERSONAJES.some((x) => x.id === opts.resume?.player?.personaje) ? opts.resume.player.personaje
+        : PERSONAJES.some((x) => x.id === opts.personaje) ? opts.personaje : PERSONAJES[0].id;
+      const cuerpo = precargarTripo(pj);
+      if (this.renderer?.esperarProtagonista && (!tripoListo(pj) || !this.renderer.actorListo())) {
+        this._arrancando = true;
+        const fe = this._fadeEl;
+        if (fe) { fe.style.opacity = '1'; fe.innerHTML = `<div class="prep-pj">Preparando a ${PERSONAJES.find((x) => x.id === pj).name}…</div>`; }
+        try { await this.renderer.esperarProtagonista(cuerpo, 9000); } finally { this._arrancando = false; }
+        if (fe) setTimeout(() => { if (fe.style.opacity === '0') fe.innerHTML = ''; }, 400);
+      }
+    }
     this.setMapLive?.(false);
     this.audio.init();
     this.audio.setEnabled(opts.sound !== false);
@@ -444,6 +460,7 @@ export class Game {
     if (!resume) startFresh(this);
     // M12: el personaje (Mateo o Iria) va en la partida; las de antes, Mateo
     if (!PERSONAJES.some((x) => x.id === this.player.personaje)) this.player.personaje = PERSONAJES.some((x) => x.id === opts.personaje) ? opts.personaje : PERSONAJES[0].id;
+    precargarTripo(this.player.personaje);   // M14 §8
     // M12: equipo inicial TEMPORAL de las partidas nuevas: Fragua en la mano y Marea en la mochila
     if (!resume && !this._coopRun && !this._expRun && !this._trialRun) {
       darEquipoTripo(this);
