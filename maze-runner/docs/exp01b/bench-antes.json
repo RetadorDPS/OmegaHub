@@ -1,0 +1,95 @@
+{
+ "label": "antes",
+ "BASE": "http://127.0.0.1:8030/old/",
+ "laps": [
+  [
+   {
+    "id": "R1 · centro",
+    "arriveMax": 383,
+    "med": 267,
+    "p95": 383,
+    "fps": 3.7,
+    "calls": 256,
+    "tris": 82566,
+    "geos": 710,
+    "tex": 120,
+    "blocks": 6,
+    "heapMB": 116,
+    "profile": null
+   },
+   {
+    "id": "r02.s05 · La Gran Plaza",
+    "arriveMax": 1967,
+    "med": 133,
+    "p95": 350,
+    "fps": 7.5,
+    "calls": 202,
+    "tris": 63219,
+    "geos": 1020,
+    "tex": 156,
+    "blocks": 35,
+    "heapMB": 143,
+    "profile": null
+   },
+   {
+    "id": "R1 · vuelta al inicio",
+    "arriveMax": 1367,
+    "med": 117,
+    "p95": 133,
+    "fps": 8.6,
+    "calls": 177,
+    "tris": 95497,
+    "geos": 811,
+    "tex": 212,
+    "blocks": 0,
+    "heapMB": 134,
+    "profile": null
+   }
+  ],
+  [
+   {
+    "id": "R1 · centro",
+    "arriveMax": 167,
+    "med": 100,
+    "p95": 117,
+    "fps": 10,
+    "calls": 177,
+    "tris": 96338,
+    "geos": 811,
+    "tex": 212,
+    "blocks": 0,
+    "heapMB": 115,
+    "profile": null
+   },
+   {
+    "id": "r02.s05 · La Gran Plaza",
+    "arriveMax": 300,
+    "med": 117,
+    "p95": 150,
+    "fps": 8.6,
+    "calls": 280,
+    "tris": 79649,
+    "geos": 1041,
+    "tex": 216,
+    "blocks": 30,
+    "heapMB": 132,
+    "profile": null
+   },
+   {
+    "id": "R1 · vuelta al inicio",
+    "arriveMax": 250,
+    "med": 83,
+    "p95": 100,
+    "fps": 12,
+    "calls": 179,
+    "tris": 97526,
+    "geos": 827,
+    "tex": 217,
+    "blocks": 0,
+    "heapMB": 131,
+    "profile": null
+   }
+  ]
+ ],
+ "errors": []
+}
