@@ -34,7 +34,13 @@
 >   - acústica: material de muro «roca viva con raíces» (`acoustics.js`);
 >   - **`src/data/floors.js`:** los 6 pisos con estado, qué guarda la partida de cada uno y estado ambiental. El 1 es jugable y el 2 es una primera zona, no terminado. **Los pisos 3–6 son sólo arquitectura: no se generan**;
 >   - `tools/test-hundido.mjs` 16/16; capturas en `docs/exp01b/hundido-*.jpg`.
-> - **Después:** parkour vertical, ecosistema (§10) y acústica (§11), mediciones de rendimiento, capturas por sector e informe con los 15 entregables.
+> - **EXP01B.10 · preparación del ecosistema vivo (§10)** (sw `f7c7-exp01b-7`; `src/ecoprep.js`, `world.ecoPrep()`; detalle en `docs/exp01b/ECOSISTEMA.md`):
+>   - capa de datos para la EXP-02. Se construye a petición, no se guarda y **no cambia nada del mundo** (10 semillas). Ningún sistema del juego la usa todavía;
+>   - por sector: red de navegación con la holgura de cada tramo, territorios, rondas cerradas (casa → comida → agua → descanso) de día o de noche y unidas entre sí y con las entradas, cruces, zonas de caza según la dieta, descanso, guaridas, agua (real o por vestir), huidas a dos entradas rodeando a los depredadores, emboscadas mirando a las rondas, aparición nocturna, comida y refugios de animales donde uno grande no cabe;
+>   - **enfrentamientos antes de que llegue el jugador** (caza, rivales, carroña, intrusos), con animales heridos que se podrán salvar;
+>   - **minotauros aventureros:** talla (radio 1,3 u, alto 3,4 u), un centro por sector, rutas entre sectores y bajadas con sus estrechos, y un recorrido por región. En la R3, 88 de 100 pasos caben sin estrecharse;
+>   - `tools/test-ecoprep.mjs` 14/14; mapas en `docs/exp01b/eco-*.png`; unos 0,3 s en Node.
+> - **Después:** acústica (§11), parkour vertical, mediciones de rendimiento, capturas por sector e informe con los 15 entregables. EXP01B.5, .6 y .10 están sin desplegar.
 > - **Sin medir en un móvil físico.**
 
 > **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026 · §1–§9 CERRADA.** Encargo literal: `misiones/EXP01_fase_critica_estructura_camara.md`. Informe con antes/después y regresión: **[docs/exp01/INFORME_FASE_CRITICA.md](../exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`, cierre `69fddce`, **en producción: `dpl_8yguYk33BaZLZAP1Y4aNjuTweJWW`, sw `f7c6-exp01-1` (verificado)**; vuelta atrás `dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`.

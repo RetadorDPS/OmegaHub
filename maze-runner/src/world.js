@@ -23,6 +23,7 @@ import { buildExploreLayer } from './exploreworld.js';
 import { carveHollows } from './hollows.js';
 import { placeRefugios } from './refugios.js';
 import { placeVestido } from './vestido.js';
+import { buildEcoPrep } from './ecoprep.js';
 import { buildPopulation } from './population.js';
 import { buildParkourLayer } from './parkour.js';
 import { sectorName, isLegacy } from './sectors.js';
@@ -115,6 +116,9 @@ export class World {
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */
+  /** EXP-01B §10: rutas, territorios, caza, agua, huidas… para la EXP-02 (a petición; datos de la generación, no se guardan). */
+  ecoPrep() { if (this._ecoprep === undefined) this._ecoprep = World.legacyOnly ? null : buildEcoPrep(this, { T, DIL }); return this._ecoprep; }
+
   doorAt(di) { return di >= GATE_BASE ? this.gates[di - GATE_BASE] : this.doors[di]; }
 
   /* ============================================================
