@@ -46,7 +46,8 @@
 >   - `roomGraph()` da las conexiones entre habitaciones;
 >   - medido: tras una pared, más bajo (48/48, mediana −9 dB) y más apagado que en el corredor abierto a la misma distancia; un portón abierto deja pasar unos 42 dB más que cerrado;
 >   - `tools/test-acustica.mjs` 20/20.
-> - **Después:** regresión y despliegue de EXP01B.5, .6, .10 y .11; luego parkour vertical, mediciones de rendimiento (§13), capturas por sector e informe con los 15 entregables.
+> - **Etapa EXP01B.5+.6+.10+.11 desplegada** (`331180b`, sw `f7c7-exp01b-7`, **`dpl_2BKLip8KWProaYuQFRyYRuJXHi9v`, verificado: dominio, versión y APK**; vuelta atrás `dpl_8bnMAj4wMcZNGQGZSJDyfjYJfxBH`). Regresión de 20 pruebas en verde, incluida `test-camwall` (0 de 18 288 fotogramas).
+> - **Después:** mediciones de rendimiento antes/después (§13), capturas por sector, parkour vertical e informe con los 15 entregables.
 > - **Sin medir en un móvil físico.**
 
 > **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026 · §1–§9 CERRADA.** Encargo literal: `docs/continuidad/misiones/EXP01_fase_critica_estructura_camara.md`. Informe con antes/después y regresión: **[docs/exp01/INFORME_FASE_CRITICA.md](docs/exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `docs/continuidad/checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`, cierre `69fddce`, **en producción: `dpl_8yguYk33BaZLZAP1Y4aNjuTweJWW`, sw `f7c6-exp01-1` (verificado)**; vuelta atrás `dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`.
