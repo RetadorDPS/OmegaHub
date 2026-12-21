@@ -192,7 +192,7 @@ for (const [name, hour, expr, opt = {}] of SCENES) {
       const rc = new THREE.Raycaster();
       rc.setFromCamera(new THREE.Vector2(px / cv.clientWidth * 2 - 1, -(py / cv.clientHeight * 2 - 1)), R.camera);
       const path = (o) => { const n = []; for (let q = o; q && n.length < 6; q = q.parent) n.push((q.name || q.type) + (q.userData && Object.keys(q.userData).length ? '{' + Object.keys(q.userData).join(',') + '}' : '')); return n.join(' < '); };
-      return rc.intersectObjects(R.scene.children, true).filter((h) => h.object.visible).slice(0, 4).map((h) => {
+      return rc.intersectObjects(R.scene.children, true).filter((h) => h.object.visible && !h.object.isPoints && !h.object.isSprite && !h.object.isLine).slice(0, 4).map((h) => {
         const m = Array.isArray(h.object.material) ? h.object.material[0] : h.object.material;
         return { d: +h.distance.toFixed(2), path: path(h.object), mat: m?.name || m?.type, map: m?.map?.image?.src?.slice(-40) || (m?.map ? 'canvas' : null), color: m?.color?.getHexString?.(), inst: h.instanceId, alphaTest: m?.alphaTest, tris: h.object.geometry?.index ? h.object.geometry.index.count / 3 : h.object.geometry?.attributes.position.count / 3 };
       });

@@ -142,14 +142,15 @@ function mossTexture() {
       const y = H - Math.pow(Math.random(), 1.7) * H * (0.55 + 0.45 * Math.abs(Math.sin(x * 0.03) * Math.sin(x * 0.011 + 1)));
       const r = 1 + Math.random() * 3.2;
       const l = 18 + Math.random() * 22;
-      g.fillStyle = `hsla(${78 + Math.random() * 30},${40 + Math.random() * 25}%,${l}%,${0.55 + Math.random() * 0.45})`;
+      // EXP-01C §9: verde oliva apagado (antes 40–65 % de saturación: al sol y con ACES se leía como un seto de neón)
+      g.fillStyle = `hsla(${70 + Math.random() * 24},${20 + Math.random() * 16}%,${l * 0.85}%,${0.55 + Math.random() * 0.45})`;
       g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
       if (x < 6) { g.beginPath(); g.arc(x + W, y, r, 0, 6.283); g.fill(); }
       if (x > W - 6) { g.beginPath(); g.arc(x - W, y, r, 0, 6.283); g.fill(); }
     }
     // brotes claros
     for (let i = 0; i < 240; i++) {
-      g.fillStyle = `hsla(${70 + Math.random() * 20},55%,${40 + Math.random() * 15}%,0.8)`;
+      g.fillStyle = `hsla(${66 + Math.random() * 20},32%,${34 + Math.random() * 12}%,0.8)`;
       g.fillRect(Math.random() * W, H - Math.random() * H * 0.6, 1, 1 + Math.random() * 2);
     }
   });
@@ -280,7 +281,7 @@ export function buildWallDecor(world, floor, opts = {}) {
         if (rng.chance(MOSS[bio])) {
           const w = Math.min(left + right + 1, 1 + rng.range(0, 2.2));
           const [ax, az, bx, bz] = place(w, rng.range(-0.4, 0.4));
-          const hh = 0.5 + rng.range(0, 1.8);
+          const hh = 0.35 + rng.range(0, 1.05);   // EXP-01C: musgo a ras de suelo (antes hasta 2,3 u: parecía un seto)
           const t = 0.8 + rng.range(0, 0.35);
           const u0 = rng.range(0, 1);
           moss.add(ax + nx * o, az + nz * o, bx + nx * o, bz + nz * o, -0.05, hh, nx, nz,

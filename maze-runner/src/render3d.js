@@ -739,6 +739,26 @@ export class Renderer {
     this._surfKey = `${on}:${lib.level.std}:${lib.level.noTile}:${lib.level.arm}:${lib.level.ntGrad}`;
   }
 
+  /** EXP-01C §13: piedra de los hitos monumentales (colosos, arcos, torres). Antes tomaba el
+      mapa de wallMat[8], que con las superficies nuevas es la foto de la fortaleza a la escala
+      del muro: la estatua salía gris azulada y sin relación con la arenisca del sector. Ahora
+      es la arenisca de los Colosos (CC0, 7,2 m por foto; las UV de landmarks3d van a 4 m). */
+  _landmarkStone() {
+    const base = (this._baseMats?.wall[8] || this.wallMat[8] || this.wallMat[3]).map;
+    const m = new THREE.MeshLambertMaterial({ map: base, vertexColors: true, color: 0xf0e4d0 });
+    if (this.surfacesOn === false) return m;
+    const res = this.surf?.level?.res || '1k', L = new THREE.TextureLoader();
+    const load = (k, srgb) => L.load(`textures/pbr/${res}/arenisca_${k}.webp`, (t) => {
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4 / 7.2, 4 / 7.2);
+      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.anisotropy = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+      if (srgb) m.map = t; else { m.normalMap = t; m.normalScale.set(0.8, 0.8); }
+      m.needsUpdate = true;
+    });
+    load('d', true); load('n', false);
+    return m;
+  }
+
   /** EXP-01C §15: ajustes «Materiales» (false = los de antes) y «Texturas» ('512'|'1k'|'2k'|null). */
   setSurfaceOptions({ on = this.surfacesOn !== false, res = this.surf?._texRes ?? null } = {}) {
     this.surfacesOn = on;
@@ -1094,7 +1114,8 @@ export class Renderer {
     // al bajar de perfil SOLO (Automático) tampoco se toca: se queda como estaba
     const cast = this._castFixed ?? ms0 > 0;
     if (this.sun.castShadow !== cast) this.sun.castShadow = cast;
-    this.renderer.shadowMap.autoUpdate = on || !cast;
+    this._shadowAU = on || !cast;
+    this.renderer.shadowMap.autoUpdate = this._shadowAU && !this._sunOff;
     this.sun.shadow.intensity = on ? 1 : 0;
     const ms = ms0 || 1024;
     if (this.sun.shadow.mapSize.x !== ms) {
@@ -2104,7 +2125,7 @@ export class Renderer {
         // EXP-01B: hitos monumentales de la Región 3 (colosos, arcos, torres, raíces, el gran árbol)
         if (world.landmarks?.length) {
           this.lmMats = this.lmMats || {
-            stone: new THREE.MeshLambertMaterial({ map: (this.wallMat[8] || this.wallMat[3]).map, vertexColors: true }),
+            stone: this._landmarkStone(),
             wood: new THREE.MeshLambertMaterial({ color: 0x8a6a4e, vertexColors: true }),
           };
           const lmk = buildLandmarks(world, f, this.lmMats);
@@ -3044,6 +3065,11 @@ export class Renderer {
     const sunCol = mix3([1, 0.95, 0.86], [1, 0.62, 0.36], smooth(0.75, 1, sunT));
     this._setSRGB(this.sun.color, mix3(sunCol, [0.55, 0.68, 1], moonK));
     this.sun.intensity = under ? 0 : (5.2 * dayK + 1.25 * moonK) * introK * (1 - 0.65 * rain) * bm.sun;
+    // EXP-01C: bajo tierra el sol no alumbra; su mapa de sombras se seguía
+    // recalculando cada fotograma (en el Bosque Hundido, 548k triángulos de
+    // árboles en la pasada de sombra). Sin cambiar castShadow: no recompila.
+    this._sunOff = under;
+    { const au = (this._shadowAU ?? true) && !under; if (this.renderer.shadowMap.autoUpdate !== au) this.renderer.shadowMap.autoUpdate = au; }
 
     this._setSRGB(this.hemi.color, mix3([0.34, 0.42, 0.62], top.map((c) => Math.min(1, c * 1.4 + 0.25)), dayK));
     this.hemi.groundColor.setHex(a.hemiGround);

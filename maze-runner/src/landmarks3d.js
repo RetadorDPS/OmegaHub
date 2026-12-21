@@ -54,7 +54,12 @@ function limb(a, b, r0, r1, k = 1) {
 function coloso(l) {
   const H = l.h, b = l.base || 5, s = (H - b) / 36, parts = [];
   const knee = b + 9 * s, hip = b + 16 * s, sh = b + 28 * s, z = 0;
-  parts.push(place(cyl(5.4 * s, 7.2 * s, knee - b, 12, 0.9), 0, b + (knee - b) / 2, z));            // bajo del manto
+  // EXP-01C §13: el pedestal es de 4×4 u y el bajo del manto medía 7,2·s de radio (5–8 u):
+  // la estatua quedaba como una campana flotando sobre el nicho. Ahora el manto se recoge
+  // en los pies, que apoyan en una cornisa sobre el pedestal, y se abre hacia la rodilla.
+  parts.push(place(box(4.6, 0.6, 4.6, 0.86), 0, b + 0.3, z));                                        // cornisa del pedestal
+  parts.push(place(cyl(2.05, 2.05, 0.9, 12, 0.84), 0, b + 0.6 + 0.45, z));                           // pies y repulgo
+  parts.push(place(cyl(5.4 * s, 2.05, knee - b - 1.5, 12, 0.9), 0, b + 1.5 + (knee - b - 1.5) / 2, z)); // bajo del manto
   parts.push(place(cyl(4.6 * s, 5.4 * s, hip - knee, 12, 0.93), 0, knee + (hip - knee) / 2, z));     // manto
   parts.push(place(cyl(5.2 * s, 4.4 * s, sh - hip, 12, 0.96), 0, hip + (sh - hip) / 2, z));          // pecho, más ancho arriba
   parts.push(place(box(12.5 * s, 2.6 * s, 5.4 * s, 0.9), 0, sh, z));                                  // hombros

@@ -249,6 +249,12 @@ export class BiomeDress {
     this.clear();
   }
 
+  /** EXP-01C: distancia a la que el árbol del paquete pasa al árbol sencillo. Bajo
+      tierra (Bosque Hundido, niebla densa) también en Alto/Ultra: los árboles eran
+      285k de los 428k triángulos de la vista y más allá de ~44 u la niebla ya los
+      vuelve siluetas. En la superficie, lo que diga el perfil (0 = nunca). */
+  _treeNear(f) { return this.treeNear || (f === 1 ? 44 : 0); }
+
   /** Cada fotograma: crea (uno) y libera bloques; aplica oclusión y cercanía. */
   update(cam, floor, vis, day = 1, dt = 0.016) {
     if (!this.ready || !this.bio) return;
@@ -274,7 +280,7 @@ export class BiomeDress {
         const seen = !vis || vis.rectVisible(ix * CH, iy * CH, (ix + 1) * CH, (iy + 1) * CH);
         c2.g.visible = seen && c2.ready !== false;
         if (c2.small) c2.small.visible = d < this.near;
-        if (c2.far) { const nearT = d < this.treeNear; c2.trees.visible = nearT; c2.far.visible = !nearT; }
+        if (c2.far) { const nearT = d < this._treeNear(floor); c2.trees.visible = nearT; c2.far.visible = !nearT; }
       } else if (d < bestD && data.props.length) { bestD = d; best = [ix, iy, key, data]; }
     }
     for (const [key, ch] of this.chunks) {
@@ -326,7 +332,7 @@ export class BiomeDress {
   _build(f, ix, iy, data) {
     const P = prims(), Mt = this.mats, w = this.world, bio = this.bio;
     const big = {}, small = {}, far = {};
-    const lod = this.treeNear > 0;   // perfiles modestos: árbol sencillo de lejos (ver bioTreeNear)
+    const lod = this._treeNear(f) > 0;   // perfiles modestos: árbol sencillo de lejos (ver bioTreeNear)
     const acc = (set, name) => set[name] || (set[name] = new Acc(name === 'plant' || name === 'blade' || name === 'cloth' || name === 'drape'));
     const inst = new Map();     // pieza de naturaleza → [matrices, color]
     const put = (lib, name, m4, tint, isSmall) => {
@@ -427,7 +433,7 @@ export class BiomeDress {
           const hgt = Math.min(pr.wh || 8, 3 + (v % 5)), wid = 1 + (v % 3) * 0.5;
           const top = Math.min((pr.wh || 8) - 0.1, (pr.z || 2) + hgt * 0.5);
           const bot = Math.max(0.3, top - hgt);
-          acc(big, 'drape').add(P.plane, M(x - (pr.dx || 0) * 0.04, bot, z - (pr.dy || 0) * 0.04, a, wid, top - bot, 1), [0.78, 0.84, 0.66], (y) => (1 - y) * 0.6, wid / 2.2, (top - bot) / 2.6);
+          acc(big, 'drape').add(P.plane, M(x - (pr.dx || 0) * 0.04, bot, z - (pr.dy || 0) * 0.04, a, wid, top - bot, 1), [0.64, 0.7, 0.54], (y) => (1 - y) * 0.6, wid / 2.2, (top - bot) / 2.6);
           break;
         }
         case 'mossDrape': {

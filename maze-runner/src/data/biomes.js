@@ -342,7 +342,9 @@ export const BIOME_CATALOG = {
     geometry: ['troncos hasta el techo', 'raíces colgantes', 'claros', 'sendas entre raíces', 'hongos luminosos'],
     vegetation: { wallFloraMul: 1.5, extraMix: [['Fern_1', 3], ['Mushroom_Common', 3], ['Plant_1', 1]] },
     // bajo tierra no hay sol: la luz ambiente es la de los hongos (verde azulada)
-    light: { day: { sun: 0, hemi: 1.05, tint: [1.12, 1.42, 0.98] }, night: { sun: 0, hemi: 1.05, tint: [1.12, 1.42, 0.98] } },
+    // EXP-01C §5/§10: un punto más de luz de hongos (1,05 → 1,3): el suelo quedaba casi
+    // negro y la oscuridad escondía el escenario en vez de crear ambiente
+    light: { day: { sun: 0, hemi: 1.3, tint: [1.12, 1.42, 0.98] }, night: { sun: 0, hemi: 1.3, tint: [1.12, 1.42, 0.98] } },
     fog: { day: 1.0, night: 1.0, tint: [0.92, 1.04, 1.0] },
     particles: { day: { kind: 'spores', n: 90 }, night: { kind: 'spores', n: 90 } },
     water: { puddles: 0.0 },
