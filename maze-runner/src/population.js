@@ -84,6 +84,45 @@ class Population {
     for (const q of [...this.lairs, ...this.stashes]) this.byId.set(q.id, q);
   }
 
+  /** EXP-01B: lo que se talla después de la población (espacios, refugios, vestido…)
+      reserva suelo en la capa de biomas, y al rehacerse ese bloque puede caer un
+      obstáculo nuevo encima de una aparición ya elegida (semilla 7, r03.s06). Al
+      final de World.build, cada aparición que quede en suelo bloqueado se mueve al
+      punto libre más cercano de su sector (mismo id, sin azar; nada más cambia). */
+  settle() {
+    const w = this.w, T = this.T, moved = [];
+    const prev = w.pkCtx; w.pkCtx = null;
+    try {
+      for (const sp of this.allSpawns()) {
+        const f = sp.floor || 0;
+        if (!w.circleBlocked(f, sp.x, sp.y, 0.4)) continue;
+        const reg = w.region[f][Math.floor(sp.y) * w.W + Math.floor(sp.x)];
+        const ok = (x, y) => {
+          if (x < 1 || y < 1 || x >= w.W - 1 || y >= w.H - 1) return false;
+          const i = Math.floor(y) * w.W + Math.floor(x);
+          if (w.grid[f][i] !== T.FLOOR || w.region[f][i] !== reg || w.ex?.masked?.(f, i)) return false;
+          return !w.circleBlocked(f, x, y, 0.6);
+        };
+        let hit = null;
+        for (let r = 0.5; r <= 6 && !hit; r += 0.5) {
+          const n = Math.max(8, Math.round(r * 8));
+          for (let k = 0; k < n; k++) {
+            const a = (k / n) * Math.PI * 2, x = sp.x + Math.cos(a) * r, y = sp.y + Math.sin(a) * r;
+            if (ok(x, y)) { hit = [x, y]; break; }
+          }
+        }
+        if (hit) {
+          const ox = sp.x, oy = sp.y;
+          moved.push(sp.id); sp.x = Math.round(hit[0] * 100) / 100; sp.y = Math.round(hit[1] * 100) / 100;
+          // el encuentro de ese grupo se mueve con él (si estaba centrado en la aparición)
+          for (const e of this.encounters) if (e.members?.includes(sp.id) && e.floor === f && Math.abs(e.x - ox) < 0.01 && Math.abs(e.y - oy) < 0.01) { e.x = sp.x; e.y = sp.y; }
+        }
+      }
+    } finally { w.pkCtx = prev; }
+    this.settled = moved;
+    return moved;
+  }
+
   /** Todos los puntos de aparición, en orden estable (sector, luego k; la capa 2 al final). */
   allSpawns() {
     const out = [];

@@ -13,15 +13,16 @@ La R3 ya tenía muros de 14 a 29 u, abismos con puentes y las estructuras genér
 
 | Dónde | Qué | Altura | Peldaños |
 |---|---|---|---|
-| Distrito Sepultado | En cada casa de dos plantas donde cabe: **escalera interior** pegada a un muro lateral y **planta alta de madera** (tablero, vigas, pies derechos y barandilla con hueco en la llegada) apoyada en el muro del fondo, lejos de la puerta. Arriba hay un cofre o unos restos, una vez por partida. | 3,2 u | 7 × 0,4 u |
-| Avenida de los Colosos | 2 **escalinatas monumentales** de 4 u de ancho hasta un **balcón** de piedra pegado al muro (cuerpo macizo, cornisa, ménsulas y pretil), con mirador de 70 u. | 3,6 u | 8 × 0,4 u |
+| Distrito Sepultado | En cada casa de dos plantas donde cabe: **escalera interior** y **planta alta de madera** (tablero, vigas, pies derechos y barandilla con hueco en la llegada) apoyada en un muro, lejos de la puerta. Si el muro entero no está libre, la planta ocupa un tramo de 10 u junto a una esquina, con barandilla también en el canto que queda al aire. Arriba hay un cofre o unos restos, una vez por partida. | 3,2 u | 7 × 0,4 u |
+| Avenida de los Colosos | 2 **escalinatas monumentales** de 4 u de ancho hasta un **balcón** de piedra pegado al muro (cuerpo macizo, cornisa, ménsulas y pretil), con mirador de 70 u. El pretil sigue por los cantos que no tocan muro. | 3,6 u | 8 × 0,4 u |
 | Murallas Huecas | 2 **adarves** con escalinata de 2,6 u y mirador de 55 u. | 3,6 u | 8 × 0,4 u |
 | Galerías | 1 **balconada** con escalinata de 2,4 u y mirador de 45 u. | 3,6 u | 8 × 0,4 u |
 
 Cifras en 10 semillas:
-- 92 de 140 casas de dos plantas tienen escalera y planta alta. Las demás no caben (miden menos de 6 × 10 u por dentro), o tienen dentro un recurso, una grieta secreta, un puesto o una puerta demasiado cerca.
-- 37 balcones y adarves.
-- 129 escaleras con 940 peldaños.
+- 87 de 140 casas de dos plantas tienen escalera y planta alta. Las demás no caben (miden menos de 6 × 10 u por dentro), o tienen dentro un recurso, una grieta secreta, un puesto, una guarida o un alijo de criaturas, o una puerta demasiado cerca.
+- 34 balcones y adarves.
+- 121 escaleras con 881 peldaños.
+- Antes de la regresión eran 92 casas y 37 balcones. Al proteger también las criaturas y el vestido bajaron a 75 casas; con los tramos de 10 u se recuperaron hasta 87.
 
 ## Cómo funciona
 
@@ -31,7 +32,8 @@ Cifras en 10 semillas:
 - **Se coloca lo último** de `World.build` (`w.vertical`), con azar propio `vertical:<semilla>`. No se mueve nada de lo anterior: rejilla, rasgos, sitios y cofres de la capa de parkour (sus ids siguen igual), vestido, refugios, población y espacios interiores. La prueba lo compara con `World.noVertical` en las 10 semillas. Por eso **las partidas guardadas** encuentran lo mismo de siempre, y los cofres nuevos (`pk_v_*`) se guardan en `pkTaken` como los demás.
 - **No tapa nada:**
   - ni puertas, portones o refugios;
-  - ni objetos del vestido, puestos de habitantes o recursos;
+  - ni objetos ni trampas del vestido, puestos de habitantes o recursos;
+  - ni criaturas: apariciones de la población y de la expansión (`w.xspawns`), guaridas y alijos. La regresión encontró dos apariciones de `r03.s05` debajo de una plancha (`test-species`) y un balcón encima de una criatura de las Galerías (`test-sectors`, semilla 31337). Ahora la prueba también lo comprueba;
   - ni rondas del Verdugo, salas secretas o espacios interiores.
   
   Los matorrales y rocas del bioma que quedan debajo se apartan, como hace el vestido.
@@ -65,3 +67,12 @@ Cifras en 10 semillas:
 - Las animaciones de subir escaleras de la M13-B pueden engancharse a `standingOn()`, que devuelve el peldaño (`vert: 'escalera' | 'escalinata'`).
 - **Coste de dibujo:** cada sitio, sea una escalera con su planta o su balcón, se dibuja como el resto del parkour. Sus piezas se funden en una malla por material (`Bag` de `parkour3d.js`): 3 o 4 mallas por sitio, y sólo se construye cuando el sitio está cerca.
 - **Sin medir en un móvil físico.**
+
+## Fallo que ya existía, arreglado de paso
+
+`test-species` exige que toda aparición de criatura esté en suelo libre. Con la semilla 7 (r03.s06, una manada de 4) y la 5 (r04.s01, 3), varias apariciones quedaban **dentro de un obstáculo del bioma** aunque no hubiera escaleras.
+
+- Causa: lo que se talla después de la población (espacios interiores, refugios, vestido) reserva suelo en la capa de biomas con `bio.reserve()`. Ese bloque se rehace, su secuencia de azar se desplaza y puede caer un obstáculo nuevo encima de una aparición ya elegida.
+- Cambiar esa secuencia movería los obstáculos de la R2 en las partidas existentes, así que no se ha tocado.
+- Arreglo: `Population.settle()` corre al final de `World.build`. Mueve cada aparición que haya quedado en suelo bloqueado al punto libre más cercano de su región, con el mismo id y sin azar, y su encuentro se mueve con ella. En 10 semillas se movieron 7 apariciones, y ninguna queda bloqueada.
+

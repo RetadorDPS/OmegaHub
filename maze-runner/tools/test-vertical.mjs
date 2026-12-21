@@ -50,7 +50,14 @@ for (const seed of SEEDS) {
   const mine = L.feats.slice(n0);
   const busy = [...(w.pois || []), ...(w.ex?.pois || [])].map((q) => [q.floor || 0, q.x, q.y])
     .concat((w.refugios?.list || []).map((q) => [q.floor || 0, q.x, q.y]))
-    .concat((w.vestido?.habitantes || []).map((q) => [q.floor || 0, q.x, q.y]));
+    .concat((w.vestido?.habitantes || []).map((q) => [q.floor || 0, q.x, q.y]))
+    .concat([...(w.vestido?.pois || []), ...(w.vestido?.hazards || [])].map((q) => [q.floor || 0, q.x, q.y]))
+    .concat(w.pop ? [...w.pop.lairs, ...w.pop.stashes].map((q) => [q.floor || 0, q.x, q.y]) : [])
+    .concat(Object.values(w.xspawns || {}).flat().map((q) => [q.floor || 0, q.x, q.y]));
+  // las criaturas de la expansión siguen en suelo libre (lo mismo que exige test-sectors)
+  for (const s of w.sectors) for (const sp of w.xspawns?.[s.id] || []) if (w.circleBlocked(sp.floor, sp.x, sp.y, 0.7)) fails.busy.push(`${seed} criatura ${sp.id} bloqueada`);
+  // las criaturas siguen apareciendo en suelo libre (lo mismo que exige test-species)
+  if (w.pop) for (const s of w.pop.allSpawns()) if (w.circleBlocked(s.floor, s.x, s.y, 0.4)) fails.busy.push(`${seed} aparición ${s.id} bloqueada`);
   for (const ft of mine) {
     if (ft.h > 4.6 || ft.h <= 0) fails.height.push(`${seed} ${ft.id} h=${ft.h}`);
     for (let y = Math.floor(ft.y0); y < Math.ceil(ft.y1); y++) for (let x = Math.floor(ft.x0); x < Math.ceil(ft.x1); x++) {
@@ -101,7 +108,7 @@ ok(walksOk === stairs && stairs > 0, `todas las escaleras se suben andando (peld
 ok(!fails.height.length, 'alturas: plataforma ≤ 4,6 u y ningún peldaño mayor que un paso', fails.height.slice(0, 3));
 ok(!fails.cells.length, 'todo sobre suelo de la R3: ni muros, ni salas secretas, ni espacios interiores', fails.cells.slice(0, 3));
 ok(!fails.overlap.length, 'no se monta sobre otros rasgos de parkour', fails.overlap.slice(0, 3));
-ok(!fails.busy.length, 'no tapa refugios, objetos del vestido, puestos de habitantes ni recursos', fails.busy.slice(0, 3));
+ok(!fails.busy.length, 'no tapa refugios, vestido, trampas, puestos de habitantes, recursos ni criaturas (apariciones, guaridas, alijos)', fails.busy.slice(0, 3));
 ok(!fails.door.length, 'la puerta de cada casa queda libre (≥ 3 u)', fails.door.slice(0, 3));
 ok(!fails.reach.length, 'no deja ninguna calle sin paso (lo alcanzable por el suelo sigue alcanzable)', fails.reach.slice(0, 3));
 ok(!fails.moved.length, 'nada de lo anterior se mueve (rejilla, parkour, cofres, vestido, refugios, población, espacios) y es determinista', fails.moved.slice(0, 4));

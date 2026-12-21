@@ -352,7 +352,14 @@ function buildFeature(bag, M, ft, kind) {
           bag.add(M.wood, box(alongX ? r1 - r0 : 0.1, 0.1, alongX ? 0.1 : r1 - r0, mx, h + 0.95, mz));
           for (let a = r0 + 0.15; a < r1; a += 0.5) { const [px, , pz] = at(a, 0); bag.add(M.woodDark, box(0.07, 0.95, 0.07, px, h + 0.47, pz)); }
         }
-        // lado de la escalera hacia la casa: también barandilla en el canto corto (si no toca el muro)
+        // cantos cortos al aire (planta que sólo ocupa un tramo del muro): barandilla también
+        const ends = ft.ends || [false, false];
+        for (const k of [0, 1]) {
+          if (!ends[k]) continue;
+          const a = k ? a1 - 0.08 : a0 + 0.08, q0 = alongX ? ft.y0 : ft.x0, q1 = alongX ? ft.y1 : ft.x1;
+          if (alongX) bag.add(M.wood, box(0.1, 0.1, d, a, h + 0.95, cy)); else bag.add(M.wood, box(w, 0.1, 0.1, cx, h + 0.95, a));
+          for (let q = q0 + 0.15; q < q1; q += 0.5) bag.add(M.woodDark, alongX ? box(0.07, 0.95, 0.07, a, h + 0.47, q) : box(0.07, 0.95, 0.07, q, h + 0.47, a));
+        }
       } else {
         // balcón de piedra: cuerpo macizo, cornisa y pretil en el borde abierto
         bag.add(M.stone, box(w, h, d, cx, h / 2, cy));
@@ -363,6 +370,14 @@ function buildFeature(bag, M, ft, kind) {
           const [mx, , mz] = at((r0 + r1) / 2, 0, 0.18);
           bag.add(M.stoneDark, box(alongX ? r1 - r0 : 0.32, 0.85, alongX ? 0.32 : r1 - r0, mx, h + 0.42, mz));
           bag.add(M.stone, box(alongX ? r1 - r0 + 0.1 : 0.42, 0.1, alongX ? 0.42 : r1 - r0 + 0.1, mx, h + 0.9, mz));
+        }
+        // cantos cortos al aire: el pretil sigue por ellos
+        const ends = ft.ends || [false, false];
+        for (const k of [0, 1]) {
+          if (!ends[k]) continue;
+          const a = k ? a1 - 0.16 : a0 + 0.16;
+          if (alongX) { bag.add(M.stoneDark, box(0.32, 0.85, d, a, h + 0.42, cy)); bag.add(M.stone, box(0.42, 0.1, d + 0.1, a, h + 0.9, cy)); }
+          else { bag.add(M.stoneDark, box(w, 0.85, 0.32, cx, h + 0.42, a)); bag.add(M.stone, box(w + 0.1, 0.1, 0.42, cx, h + 0.9, a)); }
         }
         // ménsulas bajo la cornisa del borde abierto
         for (let a = a0 + 0.6; a < a1 - 0.3; a += 1.8) { const [px, , pz] = at(a, 0, 0.1); bag.add(M.stoneDark, box(0.35, 0.5, 0.35, px, h - 0.45, pz)); }
