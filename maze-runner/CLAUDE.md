@@ -10,7 +10,7 @@
 >   - la Raíz Madre aparece en todas las semillas (`58989f1`);
 >   - **mapa §12** (`e84050a`): selector de piso (botón «capas»), hitos monumentales vistos (♙ ∩ ♜ ❦ ♣ ⛺) y marcadores en el piso que se mira (`tools/test-mapa-pisos.mjs` 8/8);
 >   - `test-gameplay` «Renderiza sin congelarse» falla también en producción `69fddce` en este entorno (4,5–4,8 fps contra 4,0–4,5 por software; el umbral es 5): límite del entorno, no medido en un móvil.
-> - **EXP01B.7 · refugios y la Vigilia** (`533af5b`; sw `f7c7-exp01b-4`):
+> - **EXP01B.7 · refugios y la Vigilia** (`533af5b`, `48653f9`; sw `f7c7-exp01b-4`, **desplegado como `dpl_8bnMAj4wMcZNGQGZSJDyfjYJfxBH` y verificado: dominio, versión y APK**; vuelta atrás `dpl_KiiqjyeZdQ71KJqJ85khtpSte55D`):
 >   - **refugios (§7):** 7 clases con su mobiliario: escondite, habitación protegida, campamento antiguo, refugio derruido, refugio seguro, cabaña y refugio entre paredes. Hay entre 30 y 46 por partida, y ningún punto de la R3 ni del piso 2 queda a más de 180 m andando de uno (48 semillas). Algunos hay que repararlos (madera, fibra, piedra) y los escondites sólo cubren agachado. Quedan preparados los enganches para dormir, comer, beber, fracturas, reparar, guardar y animales (`src/data/refugios.js`, `src/refugios.js`, `src/refugios3d.js`);
 >   - **la Vigilia (§8):** 12 cartas repartidas en refugios, el Sello ⊖ grabado en los muros (más reciente cuanto más cerca de la bajada), 16 carteles por partida (entre 6 y 10 mienten) y rastros: huellas que bajan y suben, tajos y huesos;
 >   - `tools/test-refugios.mjs` 30/30; capturas en `docs/exp01b/refugio-*.jpg`;
