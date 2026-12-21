@@ -1,5 +1,20 @@
 # Estado técnico actual
 
+> **EXP-01C · RECONSTRUCCIÓN GRÁFICA PROFESIONAL · EN CURSO · 21-dic-2026.** Encargo literal: `docs/continuidad/misiones/EXP01C_reconstruccion_grafica.md`. Checkpoints: `docs/continuidad/checkpoints/EXP01C.md`. Rama `claude/funny-edison-k3a4i4`. **El otro Claude está en la M14** (personajes, anatomía, animación, cámara del jugador, armas, armaduras, inventario, criaturas, combate, controles): esta misión no toca esos sistemas. Las dimensiones de las escaleras (peldaño 0,4, paso 0,42) no se cambian sin acordarlo con la M14.
+> - **Hecho:**
+>   - **§3 auditoría** (`docs/exp01c/AUDITORIA.md`): 18 escenas fijas con `tools/shots-exp01c.mjs` (semilla 20261221, Alto, Mateo, 1280×640) en `docs/exp01c/antes/` con sus medidas. El Bosque Hundido es la escena más cara (415k triángulos).
+>   - **§4/§7 biblioteca PBR CC0** (`e6a1497`): 22 materiales de Poly Haven en 512/1K/2K WebP (`textures/pbr/`, ficha `docs/exp01c/recursos-pbr.json`, licencias en `docs/LICENCIAS.md`). Material por bioma y por sector de la R3 con escala física y antirrepetición; físico en Alto/Ultra y Lambert en Rendimiento/Equilibrado; carga perezosa y presupuesto de memoria (`src/data/surfaces.js`, `src/surfaces.js`). La lógica del mundo no cambia: sólo la rejilla de dibujo (`world._surf`).
+>   - **§11 cielo:** nubes, luna con mares y halo, estrellas que titilan, brillo del ocaso.
+>   - **§12 lluvia y agua:** la lluvia no atraviesa techos, balcones ni arcos (mapa de alturas visto desde arriba, `render3d._rainCover`); suelos y muros se mojan (más oscuros, charcos y brillo en Alto/Ultra, escorrentía al pie) y se secan despacio; lo que está a cubierto no se moja.
+>   - **§9 vegetación:** las lianas se mecen ancladas a la coronación; verdes menos saturados; las enredaderas de las caras escalables serpentean (antes, barras rectas).
+>   - **Fallo antiguo arreglado:** los haces de luz se veían como placas rectangulares (el `alphaMap` lee el canal verde y el degradado estaba en el alfa).
+>   - **§15 menú:** Rendimiento / Equilibrado / Alto / Ultra / Personalizado (base, texturas, material físico, sombras, resolución, distancia, vegetación, partículas, antirrepetición, nubes); se guarda en los ajustes; la bajada automática se puede quitar. Recuperación de la pérdida del contexto WebGL (dos pérdidas en 3 min bajan un perfil).
+>   - **§18 panel 📊:** «● Grabar sesión» (una muestra por segundo) y «Exportar JSON».
+>   - **§17:** `docs/exp01c/MOTOR_THREEJS_VS_GODOT.md`: se sigue con three.js, porque no hay ninguna limitación del motor que lo impida. La prueba de Godot no se hace (razones y procedimiento en el documento).
+>   - `tools/test-exp01c.mjs`.
+> - **Siguiente:** capturas «después» y comparación; continuidad y horizonte (§5); arquitectura (§13); decorado (§14); sector de referencia Galerías → Colosos (§16); LOD del Bosque Hundido; regresión, despliegue e informe con los 12 entregables.
+> - **Sin medir en un móvil físico.**
+
 > **EXP-01B · GRAN EXPANSIÓN TERRITORIAL · ENTREGADA · 21-dic-2026.** Encargo literal: `docs/continuidad/misiones/EXP01B_gran_expansion_territorial.md`. Checkpoints: `docs/continuidad/checkpoints/EXP01B.md`. Rama `claude/funny-edison-k3a4i4`.
 > - **Hecho:**
 >   - **EXP01B.0** (`1fbf0ad`): integra la rama del otro Claude (M12, Tripo 01/02, M13, M13-B.1) y añade la huella de la Región 2 (`tools/r2-fingerprint.mjs`, 8 semillas).

@@ -59,7 +59,7 @@ import { anvils as forgeAnvils } from './crafting.js';
 import { buildWallDecor, wallDecorMaterials } from './walldecor.js';
 import { Visibility, VIS_CHUNK } from './visibility.js';
 import { PROFILES, PROFILE_ORDER, profileFromQuality } from './profiles.js';
-import { enhanceWall, enhanceFloor, buildWallMask, floorUniforms, setSurfaceDetail } from './wallshade.js';
+import { enhanceWall, enhanceFloor, buildWallMask, floorUniforms, setSurfaceDetail, noiseTexture } from './wallshade.js';
 import { loadWallFlora, WallFlora, windUniform } from './wallflora3d.js';
 import { loadAnimals, Herd } from './animals3d.js';
 import { VENDORS } from './camp.js';
@@ -78,7 +78,7 @@ import { BIO_CHUNK } from './biomeworld.js';
 /** f7c4: luces puntuales físicas para todo lo local (ver Renderer._allocLights). */
 export const LOCAL_LIGHT_SLOTS = 3;
 import { Parkour3D } from './parkour3d.js';
-import { SurfaceLib, surfaceGrid, TILE_SURF, ARCH_SURF } from './surfaces.js';   // EXP-01C §7
+import { SurfaceLib, surfaceGrid, TILE_SURF, ARCH_SURF, WET } from './surfaces.js';   // EXP-01C §7, §12
 import { CombatFx3D } from './combatfx3d.js';
 import { SkillFx3D } from './skillfx3d.js';
 
@@ -416,6 +416,10 @@ function buildFlushPatch(g, h) {
 }
 
 function makeSkyDome() {
+  // EXP-01C §11: degradado, sol con halo, resplandor del amanecer/atardecer hacia el
+  // sol, nubes que se mueven con el viento (más y más oscuras con lluvia), luna con
+  // cráteres y halo, y estrellas que titilan. Las nubes usan la textura de ruido de
+  // los muros (una lectura por octava, sin cálculo de ruido por píxel).
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       top: { value: new THREE.Color() },
@@ -424,21 +428,66 @@ function makeSkyDome() {
       sunCol: { value: new THREE.Color(1, 0.94, 0.82) },
       sunAmt: { value: 1 },
       moonAmt: { value: 0 },
+      uNoise: { value: noiseTexture() },
+      uTime: { value: 0 },
+      uCloud: { value: new THREE.Vector4(0.5, 0, 1, 1) },   // cobertura, lluvia, detalle (0/1), atardecer
     },
     vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt; uniform float moonAmt; varying vec3 vDir;
+    fragmentShader: `uniform vec3 top; uniform vec3 horizon; uniform vec3 sunDir; uniform vec3 sunCol; uniform float sunAmt; uniform float moonAmt;
+      uniform sampler2D uNoise; uniform float uTime; uniform vec4 uCloud; varying vec3 vDir;
       float hash(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float fbm(vec2 p){ return texture2D(uNoise, p).r; }
       void main(){
         vec3 d = normalize(vDir);
+        vec3 sd = normalize(sunDir);
         float h = clamp(d.y, 0.0, 1.0);
         vec3 col = mix(horizon, top, pow(h, 0.5));
-        float s = max(dot(d, normalize(sunDir)), 0.0);
-        col += sunCol * (pow(s, 1200.0) * 8.0 + pow(s, 14.0) * 0.28) * sunAmt;
-        // noche: luna llena y estrellas sobre el Laberinto
-        float m = max(dot(d, normalize(vec3(-0.35, 0.82, 0.45))), 0.0);
-        col += vec3(0.75, 0.82, 1.0) * (smoothstep(0.9993, 0.9996, m) * 1.6 + pow(m, 40.0) * 0.12) * moonAmt;
-        float st = step(0.9965, hash(floor(d * 260.0))) * smoothstep(0.05, 0.4, d.y);
-        col += vec3(st) * 0.9 * moonAmt;
+        // resplandor hacia el sol cuando está bajo (amanecer y atardecer)
+        float az = max(dot(normalize(vec3(d.x, 0.0, d.z) + 1e-4), normalize(vec3(sd.x, 0.0, sd.z) + 1e-4)), 0.0);
+        float low = uCloud.w * sunAmt;
+        col += vec3(1.0, 0.45, 0.18) * pow(az, 3.0) * pow(1.0 - h, 3.0) * 0.55 * low;
+        col = mix(col, col * vec3(1.0, 0.82, 0.78), (1.0 - h) * 0.35 * low);
+        float s = max(dot(d, sd), 0.0);
+        col += sunCol * (pow(s, 1200.0) * 8.0 + pow(s, 14.0) * 0.28 + pow(s, 4.0) * 0.06) * sunAmt;
+        // noche: luna con mares (ruido) y halo; estrellas que titilan
+        vec3 md = normalize(vec3(-0.35, 0.82, 0.45));
+        float m = max(dot(d, md), 0.0);
+        float disk = smoothstep(0.99925, 0.99955, m);
+        vec2 mq = (d - md * m).xz * 900.0;
+        float mare = texture2D(uNoise, mq * 0.02 + 0.3).b;
+        col += vec3(0.78, 0.84, 1.0) * (disk * (1.25 + 0.6 * (mare - 0.5)) + pow(m, 60.0) * 0.18 + pow(m, 8.0) * 0.03) * moonAmt;
+        vec3 sc = floor(d * 260.0);
+        float st = step(0.9962, hash(sc)) * smoothstep(0.05, 0.4, d.y);
+        float tw = 0.65 + 0.35 * sin(uTime * (1.5 + 3.0 * hash(sc + 7.0)) + hash(sc + 3.0) * 6.28);
+        col += vec3(0.95, 0.97, 1.0) * st * tw * 0.95 * moonAmt;
+        // nubes: capa a cierta altura proyectada sobre la cúpula
+        if (d.y > 0.0) {
+          vec2 uv = d.xz / (d.y + 0.12) * 0.055 + vec2(uTime * 0.0021, uTime * 0.0009);
+          float n = fbm(uv) * 0.62 + fbm(uv * 2.7 + 3.1) * 0.38 * uCloud.z + (1.0 - uCloud.z) * 0.19;
+          float cov = uCloud.x;
+          float c = smoothstep(1.0 - cov, 1.0 - cov + 0.3, n) * smoothstep(0.0, 0.22, d.y);
+          float thick = smoothstep(1.0 - cov + 0.1, 1.0 - cov + 0.55, n);
+          vec3 lit = mix(horizon * 1.05, sunCol, 0.35 + 0.45 * pow(s, 3.0)) * (0.55 + 0.5 * sunAmt);
+          vec3 cc = mix(lit, lit * vec3(0.55, 0.58, 0.64), thick);
+          cc = mix(cc, vec3(0.32, 0.34, 0.37) * (0.3 + 0.7 * sunAmt), uCloud.y * 0.75);
+          cc += vec3(1.0, 0.5, 0.22) * pow(az, 2.0) * (1.0 - thick) * 0.35 * low;
+          cc = mix(cc, vec3(0.07, 0.08, 0.11) + vec3(0.12, 0.14, 0.2) * pow(m, 6.0), moonAmt * (1.0 - sunAmt));
+          col = mix(col, cc, c * 0.92);
+        }
+        // EXP-01C §5/§6: horizonte lejano. Dos sierras recortadas contra el cielo
+        // (la lejana más clara por la perspectiva aérea), muestreadas en un círculo
+        // del ruido: no se repiten ni tienen costura. Debajo del horizonte no queda
+        // vacío: sólo bruma del color del horizonte.
+        {
+          vec2 ring = normalize(d.xz + 1e-5);
+          float r1 = 0.03 + 0.055 * texture2D(uNoise, ring * 0.21 + 0.37).r + 0.012 * texture2D(uNoise, ring * 0.93 + 0.11).g;
+          float r2 = 0.008 + 0.032 * texture2D(uNoise, ring * 0.34 + 0.71).b + 0.008 * texture2D(uNoise, ring * 1.6 + 0.5).g;
+          float aw = fwidth(d.y) + 0.0015;
+          vec3 far1 = mix(horizon, horizon * vec3(0.8, 0.84, 0.92), 0.55);
+          vec3 near2 = horizon * vec3(0.64, 0.68, 0.75);
+          col = mix(col, far1, 1.0 - smoothstep(r1 - aw, r1 + aw, d.y));
+          col = mix(col, near2, 1.0 - smoothstep(r2 - aw, r2 + aw, d.y));
+        }
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -469,6 +518,21 @@ export class Renderer {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.autoClear = false;
     initEnv(this.renderer);   // M7C (§18): entorno compartido para los metales
+    // EXP-01C §15: pérdida del contexto gráfico (el sistema reclama la memoria de vídeo).
+    // three rehace texturas, mallas y programas al recuperarlo; aquí se avisa y, si se
+    // pierde dos veces en 3 minutos, se baja un perfil (texturas y sombras más pequeñas).
+    this.ctxLosses = [];
+    canvas.addEventListener('webglcontextlost', () => { this.contextLost = true; this.ctxLosses.push(performance.now()); this.onContextEvent?.('lost'); }, false);
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      const t = performance.now(), recent = this.ctxLosses.filter((x) => t - x < 180000).length;
+      let down = null;
+      if (recent >= 2 && this.profileName !== 'bajo') {
+        const i = PROFILE_ORDER.indexOf(this.profile?.baseName || this.profileName);
+        if (i > 0) { down = PROFILE_ORDER[i - 1]; this.setProfile(down, { auto: this.profileAuto }); this.onProfileChange?.(down); }
+      }
+      this.onContextEvent?.('restored', down);
+    }, false);
 
     this.camera = new THREE.PerspectiveCamera(70, 16 / 9, 0.1, 420);
     this.camera.rotation.order = 'YXZ';
@@ -972,8 +1036,9 @@ export class Renderer {
       if (this._surfKey !== `${this.surfacesOn !== false}:${L.std}:${L.noTile}:${L.arm}`) this._buildSurfaces();
       else for (const st of this.surf.sets) st.want = null;
     }
-    calidadArsenal(name); this._charBladeId = this._charShieldId = Symbol('rehacer');   // M11: modelos ligeros en «bajo»
-    this.lightRig?.setProfile(name);   // M6A: cuántas luces extra se usan (el número de luces no cambia)
+    const eff = this.profile.baseName || name;   // EXP-01C: «Personalizado» usa los modelos y luces de su perfil base
+    calidadArsenal(eff); this._charBladeId = this._charShieldId = Symbol('rehacer');   // M11: modelos ligeros en «bajo»
+    this.lightRig?.setProfile(eff);   // M6A: cuántas luces extra se usan (el número de luces no cambia)
     this.profileAuto = !!auto; this.adaptive = adaptive !== false;
     this.quality = this.profile.quality;
     this.farMul = this.profile.farMul;
@@ -1374,8 +1439,12 @@ export class Renderer {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('tail', new THREE.BufferAttribute(seed, 1));
     const mat = new THREE.ShaderMaterial({
-      uniforms: { time: { value: 0 }, cam: { value: new THREE.Vector3() }, amt: { value: 0 }, col: { value: new THREE.Color(0.75, 0.8, 0.88) } },
+      uniforms: { time: { value: 0 }, cam: { value: new THREE.Vector3() }, amt: { value: 0 }, col: { value: new THREE.Color(0.75, 0.8, 0.88) },
+        occ: { value: null }, occVP: { value: new THREE.Matrix4() }, occOn: { value: 0 } },
+      // EXP-01C §12: la gota se apaga por debajo de lo que la cubre (techo, arco, balcón, toldo), según el
+      // mapa de alturas visto desde arriba que pinta _rainCover() con la geometría fija del nivel.
       vertexShader: `attribute float tail; uniform float time; uniform vec3 cam; uniform float amt; varying float vA;
+        uniform sampler2D occ; uniform mat4 occVP; uniform float occOn;
         void main(){
           vec3 p = position;
           float sp = 17.0 + fract(p.x * 13.1 + p.z * 7.7) * 6.0;
@@ -1383,8 +1452,17 @@ export class Renderer {
           p.x = mod(p.x - cam.x + 26.0, 52.0) - 26.0 + cam.x;
           p.z = mod(p.z - cam.z + 26.0, 52.0) - 26.0 + cam.z;
           p.y += cam.y;
+          float dry = 0.0;
+          if (occOn > 0.5) {
+            vec4 c = occVP * vec4(p, 1.0); vec2 uv = c.xy * 0.5 + 0.5;
+            if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) {
+              vec4 t = texture2D(occ, uv);
+              float h = (floor(t.r * 255.0 + 0.5) * 256.0 + floor(t.g * 255.0 + 0.5)) / 65535.0 * 112.0 - 16.0;
+              dry = step(0.5, t.a) * step(p.y, h - 0.06);
+            }
+          }
           p += vec3(0.08, 0.55, 0.03) * tail;
-          vA = (1.0 - tail * 0.7) * amt * step(fract(position.x * 3.17 + position.z * 1.3), amt);
+          vA = (1.0 - dry) * (1.0 - tail * 0.7) * amt * step(fract(position.x * 3.17 + position.z * 1.3), amt);
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
         }`,
       fragmentShader: 'uniform vec3 col; varying float vA; void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(col, vA * 0.42); }',
@@ -1459,15 +1537,95 @@ export class Renderer {
   }
 
   _updateRain(game) {
-    const amt = game.player?.floor === FL.SURFACE ? (game.rain || 0) : 0;
-    this.rain.visible = amt > 0.01;
-    if (!this.rain.visible) return;
+    const surf = game.player?.floor === FL.SURFACE;
+    const amt = surf ? (game.rain || 0) : 0;
+    // EXP-01C §12: el suelo y los muros se mojan con la lluvia (unos 20 s) y se secan despacio (unos 2 min)
+    const dt = this._dt ?? 0.016, wt = Math.min(1, (game.rain || 0) * 1.4);
+    this._wet = (this._wet || 0) + (wt - (this._wet || 0)) * Math.min(1, dt / (wt > (this._wet || 0) ? 20 : 120));
+    if (this._wet < 0.003) this._wet = 0;
+    WET.uWet.value = surf && this.profile?.wet !== false ? this._wet : 0;
     const u = this.rain.material.uniforms;
+    this.rain.visible = amt > 0.01;
+    if (!this.rain.visible) {
+      if (WET.uWet.value > 0.01) this._rainCover(u);
+      return;
+    }
     u.time.value = performance.now() * 0.001;
     u.cam.value.copy(this.camera.position);
     u.amt.value = amt * this.profile.rain * (0.35 + 0.65 * this.fxAmb);
     const d = game.dayFactor ?? 1;
     u.col.value.setRGB(0.45 + 0.35 * d, 0.5 + 0.35 * d, 0.58 + 0.32 * d);
+    this._rainCover(u);
+  }
+
+  /** EXP-01C §12 · la lluvia no atraviesa los techos. Pinta desde arriba, con
+      una cámara ortográfica de 64 u centrada en la cámara del juego, la altura
+      de lo más alto que hay en cada punto: sólo la geometría fija del piso
+      (nivel, sectores cargados, parkour, refugios…), sin transparentes,
+      partículas, personajes ni colisionadores invisibles. El sombreador de la lluvia apaga cada gota que
+      está por debajo. Se rehace cada 0,5 s o al moverse 3 u: el mapa abarca
+      la caja de la lluvia (±26 u) con margen. Coste: una pasada de sólo
+      profundidad de 128² (256² en Alto/Ultra) cada medio segundo mientras
+      llueve en la superficie. */
+  _rainCover(u) {
+    const cam = this.camera.position, now = performance.now();
+    let rc = this._rc;
+    const N = this.quality >= 0.8 ? 256 : 128;
+    if (!rc || rc.n !== N) {
+      rc?.rt.dispose();
+      const S = 64;
+      rc = this._rc = rc || {
+        cam: new THREE.OrthographicCamera(-S / 2, S / 2, S / 2, -S / 2, 1, 240),
+        scene: new THREE.Scene(),
+        mat: new THREE.ShaderMaterial({
+          side: THREE.DoubleSide,
+          vertexShader: `varying float vY; void main(){ vec4 p = vec4(position, 1.0);
+            #ifdef USE_INSTANCING
+              p = instanceMatrix * p;
+            #endif
+            vec4 w = modelMatrix * p; vY = w.y; gl_Position = projectionMatrix * viewMatrix * w; }`,
+          fragmentShader: `varying float vY; void main(){ float v = floor(clamp((vY + 16.0) / 112.0, 0.0, 1.0) * 65535.0 + 0.5);
+            gl_FragColor = vec4(floor(v / 256.0) / 255.0, mod(v, 256.0) / 255.0, 0.0, 1.0); }`,
+        }),
+        t: -1e9, x: 1e9, z: 1e9, hide: [],
+      };
+      rc.n = N;
+      rc.rt = new THREE.WebGLRenderTarget(N, N, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true, generateMipmaps: false });
+      rc.scene.overrideMaterial = rc.mat;
+      rc.t = -1e9;
+    }
+    // toda la escena visible menos el cielo, la lluvia y los personajes: así
+    // entran el nivel, los sectores cargados, la capa de parkour (plantas
+    // altas, balcones, cobertizos), refugios, hitos y vestido
+    const groups = this.scene.children.filter((c) => c.visible && c !== this.sky && c !== this.rain && c !== this.charGroup && !c.isLight && !c.isCamera);
+    if (this.profile?.rainCover === false || !groups.length) { u.occOn.value = 0; WET.uOccOn.value = 0; return; }
+    const moved = Math.hypot(cam.x - rc.x, cam.z - rc.z) > 3;
+    if (moved || now - rc.t > 500) {
+      rc.t = now; rc.x = cam.x; rc.z = cam.z;
+      rc.cam.position.set(cam.x, 200, cam.z); rc.cam.up.set(0, 0, -1); rc.cam.lookAt(cam.x, 0, cam.z);
+      rc.cam.updateMatrixWorld(); rc.cam.updateProjectionMatrix();
+      const hide = rc.hide; hide.length = 0;
+      const see = (m) => m && m.visible !== false && m.colorWrite !== false && !m.transparent && !(m.opacity < 0.5);
+      for (const g of groups) g.traverseVisible((o) => {
+        if (o.isPoints || o.isLine || o.isSprite || o.isSkinnedMesh || o.userData.noRainCover) { hide.push(o); return; }
+        if (o.isMesh && !(Array.isArray(o.material) ? o.material.some(see) : see(o.material))) hide.push(o);
+      });
+      for (const o of hide) o.visible = false;
+      rc.scene.children = groups;
+      const r = this.renderer, prevRT = r.getRenderTarget(), prevA = r.getClearAlpha(), prevAuto = r.autoClear;
+      r.getClearColor(this._tmpCol ||= new THREE.Color());
+      r.setRenderTarget(rc.rt); r.setClearColor(0x000000, 0); r.autoClear = true;
+      try { r.render(rc.scene, rc.cam); } finally {
+        rc.scene.children = [];
+        for (const o of hide) o.visible = true;
+        r.setRenderTarget(prevRT); r.setClearColor(this._tmpCol, prevA); r.autoClear = prevAuto;
+      }
+      u.occVP.value.multiplyMatrices(rc.cam.projectionMatrix, rc.cam.matrixWorldInverse);
+      u.occ.value = rc.rt.texture;
+      WET.uOccVP.value.copy(u.occVP.value); WET.uOcc.value = rc.rt.texture;
+      this.rainCoverPasses = (this.rainCoverPasses || 0) + 1;
+    }
+    u.occOn.value = 1; WET.uOccOn.value = 1;
   }
 
   /* ---------------------------------------------------------- v15: subsuelo */
@@ -2874,6 +3032,9 @@ export class Renderer {
       u.sunDir.value.set(sdx, sdy, sdz);
       u.sunAmt.value = dayK;
       u.moonAmt.value = moonK;
+      // EXP-01C: nubes (más con lluvia), su detalle según el perfil y el atardecer
+      u.uTime.value = (game.time || 0);
+      u.uCloud.value.set(0.42 + 0.5 * rain, rain, this.quality >= 0.8 && this.profile?.clouds !== false ? 1 : 0, smooth(0.7, 1, sunT) + (1 - smooth(0, 0.12, sunT)));
       this._setSRGB(u.sunCol.value, mix3([1, 0.95, 0.84], [1, 0.6, 0.3], smooth(0.75, 1, sunT)));
     }
     const tx = Math.round(p.x), tz = Math.round(p.y);

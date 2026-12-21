@@ -18,6 +18,7 @@ import * as THREE from '../vendor/three.module.js';
 import { T } from './world.js';
 import { makeRng } from './rng.js';
 import { VIS_CHUNK } from './visibility.js';
+import { windUniform } from './wallflora3d.js';
 
 const DIRS = [[1, 0, 1, 0], [-1, 0, -1, 0], [0, 1, 0, 1], [0, -1, 0, -1]];
 // por bioma: GLADE, Clásico, Industrial, Ruinas, CRUEL
@@ -57,8 +58,8 @@ function ivyLeaf(g, x, y, s, rot, hue) {
   g.closePath();
   const L = 26 + Math.random() * 16;
   const grd = g.createLinearGradient(-8, -10, 8, 6);
-  grd.addColorStop(0, `hsl(${hue + 6},48%,${L + 12}%)`);
-  grd.addColorStop(1, `hsl(${hue - 6},52%,${L - 6}%)`);
+  grd.addColorStop(0, `hsl(${hue + 6},36%,${L + 10}%)`);   // EXP-01C §9: menos saturado
+  grd.addColorStop(1, `hsl(${hue - 6},40%,${L - 7}%)`);
   g.fillStyle = grd;
   g.fill();
   g.strokeStyle = `hsla(${hue - 10},55%,${L - 14}%,0.9)`;
@@ -178,12 +179,33 @@ class DecalBuilder {
   }
 }
 
+/* EXP-01C §9 · las cortinas de lianas se mecen con el viento, ancladas a la
+   coronación del muro: el alfa del vértice vale 1 arriba y 0,25 abajo, así
+   que (1 − alfa) mide lo lejos que está la punta del anclaje. La punta se
+   separa un poco del muro y oscila a lo largo de él, con fase según el
+   sitio (cada cortina a su ritmo). Coste: unas operaciones por vértice. */
+function swayVine(m) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWind = windUniform;
+    sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      {
+        float k = clamp((1.0 - color.a) / 0.75, 0.0, 1.0); k *= k;
+        float ph = uWind * 1.3 + position.x * 0.37 + position.z * 0.29;
+        float sw = sin(ph) * 0.6 + sin(ph * 2.3 + 1.7) * 0.4;
+        vec3 along = normalize(vec3(-normal.z, 0.0, normal.x) + 1e-5);
+        transformed += normal * k * (0.07 + 0.05 * sw) + along * k * 0.11 * sw;
+      }`);
+  };
+  m.customProgramCacheKey = () => 'mz-vine-sway';
+  return m;
+}
+
 let MATS = null;
 export function wallDecorMaterials() {
   if (MATS) return MATS;
   const common = { vertexColors: true, side: THREE.DoubleSide, polygonOffset: true };
   MATS = {
-    vine: new THREE.MeshLambertMaterial({ ...common, map: vineTexture(), transparent: false, alphaTest: 0.45, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }),
+    vine: swayVine(new THREE.MeshLambertMaterial({ ...common, map: vineTexture(), transparent: false, alphaTest: 0.45, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })),
     stain: new THREE.MeshLambertMaterial({ ...common, map: stainTexture(), transparent: true, depthWrite: false, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     moss: new THREE.MeshLambertMaterial({ ...common, map: mossTexture(), transparent: false, alphaTest: 0.5, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   };
@@ -273,7 +295,9 @@ export function buildWallDecor(world, floor, opts = {}) {
             const [ax, az, bx, bz] = place(w, rng.range(-0.8, 0.8));
             const drop = Math.min(h - 0.3, 2.5 + rng.range(0, h * 0.75));
             const top = h + 0.05;
-            const tint = bio === 3 ? [0.92, 0.86, 0.6] : [0.82 + rng.range(0, 0.2), 1, 0.74 + rng.range(0, 0.15)];
+            // EXP-01C §9: verdes apagados y algo secos (antes 0,82–1,0 / 1 / 0,74–0,89: verde de juguete)
+            const dry = rng.range(0, 1);
+            const tint = bio === 3 ? [0.86, 0.8, 0.6] : [0.74 + 0.16 * dry, 0.84 + 0.04 * dry, 0.64 + 0.06 * dry];
             const u0 = rng.int(6) / 6;
             const reps = drop / 2.6;
             const oo = o * (1.4 + s * 0.4);

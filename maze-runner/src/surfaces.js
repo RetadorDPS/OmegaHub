@@ -50,6 +50,44 @@ function addNoTile(mat) {
   return mat;
 }
 
+/* EXP-01C §12 · superficies mojadas. Uniformes compartidos por todos los
+   materiales de superficie: uWet (0 seco … 1 empapado) lo sube la lluvia y
+   baja despacio al escampar; uOcc* es el mapa de techos de la lluvia
+   (render3d._rainCover): lo que está a cubierto no se moja. El suelo se
+   oscurece y se vuelve brillante (rugosidad baja en Alto/Ultra) con
+   charcos a rodales; los muros se mojan más al pie (escorrentía). */
+export const WET = { uWet: { value: 0 }, uOcc: { value: null }, uOccVP: { value: new THREE.Matrix4() }, uOccOn: { value: 0 } };
+function addWet(mat, kind) {
+  const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
+  mat.onBeforeCompile = (sh, r) => {
+    prev?.(sh, r);
+    Object.assign(sh.uniforms, WET);
+    sh.fragmentShader = 'uniform float uWet; uniform sampler2D uOcc; uniform mat4 uOccVP; uniform float uOccOn;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+    if (uWet > 0.002) {
+      float mzDry = 0.0;
+      if (uOccOn > 0.5) {
+        vec4 oc = uOccVP * vec4(vWPos, 1.0); vec2 ou = oc.xy * 0.5 + 0.5;
+        if (ou.x > 0.0 && ou.x < 1.0 && ou.y > 0.0 && ou.y < 1.0) {
+          vec4 ot = texture2D(uOcc, ou);
+          float oh = (floor(ot.r * 255.0 + 0.5) * 256.0 + floor(ot.g * 255.0 + 0.5)) / 65535.0 * 112.0 - 16.0;
+          mzDry = step(0.5, ot.a) * step(vWPos.y + 0.25, oh);
+        }
+      }
+      ${kind === 'floor'
+        ? `float mzPud = smoothstep(0.56, 0.7, texture2D(uMzNoise, vWPos.xz / 22.0).b) * smoothstep(0.45, 0.9, uWet);
+      float mzW = uWet * (1.0 - mzDry);`
+        : `float mzPud = 0.0;
+      float mzW = uWet * (1.0 - mzDry) * (0.45 + 0.55 * smoothstep(2.2, 0.0, vWPos.y)) * (0.75 + 0.5 * texture2D(uMzNoise, vec2(vWPos.x + vWPos.z, vWPos.y * 0.25) / 8.0).r);`}
+      diffuseColor.rgb *= 1.0 - (0.34 + 0.12 * mzPud) * mzW;
+      #ifdef STANDARD
+        roughnessFactor = mix(roughnessFactor, mix(0.32, 0.06, mzPud), 0.8 * mzW);
+      #endif
+    }`);
+  };
+  mat.customProgramCacheKey = () => key.call(mat) + '-wet';
+}
+
+
 export class SurfaceLib {
   constructor(renderer, profile = 'alto') {
     this.renderer = renderer;
@@ -96,6 +134,7 @@ export class SurfaceLib {
     else if (kind === 'floor') enhanceFloor(mat, moss, tile);
     else { mat.customProgramCacheKey = () => 'mz-ceil'; }
     if (L.noTile && kind !== 'ceil') addNoTile(mat);
+    if (kind !== 'ceil') addWet(mat, kind);
     const rep = 1 / (UVS * P.size * (spec.scale || 1));   // una foto cada size·scale metros
     const set = { mat, spec, P, kind, rep, res: null, want: null, used: 0, loading: false };
     mat.userData.surf = spec.m;

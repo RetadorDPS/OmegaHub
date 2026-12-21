@@ -32,7 +32,7 @@ function mats(R) {
     woodDark: L({ map: bark, color: 0x5e4630 }),
     plank: L({ color: 0x7a5a3a }),
     iron: new THREE.MeshStandardMaterial({ color: 0x3b3d42, metalness: 0.6, roughness: 0.55 }),
-    vine: L({ color: 0x4f7a34, side: THREE.DoubleSide }),
+    vine: L({ color: 0x46592f, side: THREE.DoubleSide }),   // EXP-01C §9: verde apagado (antes 0x4f7a34)
     hold: L({ color: 0xd8cfbd }),                       // asideros: claros, se leen de lejos
     rope: L({ color: 0xb79a63 }),
     moss: L({ color: 0x2f4224 }),   // C0: más oscuro (antes se leía como una placa verde)
@@ -133,7 +133,21 @@ function climbFace(bag, M, ft, side, style) {
     // cuerda o enredadera de arriba abajo
     const wx = alongX ? a + 0.2 : fx + n[0] * 0.04, wy = alongX ? fy + n[1] * 0.04 : a + 0.2;
     if (rope) { bag.add(M.rope, box(0.06, ft.h, 0.06, wx - (alongX ? 0.3 : 0), ft.h / 2, wy - (alongX ? 0 : 0.3))); bag.add(M.rope, box(0.06, ft.h, 0.06, wx + (alongX ? 0.3 : 0), ft.h / 2, wy + (alongX ? 0 : 0.3))); }
-    else if (veg || ((s >> (a & 7)) & 1)) bag.add(M.vine, box(alongX ? 0.14 : 0.03, ft.h * 0.92, alongX ? 0.03 : 0.14, wx, ft.h * 0.5, wy));
+    else if (veg || ((s >> (a & 7)) & 1)) vineChain(bag, M, alongX, wx, wy, ft.h * 0.92, s + a * 7);
+  }
+}
+
+/** EXP-01C §9: enredadera colgada de lo alto, en tramos que serpentean a lo
+    largo del muro (antes, una barra recta de arriba abajo). Mismo hueco. */
+function vineChain(bag, M, alongX, wx, wy, len, seed) {
+  const n = Math.max(3, Math.round(len / 0.42)), seg = len / n, top = len + 0.08;
+  const off = (i) => Math.sin(i * 1.15 + seed * 0.61) * 0.1 + Math.sin(i * 0.47 + seed) * 0.06;
+  for (let i = 0; i < n; i++) {
+    const o0 = off(i), o1 = off(i + 1), d = o1 - o0, l = Math.hypot(seg, d), y = top - (i + 0.5) * seg, o = (o0 + o1) / 2;
+    const g = new THREE.BoxGeometry(alongX ? 0.06 + 0.04 * ((i + seed) % 2) : 0.03, l * 1.06, alongX ? 0.03 : 0.06 + 0.04 * ((i + seed) % 2));
+    if (alongX) g.rotateZ(Math.atan2(d, seg)); else g.rotateX(-Math.atan2(d, seg));
+    g.translate(alongX ? wx + o : wx, y, alongX ? wy : wy + o);
+    bag.add(M.vine, g);
   }
 }
 

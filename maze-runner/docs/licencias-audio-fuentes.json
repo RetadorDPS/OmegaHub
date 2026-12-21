@@ -1021,5 +1021,31 @@
  ],
  "sfx/woodcut": [
   "woodcut"
+ ],
+ "sfx/sword_drag_1": [
+  "scrape_1",
+  "scrape_2",
+  "metal_light_1",
+  "foot_gravel_src"
+ ],
+ "sfx/sword_drag_2": [
+  "scrape_1",
+  "scrape_2",
+  "metal_light_1",
+  "foot_gravel_src"
+ ],
+ "sfx/sword_drag_3": [
+  "scrape_1",
+  "scrape_2",
+  "metal_light_1",
+  "foot_gravel_src"
+ ],
+ "sfx/sword_lift": [
+  "metal_heavy_1",
+  "scrape_1"
+ ],
+ "sfx/sword_slam": [
+  "metal_slam",
+  "metal_heavy_2"
  ]
 }

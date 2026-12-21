@@ -108,6 +108,10 @@ const SCENES = [
   ['escalera-casa', 'mediodia', `(() => { const st = (g.world.vertical?.stairs||[]).find((s) => s.kind === 'casa'); const [[x0, y0], [x1, y1]] = st.path; const a = Math.atan2(y1 - y0, x1 - x0); return { f: st.f, x: x0 - Math.cos(a) * 2.5, y: y0 - Math.sin(a) * 2.5, dir: a }; })()`],
   ['balcon', 'mediodia', `(() => { const st = (g.world.vertical?.stairs||[]).find((s) => s.kind === 'escalinata'); const [[x0, y0], [x1, y1]] = st.path; const a = Math.atan2(y1 - y0, x1 - x0); return { f: st.f, x: x0 - Math.cos(a) * 5, y: y0 - Math.sin(a) * 5, dir: a }; })()`],
   ['galerias-noche', 'noche', `(() => { const w = g.world, s = w.sectorById.get('r03.s01'), lm = (w.landmarks||[]).find((l) => l.sid === s.id); return (lm && __c.toward(s.id, lm.x, lm.y)) || __c.spot(s.id); })()`],
+  // EXP-01C §12: con lluvia fuerte y el suelo empapado (techos, balcones y arcos no dejan pasar la lluvia)
+  ['lluvia-casa', 'mediodia', `(() => { const st = (g.world.vertical?.stairs||[]).find((s) => s.kind === 'casa'); const [[x0, y0], [x1, y1]] = st.path; const a = Math.atan2(y1 - y0, x1 - x0); return { f: st.f, x: x0 - Math.cos(a) * 2.5, y: y0 - Math.sin(a) * 2.5, dir: a }; })()`, { rain: 1 }],
+  ['lluvia-balcon', 'mediodia', `(() => { const st = (g.world.vertical?.stairs||[]).find((s) => s.kind === 'escalinata'); const [[x0, y0], [x1, y1]] = st.path; const a = Math.atan2(y1 - y0, x1 - x0); return { f: st.f, x: x0 - Math.cos(a) * 5, y: y0 - Math.sin(a) * 5, dir: a }; })()`, { rain: 1 }],
+  ['lluvia-distrito', 'tarde', `(() => { const w = g.world, s = w.sectorById.get('r03.s05'), lm = (w.landmarks||[]).find((l) => l.sid === s.id); return (lm && __c.toward(s.id, lm.x, lm.y)) || __c.spot(s.id); })()`, { rain: 1 }],
 ];
 
 const MED = new URL('medidas.json', OUT);
@@ -115,9 +119,9 @@ const MED = new URL('medidas.json', OUT);
 const prev = existsSync(MED) ? JSON.parse(readFileSync(MED, 'utf8')) : null;
 const rows = prev && prev.seed === SEED && prev.profile === PROFILE ? prev.rows.filter((r) => !SCENES.some(([n]) => n === r.name) || (ONLY && !ONLY.includes(r.name))) : [];
 const save = () => writeFileSync(MED, JSON.stringify({ seed: SEED, profile: PROFILE, viewport: [1280, 640], swiftshader: true, date: new Date().toISOString(), rows: [...rows].sort((a, b) => SCENES.findIndex(([n]) => n === a.name) - SCENES.findIndex(([n]) => n === b.name)), errors: errors.slice(0, 10) }, null, 1));
-for (const [name, hour, expr] of SCENES) {
+for (const [name, hour, expr, opt = {}] of SCENES) {
   if (ONLY && !ONLY.includes(name)) continue;
-  const res = await page.evaluate(async (expr, cyc) => {
+  const res = await page.evaluate(async (expr, cyc, opt) => {
     const g = window.__maze.game, p = g.player, R = g.renderer;
     let sp; try { sp = (0, eval)(`(function(g, __c){ return ${expr}; })`)(g, window.__c); } catch (e) { return { err: e.message }; }
     if (!sp) return { err: 'sin sitio' };
@@ -127,7 +131,7 @@ for (const [name, hour, expr] of SCENES) {
     p.dir = p.body = sp.dir; if ('camYaw' in p) p.camYaw = sp.dir;
     p.flashOn = cyc >= 600 || sp.f === 1;
     // asentar: construir lo que rodea, cámara quieta y hora fija
-    const away = () => { const c = g.companion; if (c) { c.x = p.x - Math.cos(sp.dir) * 60; c.y = p.y - Math.sin(sp.dir) * 60; c.fl = p.floor; c.vx = c.vy = 0; } };
+    const away = () => { const c = g.companion; if (c) { c.x = p.x - Math.cos(sp.dir) * 60; c.y = p.y - Math.sin(sp.dir) * 60; c.fl = p.floor; c.vx = c.vy = 0; } g.rain = opt.rain || 0; if (opt.rain) R._wet = 0.95; };
     for (let i = 0; i < 90; i++) { g.cycleT = cyc; g.update(1 / 30); away(); p.dir = p.body = sp.dir; R.render?.(g, 1 / 30); if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0)); }
     // medir: 30 fotogramas
     const gl = R.renderer.getContext(); const px = new Uint8Array(4);
@@ -138,7 +142,7 @@ for (const [name, hour, expr] of SCENES) {
     return { at: [sp.x, sp.y, sp.dir].map((v) => +v.toFixed(2)), f: sp.f, ms: +ms.toFixed(1), calls: Math.round(calls / 30), tris: Math.round(tris / 30),
       geos: info.memory.geometries, tex: info.memory.textures, progs: info.programs?.length || 0, heapMB: mem ? Math.round(mem.usedJSHeapSize / 1048576) : null,
       px: R.renderer.getPixelRatio(), cycleT: g.cycleT, night: g.isNight };
-  }, expr, HOURS[hour]);
+  }, expr, HOURS[hour], opt);
   if (res.err) { console.log(`  ✗ ${name}: ${res.err}`); rows.push({ name, err: res.err }); continue; }
   await new Promise((r) => setTimeout(r, 200));
   writeFileSync(new URL(`${name}.jpg`, OUT), await page.screenshot({ type: 'jpeg', quality: 85 }));

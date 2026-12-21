@@ -74,7 +74,7 @@ export class Diag {
     if (!el) {
       el = document.createElement('div'); el.id = 'diagPanel';
       el.innerHTML = `<div id="diagHead"><b>📊 Diagnóstico</b><span id="diagFps">–</span></div><div id="diagBody"><pre id="diagTxt">…</pre>
-        <div class="dg-row"><button id="diagCopy" type="button">Copiar informe</button><button id="diagMark" type="button">Marcar</button><button id="diagReset" type="button">Reiniciar</button><button id="diagX" type="button">✕</button></div></div>`;
+        <div class="dg-row"><button id="diagCopy" type="button">Copiar informe</button><button id="diagMark" type="button">Marcar</button><button id="diagReset" type="button">Reiniciar</button><button id="diagX" type="button">✕</button></div><div class="dg-row"><button id="diagRec" type="button">● Grabar sesión</button><button id="diagExport" type="button">Exportar JSON</button></div></div>`;
       document.body.appendChild(el);
       for (const ev of ['pointerdown', 'touchstart', 'mousedown']) el.addEventListener(ev, (e) => e.stopPropagation());
       el.querySelector('#diagHead').addEventListener('click', () => el.classList.toggle('min'));
@@ -82,6 +82,8 @@ export class Diag {
       el.querySelector('#diagMark').addEventListener('click', () => this.setMark());
       el.querySelector('#diagReset').addEventListener('click', () => { this.sum = 0; this.n = 0; this.drops = []; this.frames = []; });
       el.querySelector('#diagX').addEventListener('click', () => this.toggle(false));
+      el.querySelector('#diagRec').addEventListener('click', (e) => { this.recording = !this.recording; if (this.recording) { this.rec = []; this._recT0 = performance.now(); this._recNext = 0; } e.target.textContent = this.recording ? '■ Parar' : '● Grabar sesión'; this.game.toast?.(this.recording ? '📊 Grabando la sesión (una muestra por segundo)' : `📊 Grabación parada: ${this.rec?.length || 0} muestras`, 2); });
+      el.querySelector('#diagExport').addEventListener('click', () => this.exportJson());
     }
     el.classList.remove('hidden'); el.style.display = '';
     this._last = performance.now();
@@ -146,6 +148,12 @@ export class Diag {
   _frame(t) {
     this._watchBus();
     const dt = t - this._last; this._last = t;
+    // EXP-01C §18: grabación de la sesión (una muestra por segundo, hasta 2 h)
+    if (this.recording && t - this._recT0 >= this._recNext) {
+      this._recNext = (Math.floor((t - this._recT0) / 1000) + 1) * 1000;
+      const m = this.metrics();
+      if (this.rec.length < 7200) this.rec.push({ s: Math.round((t - this._recT0) / 1000), fps: +m.fps.toFixed(1), ms: +m.ms.toFixed(1), peor: Math.round(m.msWorst), dibujo: m.calls, tri: m.tris, geo: m.geos, tex: m.tex, memMB: m.memMB, px: m.px, perfil: m.perfil, sector: m.sector, texMB: m.surf?.estMB ?? null, estado: this.game.state });
+    }
     if (dt <= 0 || dt > 2000) return;              // pestaña oculta / pausa del navegador
     const playing = this.game.state === 'play';
     this.frames.push(dt); if (this.frames.length > 150) this.frames.shift();
@@ -198,6 +206,11 @@ export class Diag {
     m.luces = R ? this._lights() : null;
     const pm = performance.memory;
     m.mem = pm ? `${Math.round(pm.usedJSHeapSize / 1048576)} / ${Math.round(pm.jsHeapSizeLimit / 1048576)} MB` : null;
+    m.memMB = pm ? Math.round(pm.usedJSHeapSize / 1048576) : null;
+    const cv = R?.renderer?.domElement;
+    m.px = cv ? `${cv.width}×${cv.height}` : null;
+    m.perfil = R?.profileName || null;
+    m.surf = R?.surf?.stats?.() || null;
     m.calidad = R ? `${R.profileName || '?'} · escala ${(R.quality ?? 1).toFixed(2)}${R.renderer ? ` · ${Math.round(R.renderer.getPixelRatio() * 100) / 100}× px` : ''}` : '—';
     return m;
   }
@@ -222,6 +235,8 @@ export class Diag {
       `geometrías ${f(m.geos)} · texturas ${f(m.tex)}`,
       `memoria JS ${m.mem || 'no medible en este navegador'}`,
       `calidad ${m.calidad}`,
+      `imagen ${m.px || 'n/d'} px${m.surf ? ` · texturas PBR ${Object.entries(m.surf.loaded).map(([k, v]) => `${v}×${k}`).join(' ') || '—'} (~${m.surf.estMB} MB)` : ''}`,
+      this.recording ? `● grabando: ${this.rec.length} s` : null,
       this.drops.length ? `caídas: ${this.drops.length} (última ${this.drops[this.drops.length - 1].at}, ${this.drops[this.drops.length - 1].fps} FPS)` : 'caídas: ninguna',
       this.mark ? `marca ${this.mark.at}: FPS ${this.mark.fps.toFixed(0)} → ${f(m.fps)} · dibujo ${f(this.mark.calls)} → ${f(m.calls)}` : null,
     ].filter((x) => x != null).join('\n');
@@ -254,6 +269,28 @@ export class Diag {
       ...this.events.map((e) => '  ' + e),
     ];
     return lines.join('\n');
+  }
+
+  /** EXP-01C §18: descarga la sesión grabada (o el estado actual) como JSON. */
+  exportJson() {
+    const g = this.game, R = g.renderer;
+    const data = {
+      juego: 'Maze Runner', fecha: new Date().toISOString(), version: document.getElementById('verLabel')?.textContent || null,
+      navegador: navigator.userAgent, pantalla: { w: innerWidth, h: innerHeight, dpr: devicePixelRatio },
+      gpu: (() => { try { const gl = R.renderer.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : null; } catch { return null; } })(),
+      perfil: R?.profileName, perfilDatos: R?.profile, adaptacion: R?.adaptive, perdidasContexto: R?.ctxLosses?.length || 0,
+      muestras: this.rec || [], caidas: this.drops, informe: this.report(),
+      nota: 'Medido en este aparato. No incluye temperatura ni uso de GPU (el navegador no los da).',
+    };
+    try {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+      a.download = `maze-rendimiento-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      g.toast?.(`💾 Sesión exportada (${data.muestras.length} muestras)`, 2);
+    } catch { this.copy(); }
+    return data;
   }
 
   async copy() {

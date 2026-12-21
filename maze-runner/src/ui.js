@@ -1122,14 +1122,27 @@ export class UI {
     if (this.el('selFpsCap')) this.el('selFpsCap').value = s.fpsCap === 30 ? '30' : '60';
     // v20: imagen y accesibilidad
     const pct = (v) => `${Math.round(v * 100)}%`;
-    if (this.el('selQuality')) this.el('selQuality').value = ['auto', 'bajo', 'medio', 'alto', 'ultra'].includes(s.gfx) ? s.gfx : 'auto';
+    if (this.el('selQuality')) this.el('selQuality').value = ['auto', 'bajo', 'medio', 'alto', 'ultra', 'custom'].includes(s.gfx) ? s.gfx : 'auto';
+    // EXP-01C §15: ajustes del perfil «Personalizado»
+    const GC = { base: 'alto', res: 1, tex: '1k', pbr: true, noTile: true, shadows: 2048, far: 1, veg: 1, part: 1, clouds: true, ...(s.gfxC || {}) };
+    const pc = (v) => `${Math.round(v * 100)}%`;
+    const gcSet = () => {
+      this.el('gfxCustom')?.classList.toggle('hidden', this.el('selQuality')?.value !== 'custom');
+      for (const [id, k] of [['gcRes', 'res'], ['gcFar', 'far'], ['gcVeg', 'veg'], ['gcPart', 'part']]) if (this.el(id + 'Val')) this.el(id + 'Val').textContent = pc(Number(this.el(id).value));
+    };
+    if (this.el('gcBase')) {
+      this.el('gcBase').value = GC.base; this.el('gcTex').value = GC.tex; this.el('gcPbr').value = GC.pbr ? '1' : '0';
+      this.el('gcShadows').value = String(GC.shadows); this.el('gcRes').value = GC.res; this.el('gcFar').value = GC.far;
+      this.el('gcVeg').value = GC.veg; this.el('gcPart').value = GC.part; this.el('gcNoTile').checked = !!GC.noTile; this.el('gcClouds').checked = GC.clouds !== false;
+    }
+    gcSet();
     if (this.el('chkGfxAdapt')) this.el('chkGfxAdapt').checked = s.gfxAdapt !== false;
     if (this.el('rngFxAmb')) { this.el('rngFxAmb').value = s.fxAmb ?? 1; this.el('fxAmbVal').textContent = pct(Number(s.fxAmb ?? 1)); }
     if (this.el('rngCamShake')) { this.el('rngCamShake').value = s.camShake ?? 1; this.el('camShakeVal').textContent = pct(Number(s.camShake ?? 1)); }
     // M5B (anexo): minimapa y mapa completo
     const MM = [['rngMmSize', 'mmSize', 1, pct], ['rngMmAlpha', 'mmAlpha', 0.8, pct], ['rngMmZoom', 'mmZoom', 34, (v) => `${Math.round(v)} m`], ['rngMapAlpha', 'mapAlpha', 0.72, pct]];
     for (const [id, k, d, f] of MM) if (this.el(id)) { this.el(id).value = s[k] ?? d; this.el(id.replace('rng', '').replace(/^./, (c) => c.toLowerCase()) + 'Val').textContent = f(Number(s[k] ?? d)); }
-    const NAMES = { bajo: 'Baja', medio: 'Media', alto: 'Alta', ultra: 'Ultra' };
+    const NAMES = { bajo: 'Rendimiento', medio: 'Equilibrado', alto: 'Alto', ultra: 'Ultra', custom: 'Personalizado' };
     this.game.on.profile = (name, auto, lowered) => {
       if (this.el('gfxInfo')) this.el('gfxInfo').textContent = auto ? `Calidad automática: ahora ${NAMES[name] || name}${lowered ? ' (bajada porque el juego iba lento)' : ''}.` : `Calidad fija: ${NAMES[name] || name}.`;
       if (lowered && this.game.state === 'play') this.toast(`Calidad gráfica: ${NAMES[name] || name}`, 1.6);
@@ -1155,6 +1168,11 @@ export class UI {
         showFps: this.el('chkFps') ? this.el('chkFps').checked : true,
         gfx: this.el('selQuality')?.value || 'auto',
         gfxAdapt: this.el('chkGfxAdapt') ? this.el('chkGfxAdapt').checked : true,
+        gfxC: this.el('gcBase') ? {
+          base: this.el('gcBase').value, tex: this.el('gcTex').value, pbr: this.el('gcPbr').value === '1',
+          shadows: +this.el('gcShadows').value, res: +this.el('gcRes').value, far: +this.el('gcFar').value,
+          veg: +this.el('gcVeg').value, part: +this.el('gcPart').value, noTile: this.el('gcNoTile').checked, clouds: this.el('gcClouds').checked,
+        } : undefined,
         fxAmb: parseFloat(this.el('rngFxAmb')?.value ?? '1'),
         camShake: parseFloat(this.el('rngCamShake')?.value ?? '1'),
         mmSize: parseFloat(this.el('rngMmSize')?.value ?? '1'),
@@ -1171,6 +1189,7 @@ export class UI {
       if (this.el('camHeightVal')) this.el('camHeightVal').textContent = hLbl(st.camHeight);
       if (this.el('lampRangeVal')) this.el('lampRangeVal').textContent = lLbl(st.lampRange);
       for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
+      gcSet();
       Store.saveSettings({ ...Store.getSettings(), ...st });
       this.el('sensVal').textContent = st.sens.toFixed(1);
       this.el('aimSensVal').textContent = st.aimSens.toFixed(2);
@@ -1180,6 +1199,9 @@ export class UI {
     };
     ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'rngCamHeight', 'rngLampRange', 'chkHaptics', 'chkFps', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', 'rngMmSize', 'rngMmAlpha', 'rngMmZoom', 'rngMapAlpha', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
     this.el('selQuality')?.addEventListener('change', apply);
+    ['gcRes', 'gcFar', 'gcVeg', 'gcPart'].forEach((id) => this.el(id)?.addEventListener('change', apply));
+    ['gcRes', 'gcFar', 'gcVeg', 'gcPart'].forEach((id) => this.el(id)?.addEventListener('input', gcSet));
+    ['gcBase', 'gcTex', 'gcPbr', 'gcShadows', 'gcNoTile', 'gcClouds'].forEach((id) => this.el(id)?.addEventListener('change', apply));
     this.el('selCamAssist')?.addEventListener('change', apply);
     this.el('selCine')?.addEventListener('change', apply);
     this.el('selFpsCap')?.addEventListener('change', apply);

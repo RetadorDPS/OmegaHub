@@ -65,6 +65,11 @@ const PACKS = [
     license: 'MIT', attribution: 'Obligatorio conservar el aviso de copyright y la licencia (va en la cabecera del archivo)', restrictions: 'Mantener el aviso MIT', changes: 'Ninguno (copia del paquete)', orig: '—' },
   { match: /^vendor\/meshopt_decoder\.module\.js$/, author: 'Arseny Kapoulkine', source: 'meshoptimizer (decodificador)', link: 'https://github.com/zeux/meshoptimizer',
     license: 'MIT', attribution: 'Obligatorio conservar el aviso (cabecera del archivo)', restrictions: 'Mantener el aviso MIT', changes: 'Ninguno', orig: '—' },
+  { match: /^models\/tripo0[12]\/.*\.glb$/, author: 'Generado con Tripo Studio desde la cuenta del dueño del proyecto (lotes Tripo 01 de Codex y Tripo 02)', source: 'Tripo Studio (IA de imagen/texto a 3D); procesado en tools/tripo01/',
+    link: 'docs/tripo01/README.md · models/tripo02/README.md', license: 'Sin documentar', attribution: 'Desconocida',
+    restrictions: 'PENDIENTE: la licencia de lo que genera Tripo depende del plan de la cuenta que lo generó; el repositorio no lo documenta. Confirmar con el dueño antes de cualquier uso comercial.',
+    changes: 'Reducción, piel sobre el esqueleto del protagonista, Meshopt', orig: 'models/tripo01/, models/tripo02/', pending: true },
+  { match: /^models\/tripo0[12]\//, author: 'Proyecto (propio)', source: 'Fichas, guiones de comprobación y vistas de los lotes Tripo', link: '—', license: 'Propio', attribution: '—', restrictions: 'Ninguna', changes: '—', orig: '—' },
   { match: /^icons\//, author: 'Proyecto (propio)', source: 'Icono de la aplicación', link: '—', license: 'Propio', attribution: '—', restrictions: 'Ninguna', changes: '—', orig: '—' },
   { match: /^audio\/(music\/(area_ambient|sting_discovery_soft)|sfx\/(pickup_soft|resource_soft|coin_soft|reward_soft|levelup_soft)(_\d+)?)\.mp3$/, author: 'Proyecto (propio)', source: 'Generado por código (numpy + ffmpeg) en tools/gen-soft-audio.py · EXTRA', link: '—', license: 'Propio', attribution: '—', restrictions: 'Ninguna', changes: 'Síntesis aditiva, reverberación sintética, MP3', orig: '—' },
   { match: /^audio\/manifest\.json$/, author: 'Proyecto (propio)', source: 'Índice generado por tools/make-audio.py', link: '—', license: 'Propio', attribution: '—', restrictions: 'Ninguna', changes: '—', orig: '—' },
@@ -93,7 +98,17 @@ const walk = (d) => fs.readdirSync(path.join(ROOT, d), { withFileTypes: true }).
 const files = ['models', 'textures', 'audio', 'vendor', 'icons', 'video'].flatMap(walk).sort();
 const rows = [], missing = [];
 const uniq = (a) => [...new Set(a.filter(Boolean))];
+// EXP-01C: biblioteca PBR (textures/pbr/<tamaño>/<nombre>_{d,n,arm}.webp), ficha en docs/exp01c/recursos-pbr.json
+const PBR_LIB = JSON.parse(fs.readFileSync(path.join(ROOT, 'docs/exp01c/recursos-pbr.json'), 'utf8'));
 for (const f of files) {
+  const pb = f.match(/^textures\/pbr\/(512|1k|2k)\/([a-z_]+)_(d|n|arm)\.webp$/);
+  if (pb && PBR_LIB[pb[2]]) {
+    const r = PBR_LIB[pb[2]];
+    rows.push({ file: f, author: r.autores.join(', '), source: `Poly Haven · ${r.id} (${r.uso})`, link: r.url, license: 'CC0 1.0',
+      attribution: 'No obligatoria (se acredita igualmente)', restrictions: 'Ninguna',
+      changes: `tools/exp01c/fetch-pbr.py: ${{ d: 'color', n: 'normal OpenGL', arm: 'AO/rugosidad/metal' }[pb[3]]}, ${pb[1]} px, WebP`, orig: 'Poly Haven (api.polyhaven.com/files/' + r.id + ')' });
+    continue;
+  }
   const p = PACKS.find((x) => x.match.test(f));
   if (p) { rows.push({ file: f, ...p }); continue; }
   const m = f.match(/^audio\/(.+)\.mp3$/);
@@ -150,7 +165,8 @@ Originales y procedencia en \`assets-originales/\`, las herramientas de arte y l
   aviso de copyright, que va en la cabecera de cada archivo de \`vendor/\`.
 - **SIL OFL 1.1** (fuentes de Google, remotas): uso en el juego permitido; no se
   redistribuyen los archivos de fuente.
-- **Sin documentar** (${pend.length} archivos): el **pack de naturaleza** que aportó el
+- **Sin documentar** (${pend.length} archivos): los **modelos Tripo** (\`models/tripo01/\`,
+  \`models/tripo02/\`; su licencia depende del plan de Tripo con que se generaron) y el **pack de naturaleza** que aportó el
   dueño del proyecto (las armas de \`models/weapons.glb\` ya no se publican desde la M7C:
   ninguna parte del juego las cargaba desde la M6A; el original sigue en \`assets-originales/\`). El repositorio no guarda su autor ni su
   licencia. No se ha podido verificar el uso comercial: **hay que confirmarlo** (o

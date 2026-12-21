@@ -146,13 +146,25 @@ function materials(renderer) {
     };
     m.customProgramCacheKey = () => 'bio-sway-' + k;
   };
+  // EXP-01C §9: verdes naturales. Las hojas del paquete de naturaleza y las
+  // briznas salían con verde de juguete; se apaga la saturación y se baja un
+  // poco el valor en el sombreador (encadenado con el viento).
+  const mute = (m, sat, val) => {
+    const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+    m.onBeforeCompile = (sh, r) => {
+      prev?.(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${sat.toFixed(2)}) * ${val.toFixed(2)}; }`);
+    };
+    m.customProgramCacheKey = () => key.call(m) + `-mute${sat}`;
+  };
   const stone = new THREE.MeshLambertMaterial({ map: tex('rock_diff.jpg'), normalMap: tex('rock_nor.jpg', false), vertexColors: true });
   stone.normalScale.set(0.9, 0.9);
   const wood = new THREE.MeshLambertMaterial({ map: tex('nat_bark.jpg', true, 1, barkCanvas), vertexColors: true });
   const plant = new THREE.MeshLambertMaterial({ map: tex('nat_leaves.png', true, 1, leavesCanvas), vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide });
-  sway(plant, 0.12);
+  sway(plant, 0.12); mute(plant, 0.66, 0.88);
   const blade = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  sway(blade, 0.1);
+  sway(blade, 0.1); mute(blade, 0.72, 0.92);
   const iron = new THREE.MeshLambertMaterial({ map: tex('metal_rust_diff.jpg'), vertexColors: true });
   const cloth = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   sway(cloth, 0.06);
@@ -165,10 +177,14 @@ function materials(renderer) {
   const c = document.createElement('canvas'); c.width = 32; c.height = 64;
   const cx = c.getContext('2d');
   // degradado en los dos ejes: sin bordes duros (antes parecían cuñas blancas)
+  // EXP-01C: alphaMap lee el canal VERDE, no el alfa. Antes el degradado iba
+  // en el alfa y el verde valía 255 en todo el rectángulo: el haz se veía
+  // como una placa translúcida de bordes rectos. Ahora va en gris, opaco.
+  const gv = (a) => { const v = Math.round(255 * a); return `rgb(${v},${v},${v})`; };
   for (let x = 0; x < 32; x++) {
     const e = Math.sin(Math.PI * (x + 0.5) / 32) ** 2;
     const gr = cx.createLinearGradient(0, 0, 0, 64);
-    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.4, `rgba(255,255,255,${0.8 * e})`); gr.addColorStop(0.85, `rgba(255,255,255,${0.5 * e})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    gr.addColorStop(0, gv(0)); gr.addColorStop(0.4, gv(0.8 * e)); gr.addColorStop(0.85, gv(0.5 * e)); gr.addColorStop(1, gv(0));
     cx.fillStyle = gr; cx.fillRect(x, 0, 1, 64);
   }
   const shaft = new THREE.MeshBasicMaterial({ alphaMap: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexColors: true, opacity: 0.1, fog: true });

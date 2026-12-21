@@ -69,6 +69,8 @@ function mzNoiseTexture() {
   noiseTex.generateMipmaps = true; noiseTex.needsUpdate = true;
   return noiseTex;
 }
+/** EXP-01C: la misma textura de ruido para el cielo (nubes) y otros sombreadores. */
+export function noiseTexture() { return mzNoiseTexture(); }
 const noiseUniform = { value: null };
 /** Perfil gráfico: 1 = detalle completo (Media/Alta), 0 = sólo lo barato (Baja). */
 export const detailUniform = { value: 1 };
