@@ -1,6 +1,6 @@
 # Punto exacto de reanudación
 
-> **EXP-01B · GRAN EXPANSIÓN TERRITORIAL · EN CURSO · 20-dic-2026.** Encargo literal: `docs/continuidad/misiones/EXP01B_gran_expansion_territorial.md`. Checkpoints: `docs/continuidad/checkpoints/EXP01B.md`. Rama `claude/funny-edison-k3a4i4`.
+> **EXP-01B · GRAN EXPANSIÓN TERRITORIAL · ENTREGADA · 21-dic-2026.** Encargo literal: `docs/continuidad/misiones/EXP01B_gran_expansion_territorial.md`. Checkpoints: `docs/continuidad/checkpoints/EXP01B.md`. Rama `claude/funny-edison-k3a4i4`.
 > - **Hecho:**
 >   - **EXP01B.0** (`1fbf0ad`): integra la rama del otro Claude (M12, Tripo 01/02, M13, M13-B.1) y añade la huella de la Región 2 (`tools/r2-fingerprint.mjs`, 8 semillas).
 >   - **EXP01B.1** (`7922179`): espacios interiores también en la Región 1, como capa aparte (`w.r1Hollow`). La R1 lógica no cambia.
@@ -58,7 +58,9 @@
 >   - la regresión encontró dos fallos de la capa nueva: apariciones bajo una plancha (`test-species`) y un balcón sobre una criatura de las Galerías (`test-sectors`, semilla 31337). Están arreglados;
 >   - **fallo que ya existía, arreglado:** con las semillas 5 y 7 había criaturas que aparecían dentro de un obstáculo del bioma. `bio.reserve()` rehacía su bloque después de la población. `Population.settle()` las mueve al punto libre más cercano, con el mismo id;
 >   - `tools/test-vertical.mjs` 16/16. `test-camwall` sube escaleras y escalinatas girando la cámara: **0 de 19 975** fotogramas con fallo. Regresión de 22 pruebas en verde.
-> - **Después:** desplegar la EXP01B.12, capturas por sector (`tools/shots-exp01b.mjs`) e informe con los 15 entregables (`docs/exp01b/README.md`).
+> - **EXP01B.12 desplegada** (`d043f19`, sw `f7c7-exp01b-8`, **`dpl_FXQvkm9ktMeokukeLykQALdtkogf`, verificado: dominio, versión y APK**; vuelta atrás `dpl_2BKLip8KWProaYuQFRyYRuJXHi9v`).
+> - **Entrega de la EXP-01B:** informe con los 15 entregables en **[docs/exp01b/README.md](docs/exp01b/README.md)**. Capturas de cada sector (cámara del juego y vista alta sin niebla) y mapas generales en `docs/exp01b/sectores/` (`tools/shots-exp01b.mjs`). `MazeRunner.html` regenerado (76,7 MB, antes 51 MB; `test-singlefile` 6/6): se acerca al límite de 100 MB de GitHub.
+> - **Siguiente:** esperar la orden del propietario. Lo pendiente está en el §14 del informe; lo principal es medir en teléfonos reales, terminar el piso 2 y la EXP-02/EXP-03, que usarán las capas preparadas.
 > - **Sin medir en un móvil físico.**
 
 > **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026 · §1–§9 CERRADA.** Encargo literal: `misiones/EXP01_fase_critica_estructura_camara.md`. Informe con antes/después y regresión: **[docs/exp01/INFORME_FASE_CRITICA.md](../exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`, cierre `69fddce`, **en producción: `dpl_8yguYk33BaZLZAP1Y4aNjuTweJWW`, sw `f7c6-exp01-1` (verificado)**; vuelta atrás `dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`.

@@ -4,7 +4,7 @@
    Para los 6 sectores de la R3 y el Bosque Hundido:
      · <sector>-juego.jpg   la vista del juego (cámara del juego, HUD incluido),
                             con el corredor delante de su hito y mirándolo;
-     · <sector>-alto.jpg    vista alta con la cámara libre (no es la del juego)
+     · <sector>-alto.jpg    vista alta en oblicuo con la cámara libre, sin niebla (no es la del juego)
                             para ver la arquitectura del sector;
    y el mapa general cartografiado entero (superficie y bajo tierra):
      · mapa-general-superficie.jpg, mapa-general-bajo-tierra.jpg
@@ -58,13 +58,16 @@ for (const sid of SECTORS) {
     const g = window.__maze.game, w = g.world, R = g.renderer, s = w.sectorById.get(sid), p = g.player;
     g.pause?.();
     const cam = R.camera, far0 = cam.far; cam.far = Math.max(far0, 900); cam.updateProjectionMatrix();
-    const cx = s.center.x, cy = s.center.y, span = Math.max(s.rect.w, s.rect.h);
-    const h = s.floor === 1 ? 17 : Math.min(140, span * 0.45);
-    cam.position.set(p.x - Math.cos(p.dir) * 30, h, p.y - Math.sin(p.dir) * 30);
-    cam.lookAt(s.floor === 1 ? p.x + Math.cos(p.dir) * 40 : cx, 0, s.floor === 1 ? p.y + Math.sin(p.dir) * 40 : cy);
+    // la niebla (exponencial, ~0,02) borra todo a más de 60 u: fuera sólo para esta toma.
+    // Se encuadra lo que rodea al jugador (lo que el juego tiene construido), en oblicuo.
+    const fog0 = R.scene.fog; R.scene.fog = null;
+    const under = s.floor === 1, h = under ? 17 : 46, back = under ? 30 : 42, ahead = under ? 40 : 30;
+    cam.position.set(p.x - Math.cos(p.dir) * back, h, p.y - Math.sin(p.dir) * back);
+    cam.lookAt(p.x + Math.cos(p.dir) * ahead, 0, p.y + Math.sin(p.dir) * ahead);
     cam.updateMatrixWorld();
     R.renderer.render(R.scene, cam);
     const u = R.renderer.domElement.toDataURL('image/jpeg', 0.82);
+    R.scene.fog = fog0;
     cam.far = far0; cam.updateProjectionMatrix(); g.resume?.();
     return u;
   }, sid);
