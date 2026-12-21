@@ -23,18 +23,40 @@ import { enhanceWall, enhanceFloor } from './wallshade.js';
 const UVS = 0.5;                     // UV = unidades × 0.5 (QuadBuilder de render3d)
 const MB = { '512': 1.4, '1k': 5.6, '2k': 22.4 };   // MB de vídeo por mapa RGBA con mips
 
-/* antirrepetición: dos lecturas con desplazamiento distinto por rodal */
+/* antirrepetición: dos lecturas con desplazamiento distinto por rodal.
+   EXP-01C (rendimiento): el ruido, las derivadas y los desplazamientos se calculan
+   una sola vez por píxel (antes, una vez por mapa); la segunda lectura sólo se hace
+   en la franja de mezcla entre rodales (≈60 % del área) y el mapa ARM (rugosidad
+   y oclusión son la misma foto) se lee una vez. Medido en SwiftShader: el Área en
+   Alto pasaba de 541 a 1722 ms por fotograma con la versión anterior. */
 const NT_FN = `
-vec4 mzNT(sampler2D t, vec2 uv) {
+vec2 mzOA, mzOB, mzDX, mzDY; float mzF; vec4 mzARM; bool mzARMi = false;
+void mzNTsetup(vec2 uv) {
   float k = texture2D(uMzNoise, uv * 0.031).g;
-  vec2 dx = dFdx(uv), dy = dFdy(uv);
-  float l = k * 8.0, i = floor(l), f = fract(l);
-  vec2 oa = sin(vec2(3.0, 7.0) * i), ob = sin(vec2(3.0, 7.0) * (i + 1.0));
-  vec4 ca = textureGrad(t, uv + oa, dx, dy), cb = textureGrad(t, uv + ob, dx, dy);
-  return mix(ca, cb, smoothstep(0.2, 0.8, f));
+  mzDX = dFdx(uv); mzDY = dFdy(uv);
+  float l = k * 8.0, i = floor(l);
+  mzF = smoothstep(0.2, 0.8, fract(l));
+  mzOA = sin(vec2(3.0, 7.0) * i); mzOB = sin(vec2(3.0, 7.0) * (i + 1.0));
+}
+vec4 mzNT(sampler2D t, vec2 uv) {
+  MZ_PREP
+  if (mzF < 0.002) return MZ_S(t, uv + mzOA);
+  if (mzF > 0.998) return MZ_S(t, uv + mzOB);
+  return mix(MZ_S(t, uv + mzOA), MZ_S(t, uv + mzOB), mzF);
 }
 `;
-function addNoTile(mat) {
+// modo de lectura (pruebas de coste): 'grad' (derivadas explícitas), 'lod' (nivel de mip explícito), 'tex' (implícito)
+const ntMode = (m) => globalThis.__mzNTMode || m;
+const NT_S = {
+  grad: ['', 'textureGrad(t, U, mzDX, mzDY)'],
+  lod: ['vec2 mzSz = vec2(textureSize(t, 0)), mzA = mzDX * mzSz, mzB = mzDY * mzSz; float mzL = 0.5 * log2(max(max(dot(mzA, mzA), dot(mzB, mzB)), 1e-8)) - 0.35;', 'textureLod(t, U, mzL)'],
+  tex: ['', 'texture2D(t, U)'],
+};
+const ntFn = (m) => { const [prep, smp] = NT_S[m]; return NT_FN.replace('MZ_PREP', prep).replace(/MZ_S\(t, (uv \+ mz\w+)\)/g, (_, u) => smp.replace('U', u)); };
+/* mode: 'lod' (Alto: nivel de mip calculado una vez, sin anisotropía; en SwiftShader
+   cuesta lo mismo que sin antirrepetición) o 'grad' (Ultra: derivadas explícitas,
+   conserva el filtrado anisótropo; ×2,8 en SwiftShader). */
+function addNoTile(mat, mode = 'lod') {
   const prev = mat.onBeforeCompile, key = mat.customProgramCacheKey;
   mat.onBeforeCompile = (sh, r) => {
     prev.call(mat, sh, r);
@@ -42,11 +64,12 @@ function addNoTile(mat) {
     const fs = sh.fragmentShader
       .replace('#include <map_fragment>', C.map_fragment.replace('texture2D( map, vMapUv )', 'mzNT( map, vMapUv )'))
       .replace('#include <normal_fragment_maps>', C.normal_fragment_maps.replace('texture2D( normalMap, vNormalMapUv )', 'mzNT( normalMap, vNormalMapUv )'))
-      .replace('#include <roughnessmap_fragment>', C.roughnessmap_fragment.replace('texture2D( roughnessMap, vRoughnessMapUv )', 'mzNT( roughnessMap, vRoughnessMapUv )'))
-      .replace('#include <aomap_fragment>', C.aomap_fragment.replace('texture2D( aoMap, vAoMapUv )', 'mzNT( aoMap, vAoMapUv )'));
-    sh.fragmentShader = fs.replace('void main() {', NT_FN + 'void main() {');
+      .replace('#include <roughnessmap_fragment>', C.roughnessmap_fragment.replace('texture2D( roughnessMap, vRoughnessMapUv )', '( mzARMi = true, mzARM = mzNT( roughnessMap, vRoughnessMapUv ) )'))
+      .replace('#include <aomap_fragment>', C.aomap_fragment.replace('texture2D( aoMap, vAoMapUv )', '( mzARMi ? mzARM : mzNT( aoMap, vAoMapUv ) )'));
+    // todos los mapas comparten la misma transformación de UV (SurfaceLib.use)
+    sh.fragmentShader = fs.replace('void main() {', ntFn(ntMode(mode)) + 'void main() {\n#ifdef USE_MAP\n  mzNTsetup( vMapUv );\n#else\n  mzF = 0.0; mzOA = vec2(0.0); mzDX = mzDY = vec2(0.0);\n#endif\n');
   };
-  mat.customProgramCacheKey = () => key.call(mat) + '-nt';
+  mat.customProgramCacheKey = () => key.call(mat) + '-nt2' + ntMode(mode);
   return mat;
 }
 
@@ -133,7 +156,7 @@ export class SurfaceLib {
     if (kind === 'wall') enhanceWall(mat, moss);
     else if (kind === 'floor') enhanceFloor(mat, moss, tile);
     else { mat.customProgramCacheKey = () => 'mz-ceil'; }
-    if (L.noTile && kind !== 'ceil') addNoTile(mat);
+    if (L.noTile && kind !== 'ceil') addNoTile(mat, L.ntGrad ? 'grad' : 'lod');
     if (kind !== 'ceil') addWet(mat, kind);
     const rep = 1 / (UVS * P.size * (spec.scale || 1));   // una foto cada size·scale metros
     const set = { mat, spec, P, kind, rep, res: null, want: null, used: 0, loading: false };

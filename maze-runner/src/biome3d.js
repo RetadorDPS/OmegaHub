@@ -22,6 +22,7 @@ import * as THREE from '../vendor/three.module.js';
 import { loadNature, natureEnabled } from './nature3d.js';
 import { barkCanvas, leavesCanvas } from './proctex.js';
 import { loadWallFlora, windUniform } from './wallflora3d.js';
+import { wallDecorMaterials } from './walldecor.js';
 import { TERRAIN, BIO_CHUNK } from './biomeworld.js';
 
 const CH = BIO_CHUNK;
@@ -203,7 +204,15 @@ function materials(renderer) {
   }
   const gt = new THREE.CanvasTexture(g); gt.colorSpace = THREE.SRGBColorSpace;
   const glyph = new THREE.MeshLambertMaterial({ map: gt, vertexColors: true });
-  MATS = { stone, wood, plant, blade, iron, cloth, glow, water, shaft, glyph, waterNor: wn };
+  // EXP-01C §9: cortinas de lianas y musgo colgante. Antes eran un plano con el
+  // atlas de copas de árbol (nat_leaves) repetido en mosaico: se veía una
+  // rejilla de rosetas de hojas flotando delante del muro. Ahora usan la
+  // textura de tallos colgantes de walldecor (la misma que las lianas de los
+  // muros), anclados arriba: el viento sólo mueve la parte de abajo.
+  const drape = new THREE.MeshLambertMaterial({ map: wallDecorMaterials().vine.map, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  sway(drape, 0.08);
+  MATS = { stone, wood, plant, blade, iron, cloth, glow, water, shaft, glyph, drape, waterNor: wn };
   for (const [k, m] of Object.entries(MATS)) if (m.isMaterial) m.name = 'bio-' + k;
   return MATS;
 }
@@ -318,7 +327,7 @@ export class BiomeDress {
     const P = prims(), Mt = this.mats, w = this.world, bio = this.bio;
     const big = {}, small = {}, far = {};
     const lod = this.treeNear > 0;   // perfiles modestos: árbol sencillo de lejos (ver bioTreeNear)
-    const acc = (set, name) => set[name] || (set[name] = new Acc(name === 'plant' || name === 'blade' || name === 'cloth'));
+    const acc = (set, name) => set[name] || (set[name] = new Acc(name === 'plant' || name === 'blade' || name === 'cloth' || name === 'drape'));
     const inst = new Map();     // pieza de naturaleza → [matrices, color]
     const put = (lib, name, m4, tint, isSmall) => {
       if (!lib?.[name]) return false;
@@ -418,13 +427,13 @@ export class BiomeDress {
           const hgt = Math.min(pr.wh || 8, 3 + (v % 5)), wid = 1 + (v % 3) * 0.5;
           const top = Math.min((pr.wh || 8) - 0.1, (pr.z || 2) + hgt * 0.5);
           const bot = Math.max(0.3, top - hgt);
-          acc(big, 'plant').add(P.plane, M(x - (pr.dx || 0) * 0.04, bot, z - (pr.dy || 0) * 0.04, a, wid, top - bot, 1), [0.13, 0.19, 0.08], (y) => (1 - y) * 0.6, wid * 1.4, (top - bot) * 1.4);
+          acc(big, 'drape').add(P.plane, M(x - (pr.dx || 0) * 0.04, bot, z - (pr.dy || 0) * 0.04, a, wid, top - bot, 1), [0.78, 0.84, 0.66], (y) => (1 - y) * 0.6, wid / 2.2, (top - bot) / 2.6);
           break;
         }
         case 'mossDrape': {
           const wh = pr.wh || 8, hgt = 1.4 + (v % 4) * 0.45, wid = 1.2 + (v % 3) * 0.4;
-          const tone = pr.b === 'pantano' ? [0.1, 0.13, 0.06] : [0.13, 0.19, 0.08];
-          acc(big, 'plant').add(P.plane, M(x - (pr.dx || 0) * 0.05, wh - hgt, z - (pr.dy || 0) * 0.05, a, wid, hgt + 0.15, 1), tone, (y) => (1 - y), wid * 1.6, hgt * 1.6);
+          const tone = pr.b === 'pantano' ? [0.56, 0.6, 0.44] : [0.66, 0.74, 0.54];
+          acc(big, 'drape').add(P.plane, M(x - (pr.dx || 0) * 0.05, wh - hgt, z - (pr.dy || 0) * 0.05, a, wid, hgt + 0.15, 1), tone, (y) => (1 - y), wid / 2.2, (hgt + 0.15) / 2.6);
           break;
         }
         case 'reeds': {

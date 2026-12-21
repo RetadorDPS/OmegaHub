@@ -736,7 +736,7 @@ export class Renderer {
       for (const m of swap.keys()) if (m.userData?.surf && !keep.has(m)) m.dispose();
     }
     this.surf = lib;
-    this._surfKey = `${on}:${lib.level.std}:${lib.level.noTile}:${lib.level.arm}`;
+    this._surfKey = `${on}:${lib.level.std}:${lib.level.noTile}:${lib.level.arm}:${lib.level.ntGrad}`;
   }
 
   /** EXP-01C §15: ajustes «Materiales» (false = los de antes) y «Texturas» ('512'|'1k'|'2k'|null). */
@@ -1033,7 +1033,7 @@ export class Renderer {
     if (this.surf) {   // EXP-01C: resolución de las fotos y tipo de material según el perfil
       this.surf.setLevel(name);
       const L = this.surf.level;
-      if (this._surfKey !== `${this.surfacesOn !== false}:${L.std}:${L.noTile}:${L.arm}`) this._buildSurfaces();
+      if (this._surfKey !== `${this.surfacesOn !== false}:${L.std}:${L.noTile}:${L.arm}:${L.ntGrad}`) this._buildSurfaces();
       else for (const st of this.surf.sets) st.want = null;
     }
     const eff = this.profile.baseName || name;   // EXP-01C: «Personalizado» usa los modelos y luces de su perfil base

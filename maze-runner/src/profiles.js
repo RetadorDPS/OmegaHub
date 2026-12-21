@@ -152,7 +152,7 @@ export function buildCustomProfile(c = {}, surfLevels = null) {
   };
   if (surfLevels) {
     const tex = ['512', '1k', '2k'].includes(o.tex) ? o.tex : '1k';
-    surfLevels.custom = { res: tex, std: !!o.pbr, noTile: !!o.noTile, arm: !!o.pbr, budget: { 512: 96, '1k': 240, '2k': 480 }[tex] };
+    surfLevels.custom = { res: tex, std: !!o.pbr, noTile: !!o.noTile, ntGrad: o.base === 'ultra', arm: !!o.pbr, budget: { 512: 96, '1k': 240, '2k': 480 }[tex] };
   }
   return PROFILES.custom;
 }

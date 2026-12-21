@@ -133,6 +133,9 @@ for (const [name, hour, expr, opt = {}] of SCENES) {
     // asentar: construir lo que rodea, cámara quieta y hora fija
     const away = () => { const c = g.companion; if (c) { c.x = p.x - Math.cos(sp.dir) * 60; c.y = p.y - Math.sin(sp.dir) * 60; c.fl = p.floor; c.vx = c.vy = 0; } g.rain = opt.rain || 0; if (opt.rain) R._wet = 0.95; };
     for (let i = 0; i < 90; i++) { g.cycleT = cyc; g.update(1 / 30); away(); p.dir = p.body = sp.dir; R.render?.(g, 1 / 30); if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0)); }
+    // la oclusión anticipa según la velocidad de la cámara en tiempo real: tras el salto
+    // hay que dejarla quieta unos instantes de reloj (si no, las llamadas varían ×2 entre ejecuciones)
+    for (let i = 0; i < 10; i++) { g.cycleT = cyc; g.update(1 / 30); away(); p.dir = p.body = sp.dir; R.render?.(g, 1 / 30); await new Promise((r) => setTimeout(r, 80)); }
     // medir: 30 fotogramas
     const gl = R.renderer.getContext(); const px = new Uint8Array(4);
     const t0 = performance.now(); let calls = 0, tris = 0;
@@ -147,6 +150,55 @@ for (const [name, hour, expr, opt = {}] of SCENES) {
   await new Promise((r) => setTimeout(r, 200));
   writeFileSync(new URL(`${name}.jpg`, OUT), await page.screenshot({ type: 'jpeg', quality: 85 }));
   rows.push({ name, hour, ...res }); save();
+  // AB=1: coste de cada capa de material en la misma vista (misma página, ya asentada)
+  if (process.env.AB) {
+    const ab = await page.evaluate(async () => {
+      const g = window.__maze.game, R = g.renderer, gl = R.renderer.getContext(), px = new Uint8Array(4);
+      const S = (await import('./src/data/surfaces.js')).SURF_LEVELS, A0 = { ...S.alto };
+      const meas = async () => { for (let i = 0; i < 8; i++) { R.render(g, 1 / 30); await new Promise((r) => setTimeout(r, 0)); }
+        const t0 = performance.now(); for (let i = 0; i < 20; i++) { R.render(g, 1 / 30); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } return +((performance.now() - t0) / 20).toFixed(0); };
+      const out = {};
+      const set = async (k, lv, on = true) => { Object.assign(S.alto, A0, lv); R.surfacesOn = on; R._buildSurfaces(); await new Promise((r) => setTimeout(r, 1500)); out[k] = await meas(); };
+      await set('alto', {});
+      globalThis.__mzNTMode = 'grad'; await set('ntGrad', {});
+      globalThis.__mzNTMode = undefined;
+      await set('sinAntirrep', { noTile: false });
+      await set('sinARM', { noTile: false, arm: false });
+      await set('lambert', { std: false, noTile: false, arm: false });
+      await set('sinSuperficies', {}, false);
+      R.surfacesOn = true; Object.assign(S.alto, A0); R._buildSurfaces();
+      return out;
+    });
+    console.log('    AB', JSON.stringify(ab));
+  }
+  // CALLS=1: desglose de las llamadas de dibujo de un fotograma (pasada, grupo de la escena y material)
+  if (process.env.CALLS) {
+    const br = await page.evaluate(() => {
+      const g = window.__maze.game, R = g.renderer, r = R.renderer, top = (o) => { let q = o; while (q.parent && q.parent !== R.scene) q = q.parent; return q.name || q.type; };
+      const cnt = new Map(), orig = r.renderBufferDirect.bind(r);
+      r.renderBufferDirect = (cam, scene, geo, mat, obj, grp) => { const rt = r.getRenderTarget(); const k = `${rt ? (rt.isWebGLCubeRenderTarget ? 'cubo' : rt.depthTexture || rt.texture?.name || 'rt' + rt.width) : 'main'} · ${top(obj)} · ${mat.name || mat.type}`; const e = cnt.get(k) || [0, 0]; const n = grp ? grp.count : geo.index ? geo.index.count : geo.attributes.position.count; e[0]++; e[1] += Math.round(n / 3 * (obj.isInstancedMesh ? obj.count : 1)); cnt.set(k, e); return orig(cam, scene, geo, mat, obj, grp); };
+      R.render(g, 1 / 30);
+      r.renderBufferDirect = orig;
+      return [...cnt].sort((a, b) => b[1][1] - a[1][1]).slice(0, 40);
+    });
+    for (const [k, [n, t]] of br) console.log('    ' + String(n).padStart(4) + ' ' + String(t).padStart(8) + ' tri  ' + k);
+  }
+  // PROBE="x,y;x,y": qué objeto dibuja esos píxeles (para localizar defectos en las capturas)
+  if (process.env.PROBE) for (const pt of process.env.PROBE.split(';')) {
+    const [px, py] = pt.split(',').map(Number);
+    const hits = await page.evaluate(async (px, py) => {
+      const THREE = await import('./vendor/three.module.js');
+      const R = window.__maze.game.renderer, cv = R.renderer.domElement;
+      const rc = new THREE.Raycaster();
+      rc.setFromCamera(new THREE.Vector2(px / cv.clientWidth * 2 - 1, -(py / cv.clientHeight * 2 - 1)), R.camera);
+      const path = (o) => { const n = []; for (let q = o; q && n.length < 6; q = q.parent) n.push((q.name || q.type) + (q.userData && Object.keys(q.userData).length ? '{' + Object.keys(q.userData).join(',') + '}' : '')); return n.join(' < '); };
+      return rc.intersectObjects(R.scene.children, true).filter((h) => h.object.visible).slice(0, 4).map((h) => {
+        const m = Array.isArray(h.object.material) ? h.object.material[0] : h.object.material;
+        return { d: +h.distance.toFixed(2), path: path(h.object), mat: m?.name || m?.type, map: m?.map?.image?.src?.slice(-40) || (m?.map ? 'canvas' : null), color: m?.color?.getHexString?.(), inst: h.instanceId, alphaTest: m?.alphaTest, tris: h.object.geometry?.index ? h.object.geometry.index.count / 3 : h.object.geometry?.attributes.position.count / 3 };
+      });
+    }, px, py).catch((e) => String(e));
+    console.log('    sondeo', pt, JSON.stringify(hits));
+  }
   console.log(`  ${name.padEnd(17)} ${String(res.ms).padStart(6)} ms · ${String(res.calls).padStart(4)} llamadas · ${String(res.tris).padStart(8)} tri · geo ${res.geos} · tex ${res.tex} · prog ${res.progs} · ${res.heapMB} MB`);
 }
 save();
