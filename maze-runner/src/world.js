@@ -26,6 +26,7 @@ import { placeVestido } from './vestido.js';
 import { buildEcoPrep } from './ecoprep.js';
 import { buildPopulation } from './population.js';
 import { buildParkourLayer } from './parkour.js';
+import { placeVertical } from './vertical.js';
 import { sectorName, isLegacy } from './sectors.js';
 
 export const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT: 5, PROP: 6, VOID: 7 };
@@ -113,6 +114,9 @@ export class World {
     this.refugios = World.legacyOnly || World.noRefugios ? null : placeRefugios(this, { T });
     // EXP-01B §5: el vestido de la R3 (caídos, campamentos, trampas del paso A–B, anclas del Distrito)
     this.vestido = World.legacyOnly || World.noVestido ? null : placeVestido(this, { T });
+    // EXP-01B §5/§6: escaleras, plantas altas y balcones de la R3 (rasgos de la capa
+    // de parkour, azar propio, después de todo: nada de lo anterior se mueve)
+    this.vertical = World.legacyOnly || World.noVertical || !this.pk ? null : placeVertical(this, { T });
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */

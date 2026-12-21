@@ -325,6 +325,37 @@ for (const sc of sectors.slice(0, QUICK ? 4 : 99)) {
   }
 }
 
+// EXP-01B: escaleras, plantas altas y balcones (src/vertical.js): subir
+// girando la cámara y, arriba, 360° pegado al muro con cabeceo
+{
+  const CLIMB = `
+    const st = a.st, dt = 1/30; window.__fdt = dt;
+    const [[x0, y0], [x1, y1]] = st.path, L = g.world.pk;
+    const d0 = Math.atan2(y1 - y0, x1 - x0);
+    window.__place({ x: x0, y: y0, dir: d0 }, st.f);
+    for (let i = 0; i < 20; i++) window.__frame();
+    const N = 150;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N; p.x = x0 + (x1 - x0) * u; p.y = y0 + (y1 - y0) * u;
+      p.z = L.groundAt(st.f, p.x, p.y, (p.z || 0) + 0.02);
+      p.dir = d0 + Math.sin(u * Math.PI * 2) * 2.4; p.body = p.dir; p.pitch = 0.5 * Math.sin(u * Math.PI * 6);
+      p.moving = true; window.__frame(); window.__probe(acc);
+    }
+    // arriba: pegado al muro del fondo, vuelta completa mirando arriba y abajo
+    for (let i = 0; i < 90; i++) { p.dir = d0 + Math.PI * 2 * i / 90; p.body = p.dir; p.pitch = 0.8 * Math.sin(i / 90 * Math.PI * 4); window.__frame(); window.__probe(acc); }
+    p.moving = false; p.z = 0; p.pitch = 0;`;
+  const vs = await page.evaluate((n) => {
+    const V = window.__maze.game.world.vertical; if (!V) return [];
+    const casas = V.stairs.filter((s) => s.kind === 'casa'), esc = V.stairs.filter((s) => s.kind !== 'casa');
+    return [...casas.slice(0, n), ...esc.slice(0, n)].map((s) => ({ path: s.path, f: s.f, kind: s.kind }));
+  }, QUICK ? 2 : 6);
+  console.log(`Escaleras y balcones: ${vs.length}`);
+  for (const st of vs) {
+    await page.evaluate((st) => { window.__place({ x: st.path[0][0], y: st.path[0][1], dir: 0 }, st.f); for (let i = 0; i < 30; i++) window.__frame(); }, st);
+    add(st.kind === 'casa' ? 'Escalera y planta alta (Distrito)' : 'Escalinata y balcón (R3)', await run(CLIMB, { st }));
+  }
+}
+
 // subsuelo de la Región 1 (techos bajos)
 {
   const spots = await page.evaluate((n) => window.__wallSpots(1, n, null, 9), QUICK ? 4 : 10);

@@ -326,6 +326,49 @@ function buildFeature(bag, M, ft, kind) {
       bag.add(M.stoneDark, box(w + 0.1, 0.12, d + 0.1, cx, h - 0.06, cy));
       break;
     }
+    // EXP-01B (src/vertical.js): planta alta de las casas y balcones con
+    // escalinata. `ft.face` = lado abierto; `ft.gap` = tramo [a, b] del borde
+    // abierto por donde llega la escalera (sin barandilla).
+    case 'loft': case 'balcon': {
+      const open = ft.face || 0, alongX = open === 1 || open === 4;   // N o S: el borde abierto corre a lo largo de x
+      const edge = open === 1 ? ft.y0 : open === 4 ? ft.y1 : open === 8 ? ft.x0 : ft.x1;
+      const a0 = alongX ? ft.x0 : ft.y0, a1 = alongX ? ft.x1 : ft.y1, gap = ft.gap || [0, 0];
+      const at = (a, y, inset = 0.12) => (alongX ? [a, y, edge + (open === 1 ? inset : -inset)] : [edge + (open === 8 ? inset : -inset), y, a]);
+      if (ft.style === 'loft') {
+        // tablero de tablas sobre vigas, pies derechos en el borde abierto
+        bag.add(M.plank, box(w, 0.22, d, cx, h - 0.11, cy));
+        const nb = Math.max(2, Math.round((alongX ? w : d) / 1.6));
+        for (let i = 0; i <= nb; i++) {
+          const a = a0 + 0.2 + i * (a1 - a0 - 0.4) / nb;
+          const [bx, , bz] = at(a, 0, 0.2);
+          bag.add(M.woodDark, box(alongX ? 0.2 : w, 0.24, alongX ? d : 0.2, alongX ? bx : cx, h - 0.34, alongX ? cy : bz));   // viga
+          bag.add(M.woodDark, box(0.22, h - 0.22, 0.22, bx, (h - 0.22) / 2, bz));                                            // pie derecho
+        }
+        // barandilla: pasamanos y balaustres, con hueco donde llega la escalera
+        const runs = gap[1] > gap[0] ? [[a0, gap[0]], [gap[1], a1]] : [[a0, a1]];
+        for (const [r0, r1] of runs) {
+          if (r1 - r0 < 0.3) continue;
+          const [mx, , mz] = at((r0 + r1) / 2, 0);
+          bag.add(M.wood, box(alongX ? r1 - r0 : 0.1, 0.1, alongX ? 0.1 : r1 - r0, mx, h + 0.95, mz));
+          for (let a = r0 + 0.15; a < r1; a += 0.5) { const [px, , pz] = at(a, 0); bag.add(M.woodDark, box(0.07, 0.95, 0.07, px, h + 0.47, pz)); }
+        }
+        // lado de la escalera hacia la casa: también barandilla en el canto corto (si no toca el muro)
+      } else {
+        // balcón de piedra: cuerpo macizo, cornisa y pretil en el borde abierto
+        bag.add(M.stone, box(w, h, d, cx, h / 2, cy));
+        bag.add(M.stoneDark, box(w + 0.16, 0.18, d + 0.16, cx, h - 0.09, cy));
+        const runs = gap[1] > gap[0] ? [[a0, gap[0]], [gap[1], a1]] : [[a0, a1]];
+        for (const [r0, r1] of runs) {
+          if (r1 - r0 < 0.4) continue;
+          const [mx, , mz] = at((r0 + r1) / 2, 0, 0.18);
+          bag.add(M.stoneDark, box(alongX ? r1 - r0 : 0.32, 0.85, alongX ? 0.32 : r1 - r0, mx, h + 0.42, mz));
+          bag.add(M.stone, box(alongX ? r1 - r0 + 0.1 : 0.42, 0.1, alongX ? 0.42 : r1 - r0 + 0.1, mx, h + 0.9, mz));
+        }
+        // ménsulas bajo la cornisa del borde abierto
+        for (let a = a0 + 0.6; a < a1 - 0.3; a += 1.8) { const [px, , pz] = at(a, 0, 0.1); bag.add(M.stoneDark, box(0.35, 0.5, 0.35, px, h - 0.45, pz)); }
+      }
+      break;
+    }
     case 'steps': case 'stones': case 'rampart': case 'ledges': {
       bag.add(M.stone, box(w, h, d, cx, h / 2, cy));
       bag.add(M.stoneDark, box(w + 0.12, 0.16, d + 0.12, cx, h - 0.08, cy));
