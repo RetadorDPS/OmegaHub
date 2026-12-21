@@ -19,6 +19,7 @@ import * as THREE from '../vendor/three.module.js';
 import { DIL, DOOR_THICK } from './world.js';
 import { hashString } from './rng.js';
 import { buildRemains } from './explore3d.js';
+import { buildVigilia } from './refugios3d.js';
 import { mergeGeometries } from '../vendor/BufferGeometryUtils.js';
 
 /* ---------------------------------------------------------- materiales y geometrías */
@@ -71,6 +72,8 @@ function geos() {
   GG.dust = new THREE.BufferGeometry(); GG.dust.setAttribute('position', new THREE.BufferAttribute(pts, 3));
   return GG;
 }
+/** EXP-01B: materiales, geometrías y ayudante compartidos con src/refugios3d.js. */
+export { mats as exMats, geos as exGeos, mesh as exMesh, faceRot as exFaceRot };
 /** Geometrías que no se liberan al descargar un bloque (las comparte todo). */
 export function exSharedGeos() { return Object.values(geos()); }
 
@@ -245,6 +248,7 @@ export function buildExProp(p, world) {
 
 function buildExPropRaw(p, world) {
   const M = mats(), G = geos(), g = new THREE.Group(), seed = hashString(p.id);
+  if (buildVigilia(p, g)) return g;   // EXP-01B §8: documentos, el Sello, carteles y rastros
   switch (p.kind) {
     case 'resource': case 'rare': resLook(p.res, g, seed); break;
     case 'explorer': {

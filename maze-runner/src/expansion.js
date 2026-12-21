@@ -77,10 +77,12 @@ export class Expansion {
       // M4B: estado de la exploración (lo valida Discovery.applyState)
       if (d.ex && typeof d.ex === 'object') s.ex = JSON.parse(JSON.stringify(d.ex));
       if (d.irion && typeof d.irion === 'object') s.irion = { ...d.irion };   // URG E2: Santuario de Irión (visto, vencido, recompensa)
+      if (d.ref && typeof d.ref === 'object') s.ref = JSON.parse(JSON.stringify(d.ref));   // EXP-01B §7: refugios vistos y reparados
     }
     this.state = s;
     this.applyGates();
     this.game.disc?.applyState?.(); // M4B: salas secretas tal como quedaron
+    this.game.refugios?.applyState?.();   // EXP-01B §7: refugios reparados
   }
 
   /** Portones tal como quedaron (abiertos/cerrados), de golpe. */
@@ -317,7 +319,12 @@ export class Expansion {
   }
 
   refugeAt(f, x, y, extra = 0) {
-    for (const q of this.world.pois || []) if (q.kind === 'refuge' && q.floor === f && Math.hypot(q.x - x, q.y - y) < (q.r || 5) + extra) return q;
+    for (const q of this.world.pois || []) {
+      if (q.kind !== 'refuge' || q.floor !== f || Math.hypot(q.x - x, q.y - y) >= (q.r || 5) + extra) continue;
+      // EXP-01B §7: un escondite sólo cubre a quien se agacha dentro
+      if (q.exposed) { const p = this.game.player; if (!p?.crouch || p.floor !== f || Math.hypot(q.x - p.x, q.y - p.y) >= (q.r || 3)) continue; }
+      return q;
+    }
     return this.world.pk?.refugeAt(f, x, y, extra) || null;   // M5B: fogatas de corredores de la capa de parkour
   }
 
@@ -434,7 +441,7 @@ export class Expansion {
     const ref = this.refugeAt(p.floor, p.x, p.y);
     if (ref) {
       p.health = Math.min(p.maxHealth, p.health + 1.6 * dt);
-      if (!this._inRef) game.toast?.('🔥 Un refugio de corredores. Aquí no entran: respira.', 2.6);
+      if (!this._inRef) game.toast?.(ref.exposed ? '⌂ Agachado en el escondite: desde fuera no te ven.' : ref.rtype ? `⌂ ${ref.name}. Aquí no entran: respira.` : '🔥 Un refugio de corredores. Aquí no entran: respira.', 2.6);
     }
     this._inRef = !!ref;
     this.t -= dt;
@@ -489,7 +496,8 @@ export class Expansion {
     for (const q of w.pois || []) {
       if (q.floor !== f || !seenAt(q.x, q.y)) continue;
       if (q.kind === 'chest') glyph(q.x, q.y, st.chests[q.id] ? '□' : '▣', st.chests[q.id] ? '#7a6a50' : '#8a5a10');
-      else if (q.kind === 'refuge') glyph(q.x, q.y, '⌂', '#2f6a34');
+      else if (q.kind === 'refuge') glyph(q.x, q.y, '⌂', q.exposed ? '#8a6a1a' : '#2f6a34');
+      else if (q.kind === 'shelter') glyph(q.x, q.y, '⌂', '#7a6a5a');   // EXP-01B: refugio por reparar
       else if (q.kind === 'landmark') glyph(q.x, q.y, '♜', '#3a3a5a');
       else if (q.kind === 'sealed') glyph(q.x, q.y, '⊘', '#5a2a2a');
       else if (q.kind === 'mat' && !this.isMatTaken(q)) glyph(q.x, q.y, '⛏', '#4a4a4a');

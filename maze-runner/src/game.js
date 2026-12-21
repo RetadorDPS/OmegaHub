@@ -81,6 +81,7 @@ import { Director } from './director.js';
 import { TouchUI, setIcon, weaponIcon } from './touchui.js';
 const SPIT_CTX = { who: 'player', z: 0, crouch: false };   // 6C: choque de proyectiles con la capa de parkour
 import { icon } from './icons.js';
+import { Refugios } from './refugios.js';
 import { Verdugo } from './verdugo.js';
 
 // v12: días largos (10 min) y noches de 3 min. Sin reloj: el cielo avisa.
@@ -373,6 +374,7 @@ export class Game {
     // M4B: secretos, recursos, peligros y relatos de los biomas (estado dentro de wx)
     this.disc = new Discovery(this);
     this.disc.applyState();
+    this.refugios = new Refugios(this);   // EXP-01B §7: examinar y reparar refugios (estado en wx.state.ref)
 
     this.time = 0; this.cycleT = 0; this.isNight = false; this.dayFactor = 1; this.sunT = 0; this.warnStage = 0; this.dayCount = 0;
     this.darkAdapt = 0; this.adaptMsg = false; this.maxSector = 1; this.threat = null; this.lastRegionLabel = null;
@@ -1116,6 +1118,7 @@ export class Game {
       return;
     }
     if (this.legacy?.interact()) return;   // M6B-2: sala antigua, sello, montacargas, escalera de vuelta
+    if (this.refugios?.interact()) return;   // EXP-01B §7: examinar o reparar un refugio
     if (this.pk?.interact()) return;    // M5B: cofres en alto, descansar junto al fuego
     if (this.explore?.interact()) return;
     if (this.disc?.interact()) return; // M4B: secretos, recursos, restos, altares…
@@ -2343,7 +2346,7 @@ export class Game {
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT || this.nearSeqPanel()) hint = `Pulsa ⚡ para usar el panel del Agujero (secuencia ${this.seq.knownCount()}/6)`;
-    else hint = this.companion?.hint(p) || this.pk?.hint() || this.explore?.hint(p) || this.disc?.hint() || this.fauna?.hint() || this.wx?.hint() || '';
+    else hint = this.companion?.hint(p) || this.refugios?.hint() || this.pk?.hint() || this.explore?.hint(p) || this.disc?.hint() || this.fauna?.hint() || this.wx?.hint() || '';
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }
 
     if (e.threat) {

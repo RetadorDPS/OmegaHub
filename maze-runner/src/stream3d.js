@@ -25,7 +25,8 @@ import { buildWallDecor } from './walldecor.js';
 import { VIS_CHUNK } from './visibility.js';
 import { hashString } from './rng.js';
 import { buildRemains, disposeExploreObject } from './explore3d.js';
-import { buildExProp, animateExProp, decorateSecretGate, exSharedGeos } from './discovery3d.js';
+import { buildExProp, animateExProp, decorateSecretGate, exSharedGeos, mergeStatic } from './discovery3d.js';
+import { buildRefugio, animateRefugio } from './refugios3d.js';
 
 const CH = VIS_CHUNK;
 
@@ -395,6 +396,7 @@ export class SectorStream {
     else if (p.kind === 'chest') o = buildChest(p);
     else if (p.kind === 'mat') o = buildMat(p);
     else if (p.kind === 'lever') o = buildLever(p);
+    else if (p.rtype && (p.kind === 'refuge' || p.kind === 'shelter')) o = mergeStatic(buildRefugio(p));   // EXP-01B §7
     else if (p.kind === 'refuge') o = buildRefuge(p);
     else if (p.kind === 'gatesign') o = buildSign(p);
     else if (p.kind === 'crack') o = buildCrack(p);
@@ -454,6 +456,7 @@ export class SectorStream {
       for (const o of L.props) {
         if (o.userData.exP) { animateExProp(o, o.userData.exHz ? { ...o.userData.exP, hz: true } : o.userData.exP, game, now, dt); continue; }
         const p = o.userData.poi;
+        if (o.userData.refugio) { animateRefugio(o, p, now); continue; }
         if (p.kind === 'chest' && o.userData.lid) { const open = !!st?.chests?.[p.id]; const tgt = open ? -1.9 : 0; o.userData.lid.rotation.x += (tgt - o.userData.lid.rotation.x) * Math.min(1, dt * 4); }
         else if (p.kind === 'mat') o.visible = !st?.isMatTaken?.(p);
         else if (p.kind === 'lever' && o.userData.arm) { const on = (game.world.gates[p.gate]?.target || 0) > 0; const tgt = on ? 1.1 : -0.5; o.userData.arm.rotation.x += (tgt - o.userData.arm.rotation.x) * Math.min(1, dt * 5); }

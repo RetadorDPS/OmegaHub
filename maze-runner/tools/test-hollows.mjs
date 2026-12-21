@@ -181,7 +181,8 @@ const probe = async (pick) => page.evaluate(async (pick) => {
   if (pick.ref != null) {
     const r = w.hollows.list[pick.ref], rs = H.sec(r);
     const draw = () => {
-      const txt = []; const ctx = { save() {}, restore() {}, fillText(t) { txt.push(t); }, set font(v) {}, set fillStyle(v) {}, set textAlign(v) {}, set textBaseline(v) {} };
+      // sólo las marcas sobre ESTE refugio (la sonda de la R1, que va antes, puede haber abierto otro)
+      const txt = []; const ctx = { save() {}, restore() {}, fillText(t, x, y) { if (Math.hypot(x - r.inner[0], y - r.inner[1]) < 2) txt.push(t); }, set font(v) {}, set fillStyle(v) {}, set textAlign(v) {}, set textBaseline(v) {} };
       const seen = { [r.floor]: new Uint8Array(w.W * w.H).fill(1) };
       D.drawMap(ctx, g, (x) => x, (y) => y, 1, seen, r.floor, true);
       return txt.filter((t) => t === '⌂').length / 2;   // sombra + tinta = una marca

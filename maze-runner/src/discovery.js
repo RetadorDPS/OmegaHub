@@ -20,6 +20,8 @@
      un golpe a quien tenga más del 40 % de vida.
    · Sin three.js (la parte visual es src/discovery3d.js).
    ============================================================= */
+import { SELLO } from './data/refugios.js';
+const SELLO_GLYPH = SELLO.glyph;
 import { rollLoot, rollLootAt } from './loot.js';
 import { FL, DIL } from './world.js';
 import { makeRng, hashString } from './rng.js';
@@ -110,7 +112,7 @@ export class Discovery {
       if (d >= bd) continue;
       if (!this._usable(q)) continue;
       // lo que está dentro de una sala secreta cerrada no se alcanza
-      if (q.kind === 'vault' || q.kind === 'cache') { if (!this.isOpenSecret(q.secret)) continue; }
+      if (q.kind === 'vault' || q.kind === 'cache' || (q.kind === 'documento' && q.secret)) { if (!this.isOpenSecret(q.secret)) continue; }
       bd = d; best = q;
     }
     return best;
@@ -145,6 +147,10 @@ export class Discovery {
       case 'blocked': return SECRET_KINDS.escombro.hint;
       case 'vault': return 'Pulsa ⚡ para abrir el cofre de la cámara';
       case 'cache': return 'Pulsa ⚡ para abrir el alijo';
+      case 'documento': return 'Pulsa ⚡ para leer el documento';
+      case 'sello': return 'Pulsa ⚡ para examinar el signo del muro';
+      case 'cartel': return `Pulsa ⚡ para leer el cartel («${q.label}»)`;
+      case 'rastro': return 'Pulsa ⚡ para examinar el rastro';
       default: return '';
     }
   }
@@ -186,6 +192,19 @@ export class Discovery {
         return true;
       }
       case 'altar': return this._altar(q);
+      // EXP-01B §8: la Vigilia. Sólo se lee: cada pieza deja una pregunta
+      case 'documento': case 'sello': case 'cartel': case 'rastro': {
+        const ico = { documento: '✉', sello: SELLO_GLYPH, cartel: '⇨', rastro: '👣' }[q.kind];
+        if (!st.done[q.id]) {
+          st.done[q.id] = 1;
+          game.progress?.gainXp?.(q.kind === 'documento' ? 10 : 4, q.kind);
+          if (q.kind === 'documento' || q.kind === 'sello') game.progress?.addDiary?.(`${ico} ${q.text}`);
+        }
+        game.toast?.(`${ico} ${q.text}`, q.kind === 'documento' ? 8 : 6);
+        if (q.kind === 'sello') game.progress?.discover?.('vigilia_sello', `${SELLO_GLYPH} El Sello: alguien lo pintó en cada paso hacia abajo.`, 15, false);
+        if (q.kind === 'documento') game.progress?.discover?.('vigilia_doc', '✉ Papeles de la Vigilia. Bajaron, volvieron y no quisieron que nadie más bajara.', 20, false);
+        return true;
+      }
       case 'secret': {
         const sec = this._sec(q.secret);
         if (!sec) return false;

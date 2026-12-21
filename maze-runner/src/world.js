@@ -21,6 +21,7 @@ import { buildCourts, excavate } from './recintos.js';
 import { buildBiomeLayer } from './biomeworld.js';
 import { buildExploreLayer } from './exploreworld.js';
 import { carveHollows } from './hollows.js';
+import { placeRefugios } from './refugios.js';
 import { buildPopulation } from './population.js';
 import { buildParkourLayer } from './parkour.js';
 import { sectorName, isLegacy } from './sectors.js';
@@ -106,6 +107,8 @@ export class World {
     this.hollows = World.legacyOnly || World.noHollows ? null : carveHollows(this, { T, FL, DIL });
     // EXP-01B: los pasos de la R2 a la R3 se abren al final (la R2 no cambia)
     if (!World.legacyOnly) finishR3Links(this, { T, FL, DIL });
+    // EXP-01B §7–§8: refugios y relatos de la R3 (azar propio, lo último de todo)
+    this.refugios = World.legacyOnly || World.noRefugios ? null : placeRefugios(this, { T });
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */

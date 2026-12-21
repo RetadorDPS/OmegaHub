@@ -54,6 +54,11 @@ export const POI_TYPES = {
   blocked: { name: 'Entrada bloqueada', persist: 'permanent', map: '▦', mapWhen: 'seen', danger: 0, interact: 'blocked' },
   vault: { name: 'Cámara del tesoro', persist: 'permanent', map: '✦', mapWhen: 'found', danger: 3, interact: 'vault' },
   cache: { name: 'Alijo escondido', persist: 'permanent', map: '▪', mapWhen: 'found', danger: 0, interact: 'vault' },
+  // --- EXP-01B §8: la Vigilia (src/refugios.js)
+  documento: { name: 'Documento', persist: 'permanent', map: null, danger: 0, interact: 'read' },
+  sello: { name: 'El Sello', persist: 'permanent', map: '⊖', mapWhen: 'found', danger: 0, interact: 'read' },
+  cartel: { name: 'Cartel', persist: 'permanent', map: null, danger: 0, interact: 'read' },
+  rastro: { name: 'Rastro', persist: 'permanent', map: null, danger: 0, interact: 'read' },
 };
 
 /* ---------------------------------------------------------- recursos */

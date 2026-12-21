@@ -35,7 +35,7 @@ export class PkGame {
     const w = this.game.world;
     const cf = w.decor?.campfire;
     if (cf && p.floor === FL.SURFACE && Math.hypot(cf.x - p.x, cf.y - p.y) < r + 1.4) return { x: cf.x, y: cf.y, kind: 'area' };
-    for (const q of w.pois || []) if (q.kind === 'refuge' && (q.floor || 0) === p.floor && Math.hypot(q.x - p.x, q.y - p.y) < r) return { x: q.x, y: q.y, kind: 'refugio' };
+    for (const q of w.pois || []) if (q.kind === 'refuge' && (q.floor || 0) === p.floor && Math.hypot(q.x - p.x, q.y - p.y) < r) return { x: q.x, y: q.y, kind: 'refugio', nofire: q.fire === false };
     for (const q of this.layer?.refuges || []) if (q.f === p.floor && Math.hypot(q.x - p.x, q.y - p.y) < r) return { x: q.x, y: q.y, kind: 'refugio' };
     return null;
   }
@@ -68,7 +68,7 @@ export class PkGame {
     p.body = Math.atan2(fire.y - p.y, fire.x - p.x);
     p.dir = p.body;
     g.audio?.click?.();
-    g.toast?.('🔥 Te sientas junto al fuego. Recuperas aliento (muévete o pulsa ⚡ para levantarte).', 3);
+    g.toast?.(fire.nofire ? '⌂ Te tumbas en el refugio. Recuperas aliento (muévete o pulsa ⚡ para levantarte).' : '🔥 Te sientas junto al fuego. Recuperas aliento (muévete o pulsa ⚡ para levantarte).', 3);
     g.events?.emit('player.rest', { on: true });
     return true;
   }
@@ -184,16 +184,18 @@ export class PkGame {
     if (p.resting) { this.stopRest(); return true; }
     const c = this.cacheNear(p);
     if (c) { this.openCache(c); return true; }
-    if (this.canRest()) return this.startRest();
+    // EXP-01B: si a mano hay algo que leer o abrir (un documento en el refugio…), primero eso
+    if (this.canRest() && !this.game.disc?._near?.()) return this.startRest();
     return false;
   }
 
   hint() {
     const g = this.game, p = g.player;
-    if (p.resting) return 'Descansando junto al fuego · muévete o pulsa ⚡ para levantarte';
+    if (p.resting) return `Descansando ${p.resting.fire?.nofire ? 'en el refugio' : 'junto al fuego'} · muévete o pulsa ⚡ para levantarte`;
     const c = this.cacheNear(p);
     if (c) return `Pulsa ⚡ para abrir ${c.kind === 'cofre' ? 'el cofre' : 'los restos de un corredor'}`;
-    if (this.canRest()) return this.threat() ? 'Algo acecha: no es momento de descansar' : 'Pulsa ⚡ para sentarte junto al fuego';
+    const fr = this.canRest();
+    if (fr && !this.game.disc?._near?.()) return this.threat() ? 'Algo acecha: no es momento de descansar' : fr.nofire ? 'Pulsa ⚡ para descansar en el refugio' : 'Pulsa ⚡ para sentarte junto al fuego';
     return '';
   }
 

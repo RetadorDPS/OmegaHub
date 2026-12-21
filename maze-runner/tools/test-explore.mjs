@@ -137,6 +137,10 @@ const R = await page.evaluate(async () => {
     res.savedGate = g.wx.state.gates[gateOpen(sec).id] === 1;
     out.kindsOpened[kind] = res;
   }
+  // tras los mecanismos: una subida de nivel legítima recalcula la vida máxima (deshace el «1000»
+  // de la prueba) y algún guardián despierto ha podido herir; antes de cualquier «await» (en el que
+  // el bucle real del juego sigue corriendo) se vuelve al Área con la vida llena
+  p.maxHealth = p.health = 1000; at(w.spawn.x, w.spawn.y, 0);
 
   // ---------- 4) tesoro: una sola vez y determinista
   const secT = L.secrets.find((s) => D.st.done[s.id] && L.pois.some((q) => q.secret === s.id && q.kind === 'vault')) || L.secrets.find((s) => D.st.done[s.id]);
