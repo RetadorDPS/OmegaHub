@@ -1,0 +1,394 @@
+{
+ "caliza": {
+  "id": "castle_wall_slates",
+  "uso": "piedra clara apilada: muros de las Galerías y ruinas",
+  "url": "https://polyhaven.com/a/castle_wall_slates",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   2.5,
+   2.5
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "sillar": {
+  "id": "medieval_blocks_03",
+  "uso": "sillares tallados: muros monumentales (Colosos)",
+  "url": "https://polyhaven.com/a/medieval_blocks_03",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   2.0,
+   2.0
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "arenisca": {
+  "id": "sandstone_blocks_05",
+  "uso": "bloques de arenisca clara: Galerías, Distrito",
+  "url": "https://polyhaven.com/a/sandstone_blocks_05",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   3.0,
+   3.0
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "piedra_oscura": {
+  "id": "rock_wall_08",
+  "uso": "piedra oscura apilada: fortaleza (Verdugo, Murallas)",
+  "url": "https://polyhaven.com/a/rock_wall_08",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "medida_m": [
+   1.8,
+   1.8
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "basalto": {
+  "id": "rock_wall_13",
+  "uso": "piedra volcánica oscura con mortero: zonas profundas",
+  "url": "https://polyhaven.com/a/rock_wall_13",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "medida_m": [
+   2.0,
+   2.0
+  ],
+  "tamanos": [
+   "512",
+   "1k"
+  ]
+ },
+ "musgo_muro": {
+  "id": "rough_block_wall",
+  "uso": "mampostería verdosa con musgo: muros del Laberinto (R1)",
+  "url": "https://polyhaven.com/a/rough_block_wall",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   3.04,
+   3.0
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "mamposteria": {
+  "id": "stone_wall",
+  "uso": "mampostería irregular clara: casas del Distrito, refugios",
+  "url": "https://polyhaven.com/a/stone_wall",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Dario Barresi",
+   "Charlotte Baglioni"
+  ],
+  "medida_m": [
+   2.0,
+   2.0
+  ],
+  "tamanos": [
+   "512",
+   "1k"
+  ]
+ },
+ "roca": {
+  "id": "rock_face_03",
+  "uso": "roca fracturada natural: acantilados, raíces, cuevas",
+  "url": "https://polyhaven.com/a/rock_face_03",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Dario Barresi",
+   "Rico Cilliers"
+  ],
+  "medida_m": [
+   2.7,
+   2.7
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "roca_musgo": {
+  "id": "rock_wall_02",
+  "uso": "roca natural con musgo: Bosque Hundido, Umbral",
+  "url": "https://polyhaven.com/a/rock_wall_02",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   2.0,
+   2.0
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "losas": {
+  "id": "monastery_stone_floor",
+  "uso": "losas irregulares: suelos de piedra",
+  "url": "https://polyhaven.com/a/monastery_stone_floor",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "medida_m": [
+   1.8,
+   1.8
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "adoquin": {
+  "id": "cobblestone_floor_04",
+  "uso": "adoquín con hierba entre juntas: calles del Distrito",
+  "url": "https://polyhaven.com/a/cobblestone_floor_04",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   1.5,
+   1.5
+  ],
+  "tamanos": [
+   "512",
+   "1k"
+  ]
+ },
+ "tierra": {
+  "id": "brown_mud_dry",
+  "uso": "tierra compactada seca: corredores de tierra",
+  "url": "https://polyhaven.com/a/brown_mud_dry",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   1.3,
+   1.3
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "barro": {
+  "id": "brown_mud_02",
+  "uso": "tierra húmeda y barro: pantano, charcos, zonas bajas",
+  "url": "https://polyhaven.com/a/brown_mud_02",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   1.3,
+   1.3
+  ],
+  "tamanos": [
+   "512",
+   "1k"
+  ]
+ },
+ "pedregoso": {
+  "id": "brown_mud_rocks_01",
+  "uso": "tierra con piedras: suelo pedregoso",
+  "url": "https://polyhaven.com/a/brown_mud_rocks_01",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   1.3,
+   1.3
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "grava": {
+  "id": "rocky_trail",
+  "uso": "grava y sendero pisado",
+  "url": "https://polyhaven.com/a/rocky_trail",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Amal Kumar"
+  ],
+  "medida_m": [
+   2.0,
+   2.0
+  ],
+  "tamanos": [
+   "512",
+   "1k"
+  ]
+ },
+ "hojarasca": {
+  "id": "forest_ground_04",
+  "uso": "suelo de bosque con hojarasca",
+  "url": "https://polyhaven.com/a/forest_ground_04",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel",
+   "Rico Cilliers"
+  ],
+  "medida_m": [
+   3.15,
+   3.15
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "hierba_suelo": {
+  "id": "forrest_ground_01",
+  "uso": "prado ralo: el Área y claros",
+  "url": "https://polyhaven.com/a/forrest_ground_01",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   2.0,
+   2.0
+  ],
+  "tamanos": [
+   "512",
+   "1k",
+   "2k"
+  ]
+ },
+ "brotes": {
+  "id": "brown_mud_leaves_01",
+  "uso": "tierra con brotes verdes: transición hierba-tierra",
+  "url": "https://polyhaven.com/a/brown_mud_leaves_01",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   1.3,
+   1.3
+  ],
+  "tamanos": [
+   "512",
+   "1k"
+  ]
+ },
+ "madera_vieja": {
+  "id": "weathered_planks",
+  "uso": "tablones envejecidos: plantas altas, refugios, vigas",
+  "url": "https://polyhaven.com/a/weathered_planks",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Dario Barresi",
+   "Dimitrios Savva"
+  ],
+  "medida_m": [
+   2.0,
+   2.0
+  ],
+  "tamanos": [
+   "512",
+   "1k"
+  ]
+ },
+ "madera_gris": {
+  "id": "old_planks_02",
+  "uso": "tablones grises: barandillas, cajas, puertas",
+  "url": "https://polyhaven.com/a/old_planks_02",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Rob Tuytel"
+  ],
+  "medida_m": [
+   2.0,
+   2.0
+  ],
+  "tamanos": [
+   "512",
+   "1k"
+  ]
+ },
+ "hierro": {
+  "id": "rust_coarse_01",
+  "uso": "hierro oxidado: rejas, herrajes, Puerta de Hierro",
+  "url": "https://polyhaven.com/a/rust_coarse_01",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "medida_m": [
+   2.2,
+   2.2
+  ],
+  "tamanos": [
+   "512",
+   "1k"
+  ]
+ },
+ "corteza": {
+  "id": "bark_willow",
+  "uso": "corteza: raíces gigantes y troncos",
+  "url": "https://polyhaven.com/a/bark_willow",
+  "licencia": "CC0 1.0 (Poly Haven)",
+  "autores": [
+   "Dario Barresi",
+   "Dimitrios Savva"
+  ],
+  "medida_m": [
+   1.0,
+   1.0
+  ],
+  "tamanos": [
+   "512",
+   "1k"
+  ]
+ }
+}
