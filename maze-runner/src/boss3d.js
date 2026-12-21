@@ -345,10 +345,13 @@ export class ChamberView {
     }
     // braseros
     this.flames = [];
+    const fireMap = ch.braziers.length ? brazierGlow() : null;
     for (const b of ch.braziers) {
       g.add(at(cyl(0.18, 0.28, 1.0, m.stoneDk, 8), b.x, 0.5, b.y));
       g.add(at(cyl(0.55, 0.3, 0.35, m.bronze, 10), b.x, 1.15, b.y));
-      const f = at(new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.9, 8), m.flame), b.x, 1.7, b.y);
+      const f = at(new THREE.Sprite(new THREE.SpriteMaterial({
+        map: fireMap, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
+      })), b.x, 1.71, b.y);
       g.add(f); this.flames.push(f);
     }
     // mural (pared norte de la sala antigua)
@@ -399,7 +402,7 @@ export class ChamberView {
     const open = legacy.sealOpen;
     for (const s of this.slots) { s.material.emissive?.setHex(open ? 0x8a5a10 : 0x000000); }
     // braseros
-    this.flames.forEach((f, i) => { const k = 0.85 + 0.2 * Math.sin(now * 0.011 + i * 1.7) + 0.08 * Math.sin(now * 0.037 + i); f.scale.set(1, k, 1); });
+    this.flames.forEach((f, i) => { const k = 0.85 + 0.2 * Math.sin(now * 0.011 + i * 1.7) + 0.08 * Math.sin(now * 0.037 + i); f.scale.set(1.32, 1.28*k, 1); f.position.y=1.30+.41*k; f.material.rotation=.08*Math.sin(now*.009+i); });
     // el montacargas se ilumina tras la victoria
     this.liftGlow.material.opacity = legacy.won?.custodio ? 0.5 + 0.3 * Math.sin(now * 0.004) : 0.12;
     // el Custodio
@@ -423,6 +426,8 @@ export class ChamberView {
   dispose() {
     this.scene.remove(this.group);
     this.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); if (o.material?.map) o.material.map.dispose(); } });
+    this.flames?.[0]?.material.map?.dispose();
+    this.flames?.forEach(f=>f.material.dispose());
     if (this.model) { this.scene.remove(this.model.root); this.model.dispose(); }
     this.tells.dispose(this.scene);
   }
@@ -431,4 +436,25 @@ export class ChamberView {
 /** Las luces que ya existen del subsuelo (render3d.js, lampLights) también alumbran los braseros. */
 export function chamberLamps(ch) {
   return ch.braziers.map((b, i) => ({ x: b.x, y: b.y, nx: 0, ny: 0, color: 0xff9a3a, ph: i * 1.3, safe: false, broken: false, chamber: true, z: 1.9 }));
+}
+
+// Una textura por cámara compartida por todos sus braseros.
+function brazierGlow() {
+  if (typeof document === "undefined") return null;
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const ctx=c.getContext('2d');
+  function plume(x,y,w,h,angle,core) {
+    ctx.save(); ctx.translate(x,y); ctx.rotate(angle); ctx.scale(w,h);
+    const g=ctx.createRadialGradient(0,0,0,0,0,1);
+    g.addColorStop(0,core); g.addColorStop(.42,'rgba(255,124,16,.68)');
+    g.addColorStop(1,'rgba(255,58,4,0)');
+    ctx.fillStyle=g; ctx.fillRect(-1,-1,2,2); ctx.restore();
+  }
+  ctx.globalCompositeOperation='lighter';
+  plume(64,80,62,47,0,'rgba(255,107,8,.35)');
+  plume(42,78,15,37,-.31,'#ffb34e');
+  plume(83,72,16,43,.24,'#ffb150');
+  plume(61,56,17,54,.13,'#fff2ad');
+  plume(64,89,29,21,0,'#fffddd');
+  return new THREE.CanvasTexture(c);
 }

@@ -345,11 +345,16 @@ function* build(r, walls, near) {
           shader.fragmentShader.replace(
             '#include <normal_fragment_maps>',
             `
-       vec3 uvw=(vec4(-vViewPosition,1.0)*viewMatrix).xyz;
+       // Fase fija en el mundo: al girar la cámara las ondas permanecen en la pila.
+       vec3 uvw=cameraPosition+(vec4(-vViewPosition,0.0)*viewMatrix).xyz;
        vec2 waves=vec2(sin(uvw.x*9.0+sin(uvw.z*13.0)+poolTime), cos(uvw.z*12.0+sin(uvw.x*5.0)+poolTime*.76));
+       waves+=.36*vec2(cos(uvw.z*24.+poolTime*1.9),sin(dot(uvw.xz,vec2(16.,21.))-poolTime*2.1));
        normal=normalize(normal+mat3(viewMatrix)*vec3(waves.x*.09,0.,waves.y*.079));
        float rim = pow(1.0-max(0.,dot(normal,normalize(vViewPosition))),3.);
-       diffuseColor.rgb+=vec3(.11,.18,.18)*rim;
+       float glint=smoothstep(1.02,1.34,waves.x*waves.y);
+       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.138,.152),.32);
+       diffuseColor.rgb+=vec3(.22,.34,.39)*rim+vec3(.056,.092,.096)*glint;
+       diffuseColor.a=mix(.78,.96,rim);
      `,
           );
       };
