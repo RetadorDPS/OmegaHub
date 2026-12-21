@@ -78,6 +78,7 @@ import { BIO_CHUNK } from './biomeworld.js';
 /** f7c4: luces puntuales físicas para todo lo local (ver Renderer._allocLights). */
 export const LOCAL_LIGHT_SLOTS = 3;
 import { Parkour3D } from './parkour3d.js';
+import { SurfaceLib, surfaceGrid, TILE_SURF, ARCH_SURF } from './surfaces.js';   // EXP-01C §7
 import { CombatFx3D } from './combatfx3d.js';
 import { SkillFx3D } from './skillfx3d.js';
 
@@ -197,7 +198,8 @@ function buildFloorGeoms(world, floor, ceiling, rect = null) {
   const W = world.W, H = world.H;
   // M3: sólo un rectángulo [x0,x1)×[y0,y1) (la Región 1 al empezar; los bloques de la expansión al cargarlos)
   const RX0 = rect ? rect.x0 : 0, RY0 = rect ? rect.y0 : 0, RX1 = rect ? rect.x1 : W, RY1 = rect ? rect.y1 : H;
-  const grid = world.grid[floor], biome = world.biome[floor], ceilH = world.ceilH[floor];
+  // EXP-01C: superficie de dibujo (bioma, salvo los sectores con piedra propia)
+  const grid = world.grid[floor], biome = world._surf?.[floor] || world.biome[floor], ceilH = world.ceilH[floor];
   const box = floor === FL.SURFACE && !ceiling ? world.decor?.box : null;
   const inBox = (x, y) => box && x >= box.x0 && x < box.x0 + box.size && y >= box.y0 && y < box.y0 + box.size;
   const builders = new Map();
@@ -253,7 +255,7 @@ function buildWallGeoms(world, floor, rect = null, caps = false) {
   const RX0 = rect ? rect.x0 : 0, RY0 = rect ? rect.y0 : 0, RX1 = rect ? rect.x1 : W, RY1 = rect ? rect.y1 : H;
   const r1 = world.r1;
   const inR1 = (x, y) => !r1 || (x < r1.x1 && y < r1.y1);
-  const grid = world.grid[floor], biome = world.biome[floor], wallH = world.wallH[floor];
+  const grid = world.grid[floor], biome = world._surf?.[floor] || world.biome[floor], wallH = world.wallH[floor];
   const builders = new Map();
   // v19: por bloques de CHUNK celdas, para que la cámara (y la sombra) sólo
   // dibujen lo que ven; antes era una malla por bioma para todo el mundo
@@ -636,7 +638,51 @@ export class Renderer {
       if (tw) enhanceWall(this.wallMat[t.id], t.wall.moss ?? 0.5);
       if (tf) enhanceFloor(this.floorMat[t.id], t.floor.moss ?? 0.3, t.id);
     }
+    // EXP-01C §7: superficies PBR (fotos CC0 a escala real) donde están definidas
+    this._baseMats = { wall: { ...this.wallMat }, floor: { ...this.floorMat }, ceil: { ...this.ceilMat } };
+    this._buildSurfaces();
     this._loadRealTextures();
+  }
+
+  /** EXP-01C §7: crea (o rehace al cambiar de perfil) los materiales de superficie y los
+      cambia en las mallas ya construidas. Los de siempre quedan de reserva. */
+  _buildSurfaces() {
+    const B = this._baseMats, prof = this.profileName || 'alto';
+    const lib = new SurfaceLib(this.renderer, prof);
+    if (this.surf) { lib.tex = this.surf.tex; lib._texRes = this.surf._texRes; lib.setLevel(prof); }
+    const on = this.surfacesOn !== false;
+    const MOSSW = [0.9, 1, 0.25, 0.5, 0, 0.5], MOSSF = [0.35, 1, 0.2, 0.45, 0, 0.35];
+    const tileOf = (id) => TILES.find((t) => t.id === id);
+    const wMoss = (id) => (id < 6 ? MOSSW[id] : tileOf(id)?.wall?.moss ?? 0.5);
+    const fMoss = (id) => (id < 6 ? MOSSF[id] : tileOf(id)?.floor?.moss ?? 0.3);
+    const swap = new Map();
+    const put = (arr, id, mat) => { const prev = arr[id]; if (prev && prev !== mat) swap.set(prev, mat); arr[id] = mat; };
+    for (const [k, sp] of Object.entries(TILE_SURF)) {
+      const id = +k;
+      put(this.wallMat, id, on ? lib.make(sp.wall, 'wall', B.wall[id] || B.wall[3], { moss: wMoss(id) }) : B.wall[id]);
+      put(this.floorMat, id, on ? lib.make(sp.floor, 'floor', B.floor[id] || B.floor[3], { moss: fMoss(id), tile: id }) : B.floor[id]);
+      if (sp.ceil) put(this.ceilMat, id, on ? lib.make(sp.ceil, 'ceil', B.ceil[id] || B.ceil[3]) : B.ceil[id]);
+    }
+    for (const a of Object.values(ARCH_SURF)) {
+      const bw = B.wall[a.tile] || B.wall[3], bf = B.floor[a.tile] || B.floor[3], bc = B.ceil[a.tile] || B.ceil[3];
+      put(this.wallMat, a.id, on ? lib.make(a.wall, 'wall', bw, { moss: a.moss ?? wMoss(a.tile) }) : this.wallMat[a.tile] || bw);
+      put(this.floorMat, a.id, on ? lib.make(a.floor, 'floor', bf, { moss: fMoss(a.tile), tile: a.tile }) : this.floorMat[a.tile] || bf);
+      put(this.ceilMat, a.id, on && a.ceil ? lib.make(a.ceil, 'ceil', bc) : this.ceilMat[a.tile] || bc);
+    }
+    if (swap.size) {
+      this.scene?.traverse((o) => { if (o.isMesh && swap.has(o.material)) o.material = swap.get(o.material); });
+      const keep = new Set([...Object.values(this.wallMat), ...Object.values(this.floorMat), ...Object.values(this.ceilMat)]);
+      for (const m of swap.keys()) if (m.userData?.surf && !keep.has(m)) m.dispose();
+    }
+    this.surf = lib;
+    this._surfKey = `${on}:${lib.level.std}:${lib.level.noTile}:${lib.level.arm}`;
+  }
+
+  /** EXP-01C §15: ajustes «Materiales» (false = los de antes) y «Texturas» ('512'|'1k'|'2k'|null). */
+  setSurfaceOptions({ on = this.surfacesOn !== false, res = this.surf?._texRes ?? null } = {}) {
+    this.surfacesOn = on;
+    if (this.surf) this.surf.setTextureRes(res);
+    this._buildSurfaces();
   }
 
   /** V17.1: texturas de piedra reales (fotos PBR, ver tools/make-textures.py).
@@ -659,6 +705,7 @@ export class Renderer {
       return pr;
     };
     const apply = async (mat, diff, nor, repeat, normalK, tint) => {
+      if (!mat || mat.userData?.surf) return;   // EXP-01C: ya tiene su superficie PBR
       try {
         // M4A: sin `diff` se queda la procedural y sólo se añade el relieve
         const [d, n] = await Promise.all([diff ? load(diff, true) : null, load(nor, false)]);
@@ -930,6 +977,12 @@ export class Renderer {
     const prev = this.profileName;
     this._profileSet = true;
     this.profileName = name; this.profile = PROFILES[name];
+    if (this.surf) {   // EXP-01C: resolución de las fotos y tipo de material según el perfil
+      this.surf.setLevel(name);
+      const L = this.surf.level;
+      if (this._surfKey !== `${this.surfacesOn !== false}:${L.std}:${L.noTile}:${L.arm}`) this._buildSurfaces();
+      else for (const st of this.surf.sets) st.want = null;
+    }
     calidadArsenal(name); this._charBladeId = this._charShieldId = Symbol('rehacer');   // M11: modelos ligeros en «bajo»
     this.lightRig?.setProfile(name);   // M6A: cuántas luces extra se usan (el número de luces no cambia)
     this.profileAuto = !!auto; this.adaptive = adaptive !== false;
@@ -1802,6 +1855,8 @@ export class Renderer {
 
   _buildLevel(world, only = null) {
     if (only === null) this._resetOcclusion();
+    // EXP-01C: superficie de dibujo por casilla (se rehace: de noche la R1 puede cambiar)
+    world._surf = [surfaceGrid(world, 0), world.biome[1] ? surfaceGrid(world, 1) : null];
     const floors = only === null ? [0, 1] : [only];
     if (floors.includes(FL.SURFACE)) { this.props?.oficios?.dispose(); this.props?.box?.hoist?.dispose(); }
     for (const f of floors) { this._disposeGroup(this.floorGroups[f]); this.floorGroups[f] = null; this.camColliders[f] = []; }
@@ -3225,6 +3280,7 @@ export class Renderer {
   }
 
   render(game) {
+    this.surf?.tick();
     const w = game.world;
     if (w !== this._builtWorld) { this._buildLevel(w); this._builtWorld = w; }
     this._adaptResolution();

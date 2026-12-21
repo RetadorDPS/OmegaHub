@@ -562,7 +562,13 @@ export class BiomeDress {
           I.add(P.cylT, M(x, 1.22, z, 0, 0.42, 0.3, 0.42, Math.PI, 0), [0.45, 0.4, 0.36]);   // cuenco (boca arriba)
           const G = acc(big, 'glow');
           G.add(P.rock, M(x, 1.18, z, v, 0.33, 0.08, 0.33), [1, 0.42, 0.12]);
-          G.add(P.cone, M(x, 1.15, z, v, 0.2, 0.55, 0.2), [1, 0.62, 0.22]);
+          // Carbones y lenguas inclinadas, agrupados con el hierro y el brillo existentes.
+          for (let j = 0; j < 6; j++) {
+            const a = j * Math.PI / 3, dx = Math.cos(a), dz = Math.sin(a);
+            I.add(P.cyl, M(x+.31*dx,1.15,z+.31*dz,0,.022,.27,.022), [.31,.26,.21]);
+            G.add(P.sph, M(x+.14*dx,1.38,z+.14*dz,0,.107,.18+.07*Math.sin(a+v),.095,-.32*dz,.32*dx), [1,.29,.042]);
+          }
+          G.add(P.sph, M(x,1.47,z,0,.115,.296,.11,.14,-.17), [1,.79,.34]);
           break;
         }
         case 'banner': {

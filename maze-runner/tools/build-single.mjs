@@ -63,6 +63,9 @@ const assetFiles = ['models', 'textures', 'audio', 'icons']
   .filter((p) => !p.startsWith('models/tripo01/') || p.startsWith('models/tripo01/juego/'))
   // M13: del lote Tripo 02 sólo las copias derivadas de juego (models/tripo02/juego/); los 61 originales, fuera
   .filter((p) => !p.startsWith('models/tripo02/') || p.startsWith('models/tripo02/juego/'))
+  // EXP-01C: de la biblioteca PBR sólo las fotos de 512 (las de 1K/2K, ~52 MB, dejarían el archivo por encima de 100 MB);
+  // el juego baja a 512 si no encuentra las grandes
+  .filter((p) => !/^textures\/pbr\/(1k|2k)\//.test(p))
   // élite: texturas y modelos de equipo; fuera rostro, bestia y marea (sólo de la experiencia estilizada)
   .concat(walk('elite', (p) => /\.(jpg|glb)$/.test(p) && !/\/(face|beast|tide)(-m)?\.glb$/.test(p)));
 const assets = {};

@@ -15,7 +15,21 @@ import * as THREE from '../../vendor/three.module.js';
 let M = null;
 function mats() {
   if (M) return M;
+  // Halo compartido. El test de profundidad impide verlo a través del muro.
+  let haloMap = null;
+  if (typeof document !== 'undefined') {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  const fade = ctx.createRadialGradient(32,32,0,32,32,32);
+  fade.addColorStop(0,'rgba(255,230,152,0.65)');
+  fade.addColorStop(.42,'rgba(255,149,48,0.23)');
+  fade.addColorStop(1,'rgba(255,94,10,0)');
+  ctx.fillStyle = fade; ctx.fillRect(0,0,64,64);
+  haloMap = new THREE.CanvasTexture(canvas);
+  }
   M = {
+    halo: new THREE.SpriteMaterial({map:haloMap, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending}),
     iron: new THREE.MeshStandardMaterial({ color: 0x2b2622, metalness: 0.7, roughness: 0.45 }),
     brass: new THREE.MeshStandardMaterial({ color: 0x8a6a34, metalness: 0.8, roughness: 0.35 }),
     leather: new THREE.MeshStandardMaterial({ color: 0x3a2616, roughness: 0.85 }),
@@ -58,6 +72,9 @@ export function buildLantern() {
   flame.visible = false;
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.03, 0.016, 10), m.iron);
   base.position.y = -0.132;
+  const halo = new THREE.Sprite(m.halo);
+  halo.position.copy(flame.position); halo.visible = false;
+  body.add(halo);
   body.add(handle, cap, ring, glass, flame, base);
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
@@ -67,7 +84,7 @@ export function buildLantern() {
   }
   g.add(body);
   g.traverse((o) => { if (o.isMesh) { o.castShadow = o !== flame && o !== glass; o.receiveShadow = false; } });
-  g.userData.lantern = { body, glass, flame, on: null, swing: 0, swingV: 0 };
+  g.userData.lantern = { body, glass, flame, halo, on: null, swing: 0, swingV: 0 };
   return g;
 }
 
@@ -78,8 +95,9 @@ export function setLanternGlow(g, on, flick = 1) {
   if (L.on !== on) {
     L.on = on;
     L.glass.material = on ? mats().glassOn : mats().glassOff;
-    L.flame.visible = on;
+    L.flame.visible = L.halo.visible = on;
   }
+  if (on) L.halo.scale.setScalar(0.23 * flick);
   if (on) L.flame.scale.set(flick, 1.7 * flick, flick);
 }
 
