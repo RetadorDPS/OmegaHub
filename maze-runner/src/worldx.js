@@ -116,7 +116,7 @@ export function expandWorld(w, K) {
   }
   const byId = new Map(sectors.map((s) => [s.id, s]));
   for (const s of sectors) {
-    const { x0, y0, w: sw, h: sh } = s.lr, f = s.floor, bio = BIOMES[s.def.biome]?.tile ?? 3;
+    const { x0, y0, w: sw, h: sh } = s.lr, f = s.floor, bio = s.def.tile ?? BIOMES[s.def.biome]?.tile ?? 3;
     const hh = Math.round((s.def.wallH || 12) * 16), ch = s.def.ceil ? Math.round(s.def.ceil * 16) : 0;
     for (let y = y0; y < y0 + sh; y++) for (let x = x0; x < x0 + sw; x++) {
       const i = li(x, y);

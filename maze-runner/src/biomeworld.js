@@ -32,6 +32,9 @@ const CAT_IDX = new Map(CAT_IDS.map((id, i) => [id, i]));
 const TILE_CAT = TILES.map((t) => CAT_IDX.get(t.biome) ?? 255);
 // cuánto apaga cada bioma vecino la vegetación del propio (transiciones)
 const DAMP = { fortaleza: 0.8, cavernas: 0.5, ruinas: 0.25, pantano: 0.15, bosque: 0.1 };
+// EXP-01B: biomas que se visten con las reglas de otro (+ sus piezas propias al final, con azar aparte)
+const DRESS_AS = Object.fromEntries(Object.values(BIOME_CATALOG).filter((b) => b.dressAs).map((b) => [b.id, b.dressAs]));
+const EXTRA_RULES = new Map(Object.values(BIOME_CATALOG).filter((b) => b.dressExtra).map((b) => [b.id, [...(b.dressAs ? BIOME_CATALOG[b.dressAs] : b).dress, ...b.dressExtra.map((r) => ({ ...r, extra: true }))]]));
 // separación respecto al muro de cada accesorio pegado a él (u)
 const OFF = { roots: 0.08, fern: 0.3, rubble: 0.35, fallenColumn: 0.75, altar: 0.65, stalagmite: 0.5, crystal: 0.22, weaponRack: 0.28, armorPile: 0.55, bush: 0.55 };
 // escala [min, max] por tipo
@@ -319,6 +322,8 @@ export class BiomeLayer {
     const rndR = mulberry(hash32(this.seed ^ 0x13579, ix + f * 977, iy));
     // EXP-01B: tercera secuencia para la R3 (el bloque del viejo borde no cambia para la R2)
     const rndZ = mulberry(hash32(this.seed ^ 0x2468a, ix + f * 977, iy));
+    // EXP-01B: cuarta secuencia, sólo para las piezas propias (`dressExtra`)
+    const rndE = mulberry(hash32(this.seed ^ 0x7e57b, ix + f * 977, iy));
     const b2W = w.r2b ? w.r2b.W : Infinity;
     const wallAt = (x, y) => x < 0 || y < 0 || x >= W || y >= H || grid[y * W + x] === T.WALL;
     const isFloor = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.FLOOR;
@@ -329,7 +334,7 @@ export class BiomeLayer {
       if (grid[i] !== T.FLOOR) continue;
       const r1 = inR1(x, y);
       if (r1 && f === 0 && reg[i] === 0) continue;          // El Área tiene su propia vegetación
-      const rnd = r1 ? rndR : x >= b2W ? rndZ : rndX;
+      const rndM = r1 ? rndR : x >= b2W ? rndZ : rndX;
       const infl = this.influence(f, x + 0.5, y + 0.5);
       if (!infl.length) continue;
       // muros vecinos
@@ -338,13 +343,19 @@ export class BiomeLayer {
       const terr = Tr[i];
       // la vegetación propia se apaga cerca de biomas que la ahogan
       let damp = 1;
-      for (let k = 1; k < infl.length; k++) damp *= 1 - infl[k].w * (DAMP[infl[k].id] ?? 0.2);
+      for (let k = 1; k < infl.length; k++) damp *= 1 - infl[k].w * (DAMP[DRESS_AS[infl[k].id] || infl[k].id] ?? 0.2);
       for (let k = 0; k < infl.length; k++) {
         const { id, w: wt } = infl[k];
-        const B = BIOME_CATALOG[id];
+        // EXP-01B: un bioma puede vestirse «como» otro (`dressAs`: mismas reglas
+        // y la misma secuencia de azar, así sus obstáculos no cambian) y añadir
+        // piezas propias (`dressExtra`, sólo en su terreno, con azar aparte y sin chocar)
+        const B0 = BIOME_CATALOG[id], B = B0?.dressAs ? BIOME_CATALOG[B0.dressAs] : B0;
         if (!B?.dress) continue;
         const own = k === 0;
-        for (const rule of B.dress) {
+        const rules = own && B0.dressExtra ? EXTRA_RULES.get(id) : B.dress;
+        for (const rule of rules) {
+          const rnd = rule.extra ? rndE : rndM;
+          if (rule.extra && DRESS_KINDS[rule.kind]?.block) continue;   // las piezas propias nunca chocan
           if (r1 && !rule.r1) continue;
           const KD = DRESS_KINDS[rule.kind];
           if (!own && !rule.edge && !EDGE.has(rule.kind)) continue;

@@ -28,7 +28,7 @@ const CH = BIO_CHUNK;
 // color de la piedra de cada bioma (multiplica la foto de roca)
 const STONE = { bosque: [0.5, 0.56, 0.45], pantano: [0.4, 0.45, 0.34], ruinas: [0.72, 0.64, 0.5], cavernas: [0.34, 0.31, 0.28], fortaleza: [0.42, 0.43, 0.46] };
 // tipos pequeños: sólo cerca de la cámara
-const SMALL = new Set(['leaves', 'rubble', 'reeds', 'fern', 'roots', 'armorPile', 'inscription', 'sunkenStone', 'crystal', 'stalagmite']);
+const SMALL = new Set(['leaves', 'rubble', 'reeds', 'fern', 'roots', 'armorPile', 'inscription', 'sunkenStone', 'crystal', 'stalagmite', 'glowcap']);
 
 /* ---------------------------------------------------------- utilidades */
 const _v = new THREE.Vector3(), _n = new THREE.Vector3(), _nm = new THREE.Matrix3();
@@ -422,9 +422,12 @@ export class BiomeDress {
           break;
         }
         case 'lightShaft': {
-          const Sh = acc(big, 'shaft'), hgt = 14, tilt = 0.32;
-          Sh.add(P.shaft, M(x, -0.2, z, 0.6, 2.4, hgt, 1, 0, tilt), [1, 0.92, 0.72]);
-          Sh.add(P.shaft, M(x, -0.2, z, 0.6 + Math.PI / 2, 2.4, hgt, 1, tilt, 0), [1, 0.92, 0.72]);
+          // EXP-01B: en el Bosque Hundido la luz es fría y no se sabe de dónde
+          // baja: cae recta desde el techo (no del sol) y es más estrecha
+          const deep = pr.b === 'hundido', Sh = acc(big, 'shaft'), hgt = deep ? Math.max(6, (w.ceilH[f][Math.floor(pr.y) * w.W + Math.floor(pr.x)] || 54) / 16 - 0.3) : 14, tilt = deep ? 0.08 : 0.32;
+          const col = deep ? [0.55, 0.95, 0.85] : [1, 0.92, 0.72], wid = deep ? 1.6 : 2.4;
+          Sh.add(P.shaft, M(x, -0.2, z, 0.6, wid, hgt, 1, 0, tilt), col);
+          Sh.add(P.shaft, M(x, -0.2, z, 0.6 + Math.PI / 2, wid, hgt, 1, tilt, 0), col);
           break;
         }
         case 'sunkenStone':
@@ -518,6 +521,32 @@ export class BiomeDress {
           for (let j = 0; j < 3 + (v % 3); j++) {
             const hh = (0.35 + ((v >> j) % 4) * 0.12) * s;
             G.add(P.oct, M(x + (j - 1) * 0.12, -0.05, z + ((j % 2) - 0.5) * 0.15, j, 0.35 * s, hh, 0.35 * s, (j - 1.5) * 0.25, (j % 2 - 0.5) * 0.4), col);
+          }
+          break;
+        }
+        case 'glowcap': {
+          // corro de hongos: pie claro y sombrero luminoso (cian o verde lima)
+          const G = acc(small, 'glow'), Wd = acc(small, 'wood');
+          const col = v % 4 === 0 ? [0.62, 0.95, 0.3] : [0.25, 0.92, 0.78];
+          const n = 3 + (v % 4);
+          for (let j = 0; j < n; j++) {
+            const an = j * 2.39996 + v * 0.1, rr = 0.08 + (j % 3) * 0.11;
+            const hh = (0.1 + ((v >> j) % 4) * 0.05) * s, cr = (0.06 + ((v >> (j + 1)) % 3) * 0.03) * s;
+            const mx = x + Math.cos(an) * rr, mz = z + Math.sin(an) * rr;
+            Wd.add(P.cyl, M(mx, 0, mz, 0, 0.018 * s, hh, 0.018 * s), [0.75, 0.78, 0.7]);
+            G.add(P.sph, M(mx, hh, mz, an, cr, cr * 0.45, cr), col);
+          }
+          break;
+        }
+        case 'hangRoots': {
+          // haz de raíces que baja del techo y se deshilacha (nunca hasta el suelo)
+          const h0 = pr.z || 6, Wd = acc(big, 'wood');
+          const n = 3 + (v % 4);
+          for (let j = 0; j < n; j++) {
+            const ox = (((v >> j) % 7) / 7 - 0.5) * 0.9, oz = (((v >> (j + 2)) % 7) / 7 - 0.5) * 0.9;
+            const len = Math.min(h0 - 2.3, (1.2 + ((v >> j) % 6) * 0.55) * s * (h0 > 10 ? 2.4 : 1));   // bajo techos altos, más largas
+            if (len <= 0.3) continue;
+            Wd.add(P.cone, M(x + ox, h0 + 0.05, z + oz, v + j, (0.07 + (j % 3) * 0.03) * s, len, (0.07 + (j % 3) * 0.03) * s, Math.PI, (j % 2 - 0.5) * 0.12), [0.32, 0.27, 0.2]);
           }
           break;
         }
@@ -664,6 +693,8 @@ const PK = {
   dust:      { col: [0.9, 0.85, 0.75], size: 0.05, add: false, op: 0.35, rise: -0.02, drift: 0.12, glow: 0 },
   ash:       { col: [0.55, 0.55, 0.55], size: 0.06, add: false, op: 0.5, rise: -0.18, drift: 0.3, glow: 0 },
   embers:    { col: [1.0, 0.45, 0.12], size: 0.08, add: true, op: 0.9, rise: 0.45, drift: 0.35, glow: 1 },
+  // EXP-01B: esporas del Bosque Hundido (suben despacio y brillan un poco)
+  spores:    { col: [0.55, 1.0, 0.82], size: 0.055, add: true, op: 0.75, rise: 0.04, drift: 0.16, glow: 1 },
 };
 const PR = 18;          // radio (u) de la nube alrededor de la cámara
 

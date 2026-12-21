@@ -16,6 +16,8 @@
 
 import { FL, BIOME } from '../world.js';
 import { BIOME_CATALOG, TILES, TILE } from '../data/biomes.js';
+/** EXP-01B: casillas bajo tierra con cama de sonido propia (caverna y Bosque Hundido; no los túneles de CRUEL). */
+const underOwn = (t) => t === TILE.CAVERNA || !!TILES[t]?.under;
 import { inSafeRoom } from '../entities.js';
 
 const ambRnd = (a, b) => a + Math.random() * (b - a);
@@ -77,12 +79,14 @@ export class Ambience {
       m.wind = 0.18 + rain * 0.15;
       m.beasts = night ? 0.22 : 0;
       m.rumble = dusk ? 0.25 * (1 - dayK) : 0;
-    } else if (zone === 'maze' || (zone === 'tunnel' && biome === TILE.CAVERNA)) {
+    } else if (zone === 'maze' || ((zone === 'tunnel' || zone === 'safe') && underOwn(biome))) {
       // M4A: camas del catálogo de biomas (src/data/biomes.js), mezcladas con
       // las de los biomas vecinos y entre día y noche. Antes el laberinto era
       // siempre viento 0,42 + ráfagas 0,15 + zumbido 0,1: una cama grave,
       // constante y demasiado alta (el «sonido diurno desagradable»).
       this._catalogMix(m, game, biome, dayK, under);
+      // EXP-01B: la sala segura de una bajada al Bosque Hundido suena a bosque, más en calma
+      if (zone === 'safe') { m.beasts *= 0.3; m.rumble *= 0.5; }
       m.birds *= 1 - rain;
       m.wind += rain * 0.08;
       if (!under) {
@@ -140,7 +144,7 @@ export class Ambience {
       const m = this._mix(zone, game);
       // v20: el director aparta las camas en los picos (se oye lo importante)
       const duck = 1 - (game.director?.amb.duck || 0);
-      const mod = zone === 'maze' || (zone === 'tunnel' && this._mod && game.world.biomeAt(p.floor, p.x, p.y) === TILE.CAVERNA) ? this._mod : null;
+      const mod = zone === 'maze' || ((zone === 'tunnel' || zone === 'safe') && this._mod && underOwn(game.world.biomeAt(p.floor, p.x, p.y))) ? this._mod : null;
       for (const [k, g] of Object.entries(m)) {
         if (!(g > 0.005 || this.beds[k])) continue;
         const b = this._bed(k);
@@ -168,8 +172,8 @@ export class Ambience {
       const night = game.isNight;
       this.spotT = zone === 'glade' ? ambRnd(3, 8) : zone === 'tunnel' ? ambRnd(2.5, 6) : ambRnd(3.5, 9) * (night ? 0.75 : 1);
       // M4A: en el laberinto y las cavernas, los sonidos puntuales de su bioma
-      const B = (zone === 'maze' || zone === 'tunnel') && this._spotsBiome ? BIOME_CATALOG[this._spotsBiome] : null;
-      const inCave = zone === 'tunnel' && game.world.biomeAt(p.floor, p.x, p.y) === TILE.CAVERNA;
+      const B = (zone === 'maze' || zone === 'tunnel' || zone === 'safe') && this._spotsBiome ? BIOME_CATALOG[this._spotsBiome] : null;
+      const inCave = (zone === 'tunnel' || zone === 'safe') && underOwn(game.world.biomeAt(p.floor, p.x, p.y));
       const list = (B?.audio?.spots && (zone === 'maze' || inCave) ? B.audio.spots : null) || AMB_SPOTS[zone] || [];
       let tot = 0;
       // v20: los sonidos lejanos inquietantes (rugidos, lo desconocido) los

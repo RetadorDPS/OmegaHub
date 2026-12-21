@@ -37,7 +37,7 @@ export const CLIFF_DEPTH = 70;
 export const FL = { SURFACE: 0, UNDER: 1 };
 // M3: 5 = ruinas verdes (suelo de pradera y muro de ruinas; ver src/data/regions.js BIOMES)
 export const BIOME = { GLADE: 0, A: 1, B: 2, C: 3, CRUEL: 4, GREEN: 5 };
-export const BIOME_NAME = ['El Área', 'Clásico', 'Industrial', 'Ruinas', 'CRUEL', 'Ruinas verdes', 'Pantano', 'Cavernas', 'Fortaleza', 'Bosque'];
+export const BIOME_NAME = ['El Área', 'Clásico', 'Industrial', 'Ruinas', 'CRUEL', 'Ruinas verdes', 'Pantano', 'Cavernas', 'Fortaleza', 'Bosque', 'Bosque Hundido'];
 
 /** Celdas físicas por celda lógica — pasillos de 6 unidades de ancho:
     con muros de 9–16 unidades de alto, 3 de ancho se sentía un cañón

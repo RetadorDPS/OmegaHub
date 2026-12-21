@@ -26,7 +26,7 @@
    ============================================================= */
 
 /** Casillas de material (índice = valor de world.biome). */
-export const TILE = { PRADERA: 0, LABERINTO: 1, INDUSTRIAL: 2, RUINAS: 3, CRUEL: 4, RUINAS_VERDES: 5, PANTANO: 6, CAVERNA: 7, FORTALEZA: 8, BOSQUE: 9 };
+export const TILE = { PRADERA: 0, LABERINTO: 1, INDUSTRIAL: 2, RUINAS: 3, CRUEL: 4, RUINAS_VERDES: 5, PANTANO: 6, CAVERNA: 7, FORTALEZA: 8, BOSQUE: 9, HUNDIDO: 10 };
 
 /**
  * Material, atmósfera y clima de cada casilla.
@@ -69,6 +69,15 @@ export const TILES = [
     ceil: { proc: 'ceilRough', base: [38, 46, 34], tint: [24, 32, 22] },
     atm: { fog: 0.0125, horizon: [0.66, 0.75, 0.62], top: [0.33, 0.50, 0.62], hemiGround: 0x3a4a26 },
     decor: { vine: 0.55, stain: 0.08, moss: 0.45 }, surface: 'grass' },
+  // ---- EXP-01B ----
+  // El Bosque Hundido (piso 2): bajo tierra pero con vida. `under` = casilla
+  // de un piso inferior con atmósfera propia (no la de los túneles de CRUEL).
+  { id: 10, name: 'Bosque hundido', biome: 'hundido', under: true,
+    wall: { tex: 'wall_stone_moss_diff', nor: 'wall_stone_nor', repeat: 0.45, normalK: 1.2, tint: 0x9cae8c, moss: 2.2, proc: 'wallMossDeep' },
+    floor: { proc: 'floorForest', nor: 'rock_nor', repeat: 0.5, normalK: 0.45, tint: 0xb4c0a4, moss: 1.4 },
+    ceil: { proc: 'ceilRough', base: [24, 32, 26], tint: [14, 22, 17] },
+    atm: { fog: 0.021, horizon: [0.085, 0.15, 0.13], top: [0.04, 0.08, 0.075], hemiGround: 0x1e2c1a },
+    decor: { vine: 0.6, stain: 0.12, moss: 0.6, stainTint: [0.06, 0.1, 0.07] }, surface: 'grass' },
 ];
 
 /**
@@ -108,6 +117,9 @@ export const DRESS_KINDS = {
   stalactite:  { where: 'ceiling', mat: 'rock', desc: 'estalactita' },
   stalagmite:  { where: 'wallBase', block: 0.35, mat: 'rock', desc: 'estalagmita' },
   crystal:     { where: 'wallBase', mat: 'crystal', desc: 'racimo de cristales luminosos' },
+  // bosque hundido (EXP-01B)
+  glowcap:     { where: 'wallBase', mat: 'glow', desc: 'corro de hongos luminosos al pie de una raíz o un muro' },
+  hangRoots:   { where: 'ceiling', mat: 'wood', desc: 'raíces que cuelgan del techo de piedra' },
   ceilRock:    { where: 'ceiling', mat: 'rock', desc: 'bulto de roca (techo irregular)' },
   // fortaleza
   merlon:      { where: 'wallTop', mat: 'stone', desc: 'almena' },
@@ -321,6 +333,50 @@ export const BIOME_CATALOG = {
       { kind: 'rubble', p: 0.03 },
     ],
   },
+  // ---- EXP-01B: pisos inferiores (no cuentan como biomas principales) ----
+  hundido: {
+    id: 'hundido', name: 'El Bosque Hundido', under: true,
+    identity: 'Un bosque entero bajo la piedra: troncos que suben hasta el techo, raíces colgantes, hongos que dan la única luz verde y una claridad pálida que nadie sabe de dónde llega. Húmedo, vivo y vigilado.',
+    palette: ['#13201a', '#2a3d2a', '#4f6b3e', '#4fe8c8', '#9fe86a'],
+    tiles: [TILE.HUNDIDO],
+    geometry: ['troncos hasta el techo', 'raíces colgantes', 'claros', 'sendas entre raíces', 'hongos luminosos'],
+    vegetation: { wallFloraMul: 1.5, extraMix: [['Fern_1', 3], ['Mushroom_Common', 3], ['Plant_1', 1]] },
+    // bajo tierra no hay sol: la luz ambiente es la de los hongos (verde azulada)
+    light: { day: { sun: 0, hemi: 1.05, tint: [1.12, 1.42, 0.98] }, night: { sun: 0, hemi: 1.05, tint: [1.12, 1.42, 0.98] } },
+    fog: { day: 1.0, night: 1.0, tint: [0.92, 1.04, 1.0] },
+    particles: { day: { kind: 'spores', n: 90 }, night: { kind: 'spores', n: 90 } },
+    water: { puddles: 0.0 },
+    audio: {
+      reverb: 'tunnel',
+      day: { drips: 0.32, water: 0.1, crickets: 0.2, beasts: 0.18, rumble: 0.04, wind: 0.03 },
+      night: { drips: 0.32, water: 0.1, crickets: 0.2, beasts: 0.18, rumble: 0.04, wind: 0.03 },
+      rate: { crickets: 0.8 },
+      muffle: { wind: 1200 },
+      spots: [['world.treeCreak', 4, [1, 1], [10, 45]], ['world.vines', 3, [1, 1], [4, 18]], ['nature.insect', 3, [1, 1], [3, 12]],
+        ['world.drip', 3, [1, 1], [4, 16]], ['nature.frog', 1, [1, 1], [8, 30]], ['world.distantGrowl', 1.5, [1, 1], [35, 120]],
+        ['world.distantUnknown', 0.5, [1, 1], [40, 120]]],
+    },
+    hazards: ['oscuridad', 'raíces', 'depredadores'],
+    resources: ['madera', 'fibras', 'hongos', 'resina'],
+    creatures: ['acechador', 'comun'],
+    pois: ['claro', 'refugio', 'el Árbol Bajo la Piedra', 'restos de la Vigilia'],
+    access: { from: ['r03.s06', 'r03.s05'], note: 'la Bajada de las Raíces y el Pozo del Distrito' },
+    danger: 5,
+    dayNight: { creatures: { day: 1.0, night: 1.0 }, note: 'bajo la piedra no hay día: el peligro no descansa' },
+    budget: { perChunk: 220, particles: 90 },
+    transitions: { cruel: 'los hongos se apagan y vuelve el zumbido', cavernas: 'las raíces desaparecen y queda la roca' },
+    // se viste como el bosque (mismas reglas y mismo azar: los obstáculos del
+    // piso 2 no cambian y las partidas lo encuentran igual) y añade lo suyo
+    // con azar aparte: hongos luminosos, raíces colgantes y más helecho
+    dressAs: 'bosque',
+    dressExtra: [
+      { kind: 'glowcap', p: 0.04 },
+      { kind: 'hangRoots', p: 0.05 },
+      { kind: 'roots', p: 0.04 },
+      { kind: 'fern', p: 0.03 },
+      { kind: 'leaves', p: 0.03 },
+    ],
+  },
   // ---- biomas heredados (Región 1 y la M3; sin vestido nuevo) ----
   pradera: { id: 'pradera', name: 'El Área', tiles: [TILE.PRADERA], legacy: true, danger: 0,
     audio: { reverb: 'open' }, transitions: {} },
@@ -343,7 +399,9 @@ export function validateBiomes() {
   TILES.forEach((t, i) => { if (t.id !== i) errs.push(`TILES[${i}] id ${t.id}`); if (!BIOME_CATALOG[t.biome]) errs.push(`casilla ${i}: bioma ${t.biome} desconocido`); });
   for (const b of Object.values(BIOME_CATALOG)) {
     for (const t of b.tiles || []) if (TILES[t]?.biome !== b.id) errs.push(`${b.id}: casilla ${t} pertenece a ${TILES[t]?.biome}`);
-    for (const d of b.dress || []) if (!DRESS_KINDS[d.kind]) errs.push(`${b.id}: vestido desconocido ${d.kind}`);
+    for (const d of [...(b.dress || []), ...(b.dressExtra || [])]) if (!DRESS_KINDS[d.kind]) errs.push(`${b.id}: vestido desconocido ${d.kind}`);
+    for (const d of b.dressExtra || []) if (DRESS_KINDS[d.kind]?.block) errs.push(`${b.id}: ${d.kind} choca y no puede ir en dressExtra`);
+    if (b.dressAs && !BIOME_CATALOG[b.dressAs]?.dress) errs.push(`${b.id}: dressAs ${b.dressAs} sin vestido`);
     for (const d of b.dress || []) if (d.r1 && DRESS_KINDS[d.kind]?.block) errs.push(`${b.id}: ${d.kind} colisiona y no puede ir en la Región 1`);
     if (b.main) for (const k of ['identity', 'palette', 'light', 'fog', 'particles', 'audio', 'hazards', 'resources', 'creatures', 'pois', 'access', 'danger', 'dayNight', 'budget', 'transitions', 'dress'])
       if (b[k] === undefined) errs.push(`${b.id}: falta ${k}`);

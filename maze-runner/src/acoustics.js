@@ -29,6 +29,7 @@ export const WALL_MAT = [
   { id: 'roca_viva', name: 'roca viva', dbPerU: 12, surfDb: 7 },       // 7 Cavernas
   { id: 'sillar', name: 'sillares', dbPerU: 9, surfDb: 6 },            // 8 Fortaleza
   { id: 'tierra', name: 'tierra y raíces', dbPerU: 5.5, surfDb: 4 },   // 9 Bosque
+  { id: 'roca_raiz', name: 'roca viva con raíces', dbPerU: 10, surfDb: 6 }, // 10 Bosque Hundido (EXP-01B)
 ];
 const DOOR_DB = 14;          // hoja de puerta cerrada (≈ 1,4 u de piedra delgada)
 const OVER_WALL_DB = 3;      // muro más bajo que la fuente y el oyente: el sonido pasa por encima

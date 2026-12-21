@@ -23,7 +23,16 @@
 >   - modelos de la M13-B: `setDressModel(tipo, fn)` en `src/vestido3d.js`;
 >   - arreglado un fallo que ya existía: dos piezas de un mismo espacio interior de la R3 compartían id (`hollows.js`; la primera conserva el suyo). `test-explore` fallaba a veces: el corredor moría entre secretos porque la prueba sólo le devolvía la vida al final;
 >   - `tools/test-vestido.mjs` 28/28 (10 semillas + juego completo); capturas en `docs/exp01b/vestido-*.jpg`.
-> - **Después:** parkour vertical, luz y ambiente del Bosque Hundido, catálogo `src/data/floors.js` de los pisos 3–6, ecosistema y acústica, mediciones de rendimiento, capturas por sector e informe con los 15 entregables.
+> - **EXP01B.6 · luz, niebla y sonido propios del Bosque Hundido; catálogo de pisos** (sw `f7c7-exp01b-6`):
+>   - **fallo arreglado:** bajo tierra, todo lo que no era caverna tomaba la atmósfera de los túneles de CRUEL. El piso 2 tenía niebla roja casi negra (0,03) y sonaba a zumbido de máquinas;
+>   - **bioma propio «hundido»** (`src/data/biomes.js`, casilla 10, campo `tile` del sector en `regions.js`): niebla verde azulada (0,021), luz de hongos sin día ni noche, esporas luminosas, goteo, insectos, crujidos de troncos, ranas y rugidos lejanos. Los rayos de luz son fríos y caen rectos desde el techo;
+>   - **vestido nuevo:** corros de hongos luminosos y raíces que cuelgan del techo (`biome3d.js`), con una secuencia de azar aparte. El bioma se viste «como el bosque» (`dressAs`) con el mismo azar, de modo que **la generación del piso 2 no cambia** y las partidas lo encuentran igual (6 semillas: rejilla, exploración, refugios, vestido, criaturas y obstáculos);
+>   - las criaturas y la exploración siguen siendo las del bosque;
+>   - la sala segura al pie de cada bajada suena a bosque en calma, no a CRUEL (también en las cavernas);
+>   - acústica: material de muro «roca viva con raíces» (`acoustics.js`);
+>   - **`src/data/floors.js`:** los 6 pisos con estado, qué guarda la partida de cada uno y estado ambiental. El 1 es jugable y el 2 es una primera zona, no terminado. **Los pisos 3–6 son sólo arquitectura: no se generan**;
+>   - `tools/test-hundido.mjs` 16/16; capturas en `docs/exp01b/hundido-*.jpg`.
+> - **Después:** parkour vertical, ecosistema (§10) y acústica (§11), mediciones de rendimiento, capturas por sector e informe con los 15 entregables.
 > - **Sin medir en un móvil físico.**
 
 > **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026 · §1–§9 CERRADA.** Encargo literal: `docs/continuidad/misiones/EXP01_fase_critica_estructura_camara.md`. Informe con antes/después y regresión: **[docs/exp01/INFORME_FASE_CRITICA.md](docs/exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `docs/continuidad/checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`, cierre `69fddce`, **en producción: `dpl_8yguYk33BaZLZAP1Y4aNjuTweJWW`, sw `f7c6-exp01-1` (verificado)**; vuelta atrás `dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`.

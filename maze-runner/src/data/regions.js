@@ -86,6 +86,9 @@ export const REGIONS = {
    floor     'surface' | 'under' (los de 'under' usan `under: [ids]` = bajo qué sectores)
    arch      arquetipo del generador: avenidas | patios | derrumbe | grietas | plaza | salas | cripta
    biome     clave de BIOMES
+   tile      (opcional) casilla de material propia (TILES de data/biomes.js); si no,
+             la del bioma. EXP-01B: el Bosque Hundido conserva el bioma «bosque»
+             para las criaturas y la exploración, pero se ve y suena como tal
    danger    1..5: nivel de las criaturas, cuántas, y exigencia por dificultad
    wallH     altura de los muros en unidades (≤ 25: la oclusión asume ese máximo)
    fauna     criaturas: [mínimo, máximo] y fracción activa de día
@@ -140,7 +143,7 @@ export const SECTORS = {
   'r03.s05': { n: 25, region: 'r03', name: 'El Distrito Sepultado', slot: { band: 'r03', c: 0, r: 2 }, arch: 'distrito', biome: 'ruinas', danger: 3, wallH: 14, fauna: [3, 5, 0.3], loot: { chests: 3, remains: 3, mats: 3 }, refuge: true, landmark: 'El Pozo del Distrito', dress: 'distrito' },
   'r03.s06': { n: 26, region: 'r03', name: 'El Umbral de las Raíces', slot: { band: 'r03', c: 1, r: 2 }, arch: 'raices', biome: 'bosque', danger: 5, wallH: 18, fauna: [3, 5, 0.35], loot: { chests: 2, remains: 2, mats: 4 }, landmark: 'La Raíz Madre', dress: 'raices' },
   // Piso 2 · El Bosque Hundido (primera zona): caverna alta bajo el Umbral.
-  'r04.s01': { n: 27, region: 'r04', name: 'El Bosque Hundido', floor: 'under', under: ['r03.s06', 'r03.s05'], arch: 'bosquehundido', biome: 'bosque', danger: 5, wallH: 18, ceil: 19, fauna: [3, 5, 1], loot: { chests: 2, remains: 2, mats: 4 }, refuge: true, landmark: 'El Árbol Bajo la Piedra', dress: 'bosquehundido', floorN: 2 },
+  'r04.s01': { n: 27, region: 'r04', name: 'El Bosque Hundido', floor: 'under', under: ['r03.s06', 'r03.s05'], arch: 'bosquehundido', biome: 'bosque', tile: TILE.HUNDIDO, danger: 5, wallH: 18, ceil: 19, fauna: [3, 5, 1], loot: { chests: 2, remains: 2, mats: 4 }, refuge: true, landmark: 'El Árbol Bajo la Piedra', dress: 'bosquehundido', floorN: 2 },
 };
 
 /* ---------------------------------------------------------------- enlaces

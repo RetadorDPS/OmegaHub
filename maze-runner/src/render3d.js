@@ -70,6 +70,8 @@ import { buildShots, shotAt } from './cinematic.js';
 import { SectorStream } from './stream3d.js';
 import { TILES, TILE, BIOME_CATALOG } from './data/biomes.js';
 const TILE_CAVE = TILE.CAVERNA;
+/** ¿Casilla de un piso inferior con atmósfera propia (no la de CRUEL)? */
+const underOwn = (t) => t === TILE_CAVE || !!TILES[t]?.under;
 import { BiomeDress, BiomeParticles } from './biome3d.js';
 import { BIO_CHUNK } from './biomeworld.js';
 
@@ -2696,13 +2698,16 @@ export class Renderer {
 
   /** M4A: mezcla de la atmósfera según la influencia de los biomas cercanos. */
   _biomeMix(w, f, x, y, tile, under, dayK) {
-    const own = under ? (tile === TILE_CAVE ? ATM[TILE_CAVE] : ATM[4]) : ATM[tile] || ATM[3];
+    // bajo tierra: las casillas con atmósfera propia (caverna, EXP-01B: el
+    // Bosque Hundido) usan la suya; el resto, la de los túneles de CRUEL
+    const ownU = under && underOwn(tile);
+    const own = under ? (ownU ? ATM[tile] : ATM[4]) : ATM[tile] || ATM[3];
     const out = this._bioMix || (this._bioMix = { atm: { fog: 0, horizon: [0, 0, 0], top: [0, 0, 0], hemiGround: 0 }, fog: 1, sun: 1, hemi: 1, tint: [1, 1, 1], fogTint: [1, 1, 1] });
     const A = out.atm;
     A.fog = own.fog; A.hemiGround = own.hemiGround;
     for (let i = 0; i < 3; i++) { A.horizon[i] = own.horizon[i]; A.top[i] = own.top[i]; out.tint[i] = 1; out.fogTint[i] = 1; }
     out.fog = 1; out.sun = 1; out.hemi = 1;
-    const inf = w.bio && !(under && tile !== TILE_CAVE) ? w.bio.influence(f, x, y) : [];
+    const inf = w.bio && !(under && !ownU) ? w.bio.influence(f, x, y) : [];
     if (!inf.length) return out;
     let tw = 0;
     const accum = (B, wt, atm) => {
@@ -3250,12 +3255,13 @@ export class Renderer {
     if (w.pop && game.eco) (this.signs3d || (this.signs3d = new Signs3D(this))).update(game, this._dt ?? 0.016);
     // M4A: vestido de los biomas (los dos pisos)
     if (w.bio && this.bioDress?.world !== w) { this.bioDress?.dispose(); this.bioDress = new BiomeDress(w, this); }
-    this.bioDress?.update(this.camera.position, p.floor, p.floor === FL.SURFACE && this._visOn ? this._vis : null, game.dayFactor ?? 1, this._dt ?? 0.016);
+    // EXP-01B: bajo tierra la luz del Bosque Hundido no sigue al día (no viene del sol)
+    this.bioDress?.update(this.camera.position, p.floor, p.floor === FL.SURFACE && this._visOn ? this._vis : null, p.floor === FL.UNDER ? 0.9 : game.dayFactor ?? 1, this._dt ?? 0.016);
     if (!this.bioParts) this.bioParts = new BiomeParticles(this.scene, 140);
     {
       const tile = w.biomeAt(p.floor, p.x, p.y), B = BIOME_CATALOG[TILES[tile]?.biome];
       const under = p.floor === FL.UNDER, dayK = under ? 1 : (game.dayFactor ?? 1);
-      const spec = !B?.particles || (under && tile !== TILE_CAVE) || w.regionAt(p.floor, p.x, p.y) === 0 || game.intro ? null : dayK > 0.45 ? B.particles.day : B.particles.night;
+      const spec = !B?.particles || (under && !underOwn(tile)) || w.regionAt(p.floor, p.x, p.y) === 0 || game.intro ? null : dayK > 0.45 ? B.particles.day : B.particles.night;
       this.bioParts.update(this._dt ?? 0.016, this.camera.position, spec, (this.profile.bioParticles ?? 1) * (0.35 + 0.65 * this.fxAmb), w, p.floor);
     }
     if (this.herd && p.floor === FL.SURFACE) this.herd.update(this._dt ?? 0.016, p, this.camera.position, (x, y) => this._npcSeen(x, y));
