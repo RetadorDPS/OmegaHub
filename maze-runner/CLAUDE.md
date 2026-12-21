@@ -38,7 +38,15 @@
 >   - **enfrentamientos antes de que llegue el jugador** (caza, rivales, carroña, intrusos), con animales heridos que se podrán salvar;
 >   - **minotauros aventureros:** talla (radio 1,3 u, alto 3,4 u), un centro por sector, rutas entre sectores y bajadas con sus estrechos, y un recorrido por región. En la R3, 88 de 100 pasos caben sin estrecharse;
 >   - `tools/test-ecoprep.mjs` 14/14; mapas en `docs/exp01b/eco-*.png`; unos 0,3 s en Node.
-> - **Después:** acústica (§11), parkour vertical, mediciones de rendimiento, capturas por sector e informe con los 15 entregables. EXP01B.5, .6 y .10 están sin desplegar.
+> - **EXP01B.11 · preparación del sistema acústico (§11)** (`src/acoustics.js`; detalle en `docs/exp01b/ACUSTICA.md`):
+>   - no cambia el audio de hoy: estructura para la EXP-03;
+>   - materiales (piedra, metal, madera, tierra, agua, vegetación, hielo, roca de caverna) y espacios (habitación cerrada, pasillo largo, gran espacio abierto, caverna, corredor), medidos sobre la rejilla con su reverberación;
+>   - **propagación por corredores** (`soundRoute`): el sonido rodea los muros, llega por la abertura y cuenta esquinas y puertas;
+>   - `hear()` suma el camino directo a través del muro (grosor, material, puertas) y el rodeo. Da nivel, si se oye, dirección de llegada, filtro de agudos, reverberación y el suelo de los pasos;
+>   - `roomGraph()` da las conexiones entre habitaciones;
+>   - medido: tras una pared, más bajo (48/48, mediana −9 dB) y más apagado que en el corredor abierto a la misma distancia; un portón abierto deja pasar unos 42 dB más que cerrado;
+>   - `tools/test-acustica.mjs` 20/20.
+> - **Después:** regresión y despliegue de EXP01B.5, .6, .10 y .11; luego parkour vertical, mediciones de rendimiento (§13), capturas por sector e informe con los 15 entregables.
 > - **Sin medir en un móvil físico.**
 
 > **EXP-01 · FASE CRÍTICA · estructura, volumen y cámara · 20-dic-2026 · §1–§9 CERRADA.** Encargo literal: `docs/continuidad/misiones/EXP01_fase_critica_estructura_camara.md`. Informe con antes/después y regresión: **[docs/exp01/INFORME_FASE_CRITICA.md](docs/exp01/INFORME_FASE_CRITICA.md)**. Checkpoints: `docs/continuidad/checkpoints/EXP01.md`. Rama `claude/funny-edison-k3a4i4`, cierre `69fddce`, **en producción: `dpl_8yguYk33BaZLZAP1Y4aNjuTweJWW`, sw `f7c6-exp01-1` (verificado)**; vuelta atrás `dpl_2ML714WTcdLXuCNoRCeuHUVg9dbK`.
