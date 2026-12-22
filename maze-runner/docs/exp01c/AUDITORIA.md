@@ -23,6 +23,8 @@ Referencia «antes»: commit `51e6ec8` (instantánea servida aparte; `git archiv
 
 ## 2. Medidas de referencia (antes · Alto · SwiftShader)
 
+> **22-dic-2026:** `antes/` se volvió a capturar con la versión final de la herramienta (21 escenas, con las tres de lluvia y la oclusión asentada antes de medir), así que `antes/medidas.json` ya no coincide con esta tabla de la primera pasada. La carga de la máquina cambia mucho de una hora a otra (la misma escena da de 466 a 718 ms). Por eso la comparación válida es la intercalada del informe ([README.md](README.md) §5): antes y después medidos uno tras otro.
+
 | Escena | Hora | ms/fotograma | Llamadas | Triángulos | Texturas | Programas | Memoria JS (MB) |
 |---|---|---|---|---|---|---|---|
 | area-manana | mañana | 720 | 342 | 133k | 195 | 73 | 289 |
