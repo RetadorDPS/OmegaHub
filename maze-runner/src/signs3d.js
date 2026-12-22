@@ -60,6 +60,9 @@ export class Signs3D {
       im.count = 0; im.frustumCulled = false; im.renderOrder = 1; im.name = 'signs:' + k;
       this.r.scene.add(im); this.meshes.set(k, im);
     }
+    // EXP-01C: los 10 tipos comparten programa; se compila ya, porque las mallas vacías no se
+    // dibujan y el primer rastro que aparecía (de noche, a mitad de partida) lo compilaba en el acto
+    try { const r = this.r.renderer; if (r?.compile && this.r.camera) r.compile(this.meshes.get(KINDS[0]), this.r.camera, this.r.scene); } catch (e) { /* se compilará al dibujar */ }
     this._m = new THREE.Matrix4(); this._q = new THREE.Quaternion(); this._v = new THREE.Vector3(); this._s = new THREE.Vector3(); this._up = new THREE.Vector3(0, 1, 0);
   }
 

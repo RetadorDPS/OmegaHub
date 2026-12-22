@@ -52,7 +52,18 @@ await page.evaluate((pr) => {
   const w = g.world;
   // punto con línea de vista hacia (tx,ty) a d u (como shots-exp01c)
   window.__v = {
-    toward(sid, tx, ty, ds = [22, 18, 26, 14]) {
+    // punto del sector con la vista más larga (como __c.spot de shots-exp01c)
+    open(s) {
+      const f = s.floor || 0, { x0, y0, w: sw, h: sh } = s.rect; let best = null;
+      const far = (x, y) => { let bd = 0, ba = 0; for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2; let d = 0.5; for (; d < 60; d += 0.5) if (w.isBlocked(f, Math.floor(x + Math.cos(a) * d), Math.floor(y + Math.sin(a) * d))) break; if (d > bd) { bd = d; ba = a; } } return [bd, ba]; };
+      for (let y = y0 + 2; y < y0 + sh - 2; y += 3) for (let x = x0 + 2; x < x0 + sw - 2; x += 3) {
+        const cx = Math.floor(x) + 0.5, cy = Math.floor(y) + 0.5;
+        if (w.region[f][Math.floor(cy) * w.W + Math.floor(cx)] !== s.n || w.circleBlocked(f, cx, cy, 0.8)) continue;
+        const [d, a] = far(cx, cy); if (!best || d > best.d) best = { f, x: cx, y: cy, dir: a, d, tx: cx + Math.cos(a) * d, ty: cy + Math.sin(a) * d };
+      }
+      return best;
+    },
+    toward(sid, tx, ty, ds = [22, 18, 26, 14, 10]) {
       const s = w.sectorById.get(sid), f = s.floor || 0;
       for (const d of ds) for (let k = 0; k < 24; k++) {
         const a = k / 24 * Math.PI * 2, x = tx + Math.cos(a) * d, y = ty + Math.sin(a) * d;
@@ -69,10 +80,10 @@ await page.evaluate((pr) => {
 const DAY = 600;
 const TAKES = [
   // [nombre, hora (cycleT), segundos, expresión del sitio, modo]
-  ['galerias-colosos', 300, 7, `(() => { const a = w.sectorById.get('r03.s01'), b = w.sectorById.get('r03.s02'); return __v.toward('r03.s01', (a.center.x + b.center.x) / 2, (a.center.y + b.center.y) / 2); })()`, 'walk'],
+  ['galerias-colosos', 300, 7, `(() => { const a = w.sectorById.get('r03.s01'), b = w.sectorById.get('r03.s02'); return __v.toward('r03.s01', (a.center.x + b.center.x) / 2, (a.center.y + b.center.y) / 2) || __v.open(a); })()`, 'walk'],
   ['colosos', 300, 7, `(() => { const s = w.sectorById.get('r03.s02'), lm = (w.landmarks || []).find((l) => l.sid === s.id) || s.center; return __v.toward(s.id, lm.x, lm.y, [18, 22, 14]); })()`, 'orbit'],
   ['umbral', 300, 6, `(() => { const s = w.sectorById.get('r03.s06'), lm = (w.landmarks || []).find((l) => l.sid === s.id) || s.center; return __v.toward(s.id, lm.x, lm.y); })()`, 'walk'],
-  ['lluvia', 520, 6, `(() => { const s = w.sectorById.get('r03.s05'), lm = (w.landmarks || []).find((l) => l.sid === s.id) || s.center; return __v.toward(s.id, lm.x, lm.y); })()`, 'walk', { rain: 1 }],
+  ['lluvia', 520, 6, `(() => { const s = w.sectorById.get('r03.s05'), lm = (w.landmarks || []).find((l) => l.sid === s.id); return (lm && __v.toward(s.id, lm.x, lm.y)) || __v.open(s); })()`, 'orbit', { rain: 1 }],
 ];
 
 for (const [name, cyc, secs, expr, mode, opt = {}] of TAKES) {
@@ -81,10 +92,13 @@ for (const [name, cyc, secs, expr, mode, opt = {}] of TAKES) {
     const g = window.__maze.game, p = g.player, R = g.renderer, w = g.world;
     const sp = (0, eval)(`(function(g, w, __v){ return ${expr}; })`)(g, w, window.__v);
     if (!sp) return null;
-    for (const gr of g.grievers || []) gr.parked = true;
+    // las tomas enseñan el escenario: criaturas aparcadas y sin despertar mientras se graba (sólo en esta herramienta)
+    for (const gr of g.grievers || []) { if (!gr.parked && gr.home && g.wx?._park) g.wx._park(gr); gr.parked = true; }
+    if (g.wx && !g.wx.__noWake) { g.wx._unpark = () => false; g.wx.__noWake = true; }
+    if (g.intro) g.skipIntro(false);   // sin la intro del ascensor: durante ella sólo se puede mirar, no andar
     g.cycleT = cyc; g.updateCycle(0);
     p.floor = sp.f; p.x = sp.x; p.y = sp.y; p.vx = p.vy = 0; p.z = 0;
-    p.dir = p.body = sp.dir; if ('camYaw' in p) p.camYaw = sp.dir;
+    p.dir = p.body = sp.dir; if ('camYaw' in p) p.camYaw = sp.dir; p.pitch = 0;
     p.flashOn = sp.f === 1;
     window.__take = { sp, opt, t: 0 };
     return sp;
@@ -110,13 +124,19 @@ for (const [name, cyc, secs, expr, mode, opt = {}] of TAKES) {
         // andar hacia el objetivo con el joystick (el juego mueve y anima el cuerpo); se para
         // a 4 u del objetivo
         const inp = g.input, left = Math.hypot(sp.tx - p.x, sp.ty - p.y);
-        const ahead = w.circleBlocked(p.floor, p.x + Math.cos(p.dir) * 1.2, p.y + Math.sin(p.dir) * 1.2, 0.5);
-        inp.moveX = 0; inp.moveY = left > 4 && k > 0.06 && !ahead ? -1 : 0; inp.trot = true; inp.run = false;
-        if ('camYaw' in p) p.camYaw = sp.dir;
+        // rumbo: hacia el objetivo; si hay algo delante, el primer desvío libre (±0,3…±0,9 rad)
+        const want = Math.atan2(sp.ty - p.y, sp.tx - p.x), free = (a) => !w.circleBlocked(p.floor, p.x + Math.cos(a) * 1.2, p.y + Math.sin(a) * 1.2, 0.45);
+        let head = null; for (const da of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]) if (free(want + da)) { head = want + da; break; }
+        window.__take.yaw = window.__take.yaw ?? sp.dir;
+        if (head != null) { let d = head - window.__take.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); window.__take.yaw += d * 0.15; }
+        // como W (+V, trotar) pulsadas: el juego lee el teclado en cada paso y fija moveX/moveY y la marcha
+        const go = left > 4 && k > 0.06 && head != null;
+        for (const c of ['KeyW', 'KeyV']) go ? inp.keys.add(c) : inp.keys.delete(c);   // V = trotar (sólo la tecla mantenida; el farol va por el evento)
+        p.dir = p.inRef = window.__take.yaw;   // la cámara y la referencia del rumbo (player.js: moveAng = inRef + stick)
       } else {
         // giro de cámara: barrido de −35° a +35° alrededor de la dirección al coloso
         const yaw = sp.dir + Math.sin((k - 0.5) * Math.PI) * 0.62;
-        p.vx = p.vy = 0; p.dir = p.body = yaw; if ('camYaw' in p) p.camYaw = yaw;
+        p.vx = p.vy = 0; p.dir = p.body = yaw; if ('camYaw' in p) p.camYaw = yaw; p.pitch = 0;
       }
       g.update(dt); R.render(g, dt);
     }, i, N, mode, cyc, FPS);
@@ -125,8 +145,9 @@ for (const [name, cyc, secs, expr, mode, opt = {}] of TAKES) {
   const out = new URL(`video-${name}.mp4`, OUT).pathname;
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(FPS), '-i', join(dir, 'f%04d.jpg'), '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '26', '-preset', 'slow', '-movflags', '+faststart', out]);
   rmSync(dir, { recursive: true, force: true });
-  await page.evaluate(() => { const inp = window.__maze.game.input; inp.moveX = inp.moveY = 0; inp.trot = false; });
-  console.log(`  ${name.padEnd(18)} ${N} fotogramas → ${out.split('/docs/')[1]}`);
+  await page.evaluate(() => { const inp = window.__maze.game.input; inp.keys.delete('KeyW'); inp.keys.delete('KeyV'); inp.moveX = inp.moveY = 0; inp.trot = false; });
+  const moved = await page.evaluate(() => { const p = window.__maze.game.player, sp = window.__take.sp; return Math.hypot(p.x - sp.x, p.y - sp.y).toFixed(1); });
+  console.log(`  ${name.padEnd(18)} ${N} fotogramas → ${out.split('/docs/')[1]} · recorre ${moved} u (sitio ${sp.x.toFixed(1)},${sp.y.toFixed(1)} → ${(+sp.tx).toFixed(1)},${(+sp.ty).toFixed(1)})`);
 }
 console.log(`perfil ${PROFILE} · semilla ${SEED} · ${FPS} fps · errores de página: ${errors.length ? errors.slice(0, 3).join(' | ') : 'ninguno'}`);
 await browser.close();

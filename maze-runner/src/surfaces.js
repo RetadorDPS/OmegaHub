@@ -144,6 +144,21 @@ export class SurfaceLib {
     return p;
   }
 
+  /** EXP-01C: texturas neutras de 1×1 (normal plana; AO y rugosidad 1). El material nace con todos sus
+      huecos ocupados, así que cuando llega la foto sólo se cambian texturas: no se recompila el sombreador
+      (era un tirón la primera vez que se veía cada superficie). No cambian el aspecto antes de la carga. */
+  _neutral(kind) {
+    this._neu = this._neu || {};
+    if (!this._neu[kind]) {
+      const c = kind === 'n' ? [128, 128, 255, 255] : [255, 255, 255, 255];
+      const t = new THREE.DataTexture(new Uint8Array(c), 1, 1);
+      t.colorSpace = kind === 'd' ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+      this._neu[kind] = t;
+    }
+    return this._neu[kind];
+  }
+
   /** Crea el material de una superficie. kind: 'wall' | 'floor' | 'ceil'.
       fallback = el material de siempre (su textura procedural sirve de reserva). */
   make(spec, kind, fallback, { moss = 0.5, tile = -1 } = {}) {
@@ -151,8 +166,10 @@ export class SurfaceLib {
     if (!P) return fallback;
     const L = this.level;
     const Ctor = L.std ? THREE.MeshStandardMaterial : THREE.MeshLambertMaterial;
-    const mat = new Ctor({ map: fallback?.map || null, vertexColors: true, color: spec.tint ?? 0xffffff });
+    const mat = new Ctor({ map: fallback?.map || this._neutral('d'), vertexColors: true, color: spec.tint ?? 0xffffff });
     if (L.std) { mat.roughness = P.rough; mat.metalness = 0; }
+    mat.normalMap = this._neutral('n');
+    if (L.arm) { mat.aoMap = this._neutral('arm'); if (L.std) mat.roughnessMap = mat.aoMap; }
     if (kind === 'wall') enhanceWall(mat, moss);
     else if (kind === 'floor') enhanceFloor(mat, moss, tile);
     else { mat.customProgramCacheKey = () => 'mz-ceil'; }

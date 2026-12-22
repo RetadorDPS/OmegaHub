@@ -110,6 +110,15 @@ Se guarda en los ajustes del aparato, no en la partida. Si el contexto WebGL se 
 | A14 | Coloso como campana flotante gris azulada | manto de radio 5–8 u sobre un pedestal de 4×4 u; la piedra era la foto de la fortaleza a escala de muro | manto recogido en los pies sobre una cornisa; arenisca del sector |
 | A15 | Seto de neón al pie de los muros | musgo calcomanía con saturación 40–65 % y hasta 2,3 u de alto | oliva apagado, a ras de suelo |
 | A16 | La antirrepetición triplicaba el fotograma | 4 mapas × 3 lecturas con `textureGrad` | ruido y derivadas una vez por píxel, 2.ª lectura sólo en la franja de mezcla, ARM leído una vez, `textureLod` en Alto (Área: 1722 → 513 ms) |
+| A17 | Mancha verde rectangular de bordes rectos en el suelo del Umbral (y en cada trampilla) | el tinte de trampilla era un color uniforme por casilla: un rectángulo de 6×6 u pegado al suelo | el tinte va por vértice y se funde desde 0 en el borde hasta entero a dos casillas hacia dentro (`render3d.buildFloorGeoms`); la trampilla sigue marcada |
+| A18 | Tirón al llegar la primera textura de un material (`test-camara` «Farol… recompila sombreadores», intermitente) | el material nacía sin `normalMap`/`aoMap` y al cargar la textura cambiaba el programa | mapas neutros de 1×1 desde el principio: la textura llega sin recompilar (`surfaces.js`) |
+| A19 | `test-verdugo` «tras un muro no te ve» fallaba siempre, también antes de la EXP-01C y en la rama M14 | la prueba sólo buscaba un muro a 9 u del Verdugo, que estaba en un cruce abierto | busca desde cada punto de la ronda a varios radios dentro de su vista (16/16) |
+| A20 | Herramienta de vídeo: el jugador no andaba y una criatura atacaba durante la toma | el teclado del juego ponía el movimiento a 0; criaturas despiertas | la toma mantiene W+V pulsadas y gira al jugador hacia el destino esquivando muros; criaturas aparcadas |
+| A21 | Tirón la primera vez que aparece un rastro en el suelo (huellas, arañazos, excrementos), normalmente de noche | las 10 mallas de rastros empiezan vacías y ocultas, y su programa se compilaba al dibujar el primero (ya existía desde la M6C) | se compila al crear la capa (`signs3d.js`); `test-camara` pasa entero |
+
+### Regresión sobre el código final (EXP-01C + M14.2)
+
+En verde: `test-sectors` (R1 idéntica, 8 semillas), `test-oldsave`, `test-exp01c` 16/16, `test-m14-protagonista`, `test-m14-escaleras` (55), `test-m14-escalada` (10), `test-hundido` 16/16, `test-biomes`, `test-occlusion`, `test-stream`, `test-hollows` 53/0, `test-vertical` 16/0, `test-refugios` 30/0, `test-vestido` 28/0, `test-verdugo` 16/0 (A19), `test-r3` 88/0, `test-parkour` 47/0, `test-mapa-pisos` 8/0, `test-explore` 45/0, `test-species` 41/41, `test-expansion`, `test-camara` (A18, A21), `test-slots` 22/0, `test-difficulty` 56/0 y **`test-camwall`: 0 de 20 939 fotogramas con la cámara dentro de un muro, del cuerpo o junto a un bloque sin construir**, subiendo también las escaleras de la M14.2. Todo es prueba automática en SwiftShader.
 
 ## 11. Problemas pendientes
 

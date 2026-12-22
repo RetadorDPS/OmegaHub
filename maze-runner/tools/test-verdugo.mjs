@@ -69,12 +69,21 @@ const r = await page.evaluate(() => {
   }
   // 3 · detrás de un muro: no le ve (punto a 8 u sin línea de visión)
   out.wallHidden = null;
-  for (let k = 0; k < 64 && out.wallHidden == null; k++) {
-    const a = k / 64 * Math.PI * 2, x = v.x + Math.cos(a) * 9, y = v.y + Math.sin(a) * 9;
-    if (w.circleBlocked(v.floor, x, y, 0.5)) continue;
-    const q = { x, y, floor: v.floor, health: 1, crouch: false };
-    if (!v._sees(q, 9)) { v.st = 'patrol'; p.x = x; p.y = y; v.update(1 / 30); out.wallHidden = v.st; }
+  // (EXP-01C: antes se buscaba sólo a 9 u de donde hubiera acabado la ronda; en mitad de una encrucijada
+  // abierta no hay muro tan cerca y la comprobación no llegaba a hacerse. Se busca desde cada punto de la
+  // ronda, a 6–12,5 u, dentro de su alcance de vista (SEE = 13), con el muro en medio.)
+  const vx0 = v.x, vy0 = v.y;
+  for (const [px, py] of [[vx0, vy0], ...v.path]) {
+    if (out.wallHidden != null) break;
+    v.x = px; v.y = py;
+    for (const R of [9, 6, 8, 10, 12, 12.5]) for (let k = 0; k < 64 && out.wallHidden == null; k++) {
+      const a = k / 64 * Math.PI * 2, x = v.x + Math.cos(a) * R, y = v.y + Math.sin(a) * R;
+      if (w.circleBlocked(v.floor, x, y, 0.5)) continue;
+      const q = { x, y, floor: v.floor, health: 1, crouch: false };
+      if (!v._sees(q, R)) { v.st = 'patrol'; p.x = x; p.y = y; p.crouch = false; v.update(1 / 30); out.wallHidden = v.st; out.wallR = R; }
+    }
   }
+  if (out.wallHidden == null) { v.x = vx0; v.y = vy0; }
   // 4 · te quedas delante: aviso y golpe
   v.st = 'hunt'; v.home = { x: v.x, y: v.y }; v.lost = 0;
   at = findSpot(2.6); out.spot2 = !!at;

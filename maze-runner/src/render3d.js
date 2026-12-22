@@ -160,6 +160,14 @@ class QuadBuilder {
       );
     }
   }
+  /** Suelo (ny=1) de una casilla con un color por esquina: a=(x0,z0) b=(x0,z1) c=(x1,z1) d=(x1,z0). */
+  addFlatQuadC(x0, y, z0, x1, z1, ca, cb, cc, cd) {
+    const s = UVS;
+    this.pos.push(x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0);
+    for (let i = 0; i < 6; i++) this.nrm.push(0, 1, 0);
+    this.uv.push(x0 * s, z0 * s, x0 * s, z1 * s, x1 * s, z1 * s, x0 * s, z0 * s, x1 * s, z1 * s, x1 * s, z0 * s);
+    for (const c of [ca, cb, cc, ca, cc, cd]) this.col.push(c[0], c[1], c[2]);
+  }
   _quad(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, nx, ny, nz, ua, va, ub, vb, uc, vc, ud, vd, r, g, b) {
     this.pos.push(ax, ay, az, bx, by, bz, cx, cy, cz, ax, ay, az, cx, cy, cz, dx, dy, dz);
     for (let i = 0; i < 6; i++) this.nrm.push(nx, ny, nz);
@@ -212,6 +220,16 @@ function buildFloorGeoms(world, floor, ceiling, rect = null) {
     return qb;
   };
   const sameChunk = (a, b) => ((a / CHUNK) | 0) === ((b / CHUNK) | 0);
+  // tinte de trampilla en un vértice (vx, vy): 0 en el borde de la trampilla (6×6 casillas)
+  // y entero a dos casillas hacia dentro
+  const isH = (xx, yy) => { if (xx < 0 || yy < 0 || xx >= W || yy >= H) return false; const t = grid[yy * W + xx]; return t === T.HATCH_DOWN || t === T.HATCH_UP; };
+  const HT = HATCH_TINT, tint = (e) => [1 + (HT[0] - 1) * e, 1 + (HT[1] - 1) * e, 1 + (HT[2] - 1) * e];
+  const hatchTint = (vx, vy) => {
+    let n = 0;
+    for (let yy = vy - 2; yy < vy + 2; yy++) for (let xx = vx - 2; xx < vx + 2; xx++) if (isH(xx, yy)) n++;
+    const k = Math.max(0, Math.min(1, (n / 16 - 0.5) / 0.5));
+    return tint(k * k * (3 - 2 * k));
+  };
 
   for (let y = RY0; y < RY1; y++) {
     let x = RX0;
@@ -232,9 +250,13 @@ function buildFloorGeoms(world, floor, ceiling, rect = null) {
         x1++;
       }
       const qb = get(bio, x, y);
-      const [r, g, b] = isHatch && !ceiling ? HATCH_TINT : [1, 1, 1];
       const yy = ceiling ? (ceilH[i] || 54) / 16 : 0;
-      qb.addFlatQuad(x, yy, y, x1, y + 1, ceiling ? -1 : 1, r, g, b);
+      if (isHatch && !ceiling) {
+        // EXP-01C: la trampilla sigue marcada, pero el tinte se funde en ~2 casillas con el suelo
+        // de alrededor (antes, un rectángulo de color uniforme con el borde recto: en las bajadas
+        // grandes de la R3 se leía como una placa pegada al suelo)
+        for (let cx = x; cx < x1; cx++) qb.addFlatQuadC(cx, 0, y, cx + 1, y + 1, hatchTint(cx, y), hatchTint(cx, y + 1), hatchTint(cx + 1, y + 1), hatchTint(cx + 1, y));
+      } else qb.addFlatQuad(x, yy, y, x1, y + 1, ceiling ? -1 : 1, 1, 1, 1);
       x = x1;
     }
   }
