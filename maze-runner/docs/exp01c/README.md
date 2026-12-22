@@ -8,11 +8,11 @@ El reparto con la M14 se ha respetado: esta misión no ha tocado personajes, ani
 
 ## 1. Versión de producción
 
-Ver §13 (se rellena al desplegar).
+**https://maze-runner-laberinto.vercel.app** · despliegue `dpl_7eTkodpj4LA3N5EWMjkpqnMYYJk6` · service worker `f7c9-exp01c-1` (verificado en el dominio, §13).
 
 ## 2. Commit activo
 
-Ver §13.
+`9711e95` en `claude/funny-edison-k3a4i4` (EXP-01C completa sobre la M14.2 del otro Claude).
 
 ## 3. Comparaciones antes / después
 
@@ -141,4 +141,9 @@ En verde: `test-sectors` (R1 idéntica, 8 semillas), `test-oldsave`, `test-exp01
 
 ## 13. Despliegue
 
-PENDIENTE_DESPLIEGUE
+- **Producción:** `dpl_7eTkodpj4LA3N5EWMjkpqnMYYJk6`, commit `9711e95`, 22-dic-2026. Antes se publicó `c5edb97` (`dpl_ATLaB7MDfvmJAaxak7KBVqE6c1v4`); `9711e95` sólo añade el archivo único regenerado y no cambia nada en la web.
+- **Verificado en el dominio** `maze-runner-laberinto.vercel.app`: responde 200, `sw.js` trae `VERSION = 'f7c9-exp01c-1'` y `src/signs3d.js` es el código nuevo (A21).
+- **APK:** la comprobación `apk` de GitHub Actions sobre `9711e95` terminó en `success`.
+- **Vuelta atrás:** `dpl_En1HfKgcu6kCT3yfzT5JvjTsCJHN` (M14.2 del otro Claude, `8f32e9c`), la producción anterior. Se promueve desde Vercel sin tocar el código.
+- **Partidas:** `test-oldsave` y `test-slots` en verde; ningún campo de guardado cambia en esta misión.
+- **`MazeRunner.html`:** 82,4 MB (antes 80,4; límite de GitHub 100 MB), sólo con las texturas de 512; `test-singlefile` 6/6.
