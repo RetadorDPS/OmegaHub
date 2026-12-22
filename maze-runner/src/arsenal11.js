@@ -22,7 +22,7 @@ import { ARMOR } from './camp.js';
 import { ensureGear, makeInstance, equipNew } from './inventory.js';
 import { WEAPON_GRIPS } from './data/grips.js';
 import { metalEnv } from './matlib.js';
-import { animateActor, pisarSuelo, treparPose } from './actor3d.js';
+import { animateActor, pisarSuelo, treparPose, agacharseBajo } from './actor3d.js';
 import { equipFromBag } from './inventory.js';
 import { antesTripo, despuesTripo, calidadTripo } from './tripo01.js';
 
@@ -213,6 +213,7 @@ export function animarConElite(g, p, t) {
   const tj = g.userData.tJuego, tPrev = g.userData._tPisa;
   const dtP = tj != null && g.userData._tJ != null ? Math.min(0.1, Math.max(0, tj - g.userData._tJ)) : Math.min(0.1, Math.max(0, t - (tPrev ?? t)));
   pisarSuelo(g, p, dtP);   // M14 §4: cada pie en su peldaño
+  agacharseBajo(g, p, dtP);   // M14 §5: bajo un paso bajo, nada del cuerpo ni del equipo atraviesa el techo
   treparPose(g, p, dtP);   // M14 §5: manos y pies en asideros reales al trepar, colgarse y superar
   g.userData._tJ = tj;
   g.userData._tPisa = t;

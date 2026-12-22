@@ -504,7 +504,8 @@ export function pisarSuelo(g, p, dt) {
     l.d = Math.abs(d - l.d) > 0.6 ? d : l.d + (d - l.d) * Math.min(1, dt * (d > l.d ? 45 : vBaja));
   }
   const drop = Math.min(0, L[0].d, L[1].d) * k;
-  u.root.position.y = u._rootY + drop / (g.scale.y || 1);
+  const bd = (u._bajo?.d || 0) * k;   // M14 §5: bajo un paso bajo, el cuerpo baja doblando más las rodillas
+  u.root.position.y = u._rootY + (drop - bd) / (g.scale.y || 1);
   u.pisa = { drop, dl: L[0].d * k, dr: L[1].d * k };   // diagnóstico y pruebas
   if (k < 0.01) return;
   g.updateMatrixWorld(true);
@@ -512,10 +513,104 @@ export function pisarSuelo(g, p, dt) {
   const by = p.body ?? p.dir ?? 0;
   _pP.set(Math.cos(by), 0, Math.sin(by));
   for (const l of L) {
-    const lift = l.d * k - drop;   // cuánto más arriba que el apoyo más bajo
+    const lift = l.d * k - drop + bd;   // cuánto más arriba que el apoyo más bajo (y la bajada del paso bajo)
     if (lift < 0.004) continue;
     l.c.getWorldPosition(_pT); _pT.y += lift;
     twoBoneIK(l.a, l.b, l.c, _pT, _pP, 1);
+  }
+}
+
+/* ------------------------------------------------------------ M14 §5: pasos bajos
+   Agachado bajo una losa, un tronco o un rastrillo (techo a 1,05 sobre el suelo), nada del cuerpo ni del equipo
+   lo atraviesa: la coronilla, la mochila y lo que va a la espalda se miden cada fotograma contra el techo que hay
+   encima (y un paso por delante y por detrás: p.techo, src/player.js) y el cuerpo se adapta poco a poco, sin
+   saltos: primero tumba lo largo de la espalda hacia su lado, después inclina el tronco desde la cintura (la cabeza
+   se levanta algo para seguir mirando al frente) y, si aún no basta, dobla más las rodillas (pisarSuelo baja el
+   cuerpo y levanta los pies lo mismo: siguen apoyados). Se ajusta deprisa al entrar y se suelta despacio al salir. */
+const _bA = new THREE.Vector3(), _bV = new THREE.Vector3();
+const BAJO_MARGEN = 0.09;   // holgura bajo el techo: los 26 puntos extremos de una malla subestiman algo su punto más alto real
+/** Puntos extremos de cada malla (26 direcciones, una vez): su punto más alto en mundo se mide barato y sin la
+    caja inflada que da Box3 al girar el objeto. */
+const DIRS26 = [];
+for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) for (const z of [-1, 0, 1]) if (x || y || z) DIRS26.push([x, y, z]);
+function puntosClave(mesh) {
+  if (mesh.userData._pk) return mesh.userData._pk;
+  const pos = mesh.geometry?.attributes?.position, out = [];
+  if (pos) for (const [dx, dy, dz] of DIRS26) {
+    let best = -Infinity, bi = 0;
+    for (let i = 0; i < pos.count; i++) { const d = pos.getX(i) * dx + pos.getY(i) * dy + pos.getZ(i) * dz; if (d > best) { best = d; bi = i; } }
+    out.push(new THREE.Vector3(pos.getX(bi), pos.getY(bi), pos.getZ(bi)));
+  }
+  return (mesh.userData._pk = out);
+}
+export function alturaMax(o) {
+  let m = -Infinity;
+  o.traverseVisible((c) => { if (c.isMesh && !c.isSkinnedMesh) for (const v of puntosClave(c)) m = Math.max(m, _bV.copy(v).applyMatrix4(c.matrixWorld).y); });
+  return m;
+}
+function topeEquipo(u, gy) {
+  let m = -9;
+  const hb = u.bones?.head || u.root.getObjectByName('Head');
+  if (hb) m = Math.max(m, hb.getWorldPosition(_bV).y + 0.17);   // coronilla: base del cráneo + 0,17
+  const mira = (o) => { if (!o?.visible) return; for (let q = o.parent; q; q = q.parent) if (!q.visible) return; m = Math.max(m, alturaMax(o)); };
+  mira(u.bag);
+  for (const st of Object.values(u.stows || {})) if (st?.userData.atras) for (const c of st.children) mira(c);
+  if (u.shield?.parent?.name?.startsWith('stow')) mira(u.shield);
+  return m - gy;
+}
+function tumbarPieza(st, f, l) {
+  const D = st.userData;
+  st.quaternion.copy(D.qBase).premultiply(_qd.setFromAxisAngle(D.ejeL, l)).premultiply(_qd.setFromAxisAngle(D.eje, f));
+}
+export function agacharseBajo(g, p, dt) {
+  const u = g.userData, mv = p.mv;
+  if (!u.actor || u.look || !u.root) return;
+  const B = u._bajo || (u._bajo = { a: 0, d: 0, t: 0, e: 0 });
+  const libre = p.techo ?? Infinity;
+  const on = libre < 1.75 && !!p.crouch && (!mv || (mv.st === 'ground' && !mv.act)) && !p.dodge && !(p.health <= 0) && !p.swim;
+  if (!on) {   // se suelta despacio
+    B.a = Math.max(0, B.a - 1.2 * dt); B.d = Math.max(0, B.d - 0.5 * dt); B.t = Math.max(0, B.t - 2 * dt);
+  } else B.t = Math.min(1, B.t + 6 * dt);
+  if (B.a < 1e-3 && B.d < 1e-3 && B.t < 1e-3) { B.e = 0; return; }
+  const sp1 = u.bones?.sp1 || u.root.getObjectByName('spine_01');
+  const by = p.body ?? p.dir ?? 0, fx = Math.cos(by), fz = Math.sin(by);
+  _bA.set(fz, 0, -fx);   // eje que inclina el tronco hacia delante (arriba → adelante)
+  if (sp1 && B.a > 1e-4) {
+    rotAxis(sp1, _bA, B.a);
+    const nk = u.bones?.neck || u.root.getObjectByName('neck_01');
+    if (nk) rotAxis(nk, _bA, -0.45 * B.a);   // la mirada sigue al frente
+  }
+  if (!on) return;
+  g.updateMatrixWorld(true);
+  // lo largo de la espalda: para cada pieza, el giro que más la baja con la postura de ahora (se vuelve a buscar si
+  // la postura cambia); la pieza va hacia él poco a poco
+  for (const st of Object.values(u.stows || {})) {
+    const D = st?.userData, w0 = st?.children[0];
+    if (!D?.qBase || !D.ejeL || !w0 || !st.visible) continue;
+    const M = D.mejor;
+    if (!M || M.k !== w0.uuid || Math.abs(M.a - B.a) > 0.15 || Math.abs(M.d - B.d) > 0.1) {
+      const q0 = st.quaternion.clone();
+      let best = { k: w0.uuid, a: B.a, d: B.d, f: 0, l: 0, h: Infinity };
+      for (let f = -1.4; f <= 1.401; f += 0.35) for (let l = -0.9; l <= 0.901; l += 0.3) {
+        tumbarPieza(st, f, l); st.updateMatrixWorld(true);
+        const h = alturaMax(st), c = Math.abs(f) + Math.abs(l);
+        if (h < best.h - 0.02 || (Math.abs(h - best.h) <= 0.02 && c < Math.abs(best.f) + Math.abs(best.l))) Object.assign(best, { f, l, h });
+      }
+      D.mejor = best; st.quaternion.copy(q0); st.updateMatrixWorld(true);
+    }
+    const cur = D.cur || (D.cur = { f: 0, l: 0 }), kk = Math.min(1, dt * 8);
+    cur.f += (D.mejor.f - cur.f) * kk; cur.l += (D.mejor.l - cur.l) * kk;
+  }
+  if (B.fijo) return;   // fijo: sólo pruebas (postura impuesta)
+  const H = libre - BAJO_MARGEN;
+  const e = topeEquipo(u, g.position.y) - H;   // > 0: algo toca el techo
+  B.e = e;
+  // a la vez: rodillas (lo que más baja la mochila) y tronco; al sobrar sitio se endereza primero el tronco
+  if (e > 0) {
+    B.d = Math.min(0.3, B.d + Math.min(0.9 * dt, e));
+    B.a = Math.min(0.8, B.a + Math.min(2.4 * dt, e * 2));
+  } else if (e < -0.08) {
+    if (B.a > 0) B.a = Math.max(0, B.a - 0.4 * dt); else B.d = Math.max(0, B.d - 0.2 * dt);
   }
 }
 
@@ -615,7 +710,13 @@ export function treparPose(g, p, dt) {
       }
     }
     // ¿quién se mueve? la pareja diagonal que más lejos tenga su asidero, si la otra está quieta
-    const err = (key) => { ideal(key, W.I); return W.I.distanceTo(S.limbs[key].A); };
+    // lo que falta: ir adelantado en el sentido de la marcha (hasta 0,6 m) no cuenta; quien va por delante espera
+    const vl = vel.length();
+    const err = (key) => {
+      ideal(key, W.I); W.I.subVectors(S.limbs[key].A, W.I);
+      if (vl > 0.2) { const al = W.I.dot(vel) / vl; if (al > 0) W.I.addScaledVector(vel, -Math.min(al, 0.6) / vl); }
+      return W.I.length();
+    };
     const moving = ['lh', 'rh', 'lf', 'rf'].some(busy);
     if (!moving && on) {
       const pairs = [['lh', 'rf'], ['rh', 'lf']].map((pr) => ({ pr, e: Math.max(err(pr[0]), err(pr[1]) * 1.15) }));
@@ -655,14 +756,48 @@ export function treparPose(g, p, dt) {
   const kAct = mv?.dur ? Math.min(1, (mv.t || 0) / mv.dur) : st === 'ledgeUp' ? Math.min(1, (mv?.t || 0) / 0.95) : 0;
   const wMano = st === 'climb' || st === 'hang' ? 1 : st === 'ledgeUp' ? 1 - sstep(0.6, 0.85, kAct) : st === 'mantle' ? 1 - sstep(0.55, 0.8, kAct) : 0;
   const wPie = st === 'climb' ? 1 : st === 'hang' ? 0.85 : 0;
+  // el esqueleto vuelve a su sitio antes de medir cuánto le falta a cada mano (si no, se medía con la corrección del
+  // fotograma anterior puesta y sólo se pedía el resto: la corrección oscilaba)
+  if (!u._trepBase) u._trepBase = u.root.position.clone();
+  // (pisarSuelo ya repuso la altura del esqueleto este fotograma; sin suelo conocido se parte de la original)
+  const baseY = u.suelo && u._rootY != null ? u.root.position.y : u._trepBase.y;
+  u.root.position.set(u._trepBase.x, baseY, u._trepBase.z);
+  g.updateMatrixWorld(true);
   // ---- superar un muro bajo: la mano izquierda se apoya en lo alto, en medio del recorrido, y no se mueve
   if (st === 'vault') {
     const kv = on ? Math.min(1, (mv.t || 0) / (mv.dur || 0.5)) : 1;
-    S.wv = r.ft ? sstep(0.06, 0.22, kv) * (1 - sstep(0.55, 0.72, kv)) : 0;
+    // la mano se apoya mientras el cuerpo sube (en lo más alto el hombro ya queda a 0,7 m del muro: no llegaría)
+    S.wv = r.ft ? sstep(0.06, 0.2, kv) * (1 - sstep(0.42, 0.6, kv)) : 0;
     if (!S.apoyo && S.wv > 0.01 && mv?.sx != null) {
       const ft = r.ft, mx = (mv.sx + r.to.x) / 2, my = (mv.sy + r.to.y) / 2;
       W.S.set(mx, 0, my).addScaledVector(W.R, -0.17);
       S.apoyo = new THREE.Vector3(Math.max(ft.x0 + 0.06, Math.min(ft.x1 - 0.06, W.S.x)), r.h + 0.03, Math.max(ft.y0 + 0.06, Math.min(ft.y1 - 0.06, W.S.z)));
+    }
+    // y el tronco se vuelca hacia ella desde la cintura (como al saltar una valla), con la mirada al frente
+    const sp1 = u.bones?.sp1 || u.root.getObjectByName('spine_01');
+    if (sp1 && S.wv > 0.01) {
+      const by = p.body ?? p.dir ?? 0;
+      W.A.set(Math.sin(by), 0, -Math.cos(by));
+      rotAxis(sp1, W.A, 1.15 * S.wv * K);
+      const nk = u.bones?.neck || u.root.getObjectByName('neck_01');
+      if (nk) rotAxis(nk, W.A, -0.5 * S.wv * K);
+      g.updateMatrixWorld(true);
+    }
+  }
+  // ---- con las dos manos en un canto horizontal los hombros se nivelan: el clip de subir lleva el tronco ladeado
+  //      (el hombro derecho hasta 24 cm más alto) y esa mano no llegaba; se endereza desde la cintura (sólo hasta nivelar)
+  if (wMano > 0.01 && st !== 'climb') {
+    const sp1 = u.bones?.sp1 || u.root.getObjectByName('spine_01');
+    if (sp1) {
+      wpos(L.lh.a, W.T); wpos(L.rh.a, W.S);
+      const span = Math.max(0.2, Math.hypot(W.S.x - W.T.x, W.S.z - W.T.z));
+      W.A.set(-nx, 0, -ny);                               // hacia la pared (delante del cuerpo)
+      const vy = W.I.crossVectors(W.A, W.R).y;            // cuánto sube el hombro derecho al girar sobre ese eje
+      if (Math.abs(vy) > 0.3) {
+        const a = Math.max(-0.65, Math.min(0.65, -(W.S.y - W.T.y) / (span * vy)));
+        rotAxis(sp1, W.A, a * wMano * K);
+        g.updateMatrixWorld(true);
+      }
     }
   }
   // ---- alcance: la animación base no sabe dónde está el canto. Si una mano no llega a su agarre, el cuerpo
@@ -677,19 +812,21 @@ export function treparPose(g, p, dt) {
     const d = W.S.length(), R = l.len * 0.96;
     if (d <= R) return;
     W.S.multiplyScalar((1 - R / d) * w);
-    if (W.S.lengthSq() > objetivo.lengthSq()) objetivo.copy(W.S);
+    // con dos manos, la corrección cumple las dos: eje por eje, la mayor (antes sólo la mayor de las dos y la otra
+    // mano se quedaba 10 cm corta del canto)
+    for (const ax of ['x', 'y', 'z']) if (Math.abs(W.S[ax]) > Math.abs(objetivo[ax])) objetivo[ax] = W.S[ax];
   };
   // al empujar (segunda mitad de plataforma y muro bajo) el cuerpo ya sube por encima de las manos: los brazos
   // se estiran hacia abajo y el esqueleto vuelve poco a poco a su sitio
   const kEmp = st === 'mantle' ? 1 - sstep(0.3, 0.65, kAct) : 1;
-  if (st === 'vault') { if (S.apoyo) pide(L.lh, S.apoyo, (S.wv || 0) * (1 - sstep(0.5, 0.7, kAct))); }
+  // (acabada la acción ya no se pide alcance: la corrección se desvanece con la postura, sin hundir el cuerpo)
+  if (!on) { /* nada */ }
+  else if (st === 'vault') { if (S.apoyo) pide(L.lh, S.apoyo, (S.wv || 0) * (1 - sstep(0.45, 0.62, kAct))); }
   else for (const key of ['lh', 'rh']) if (S.limbs[key]) pide(L[key], S.limbs[key].A, wMano * kEmp);
   if (objetivo.length() > 0.7) objetivo.setLength(0.7);
-  S.corr = (S.corr || new THREE.Vector3()).lerp(objetivo, Math.min(1, dt * 14));
-  if (!u._trepBase) u._trepBase = u.root.position.clone();
-  // (pisarSuelo ya repuso la altura del esqueleto este fotograma; sin suelo conocido se parte de la original)
-  const baseY = u.suelo && u._rootY != null ? u.root.position.y : u._trepBase.y;
-  u.root.position.set(u._trepBase.x, baseY, u._trepBase.z);
+  // (al saltar un muro bajo o subirse a una plataforma el hombro sube 10-14 cm por fotograma: la corrección le sigue
+  // más deprisa)
+  S.corr = (S.corr || new THREE.Vector3()).lerp(objetivo, Math.min(1, dt * (st === 'vault' || st === 'mantle' ? 30 : 14)));
   if (S.corr.lengthSq() > 1e-6) {
     const par = u.root.parent;
     W.T.copy(u.root.position); par.localToWorld(W.T);
@@ -977,6 +1114,23 @@ export function animateActor(g, p, t) {
   if (!u.look && u.bones.neck && !p.stance && !p.crouch && !p.aiming && !p.attack && !p.mv?.act) {
     rotAxis(u.bones.neck, UP, Math.max(-.105,Math.min(.105,(u._turn || 0)*.043)));
   }
+  // M14 §3: traspaso de peso adelante-atrás: al arrancar y acelerar el tronco se adelanta; al frenar se echa atrás
+  // (aceleración real del cuerpo, suavizada; sin ella, la marcha empezaba y paraba sin peso)
+  if (!u.look && u.bones.sp1) {
+    const vNow = p.speedNow || 0;
+    const acc = dt > 1e-4 && u._vPrev != null ? (vNow - u._vPrev) / dt : 0;
+    u._vPrev = vNow;
+    const libre = !p.stance && !p.crouch && !p.attack && !p.atk && !p.dodge && !(p.mv?.act) && (p.mv?.st ?? 'ground') === 'ground';
+    const want = libre ? Math.max(-0.11, Math.min(0.14, acc * 0.016)) : 0;
+    // fuera de la marcha libre (saltar un muro, trepar, atacar…) se suelta deprisa: esas poses ya traen su peso y
+    // las manos buscan su agarre (con el tronco aún adelantado, la mano no llegaba al canto)
+    u._peso = (u._peso || 0) + (want - (u._peso || 0)) * Math.min(1, dt * (libre ? 7 : 22));
+    if (Math.abs(u._peso) > 0.002) {
+      _v5.set(Math.sin(yawNow), 0, -Math.cos(yawNow));   // eje que inclina hacia delante (cuerpo mirando a yawNow)
+      rotAxis(u.bones.sp1, _v5, u._peso);
+      rotAxis(u.bones.neck || u.bones.sp3, _v5, -0.5 * u._peso);   // la mirada se mantiene
+    }
+  }
   // en los golpes, el cuerpo se adelanta la mitad de lo que marca el clip
   // (el combate ya desplaza al jugador con el "lunge")
   if (u.over.atk > 0.01) {
@@ -1018,6 +1172,15 @@ export function animateActor(g, p, t) {
   // M13: con mochila, lo guardado a la espalda va por fuera de ella (sobre su cara exterior)
   const fuera = !u.bag.visible ? 0 : u.bag.userData.t2 ? u.bag.userData.t2.fondo : 0.08;
   for (const st of Object.values(u.stows || {})) if (st?.userData.atras) st.position.copy(st.userData.base).addScaledVector(st.userData.atras, fuera);
+  // M14 §5: bajo un paso bajo, lo largo que va a la espalda (lanza, arco, espada a dos manos) se tumba hacia su lado
+  const tumba = u._bajo?.t || 0;
+  for (const st of Object.values(u.stows || {})) {
+    const D = st?.userData;
+    if (!D?.qBase || !D.eje) continue;
+    // el giro que más baja esa pieza (lo busca agacharseBajo), sobre los ejes adelante-atrás y de lado del tronco
+    if (!(tumba > 0.001 && D.cur)) { if (D._tumb) { st.quaternion.copy(D.qBase); D._tumb = false; } continue; }
+    tumbarPieza(st, D.cur.f * tumba, D.cur.l * tumba); D._tumb = true;
+  }
   for (const [k, w] of Object.entries(u.weapons)) {
     const active = p.weapon === k && !stowAll;
     const home = active ? u.sockets?.[k] : (p.weapons?.includes(k) ? u.stows?.[k] : null);

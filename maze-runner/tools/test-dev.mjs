@@ -25,7 +25,7 @@ await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout:
 let fails = 0;
 const ok = (c, m, x = '') => { console.log(`${c ? 'OK  ' : 'FAIL'} ${m} ${x}`); if (!c) fails++; };
 const shot = async (n) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
-const waitThumbs = (sel, min) => page.waitForFunction((sel, min) => [...document.querySelectorAll(sel)].filter((i) => i.src?.startsWith('data:image')).length >= min, { timeout: 120000 }, sel, min).then(() => true).catch(() => false);
+const waitThumbs = (sel, min) => page.waitForFunction((sel, min) => [...document.querySelectorAll(sel)].filter((i) => i.src?.startsWith('data:image')).length >= min, { timeout: 300000 }, sel, min).then(() => true).catch(() => false);
 
 // ------------------------------------------------------------- partida normal
 const A = await page.evaluate(async () => {

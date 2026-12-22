@@ -9,8 +9,11 @@
    hay patinaje (la animación avanza exactamente lo que avanza el cuerpo).
    ============================================================= */
 
-/** Metros por ciclo completo de cada clip a su velocidad natural. */
-export const STRIDE = { Walk_Loop: 1.4, Jog_Fwd_Loop: 3.7, Sprint_Loop: 4.7, Crouch_Fwd_Loop: 1.5 };
+/** Metros por ciclo completo de cada clip a su velocidad natural.
+    M14 §3: trote y carrera medidos en la partida con el esqueleto real (tools/_probe-loco: deslizamiento con signo del
+    punto de apoyo, talón o punta, a varias zancadas; cero en 5,75 y 6,2). Antes 3,7 y 4,7: la animación iba deprisa y
+    el pie apoyado resbalaba hacia atrás a 2,2–2,6 m/s al trotar y correr. Andar (1,4) y agachado (1,5) ya cuadraban. */
+export const STRIDE = { Walk_Loop: 1.4, Jog_Fwd_Loop: 5.75, Sprint_Loop: 6.2, Crouch_Fwd_Loop: 1.5 };
 
 /** Fase (0..1) del ciclo en la que apoya cada pie. Medido en el navegador
     con el esqueleto real (tools/test-audio.mjs, altura de foot_l/foot_r por

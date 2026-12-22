@@ -82,7 +82,7 @@ async function empezar(page, personaje) {
   await page.evaluate(() => document.getElementById('btnNewGame').click());
   await wait(400);
   await page.evaluate(() => document.getElementById('btnStart').click());
-  const s = await muestrear(page, 24000);
+  const s = await muestrear(page, 60000);
   const r = resumen(s);
   const ok = !r.muestras.procedural && !r.muestras.explorador && !r.nadie_fuera_de_intro && r.cuerpo_en_ms != null && /^Iria/.test(r.k_final || '');
   if (!ok || errors.length) fail++;
@@ -146,7 +146,7 @@ async function empezar(page, personaje) {
   await page.evaluate(() => document.getElementById('btnNewGame').click());
   await wait(400);
   await page.evaluate(() => document.getElementById('btnStart').click());
-  const s = await muestrear(page, 20000);
+  const s = await muestrear(page, 60000);
   const r = resumen(s);
   const ok = !r.muestras.procedural && !r.muestras.explorador && !r.nadie_fuera_de_intro && r.k_final === 'Mateo-m';
   if (!ok || errors.length) fail++;

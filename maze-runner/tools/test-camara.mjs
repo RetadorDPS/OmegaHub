@@ -8,7 +8,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0;
 const t = (name, ok, extra = '') => { console.log(`${ok ? '✅' : '❌'} ${name}${extra ? ' — ' + extra : ''}`); if (!ok) fails++; };
 
-const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new',
+const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', protocolTimeout: 900000,
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();
 await page.setRequestInterception(true);
@@ -87,7 +87,7 @@ await page.evaluate(() => {
     if (p.mv) { p.mv.st = 'ground'; p.mv.act = null; }
     R.setCameraMode('third'); R.orbit = 0; R._orbitA = 0; R._camZ = null;
   };
-  window.__frame = () => { g.state = 'play'; R.render(g); };
+  window.__frame = () => { g.state = 'play'; R._lastT = performance.now() - 1000 / 30; R.render(g); };   // fotogramas de 30 FPS también para la cámara (el personaje se mueve 1/30 s por fotograma)
 });
 
 // ---------------------------------------------------------------- 2. pasillo: seguimiento suave

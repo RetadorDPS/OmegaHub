@@ -30,7 +30,7 @@ await page.waitForNavigation({ waitUntil: 'load', timeout: 4000 }).catch(() => {
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 20000 });
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Parkour');
 await page.click('#btnStart');
-await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 8000 });
+await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 30000 });   // M14.1: la partida espera al protagonista (hasta 9 s)
 await page.evaluate(() => window.__maze.game.skipIntro(true));
 await wait(400);
 
@@ -408,7 +408,12 @@ t('19. Bruto: espalda ×1,25 y su recuperación ×1,6', bruto.back === 50 && bru
 
 // ---------------- 20–23. mapa interactivo (anexo: superpuesto, sin pausa) ----------------
 const cdp = await page.target().createCDPSession();
-const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((q) => ({ x: q[0], y: q[1], id: q[2] ?? 0 })) });
+// M14: cada toque lleva la hora en que ocurre (como la pone el sistema en un móvil), según las esperas de la propia
+// prueba: con el render por software el navegador tarda ~2 s en entregar cada toque, y un «toque corto» medido con el
+// reloj de pared nunca lo era
+let vt = Date.now() / 1000;
+const touch = (type, pts) => { vt += 0.016; return cdp.send('Input.dispatchTouchEvent', { type, timestamp: vt, touchPoints: pts.map((q) => ({ x: q[0], y: q[1], id: q[2] ?? 0 })) }); };
+const tWait = (ms) => { vt += ms / 1000; return wait(ms); };
 // el minimapa pequeño ya no existe: el del HUD es el intermedio; un dedo en el
 // joystick y otro en el minimapa abren el mapa sin soltar el joystick ni pausar
 const mmBox = await page.evaluate(() => { const r = document.getElementById('minimapWrap').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, vh: innerHeight, vw: innerWidth }; });
@@ -417,9 +422,9 @@ await touch('touchStart', [[sx, sy, 1]]);
 for (let k = 1; k <= 5; k++) await touch('touchMove', [[sx, sy - k * 14, 1]]);
 const stick0 = await page.evaluate(() => ({ my: window.__maze.game.input.moveY, id: window.__maze.game.input.stickId }));
 await touch('touchStart', [[sx, sy - 70, 1], [mmBox.x + mmBox.w / 2, mmBox.y + mmBox.h / 2, 2]]);
-await wait(60);
+await tWait(60);
 await touch('touchEnd', [[mmBox.x + mmBox.w / 2, mmBox.y + mmBox.h / 2, 2]]);   // en CDP, touchEnd suelta los puntos indicados
-await wait(400);
+await tWait(400);
 const multi = await page.evaluate((sx, sy) => { const g = window.__maze.game, r = document.getElementById('mapFull').getBoundingClientRect(), hit = document.elementFromPoint(sx, sy); return { live: !!g.mapLive, state: g.state, my: g.input.moveY, stick: g.input.stickId !== null, on: document.getElementById('mapFull').classList.contains('on'), full: r.width >= innerWidth - 1 && r.height >= innerHeight - 1, overStick: !!hit?.closest('#mapFull') }; }, sx, sy - 70);
 await touch('touchEnd', [[sx, sy - 70, 1]]);
 // M6B-1: el mapa va a pantalla completa por encima de los controles (sustituye al
@@ -438,24 +443,24 @@ const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
 await touch('touchStart', [[cx - 30, cy], [cx + 30, cy, 1]]);
 for (let k = 1; k <= 6; k++) await touch('touchMove', [[cx - 30 - k * 12, cy], [cx + 30 + k * 12, cy, 1]]);
 await touch('touchEnd', []);
-await wait(300);
+await tWait(300);
 const map1 = await page.evaluate(() => ({ ...window.__maze.ui.mapView.view }));
 t('20. Zoom táctil con dos dedos (acerca)', map1.size < map0.size * 0.75, `${map0.size.toFixed(0)} → ${map1.size.toFixed(0)} u`);
 await touch('touchStart', [[cx, cy]]);
 for (let k = 1; k <= 6; k++) await touch('touchMove', [[cx + k * 12, cy + k * 5]]);
 await touch('touchEnd', []);
-await wait(300);
+await tWait(300);
 const map2 = await page.evaluate(() => ({ ...window.__maze.ui.mapView.view }));
 t('21. Desplazamiento del mapa arrastrando (dedo); deja de seguir al jugador', map2.cx < map1.cx - 2 && map2.cy < map1.cy - 0.5 && !map2.follow, JSON.stringify({ from: [map1.cx.toFixed(1), map1.cy.toFixed(1)], to: [map2.cx.toFixed(1), map2.cy.toFixed(1)], follow: map2.follow }));
 await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx - 70, cy - 30, { steps: 6 }); await page.mouse.up();
-await wait(250);
+await tWait(250);
 const map3 = await page.evaluate(() => ({ ...window.__maze.ui.mapView.view }));
 await page.mouse.move(cx, cy); await page.mouse.wheel({ deltaY: 400 });
-await wait(250);
+await tWait(250);
 const map4 = await page.evaluate(() => ({ ...window.__maze.ui.mapView.view }));
 t('21. Equivalente con ratón: arrastrar y rueda', map3.cx > map2.cx + 2 && map4.size > map3.size, JSON.stringify({ drag: map3.cx - map2.cx, wheel: [map3.size, map4.size] }));
 await page.evaluate(() => document.querySelector('[data-mv="center"]').click());
-await wait(250);
+await tWait(250);
 const map5 = await page.evaluate(() => { const g = window.__maze.game, H = window.__pk; H.step(20, { my: -1 }); window.__maze.ui.mapView.tick(); return { v: window.__maze.ui.mapView.view, p: { x: g.player.x, y: g.player.y } }; });
 t('22. Centrar en el jugador (y lo sigue mientras camina)', map5.v.follow && Math.hypot(map5.v.cx - map5.p.x, map5.v.cy - map5.p.y) < 1, JSON.stringify(map5));
 const nmk = await page.evaluate(async () => {
@@ -468,16 +473,16 @@ const nmk = await page.evaluate(async () => {
   return { x: r.x + (g.player.x + 1 - f.wx0) * f.cell * k, y: r.y + (g.player.y - f.wy0) * f.cell * k, ux: r.x + 6, uy: r.y + 6 };
 });
 await page.mouse.click(nmk.x, nmk.y);
-await wait(150);
+await tWait(150);
 await page.evaluate(() => document.querySelector('[data-mk="peligro"]').click());
-await wait(150);
+await tWait(150);
 const mkMini = await page.evaluate(() => { const g = window.__maze.game; g.mmT = 0; g.minimap.draw(g, { radius: g.mmZoom || 34, labels: true }); return g.markers.length; });
 await page.mouse.click(nmk.ux + 40, nmk.uy + 200);   // fuera de lo visto: no se puede
-await wait(150);
+await tWait(150);
 const mk = await page.evaluate(() => ({ list: window.__maze.game.markers.map((m) => m.k), hint: document.querySelector('.map-hint').textContent }));
 await page.screenshot({ path: 'docs/fase5/m5b/mapa.png' }).catch(() => {});
 await page.mouse.click(nmk.x, nmk.y);   // tocar uno lo quita
-await wait(150);
+await tWait(150);
 const mk2 = await page.evaluate(() => window.__maze.game.markers.length);
 await page.evaluate(() => { document.querySelector('[data-mv="mark"]').click(); });
 t('23. Marcadores: se pone uno sobre lo visto, no a ciegas, y tocarlo lo quita', mk.list.join() === 'peligro' && /visto/.test(mk.hint) && mk2 === 0 && mkMini === 1, JSON.stringify({ ...mk, after: mk2 }));
@@ -494,7 +499,7 @@ t('23. Ajustes: tamaño, transparencia y alcance del minimapa; transparencia del
 const hidMm = await page.evaluate(() => getComputedStyle(document.getElementById('minimapWrap')).visibility);
 const xb = await page.evaluate(() => { const r = document.querySelector('#mapFull [data-mv="close"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
 await touch('touchStart', [[xb.x, xb.y, 3]]); await touch('touchEnd', [[xb.x, xb.y, 3]]);
-await wait(250);
+await tWait(250);
 const closed = await page.evaluate(() => ({ live: !!window.__maze.game.mapLive, state: window.__maze.game.state, mm: getComputedStyle(document.getElementById('minimapWrap')).visibility }));
 t('22. Cerrar (✕) devuelve el juego sin pausar; con el mapa abierto el minimapa (debajo) se oculta', !closed.live && closed.state === 'play' && hidMm === 'hidden' && closed.mm === 'visible', JSON.stringify({ hidMm, ...closed }));
 // alcance del minimapa con dos dedos y ajustes de tamaño / transparencia
@@ -502,7 +507,7 @@ const mmb = await page.evaluate(() => { const r = document.getElementById('minim
 await touch('touchStart', [[mmb.x - 10, mmb.y], [mmb.x + 10, mmb.y, 1]]);
 for (let k = 1; k <= 5; k++) await touch('touchMove', [[mmb.x - 10 - k * 6, mmb.y], [mmb.x + 10 + k * 6, mmb.y, 1]]);
 await touch('touchEnd', []);
-await wait(200);
+await tWait(200);
 const mmz = await page.evaluate(() => { const g = window.__maze.game; return { z: g.mmZoom, live: !!g.mapLive, saved: JSON.parse(localStorage.getItem('maze-settings') || localStorage.getItem('mazeSettings') || '{}').mmZoom }; });
 t('23. Minimapa: pellizco con dos dedos cambia su alcance (y no abre el mapa)', mmz.z < mmb.z * 0.7 && !mmz.live, JSON.stringify({ before: mmb.z, ...mmz }));
 
@@ -595,7 +600,7 @@ t('29. Rendimiento: capa determinista, construcción < 120 ms y consulta < 5 µs
 
 // errores
 await page.evaluate(() => { const g = window.__maze.game; g.update = window.__realUpdate; });
-await wait(500);
+await tWait(500);
 t('Sin errores de JavaScript durante la prueba', errors.length === 0, errors.slice(0, 3).join(' | '));
 
 console.log(`\n${oks} ✅ · ${fails} ❌`);

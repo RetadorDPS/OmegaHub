@@ -13,7 +13,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0;
 const t = (name, ok, extra = '') => { console.log(`${ok ? '✅' : '❌'} ${name}${extra ? ' — ' + extra : ''}`); if (!ok) fails++; };
 
-const browser = await puppeteer.launch({
+const browser = await puppeteer.launch({ protocolTimeout: 900000,
   executablePath: '/usr/bin/google-chrome', headless: 'new',
   args: ['--no-sandbox', '--disable-setuid-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
@@ -30,7 +30,7 @@ await page.waitForNavigation({ waitUntil: 'load', timeout: 4000 }).catch(() => {
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 20000 });
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'IA');
 await page.click('#btnStart');
-await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 8000 });
+await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 30000 });   // M14.1: la partida espera al protagonista (hasta 9 s); en SwiftShader cargado, más
 await page.evaluate(() => window.__maze.game.skipIntro(true));
 await wait(300);
 

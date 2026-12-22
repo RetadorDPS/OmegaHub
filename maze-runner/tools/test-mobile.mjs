@@ -30,7 +30,7 @@ t('Controles táctiles visibles en móvil', await page.evaluate(() => !document.
 
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Movil');
 await page.click('#btnStart');
-await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 6000 });
+await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 30000 });   // M14.1: la partida espera al protagonista (hasta 9 s); en SwiftShader cargado, más
 t('La partida arranca en móvil', true);
 await page.evaluate(() => window.__maze.game.skipIntro(true));
 await wait(200);

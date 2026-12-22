@@ -306,7 +306,8 @@ export class MapView {
   _down(e) {
     e.preventDefault();
     this.cv.setPointerCapture?.(e.pointerId);
-    this.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() });
+    // M14: hora del evento (no del manejador): un fotograma largo no convierte un toque en pulsación larga
+    this.ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp || performance.now() });
     this._startGesture();
   }
   _startGesture() {
@@ -356,7 +357,7 @@ export class MapView {
     const q = this.ptr.get(e.pointerId);
     this.ptr.delete(e.pointerId);
     if (!q) return;
-    const tap = !cancel && this.g0 && !this.g0.moved && this.g0.n === 1 && performance.now() - q.t0 < 450;
+    const tap = !cancel && this.g0 && !this.g0.moved && this.g0.n === 1 && (e.timeStamp || performance.now()) - q.t0 < 450;
     if (this.g0?.moved) this._commit();
     // M6B-1: elegir un punto para una orden de la escuadra («Investigar un punto»)
     if (tap && this.game?._mapPick) {

@@ -31,7 +31,7 @@ await page.waitForNavigation({ waitUntil: 'load', timeout: 4000 }).catch(() => {
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 20000 });
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Audio');
 await page.click('#btnStart');
-await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 8000 });
+await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 30000 });   // M14.1: la partida espera al protagonista (hasta 9 s)
 await page.evaluate(() => window.__maze.game.skipIntro(true));
 
 // 1. banco de sonidos

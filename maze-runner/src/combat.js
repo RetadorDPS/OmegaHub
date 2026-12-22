@@ -473,8 +473,18 @@ export class Combat {
         else g.toast('◎ No hay nada que fijar delante', 1);
       }
     }
-    const L = p.lockOn;
-    if (!L) return;
+    let L = p.lockOn;
+    if (!L) { this._flick = 0; return; }
+    // M14 §6: cambiar de objetivo: con uno fijado, un barrido rápido de la cámara hacia un lado (≥ 0,35 rad en
+    // menos de 0,3 s) pasa a la criatura más cercana por ese lado (a la vista y en alcance)
+    this._flickT = (this._flickT || 0) - dt;
+    if (this._flickT <= 0) this._flick = 0;
+    if (Math.abs(p.lookD || 0) > 1e-4) { if (this._flickT <= 0) this._flickT = 0.3; this._flick = (this._flick || 0) + p.lookD; }
+    if (Math.abs(this._flick || 0) >= 0.35) {
+      const t = this.lockSwitch(L, Math.sign(this._flick));
+      this._flick = 0; this._flickT = 0.35;
+      if (t) { p.lockOn = L = t; p.lockLosT = 0; g.audio.click?.(); g.toast('◎ Cambio de objetivo', 0.9); }
+    }
     const dx = L.x - p.x, dy = L.y - p.y, d = Math.hypot(dx, dy);
     if (L.dead || L.active === false || L.parked || L.floor !== p.floor || d > LOCK.drop) { p.lockOn = null; return; }
     this._lockLosT = (this._lockLosT || 0) - dt;
@@ -501,6 +511,24 @@ export class Combat {
       let da = Math.atan2(dy, dx) - p.dir; da = Math.abs(Math.atan2(Math.sin(da), Math.cos(da)));
       if (da > 1.22) continue;
       const sc = d + da * 6;
+      if (sc >= bs || !w.hasLineOfSight(p.floor, p.x, p.y, o.x, o.y, d + 1)) continue;
+      best = o; bs = sc;
+    }
+    return best;
+  }
+
+  /** M14 §6: la criatura más cercana al lado `sg` (+1: sentido de giro positivo de la cámara) del objetivo actual. */
+  lockSwitch(cur, sg) {
+    const g = this.game, p = g.player, w = g.world;
+    const a0 = Math.atan2(cur.y - p.y, cur.x - p.x);
+    let best = null, bs = Infinity;
+    for (const o of g.grievers) {
+      if (o === cur || o.dead || !o.active || o.parked || o.floor !== p.floor) continue;
+      const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy);
+      if (d > LOCK.range) continue;
+      let da = Math.atan2(dy, dx) - a0; da = Math.atan2(Math.sin(da), Math.cos(da));
+      if (Math.sign(da) !== sg || Math.abs(da) > 2.4) continue;
+      const sc = Math.abs(da) * 4 + d * 0.15;
       if (sc >= bs || !w.hasLineOfSight(p.floor, p.x, p.y, o.x, o.y, d + 1)) continue;
       best = o; bs = sc;
     }

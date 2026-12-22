@@ -62,6 +62,9 @@ export class Input {
     // ajustes de cámara (configurables desde la UI)
     this.sens = 1.0;
     this.invertY = false;
+    this.invertX = false;   // M14 §6
+    this.sensX = 1;         // M14 §6: multiplicadores por eje sobre la sensibilidad general
+    this.sensY = 1;
     this.deadZone = 0.14;
     this.response = 0.7;      // 0..1: 1 = instantáneo, menos = más suave
     this.aimSens = 0.55;      // multiplicador mientras se tensa el arco (apuntar fino)
@@ -90,6 +93,9 @@ export class Input {
   applySettings(s = {}) {
     if (typeof s.sens === 'number') this.sens = Math.max(0.3, Math.min(2.5, s.sens));
     if (typeof s.invertY === 'boolean') this.invertY = s.invertY;
+    if (typeof s.invertX === 'boolean') this.invertX = s.invertX;
+    if (typeof s.sensX === 'number' && isFinite(s.sensX)) this.sensX = Math.max(0.3, Math.min(2.5, s.sensX));
+    if (typeof s.sensY === 'number' && isFinite(s.sensY)) this.sensY = Math.max(0.3, Math.min(2.5, s.sensY));
     if (typeof s.aimSens === 'number') this.aimSens = Math.max(0.2, Math.min(1.5, s.aimSens));
     if (typeof s.smooth === 'number') this.response = 1 - 0.75 * Math.max(0, Math.min(0.9, s.smooth));
     if (typeof s.accel === 'boolean') this.accel = s.accel;
@@ -509,8 +515,9 @@ export class Input {
     this.lookY += this.invertY ? ly : -ly;
   }
 
-  consumeLookX() { const v = this.lookX * this.response; this.lookX -= v; return v; }
-  consumeLookY() { const v = this.lookY * this.response; this.lookY -= v; return v; }
+  // M14 §6: aquí pasa toda la mirada (táctil, ratón, mando del arco, giro continuo): sensibilidad por eje e inversión de X
+  consumeLookX() { const v = this.lookX * this.response; this.lookX -= v; return v * (this.sensX ?? 1) * (this.invertX ? -1 : 1); }
+  consumeLookY() { const v = this.lookY * this.response; this.lookY -= v; return v * (this.sensY ?? 1); }
   consume(k) { const v = this.press[k]; this.press[k] = false; return v; }
 
   reset() {

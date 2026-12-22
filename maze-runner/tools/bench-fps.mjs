@@ -13,7 +13,7 @@ await page.setViewport({ width: 900, height: 420 });
 await page.goto(`http://localhost:${port}/index.html?x=${Date.now()}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 20000 });
 await page.evaluate(() => document.getElementById('btnNewGame')?.click()); await page.type('#inpName', 'Fps'); await page.click('#btnStart');
-await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 8000 });
+await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 30000 });   // M14.1: la partida espera al protagonista (hasta 9 s)
 await page.evaluate(() => window.__maze.game.skipIntro(true));
 if (mode === 'third') await page.evaluate(() => { window.__maze.game.renderer.mode = 'third'; });
 const out = [];

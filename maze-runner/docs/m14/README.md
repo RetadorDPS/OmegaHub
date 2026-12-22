@@ -10,8 +10,8 @@ Las pruebas de este documento se han hecho con **Chrome sin pantalla y SwiftShad
 | Fase | Contenido | Estado |
 |---|---|---|
 | M14.1 | Integración, auditoría, protagonistas obsoletos (§8) y primer piso (§2) | **en producción** (sw `f7c8-m14-1b`, `ecb62f4`, `dpl_5ZJhAqzn…`) |
-| M14.2 | Locomoción, escaleras, saltos y escalada (§3–§5) | escaleras y escalada **en producción** (sw `f7c8-m14-2`, `8f32e9c`, `dpl_En1HfKgcu6kCT3yfzT5JvjTsCJHN`, verificado en el dominio; vuelta atrás `dpl_5ZJhAqzn…`); siguen escalas de mano, pasos estrechos y locomoción |
-| M14.3 | Cámara y sus ajustes (§6) | pendiente |
+| M14.2 | Locomoción, escaleras, saltos y escalada (§3–§5) | escaleras y escalada en producción desde `8f32e9c`; **pasos bajos, locomoción sin patinar, traspaso de peso y manos en el canto a 30 FPS: sw `f7c8-m14-3`** (ver «Publicación de M14.2 (cont.) + M14.3»). Pendiente: escaleras de mano con peldaños (no hay ninguna en el mundo: §4 sin objeto todavía), pasar de lado y reptar (no hay clips ni pasos que lo pidan) |
+| M14.3 | Cámara y sus ajustes (§6) | **sw `f7c8-m14-3`**: cámara por situación (explorar, correr, paso bajo, trepar, escalera, combate y arco, medidas fotograma a fotograma), paso bajo, seguimiento exponencial, arco, cambio de objetivo fijado y Ajustes → Cámara con valores predeterminados |
 | M14.4 | Agarres de arcos, lanzas, espadas, hachas, escudos y bastones (§9–§11) | pendiente |
 | M14.5 | Sujeciones corporales y armaduras modulares (§12, §13) | pendiente |
 | M14.6 | Criaturas Tripo en partida y el Verdugo (§7, §14, §15) | pendiente |
@@ -96,3 +96,155 @@ Y al revés: cada publicación de M14 comprueba antes la versión activa y fusio
 vertical 16/0, parkour 47/0, sectors (Región 1 idéntica), mobile, title-after-run, m14-protagonista, hundido 16/0, slots 22/0,
 combate, refugios 30/0, stream-gate, mapa-pisos 8/0, dev, camwall `--quick` (61 guiones) TODO EN VERDE, y **oldsave desde la
 producción `ecb62f4`**: mundo, Región 1, posición, objetos (110) y criaturas (398) intactos, re-guardado en el formato nuevo.
+
+## M14.2 (cont.) · pasos bajos (§5) y locomoción (§3)
+
+**Pasos bajos sin atravesar el techo.** Todos los pasos para pasar agachado del mundo (cobertizo hundido, losa, tronco,
+túnel y rastrillo) tienen el techo a **1,05 m**. Antes se cruzaban con la animación de andar agachado sin más, y la cabeza
+(1,14 m), la mochila (1,30), la lanza (1,39) y el arco (1,37) se metían en el techo.
+- `src/player.js`: `p.techo`, la altura libre sobre el cuerpo y un paso por delante y por detrás (`pk.ceilAt`).
+- `src/actor3d.js agacharseBajo` (después de `pisarSuelo`): cada fotograma mide la coronilla, la mochila y lo que va a la
+  espalda (escudo, arco, lanza, carcaj) sobre sus **vértices reales**, contra el techo menos 9 cm. Se adapta poco a poco:
+  - primero **tumba lo largo** de la espalda: una búsqueda en dos ejes, delante y detrás y a cada lado, deja cada pieza
+    donde menos sobresale;
+  - después **inclina el tronco** desde la cintura; la cabeza se levanta algo para seguir mirando al frente;
+  - si aún no basta, **dobla más las rodillas**; los pies siguen apoyados porque `pisarSuelo` baja el cuerpo y levanta
+    los pies lo mismo.
+
+  Entra deprisa y se suelta despacio al salir.
+- No hay animación de reptar ni de ir de lado en la librería. Con 1,05 m basta ir muy agachado, y así se ha hecho. Tampoco
+  hay en el mundo rendijas para pasar de lado: no se ha inventado ninguna.
+
+**Locomoción sin patinar.** Se midió en la partida el resbalón del pie apoyado: talón o punta, a menos de 6 cm del suelo, con
+signo, a lo largo del cuerpo.
+- Andar (1,4 m por ciclo) y agachado (1,5) ya cuadraban.
+- Al **trotar y correr** el pie resbalaba hacia atrás a **2,2 y 2,6 m/s**: la animación iba demasiado deprisa para la
+  velocidad.
+- Barriendo la zancada, el cero está en **5,75 m** (trote) y **6,2 m** (carrera), frente a 3,7 y 4,7 antes (`src/gait.js
+  STRIDE`). Ahora el pie apoyado se queda clavado: mediana de 0,02 m/s al trotar y 0,01 al correr.
+
+**Traspaso de peso.** Al arrancar o acelerar el tronco se adelanta, hasta 0,14 rad. Al frenar se echa atrás, hasta −0,11 rad,
+y el cuello lo compensa. Va suavizado y sólo actúa en marcha libre: no en guardia, ataque, esquiva, agachado ni en el aire.
+
+`tools/test-m14-locomocion.mjs` (capturas en `docs/m14/locomocion/`) comprueba:
+- el resbalón del pie en andar, trote lento, trote, carrera, agachado y curvas andando y corriendo;
+- el tronco al arrancar, al frenar y parado;
+- en los cuatro pasos bajos del piso 0, con mochila, machete, arco, lanza y escudo: que se cruzan agachado, que nada pasa
+  del techo, que los pies siguen apoyados y que el cuerpo recupera su postura al salir.
+
+**Manos en el canto y en lo alto del muro, a 30 FPS de verdad.** La prueba de escalada daba fotogramas de 1/30 s al juego,
+pero no al reloj del render, y la máquina lenta hacía cada fotograma «largo». Al fijar también ese reloj a 30 FPS, como
+en un móvil, **la versión publicada fallaba**:
+- muro bajo: la mano se quedaba a 0,20 m de lo alto;
+- plataforma: la mano derecha, a 0,09–0,12 m del canto.
+
+Hasta ahora lo tapaba la lentitud de la máquina. Se ha corregido en `src/actor3d.js treparPose`:
+- **Medir sin arrastrar el fotograma anterior.** Al calcular cuánto le falta a cada mano, el esqueleto aún llevaba puesta
+  la corrección del fotograma anterior: sólo se pedía el resto y la corrección iba a la zaga u oscilaba. Ahora el
+  esqueleto vuelve a su base antes de medir.
+- **Las dos manos a la vez.** La corrección cumple las dos, eje por eje; antes sólo la mayor.
+- **Hombros nivelados en el canto.** El clip de subir lleva el tronco ladeado, con el hombro derecho hasta 24 cm más alto.
+  Con las dos manos en un canto horizontal, el tronco se endereza desde la cintura, sólo hasta nivelarlo.
+- **Muro bajo como una valla.** La mano se apoya mientras el cuerpo sube (antes, en lo más alto, donde el hombro queda a
+  0,7 m y no llega) y el tronco se vuelca hacia ella hasta 1,15 rad. Así hace falta hundir menos el cuerpo: máximo 0,58 m
+  frente a 0,67, y los pies no se meten en el muro.
+- **Seguimiento rápido al saltar y al subir.** El hombro sube 10–14 cm por fotograma, y ahí la corrección le sigue más
+  deprisa.
+- **Trepar por turnos de verdad.** Para elegir qué pareja se mueve (mano izquierda con pie derecho, o mano derecha con
+  pie izquierdo), ir adelantado en el sentido de la marcha ya no cuenta como error: quien va por delante espera. Antes,
+  a 30 FPS, la misma pareja repetía 2 de cada 8 cambios: izq · der · der · izq · der · izq · izq · der. Ahora alterna
+  siempre, con un asidero por paso.
+- **Al acabar no hay hundimiento.** Terminada la acción ya no se pide alcance: antes el cuerpo bajaba de golpe en el
+  primer fotograma en el suelo.
+
+Resultado, a 30 FPS exactos: plataforma, las dos manos a 0,00 m del canto en el primer tercio; muro bajo, la mano a 0,00
+m de lo alto entre el 18 % y el 42 % del salto.
+
+Además, el protagonista se anima al ritmo del juego mientras éste avanza (`render3d.js _animateCharacter`). Antes iba al
+reloj: con menos de 20 FPS, durante el «hitstop» o con la cámara lenta, las transiciones entre clips iban por delante de
+la física. Con el juego quieto (intro, pausa, muerte) sigue al reloj, como antes.
+
+## M14.3 · cámara para cada momento (§6)
+
+**Situaciones.** `tools/test-m14-camara.mjs` juega cada una en la partida y mide fotograma a fotograma:
+- que se vea al personaje: cabeza, tronco y cadera dentro de la imagen y sin tapar;
+- que la cámara no esté dentro de un muro;
+- que no tiemble: segunda diferencia del vector cámara→cuerpo;
+- y lo propio de cada situación.
+
+| Situación | Resultado (SwiftShader) |
+|---|---|
+| explorar andando, correr, correr girando | personaje visto 100 %, temblor ≤ 0,024 |
+| paso bajo (losa de 1,05 m) | visto 100 %, la cámara baja **antes** de entrar (a 0,77 m) y se queda a 3,9 m sin meterse en el cuerpo |
+| trepar | visto 100 %, el canto de arriba en la imagen |
+| escalera (casa) | visto 100 %, temblor 0,009 |
+| combate | visto 100 %, el rival en la imagen |
+| arco apuntando | la mira libre y el personaje a un lado |
+
+**Arreglos de la cámara**
+- **Paso bajo.** Antes el barrido de seguridad tocaba la losa, la cámara se metía en el cuerpo y lo ocultaba, con un temblor
+  de 2,6. Ahora mira el techo un poco por delante y por detrás del cuerpo, y donde está la propia cámara, y se pone por
+  debajo con margen.
+- **Seguimiento.** Era lineal con el tiempo del fotograma; en un fotograma largo saltaba de golpe un metro al correr. Ahora es
+  exponencial y el resultado no depende de los FPS.
+- **Arco.** Cambia de hombro cuando hay pared a la derecha y sitio a la izquierda, o si se elige el hombro izquierdo en Ajustes.
+- **Objetivo fijado.** Un barrido rápido de la cámara hacia un lado (0,35 rad en menos de 0,3 s) pasa a la criatura más
+  cercana por ese lado. Mover la cámara despacio no lo suelta ni lo cambia.
+
+**Ajustes → Cámara y movimiento** (se guardan con la partida de ajustes, no con las partidas):
+- sensibilidad general, horizontal y vertical, por separado;
+- invertir el eje X (además del Y);
+- campo de visión, de 80 a 125 %;
+- hombro: automático, derecho, izquierdo o centrado;
+- intensidad del seguimiento, de suave a firme;
+- además, los que ya había: distancia, altura, vibración y asistencia;
+- botón **«Restaurar la cámara a sus valores predeterminados»** (`Store.CAM_DEFAULTS`).
+
+## Regresión y publicación de M14.2 (cont.) + M14.3
+
+**El entorno va la mitad de rápido que en la sesión de M14.2.** Varias pruebas antiguas esperaban la partida 5–8 s o
+muestreaban ventanas fijas, y desde M14.1 la partida espera al protagonista hasta 9 s.
+- Se comprobó que **la versión publicada (`8f32e9c`) fallaba igual** aquí: carga de 4,5–5,4 s, menú → partida unos 10 s,
+  cuerpo visible tras la intro a unos 35 s.
+- Se ampliaron sólo los plazos, sin tocar lo que se comprueba:
+  - `test-mobile`, `test-ai`, `test-parkour`, `test-audio`, `bench-fps` y `shots-parkour`: espera de inicio a 30 s;
+  - `test-ai` y `test-camara`: `protocolTimeout` a 15 min;
+  - `test-m14-protagonista`: muestreo de 60 s;
+  - `test-dev`: miniaturas a 300 s.
+- `test-m14-escalada` da ahora fotogramas de 30 FPS también al reloj del render. Gracias a eso salieron los fallos
+  reales de las manos al trepar, explicados arriba.
+- `test-camara` («seguimiento suave por un pasillo»): el personaje avanzaba 1/30 s por fotograma, pero la cámara
+  seguía con el tiempo real entre fotogramas. Bajo carga, eso fabricaba tirones que en el juego no existen, donde los dos
+  avanzan con el mismo tiempo. Ahora los fotogramas son de 30 FPS también para la cámara.
+- **Toques del minimapa y del mapa** (`src/ui.js`, `src/mapview.js`): un toque cuenta si dura menos de 450 ms. Se medía
+  con la hora en que se ejecutaba el manejador, así que un fotograma largo entre bajar y subir el dedo convertía un toque
+  corto en una pulsación. Ahora se mide con la hora de los propios eventos.
+  - En este entorno, el navegador automatizado tarda unos 2 s en entregar cada toque, porque espera al fotograma por
+    software. Por eso `test-parkour` §20 (multitáctil del minimapa) fallaba aquí, **también en la versión publicada**, y
+    al romperse la prueba no llegaban a ejecutarse los §21–23 del mapa.
+  - Ahora la prueba pone a cada toque la hora en que ocurre, según sus propias esperas, como hace el sistema en un móvil:
+    **47/47**.
+
+Resultados (Chrome sin pantalla con SwiftShader; **nada en un móvil físico**):
+
+| Prueba | Resultado |
+|---|---|
+| m14-locomocion | 29/29 |
+| m14-camara | 42/42 |
+| m14-escaleras | 55/55 |
+| m14-escalada | 10/10 (a 30 FPS exactos) |
+| sectors (Región 1 idéntica, 8 semillas) | OK |
+| oldsave (partida de `8f32e9c` → esta) | 9/9 |
+| loco, combate, ai, mobile, dev, stream-gate | OK |
+| m14-protagonista | todo OK |
+| vertical | 16/16 |
+| controls6b | 17/17 |
+| hundido | 16/16 |
+| slots | 22/22 |
+| refugios | 30/30 |
+| mapa-pisos | 8/8 |
+| title-after-run | OK |
+| parkour | 47/47 (con los §20–23 del minimapa y el mapa) |
+| camara (cámara de C2–C4, farol, capturas) | 26/26 |
+| camwall `--quick` (23 escenarios junto a muros, esquinas, escaleras, subsuelo y 4 proporciones de pantalla) | 0 de 7246 fotogramas con el plano cercano en un sólido, la cámara tras un sólido o dentro del cuerpo |
+| audio | 3 fallos, **los mismos que da la versión publicada**: pisadas `played:0`, voces `missing:170`, marcas de sonido 0 |

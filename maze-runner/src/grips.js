@@ -121,6 +121,11 @@ export function buildStow(root, cfg, prev = null) {
   o.quaternion.copy(R.qInv).multiply(Wq);
   // M13: lo que va a la espalda sale hacia fuera cuando se lleva mochila (actor3d: stowFuera)
   o.userData.base = o.position.clone();
+  o.userData.qBase = o.quaternion.clone();   // M14 §5: bajo un techo bajo, lo largo de la espalda se tumba (actor3d agacharseBajo)
+  o.userData.elev = st.bone === 'spine_03' ? Math.asin(Math.max(-1, Math.min(1, dir.y))) : 0;
+  o.userData.lado = Math.sign(dir.x) || 1;
+  o.userData.eje = V().set(0, 0, 1).applyQuaternion(R.qInv).normalize();   // eje adelante-atrás del tronco, en el hueso
+  o.userData.ejeL = V().set(1, 0, 0).applyQuaternion(R.qInv).normalize();  // y el de lado a lado
   o.userData.atras = st.bone === 'spine_03' ? V().set(0, 0, -1).applyQuaternion(R.qInv).divideScalar(R.s) : null;
   return o;
 }

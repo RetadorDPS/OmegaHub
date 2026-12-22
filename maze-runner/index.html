@@ -350,8 +350,16 @@
         <details class="adv" open>
           <summary>Cámara y movimiento</summary>
           <div class="field slider">
-            <span>Sensibilidad <b id="sensVal">1.0</b></span>
+            <span>Sensibilidad general <b id="sensVal">1.0</b></span>
             <input id="rngSens" type="range" min="0.3" max="2.5" step="0.1" value="1">
+          </div>
+          <div class="field slider">
+            <span>Sensibilidad horizontal <b id="sensXVal">100%</b></span>
+            <input id="rngSensX" type="range" min="0.3" max="2.5" step="0.05" value="1">
+          </div>
+          <div class="field slider">
+            <span>Sensibilidad vertical <b id="sensYVal">100%</b></span>
+            <input id="rngSensY" type="range" min="0.3" max="2.5" step="0.05" value="1">
           </div>
           <div class="field slider">
             <span>Sensibilidad al apuntar con arco <b id="aimSensVal">0.55</b></span>
@@ -374,6 +382,23 @@
             <input id="rngCamHeight" type="range" min="0.8" max="1.25" step="0.05" value="1">
           </div>
           <div class="field slider">
+            <span>Campo de visión <b id="camFovVal">normal</b></span>
+            <input id="rngCamFov" type="range" min="0.8" max="1.25" step="0.05" value="1">
+          </div>
+          <div class="field slider">
+            <span>Intensidad de seguimiento <b id="camFollowVal">normal</b></span>
+            <input id="rngCamFollow" type="range" min="0.4" max="1.6" step="0.1" value="1">
+          </div>
+          <div class="field">
+            <span>Hombro de la cámara</span>
+            <select id="selCamShoulder">
+              <option value="auto" selected>Automático (hacia el lado abierto; el arco cambia de hombro junto a un muro)</option>
+              <option value="right">Derecho</option>
+              <option value="left">Izquierdo</option>
+              <option value="center">Centrado (detrás del personaje)</option>
+            </select>
+          </div>
+          <div class="field slider">
             <span>Alcance del farol 🏮 <b id="lampRangeVal">normal</b></span>
             <input id="rngLampRange" type="range" min="0.7" max="1.35" step="0.05" value="1">
           </div>
@@ -387,10 +412,14 @@
           </div>
           <div class="row wrap">
             <label class="check"><input id="chkInvert" type="checkbox"> Invertir eje Y</label>
+            <label class="check"><input id="chkInvertX" type="checkbox"> Invertir eje X</label>
             <label class="check"><input id="chkAssist" type="checkbox" checked> Asistencia al mover y apuntar</label>
             <label class="check"><input id="chkAccel" type="checkbox" checked> Aceleración de mirada</label>
             <label class="check"><input id="chkHaptics" type="checkbox" checked> Vibración (si el móvil la admite)</label>
             <label class="check"><input id="chkFps" type="checkbox" checked> Mostrar FPS (contador en la esquina)</label>
+          </div>
+          <div class="row wrap">
+            <button id="btnCamReset" class="ghost" type="button">↺ Restaurar la cámara a sus valores predeterminados</button>
           </div>
           <p class="tiny-note">La asistencia suaviza las esquinas, te centra en los pasillos y atrae suavemente la flecha hacia el Griever más cercano a tu mira. Con aceleración, los arrastres lentos son precisos y los rápidos giran más.</p>
         </details>

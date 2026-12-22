@@ -168,6 +168,7 @@ export class Player {
     this.dir += look;
     this.inRef = (this.inRef ?? this.dir) + look;   // girar la cámara a mano sí cambia el rumbo
     this.lookT = Math.abs(look) > 1e-4 ? 0 : (this.lookT || 0) + dt;
+    this.lookD = this.turnTarget == null ? look : 0;   // M14 §6: giro de cámara a mano de este fotograma (cambiar de objetivo fijado)
     // v15.2: con el arco tensado se puede mirar casi en vertical (sin topes)
     const pMax = this.weapon === 'bow' && this.draw > 0 ? 1.38 : 0.8; // extra M4.2: casi vertical
     this.pitch = Math.max(-pMax, Math.min(pMax, this.pitch + input.consumeLookY()));
@@ -242,6 +243,13 @@ export class Player {
       else if (!low && this.crouch && this._autoCrouch && canStand(this, game)) { this.crouch = false; this._autoCrouch = false; }
     }
     if (!this.crouch) this._autoCrouch = false;
+    // M14 §5: altura libre encima, aquí, un paso por delante y medio por detrás (la mochila): la postura se ajusta a ella
+    if (w.pk) {
+      const z0 = this.z || 0, bb = this.body ?? this.dir, cx = Math.cos(bb), cy = Math.sin(bb);
+      let c = Infinity;
+      for (const dd of [-0.4, 0, 0.45, 0.9, 1.3]) c = Math.min(c, w.pk.ceilAt(this.floor, this.x + cx * dd, this.y + cy * dd, 0.3, z0));
+      this.techo = c - z0;
+    }
     let gz = zone;
     if (this.exhausted && gz > 1) gz = 1;
     if (this.crouch || this.draw > 0 || this.atk) gz = Math.min(gz, 1);

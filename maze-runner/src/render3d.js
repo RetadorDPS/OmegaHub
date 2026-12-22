@@ -870,7 +870,15 @@ export class Renderer {
       const outer = this.charGroup?.userData.weapons?.spear;
       if (outer) { for (const c of [...outer.children]) outer.remove(c); outer.add(makeWeapon('spear', { spearId: p.spearId, wear: wearBucket(on.spear) })); }
     }
-    this._animBody(this.charGroup, p, performance.now() * 0.001);
+    // M14: el protagonista se anima al ritmo del juego mientras éste avanza (antes, al reloj: con menos de 20 FPS
+    // —el juego limita su paso a 0,05 s— y durante el «hitstop» o la cámara lenta, las transiciones de los clips
+    // iban por delante de la física y, p. ej., la mano no llegaba a lo alto del muro al saltarlo); si el juego
+    // está quieto (intro, muerte, pausa) sigue al reloj, como antes
+    const tj = this.charGroup.userData.tJuego, dJ = tj != null && this._tjPrev != null ? tj - this._tjPrev : null;
+    this._tjPrev = tj;
+    const paso = dJ != null && dJ > 0 && dJ < 0.5 ? dJ : Math.min(0.1, Math.max(0, this._dt ?? 0.016));
+    this._tAnim = (this._tAnim ?? 0) + paso;
+    this._animBody(this.charGroup, p, this._tAnim);
     if (p.weapon === 'bow') this._charBowString(p);
     this._weaponTrail(p);
   }
@@ -2388,8 +2396,8 @@ export class Renderer {
     const kr = kick && kick.roll ? kick.roll * Math.max(0, kick.t / 0.3) * sh : 0;
     let dodgeY = 0, dodgeR = 0;
     if (p.dodge) { const k = Math.sin(Math.min(1, p.dodge.t / 0.32) * Math.PI) * sh; dodgeY = -0.22 * k; dodgeR = (p.dodge.side || 0) * 0.07 * k; }
-    const baseFov = this._baseFov || this.camera.fov;
-    this._baseFov = baseFov;
+    // M14 §6: campo de visión de Ajustes (multiplica el derivado de la pantalla; _baseFov no se toca)
+    const baseFov = Math.max(45, Math.min(100, (this._baseFov || this.camera.fov) * (this.camFovMul || 1)));
     const fov = baseFov + this._fovKick;
     if (Math.abs(this.camera.fov - fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
 
@@ -2403,8 +2411,24 @@ export class Renderer {
     // M5B: bajo un techo bajo de la capa de parkour (paso bajo, losa, cobertizo)
     // la cámara de 3.ª persona se queda por debajo del techo, para que se vea
     // al personaje agachado en vez del tejado
-    const pkCeil = w.pk && p.crouch ? w.pk.ceilAt(p.floor, p.x, p.y, 0.6,p.z || 0) : Infinity;
-    const ceilMargin = Math.min(localCeil, pkCeil) - 0.2;
+    // M14 §6: el techo bajo se mira también por delante y por detrás del personaje (y donde está la cámara), y el
+    // límite cambia con suavidad: la cámara baja ANTES de entrar y sale después (antes, al pasar bajo el borde,
+    // saltaba más de un metro de golpe y se pegaba al cuerpo; la losa, como volumen, la sigue frenando camvol)
+    let pkRaw = Infinity, pkHere = Infinity;
+    if (w.pk && (p.crouch || (p.techo ?? 9) < 1.75)) {
+      const b = p.body ?? p.dir, bx = Math.cos(b), by = Math.sin(b), z0 = p.z || 0;
+      for (const dd of [-1.6, -0.8, 0.7, 1.4]) pkRaw = Math.min(pkRaw, w.pk.ceilAt(p.floor, p.x + bx * dd, p.y + by * dd, 0.6, z0));
+      // el techo que hay YA encima (del personaje o de la cámara) manda sin retraso: la esfera de la cámara no lo toca
+      pkHere = w.pk.ceilAt(p.floor, p.x, p.y, 0.6, z0);
+      if (this._camPos) pkHere = Math.min(pkHere, w.pk.ceilAt(p.floor, this._camPos.x, this._camPos.z, 0.6, z0));
+      pkRaw = Math.min(pkRaw, pkHere);
+    }
+    const pkT = Math.min(pkRaw, 8);
+    this._pkCeilS = this._pkCeilS == null ? pkT : this._pkCeilS + (pkT - this._pkCeilS) * (1 - Math.exp(-dt * (pkT < this._pkCeilS ? 6 : 1.5)));
+    this._pkCeilS = Math.min(this._pkCeilS, pkHere);
+    const pkCeil = this._pkCeilS >= 7.9 ? Infinity : this._pkCeilS;
+    // bajo un techo de parkour, el centro de la cámara queda a su radio (≈0,2) y algo más por debajo
+    const ceilMargin = Math.min(localCeil - 0.2, pkCeil - 0.28);
 
     // ---- M6A (complemento): cámara de 3.ª persona, la única jugable ----
     // 1) Altura que sigue la cámara, suavizada: en un salto no rebota con el
@@ -2544,12 +2568,23 @@ export class Renderer {
     const tight = Math.max(0, Math.min(1, (1.9 - finalDist) / 0.9));
     const camY = Math.max(0.3, Math.min(originY + this._camFwd.y * finalDist + tight * 0.3, ceilMargin));
     // hombro hacia el lado abierto (sólo si hay sitio; el tramo se comprueba en _camGuard)
-    const shoulder = 0.55 * sideK * (1 - narrowK);
+    // M14 §6: hombro elegido en Ajustes. «auto»: hacia el lado abierto (como antes); derecho/izquierdo: fijo, pero se
+    // recoge si a ese lado no hay hueco (nunca contra un muro); «centro»: detrás del personaje
+    const mode = this.camShoulder || 'auto';
+    let shWant = 0.55 * sideK;
+    if (mode === 'right' || mode === 'left') {
+      const sg = mode === 'right' ? 1 : -1, hueco = sg > 0 ? (ctx.R ?? 4) : (ctx.L ?? 4);
+      shWant = sg * 0.5 * Math.max(0, Math.min(1, (hueco - 0.7) / 0.9));
+    } else if (mode === 'center') shWant = 0;
+    const shK = ease('_shK', shWant, 2.5);
+    const shoulder = shK * (1 - narrowK);
     const sx0 = -dirZ * shoulder, sz0 = dirX * shoulder;
     const tx = p.x + this._camFwd.x * finalDist + sx0, tz = p.y + this._camFwd.z * finalDist + sz0;
     // la cámara persigue su objetivo con suavidad (más rápido si se acerca a un muro)
     if (!this._camPos) this._camPos = new THREE.Vector3(tx, camY, tz);
-    const kk = Math.min(1, dt * (arm.hit ? 16 : 9));
+    // M14 §6: intensidad de seguimiento (el choque, siempre deprisa). Exponencial: un fotograma largo (tirón del
+    // móvil, hasta 0,1 s) acerca la cámara sin plantarla de golpe en su sitio (antes, min(1, 9·dt) → 0,9: salto de 1 m corriendo)
+    const kk = 1 - Math.exp(-dt * (arm.hit ? 16 : 9 * (this.camFollow || 1)));
     this._camPos.x += (tx - this._camPos.x) * kk;
     this._camPos.y += (camY - this._camPos.y) * kk;
     this._camPos.z += (tz - this._camPos.z) * kk;
@@ -2591,7 +2626,11 @@ export class Renderer {
     if (ak > 0.002) {
       const cp = Math.cos(p.pitch), spp = Math.sin(p.pitch);
       const hx = p.x, hy = Math.min(1.58 + pz, ceilMargin - 0.1), hz = p.y;
-      const rx = -dirZ, rz = dirX;                    // derecha del corredor
+      // M14 §6: hombro del arco: el elegido; en «auto», el derecho salvo con un muro pegado a la derecha y sitio a la izquierda
+      const ctxA = this._ctxC || {};
+      const izq = this.camShoulder === 'left' || (this.camShoulder !== 'right' && (ctxA.R ?? 9) < 0.9 && (ctxA.L ?? 9) > (ctxA.R ?? 9) + 0.5);
+      this._aimSide = (this._aimSide ?? 1) + ((izq ? -1 : 1) - (this._aimSide ?? 1)) * Math.min(1, dt * 4);
+      const rx = -dirZ * this._aimSide, rz = dirX * this._aimSide;   // hacia el hombro (derecha del corredor por defecto)
       // extra M4.2: cámara al hombro que se adapta a la inclinación: mirando
       // arriba se acerca y sube (antes se hundía en el suelo y el cuerpo
       // tapaba el cielo); mirando abajo se aleja por encima del hombro
@@ -2692,6 +2731,7 @@ export class Renderer {
       L += free(bx, by, -rx, -ry); R += free(bx, by, rx, ry);
     }
     L /= 2; R /= 2;
+    c.L = L; c.R = R;   // M14 §6: hueco a cada lado (hombro fijo y hombro del arco)
     // la anchura del sitio no depende de hacia dónde mires: de cara a la
     // pared de un pasillo, el pasillo sigue siendo estrecho (mínimo de 4 ejes)
     let wMin = L + R + 0.3;

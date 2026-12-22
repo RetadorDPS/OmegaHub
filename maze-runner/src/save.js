@@ -227,7 +227,7 @@ const PLAYER_SKIP = ['world', 'mv', '_pkCtx', 'resting', 'vz', 'standT', 'atk', 
   'attackT', 'attackCd', 'turnTarget', 'speedNow', 'hidden', 'shotT', 'exhausted', 'fall', 'fallY',
   // M4.1: estado de locomoción del instante (se recalcula al cargar)
   'body', 'inRef', '_dirSeen', '_refAng', 'moveAng', 'moveRel', 'stance', 'stanceT', 'blockT', 'blocked', '_fatCap',
-  'gaitReq', 'gaitZone', 'locoState', 'lookT', '_towardCamT', '_towardCam', 'atkDir', 'camAssist',
+  'gaitReq', 'gaitZone', 'locoState', 'lookT', 'lookD', 'techo', '_towardCamT', '_towardCam', 'atkDir', 'camAssist',
   // E2: derivados de la dificultad (se recalculan al cargar) e invulnerabilidad momentánea
   'dMods', 'graceT', 'runDiff',
   // M6A: derivados del equipo (se recalculan al cargar)

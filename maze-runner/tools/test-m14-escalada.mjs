@@ -47,7 +47,7 @@ const res = await page.evaluate(async () => {
     inp.moveX = o.mx || 0; inp.moveY = o.my || 0; inp.run = false;
     if (o.jump) inp.press.jump = true;
     if (o.crouch) inp.press.crouch = true;
-    p.update(1 / 30, inp, g); g.time += 1 / 30; R.render?.(g, 1 / 30);
+    p.update(1 / 30, inp, g); g.time += 1 / 30; R._lastT = performance.now() - 1000 / 30; R.render?.(g, 1 / 30);   // fotogramas de 30 FPS también para el reloj del render
   };
   const reset = (x, y, dir) => {
     p.x = x; p.y = y; p.floor = 0; p.dir = dir; p.body = dir; p.z = 0; p.vz = 0; p.vx = p.vy = 0; p.crouch = false; p.resting = null;

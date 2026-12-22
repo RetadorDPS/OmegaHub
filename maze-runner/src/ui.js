@@ -971,7 +971,9 @@ export class UI {
       mmw.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation();
         mmw.setPointerCapture?.(e.pointerId);
-        P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: performance.now() });
+        // M14: la duración del toque se mide con la hora de los eventos (cuando pasó), no con la de su manejador: un
+        // fotograma largo entre bajar y subir el dedo hacía que un toque corto no contara
+        P.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t0: e.timeStamp || performance.now() });
         if (P.size === 2) pinch = { d: d2(), z: this.game.mmZoom || 34 };
       });
       mmw.addEventListener('pointermove', (e) => {
@@ -986,7 +988,7 @@ export class UI {
         const q = P.get(e.pointerId); P.delete(e.pointerId); if (!q) return;
         if (pinch) { if (!P.size) { if (pinch.moved) { const z = Math.round(this.game.mmZoom); Store.saveSettings({ ...Store.getSettings(), mmZoom: z }); if (this.el('rngMmZoom')) { this.el('rngMmZoom').value = z; this.el('mmZoomVal').textContent = `${z} m`; } } pinch = null; } return; }
         const g = this.game;
-        const tap = !cancel && performance.now() - q.t0 < 450 && Math.hypot(q.x - q.x0, q.y - q.y0) < 14;
+        const tap = !cancel && (e.timeStamp || performance.now()) - q.t0 < 450 && Math.hypot(q.x - q.x0, q.y - q.y0) < 14;
         if (tap && g.state === 'play' && !g.intro) { this.renderBigMap(); g.setMapLive(!g.mapLive); }
       };
       mmw.addEventListener('pointerup', (e) => up(e));
@@ -1098,6 +1100,19 @@ export class UI {
     this.el('rngSens').value = s.sens;
     this.el('sensVal').textContent = Number(s.sens).toFixed(1);
     this.el('chkInvert').checked = !!s.invertY;
+    // M14 §6: sensibilidad por eje, invertir X, campo de visión, seguimiento y hombro
+    const pctL = (v) => `${Math.round(v * 100)}%`;
+    const fovLbl = (v) => (v < 0.93 ? 'cerrado' : v > 1.07 ? 'abierto' : 'normal') + ` (${Math.round(v * 100)}%)`;
+    const folLbl = (v) => (v < 0.8 ? 'suave' : v > 1.2 ? 'firme' : 'normal') + ` (${Math.round(v * 100)}%)`;
+    const camFill = (st) => {
+      if (this.el('rngSensX')) { this.el('rngSensX').value = st.sensX ?? 1; this.el('sensXVal').textContent = pctL(Number(st.sensX ?? 1)); }
+      if (this.el('rngSensY')) { this.el('rngSensY').value = st.sensY ?? 1; this.el('sensYVal').textContent = pctL(Number(st.sensY ?? 1)); }
+      if (this.el('chkInvertX')) this.el('chkInvertX').checked = !!st.invertX;
+      if (this.el('rngCamFov')) { this.el('rngCamFov').value = st.camFov ?? 1; this.el('camFovVal').textContent = fovLbl(Number(st.camFov ?? 1)); }
+      if (this.el('rngCamFollow')) { this.el('rngCamFollow').value = st.camFollow ?? 1; this.el('camFollowVal').textContent = folLbl(Number(st.camFollow ?? 1)); }
+      if (this.el('selCamShoulder')) this.el('selCamShoulder').value = ['auto', 'right', 'left', 'center'].includes(st.camShoulder) ? st.camShoulder : 'auto';
+    };
+    camFill(s);
     this.el('rngAimSens').value = s.aimSens;
     this.el('aimSensVal').textContent = Number(s.aimSens).toFixed(2);
     this.el('rngSmooth').value = s.smooth;
@@ -1141,6 +1156,12 @@ export class UI {
       const st = {
         sens: parseFloat(this.el('rngSens').value),
         invertY: this.el('chkInvert').checked,
+        invertX: !!this.el('chkInvertX')?.checked,
+        sensX: parseFloat(this.el('rngSensX')?.value ?? '1'),
+        sensY: parseFloat(this.el('rngSensY')?.value ?? '1'),
+        camFov: parseFloat(this.el('rngCamFov')?.value ?? '1'),
+        camFollow: parseFloat(this.el('rngCamFollow')?.value ?? '1'),
+        camShoulder: this.el('selCamShoulder')?.value || 'auto',
         aimSens: parseFloat(this.el('rngAimSens').value),
         smooth: parseFloat(this.el('rngSmooth').value),
         accel: this.el('chkAccel').checked,
@@ -1172,6 +1193,7 @@ export class UI {
       if (this.el('camHeightVal')) this.el('camHeightVal').textContent = hLbl(st.camHeight);
       if (this.el('lampRangeVal')) this.el('lampRangeVal').textContent = lLbl(st.lampRange);
       for (const [id, k] of VOLS) if (this.el(id)) { st[k] = parseFloat(this.el(id).value); this.el(id + 'Val').textContent = `${Math.round(st[k] * 100)}%`; }
+      camFill(st);
       Store.saveSettings({ ...Store.getSettings(), ...st });
       this.el('sensVal').textContent = st.sens.toFixed(1);
       this.el('aimSensVal').textContent = st.aimSens.toFixed(2);
@@ -1182,6 +1204,22 @@ export class UI {
     ['rngSens', 'rngAimSens', 'rngSmooth', 'chkAccel', 'chkInvert', 'chkAssist', 'rngBob', 'chkSound', 'chkSoundCues', 'rngCamDist', 'rngCamHeight', 'rngLampRange', 'chkHaptics', 'chkFps', 'chkGfxAdapt', 'rngFxAmb', 'rngCamShake', 'rngMmSize', 'rngMmAlpha', 'rngMmZoom', 'rngMapAlpha', ...VOLS.map((v) => v[0])].forEach((id) => this.el(id)?.addEventListener('input', apply));
     this.el('selQuality')?.addEventListener('change', apply);
     this.el('selCamAssist')?.addEventListener('change', apply);
+    // M14 §6: controles nuevos y «Restaurar» (sólo la cámara; el resto de ajustes no cambia)
+    ['rngSensX', 'rngSensY', 'rngCamFov', 'rngCamFollow', 'chkInvertX'].forEach((id) => this.el(id)?.addEventListener('input', apply));
+    this.el('selCamShoulder')?.addEventListener('change', apply);
+    this.el('btnCamReset')?.addEventListener('click', () => {
+      const D = Store.CAM_DEFAULTS;
+      Store.saveSettings({ ...Store.getSettings(), ...D });
+      this.el('rngSens').value = D.sens; this.el('chkInvert').checked = D.invertY; this.el('rngAimSens').value = D.aimSens;
+      this.el('rngSmooth').value = D.smooth; this.el('rngBob').value = D.bob;
+      if (this.el('rngCamDist')) this.el('rngCamDist').value = D.camDist;
+      if (this.el('rngCamHeight')) this.el('rngCamHeight').value = D.camHeight;
+      if (this.el('rngCamShake')) this.el('rngCamShake').value = D.camShake;
+      if (this.el('selCamAssist')) this.el('selCamAssist').value = D.camAssist;
+      camFill(D);
+      apply();
+      this.toast?.('Cámara restaurada a sus valores predeterminados', 1.6);
+    });
     this.el('selCine')?.addEventListener('change', apply);
     this.el('selFpsCap')?.addEventListener('change', apply);
     this.el('btnPerfPanel')?.addEventListener('click', () => { this.diag?.toggle(true); this.toast?.('📊 Panel de rendimiento abierto (F3 o Pausa → Diagnóstico para cerrarlo)'); });

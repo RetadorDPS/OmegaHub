@@ -56,10 +56,13 @@ export function setConfig(c) {
 
 /* ------------------------------ ajustes ------------------------------ */
 
+/** M14 §6: ajustes de cámara y sus valores por defecto («Restaurar» en Ajustes vuelve a estos). */
+export const CAM_DEFAULTS = { sens: 1.0, sensX: 1, sensY: 1, invertY: false, invertX: false, aimSens: 0.55, smooth: 0.4, camDist: 1, camHeight: 1, camFov: 1, camShoulder: 'auto', camFollow: 1, camShake: 1, camAssist: 'soft', bob: 0.5 };
+
 export function getSettings() {
   let s = {};
   try { s = JSON.parse(safeGet(LS_SETTINGS) || '{}'); } catch { s = {}; }
-  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, camDist: 1, camHeight: 1, camAssist: 'soft', showFps: true, haptics: true, gfx: 'auto', gfxAdapt: true, fxAmb: 1, camShake: 1, cine: 'full', ctl: null, ...s };
+  return { sens: 1.0, aimSens: 0.55, smooth: 0.4, accel: true, invertY: false, bob: 0.5, assist: true, bloom: true, sound: true, volMaster: 0.8, volMusic: 0.6, volSfx: 0.9, volAmb: 0.8, volUi: 0.7, soundCues: false, camDist: 1, camHeight: 1, camAssist: 'soft', ...CAM_DEFAULTS, showFps: true, haptics: true, gfx: 'auto', gfxAdapt: true, fxAmb: 1, camShake: 1, cine: 'full', ctl: null, ...s };
 }
 
 export function saveSettings(s) { safeSet(LS_SETTINGS, JSON.stringify(s || {})); }

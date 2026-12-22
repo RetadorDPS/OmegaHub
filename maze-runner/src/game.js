@@ -672,6 +672,12 @@ export class Game {
     // v19.1: distancia de cámara (3ª persona) y vibración
     if (this.renderer) this.renderer.camDistMul = typeof s.camDist === 'number' && isFinite(s.camDist) ? Math.max(0.75, Math.min(1.3, s.camDist)) : 1;
     this.lampRange = typeof s.lampRange === 'number' && isFinite(s.lampRange) ? s.lampRange : 1;   // M6A: alcance del farol
+    if (this.renderer) {   // M14 §6: campo de visión, hombro e intensidad de seguimiento
+      const nn = (v, d, a, b) => (typeof v === 'number' && isFinite(v) ? Math.max(a, Math.min(b, v)) : d);
+      this.renderer.camFovMul = nn(s.camFov, 1, 0.8, 1.25);
+      this.renderer.camShoulder = ['auto', 'right', 'left', 'center'].includes(s.camShoulder) ? s.camShoulder : 'auto';
+      this.renderer.camFollow = nn(s.camFollow, 1, 0.4, 1.6);
+    }
     if (this.renderer) this.renderer.camHeightMul = typeof s.camHeight === 'number' && isFinite(s.camHeight) ? Math.max(0.8, Math.min(1.25, s.camHeight)) : 1;
     if (this.haptics) this.haptics.enabled = s.haptics !== false;
     this.showFps = s.showFps !== false;
