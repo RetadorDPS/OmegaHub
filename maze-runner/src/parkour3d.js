@@ -125,13 +125,14 @@ function climbFace(bag, M, ft, side, style) {
   const rope = style === 'tower';
   for (let a = a0 + 0.45; a < a1 - 0.3; a += 0.7) {
     for (let z = 0.45; z < ft.h - 0.15; z += 0.55) {
-      const j = (((s >> ((a * 3 + z * 5) & 15)) & 7) - 3.5) * 0.04;
+      const j = rope ? 0 : (((s >> ((a * 3 + z * 5) & 15)) & 7) - 3.5) * 0.04;   // M14 §5: escala de cuerda con peldaños rectos
       const wx = alongX ? a + j : fx + n[0] * 0.06, wy = alongX ? fy + n[1] * 0.06 : a + j;
       if (rope) { bag.add(M.wood, box(alongX ? 0.62 : 0.08, 0.07, alongX ? 0.08 : 0.62, wx, z, wy)); continue; }
       bag.add(M.hold, box(alongX ? 0.26 : 0.12, 0.09, alongX ? 0.12 : 0.26, wx, z, wy));
     }
     // cuerda o enredadera de arriba abajo
-    const wx = alongX ? a + 0.2 : fx + n[0] * 0.04, wy = alongX ? fy + n[1] * 0.04 : a + 0.2;
+    // M14 §5: en la escala, las dos cuerdas van a los extremos de cada peldaño (antes, 20 cm desplazadas)
+    const wx = alongX ? a + (rope ? 0 : 0.2) : fx + n[0] * 0.04, wy = alongX ? fy + n[1] * 0.04 : a + (rope ? 0 : 0.2);
     if (rope) { bag.add(M.rope, box(0.06, ft.h, 0.06, wx - (alongX ? 0.3 : 0), ft.h / 2, wy - (alongX ? 0 : 0.3))); bag.add(M.rope, box(0.06, ft.h, 0.06, wx + (alongX ? 0.3 : 0), ft.h / 2, wy + (alongX ? 0 : 0.3))); }
     else if (veg || ((s >> (a & 7)) & 1)) bag.add(M.vine, box(alongX ? 0.14 : 0.03, ft.h * 0.92, alongX ? 0.03 : 0.14, wx, ft.h * 0.5, wy));
   }
