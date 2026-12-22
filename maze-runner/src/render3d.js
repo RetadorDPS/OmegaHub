@@ -772,7 +772,7 @@ export class Renderer {
     const base = (this._baseMats?.wall[8] || this.wallMat[8] || this.wallMat[3]).map;
     const m = new THREE.MeshLambertMaterial({ map: base, vertexColors: true, color: 0xf0e4d0 });
     if (this.surfacesOn === false) return m;
-    const res = this.surf?.level?.res || '1k', L = new THREE.TextureLoader();
+    const res = (typeof window !== 'undefined' && window.__mrSingleFile) ? '512' : (this.surf?.level?.res || '1k'), L = new THREE.TextureLoader();
     const load = (k, srgb) => L.load(`textures/pbr/${res}/arenisca_${k}.webp`, (t) => {
       t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4 / 7.2, 4 / 7.2);
       t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;

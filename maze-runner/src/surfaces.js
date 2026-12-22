@@ -185,6 +185,8 @@ export class SurfaceLib {
 
   _resFor(set) {
     if (set.want) return set.want;
+    // archivo único (MazeRunner.html): sólo lleva el juego de 512 dentro
+    if (typeof window !== 'undefined' && window.__mrSingleFile) return '512';
     let r = this.level.res;
     if (r === '2k' && !set.P.hi) r = '1k';
     return r;
