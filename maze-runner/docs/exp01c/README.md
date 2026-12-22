@@ -40,7 +40,28 @@ Hay 21 escenas con el «antes» arriba y el «después» abajo, cada una con sus
 
 ## 5. Rendimiento
 
-PENDIENTE_TABLA
+**Comparación válida: intercalada.** La carga de la máquina de los agentes cambia mucho de una hora a otra: la misma escena de «antes» dio 466 ms en una pasada y 718 en otra. Por eso la comparación se hizo intercalada, con el mismo guion y las mismas 4 escenas: después → antes → después, una tanda tras otra. Las tandas completas de 21 escenas (`antes/medidas.json`, `despues/medidas.json`) sirven para ver llamadas, triángulos y texturas, no para comparar milisegundos.
+
+| Perfil | Escena | ms antes | ms después (2 tomas) | Relación | Llamadas | Triángulos | Texturas |
+|---|---|---|---|---|---|---|---|
+| Alto | Área (mediodía) | 497 | 741 / 653 | ×1,40 | 328 → 327 | 161k → 161k | 207 → 177 |
+| Alto | Galerías | 429 | 562 / 587 | ×1,34 | 199 → 199 | 142k → 142k | 228 → 206 |
+| Alto | Colosos | 545 | 731 / 749 | ×1,36 | 336 → 335 | 264k → 265k | 230 → 214 |
+| Alto | **Bosque Hundido** | **2354** | **1045 / 1176** | **×0,47** | 413 → 363 | **428k → 285k** | 240 → 225 |
+| Equilibrado | Área (mediodía) | 393 | 366 / 364 | ×0,93 | 321 → 320 | 134k → 134k | 204 → 172 |
+| Equilibrado | Galerías | 319 | 331 / 361 | ×1,08 | 189 → 197 | 78k → 82k | 225 → 200 |
+| Equilibrado | Colosos | 374 / 412 | 459 / 444 / 469 / 466 | ×1,13–1,20 | 275 → 274 | 118k → 118k | 230 → 209 |
+| Equilibrado | Bosque Hundido | 773 | 762 / 709 | ×0,95 | 320 → 327 | 237k → 243k | 239 → 221 |
+
+SwiftShader, 1280×640. Los datos están en `docs/exp01c/prueba/ab*-*/medidas.json` (no se suben; se rehacen con `BASE=… OUT=prueba/ab-a1 ONLY=galerias,colosos,area-mediodia,bosque-hundido node tools/shots-exp01c.mjs`).
+
+Qué dicen:
+
+- **Alto cuesta 1,3–1,4× más por fotograma**, con las mismas llamadas y los mismos triángulos. Es el coste por píxel del material físico (luz especular por cada luz, mapa normal, AO y rugosidad) y de la antirrepetición. Primero era ×3. Lo bajó la optimización de la antirrepetición (A16): Área, 1722 → 513 ms con la misma vista.
+- **Equilibrado y Rendimiento quedan como antes** (Lambert, sin antirrepetición), dentro de la variación de ±10 % entre tomas. La excepción es Colosos (+13–20 %): coste por píxel de una sola vista con la estatua delante, con la geometría idéntica capa a capa (`CALLS=1`). En Lambert la estatua ya no carga mapa normal.
+- **El Bosque Hundido cuesta menos de la mitad en Alto.** Era la escena más cara del juego. El sol vale 0 bajo tierra, pero su mapa de sombras se recalculaba cada fotograma con 548k triángulos de árboles; además, los árboles del paquete se dibujaban completos a cualquier distancia.
+- **Texturas:** con la carga perezosa sólo se bajan las fotos del perfil y de lo que se ve, así que hay menos texturas en memoria que antes (177 frente a 207 en el Área).
+- **En un teléfono:** la calidad automática pone Equilibrado en las GPU de gama media (Adreno 640–729, Mali-G7x), y ahí el coste no cambia. Alto/Ultra son para gama alta, y la adaptación dinámica baja la resolución si caen los FPS. Si Alto aguanta en un teléfono concreto sólo se sabe midiendo en él (§12).
 
 ## 6. Recursos incorporados y licencias
 

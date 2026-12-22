@@ -758,7 +758,8 @@ export class Renderer {
       if (srgb) m.map = t; else { m.normalMap = t; m.normalScale.set(0.8, 0.8); }
       m.needsUpdate = true;
     });
-    load('d', true); load('n', false);
+    load('d', true);
+    if (this.surf?.level?.std) load('n', false);   // relieve sólo con material físico (Alto/Ultra): en Lambert se paga por píxel
     return m;
   }
 

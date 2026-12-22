@@ -58,7 +58,7 @@ await page.evaluate((pr) => {
         const a = k / 24 * Math.PI * 2, x = tx + Math.cos(a) * d, y = ty + Math.sin(a) * d;
         if (x < 1 || y < 1 || x > w.W - 2 || y > w.H - 2) continue;
         if (w.region[f][Math.floor(y) * w.W + Math.floor(x)] !== s.n || w.circleBlocked(f, x, y, 0.7)) continue;
-        let vis = true; for (let t = 0.05; t < 0.95 && vis; t += 0.02) if (w.circleBlocked(f, x + (tx - x) * t, y + (ty - y) * t, 0.5)) vis = false;
+        let vis = true; for (let t = 0.15; t < 0.85 && vis; t += 0.05) if (w.grid[f][Math.floor(y + (ty - y) * t) * w.W + Math.floor(x + (tx - x) * t)] === 1) vis = false;
         if (vis) return { f, x, y, dir: Math.atan2(ty - y, tx - x), tx, ty };
       }
       return null;
@@ -70,9 +70,9 @@ const DAY = 600;
 const TAKES = [
   // [nombre, hora (cycleT), segundos, expresión del sitio, modo]
   ['galerias-colosos', 300, 7, `(() => { const a = w.sectorById.get('r03.s01'), b = w.sectorById.get('r03.s02'); return __v.toward('r03.s01', (a.center.x + b.center.x) / 2, (a.center.y + b.center.y) / 2); })()`, 'walk'],
-  ['colosos', 300, 7, `(() => { const s = w.sectorById.get('r03.s02'), lm = (w.landmarks || []).find((l) => l.sid === s.id); return __v.toward(s.id, lm.x, lm.y, [18, 22, 14]); })()`, 'orbit'],
-  ['umbral', 300, 6, `(() => { const s = w.sectorById.get('r03.s06'), lm = (w.landmarks || []).find((l) => l.sid === s.id); return __v.toward(s.id, lm.x, lm.y); })()`, 'walk'],
-  ['lluvia', 520, 6, `(() => { const s = w.sectorById.get('r03.s05'), lm = (w.landmarks || []).find((l) => l.sid === s.id); return __v.toward(s.id, lm.x, lm.y); })()`, 'walk', { rain: 1 }],
+  ['colosos', 300, 7, `(() => { const s = w.sectorById.get('r03.s02'), lm = (w.landmarks || []).find((l) => l.sid === s.id) || s.center; return __v.toward(s.id, lm.x, lm.y, [18, 22, 14]); })()`, 'orbit'],
+  ['umbral', 300, 6, `(() => { const s = w.sectorById.get('r03.s06'), lm = (w.landmarks || []).find((l) => l.sid === s.id) || s.center; return __v.toward(s.id, lm.x, lm.y); })()`, 'walk'],
+  ['lluvia', 520, 6, `(() => { const s = w.sectorById.get('r03.s05'), lm = (w.landmarks || []).find((l) => l.sid === s.id) || s.center; return __v.toward(s.id, lm.x, lm.y); })()`, 'walk', { rain: 1 }],
 ];
 
 for (const [name, cyc, secs, expr, mode, opt = {}] of TAKES) {
@@ -102,7 +102,7 @@ for (const [name, cyc, secs, expr, mode, opt = {}] of TAKES) {
   const N = Math.round(secs * FPS);
   for (let i = 0; i < N; i++) {
     await page.evaluate((i, N, mode, cyc, FPS) => {
-      const g = window.__maze.game, R = g.renderer, p = g.player, { sp, opt } = window.__take, dt = 1 / FPS, k = i / N;
+      const g = window.__maze.game, R = g.renderer, p = g.player, w = g.world, { sp, opt } = window.__take, dt = 1 / FPS, k = i / N;
       g.cycleT = cyc + i * dt * 0.5;
       const c = g.companion; if (c) { c.x = p.x - Math.cos(sp.dir) * 60; c.y = p.y - Math.sin(sp.dir) * 60; c.fl = p.floor; c.vx = c.vy = 0; }
       g.rain = opt.rain || 0; if (opt.rain) R._wet = 0.95;
@@ -110,7 +110,8 @@ for (const [name, cyc, secs, expr, mode, opt = {}] of TAKES) {
         // andar hacia el objetivo con el joystick (el juego mueve y anima el cuerpo); se para
         // a 4 u del objetivo
         const inp = g.input, left = Math.hypot(sp.tx - p.x, sp.ty - p.y);
-        inp.moveX = 0; inp.moveY = left > 4 && k > 0.06 ? -1 : 0; inp.trot = true; inp.run = false;
+        const ahead = w.circleBlocked(p.floor, p.x + Math.cos(p.dir) * 1.2, p.y + Math.sin(p.dir) * 1.2, 0.5);
+        inp.moveX = 0; inp.moveY = left > 4 && k > 0.06 && !ahead ? -1 : 0; inp.trot = true; inp.run = false;
         if ('camYaw' in p) p.camYaw = sp.dir;
       } else {
         // giro de cámara: barrido de −35° a +35° alrededor de la dirección al coloso
