@@ -393,7 +393,7 @@ export function buildActor(kind, opts = {}) {
     pelvisRest: pelvis.position.clone(),
     // huesos que se retocan después del mezclador (ver applyMixer)
     touched: ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', 'clavicle_l', 'clavicle_r', 'upperarm_l', 'lowerarm_l', 'hand_l',
-      'upperarm_r', 'lowerarm_r', 'hand_r'].concat(fingers ? [...fingers.r, ...fingers.l].map((f) => f.b.name) : [])
+      'upperarm_r', 'lowerarm_r', 'hand_r', 'thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r'].concat(fingers ? [...fingers.r, ...fingers.l].map((f) => f.b.name) : [])
       .map((n) => ({ b: B(n), q: B(n).quaternion.clone(), p: B(n).position.clone() })),
     hips, spine, head: headA, chest: spine, armL, armR, legL, legR, bag, weapons, quiver, sockets, offSockets, gripIds, stows, fingers,
     hairMat: meshes.hair[0]?.material || null, sleeves: [], outfit: { torso: [], arms: [], legs: [] },
@@ -471,6 +471,256 @@ function twoBoneIK(a, b, c, T, pole, k) {
   _qd.setFromUnitVectors(C2.sub(B2).normalize(), Wd.sub(B2).normalize());
   if (k < 1) _qd.slerp(_q.identity(), 1 - k);
   rotWorld(b, _qd);
+}
+
+/* ------------------------------------------------------------ M14 §3–§4: pies sobre el suelo
+   Después de animar (y de vestir el cuerpo Tripo), cada pie se apoya en la superficie que tiene debajo: el
+   peldaño, la plataforma o el suelo (g.userData.suelo(x, y, z) → altura en unidades del juego, x/y del juego =
+   x/z del mundo). El cuerpo baja lo que pida el pie más bajo (como una persona que baja un peldaño: la pierna de
+   apoyo se flexiona y el centro de masas desciende) y la otra pierna se dobla para su pie, con IK de dos huesos y
+   la rodilla hacia delante. Durante el balanceo el pie conserva su altura sobre su propio suelo (no tropieza con el
+   borde) y los cambios se suavizan (sin saltos). Fuera en el aire, trepando, rodando, sentado o muerto. */
+const _pf = new THREE.Vector3(), _pk = new THREE.Vector3(), _pT = new THREE.Vector3(), _pP = new THREE.Vector3();
+export function pisarSuelo(g, p, dt) {
+  const u = g.userData, suelo = u.suelo;
+  if (!u.actor || !suelo || u.look) return;
+  if (!u._legs) {
+    const B = (n) => u.root.getObjectByName(n);
+    u._legs = ['l', 'r'].map((s) => ({ a: B('thigh_' + s), b: B('calf_' + s), c: B('foot_' + s), d: 0 }));
+    u._rootY = u.root.position.y;
+  }
+  const L = u._legs;
+  if (L.some((l) => !l.a || !l.b || !l.c)) return;
+  const mv = p.mv;
+  const on = (!mv || (mv.st === 'ground' && !mv.act && !(mv.landT > 0))) && !p.dodge && !p.resting && !(p.health <= 0) && !p.swim;
+  u._pisaK = (u._pisaK ?? 0) + ((on ? 1 : 0) - (u._pisaK ?? 0)) * Math.min(1, dt * 10);
+  const k = u._pisaK;
+  const baseY = g.position.y;
+  const vBaja = 16 + 26 * Math.min(1, (p.speedNow || 0) / 5);
+  for (const l of L) {
+    l.c.getWorldPosition(_pf);
+    const d = Math.max(-0.45, Math.min(0.45, suelo(_pf.x, _pf.z, baseY + 0.45) - baseY));
+    // sube enseguida (el pie nunca se mete en el peldaño); al bajar, suave, menos cuanto más deprisa se va
+    l.d = Math.abs(d - l.d) > 0.6 ? d : l.d + (d - l.d) * Math.min(1, dt * (d > l.d ? 45 : vBaja));
+  }
+  const drop = Math.min(0, L[0].d, L[1].d) * k;
+  u.root.position.y = u._rootY + drop / (g.scale.y || 1);
+  u.pisa = { drop, dl: L[0].d * k, dr: L[1].d * k };   // diagnóstico y pruebas
+  if (k < 0.01) return;
+  g.updateMatrixWorld(true);
+  // la rodilla mira hacia delante del cuerpo
+  const by = p.body ?? p.dir ?? 0;
+  _pP.set(Math.cos(by), 0, Math.sin(by));
+  for (const l of L) {
+    const lift = l.d * k - drop;   // cuánto más arriba que el apoyo más bajo
+    if (lift < 0.004) continue;
+    l.c.getWorldPosition(_pT); _pT.y += lift;
+    twoBoneIK(l.a, l.b, l.c, _pT, _pP, 1);
+  }
+}
+
+/* ------------------------------------------------------------ M14 §5: trepar con contactos reales
+   Después de la animación base, manos y pies se agarran a puntos fijos de la pared (o del borde) con IK de dos
+   huesos. Trepando, cada extremidad conserva su asidero mientras el cuerpo se mueve y, cuando se aleja demasiado
+   de su sitio, salta al siguiente (por encima, por debajo o de lado, según hacia dónde se va) describiendo un arco
+   que se separa de la pared. Se mueven en diagonal y por turnos: mano izquierda con pie derecho y mano derecha con
+   pie izquierdo; nunca los cuatro a la vez. Colgado, las dos manos sujetan el borde y los pies se apoyan en el muro.
+   Al subir el borde (ledgeUp, mantle) las manos siguen en el canto hasta que el cuerpo pasa por encima, y al
+   superar un muro bajo (vault) una mano se apoya en lo alto. Los asideros son de mundo: no resbalan. */
+const _tw = { A: new THREE.Vector3(), B: new THREE.Vector3(), n: new THREE.Vector3(), R: new THREE.Vector3(), T: new THREE.Vector3(),
+  P: new THREE.Vector3(), I: new THREE.Vector3(), V: new THREE.Vector3(), S: new THREE.Vector3() };
+const TREPA = new Set(['climb', 'hang', 'ledgeUp', 'mantle', 'vault']);
+const PAREJA = { lh: 'rf', rf: 'lh', rh: 'lf', lf: 'rh' };
+export function treparPose(g, p, dt) {
+  const u = g.userData, mv = p.mv;
+  if (!u.actor || u.look || !u.root) return;
+  const on = !!mv && TREPA.has(mv.st) && !!mv.act && !(p.health <= 0);
+  const st = on ? mv.st : u._trep?.st;   // al acabar, los pesos se desvanecen con la última postura
+  u._trepK = (u._trepK ?? 0) + ((on ? 1 : 0) - (u._trepK ?? 0)) * Math.min(1, dt * (on ? 30 : 14));
+  const K = u._trepK;
+  if (!on) { if (K < 0.02) { u._trep = null; return; } }
+  if (!u._trepL) {
+    const B = (n) => u.root.getObjectByName(n);
+    u._trepL = {
+      lh: { a: B('upperarm_l'), b: B('lowerarm_l'), c: B('hand_l'), s: -1, mano: true },
+      rh: { a: B('upperarm_r'), b: B('lowerarm_r'), c: B('hand_r'), s: 1, mano: true },
+      lf: { a: B('thigh_l'), b: B('calf_l'), c: B('foot_l'), s: -1, mano: false },
+      rf: { a: B('thigh_r'), b: B('calf_r'), c: B('foot_r'), s: 1, mano: false },
+    };
+  }
+  const L = u._trepL;
+  if (Object.values(L).some((l) => !l.a || !l.b || !l.c)) return;
+  g.updateMatrixWorld(true);
+  const W = _tw, r = mv?.act || u._trep?.r;
+  if (!r) return;
+  const S = u._trep && (u._trep.r === r || !on) ? u._trep : (u._trep = { r, st, limbs: {}, t: 0 });
+  const cambio = S.stPrev !== st; S.stPrev = st; S.st = st; S.t += dt;
+  // la pared: normal hacia fuera (mundo x,z = juego x,y) y un punto de su cara
+  const nx = mv?.nx ?? S.nx ?? 0, ny = mv?.ny ?? S.ny ?? 0; S.nx = nx; S.ny = ny;
+  W.n.set(nx, 0, ny);
+  const face = r.face || (r.ft ? { x: Math.max(r.ft.x0, Math.min(r.ft.x1, p.x)), y: Math.max(r.ft.y0, Math.min(r.ft.y1, p.y)) } : { x: p.x, y: p.y });
+  const sc = g.scale.y || 1;
+  const B0 = W.B.copy(g.position);                   // pies del personaje (mundo)
+  // derecha del cuerpo, de los hombros
+  wpos(L.rh.a, W.A); wpos(L.lh.a, W.R); W.R.subVectors(W.A, W.R); W.R.y = 0;
+  if (W.R.lengthSq() < 1e-6) W.R.set(-ny, 0, nx); W.R.normalize();
+  const enPared = (v, off) => { const d = (v.x - face.x) * nx + (v.z - face.y) * ny; return v.addScaledVector(W.n, off - d); };
+  // velocidad del cuerpo según el juego (no la altura visual suavizada); sin avance de tiempo, la última
+  const vel = W.V.copy(S.vel || W.V.set(0, 0, 0));
+  W.S.set(p.x, p.z || 0, p.y);
+  if (S.prev && dt > 1e-4) { vel.subVectors(W.S, S.prev).divideScalar(dt); if (vel.length() > 1.6) vel.setLength(1.6); }
+  S.prev = (S.prev || new THREE.Vector3()).copy(W.S); S.vel = (S.vel || new THREE.Vector3()).copy(vel);
+  // asideros dibujados (parkour3d climbFace): columnas a0+0.45+0.7i a lo largo de la cara, filas z=0.45+0.55j
+  const ftC = r.ft, alongX = Math.abs(ny) > 0.5, torre = ftC?.style === 'tower';
+  const asidero = (out, mano, off) => {
+    if (!ftC) return enPared(out, off);
+    const a0 = alongX ? ftC.x0 : ftC.y0, a1 = alongX ? ftC.x1 : ftC.y1;
+    let a = alongX ? out.x : out.z;
+    const nc = Math.max(0, Math.floor((a1 - 0.3 - (a0 + 0.45)) / 0.7 - 1e-6));
+    const ci = Math.max(0, Math.min(nc, Math.round((a - a0 - 0.45) / 0.7)));
+    const col = a0 + 0.45 + 0.7 * ci, half = torre ? 0.24 : 0.07;
+    a = Math.max(col - half, Math.min(col + half, a));
+    const nz = Math.max(0, Math.floor((ftC.h - 0.15 - 0.45) / 0.55 - 1e-6));
+    const j = Math.round((out.y - 0.45) / 0.55);
+    if (j >= 0 || mano) out.y = 0.45 + 0.55 * Math.max(0, Math.min(nz, j)) + (mano ? 0.03 : 0.05);
+    if (alongX) out.x = a; else out.z = a;
+    return enPared(out, off);
+  };
+  const ideal = (key, out, ahead = 0) => {
+    const l = L[key];
+    if (st === 'climb') {
+      out.copy(B0).addScaledVector(vel, ahead).addScaledVector(W.R, l.s * (l.mano ? 0.2 : 0.15));
+      out.y += (l.mano ? 1.55 : 0.45) * sc;
+      return asidero(out, l.mano, l.mano ? 0.07 : 0.1);
+    }
+    if (st === 'hang' || st === 'ledgeUp' || st === 'mantle') {
+      if (l.mano) { out.copy(B0).addScaledVector(W.R, l.s * 0.24); out.y = r.h + 0.03; return enPared(out, -0.07); }
+      out.copy(B0).addScaledVector(W.R, l.s * 0.15); out.y += 0.42 * sc; return enPared(out, 0.1);
+    }
+    return null;
+  };
+  const busy = (key) => S.limbs[key]?.mov;
+  // ---- trepando: cada extremidad en su asidero, por turnos y en diagonal
+  if (st === 'climb') {
+    const tired = p.stamina <= 0;
+    for (const key of ['lh', 'rh', 'lf', 'rf']) {
+      const Lm = S.limbs[key] || (S.limbs[key] = { A: wpos(L[key].c, new THREE.Vector3()), F: new THREE.Vector3(), To: new THREE.Vector3(), mov: 0, init: false });
+      ideal(key, W.I);
+      if (!Lm.init) { Lm.init = true; Lm.F.copy(Lm.A); Lm.To.copy(W.I); Lm.mov = 1e-4; }   // de donde esté al primer asidero
+      if (Lm.mov > 0) {
+        Lm.mov = Math.min(1, Lm.mov + dt / (tired ? 0.36 : 0.2));
+        const e = Lm.mov * Lm.mov * (3 - 2 * Lm.mov);
+        Lm.A.lerpVectors(Lm.F, Lm.To, e).addScaledVector(W.n, 0.13 * Math.sin(Math.PI * Lm.mov));
+        if (Lm.mov >= 1) { Lm.mov = 0; Lm.A.copy(Lm.To); Lm.n = (Lm.n || 0) + 1; }
+      }
+    }
+    // ¿quién se mueve? la pareja diagonal que más lejos tenga su asidero, si la otra está quieta
+    const err = (key) => { ideal(key, W.I); return W.I.distanceTo(S.limbs[key].A); };
+    const moving = ['lh', 'rh', 'lf', 'rf'].some(busy);
+    if (!moving && on) {
+      const pairs = [['lh', 'rf'], ['rh', 'lf']].map((pr) => ({ pr, e: Math.max(err(pr[0]), err(pr[1]) * 1.15) }));
+      pairs.sort((a, b) => b.e - a.e);
+      // por turnos: tras mover una pareja va la otra; la misma sólo repite si la otra ya está en su sitio
+      const otra = pairs.find((x) => x.pr[0] !== S.last), misma = pairs.find((x) => x.pr[0] === S.last);
+      const pick = !S.last ? pairs[0] : otra.e > 0.22 ? otra : misma.e > 0.5 ? misma : { e: 0 };
+      if (pick.pr && pick.e > (S.last ? 0.22 : 0.3)) {
+        for (const key of pick.pr) {
+          const Lm = S.limbs[key];
+          Lm.F.copy(Lm.A); ideal(key, Lm.To, 0.35);   // se anticipa al movimiento, siempre a un asidero
+          Lm.mov = 1e-4;
+        }
+        S.last = pick.pr[0];
+        S.cambios = (S.cambios || 0) + 1;
+      }
+    }
+  } else if (st === 'hang' || st === 'ledgeUp' || st === 'mantle') {
+    // las manos van al canto (desde donde estén: alcanzar el borde) y se quedan; colgado, los pies buscan el muro
+    for (const key of ['lh', 'rh', 'lf', 'rf']) {
+      const l = L[key];
+      const Lm = S.limbs[key] || (S.limbs[key] = { A: wpos(l.c, new THREE.Vector3()), F: new THREE.Vector3(), To: new THREE.Vector3(), mov: 0, init: true });
+      if (on && (cambio || !Lm.borde) && (l.mano || st === 'hang')) {
+        Lm.F.copy(Lm.A); ideal(key, Lm.To); Lm.mov = 1e-4; Lm.borde = true;
+      }
+      if (Lm.mov > 0) {
+        // al subirse a una plataforma las manos se plantan enseguida (el cuerpo sube detrás de ellas)
+        const tAlc = l.mano ? (st === 'mantle' ? Math.min(0.18, (mv?.dur || 0.6) * 0.12) : 0.18) : 0.25;
+        Lm.mov = Math.min(1, Lm.mov + dt / tAlc);
+        const e = Lm.mov * Lm.mov * (3 - 2 * Lm.mov);
+        Lm.A.lerpVectors(Lm.F, Lm.To, e).addScaledVector(W.n, (l.mano ? 0.1 : 0.06) * Math.sin(Math.PI * Lm.mov));
+        if (Lm.mov >= 1) { Lm.mov = 0; Lm.A.copy(Lm.To); }
+      } else if (!l.mano && st === 'hang') ideal(key, Lm.A);
+    }
+  }
+  // ---- pesos: manos en el borde hasta que el cuerpo pasa por encima; pies sólo colgado y trepando
+  const kAct = mv?.dur ? Math.min(1, (mv.t || 0) / mv.dur) : st === 'ledgeUp' ? Math.min(1, (mv?.t || 0) / 0.95) : 0;
+  const wMano = st === 'climb' || st === 'hang' ? 1 : st === 'ledgeUp' ? 1 - sstep(0.6, 0.85, kAct) : st === 'mantle' ? 1 - sstep(0.55, 0.8, kAct) : 0;
+  const wPie = st === 'climb' ? 1 : st === 'hang' ? 0.85 : 0;
+  // ---- superar un muro bajo: la mano izquierda se apoya en lo alto, en medio del recorrido, y no se mueve
+  if (st === 'vault') {
+    const kv = on ? Math.min(1, (mv.t || 0) / (mv.dur || 0.5)) : 1;
+    S.wv = r.ft ? sstep(0.06, 0.22, kv) * (1 - sstep(0.55, 0.72, kv)) : 0;
+    if (!S.apoyo && S.wv > 0.01 && mv?.sx != null) {
+      const ft = r.ft, mx = (mv.sx + r.to.x) / 2, my = (mv.sy + r.to.y) / 2;
+      W.S.set(mx, 0, my).addScaledVector(W.R, -0.17);
+      S.apoyo = new THREE.Vector3(Math.max(ft.x0 + 0.06, Math.min(ft.x1 - 0.06, W.S.x)), r.h + 0.03, Math.max(ft.y0 + 0.06, Math.min(ft.y1 - 0.06, W.S.z)));
+    }
+  }
+  // ---- alcance: la animación base no sabe dónde está el canto. Si una mano no llega a su agarre, el cuerpo
+  //      (todo el esqueleto) se desplaza lo justo hacia él: sube al colgarse, se acerca y se queda bajo al
+  //      subirse a una plataforma, se agacha sobre el muro bajo al superarlo. Máx. 0,7 m y suavizado.
+  const objetivo = W.I.set(0, 0, 0);
+  const pide = (l, T, w) => {
+    if (w < 0.01) return;
+    if (!l.len) l.len = wpos(l.a, W.T).distanceTo(wpos(l.b, W.S)) + W.S.distanceTo(wpos(l.c, W.P));
+    wpos(l.a, W.T);
+    W.S.subVectors(T, W.T);
+    const d = W.S.length(), R = l.len * 0.96;
+    if (d <= R) return;
+    W.S.multiplyScalar((1 - R / d) * w);
+    if (W.S.lengthSq() > objetivo.lengthSq()) objetivo.copy(W.S);
+  };
+  // al empujar (segunda mitad de plataforma y muro bajo) el cuerpo ya sube por encima de las manos: los brazos
+  // se estiran hacia abajo y el esqueleto vuelve poco a poco a su sitio
+  const kEmp = st === 'mantle' ? 1 - sstep(0.3, 0.65, kAct) : 1;
+  if (st === 'vault') { if (S.apoyo) pide(L.lh, S.apoyo, (S.wv || 0) * (1 - sstep(0.5, 0.7, kAct))); }
+  else for (const key of ['lh', 'rh']) if (S.limbs[key]) pide(L[key], S.limbs[key].A, wMano * kEmp);
+  if (objetivo.length() > 0.7) objetivo.setLength(0.7);
+  S.corr = (S.corr || new THREE.Vector3()).lerp(objetivo, Math.min(1, dt * 14));
+  if (!u._trepBase) u._trepBase = u.root.position.clone();
+  // (pisarSuelo ya repuso la altura del esqueleto este fotograma; sin suelo conocido se parte de la original)
+  const baseY = u.suelo && u._rootY != null ? u.root.position.y : u._trepBase.y;
+  u.root.position.set(u._trepBase.x, baseY, u._trepBase.z);
+  if (S.corr.lengthSq() > 1e-6) {
+    const par = u.root.parent;
+    W.T.copy(u.root.position); par.localToWorld(W.T);
+    W.T.addScaledVector(S.corr, K);
+    par.worldToLocal(W.T); u.root.position.copy(W.T);
+    g.updateMatrixWorld(true);
+  }
+  if (st === 'vault') {
+    if (S.apoyo && S.wv > 0.01) {
+      const l = L.lh;
+      W.P.copy(W.R).multiplyScalar(-1).addScaledVector(UP, -0.6);
+      twoBoneIK(l.a, l.b, l.c, S.apoyo, W.P, S.wv * K);
+    }
+    u.trepa = { st, apoyo: S.wv * K, lift: +(S.corr.length() * K).toFixed(3) };
+    return;
+  }
+  // ---- IK
+  const info = { st, manos: [], pies: [], cambios: S.cambios || 0, lift: +(S.corr.length() * K).toFixed(3) };
+  for (const key of ['lh', 'rh', 'lf', 'rf']) {
+    const l = L[key], Lm = S.limbs[key]; if (!Lm) continue;
+    const w = (l.mano ? wMano : wPie) * K;
+    if (w < 0.01) continue;
+    if (l.mano) W.P.copy(W.R).multiplyScalar(l.s * 0.9).addScaledVector(UP, -1).addScaledVector(W.n, 0.4);
+    else W.P.copy(W.n).multiplyScalar(-1).addScaledVector(W.R, l.s * 0.25);
+    W.T.copy(Lm.A);
+    twoBoneIK(l.a, l.b, l.c, W.T, W.P, w);
+    wpos(l.c, W.S);
+    (l.mano ? info.manos : info.pies).push({ d: +W.S.distanceTo(W.T).toFixed(3), mov: Lm.mov > 0, pared: +(((W.S.x - face.x) * nx + (W.S.z - face.y) * ny)).toFixed(3) });
+  }
+  if (u._fingers?.l) { /* la capa de agarre cierra los dedos cuando hay arma; aquí no hay */ }
+  u.trepa = info;
 }
 
 /* ------------------------------------------------------------ golpes */
@@ -576,7 +826,8 @@ export function scriptPose(p, u) {
     case 'mantle': return { clip: 'ClimbUp_1m_RM', t: 0.1 + 0.88 * k };
     case 'ledgeUp': return { clip: 'ClimbUp_1m_RM', t: 0.25 + 0.73 * Math.min(1, mv.t / 0.95) };
     case 'hang': return { clip: 'ClimbUp_1m_RM', t: 0.06 };
-    case 'climb': return { clip: 'ClimbUp_1m_RM', t: 0.04 + 0.22 * (0.5 + 0.5 * Math.sin((p.z || 0) * 5.5)) };
+    // M14 §5: postura fija de pared; manos y pies los pone treparPose sobre asideros reales (antes el clip oscilaba)
+    case 'climb': return { clip: 'ClimbUp_1m_RM', t: 0.06 };
     case 'roll': return { clip: 'Roll', t: 0.08 + 0.85 * (1 - mv.landT / (mv.landDur || 0.24)) };
     case 'land': case 'landHard': return { clip: 'Jump_Land', t: Math.min(0.97, 0.05 + 0.9 * (1 - mv.landT / (mv.landDur || 0.2))) };
   }

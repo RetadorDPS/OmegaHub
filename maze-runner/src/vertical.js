@@ -110,11 +110,16 @@ export function placeVertical(w, { T }) {
     // a0: coordenada del borde superior (donde empieza la plataforma); los
     // peldaños bajan alejándose en `dir` (+1/−1) a lo largo de `axis`
     const out2 = [];
+    /* M14 §4: peldaños de verdad. Cada caja (0,4 × 0,7) sigue siendo UN rasgo de la capa (mismos ids, mismo
+       recorrido), pero su superficie se reparte en medios peldaños: 2n+1 huellas iguales y 2n+2 contrahuellas de
+       0,2 entre la planta y el suelo (`sub`). groundAt, el dibujo y los pies usan esa superficie. */
+    const nsub = 2 * n + 1, lsub = (n * VERT.tread) / nsub, rsub = top / (nsub + 1);
     for (let k = 0; k < n; k++) {
       const h = +(top - VERT.rise * (k + 1)).toFixed(2);
       const p0 = a0 + dir * k * VERT.tread, p1 = a0 + dir * (k + 1) * VERT.tread;
       const lo = Math.min(p0, p1), hi = Math.max(p0, p1);
-      out2.push(axis === 'x' ? { x0: lo, x1: hi, y0: c0, y1: c1, h } : { y0: lo, y1: hi, x0: c0, x1: c1, h });
+      const sub = { ax: axis, a0, dir, top, l: lsub, r: rsub, n: nsub, s0: k * VERT.tread, s1: (k + 1) * VERT.tread, c0, c1 };
+      out2.push(axis === 'x' ? { x0: lo, x1: hi, y0: c0, y1: c1, h, sub } : { y0: lo, y1: hi, x0: c0, x1: c1, h, sub });
     }
     // recorrido de comprobación: del pie de la escalera (0,8 u fuera) a 1 u dentro de la plataforma
     const cm = (c0 + c1) / 2, foot = a0 + dir * (n * VERT.tread + 0.8), head = a0 - dir * 1.0;

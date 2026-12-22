@@ -2532,7 +2532,23 @@ export class Renderer {
     const localCeil = p.floor === FL.UNDER ? (w.ceilH[p.floor][cy * w.W + cx] || 54) / 16 : 999;
     const targetEye = Math.min(EYE_H, localCeil - 0.18);
     this._eyeY = this._eyeY == null ? targetEye : this._eyeY + (targetEye - this._eyeY) * 0.12;
-    const pz = p.z || 0;                          // M5B: altura sobre el suelo (saltos, plataformas, escalada)
+    // M5B: altura sobre el suelo (saltos, plataformas, escalada). M14 §4: en una escalera el cuerpo sube por la
+    // línea de los peldaños, sin saltos de contrahuella (los pies los pone pisarSuelo, actor3d.js)
+    let pz = p.z || 0;
+    {
+      const rz = (!p.mv || p.mv.st === 'ground') && !p.dodge ? w.pk?.rampaAt?.(p.floor, p.x, p.y) : null;
+      const obj = rz != null && Math.abs(rz - pz) < 0.5 ? rz : pz;
+      const dtz = this._dt ?? 0.016;
+      // en la escalera la rampa ya es continua (y llega a 0 y a la planta en sus extremos): se sigue tal cual;
+      // el suavizado sólo cubre los cambios de fuente (subir a un saliente, aterrizar…)
+      const enRampa = obj === rz;
+      this._pzVis = this._pzVis == null || Math.abs(this._pzVis - obj) > 0.7 || p.mv?.st === 'air' || (enRampa && this._enRampa) ? obj : this._pzVis + (obj - this._pzVis) * Math.min(1, dtz * 16);
+      this._enRampa = enRampa;
+      pz = this._pzVis;
+    }
+    // M14 §4: el suelo bajo cada pie (peldaño, plataforma o suelo) para apoyarlos
+    if (!this.charGroup.userData.suelo) this.charGroup.userData.suelo = (x, y, z) => { const W = this._sueloW; return W?.pk ? W.pk.sueloAt(this._sueloF || 0, x, y, z) : 0; };
+    this._sueloW = w; this._sueloF = p.floor;
 
     // fluidez: leve alabeo al girar (doblar esquinas), FOV que se abre al
     // correr, retroceso al golpear/recibir y sacudida al esquivar
@@ -2561,6 +2577,7 @@ export class Renderer {
     this.charGroup.visible = !(this._esperaActor && !this.charGroup.userData.actor);   // M14 §8
     this.charGroup.position.set(p.x, (p.fallY || 0) + pz, p.y);
     this.charGroup.rotation.y = -(p.body ?? p.dir) + Math.PI / 2;   // M4.1: el cuerpo, no la cámara
+    this.charGroup.userData.tJuego = game.time;   // M14 §5: manos y pies trepando van al ritmo del juego
     this._animateCharacter(p);
 
     // M5B: bajo un techo bajo de la capa de parkour (paso bajo, losa, cobertizo)

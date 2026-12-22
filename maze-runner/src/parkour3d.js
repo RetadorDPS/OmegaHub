@@ -125,13 +125,14 @@ function climbFace(bag, M, ft, side, style) {
   const rope = style === 'tower';
   for (let a = a0 + 0.45; a < a1 - 0.3; a += 0.7) {
     for (let z = 0.45; z < ft.h - 0.15; z += 0.55) {
-      const j = (((s >> ((a * 3 + z * 5) & 15)) & 7) - 3.5) * 0.04;
+      const j = rope ? 0 : (((s >> ((a * 3 + z * 5) & 15)) & 7) - 3.5) * 0.04;   // M14 §5: escala de cuerda con peldaños rectos
       const wx = alongX ? a + j : fx + n[0] * 0.06, wy = alongX ? fy + n[1] * 0.06 : a + j;
       if (rope) { bag.add(M.wood, box(alongX ? 0.62 : 0.08, 0.07, alongX ? 0.08 : 0.62, wx, z, wy)); continue; }
       bag.add(M.hold, box(alongX ? 0.26 : 0.12, 0.09, alongX ? 0.12 : 0.26, wx, z, wy));
     }
     // cuerda o enredadera de arriba abajo
-    const wx = alongX ? a + 0.2 : fx + n[0] * 0.04, wy = alongX ? fy + n[1] * 0.04 : a + 0.2;
+    // M14 §5: en la escala, las dos cuerdas van a los extremos de cada peldaño (antes, 20 cm desplazadas)
+    const wx = alongX ? a + (rope ? 0 : 0.2) : fx + n[0] * 0.04, wy = alongX ? fy + n[1] * 0.04 : a + (rope ? 0 : 0.2);
     if (rope) { bag.add(M.rope, box(0.06, ft.h, 0.06, wx - (alongX ? 0.3 : 0), ft.h / 2, wy - (alongX ? 0 : 0.3))); bag.add(M.rope, box(0.06, ft.h, 0.06, wx + (alongX ? 0.3 : 0), ft.h / 2, wy + (alongX ? 0 : 0.3))); }
     else if (veg || ((s >> (a & 7)) & 1)) vineChain(bag, M, alongX, wx, wy, ft.h * 0.92, s + a * 7);
   }
@@ -399,6 +400,17 @@ function buildFeature(bag, M, ft, kind) {
       break;
     }
     case 'steps': case 'stones': case 'rampart': case 'ledges': {
+      if (ft.sub) {   // M14 §4: escalera de vertical.js: cada caja se dibuja con sus medios peldaños (contrahuella 0,2)
+        const S = ft.sub;
+        for (let j = Math.floor(S.s0 / S.l); j * S.l < S.s1 - 1e-6 && j < S.n; j++) {
+          const sa = Math.max(S.s0, j * S.l), sb = Math.min(S.s1, (j + 1) * S.l);
+          if (sb - sa < 0.01) continue;
+          const hh = S.top - S.r * (j + 1), m = S.a0 + S.dir * (sa + sb) / 2, len = sb - sa, cw = S.c1 - S.c0, cc = (S.c0 + S.c1) / 2;
+          if (S.ax === 'x') { bag.add(M.stone, box(len, hh, cw, m, hh / 2, cc)); bag.add(M.stoneDark, box(len + 0.04, 0.06, cw + 0.06, m, hh - 0.03, cc)); }
+          else { bag.add(M.stone, box(cw, hh, len, cc, hh / 2, m)); bag.add(M.stoneDark, box(cw + 0.06, 0.06, len + 0.04, cc, hh - 0.03, m)); }
+        }
+        break;
+      }
       bag.add(M.stone, box(w, h, d, cx, h / 2, cy));
       bag.add(M.stoneDark, box(w + 0.12, 0.16, d + 0.12, cx, h - 0.08, cy));
       if (ft.style === 'rampart' && h > 1.5) {         // almenas en el borde
