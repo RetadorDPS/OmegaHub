@@ -76,7 +76,8 @@ import { Discovery } from './discovery.js';
 import { dailySeed, randomSeed, seedLabel, makeRng } from './rng.js';
 import * as Store from './storage.js';
 const DEV_COINS = 999999;   // modo desarrollador: «dinero infinito»
-import { PROFILES, resolveProfile } from './profiles.js';
+import { PROFILES, resolveProfile, buildCustomProfile } from './profiles.js';
+import { SURF_LEVELS } from './data/surfaces.js';
 import { Director } from './director.js';
 import { TouchUI, setIcon, weaponIcon } from './touchui.js';
 const SPIT_CTX = { who: 'player', z: 0, crouch: false };   // 6C: choque de proyectiles con la capa de parkour
@@ -133,6 +134,8 @@ export class Game {
     this.canvas = document.getElementById('view');
     this.renderer = new Renderer(this.canvas);
     if (this.renderer.setProfile) this.renderer.onProfileChange = (name) => this.on.profile?.(name, true, true);
+    // EXP-01C §15: aviso al perder/recuperar el contexto gráfico
+    this.renderer.onContextEvent = (kind, down) => this.toast?.(kind === 'lost' ? '⚠ El sistema ha reclamado la memoria gráfica: recuperando la imagen…' : `✔ Imagen recuperada${down ? ` · calidad bajada a ${down} para que no vuelva a pasar` : ''}`, 3);
     this.input = new Input(this.canvas, {
       stick: document.getElementById('stick'),
       knob: document.getElementById('stickKnob'),
@@ -717,10 +720,14 @@ export class Game {
     if (!R) return;
     R.camShake = this.camShake; R.fxAmb = this.fxAmb;
     if (!R.setProfile) return;
+    // EXP-01C §15: «Personalizado» se construye con sus ajustes (gfxC) antes de aplicarlo
+    const ck = s.gfx === 'custom' ? JSON.stringify(s.gfxC || {}) : '';
+    if (s.gfx === 'custom') buildCustomProfile(s.gfxC, SURF_LEVELS);
     const sel = PROFILES[s.gfx] ? s.gfx : 'auto';
     const adaptive = s.gfxAdapt !== false;
-    if (sel !== this._gfxSel || adaptive !== this._gfxAdapt) {
-      this._gfxSel = sel; this._gfxAdapt = adaptive;
+    if (sel !== this._gfxSel || adaptive !== this._gfxAdapt || ck !== this._gfxCk) {
+      this._gfxSel = sel; this._gfxAdapt = adaptive; this._gfxCk = ck;
+      if (sel === 'custom') R.profileName = null;   // se rehace aunque el nombre no cambie
       R.setProfile(resolveProfile(sel), { auto: sel === 'auto', adaptive });
       this.quality = R.quality;
       this.on.profile?.(R.profileName, sel === 'auto');

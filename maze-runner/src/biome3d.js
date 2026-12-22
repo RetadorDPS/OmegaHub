@@ -22,6 +22,7 @@ import * as THREE from '../vendor/three.module.js';
 import { loadNature, natureEnabled } from './nature3d.js';
 import { barkCanvas, leavesCanvas } from './proctex.js';
 import { loadWallFlora, windUniform } from './wallflora3d.js';
+import { wallDecorMaterials } from './walldecor.js';
 import { TERRAIN, BIO_CHUNK } from './biomeworld.js';
 
 const CH = BIO_CHUNK;
@@ -146,13 +147,25 @@ function materials(renderer) {
     };
     m.customProgramCacheKey = () => 'bio-sway-' + k;
   };
+  // EXP-01C §9: verdes naturales. Las hojas del paquete de naturaleza y las
+  // briznas salían con verde de juguete; se apaga la saturación y se baja un
+  // poco el valor en el sombreador (encadenado con el viento).
+  const mute = (m, sat, val) => {
+    const prev = m.onBeforeCompile, key = m.customProgramCacheKey;
+    m.onBeforeCompile = (sh, r) => {
+      prev?.(sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, ${sat.toFixed(2)}) * ${val.toFixed(2)}; }`);
+    };
+    m.customProgramCacheKey = () => key.call(m) + `-mute${sat}`;
+  };
   const stone = new THREE.MeshLambertMaterial({ map: tex('rock_diff.jpg'), normalMap: tex('rock_nor.jpg', false), vertexColors: true });
   stone.normalScale.set(0.9, 0.9);
   const wood = new THREE.MeshLambertMaterial({ map: tex('nat_bark.jpg', true, 1, barkCanvas), vertexColors: true });
   const plant = new THREE.MeshLambertMaterial({ map: tex('nat_leaves.png', true, 1, leavesCanvas), vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide });
-  sway(plant, 0.12);
+  sway(plant, 0.12); mute(plant, 0.66, 0.88);
   const blade = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  sway(blade, 0.1);
+  sway(blade, 0.1); mute(blade, 0.72, 0.92);
   const iron = new THREE.MeshLambertMaterial({ map: tex('metal_rust_diff.jpg'), vertexColors: true });
   const cloth = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   sway(cloth, 0.06);
@@ -165,10 +178,14 @@ function materials(renderer) {
   const c = document.createElement('canvas'); c.width = 32; c.height = 64;
   const cx = c.getContext('2d');
   // degradado en los dos ejes: sin bordes duros (antes parecían cuñas blancas)
+  // EXP-01C: alphaMap lee el canal VERDE, no el alfa. Antes el degradado iba
+  // en el alfa y el verde valía 255 en todo el rectángulo: el haz se veía
+  // como una placa translúcida de bordes rectos. Ahora va en gris, opaco.
+  const gv = (a) => { const v = Math.round(255 * a); return `rgb(${v},${v},${v})`; };
   for (let x = 0; x < 32; x++) {
     const e = Math.sin(Math.PI * (x + 0.5) / 32) ** 2;
     const gr = cx.createLinearGradient(0, 0, 0, 64);
-    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.4, `rgba(255,255,255,${0.8 * e})`); gr.addColorStop(0.85, `rgba(255,255,255,${0.5 * e})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    gr.addColorStop(0, gv(0)); gr.addColorStop(0.4, gv(0.8 * e)); gr.addColorStop(0.85, gv(0.5 * e)); gr.addColorStop(1, gv(0));
     cx.fillStyle = gr; cx.fillRect(x, 0, 1, 64);
   }
   const shaft = new THREE.MeshBasicMaterial({ alphaMap: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, vertexColors: true, opacity: 0.1, fog: true });
@@ -187,7 +204,15 @@ function materials(renderer) {
   }
   const gt = new THREE.CanvasTexture(g); gt.colorSpace = THREE.SRGBColorSpace;
   const glyph = new THREE.MeshLambertMaterial({ map: gt, vertexColors: true });
-  MATS = { stone, wood, plant, blade, iron, cloth, glow, water, shaft, glyph, waterNor: wn };
+  // EXP-01C §9: cortinas de lianas y musgo colgante. Antes eran un plano con el
+  // atlas de copas de árbol (nat_leaves) repetido en mosaico: se veía una
+  // rejilla de rosetas de hojas flotando delante del muro. Ahora usan la
+  // textura de tallos colgantes de walldecor (la misma que las lianas de los
+  // muros), anclados arriba: el viento sólo mueve la parte de abajo.
+  const drape = new THREE.MeshLambertMaterial({ map: wallDecorMaterials().vine.map, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  sway(drape, 0.08);
+  MATS = { stone, wood, plant, blade, iron, cloth, glow, water, shaft, glyph, drape, waterNor: wn };
   for (const [k, m] of Object.entries(MATS)) if (m.isMaterial) m.name = 'bio-' + k;
   return MATS;
 }
@@ -224,6 +249,12 @@ export class BiomeDress {
     this.clear();
   }
 
+  /** EXP-01C: distancia a la que el árbol del paquete pasa al árbol sencillo. Bajo
+      tierra (Bosque Hundido, niebla densa) también en Alto/Ultra: los árboles eran
+      285k de los 428k triángulos de la vista y más allá de ~44 u la niebla ya los
+      vuelve siluetas. En la superficie, lo que diga el perfil (0 = nunca). */
+  _treeNear(f) { return this.treeNear || (f === 1 ? 44 : 0); }
+
   /** Cada fotograma: crea (uno) y libera bloques; aplica oclusión y cercanía. */
   update(cam, floor, vis, day = 1, dt = 0.016) {
     if (!this.ready || !this.bio) return;
@@ -249,7 +280,7 @@ export class BiomeDress {
         const seen = !vis || vis.rectVisible(ix * CH, iy * CH, (ix + 1) * CH, (iy + 1) * CH);
         c2.g.visible = seen && c2.ready !== false;
         if (c2.small) c2.small.visible = d < this.near;
-        if (c2.far) { const nearT = d < this.treeNear; c2.trees.visible = nearT; c2.far.visible = !nearT; }
+        if (c2.far) { const nearT = d < this._treeNear(floor); c2.trees.visible = nearT; c2.far.visible = !nearT; }
       } else if (d < bestD && data.props.length) { bestD = d; best = [ix, iy, key, data]; }
     }
     for (const [key, ch] of this.chunks) {
@@ -301,8 +332,8 @@ export class BiomeDress {
   _build(f, ix, iy, data) {
     const P = prims(), Mt = this.mats, w = this.world, bio = this.bio;
     const big = {}, small = {}, far = {};
-    const lod = this.treeNear > 0;   // perfiles modestos: árbol sencillo de lejos (ver bioTreeNear)
-    const acc = (set, name) => set[name] || (set[name] = new Acc(name === 'plant' || name === 'blade' || name === 'cloth'));
+    const lod = this._treeNear(f) > 0;   // perfiles modestos: árbol sencillo de lejos (ver bioTreeNear)
+    const acc = (set, name) => set[name] || (set[name] = new Acc(name === 'plant' || name === 'blade' || name === 'cloth' || name === 'drape'));
     const inst = new Map();     // pieza de naturaleza → [matrices, color]
     const put = (lib, name, m4, tint, isSmall) => {
       if (!lib?.[name]) return false;
@@ -402,13 +433,13 @@ export class BiomeDress {
           const hgt = Math.min(pr.wh || 8, 3 + (v % 5)), wid = 1 + (v % 3) * 0.5;
           const top = Math.min((pr.wh || 8) - 0.1, (pr.z || 2) + hgt * 0.5);
           const bot = Math.max(0.3, top - hgt);
-          acc(big, 'plant').add(P.plane, M(x - (pr.dx || 0) * 0.04, bot, z - (pr.dy || 0) * 0.04, a, wid, top - bot, 1), [0.13, 0.19, 0.08], (y) => (1 - y) * 0.6, wid * 1.4, (top - bot) * 1.4);
+          acc(big, 'drape').add(P.plane, M(x - (pr.dx || 0) * 0.04, bot, z - (pr.dy || 0) * 0.04, a, wid, top - bot, 1), [0.64, 0.7, 0.54], (y) => (1 - y) * 0.6, wid / 2.2, (top - bot) / 2.6);
           break;
         }
         case 'mossDrape': {
           const wh = pr.wh || 8, hgt = 1.4 + (v % 4) * 0.45, wid = 1.2 + (v % 3) * 0.4;
-          const tone = pr.b === 'pantano' ? [0.1, 0.13, 0.06] : [0.13, 0.19, 0.08];
-          acc(big, 'plant').add(P.plane, M(x - (pr.dx || 0) * 0.05, wh - hgt, z - (pr.dy || 0) * 0.05, a, wid, hgt + 0.15, 1), tone, (y) => (1 - y), wid * 1.6, hgt * 1.6);
+          const tone = pr.b === 'pantano' ? [0.56, 0.6, 0.44] : [0.66, 0.74, 0.54];
+          acc(big, 'drape').add(P.plane, M(x - (pr.dx || 0) * 0.05, wh - hgt, z - (pr.dy || 0) * 0.05, a, wid, hgt + 0.15, 1), tone, (y) => (1 - y), wid / 2.2, (hgt + 0.15) / 2.6);
           break;
         }
         case 'reeds': {

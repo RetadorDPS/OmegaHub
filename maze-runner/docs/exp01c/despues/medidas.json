@@ -1,0 +1,433 @@
+{
+ "seed": 20261221,
+ "profile": "alto",
+ "viewport": [
+  1280,
+  640
+ ],
+ "swiftshader": true,
+ "date": "2026-12-22T04:40:25.833Z",
+ "rows": [
+  {
+   "name": "area-manana",
+   "hour": "manana",
+   "at": [
+    195,
+    177,
+    0
+   ],
+   "f": 0,
+   "ms": 708,
+   "calls": 327,
+   "tris": 160939,
+   "geos": 420,
+   "tex": 177,
+   "progs": 81,
+   "heapMB": 149,
+   "px": 1,
+   "cycleT": 120.03333333333333,
+   "night": false
+  },
+  {
+   "name": "area-mediodia",
+   "hour": "mediodia",
+   "at": [
+    195,
+    177,
+    0
+   ],
+   "f": 0,
+   "ms": 703.9,
+   "calls": 327,
+   "tris": 160939,
+   "geos": 425,
+   "tex": 177,
+   "progs": 81,
+   "heapMB": 158,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "area-tarde",
+   "hour": "tarde",
+   "at": [
+    195,
+    177,
+    0
+   ],
+   "f": 0,
+   "ms": 716.3,
+   "calls": 326,
+   "tris": 161133,
+   "geos": 454,
+   "tex": 177,
+   "progs": 82,
+   "heapMB": 166,
+   "px": 1,
+   "cycleT": 520.0333333333333,
+   "night": false
+  },
+  {
+   "name": "area-noche",
+   "hour": "noche",
+   "at": [
+    195,
+    177,
+    0
+   ],
+   "f": 0,
+   "ms": 661.9,
+   "calls": 321,
+   "tris": 156611,
+   "geos": 451,
+   "tex": 178,
+   "progs": 82,
+   "heapMB": 164,
+   "px": 1,
+   "cycleT": 620.0333333333333,
+   "night": true
+  },
+  {
+   "name": "corredor-r1",
+   "hour": "mediodia",
+   "at": [
+    143.5,
+    8.5,
+    3.01
+   ],
+   "f": 0,
+   "ms": 598.6,
+   "calls": 134,
+   "tris": 117860,
+   "geos": 474,
+   "tex": 185,
+   "progs": 87,
+   "heapMB": 191,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "galerias",
+   "hour": "mediodia",
+   "at": [
+    765,
+    69,
+    -1.57
+   ],
+   "f": 0,
+   "ms": 655,
+   "calls": 276,
+   "tris": 165587,
+   "geos": 780,
+   "tex": 210,
+   "progs": 95,
+   "heapMB": 199,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "galerias-colosos",
+   "hour": "mediodia",
+   "at": [
+    815.5,
+    80.5,
+    3.01
+   ],
+   "f": 0,
+   "ms": 545.9,
+   "calls": 199,
+   "tris": 163204,
+   "geos": 877,
+   "tex": 217,
+   "progs": 96,
+   "heapMB": 202,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "colosos",
+   "hour": "mediodia",
+   "at": [
+    1071,
+    111,
+    3.14
+   ],
+   "f": 0,
+   "ms": 761.8,
+   "calls": 298,
+   "tris": 264624,
+   "geos": 612,
+   "tex": 132,
+   "progs": 77,
+   "heapMB": 178,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "verdugo",
+   "hour": "mediodia",
+   "at": [
+    1079,
+    229.09,
+    -2.09
+   ],
+   "f": 0,
+   "ms": 708.3,
+   "calls": 417,
+   "tris": 149960,
+   "geos": 1154,
+   "tex": 228,
+   "progs": 99,
+   "heapMB": 220,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "murallas",
+   "hour": "mediodia",
+   "at": [
+    746.5,
+    110.5,
+    0
+   ],
+   "f": 0,
+   "ms": 535.3,
+   "calls": 184,
+   "tris": 87477,
+   "geos": 892,
+   "tex": 228,
+   "progs": 99,
+   "heapMB": 251,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "distrito",
+   "hour": "mediodia",
+   "at": [
+    746.5,
+    260.5,
+    1.57
+   ],
+   "f": 0,
+   "ms": 622.5,
+   "calls": 218,
+   "tris": 131259,
+   "geos": 1044,
+   "tex": 246,
+   "progs": 101,
+   "heapMB": 213,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "umbral",
+   "hour": "mediodia",
+   "at": [
+    1059,
+    549,
+    3.14
+   ],
+   "f": 0,
+   "ms": 886.9,
+   "calls": 262,
+   "tris": 202988,
+   "geos": 450,
+   "tex": 130,
+   "progs": 78,
+   "heapMB": 291,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "bosque-hundido",
+   "hour": "mediodia",
+   "at": [
+    975,
+    429,
+    3.14
+   ],
+   "f": 1,
+   "ms": 1148.9,
+   "calls": 362,
+   "tris": 284423,
+   "geos": 701,
+   "tex": 157,
+   "progs": 90,
+   "heapMB": 187,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "sala-oculta",
+   "hour": "mediodia",
+   "at": [
+    891.5,
+    51.5,
+    4.06
+   ],
+   "f": 0,
+   "ms": 504.1,
+   "calls": 71,
+   "tris": 69430,
+   "geos": 858,
+   "tex": 253,
+   "progs": 107,
+   "heapMB": 199,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "refugio",
+   "hour": "mediodia",
+   "at": [
+    1134.5,
+    596.5,
+    0
+   ],
+   "f": 0,
+   "ms": 488.2,
+   "calls": 74,
+   "tris": 91549,
+   "geos": 742,
+   "tex": 253,
+   "progs": 107,
+   "heapMB": 208,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "escalera-casa",
+   "hour": "mediodia",
+   "at": [
+    882.9,
+    311.95,
+    -1.57
+   ],
+   "f": 0,
+   "ms": 483.4,
+   "calls": 142,
+   "tris": 113462,
+   "geos": 901,
+   "tex": 253,
+   "progs": 107,
+   "heapMB": 195,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "balcon",
+   "hour": "mediodia",
+   "at": [
+    939.5,
+    72.4,
+    0
+   ],
+   "f": 0,
+   "ms": 673.9,
+   "calls": 412,
+   "tris": 212891,
+   "geos": 1058,
+   "tex": 261,
+   "progs": 109,
+   "heapMB": 242,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "galerias-noche",
+   "hour": "noche",
+   "at": [
+    765,
+    69,
+    -1.57
+   ],
+   "f": 0,
+   "ms": 643.7,
+   "calls": 243,
+   "tris": 154929,
+   "geos": 1054,
+   "tex": 258,
+   "progs": 107,
+   "heapMB": 247,
+   "px": 1,
+   "cycleT": 620.0333333333333,
+   "night": true
+  },
+  {
+   "name": "lluvia-casa",
+   "hour": "mediodia",
+   "at": [
+    882.9,
+    311.95,
+    -1.57
+   ],
+   "f": 0,
+   "ms": 537.1,
+   "calls": 139,
+   "tris": 120050,
+   "geos": 961,
+   "tex": 259,
+   "progs": 111,
+   "heapMB": 271,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "lluvia-balcon",
+   "hour": "mediodia",
+   "at": [
+    939.5,
+    72.4,
+    0
+   ],
+   "f": 0,
+   "ms": 768.4,
+   "calls": 240,
+   "tris": 153641,
+   "geos": 805,
+   "tex": 283,
+   "progs": 117,
+   "heapMB": 227,
+   "px": 1,
+   "cycleT": 300.03333333333336,
+   "night": false
+  },
+  {
+   "name": "lluvia-distrito",
+   "hour": "tarde",
+   "at": [
+    746.5,
+    260.5,
+    1.57
+   ],
+   "f": 0,
+   "ms": 648.7,
+   "calls": 151,
+   "tris": 119505,
+   "geos": 1065,
+   "tex": 269,
+   "progs": 117,
+   "heapMB": 206,
+   "px": 1,
+   "cycleT": 520.0333333333333,
+   "night": false
+  }
+ ],
+ "errors": []
+}

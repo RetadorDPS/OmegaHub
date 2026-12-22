@@ -3,7 +3,7 @@
    Las capturas van a docs/fase6/ (m6a_cam_*.png y m6a_luz_*.png). */
 import puppeteer from 'puppeteer-core';
 
-const URL = 'http://localhost:8010/index.html';
+const URL = (process.env.BASE || 'http://localhost:8010/') + 'index.html';
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let fails = 0;
 const t = (name, ok, extra = '') => { console.log(`${ok ? '✅' : '❌'} ${name}${extra ? ' — ' + extra : ''}`); if (!ok) fails++; };
@@ -189,7 +189,12 @@ const lamp = await page.evaluate(() => {
   const on = p.lampOn;
   for (let i = 0; i < 20; i++) { window.__frame(); I.push(R.flashFill.intensity); }
   let pl2 = 0; R.scene.traverse((o) => { if (o.isLight) pl2++; });
-  const prog1 = R.renderer.info.programs.length, nuevos = R.renderer.info.programs.filter((x) => !keys0.has(x.cacheKey)).map((x) => x.name + ':' + x.cacheKey.slice(0, 60));
+  const prog1 = R.renderer.info.programs.length, nuevos = R.renderer.info.programs.filter((x) => !keys0.has(x.cacheKey)).map((x) => x.name + ':' + x.cacheKey.slice(0, 400));
+  // diagnóstico: qué objetos usan los programas nuevos
+  const nk = new Set(R.renderer.info.programs.filter((x) => !keys0.has(x.cacheKey)).map((x) => x.cacheKey));
+  const quien = [];
+  if (nk.size) R.scene.traverse((o) => { for (const m of [].concat(o.material || [])) { const pr = R.renderer.properties.get(m)?.currentProgram; if (pr && nk.has(pr.cacheKey) && quien.length < 6) { let n = o, path = []; while (n && path.length < 5) { path.push(n.name || n.type); n = n.parent; } quien.push(m.type + '«' + (m.name || '') + '» ' + path.join('<') + (m.map ? ' map' : '') + (m.normalMap ? ' nrm' : '')); } } });
+  nuevos.push(...quien);
   const lt = R.charGroup.userData.lanternObj;
   const lpos = R.camera.position.clone(); lt?.getWorldPosition(lpos);
   const nearHip = lt ? Math.hypot(lpos.x - p.x, lpos.z - p.y) < 0.45 && lpos.y > 0.6 && lpos.y < 1.2 : false;

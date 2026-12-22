@@ -11,7 +11,7 @@
    Nunca toca peticiones a otro origen (Supabase).
    ============================================================= */
 
-const VERSION = 'f7c8-m14-3';   // M14.2–M14.3: pasos bajos sin atravesar el techo, pies sin patinar, traspaso de peso; cámara por situación y sus ajustes
+const VERSION = 'f7c9-m14-3';   // M14.2–M14.3 (pasos bajos, pies sin patinar, traspaso de peso, cámara por situación y sus ajustes) sobre EXP-01C (f7c9-exp01c-1)
 const CACHE = 'maze-runner-' + VERSION;
 // lo mínimo para que la app instalada abra aunque la red falle al arrancar
 const CORE = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];

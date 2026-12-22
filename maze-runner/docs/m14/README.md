@@ -10,8 +10,8 @@ Las pruebas de este documento se han hecho con **Chrome sin pantalla y SwiftShad
 | Fase | Contenido | Estado |
 |---|---|---|
 | M14.1 | Integración, auditoría, protagonistas obsoletos (§8) y primer piso (§2) | **en producción** (sw `f7c8-m14-1b`, `ecb62f4`, `dpl_5ZJhAqzn…`) |
-| M14.2 | Locomoción, escaleras, saltos y escalada (§3–§5) | escaleras y escalada en producción desde `8f32e9c`; **pasos bajos, locomoción sin patinar, traspaso de peso y manos en el canto a 30 FPS: sw `f7c8-m14-3`** (ver «Publicación de M14.2 (cont.) + M14.3»). Pendiente: escaleras de mano con peldaños (no hay ninguna en el mundo: §4 sin objeto todavía), pasar de lado y reptar (no hay clips ni pasos que lo pidan) |
-| M14.3 | Cámara y sus ajustes (§6) | **sw `f7c8-m14-3`**: cámara por situación (explorar, correr, paso bajo, trepar, escalera, combate y arco, medidas fotograma a fotograma), paso bajo, seguimiento exponencial, arco, cambio de objetivo fijado y Ajustes → Cámara con valores predeterminados |
+| M14.2 | Locomoción, escaleras, saltos y escalada (§3–§5) | escaleras y escalada en producción desde `8f32e9c`; **pasos bajos, locomoción sin patinar, traspaso de peso y manos en el canto a 30 FPS: sw `f7c9-m14-3`** (ver «Publicación de M14.2 (cont.) + M14.3»). Pendiente: escaleras de mano con peldaños (no hay ninguna en el mundo: §4 sin objeto todavía), pasar de lado y reptar (no hay clips ni pasos que lo pidan) |
+| M14.3 | Cámara y sus ajustes (§6) | **sw `f7c9-m14-3`**: cámara por situación (explorar, correr, paso bajo, trepar, escalera, combate y arco, medidas fotograma a fotograma), paso bajo, seguimiento exponencial, arco, cambio de objetivo fijado y Ajustes → Cámara con valores predeterminados |
 | M14.4 | Agarres de arcos, lanzas, espadas, hachas, escudos y bastones (§9–§11) | pendiente |
 | M14.5 | Sujeciones corporales y armaduras modulares (§12, §13) | pendiente |
 | M14.6 | Criaturas Tripo en partida y el Verdugo (§7, §14, §15) | pendiente |
@@ -224,6 +224,20 @@ muestreaban ventanas fijas, y desde M14.1 la partida espera al protagonista hast
     al romperse la prueba no llegaban a ejecutarse los §21–23 del mapa.
   - Ahora la prueba pone a cada toque la hora en que ocurre, según sus propias esperas, como hace el sistema en un móvil:
     **47/47**.
+
+**Fusión con la producción de la otra sesión.** Al ir a publicar, la producción activa era `9711e95` (EXP01C.13, rama
+`claude/funny-edison-k3a4i4`, `dpl_7eTkodpj…`), que ya incluía nuestro `8f32e9c`. Se fusionó exactamente ese commit:
+- dos conflictos, `src/ui.js` (se conservan las dos llamadas, `camFill` y `gcSet`) y `sw.js`;
+- versión nueva del service worker: **`f7c9-m14-3`**;
+- el resto de la regresión de abajo se repitió sobre la fusión;
+- `MazeRunner.html` (el archivo único) es el que generó EXP-01C y no lleva estos cambios.
+- Regresión repetida sobre la fusión (Chrome sin pantalla con SwiftShader):
+  - todo en verde: sectors (Región 1 idéntica), m14-escalada 10, m14-camara 42, m14-escaleras 55, m14-locomocion 29,
+    parkour 47, vertical 16, controls6b 17, hundido 16, slots 22, title-after-run, **exp01c 16/16**, m14-protagonista,
+    loco, combate, mobile, ai, camara, refugios 30, stream-gate, mapa-pisos 8, dev;
+  - **oldsave 9/9** con la partida guardada en `9711e95` (la producción de antes);
+  - camwall no se repitió: es el resultado de abajo, sobre nuestro código antes de fusionar. EXP-01C no cambia la
+    geometría que mira la cámara, sólo el tinte de las trampillas, el cielo y los materiales.
 
 Resultados (Chrome sin pantalla con SwiftShader; **nada en un móvil físico**):
 

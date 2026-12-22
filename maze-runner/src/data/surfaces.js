@@ -75,5 +75,5 @@ export const SURF_LEVELS = {
   bajo: { res: '512', std: false, noTile: false, arm: false, budget: 64 },
   medio: { res: '1k', std: false, noTile: false, arm: false, budget: 160 },
   alto: { res: '1k', std: true, noTile: true, arm: true, budget: 240 },
-  ultra: { res: '2k', std: true, noTile: true, arm: true, budget: 480 },
+  ultra: { res: '2k', std: true, noTile: true, ntGrad: true, arm: true, budget: 480 },
 };

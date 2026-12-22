@@ -130,3 +130,29 @@ export function guessProfile(env = globalThis) {
 export function resolveProfile(name, env) {
   return PROFILES[name] ? name : guessProfile(env);
 }
+
+/* EXP-01C §15: perfil «Personalizado». Parte de un perfil base y cambia sólo lo que
+   el jugador ajusta; se guarda en los ajustes (gfxC) y se rehace al cargarlos. */
+export const CUSTOM_DEFAULT = { base: 'alto', res: 1, tex: '1k', pbr: true, noTile: true, shadows: 2048, far: 1, veg: 1, part: 1, clouds: true };
+export function buildCustomProfile(c = {}, surfLevels = null) {
+  const o = { ...CUSTOM_DEFAULT, ...c };
+  const B = PROFILES[o.base] || PROFILES.alto;
+  const k = (v, a, b) => Math.max(a, Math.min(b, Number(v) || 0));
+  const veg = k(o.veg, 0.3, 1.3), part = k(o.part, 0, 1.5);
+  PROFILES.custom = {
+    ...B, label: 'Personalizado', baseName: PROFILES[o.base] ? o.base : 'alto',
+    quality: k(o.res, 0.5, 1),
+    shadows: [0, 1024, 2048, 4096].includes(+o.shadows) ? +o.shadows : B.shadows,
+    farMul: k(o.far, 0.7, 1.3),
+    flora: (B.flora ?? 1) * veg, floraRange: Math.round((B.floraRange ?? 60) * Math.min(1.2, veg)),
+    bioDress: Math.min(1, (B.bioDress ?? 1) * veg), bioRange: Math.round((B.bioRange ?? 96) * Math.min(1.3, veg)),
+    bioParticles: (B.bioParticles ?? 1) * part, rain: Math.min(1, (B.rain ?? 1) * Math.max(0.4, part)),
+    nature: veg >= 1 ? B.nature : veg >= 0.6 ? 'auto' : false, leafShadows: veg >= 1 && !!o.shadows,
+    clouds: o.clouds !== false,
+  };
+  if (surfLevels) {
+    const tex = ['512', '1k', '2k'].includes(o.tex) ? o.tex : '1k';
+    surfLevels.custom = { res: tex, std: !!o.pbr, noTile: !!o.noTile, ntGrad: o.base === 'ultra', arm: !!o.pbr, budget: { 512: 96, '1k': 240, '2k': 480 }[tex] };
+  }
+  return PROFILES.custom;
+}

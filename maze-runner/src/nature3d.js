@@ -64,7 +64,16 @@ export function loadNature(renderer) {
       if (def) {
         const [file, color, cutout] = def;
         m = new THREE.MeshLambertMaterial({ map: await tex(file), color });
-        if (cutout) { m.alphaTest = 0.5; m.side = THREE.DoubleSide; }
+        if (cutout) {
+          m.alphaTest = 0.5; m.side = THREE.DoubleSide;
+          // EXP-01C §9: las hojas del paquete (atlas de colores vivos) salían con verde de
+          // juguete; se apaga la saturación y se baja un poco el valor (misma luz)
+          m.onBeforeCompile = (sh) => {
+            sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+              { float l = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)); diffuseColor.rgb = mix(vec3(l), diffuseColor.rgb, 0.62) * 0.9; }`);
+          };
+          m.customProgramCacheKey = () => 'nat-leaf-mute';
+        }
       } else m = new THREE.MeshLambertMaterial({ color: 0x6b6152 });
       matCache.set(name, m);
       return m;

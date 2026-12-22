@@ -1,3 +1,15 @@
+> **EXP-01C · RECONSTRUCCIÓN GRÁFICA PROFESIONAL · CIERRE EN CURSO · 22-dic-2026.** Encargo literal: `docs/continuidad/misiones/EXP01C_reconstruccion_grafica.md`. **Informe con los 12 entregables: [docs/exp01c/README.md](docs/exp01c/README.md).** Checkpoints: `docs/continuidad/checkpoints/EXP01C.md`. Rama `claude/funny-edison-k3a4i4`. **El otro Claude está en la M14** (personajes, anatomía, animación, cámara del jugador, armas, armaduras, inventario, criaturas, combate, controles): esta misión no toca esos sistemas. Las escaleras (peldaño 0,4, paso 0,42) no se cambian sin acordarlo con la M14. **M14.1 y M14.2 integradas** (`5072af8`, `78167d9`; sw `f7c9-exp01c-1`).
+> - **Hecho:**
+>   - **§3 auditoría** (`docs/exp01c/AUDITORIA.md`) y **§19 antes/después**: 21 escenas fijas (`tools/shots-exp01c.mjs`), `docs/exp01c/{antes,despues,comparacion}/` (`tools/exp01c/comparar.py`) y vídeos reales (`tools/video-exp01c.mjs`).
+>   - **§4/§7 biblioteca PBR CC0**: 22 materiales de Poly Haven en 512/1K/2K WebP, por bioma y por sector, con escala física, antirrepetición y carga perezosa (`src/data/surfaces.js`, `src/surfaces.js`); físico en Alto/Ultra, Lambert en Rendimiento/Equilibrado. La antirrepetición ya no triplica el fotograma (`textureLod` en Alto, `textureGrad` en Ultra).
+>   - **§11 cielo**, **§12 lluvia que respeta los techos y superficies mojadas**, **§9 vegetación** (lianas que se mecen, verdes sin neón, enredaderas que serpentean, rosetas en rejilla y musgo-seto arreglados), **§13 coloso** apoyado en su pedestal con la arenisca del sector.
+>   - **§10** `docs/exp01c/ILUMINACION.md`. **Bosque Hundido:** sin pasada de sombras del sol bajo tierra, árbol sencillo a partir de 44 u, luz de hongos 2,0 (2126 → 1045–1222 ms; 415k → 285k triángulos).
+>   - **§15 menú** Rendimiento / Equilibrado / Alto / Ultra / Personalizado; **§18 panel 📊** con «Grabar sesión» y «Exportar JSON»; **§17** `docs/exp01c/MOTOR_THREEJS_VS_GODOT.md` (se sigue con three.js).
+> - **Rendimiento (SwiftShader):** en Alto cada fotograma cuesta 1,3–1,5× más que antes con las mismas llamadas y triángulos (material físico por píxel). Equilibrado y Rendimiento no cambian de material.
+> - **Revisión de imágenes (§19) y regresión:** arreglados la mancha verde rectangular de las trampillas (A17), el tirón al llegar la primera textura (A18), la prueba del Verdugo (A19), la herramienta de vídeo (A20) y el tirón del primer rastro en el suelo (A21). Regresión completa en verde, `test-camwall` 0 de 20 939 (informe §10).
+> - **Siguiente:** despliegue y verificación (dominio, versión del sw, APK), `MazeRunner.html`, y el §13 del informe.
+> - **Sin medir en un móvil físico.**
+
 > **EXP-01B · GRAN EXPANSIÓN TERRITORIAL · ENTREGADA · 21-dic-2026.** Encargo literal: `docs/continuidad/misiones/EXP01B_gran_expansion_territorial.md`. Checkpoints: `docs/continuidad/checkpoints/EXP01B.md`. Rama `claude/funny-edison-k3a4i4`.
 > - **Hecho:**
 >   - **EXP01B.0** (`1fbf0ad`): integra la rama del otro Claude (M12, Tripo 01/02, M13, M13-B.1) y añade la huella de la Región 2 (`tools/r2-fingerprint.mjs`, 8 semillas).
