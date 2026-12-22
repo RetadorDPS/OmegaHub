@@ -11,7 +11,7 @@ Las pruebas de este documento se han hecho con **Chrome sin pantalla y SwiftShad
 |---|---|---|
 | M14.1 | Integración, auditoría, protagonistas obsoletos (§8) y primer piso (§2) | **en producción** (sw `f7c8-m14-1b`, `ecb62f4`, `dpl_5ZJhAqzn…`) |
 | M14.2 | Locomoción, escaleras, saltos y escalada (§3–§5) | escaleras y escalada en producción desde `8f32e9c`; **pasos bajos, locomoción sin patinar, traspaso de peso y manos en el canto a 30 FPS: sw `f7c9-m14-3`** (ver «Publicación de M14.2 (cont.) + M14.3»). Pendiente: escaleras de mano con peldaños (no hay ninguna en el mundo: §4 sin objeto todavía), pasar de lado y reptar (no hay clips ni pasos que lo pidan) |
-| M14.3 | Cámara y sus ajustes (§6) | **sw `f7c9-m14-3`**: cámara por situación (explorar, correr, paso bajo, trepar, escalera, combate y arco, medidas fotograma a fotograma), paso bajo, seguimiento exponencial, arco, cambio de objetivo fijado y Ajustes → Cámara con valores predeterminados |
+| M14.3 | Cámara y sus ajustes (§6) | **en producción: sw `f7c9-m14-3`, `249f353`, `dpl_BbajathHudFhjuuqdDVo5x3KWNeS`** (vuelta atrás `dpl_7eTkodpj4LA3N5EWMjkpqnMYYJk6`): cámara por situación (explorar, correr, paso bajo, trepar, escalera, combate y arco, medidas fotograma a fotograma), paso bajo, seguimiento exponencial, arco, cambio de objetivo fijado y Ajustes → Cámara con valores predeterminados |
 | M14.4 | Agarres de arcos, lanzas, espadas, hachas, escudos y bastones (§9–§11) | pendiente |
 | M14.5 | Sujeciones corporales y armaduras modulares (§12, §13) | pendiente |
 | M14.6 | Criaturas Tripo en partida y el Verdugo (§7, §14, §15) | pendiente |
@@ -262,3 +262,7 @@ Resultados (Chrome sin pantalla con SwiftShader; **nada en un móvil físico**):
 | camara (cámara de C2–C4, farol, capturas) | 26/26 |
 | camwall `--quick` (23 escenarios junto a muros, esquinas, escaleras, subsuelo y 4 proporciones de pantalla) | 0 de 7246 fotogramas con el plano cercano en un sólido, la cámara tras un sólido o dentro del cuerpo |
 | audio | 3 fallos, **los mismos que da la versión publicada**: pisadas `played:0`, voces `missing:170`, marcas de sonido 0 |
+
+**Publicado.** `249f353` (fusión de `5d61a74` con `9711e95`) en producción: `dpl_BbajathHudFhjuuqdDVo5x3KWNeS`. El dominio
+sirve `sw.js` con `VERSION = 'f7c9-m14-3'`, comprobado con la herramienta de Vercel. Para volver atrás:
+`dpl_7eTkodpj4LA3N5EWMjkpqnMYYJk6` (`9711e95`, EXP01C.13). **Sin probar en un móvil físico.**
