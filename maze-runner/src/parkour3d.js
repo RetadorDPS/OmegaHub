@@ -385,6 +385,17 @@ function buildFeature(bag, M, ft, kind) {
       break;
     }
     case 'steps': case 'stones': case 'rampart': case 'ledges': {
+      if (ft.sub) {   // M14 §4: escalera de vertical.js: cada caja se dibuja con sus medios peldaños (contrahuella 0,2)
+        const S = ft.sub;
+        for (let j = Math.floor(S.s0 / S.l); j * S.l < S.s1 - 1e-6 && j < S.n; j++) {
+          const sa = Math.max(S.s0, j * S.l), sb = Math.min(S.s1, (j + 1) * S.l);
+          if (sb - sa < 0.01) continue;
+          const hh = S.top - S.r * (j + 1), m = S.a0 + S.dir * (sa + sb) / 2, len = sb - sa, cw = S.c1 - S.c0, cc = (S.c0 + S.c1) / 2;
+          if (S.ax === 'x') { bag.add(M.stone, box(len, hh, cw, m, hh / 2, cc)); bag.add(M.stoneDark, box(len + 0.04, 0.06, cw + 0.06, m, hh - 0.03, cc)); }
+          else { bag.add(M.stone, box(cw, hh, len, cc, hh / 2, m)); bag.add(M.stoneDark, box(cw + 0.06, 0.06, len + 0.04, cc, hh - 0.03, m)); }
+        }
+        break;
+      }
       bag.add(M.stone, box(w, h, d, cx, h / 2, cy));
       bag.add(M.stoneDark, box(w + 0.12, 0.16, d + 0.12, cx, h - 0.08, cy));
       if (ft.style === 'rampart' && h > 1.5) {         // almenas en el borde

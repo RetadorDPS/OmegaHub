@@ -1,8 +1,9 @@
 # Punto exacto de reanudación
 
 > **M14 · GRAN ACTUALIZACIÓN DE JUGABILIDAD · EN CURSO · 21-dic-2026.** Encargo literal: `docs/continuidad/misiones/M14_gran_actualizacion_jugabilidad.md`. Registro de la misión (fases, pruebas, pendientes): **`docs/m14/README.md`**. Producción autorizada directamente (§1): cada fase funcional se publica en https://maze-runner-laberinto.vercel.app tras la regresión.
-> - **M14.1** (sw `f7c8-m14-1`): protagonistas obsoletos fuera (§8: el explorador procedimental ya no es seleccionable ni aparece mientras carga Mateo/Iria), Piso 1 = superficie + subsuelo (§2, `src/data/floors.js`), pantalla «Preparando a …» y carga ligera primero. `tools/test-m14-protagonista.mjs`.
-> - **M14.2** (en curso): escaleras con medios peldaños de 0,2, pies apoyados con IK y cuerpo/cámara por una rampa suave (`tools/test-m14-escaleras.mjs`). Siguiente: escalada y parkour con contactos reales (§5).
+> - **M14.1** (sw `f7c8-m14-1b`, `ecb62f4`, **en producción: `dpl_5ZJhAqznZDSKXceaACR8crFuvngN`**, verificado en el dominio; incluye la producción `913265f` de la otra sesión, EXP-01C): protagonistas obsoletos fuera (§8: el explorador procedimental ya no es seleccionable ni aparece mientras carga Mateo/Iria), Piso 1 = superficie + subsuelo (§2, `src/data/floors.js`), pantalla «Preparando a …» y carga ligera primero. `tools/test-m14-protagonista.mjs`.
+> - **M14.2** (sw `f7c8-m14-2`): escaleras con medios peldaños de 0,2, pies apoyados con IK y cuerpo/cámara por una rampa suave (`tools/test-m14-escaleras.mjs` 55/55); escalada, cuelgue, subida a plataforma y muro bajo con manos y pies en asideros reales, por turnos y al tiempo del juego (`src/actor3d.js treparPose`, `tools/test-m14-escalada.mjs` 10/10). Siguiente (§3–§5 que faltan): escaleras de mano con peldaños, pasos estrechos (agacharse, de lado, reptar) y locomoción; luego M14.3 cámara.
+> - **Otra sesión publica en el mismo dominio** (rama `claude/funny-edison-k3a4i4`, EXP-01C). Antes de cada publicación: `mcp__Vercel__list_deployments` y, si la activa no es nuestra, fusionar **exactamente** su commit publicado (no sus [WIP]).
 
 > **EXP-01B · GRAN EXPANSIÓN TERRITORIAL · ENTREGADA · 21-dic-2026.** Encargo literal: `docs/continuidad/misiones/EXP01B_gran_expansion_territorial.md`. Checkpoints: `docs/continuidad/checkpoints/EXP01B.md`. Rama `claude/funny-edison-k3a4i4`.
 > - **Hecho:**

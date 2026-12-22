@@ -175,7 +175,14 @@ export class ParkourLayer {
             break;
           }
         }
-      } else if (who === 'player') blocks = (c.z || 0) < ft.h - MOVE.step;
+      } else if (who === 'player') {
+        // M14 §4: en un peldaño partido cuenta la huella más cercana (el medio peldaño que se pisa primero), no
+        // la altura entera de la caja: corriendo, el borde del siguiente peldaño frenaba en seco cada 0,4
+        const h = ft.sub ? subAltura(ft, clamp(x, ft.x0, ft.x1), clamp(y, ft.y0, ft.y1)) : ft.h;
+        blocks = (c.z || 0) < h - MOVE.step;
+        // la z del jugador sube suavizada por la escalera: se mide desde el suelo que ya pisa (si es más alto)
+        if (blocks && c.px != null) blocks = Math.max(c.z || 0, this.groundAt(f, c.px, c.py, c.z || 0)) < h - MOVE.step;
+      }
       else if (who === 'npc') blocks = ft.k === PK.PLAT;
       else if (ft.k === PK.STONE) blocks = false;
       else if (ft.k === PK.LOW) blocks = c.v === 'bruto';
@@ -189,16 +196,43 @@ export class ParkourLayer {
   }
 
   /** Altura del suelo bajo (x, y) para alguien a altura z (lo que tenga
-      debajo y alcance con un escalón). 0 = el suelo del mundo. */
-  groundAt(f, x, y, z = Infinity) {
-    const r = MOVE.radius;
+      debajo y alcance con un escalón). 0 = el suelo del mundo.
+      M14 §4: en las escaleras de vertical.js, la del medio peldaño (subAltura). */
+  groundAt(f, x, y, z = Infinity, r = MOVE.radius) {
     const L = this.near(f, x - r, y - r, x + r, y + r);
     let g = 0;
     for (const ft of L) {
       if (ft.k === PK.CRAWL) continue;
-      if (ft.h > g && ft.h <= z + MOVE.step && hitBox(ft, x, y, r)) g = ft.h;
+      const h = ft.sub ? subAltura(ft, x, y, r) : ft.h;
+      if (h > g && h <= z + MOVE.step && hitBox(ft, x, y, r)) g = h;
     }
     return g;
+  }
+
+  /** M14 §4: suelo bajo un pie (radio pequeño): para apoyar cada pie en su peldaño. */
+  sueloAt(f, x, y, z = Infinity) { return this.groundAt(f, x, y, z, 0.05); }
+
+  /** M14 §4: altura del cuerpo en una escalera: la línea de los bordes de los medios peldaños, medio peldaño
+      más abajo (cada pie queda a ±media contrahuella de ella). null fuera de una escalera. */
+  rampaAt(f, x, y) {
+    // M14 §4: rampa visual que pasa por el centro de cada medio peldaño. Se
+    // alarga medio peldaño más allá de cada extremo (sólo a lo largo de la
+    // escalera, nunca por los lados) para que el cuerpo entre y salga sin el
+    // escalón de 0,2 del primer y del último peldaño.
+    // Las dos esquinas (llano → pendiente → planta) se redondean (límite suave C1, ±0,22 de altura) para que
+    // al entrar o salir corriendo la cadera no cambie de velocidad vertical de golpe.
+    const m = 0.65, w = 0.22;
+    const suave = (v) => (v >= w ? v : v <= -w ? 0 : (v + w) * (v + w) / (4 * w));
+    for (const ft of this.near(f, x - m, y - m, x + m, y + m)) {
+      if (!ft.sub) continue;
+      const S = ft.sub, c = S.ax === 'x' ? y : x;
+      if (c < S.c0 || c > S.c1) continue;
+      const s = ((S.ax === 'x' ? x : y) - S.a0) * S.dir;
+      if (s < S.s0 - m || s > S.s1 + m) continue;
+      const lin = S.top - S.r * s / S.l - S.r * 0.5;
+      return S.top - suave(S.top - suave(lin));
+    }
+    return null;
   }
 
   /** Techo más bajo encima (pasos bajos): Infinity si no hay. */
@@ -229,7 +263,7 @@ export class ParkourLayer {
     if (z < 0.2) return null;
     const r = MOVE.radius;
     for (const ft of this.near(f, x - r, y - r, x + r, y + r)) {
-      if (ft.k !== PK.CRAWL && Math.abs(ft.h - z) < 0.12 && hitBox(ft, x, y, r)) return ft;
+      if (ft.k !== PK.CRAWL && Math.abs((ft.sub ? subAltura(ft, x, y, r) : ft.h) - z) < 0.12 && hitBox(ft, x, y, r)) return ft;
     }
     return null;
   }
@@ -636,6 +670,16 @@ function faceOf(ft, x, y, dx, dy, r) {
 }
 
 /** Crea la capa (la llama World al terminar). */
+/** M14 §4: superficie de un peldaño de escalera (vertical.js) bajo un círculo de radio r: el medio peldaño más
+    alto que toca, dentro de su caja. */
+export function subAltura(ft, x, y, r = 0) {
+  const S = ft.sub;
+  const s = ((S.ax === 'x' ? x : y) - S.a0) * S.dir;
+  const se = Math.max(S.s0, Math.min(S.s1 - 1e-6, s - r));
+  const j = Math.max(0, Math.min(S.n - 1, Math.floor(se / S.l)));
+  return +(S.top - S.r * (j + 1)).toFixed(4);
+}
+
 export function buildParkourLayer(w, K) {
   try { return new ParkourLayer(w, K); }
   catch (e) { console.warn('capa de parkour no disponible:', e?.message || e); return null; }
