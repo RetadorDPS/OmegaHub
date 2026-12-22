@@ -10,7 +10,7 @@ Las pruebas de este documento se han hecho con **Chrome sin pantalla y SwiftShad
 | Fase | Contenido | Estado |
 |---|---|---|
 | M14.1 | Integración, auditoría, protagonistas obsoletos (§8) y primer piso (§2) | **en producción** (sw `f7c8-m14-1b`, `ecb62f4`, `dpl_5ZJhAqzn…`) |
-| M14.2 | Locomoción, escaleras, saltos y escalada (§3–§5) | escaleras y escalada publicadas (sw `f7c8-m14-2`); siguen escalas de mano, pasos estrechos y locomoción |
+| M14.2 | Locomoción, escaleras, saltos y escalada (§3–§5) | escaleras y escalada **en producción** (sw `f7c8-m14-2`, `8f32e9c`, `dpl_En1HfKgcu6kCT3yfzT5JvjTsCJHN`, verificado en el dominio; vuelta atrás `dpl_5ZJhAqzn…`); siguen escalas de mano, pasos estrechos y locomoción |
 | M14.3 | Cámara y sus ajustes (§6) | pendiente |
 | M14.4 | Agarres de arcos, lanzas, espadas, hachas, escudos y bastones (§9–§11) | pendiente |
 | M14.5 | Sujeciones corporales y armaduras modulares (§12, §13) | pendiente |
