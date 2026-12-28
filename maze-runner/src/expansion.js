@@ -1,3 +1,4 @@
+import { populate, forms, attachExecutioner } from './expedition.js';
 /* =============================================================
    Misión 3 — Las Ruinas Exteriores en el juego.
 
@@ -160,6 +161,8 @@ export class Expansion {
       game.grievers.push(g);
       n++;
     }
+    populate(game);
+    attachExecutioner(game,Griever,scaleGriever);
     return n;
   }
 
@@ -171,7 +174,7 @@ export class Expansion {
   _unpark(g) {
     const game = this.game;
     const k = this.state.kills[g.cid];
-    if (k != null && (g.guardian || this.world.pop?.alphas?.[g.cid] || (game.dayCount || 0) - k < FAUNA_REGEN)) return false;   // M6C (E2): un alfa abatido no vuelve
+    if (k != null && (g.guardian || g.watch || this.world.pop?.alphas?.[g.cid] || (game.dayCount || 0) - k < FAUNA_REGEN)) return false;   // M6C (E2): un alfa abatido no vuelve
     if (game.disc?.guardSleeps?.(g)) return false; // M4B: en Fácil los guardianes duermen
     // M6C (§24): una criatura que vuelve (regeneración) no aparece delante de ti
     if (k != null) {
@@ -179,11 +182,17 @@ export class Expansion {
       const d = p && g.floor === p.floor ? Math.hypot(h.x - p.x, h.y - p.y) : 1e9;
       if (d < 50 && game.world.hasLineOfSight(p.floor, p.x, p.y, h.x, h.y, d + 1)) return false;
     }
+    if (forms[g.form]) g.variant = forms[g.form][1];
     g.wake(g.home.x, g.home.y, 110);
     scaleGriever(game, g);
     if (g.guardian) { g.maxHp = g.hp = Math.round(g.maxHp * 2.4); g.xpVal = Math.round(g.xpVal * 3); }
     // M4B: en Pesadilla los guardianes de cámaras y raros aguantan más
     if (g.guards && (game.disc?.diff?.guard ?? 1) >= 2) { g.maxHp = g.hp = Math.round(g.maxHp * 1.5); g.xpVal = Math.round(g.xpVal * 1.5); }
+    if (g.watch) {
+      g.hp=g.maxHp=Math.round(g.maxHp*1.55);
+      g.xpVal=Math.round(g.xpVal*1.7);
+      g.spdMul*=.93;
+    }
     if (g.spec) applyAlpha(g, this.world.pop?.alphas?.[g.cid]);   // M6C (E2): el alfa vuelve a ser alfa (también en partidas viejas)
     g.parked = false;
     if (g.spec) { g.sleeping = false; g.retreatT = 0; g.warnT = 0; g.stone = false; g.wakeT = 0; g.act = g.spawnAct && !game.isNight ? g.spawnAct : profileOf(g.spec, !!game.isNight).act;
@@ -205,7 +214,7 @@ export class Expansion {
     let active = 0;
     const cand = [], live = [];
     for (const g of game.grievers) {
-      if (!g.sid) continue;
+      if (!g.sid || g.verdugo) continue;
       const s = w.sectorById.get(g.sid);
       const dp = g.floor === p.floor ? Math.hypot(g.x - p.x, g.y - p.y) : 1e9;
       if (g.dead) {
@@ -223,11 +232,11 @@ export class Expansion {
         const r = s.rect;
         const out = Math.hypot(Math.max(r.x0 - g.x, 0, g.x - r.x0 - r.w), Math.max(r.y0 - g.y, 0, g.y - r.y0 - r.h));
         // M4B: los guardianes atan la correa a lo que guardan; algunos biomas la acortan
-        const lim = g.leash ?? LEASH;
-        const outG = g.guards ? Math.hypot(g.x - g.home.x, g.y - g.home.y) : out;
+        const lim = g.watch ? 25 : g.leash ?? LEASH;
+        const outG = g.guards || g.watch ? Math.hypot(g.x - g.home.x, g.y - g.home.y) : out;
         if (outG > lim) { g.state = 0; g.target = { x: g.home.x, y: g.home.y }; g.alertTimer = 0; g.leashed = true; }
         if (g.leashed && outG > lim + 30) { this._park(g); continue; }
-        if ((g.guards ? outG < 3 : out < 2)) g.leashed = false;
+        if ((g.guards || g.watch ? outG < 3 : out < 2)) g.leashed = false;
         // refugio: no entran
         if (this.refugeAt(g.floor, g.x, g.y, 1.5)) { g.state = 0; g.target = { x: g.home.x, y: g.home.y }; }
         const wgt = g.spec && (SPECIES[g.spec].critter || g.sleeping || g.stone) ? 0.5 : 1;
@@ -265,7 +274,7 @@ export class Expansion {
     if (!g?.cid) return;
     this.state.kills[g.cid] = this.game.dayCount || 0;
     if (g.guardian) {
-      this.game.toast?.(`⚜ ${g.gName || 'El guardián'} ha caído. La plaza es tuya.`, 4);
+      this.game.toast?.(`⚜ ${g.gName || 'El guardián'} ha caído. Busca el escudo junto al cuerpo.`, 4);
       this.game.progress?.discover('guard_' + g.sid, `⚜ Has abatido a ${g.gName || 'un guardián'} en las Ruinas Exteriores.`, 80);
     }
   }

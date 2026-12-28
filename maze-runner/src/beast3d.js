@@ -1,3 +1,4 @@
+import { cargarCriaturaT2 } from './criaturasT2.js';
 import {wild05} from './faunaOrganica.js';
 /* =============================================================
    Misión 6B (parte 1, §18, §28) — Modelos 3D de las especies.
@@ -618,6 +619,18 @@ const LOOK = {
 LOOK.lince = { ...LOOK.lobo, skin: 0x957153 };
 LOOK.oso = { ...LOOK.jabali, skin: 0x4f3424 };
 LOOK.zorro = { ...LOOK.lobo, skin: 0xb35e30 };
+const wings = new Set(['ciguena','ave-azul','libelula']);
+for(const id of wings) LOOK[id]=id==='libelula'?LOOK.zancudo:LOOK.murcielago;
+for(const id of ['ciervo','castor','ignarion','leopardo','depredador']) LOOK[id]=id==='castor'?LOOK.liebre:id==='ignarion'?LOOK.oso:LOOK.lobo;
+async function wingView(spec) {
+  const v=await cargarCriaturaT2(spec), insect=spec==='libelula';
+  v.obj.rotation.y=Math.PI;
+  return {obj:v.obj,dispose:v.dispose,update(g,t,step,w,s,dk,e,d,dt){
+    const moving=step>dt*.15;
+    v.update(g.dead?'Muerte':g.hitT>0?'Recibir golpe':moving?(insect||step>dt*1.6?'Volar':'Andar'):
+      insect?'Volar quieta':g.act==='feed'?'Picotear':'Reposo',t,dt);
+  }};
+}
 const TEMPL = {};
 function template(spec) { if (!TEMPL[spec]) { setLod(0.35 + 0.45 * (speciesV(spec)?.rad ?? 1)); const R = LOOK[spec].rig(); setLod(1); TEMPL[spec] = { parts: bake(R, LOOK[spec]), meta: R.meta }; } return TEMPL[spec]; }
 
@@ -727,9 +740,9 @@ export class BeastModel {
     const eyes = this.p.eyes;
     if (eyes) eyes.visible = !this.wild && !dead && !gv.sleeping && !gv.stone && (gv.state === 1 || post === 'warn' || (ctx.night && !!gv.glow) || this.meta.kind === 'biped' && !gv.stone);
 
-    if (['lobo','jabali','caiman','oso','lince','zorro'].includes(this.spec) && ctx.distance05 < 36 && !this.loading05) {
+    if ((wings.has(this.spec)||['lobo','jabali','caiman','oso','lince','zorro','ciervo','castor','ignarion','leopardo','depredador'].includes(this.spec)) && ctx.distance05 < 36 && !this.loading05) {
       this.loading05=true;
-      wild05(this.spec).then(view=>{
+      (wings.has(this.spec)?wingView(this.spec):wild05(this.spec)).then(view=>{
         if(this.expired){view.dispose();return;}
         this.wild=view;
         for(const child of root.children) child.visible=false;

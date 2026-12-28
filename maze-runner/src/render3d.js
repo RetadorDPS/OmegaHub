@@ -1,3 +1,4 @@
+import { ExpeditionModel } from './expedition3d.js';
 import {Courts054} from './obra3d.js';
 import {Arcade} from './galerias3d.js';
 import {footpaths,joinMarket} from './memoriaDelArea.js';
@@ -2263,7 +2264,7 @@ export class Renderer {
     if (this._verdugo !== game.verdugo) { this._verdugo?.dispose(); this._verdugo = game.verdugo; }
     game.verdugo?.sync3d(this.scene);
     for (const gv of game.grievers || []) {
-      if (gv.bossId) continue;
+      if (gv.bossId || gv.verdugo) continue;
       const far = Math.hypot(gv.x - p.x, gv.y - p.y) > 95;
       // v20: tapada por los muros (celda no visible desde la cámara, con margen):
       // ni se dibuja ni se anima; al asomar se retoma. Con sombras activas, si
@@ -2274,12 +2275,13 @@ export class Renderer {
       if (occluded) this.occludedCreatures = (this.occludedCreatures || 0) + 1;
       const hidden = gv.floor !== f || gv.dormant || (gv.dead && gv.deadT > 2.4) || far || occluded;
       let m = this.gModels.get(gv);
-      if (hidden && far && m?.wild) { this.scene.remove(m.root); m.dispose(); this.gModels.delete(gv); continue; }
+      if (hidden && (far || gv.dormant || gv.dead || gv.floor !== f) && (m?.wild || m?.form)) { this.scene.remove(m.root); m.dispose(); this.gModels.delete(gv); continue; }
       if (hidden) { if (m) m.root.visible = false; if (m) gSeen.add(gv); continue; }
-      if (m && (gv.spec ? m.spec !== gv.spec : m.spec || m.variant !== (gv.variant || 'comun'))) { this.scene.remove(m.root); m.dispose(); m = null; }
-      if (!m) { m = gv.spec ? new BeastModel(gv.spec, gv) : gv.variant === 'palido' ? new PalidoModel() : new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
+      if (m && (m.form !== gv.form || (gv.spec ? m.spec !== gv.spec : m.spec || m.variant !== (gv.variant || "comun")))) { this.scene.remove(m.root); m.dispose(); m = null; }
+      if (!m) { m = gv.form ? new ExpeditionModel(gv,new GrieverModel(gv.variant)) : gv.spec ? new BeastModel(gv.spec, gv) : gv.variant === 'palido' ? new PalidoModel() : new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
       gSeen.add(gv);
       m.root.visible = true;
+      if (m.form) { m.update(gv, now, this._dt ?? .016, Math.hypot(gv.x-p.x,gv.y-p.y)); continue; }
       if (gv.variant === 'palido') {
         // esquelético: fuera de cámara ni se anima ni se dibuja
         const cd = Math.hypot(gv.x - this.camera.position.x, gv.y - this.camera.position.z);

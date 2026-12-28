@@ -1,3 +1,5 @@
+import { forms } from '../expedition.js';
+const enRuta = new Set([...Object.keys(forms),'jabali','leopardo','ciervo','depredador','castor','ignarion','ciguena','libelula','ave-azul']);
 /* =============================================================
    M13-B · Laboratorio de modelos — fichas de los 65 modelos
    (61 del lote Tripo 02 de Codex, 88617fa, y 4 del lote Tripo 01, 64fcc94).
@@ -129,6 +131,14 @@ export const FICHAS = F.map(([archivo, nombre, grupo, estado, vista, extra, nota
     estado = 'listo'; vista = 'fauna';
     extra = { ...extra, faunaT2: 't2.fauna.' + archivo, cruz: CUADRUPEDOS_T2[archivo] };
     nota = NOTA_CUAD + 'Lomo a ' + String(CUADRUPEDOS_T2[archivo]).replace('.', ',') + ' m. Apagado en la partida hasta que el equipo de mundo le dé especie.';
+  }
+  if (lote===2 && enRuta.has(archivo)) {
+    estado='juego';
+    nota=formasNota(archivo);
+  }
+  function formasNota(id) {
+    if (forms[id]) return forms[id][0]+' · Encuentro de expedición en el primer piso.';
+    return id==='ciguena'?'Ave ambiental de las zonas húmedas.':'Fauna del primer piso. Su presencia depende del hábitat.';
   }
   return {
     id: (lote === 1 ? 't1.' : 't2.') + archivo,

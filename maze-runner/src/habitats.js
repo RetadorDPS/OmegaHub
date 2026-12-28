@@ -4,6 +4,9 @@ const territories = [
   ['r02.s02', 'zorro'],
   ['r02.s03', 'lince'],
   ['r02.s11', 'oso'],
+  ['r02.s02','ciervo'], ['r02.s09','castor'], ['r02.s03','leopardo'],
+  ['r03.s06','depredador'], ['r03.s02','ignarion'], ['r02.s08','ciguena'],
+  ['r02.s11','ave-azul'], ['r02.s09','libelula'],
 ];
 export function newcomers(w, spawns) {
   const result = [];
@@ -12,6 +15,7 @@ export function newcomers(w, spawns) {
     if (!s?.rect || s.floor) continue;
     const r = s.rect;
     const occupied = [
+      ...result,
       ...spawns.filter((a) => a.sid === sid),
       ...(w.xspawns[sid] || []),
       ...w.gates,
@@ -31,7 +35,7 @@ export function newcomers(w, spawns) {
         const exits = [6, -6, 6 * w.W, -6 * w.W].filter((d) => w.grid[0][i + d] === 0).length;
         if (!exits) continue;
         const fit =
-          -Math.abs(exits - { zorro: 3, lince: 1, oso: 2 }[spec]) +
+          -Math.abs(exits - ({ zorro:3, lince:1, oso:2, ignarion:4, ciervo:3 }[spec] || 2)) +
           ((Math.imul(x, 190734863) ^ Math.imul(y, 39149023) ^ w.seed) >>> 0) / 4294967296;
         if (fit > score) {
           best = { id: sid + '.wild.' + spec, spec, x, y, sid, floor: 0 };

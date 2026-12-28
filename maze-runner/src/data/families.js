@@ -18,14 +18,14 @@
  */
 export const FAMILIES = {
   pelaje: {
-    name: 'Mamíferos de pelaje', species: ['lobo', 'carronero', 'liebre', 'rata', 'zorro', 'lince', 'oso'],   // Arte 05 L3: zorro, lince y oso (capa 3)
+    name: 'Mamíferos de pelaje', species: ['lobo', 'carronero', 'liebre', 'rata', 'zorro', 'lince', 'oso','leopardo','depredador','castor','ignarion'],   // Arte 05 L3: zorro, lince y oso (capa 3)
     dmg: { corte: 1.1, contundente: 1, perfora: 1, fuego: 1.2, sangrado: 1.5 },
     weak: { zone: 'espalda', mul: 1.2, when: 'siempre', text: 'el lomo: por detrás, sin pelaje que lo proteja' },
     wound: 'cojea',
     desc: 'Sangran mucho y dejan rastro; el fuego los espanta. Cojean al quedar malheridos.',
   },
   ungulado: {
-    name: 'Ungulados de testuz', species: ['jabali', 'ariete'],
+    name: 'Ungulados de testuz', species: ['jabali', 'ariete','ciervo'],
     dmg: { corte: 0.95, contundente: 0.9, perfora: 1.15, fuego: 1, sangrado: 1.2 },
     weak: { zone: 'patas', mul: 1.4, when: 'siempre', text: 'el costado: el cráneo aguanta de frente, el flanco no' },
     wound: 'furia',
@@ -46,14 +46,14 @@ export const FAMILIES = {
     desc: 'Arden fácil. El saco revienta: aléjate después de golpearlo.',
   },
   artropodo: {
-    name: 'Artrópodos de caparazón', species: ['zancudo', 'ciempies', 'escarabajo', 'arana', 'reptador'],
+    name: 'Artrópodos de caparazón', species: ['libelula','zancudo', 'ciempies', 'escarabajo', 'arana', 'reptador'],
     dmg: { corte: 0.75, contundente: 1.35, perfora: 1.1, fuego: 1.3, sangrado: 0.3 },
     weak: { zone: 'vientre', mul: 1.7, when: 'aturdida', text: 'la panza: aturdido o tumbado queda al descubierto' },
     wound: 'enrosca',
     desc: 'El caparazón desvía los cortes; los golpes contundentes lo agrietan. Casi no sangran.',
   },
   quiroptero: {
-    name: 'Voladores nocturnos', species: ['murcielago'],
+    name: 'Voladores nocturnos', species: ['murcielago','ave-azul','ciguena'],
     dmg: { corte: 1.2, contundente: 1, perfora: 1.2, fuego: 1.3, sangrado: 1.2 },
     weak: { zone: 'cabeza', mul: 1.5, when: 'siempre', text: 'frágiles: cualquier golpe limpio los derriba' },
     wound: 'cojea',

@@ -15,15 +15,10 @@
        de donde te vio; si te pierde 3 s, vuelve a la ronda;
      · golpe: alza la espada (0,85 s, se oye y se ve: hay tiempo de
        apartarse o esquivar) y la deja caer: mucho daño y empujón;
-     · no se le puede matar todavía: su combate, su modelo y sus
-       animaciones son de la M13-B (el otro Claude). Aquí queda el
-       cuerpo PROVISIONAL de primitivas y el punto de enganche:
-         game.verdugo.setModel(object3D)   → sustituye el provisional
-         game.verdugo.{x, y, yaw, st, pose} → posición, rumbo, estado
-                                             (patrol|hunt|windup|strike|recover|return)
-                                             y alzado de la espada (0..1)
-   No se guarda: al cargar vuelve al principio de su ronda.
+     · la unidad de combate se guarda como las demás criaturas. El estado
+       transitorio del golpe se reinicia al cargar para no matar al cargar.
    ============================================================= */
+import { biped } from './expedition3d.js';
 import * as THREE from '../vendor/three.module.js';
 
 const SPEED = 1.25, CHASE = 2.3, SEE = 13, LEASH = 22, REACH = 3.3, CONE = Math.cos(1.1);
@@ -77,8 +72,40 @@ export class Verdugo {
   update(dt) {
     const g = this.g, p = g.player;
     if (!p || g.state !== 'play') return;
+    const u=this.unit;
+    if (u) {
+      if (u.dead) { u.deadT+=dt; this.moving=false; return; }
+      this.x=u.x; this.y=u.y;
+      for(const key of ['hitT','crackT','exposedT','sunderT','weakT','slowT','frozenT']) {
+        if(u[key]>0) u[key]=Math.max(0,u[key]-dt);
+      }
+      if(u.burnT>0 || u.bleedT>0) {
+        u._dotT=(u._dotT||0)+dt;
+        if(u._dotT>=.5) {
+          u._dotT-=.5;
+          g.combat?.damageGriever(u,(u.burnT>0?4:0)+(u.bleedT>0?2:0),0,0,{type:'dot'});
+          if(u.dead)return;
+        }
+        if(u.burnT>0)u.burnT-=dt;
+        if(u.bleedT>0)u.bleedT-=dt;
+      }
+      if(u.frozenT>0){this.moving=false;return;}
+      if(u.slowT>0)dt*=.7;
+      u.stunFat=Math.max(0,(u.stunFat||0)-dt*.4);
+      u.stun=Math.max(0,u.stun-dt);
+      if (u.stun>0 && this.st!=='strike') {
+        this.moving=false;
+        if(this.st==='windup'){ this.st='recover'; this.t=0; this.pose=0; u.atk=null; }
+        return;
+      }
+    }
     const dx = p.x - this.x, dy = p.y - this.y, d = Math.hypot(dx, dy) || 1e-6;
-    const sees = this._sees(p, d);
+    const sees = this._sees(p,d) && !g.wx?.refugeAt?.(this.floor,p.x,p.y,1);
+    const rage = u && u.hp<=u.maxHp*.42;
+    if (rage && !u.enraged) {
+      u.enraged=true;
+      if (d<20 && this.floor===p.floor) g.toast?.('El Verdugo acelera. Esquiva de lado y golpea al recuperar.',3);
+    }
     this.t += dt;
     this.moving = false;
     switch (this.st) {
@@ -93,8 +120,8 @@ export class Verdugo {
         const far = Math.hypot(this.x - this.home.x, this.y - this.home.y) > LEASH;
         if (this.lost > 3 || far) { this.st = 'return'; break; }
         const facing = (dx * Math.cos(this.yaw) + dy * Math.sin(this.yaw)) / d > CONE;
-        if (d < REACH && facing) { this.st = 'windup'; this.t = 0; g.audio?.play?.('world.swordLift', { x: this.x, y: this.y, z: 2.5, floor: this.floor }); break; }
-        if (sees) this._walk(p.x, p.y, CHASE, dt);
+        if (sees && d < REACH && facing && (!u || !g.attackSlotFree || g.attackSlotFree(u))) { this.st = 'windup'; this.t = 0; g.audio?.play?.('world.swordLift', { x: this.x, y: this.y, z: 2.5, floor: this.floor }); break; }
+        if (sees) this._walk(p.x, p.y, CHASE*(rage?1.32:1), dt);
         else this._walk(this.home.x, this.home.y, SPEED, dt);
         break;
       }
@@ -111,7 +138,10 @@ export class Verdugo {
         this.pose = Math.max(0, 1 - this.t / STRIKE);
         if (this.t >= STRIKE) {
           const facing = (dx * Math.cos(this.yaw) + dy * Math.sin(this.yaw)) / d > Math.cos(0.7);
-          if (p.floor === this.floor && d < REACH + 0.5 && facing) g.damagePlayer?.(DMG, dx / d, dy / d, 1.6, this);
+          if (sees && d < REACH + .5 && facing && (p.z||0)<2.1) {
+            const mul = {facil:.64,normal:1,dificil:1.16,pesadilla:1.3}[g.difficulty]||1;
+            g.damagePlayer?.(Math.round(DMG*mul*(u?.weakT>0?.75:1)),dx/d,dy/d,1.6,u||this);
+          }
           const t = this.tip(), c = Math.cos(this.yaw), s = Math.sin(this.yaw);
           g.audio?.play?.('world.swordSlam', { x: this.x + c * 2.4, y: this.y + s * 2.4, z: 0.3, floor: this.floor });
           if (d < 12) g.camKick = { x: 0, y: -0.08 * (1 - d / 12), t: 0.25 };
@@ -122,7 +152,7 @@ export class Verdugo {
       }
       case 'recover': {
         this.pose = 0;
-        if (this.t >= RECOVER) this.st = sees ? 'hunt' : 'return';
+        if (this.t >= RECOVER) { this.st = sees ? 'hunt' : 'return'; this.t=0; }
         break;
       }
       case 'return': {
@@ -133,6 +163,15 @@ export class Verdugo {
         if (sees && d < SEE * 0.8) { this.st = 'hunt'; this.home = { x: this.x, y: this.y }; this.lost = 0; }
         break;
       }
+    }
+    if (u) {
+      u.x=this.x; u.y=this.y; u.fx=Math.cos(this.yaw); u.fy=Math.sin(this.yaw);
+      u.state=this.st==='patrol'||this.st==='return'?0:1;
+      const phase=this.st==='windup'?'wind':this.st;
+      if (phase==='wind'||phase==='strike'||phase==='recover') {
+        const a=u.atk ||= {kind:'slam',wind:WINDUP,dur:STRIKE,rec:RECOVER};
+        Object.assign(a,{phase,t:this.t,dx:u.fx,dy:u.fy});
+      } else u.atk=null;
     }
     // el raspado de la punta, mientras anda (se oye antes de verlo)
     if (this.moving) {
@@ -181,9 +220,33 @@ class VerdugoView {
     const p = v.g.player;
     this.root.visible = !p || (p.floor === v.floor && Math.abs(p.x - v.x) + Math.abs(p.y - v.y) < 160);
     if (this.marks) this.marks.visible = !p || p.floor === v.floor;
+    if(v.unit?.dead && v.unit.deadT>1.5) this.root.visible=false;
     if (!this.root.visible) return;
+    if (!this.pending && !this.custom && v.unit && Math.hypot(p.x-v.x,p.y-v.y)<43) {
+      this.pending=true;
+      biped('esqueleto-pesado').then(r=>{
+        if(this.disposed){r.dispose();return;}
+        this.rig=r; r.obj.scale.setScalar(1.46); this.setModel(r.obj);
+        this.hand=r.obj.getObjectByName('hand_r');
+        this.root.add(this.body.sword);
+        this.point=new THREE.Vector3();
+      }).catch(e=>console.warn('Verdugo de reserva',e));
+    }
     this.root.position.set(v.x, 0, v.y);
     this.root.rotation.y = Math.PI / 2 - v.yaw;     // +z del modelo = rumbo
+    if (this.rig) {
+      const t=performance.now()/1000, dt=Math.min(.1,t-(this.prev??t)); this.prev=t;
+      this.rig.update(v.unit,t,dt,v.moving?(v.st==='hunt'?2.4:1.2):0);
+      const sword=this.body.sword;
+      this.hand.getWorldPosition(this.point);
+      sword.position.copy(this.root.worldToLocal(this.point));
+      const drag=Math.acos(Math.min(1,Math.max(0,sword.position.y/3.85)));
+      const up=3.12, slam=2*Math.PI-drag;
+      const k=Math.min(1,Math.max(0,(v.t-.48)/(RECOVER-.48)));
+      sword.rotation.x=v.st==='windup'?drag+(up-drag)*v.pose:v.st==='strike'?up+(slam-up)*(1-v.pose):
+        v.st==='recover'?slam+(drag-slam)*k:drag;
+      return;
+    }
     if (this.custom) return;
     // provisional: tres posturas del brazo y la espada (ángulos en el eje x):
     //   arrastre (la punta toca el suelo detrás) · alzada sobre la cabeza · golpe delante
@@ -198,7 +261,13 @@ class VerdugoView {
     b.sword.rotation.x = q[1];
     b.group.rotation.z = sway;
   }
-  dispose() { this.scene.remove(this.root); if (this.marks) this.scene.remove(this.marks); }
+  dispose() {
+    this.disposed=true; this.rig?.dispose(); this.scene.remove(this.root);
+    if(this.marks){this.scene.remove(this.marks);this.marks.geometry.dispose();this.marks.material.dispose();}
+    const release=o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}};
+    this.body.group.traverse(release);
+    if(this.rig)this.body.sword.traverse(release);
+  }
 }
 
 // PROVISIONAL (hasta el modelo de la M13-B): túnica rota, costillas, calavera

@@ -322,6 +322,21 @@ SPECIES.oso = {
   night: { ...SPECIES.jabali.night, atk: { near: 'swipe', nearR: 2.3 } },
   tell: 'Si se planta delante de ti está defendiendo su territorio. Dale espacio.',
 };
+// Visitantes de hábitat fijo. Comparten perfiles de conducta, no puntos de aparición.
+for (const [id,name,plural,base,biome,hp,rad,tell] of [
+  ['ciervo','Ciervo del lindero','Ciervos del lindero','liebre','bosque',.52,.83,'Detente si levanta la cabeza. Huye del ruido.'],
+  ['castor','Castor del cauce','Castores del cauce','liebre','pantano',.28,.49,'Busca marcas de dientes entre los restos de madera.'],
+  ['leopardo','Leopardo del foso','Leopardos del foso','lince','ruinas',.95,.85,'Caza a solas por la noche. Evita su salto lateralmente.'],
+  ['depredador','Rastreador de raíces','Rastreadores de raíces','lince','bosque',1.22,.96,'Un cazador nocturno. No le des la espalda.'],
+  ['ignarion','Ignarion','Ignariones','oso','ruinas',1.55,1.14,'Defiende la avenida. Tras el zarpazo deja el costado al descubierto.'],
+  ['ciguena','Cigüeña de las ruinas','Cigüeñas de las ruinas','liebre','pantano',.29,.49,'Se aleja con el ruido. Es fauna pacífica.'],
+  ['ave-azul','Ave azul','Aves azules','liebre','bosque',.24,.47,'Un vuelo repentino puede delatar a un cazador.'],
+  ['libelula','Libélula de las ciénagas','Libélulas de las ciénagas','liebre','pantano',.18,.43,'Sobrevuela los senderos húmedos.']
+]) {
+  const b=SPECIES[base];
+  SPECIES[id]={...b,layer:3,plan:id,name,plural,biomes:[biome],hp,rad,group:[1,1],tell,desc:name+'.',
+    loot:b.critter?{mats:[],food:id==='libelula'?0:.4,scrap:[0,0],gear:0}:b.loot};
+}
 export const SPECIES_IDS = Object.keys(SPECIES);
 
 /** Cifras de una especie con la forma de VARIANTS (las usa entities.js y rpg.js). */

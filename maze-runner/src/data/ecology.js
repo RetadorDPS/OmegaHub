@@ -13,7 +13,9 @@
 
 /** Dieta: presas que caza cada depredador. `pack` = sólo con la manada (≥ 3). */
 export const DIET = {
-  lobo: { prey: ['liebre', 'jabali', 'carronero', 'rata'], pack: ['jabali'], hunger: 1 / 260 },
+  leopardo: {prey:['liebre','rata'],night:true,hunger:1/290},
+  depredador: {prey:['liebre','jabali'],night:true,hunger:1/300},
+  lobo: { prey: ['ciervo','liebre', 'jabali', 'carronero', 'rata'], pack: ['jabali'], hunger: 1 / 260 },
   caiman: { prey: ['liebre', 'jabali', 'sapo'], hunger: 1 / 420 },
   sapo: { prey: ['zancudo', 'murcielago'], hunger: 1 / 300 },
   carronero: { prey: ['liebre'], night: true, hunger: 1 / 200, scav: true },
@@ -70,6 +72,7 @@ export const TRACK = {
   lobo: 'pata', jabali: 'pezuna', liebre: 'pata_s', caiman: 'garra', sapo: 'pata_s', centinela: 'losa',
   carronero: 'pata', ciempies: 'surco', reptador: 'surco', escarabajo: 'garra', ariete: 'pezuna', guardia: 'losa',
   serpiente: 'surco', rata: 'pata_s',
+  ciervo:'pezuna', castor:'pata_s', leopardo:'pata', depredador:'garra', ignarion:'garra',
   zorro: 'pata_s', lince: 'pata', oso: 'garra',   // Arte 05 L3
 };
 

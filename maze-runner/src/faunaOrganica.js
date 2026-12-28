@@ -115,6 +115,7 @@ async function malla(spec, forzado = null) {
       marcarCaido(alt.id, e);   // la copia no llegó o no se decodifica: el lobo de siempre
     }
   }
+  if (!anatomy05[spec]) throw Error("Sin malla orgánica alternativa: "+spec);
   return { clave: spec, alt: null, data: await tomar(spec, () => cargar('models/' + spec + '05.glb', spec, false), liberarMalla) };
 }
 /** forzado: una entrada de tripo02 (entradaT2) aunque esté apagada; sólo el laboratorio de modelos. */

@@ -123,6 +123,7 @@ function plantilla(k) {
   return plantillas.get(k);
 }
 function liberar(k) {
+  if (vivosT2.has(k)) return;
   const pr = plantillas.get(k);
   if (!pr) return;
   plantillas.delete(k);
@@ -380,3 +381,24 @@ export function soltarTripo(g) {
 }
 /** ¿Qué lleva puesto ahora? (diagnóstico y pruebas) */
 export function cuerpoTripo(g) { const S = g?.userData?.tripo; return S?.cuerpo ? { k: S.k, tris: S.cuerpo.geometry.index.count / 3, r: S.r } : null; }
+
+// Enemigos cercanos comparten malla y texturas, pero nunca huesos ni animación.
+const vivosT2 = new Map();
+export async function vestirEnemigo(actor, id) {
+  if (!CUERPOS_T2.includes(id)) throw Error(id);
+  const k = 't2/'+id;
+  vivosT2.set(k,(vivosT2.get(k)||0)+1);
+  const release = () => {
+    const n = vivosT2.get(k)-1;
+    if (n) vivosT2.set(k,n);
+    else { vivosT2.delete(k); liberar(k); }
+  };
+  const S = estado(actor);
+  try { poner(actor,S,await plantilla(k)); }
+  catch(e) { release(); throw e; }
+  const mesh = S.cuerpo;
+  mesh.material = mesh.material.clone();
+  return { mesh, ratio:S.r, dispose() {
+    mesh.material.dispose(); mesh.skeleton.dispose(); mesh.removeFromParent(); release();
+  }};
+}

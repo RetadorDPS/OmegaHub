@@ -33,7 +33,8 @@ import { Crew } from './crew.js';
 import { refreshPlayerStats, onDawnRules, tryLastBreath, attackSlotFree, chaseSlotFree, huntSlotFree, zonePressure, checkZoneWarning, crateRequirement, coinGain, lootRoll, bossReward, grantRelic, crateRelic, D_OF } from './rules.js';
 import { applyDeath, recoverPack, respawnAtCamp } from './death.js';
 import { sanitizeGear } from './variants.js';
-import { reconcile, sanitizeInstances, ensureGear, wearArmor, wear, grantTestArsenal, grantFullArmory, stash, defOf, devSnapshot, devRevert } from './inventory.js';
+import { firstTrophy } from './expedition.js';
+import { makeInstance, give, reconcile, sanitizeInstances, ensureGear, wearArmor, wear, grantTestArsenal, grantFullArmory, stash, defOf, devSnapshot, devRevert } from './inventory.js';
 import { toggleLamp, lampTick } from './lightsources.js';   // M6A (complemento): farol
 import { armorMods, shieldStats } from './gearcalc.js';
 import { newRunId, isUuid, diffLock, registerRun, checkpoint, bury, flushDeaths } from './integrity.js';
@@ -986,6 +987,16 @@ export class Game {
 
   /** Primera vez que te caza un tipo nuevo: qué es y cómo pelear con él. */
   onVariantSeen(g) {
+    if(g.form){
+      const advice={
+        bruto:'Rodéalo. Golpea el flanco al terminar el ataque.',
+        escupidor:'Cuando brille, muévete de lado y evita el ácido.',
+        acechador:'Esquiva su salto de lado y contraataca al caer.',
+        comun:'Guarda resistencia para esquivar y ataca al recuperarse.'
+      };
+      this.progress?.discover?.('forma_'+g.form,g.gName+' · '+advice[g.variant]+(g.watch||g.guardian?' Protege un trofeo único.':''),15);
+      return;
+    }
     const tips = {
       acechador: '🦂 ACECHADOR — pequeño y rapidísimo, salta sobre ti desde lejos. Cuando se agazape, ESQUIVA de lado y golpéalo al caer.',
       bruto: '🛡 BRUTO — coraza de metal por delante: de frente casi no le haces nada. Rodéalo y golpea los costados o la espalda. Cuando se alce, ALÉJATE: su pisotón golpea alrededor.',
@@ -1217,6 +1228,19 @@ export class Game {
   onKill(gr) {
     // M6B-2: el Custodio no deja el botín de un Griever: deja el Arcón (src/legacy.js)
     if (gr?.bossId) { countKill(this, gr); this.legacy?.onBossKill(gr); return; }
+    const prize = gr && firstTrophy(gr);
+    if (prize && gr.cid && this.wx?.state?.kills?.[gr.cid] == null) {
+      const rar = this.difficulty==='facil'||!gr.verdugo && gr.danger<4?'epico':'legendario';
+      const inst = makeInstance(this.player,prize,{rar,from:'guardian',mode:this.difficulty});
+      if (inst) {
+        const name = defOf(prize).name;
+        if (physicalLoot(this)) dropLoot(this,gr.x,gr.y,gr.floor,[{k:'inst',inst}],{name:gr.gName,src:'kill'});
+        else give(this,inst);
+        this.progress?.discover?.('puesto_'+gr.cid,'✦ '+gr.gName+' cayó. Trofeo: '+name+'.',35);
+        if (!gr.guardian) this.toast('✦ '+gr.gName+' · '+name+(physicalLoot(this)?' en la bolsa del suelo.':''),5);
+      }
+    }
+    if(gr?.spec) this.encounters?.afterKill?.(gr);
     this.wx?.onKill(gr);   // M3: las criaturas de la expansión vuelven otro día (el guardián, nunca)
     // M6B-1: las especies tienen su propio botín (región, nivel, dificultad)
     if (gr?.spec) {
@@ -1250,7 +1274,7 @@ export class Game {
       }
       // M6A: Brutos, élites y guardianes pueden dejar equipo (y las armas únicas ligadas a ellos)
       countKill(this, gr);
-      if (gr.variant === 'bruto' || gr.elite || gr.guards) {
+      if (!prize && (gr.variant === 'bruto' || gr.elite || gr.guards)) {
         // M6B-2: nivel y techo de rareza por la etapa territorial; el equipo queda en el suelo (src/lootdrop.js)
         const phys = physicalLoot(this), drop = [];
         const gt = rollLootAt(this, 'kill', gr.floor, gr.x, gr.y, { bonus: gr.elite ? 2 : gr.guards ? 1 : 0, variant: gr.variant, elite: !!gr.elite, guardian: !!gr.guards, force: !!(gr.elite || gr.guards), ...(gr.elite ? { basic: false, maxRar: 'legendario' } : {}), ...(phys ? { to: collector(drop) } : {}) });
@@ -1259,7 +1283,7 @@ export class Game {
       }
       // M6B-2 §4: en la etapa temprana, cualquier Griever puede dejar una pieza básica
       // (armas sencillas y armadura ligera: la etapa limita el nivel y la rareza)
-      else if (stageAt(this, gr.floor, gr.x, gr.y).stage === 'temprana') {
+      else if (!prize && stageAt(this, gr.floor, gr.x, gr.y).stage === 'temprana') {
         const phys = physicalLoot(this), drop = [];
         const gt = rollLootAt(this, 'kill', gr.floor, gr.x, gr.y, { variant: gr.variant, chanceMul: EARLY_KILL_GEAR, ...(phys ? { to: collector(drop) } : {}) });
         if (phys && drop.length) dropLoot(this, gr.x, gr.y, gr.floor, drop, { src: 'kill' });
@@ -1275,7 +1299,7 @@ export class Game {
     }
     // M4.3: en cooperativo la XP la registra el anfitrión una sola vez y la reparte
     if (this.coop?.active) { if (this.coop.host && gr) this.coop.kill(gr, this.coop.me); }
-    else this.progress?.gainXp((gr?.xpVal || 20) * killXpFactor(this.player, gr), gr?.level ? `${gr.V?.name || 'Griever'} nv ${gr.level}` : '');
+    else this.progress?.gainXp((gr?.xpVal || 20) * killXpFactor(this.player, gr), gr?.level ? `${gr.gName || gr.V?.name || 'Griever'} nv ${gr.level}` : '');
     if (gr?.variant === 'palido') { this.progress?.discover('pal_kill', '🩶 Has abatido a un Pálido. Su piel gris sirve de cuero en la forja de Brann.', 25); return; }
     this.progress?.discover('kill1', '☠ Tu primer Griever abatido. Ahora el Laberinto sabe que te defiendes.', 30);
     if (this.kills === 5) this.progress?.discover('kill5', '⚔ Cinco Grievers abatidos. En el Área ya hablan de ti.', 50);
@@ -1421,6 +1445,7 @@ export class Game {
       }
       case 'backpack':
         p.hasBackpack = true; this.audio.pickup();
+        if (!this.wx?.state?.irion?.won) this.progress?.discover?.('rumor_norte','En el forro hay una nota. «Puerta norte del Área. Sector 1. Busca el sello dorado. El arma de Irión sigue allí».',5);
         this.toast('🎒 ¡Mochila! Ahora cargas hasta 8 tipos de objeto — ábrela con 🎒 o I', 4);
         break;
       case 'arrows': {
@@ -1926,6 +1951,7 @@ export class Game {
     // M4.3: en el móvil del invitado los Grievers no piensan: los mueve el anfitrión
     if (this.coop?.guest) this.coop.puppetGrievers(dt);
     else for (const g of this.grievers) {
+      if (g.verdugo) continue;
       if (g._brain) { g._brain.update(dt, this); continue; }   // M6B-2: el Custodio piensa a su manera (src/boss.js)
       g._lodDt = (g._lodDt || 0) + dt;
       const far = g.active && g.floor === p.floor && g.state !== 1 && Math.abs(g.x - p.x) + Math.abs(g.y - p.y) > 60;
@@ -2323,8 +2349,8 @@ export class Game {
       e.foeBar.classList.toggle('hidden', !gr);
       if (gr) {
         e.foeBar.classList.toggle('flee', gr.fleeT > 0);
-        const nm = `${gr.elite ? 'EL ACORAZADO' : (gr.V?.name || 'Griever')} · nv ${gr.level || 1}${gr.enraged ? ' · furioso' : ''}${gr.fleeT > 0 ? ' · huye' : ''}`;
-        if (e._foeNm !== nm) { e._foeNm = nm; e.foeName.textContent = nm; e.foeName.classList.toggle('elite', !!gr.elite); }
+        const nm = `${gr.elite ? 'EL ACORAZADO' : (gr.gName || gr.V?.name || 'Griever')} · nv ${gr.level || 1}${gr.enraged ? ' · furioso' : ''}${gr.fleeT > 0 ? ' · huye' : ''}`;
+        if (e._foeNm !== nm) { e._foeNm = nm; e.foeName.textContent = nm; e.foeName.classList.toggle('elite', !!(gr.elite || gr.guardian || gr.watch || gr.verdugo)); }
         e.foeFill.style.width = `${Math.max(0, gr.hp) / (gr.maxHp || 1) * 100}%`;
       }
     }

@@ -43,9 +43,46 @@ export class Encounters {
     return { x: D.x, y: D.y };
   }
 
+  // Cuando cae el cazador, sólo una presa viva y herida que estaba
+  // huyendo de él puede iniciar el encuentro. No se genera ningún animal.
+  afterKill(hunter) {
+    const {player:p,world:w,time,wx} = this.game;
+    if (!p || !wx || this.trail || this.game.coop?.active || p.floor!==hunter.floor) return;
+    const prey=this.game.grievers.find(o=>alive(o) && SPECIES[o.spec]?.critter && o.floor===p.floor &&
+      o.hp>0 && o.hp<o.maxHp && (o.ecoFlee?.from===hunter || (hunter._ecoPrey===o && time-hunter.foeT<12)) &&
+      Math.hypot(o.x-p.x,o.y-p.y)<22 && !wx.state.enc?.['rescue_'+o.sid]);
+    if (!prey) return;
+    prey.ecoFlee=null;
+    this.fauna.eco?.flee(prey,{x:p.x,y:p.y,floor:p.floor,light:true},4);
+    this.trail={prey,hp:prey.hp,x:prey.x,y:prey.y,until:time+65,seen:0};
+    this.game.toast?.('La presa sigue viva. Dale espacio y observa adónde va.',4);
+  }
+
+  follow(dt) {
+    const q=this.trail, {player:p,time,world:w,wx}=this.game;
+    if(!q)return;
+    const o=q.prey, d=Math.hypot(o.x-p.x,o.y-p.y);
+    if (!alive(o)||o.hp<q.hp||time>q.until||p.floor!==o.floor||d>42||p.health<=0) {this.trail=null;return;}
+    if(d<3 || d>18 || !w.hasLineOfSight(o.floor,p.x,p.y,o.x,o.y,d+1))return;
+    q.seen+=dt;
+    if(q.seen<6 || Math.hypot(o.x-q.x,o.y-q.y)<4)return;
+    this.trail=null;
+    const key='rescue_'+o.sid;
+    const enc=wx.state.enc ||= {};
+    if(enc[key])return;
+    enc[key]=true;
+    const stash=w.pop?.stashes?.filter(s=>s.sid===o.sid&&!wx.state.stash?.[s.id]&&s.floor===o.floor)
+      .sort((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+    const dir=stash?['este','sureste','sur','suroeste','oeste','noroeste','norte','noreste'][(8+Math.round(Math.atan2(stash.y-p.y,stash.x-p.x)*4/Math.PI))%8]:'';
+    const msg='Rastro de confianza · '+SPECIES[o.spec].name+'. '+(dir?'Hay restos de un alijo al '+dir+'.':'La criatura se pierde en el laberinto.');
+    this.game.progress?.discover?.(key,msg,45);
+    this.game.toast?.(msg,5);
+  }
+
   update(dt) {
     const game = this.game, p = game.player, w = game.world;
     if (!p || !w?.sectors || !this.fauna.pop) return;
+    this.follow(dt);
     const t = game.time;
     // ¿hay algo cerca (o una persecución)? entonces no hace falta nada
     let busy = false;
@@ -58,10 +95,11 @@ export class Encounters {
     if (t < this.cd) return;
     const night = !!game.isNight;
     const diff = game.difficulty || 'normal';
-    const quiet = QUIET * (diff === 'facil' ? 1.4 : 1) * (night ? 0.8 : 1);
+    const quiet = (p.health < (p.maxHealth||100)*.35 ? QUIET*1.6 : p.level>=6 ? 52 : QUIET) * (diff === 'facil' ? 1.4 : 1) * (night ? 0.8 : 1);
     if (t - this.lastNear < quiet) return;
     if (game.wx?.refugeAt?.(p.floor, p.x, p.y, 2) || p.health <= 0) return;
     if (!this._inExpansion(p)) return;
+    if(p.health<(p.maxHealth||100)*.25 || this.trail || p.resting)return;
     const ev = this._pick(night);
     this.cd = t + (ev ? 60 + Math.random() * 30 : 12);
     if (!ev) { this.metrics.skipped++; return; }
@@ -143,9 +181,13 @@ export class Encounters {
     if (!tries.length) tries.push(['paso', C[0]]);
     // orden con algo de azar, para que no sea siempre lo mismo
     for (let i = tries.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tries[i], tries[j]] = [tries[j], tries[i]]; }
+    // Evita dos eventos iguales seguidos si hay alternativa.
+    const last=this.metrics.last?.kind;
+    if (last) tries.sort((a,b)=>Number(a[0]===last)-Number(b[0]===last));
     for (const [kind, c, other] of tries) {
       const g = c.g;
       if (kind === 'caza') {
+        if (!alive(other) || other.alpha || other.guardian || other.foe || other.state!==0) continue;
         const at = this._spot(other, 15); if (!at) continue;
         // la presa pasa cerca de ti; el cazador, con hambre, la sigue (ecology._hunt resuelve)
         this._send(other, at, 40);
