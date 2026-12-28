@@ -211,7 +211,7 @@ function materials(renderer) {
   // muros), anclados arriba: el viento sólo mueve la parte de abajo.
   const drape = new THREE.MeshLambertMaterial({ map: wallDecorMaterials().vine.map, vertexColors: true, alphaTest: 0.45, side: THREE.DoubleSide,
     polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  sway(drape, 0.08);
+  sway(drape, 0.016);
   MATS = { stone, wood, plant, blade, iron, cloth, glow, water, shaft, glyph, drape, waterNor: wn };
   for (const [k, m] of Object.entries(MATS)) if (m.isMaterial) m.name = 'bio-' + k;
   return MATS;
@@ -429,17 +429,24 @@ export class BiomeDress {
           }
           break;
         }
-        case 'vines': {
-          const hgt = Math.min(pr.wh || 8, 3 + (v % 5)), wid = 1 + (v % 3) * 0.5;
-          const top = Math.min((pr.wh || 8) - 0.1, (pr.z || 2) + hgt * 0.5);
-          const bot = Math.max(0.3, top - hgt);
-          acc(big, 'drape').add(P.plane, M(x - (pr.dx || 0) * 0.04, bot, z - (pr.dy || 0) * 0.04, a, wid, top - bot, 1), [0.64, 0.7, 0.54], (y) => (1 - y) * 0.6, wid / 2.2, (top - bot) / 2.6);
-          break;
-        }
+        case 'vines':
         case 'mossDrape': {
-          const wh = pr.wh || 8, hgt = 1.4 + (v % 4) * 0.45, wid = 1.2 + (v % 3) * 0.4;
-          const tone = pr.b === 'pantano' ? [0.56, 0.6, 0.44] : [0.66, 0.74, 0.54];
-          acc(big, 'drape').add(P.plane, M(x - (pr.dx || 0) * 0.05, wh - hgt, z - (pr.dy || 0) * 0.05, a, wid, hgt + 0.15, 1), tone, (y) => (1 - y), wid / 2.2, (hgt + 0.15) / 2.6);
+          const {dx,dy} = pr;
+          if (Math.abs(dx)+Math.abs(dy) !== 1) break;
+          const wx = Math.floor(x+dx*.5), wy = Math.floor(z+dy*.5);
+          if (wx<0 || wy<0 || wx>=w.W || wy>=w.H) break;
+          const i = wy*w.W+wx;
+          if (w.grid[f][i] !== 1) break;
+          const wh = (w.wallH[f][i] || 54)/16, moss = k === 'mossDrape';
+          const hgt = moss ? 1.4+(v%4)*.45 : Math.min(wh,3+v%5);
+          const top = moss ? wh-.045 : Math.min(wh-.1,(pr.z || 2)+hgt*.5);
+          const bot = Math.max(.12,top-hgt);
+          if (top-bot < .2) break;
+          // La cortina queda dentro de una única cara maciza, incluso con viento.
+          const wid = .74+(v%3)*.09;
+          const tone = moss ? (pr.b === 'pantano' ? [.56,.6,.44] : [.66,.74,.54]) : [.64,.7,.54];
+          acc(big,'drape').add(P.plane,M(wx+.5-dx*.53,bot,wy+.5-dy*.53,a,wid,top-bot,1),tone,
+            y => (1-y)*(moss ? 1 : .6),wid/2.2,(top-bot)/2.6);
           break;
         }
         case 'reeds': {

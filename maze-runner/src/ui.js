@@ -240,11 +240,12 @@ export class UI {
       const sw = w === 'machete' ? WEAPON_DEFS[p.bladeId || DEFAULT_BLADE] : w === 'spear' ? WEAPON_DEFS[p.spearId || 'lanza_tosca'] : null, bw = w === 'bow' ? (WEAPON_DEFS[p.bowId] || BOWS[p.bowId]) : null;
       const slotK = w === 'machete' ? 'blade' : w === 'spear' ? 'spear' : w === 'bow' ? 'bow' : null;
       const rc = slotK && p.gear?.on?.[slotK] ? RARITIES[p.gear.on[slotK].rar]?.color : null;
+      const model = slotK && (p.gear?.on?.[slotK]?.def || (slotK === 'blade' ? p.bladeId || DEFAULT_BLADE : slotK === 'bow' ? p.bowId : p.spearId || 'lanza_tosca'));
       const nm0 = sw?.name || bw?.name || d.name;
       const nm = rc && rc !== RARITIES.comun.color ? `<span style="color:${rc}">${escapeHtml(nm0)}</span>` : nm0;
       const vt = w === 'machete' ? variantTag(p, 'blade', p.runDiff) : w === 'bow' ? variantTag(p, 'bow', p.runDiff) : null;
       const sub = (sw ? `<small>daño ${sw.stats.dmg} · nivel ${sw.tier}</small>` : bw ? `<small>daño ${bw.stats.dmg} · alcance ${bw.stats.range}</small>` : '') + tagHtml(vt);
-      return `<button type="button" class="bag-w${on ? ' on' : ''}" data-equip="${w}"><span class="ic">${d.icon}</span><span>${nm}${sub}</span>${on ? '<em>en la mano</em>' : ''}</button>`;
+      return `<button type="button" class="bag-w${on ? ' on' : ''}" data-equip="${w}" aria-pressed="${on}"><span class="ic">${model ? thumbImg(model,d.icon) : d.icon}</span><span>${nm}${sub}</span>${on ? '<em>en la mano</em>' : ''}</button>`;
     }).join('');
     const slots = [];
     for (let i = 0; i < cap; i++) {
@@ -340,11 +341,12 @@ export class UI {
     this.el('bagGearInfo').textContent = `· ${M.kg} kg${M.heavy ? ` · ${M.heavy} pesada${M.heavy > 1 ? 's' : ''}` : ''}${M.speed < 1 ? ` · −${Math.round((1 - M.speed) * 100)} % velocidad` : ''}`;
     const sel = this._cmpUid;
     const tile = (inst, slot, on) => gearTile(inst, slot, on, sel);
-    const on = GEAR_SLOTS.map((s) => (G.on[s] ? tile(G.on[s], s, true) : `<div class="tile empty" title="${escapeHtml(SLOT_NAMES[s] || s)}"><i class="th-ic">${SLOT_GLYPH[s] || '·'}</i><span class="sl">${escapeHtml(SLOT_NAMES[s] || s)}</span></div>`));
+    const on = GEAR_SLOTS.filter(s => G.on[s]).map(s => tile(G.on[s], s, true));
     const bag = [...G.bag].sort((a, b) => (RARITIES[b.rar].order - RARITIES[a.rar].order) || (instValue(b) - instValue(a))).map((x) => tile(x, slotOf(x.def), false));
-    box.innerHTML = `<div class="tiles">${on.join('')}</div>`
+    const worn = on.length ? `<div class="tiles">${on.join('')}</div>` : '<span class="tiny-note">Sin piezas equipadas</span>';
+    box.innerHTML = worn + '<div class="tiny-note">Toca una pieza para verla y comparar.</div>'
       + `<div class="gear-sub">Reserva · ${G.bag.length}/${bagCap(g)}</div>`
-      + (bag.length ? `<div class="tiles">${bag.join('')}</div>` : '<span class="tiny-note">Vacía: lo que encuentres y no te pongas se guarda aquí.</span>');
+      + (bag.length ? `<div class="tiles">${bag.join('')}</div>` : '<span class="tiny-note">Busca cofres en alto. En zonas avanzadas pueden guardar armas y escudos especiales.</span>');
     box.querySelectorAll('[data-gear]').forEach((b) => b.addEventListener('click', () => this.showGearCompare(+b.dataset.gear, b.dataset.slot, !!b.dataset.on)));
     if (this._cmpUid) this.showGearCompare(this._cmpUid, this._cmpSlot, this._cmpOn, true);
   }
@@ -371,15 +373,17 @@ export class UI {
     const only = inst.only ? `<span class="aff only">Sólo existe en ${inst.only === 'pesadilla' ? 'Pesadilla' : inst.only}</span>` : '';
     const coins = Math.max(1, Math.round(instValue(inst) / 3));
     const twoH = slot === 'shield' && !oneHanded(p.bladeId) && p.weapons.includes('machete') ? '<span class="tiny-note">Con tu arma de dos manos el escudo va a la espalda.</span>' : '';
-    el.innerHTML = `<div class="cmp-h" style="color:${R.color}">${escapeHtml(d?.name || inst.def)} <small>${R.name}${inst.var ? ` · ${escapeHtml(inst.var.v)}` : ''}</small></div>`
+    el.innerHTML = `<div class="cmp-h" style="color:${R.color}">${thumbImg(inst.def, d?.icon)}${escapeHtml(d?.name || inst.def)} <small>${R.name}${inst.var ? ` · ${escapeHtml(inst.var.v)}` : ''}</small></div>`
       + `<div class="cmp-d">${escapeHtml(d?.desc || '')}</div>${aff}${trait}${only}${twoH}`
-      + `<div class="cmp-t">${cur ? `<div class="cmp-r hd"><span></span><span>Este</span><span>Llevas</span></div>` : ''}${rows}</div>`
+      + `<div class="cmp-t">${cur ? `<div class="cmp-r hd"><span></span><span>Este</span><span>${escapeHtml(defOf(cur.def)?.name || cur.def)}</span></div>` : ''}${rows}</div>`
       + `<div class="row wrap">${isOn ? (slot === 'shield' ? '<button type="button" class="ghost" data-cmp="off">Quitar escudo</button>' : ARMOR_SLOTS[slot] ? `<button type="button" class="ghost" data-cmp="off">Quitar ${escapeHtml(d?.name || '')}</button>` : '') : `<button type="button" class="primary" data-cmp="eq">Equipar</button><button type="button" class="ghost" data-cmp="del">Desmontar (+${coins} ${COIN})</button>`}<button type="button" class="ghost" data-cmp="x">Cerrar</button></div>`;
     el.classList.remove('hidden');
     el.querySelectorAll('[data-cmp]').forEach((b) => b.addEventListener('click', () => {
       const a = b.dataset.cmp;
       if (a === 'eq') { equipFromBag(g, uid); g.audio?.pickup?.(); }
-      else if (a === 'del') { discard(g, uid); g.audio?.coin?.(); }
+      else if (a === 'del') {
+        if (!b.dataset.confirm) { b.dataset.confirm = '1'; b.textContent = 'Confirmar desmontaje'; return; }
+        discard(g, uid); g.audio?.coin?.(); }
       else if (a === 'off') unequip(g, slot);
       this._cmpUid = null; el.classList.add('hidden');
       g.syncGear?.();
@@ -1019,6 +1023,14 @@ export class UI {
     wb?.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (g.state === 'play' && !g.intro) g.cycleWeapon(); }, { passive: false });
     this.el('weaponChip')?.addEventListener('click', () => { if (g.state === 'play' && !g.intro) g.cycleWeapon(); });
     this.el('panelBag')?.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-bag]');
+      if (tab) {
+        const panel = e.currentTarget;
+        for (const page of panel.querySelectorAll('[data-page]')) page.hidden = page.dataset.page !== tab.dataset.bag;
+        for (const b of panel.querySelectorAll('[data-bag]')) b.setAttribute('aria-pressed', String(b === tab));
+        panel.scrollTop = 0;
+        return;
+      }
       const use = e.target.closest('[data-use]');
       const eq = e.target.closest('[data-equip]');
       const lamp = e.target.closest('[data-lamp]');
@@ -1485,6 +1497,7 @@ function gearTile(inst, slot, on, selUid) {
   const tip = `${d?.name || inst.def}${inst.upg ? ` +${inst.upg}` : ''} · ${R.name}`;
   return `<button type="button" class="tile${on ? ' on' : ''}${selUid === inst.uid ? ' sel' : ''}" style="--rc:${R.color}" data-gear="${inst.uid}" data-slot="${slot}"${on ? ' data-on="1"' : ''} title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}">`
     + thumbImg(inst.def, d?.icon || SLOT_GLYPH[slot] || '•')
+    + `<span class="piece-name">${escapeHtml(d?.name || inst.def)}</span>`
     + (inst.upg ? `<span class="tl">+${inst.upg}</span>` : '')
     + `<span class="gd"><i style="width:${Math.round(fr * 100)}%;background:${fr <= 0 ? '#c33' : fr < 0.25 ? '#e8a33c' : '#6fbf6a'}"></i></span></button>`;
 }

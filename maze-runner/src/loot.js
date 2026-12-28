@@ -81,9 +81,13 @@ function candidates(game, tier, ctx) {
   let lo = Math.max(1, tier - 1), hi = ctx.basic ? Math.min(2, tier) : Math.min(5, tier + 1);   // M6B-1: básico, niveles 1–2
   if (ctx.lo) lo = Math.max(lo, ctx.lo - 1);   // M6B-2: la etapa territorial acota el nivel de las piezas
   if (ctx.hi) hi = Math.min(hi, ctx.hi);
-  const out = [];
+  const out = [], relics = [];
+  const expedition = !ctx.basic && !ctx.to && !ctx.crew &&
+    (ctx.guardian || ctx.elite || ctx.source === 'vault' || ctx.source === 'pk');
   for (const d of Object.values(WEAPON_DEFS)) {
-    if (d.unique || d.only || d.reward || d.tier < lo || d.tier > hi) continue;   // M6B-2: las recompensas de guardián no salen al azar
+    if (d.unique || d.only || d.tier < lo || d.tier > hi) continue;
+    if (expedition && d.reward === 'tripo' && d.tripo02) relics.push(d.id);
+    if (d.reward) continue;   // M6B-2: las recompensas de guardián no salen al azar
     // lo antiguo aparece en ruinas y fortalezas; lo improvisado, en restos
     let w = 1;
     if (d.cat === 'antigua') w = ['ruinas', 'fortaleza'].includes(ctx.biome) || ctx.source === 'vault' ? 2 : 0.4;
@@ -98,6 +102,12 @@ function candidates(game, tier, ctx) {
     const t = defOf(id)?.tier || 1;
     if (t < lo || t > hi) continue;
     out.push([id, 0.8]);
+  }
+  // Una de cada cuatro tiradas de equipo normal aptas, en promedio. Sin
+  // tiradas extra, sin tocar las únicas ni las reglas de rareza de la zona.
+  if (relics.length && out.length) {
+    const weight = out.reduce((sum, pair) => sum + pair[1], 0) / (3 * relics.length);
+    for (const id of relics) out.push([id, weight]);
   }
   return out;
 }

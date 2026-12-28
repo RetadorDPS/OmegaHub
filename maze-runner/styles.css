@@ -1714,3 +1714,17 @@ html.flat #panelNew > .win-foot { padding: 6px 12px; flex-wrap: nowrap; }
 html.flat #panelNew > .win-foot .t-play { padding: 9px 18px; font-size: 15px; }
 html.flat #panelNew > .win-foot .ghost { padding: 9px 16px; min-height: 40px; }
 .t-legacy { display: none !important; }
+
+#panelBag .bag-nav { display:grid; grid-template-columns:1fr 1fr 1.15fr 40px; gap:4px; position:sticky; top:0; z-index:4; background:#141519; padding:4px 0 }
+#panelBag .bag-nav button { padding:5px 1px; min-height:40px; font-size:12px; letter-spacing:0; color:#d5cbb7; background:#252526; border:1px solid #47433a; border-radius:6px }
+#panelBag .bag-nav [aria-pressed=true] { color:#ffe2a0; border-color:#c49a54; background:#413421 }
+#bagGear .tiles { grid-template-columns:repeat(auto-fill,minmax(86px,1fr)); gap:7px }
+#bagGear .tile { aspect-ratio:auto; height:108px; white-space:normal }
+#bagGear .tile img.th { height:59px }
+#bagGear .tile .th-ic { bottom:44px }
+#bagGear .piece-name { position:absolute; inset:62px 2px 6px; font:12px/13px system-ui,sans-serif; text-transform:none; letter-spacing:0; display:grid; place-items:center; overflow-wrap:anywhere; text-align:center }
+#bagWeapons .ic img.th, #bagCmp .cmp-h img.th { width:46px; height:46px; object-fit:contain; vertical-align:middle }
+#bagWeapons .ic { flex:0 0 46px; text-align:center }
+#bagCmp .cmp-h img.th { margin-right:6px }
+#panelBag #bagCmp { max-height:52dvh; overflow-y:auto; overscroll-behavior:contain }
+#bagCmp .row { position:sticky; bottom:0; background:#101216; padding:3px 0 }

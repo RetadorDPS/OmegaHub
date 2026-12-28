@@ -96,7 +96,7 @@ registrarArma('espada_brasa', { file: 'espada-brasa', dir: 'models/tripo02/juego
    marco del juego: hojas y hachas con la cabeza en +Y y el puño en el origen; lanzas a lo largo de −Z con el
    puño en el origen; arcos con las palas en Y, la cuerda en +Z y el puño en el origen; escudos con la cara en XY
    mirando a +Z. Largos reales (m) por arma; ~3 600 / ~2 000 triángulos y mapas de 512 / 256 px.
-   `reward: 'tripo'`: fuera del botín al azar y de las tiendas normales (armería de prueba y tienda de desarrollo)
+   `reward: 'tripo'`: fuera de tiendas y botín común. Excepción de expedición en loot.js
    hasta que el propietario decida dónde aparecen. Las estadísticas siguen la escala de su familia y nivel. */
 const T2 = 'models/tripo02/juego/';
 const MANDOBLE = WEAPON_GRIPS.mandoble_ruinas?.poses;

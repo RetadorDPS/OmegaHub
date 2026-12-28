@@ -141,6 +141,7 @@ export class WallFlora {
     this.world = world; this.floor = floor; this.parent = parent;
     this.density = density;            // v20: del perfil gráfico (profiles.js)
     this.range = range;
+    this._settled = false;
     this.near = near || DETAIL;        // M4A: alcance de lo pequeño según el perfil (floraNear)
     this.lite = !!lite;                // M4A: piezas ligeras (floraLite)
     this.group = new THREE.Group();
@@ -158,7 +159,8 @@ export class WallFlora {
     const cx = cam.x, cz = cam.z;
     eye05.value.set(cx, cz);
     let best = null, bestD = Infinity;
-    const want = new Set();
+    if (this._settled && (cx-this._cx)**2 + (cz-this._cz)**2 < .09) return;
+    this._cx = cx; this._cz = cz;
     const RANGE = this.range;
     const r = Math.ceil(RANGE / CH) + 1;
     const ix0 = Math.floor(cx / CH), iy0 = Math.floor(cz / CH);
@@ -167,25 +169,24 @@ export class WallFlora {
         if (ix < 0 || iy < 0 || ix >= this.nx || iy >= this.ny) continue;
         // distancia de la cámara al rectángulo del bloque
         const dx = Math.max(ix * CH - cx, 0, cx - (ix + 1) * CH), dz = Math.max(iy * CH - cz, 0, cz - (iy + 1) * CH);
-        const d = Math.hypot(dx, dz);
-        if (d > RANGE) continue;
+        const d = dx*dx + dz*dz;
+        if (d > RANGE*RANGE) continue;
         const key = iy * this.nx + ix;
-        want.add(key);
         const ch = this.chunks.get(key);
-        if (ch) { const near = d < this.near; if (ch.userData.near !== near) { ch.userData.near = near; for (const m of ch.children) if (m.userData.small) m.visible = near; } }
-        if (!this.chunks.has(key) && d < bestD) { bestD = d; best = [ix, iy, key]; }
+        if (ch) { const near = d < this.near*this.near; if (ch.userData.near !== near) { ch.userData.near = near; for (const m of ch.children) if (m.userData.small) m.visible = near; } }
+        if (!ch && d < bestD) { bestD = d; best = [ix, iy, key]; }
       }
     }
     for (const [key, g] of this.chunks) {
-      if (want.has(key)) continue;
       // un poco de margen antes de liberar (no crear/borrar en el borde)
       const ix = key % this.nx, iy = Math.floor(key / this.nx);
       const dx = Math.max(ix * CH - cx, 0, cx - (ix + 1) * CH), dz = Math.max(iy * CH - cz, 0, cz - (iy + 1) * CH);
-      if (Math.hypot(dx, dz) < RANGE + 20) continue;
+      if (dx*dx + dz*dz < (RANGE + 20)**2) continue;
       this.group.remove(g);
       for (const m of g.children) m.dispose?.();
       this.chunks.delete(key);
     }
+    this._settled = !best;
     if (best) this.chunks.set(best[2], this._build(best[0], best[1]));
   }
 
@@ -202,9 +203,9 @@ export class WallFlora {
       let dst = 0;
       for (let k = 0; k < buf.matrix.length; k += 16) {
         if (vis && !vis.pointVisible(buf.matrix[k+12],buf.matrix[k+14])) continue;
-        m.array.set(buf.matrix.subarray(k,k+16), dst*16);
+        for (let q=0; q<16; q++) m.array[dst*16+q] = buf.matrix[k+q];
         const j = (k>>4)*3;
-        c.array.set(buf.color.subarray(j,j+3), dst*3);
+        for (let q=0; q<3; q++) c.array[dst*3+q] = buf.color[j+q];
         dst++;
       }
       mesh.count = dst;
@@ -214,6 +215,7 @@ export class WallFlora {
 
   /** v20: cambia densidad/alcance (perfil gráfico): rehace los bloques. */
   setDetail(density, range, near = DETAIL, lite = false) {
+    this._settled = false;
     this.near = near || DETAIL;        // sólo cambia qué se ve: no hace falta rehacer
     if (density === this.density && range === this.range && !!lite === this.lite) return;
     this.lite = !!lite;

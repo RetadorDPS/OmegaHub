@@ -120,7 +120,7 @@ export function buildNature(lib, world, trees, opts = {}) {
   const put = (name, x, y, z, rot, s) => {
     if (!lib[name]) return;
     const m = new THREE.Matrix4().compose(
-      new THREE.Vector3(x, y, z),
+      new THREE.Vector3(x, y - lib[name].box.min.y * s - .025, z),
       new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot),
       new THREE.Vector3(s, s, s),
     );
@@ -138,7 +138,7 @@ export function buildNature(lib, world, trees, opts = {}) {
     const broad = t.kind === 1;
     const name = pick(rnd, broad ? MAPLE : BIRCH);
     if (!name) continue;
-    const h = lib[name].box.max.y;
+    const h = lib[name].box.max.y - lib[name].box.min.y;
     const target = broad ? 8.5 + 3.5 * t.s : 9 + 4.5 * t.s;
     const rot = rnd() * Math.PI * 2;
     put(name, t.x, 0, t.y, rot, target / Math.max(1, h));
@@ -184,7 +184,12 @@ export function buildNature(lib, world, trees, opts = {}) {
   for (const [name, mats] of placements) {
     for (const part of lib[name]) {
       const im = new THREE.InstancedMesh(part.geo, part.mat, mats.length);
-      mats.forEach((m, i) => im.setMatrixAt(i, m));
+      const shade = new THREE.Color();
+      mats.forEach((m, i) => {
+        im.setMatrixAt(i, m);
+        const t = Math.sin(m.elements[12]*1.37 + m.elements[14]*.83);
+        im.setColorAt(i,shade.setRGB(.91+.09*t,.94+.038*t,.87-.065*t));
+      });
       im.instanceMatrix.needsUpdate = true;
       im.computeBoundingSphere();
       // rendimiento: las hojas (recorte alfa, doble cara) no reciben sombras y

@@ -32,8 +32,13 @@ export function barkCanvas(n = 256) {
   for (let i = 0; i < 18; i++) {
     let px = r() * n;
     x.strokeStyle = `rgba(52,42,34,${0.5 + r() * 0.4})`; x.lineWidth = 1 + r() * 2.5;
+    const start = px;
     x.beginPath(); x.moveTo(px, 0);
-    for (let y = 16; y <= n; y += 16) { px += (r() - 0.5) * 6; x.lineTo(px, y); }
+    for (let y = 8; y < n; y += 8) {
+      px += (r()-.5)*5;
+      x.lineTo(start+(px-start)*Math.sin(Math.PI*y/n), y);
+    }
+    x.lineTo(start,n);
     x.stroke();
   }
   return c;
@@ -45,11 +50,17 @@ export function leavesCanvas(n = 256) {
   x.clearRect(0, 0, n, n);
   const leaf = (cx, cy, len, ang, g) => {
     x.save(); x.translate(cx, cy); x.rotate(ang);
-    x.fillStyle = `rgb(${40 + g * 0.3 | 0},${80 + g | 0},${18 + g * 0.2 | 0})`;
+    const grad = x.createLinearGradient(0,-len*.14,len*.27,len*.15);
+    grad.addColorStop(0, `rgb(84,${108+g|0},47)`);
+    grad.addColorStop(.52, `rgb(57,${84+g|0},32)`);
+    grad.addColorStop(1, `rgb(34,${55+g|0},23)`);
+    x.fillStyle = grad;
     x.beginPath(); x.moveTo(0, 0);
     x.quadraticCurveTo(len * 0.5, -len * 0.32, len, 0);
     x.quadraticCurveTo(len * 0.5, len * 0.32, 0, 0);
-    x.fill(); x.restore();
+    x.fill();
+    x.strokeStyle = 'rgba(207,211,118,.46)'; x.lineWidth = .65;
+    x.beginPath(); x.moveTo(0,0); x.lineTo(len*.91,0); x.stroke(); x.restore();
   };
   // masa redondeada: más densa en el centro, irregular en los bordes
   for (let i = 0; i < 900; i++) {

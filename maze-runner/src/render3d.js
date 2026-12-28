@@ -2572,7 +2572,7 @@ export class Renderer {
       // en la escalera la rampa ya es continua (y llega a 0 y a la planta en sus extremos): se sigue tal cual;
       // el suavizado sólo cubre los cambios de fuente (subir a un saliente, aterrizar…)
       const enRampa = obj === rz;
-      this._pzVis = this._pzVis == null || Math.abs(this._pzVis - obj) > 0.7 || p.mv?.st === 'air' || (enRampa && this._enRampa) ? obj : this._pzVis + (obj - this._pzVis) * Math.min(1, dtz * 16);
+      this._pzVis = this._pzVis == null || Math.abs(this._pzVis - obj) > 0.7 || p.mv?.act || p.mv?.landT > 0 || p.mv?.st === 'air' || (enRampa && this._enRampa) ? obj : this._pzVis + (obj - this._pzVis) * Math.min(1, dtz * 16);
       this._enRampa = enRampa;
       pz = this._pzVis;
     }

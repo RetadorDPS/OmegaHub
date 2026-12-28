@@ -154,10 +154,11 @@ onExterno((id) => {
 function pump() {
   raf = 0;
   const t0 = performance.now();
-  while (queue.length && performance.now() - t0 < 12) {
+  while (queue.length && performance.now() - t0 < 5) {
     const id = queue.shift();
     if (EXTERNOS.pending(id)) { waiting.add(id); continue; }
     renderOne(id);
+    break; // Una lectura de GPU por fotograma.
   }
   if (queue.length) { raf = requestAnimationFrame(pump); return; }
   clearTimeout(idleT);

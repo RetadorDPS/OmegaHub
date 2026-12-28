@@ -145,10 +145,25 @@ function stepLocked(p, dt, input, game, mv, ctx, jumpPressed) {
   mv.t += dt;
   p.moving = false; p.speedNow = 0; p.running = false; p.sprinting = false;
   if (mv.st === 'vault') {
-    const k = Math.min(1, mv.t / mv.dur), e = ease(k);
+    const k = Math.min(1, mv.t / mv.dur), ft = r.ft;
+    // Tramo ocupado por el obstáculo en la trayectoria, también al entrar en diagonal.
+    if (mv.vaultFor !== r) {
+      mv.vaultFor = r;
+      let a = 0, b = 1;
+      const clip = (s, end, lo, hi) => {
+        if (Math.abs(end - s) < 1e-6) return;
+        const t = (lo - s) / (end - s), u = (hi - s) / (end - s);
+        a = Math.max(a, Math.min(t,u)); b = Math.min(b, Math.max(t,u));
+      };
+      if (ft) { clip(mv.sx,r.to.x,ft.x0,ft.x1); clip(mv.sy,r.to.y,ft.y0,ft.y1); }
+      mv.entry = b > a ? a : 0.3; mv.exit = b > a ? b : 0.7;
+    }
+    const a = mv.entry, b = mv.exit;
+    // Impulso, paso por encima y recepción. Frenar al apoyar, sin parar en el centro.
+    const e = k < .32 ? a * k / .32 : k < .72 ? lerp(a,b,(k-.32)/.4) : lerp(b,1,(k-.72)/.28);
     p.x = lerp(mv.sx, r.to.x, e); p.y = lerp(mv.sy, r.to.y, e);
-    const top = r.h + 0.1;
-    p.z = k < 0.5 ? lerp(mv.sz, top, ease(k * 2)) : lerp(top, r.to.z, ease((k - 0.5) * 2));
+    const top = r.h + .04;
+    p.z = k < .32 ? lerp(mv.sz,top,ease(k/.32)) : k < .72 ? top + .09 * Math.sin(Math.PI*(k-.32)/.4) : lerp(top,r.to.z,ease((k-.72)/.28));
     p.speedNow = Math.hypot(r.to.x - mv.sx, r.to.y - mv.sy) / mv.dur;
     if (k >= 1) endAction(p, game, mv, Math.cos(p.body) * 3.2, Math.sin(p.body) * 3.2);
     return;
@@ -163,8 +178,8 @@ function stepLocked(p, dt, input, game, mv, ctx, jumpPressed) {
   }
   if (mv.st === 'hang') {
     // del suelo al borde (salto corto) y colgado
-    const k = Math.min(1, mv.t / 0.22);
-    p.x = lerp(mv.sx, mv.fx, ease(k)); p.y = lerp(mv.sy, mv.fy, ease(k)); p.z = lerp(mv.sz, mv.hangZ, ease(k));
+    const k = Math.min(1, mv.t / 0.29);
+    p.x = lerp(mv.sx, mv.fx, ease(k)); p.y = lerp(mv.sy, mv.fy, ease(k)); p.z = lerp(mv.sz, mv.hangZ, k * (2 - k)) + 0.09 * Math.sin(Math.PI * k) ** 2;
     if (k < 1) return;
     p.stamina = Math.max(0, p.stamina - MOVE.stam.hang * dt);
     const fwd = pushInto(p, input, mv);
@@ -174,7 +189,7 @@ function stepLocked(p, dt, input, game, mv, ctx, jumpPressed) {
     return;
   }
   if (mv.st === 'ledgeUp') {
-    const dur = D.ledgeUp * (p.stamina <= 0 ? 1.35 : 1);
+    const dur = mv.dur ||= D.ledgeUp * (p.stamina <= 0 ? 1.35 : 1);
     const k = Math.min(1, mv.t / dur);
     const ex = mv.sx - mv.nx * 0.3, ey = mv.sy - mv.ny * 0.3;
     if (k < 0.62) { const e = ease(k / 0.62); p.z = lerp(mv.sz, r.h, e); p.x = lerp(mv.sx, ex, e * 0.6); p.y = lerp(mv.sy, ey, e * 0.6); }
@@ -207,7 +222,15 @@ function stepLocked(p, dt, input, game, mv, ctx, jumpPressed) {
     const ground = game.world.pk?.groundAt(p.floor, p.x + mv.nx * 0.1, p.y + mv.ny * 0.1, mv.sz + 0.5) || 0;
     if (mv.cz <= ground) { mv.cz = ground; if (up < -0.4) { p.z = ground; endAction(p, game, mv, 0, 0); return; } }
     p.z = mv.cz;
-    if (p.z >= r.h - 1.95) { mv.st = 'ledgeUp'; mv.t = 0; mv.sz = p.z; mv.sx = p.x; mv.sy = p.y; return; }
+    if (p.z >= r.h - 1.95) {
+      const x = ix ? r.to.x : p.x, y = ix ? p.y : r.to.y;
+      if (free(p,game.world,x,y,r.h) && (game.world.pk?.ceilAt?.(p.floor,x,y,.3,r.h) ?? Infinity) >= r.h + 1.6) {
+        r.to = { x, y, z:r.h };
+        if (r.face) r.face = { x: ix ? r.face.x : x, y: ix ? y : r.face.y };
+        mv.st = 'ledgeUp'; mv.t = 0; mv.sz = p.z; mv.sx = p.x; mv.sy = p.y; return;
+      }
+      mv.cz = p.z = r.h - 1.95;
+    }
     if (jumpPressed) { drop(p, game, mv, null, 2.4); return; }
     if (input.consume?.('crouch')) { drop(p, game, mv); return; }
   }
@@ -222,7 +245,7 @@ function pushInto(p, input, mv) {
 }
 
 function endAction(p, game, mv, vx, vy) {
-  mv.st = 'ground'; mv.act = null; mv.t = 0; mv.cd = 0.12;
+  mv.st = 'ground'; mv.act = null; mv.vaultFor = null; mv.t = 0; mv.cd = 0.12;
   p.vx = vx; p.vy = vy; p.vz = 0;
   const g = game.world.pk?.groundAt(p.floor, p.x, p.y, (p.z || 0) + 0.05) || 0;
   if (g < (p.z || 0) - 0.05) { mv.st = 'air'; mv.peak = p.z; } else p.z = g;

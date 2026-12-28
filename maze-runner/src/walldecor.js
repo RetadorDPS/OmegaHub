@@ -194,7 +194,7 @@ function swayVine(m) {
         float ph = uWind * 1.3 + position.x * 0.37 + position.z * 0.29;
         float sw = sin(ph) * 0.6 + sin(ph * 2.3 + 1.7) * 0.4;
         vec3 along = normalize(vec3(-normal.z, 0.0, normal.x) + 1e-5);
-        transformed += normal * k * (0.07 + 0.05 * sw) + along * k * 0.11 * sw;
+        transformed += normal * k * (0.018 + 0.015 * sw) + along * k * 0.045 * sw;
       }`);
   };
   m.customProgramCacheKey = () => 'mz-vine-sway';
@@ -258,8 +258,8 @@ export function buildWallDecor(world, floor, opts = {}) {
         const tx = -dy, ty = dx; // tangente a lo largo de la cara
         const left = span(x, y, dx, dy, -tx, -ty, 2), right = span(x, y, dx, dy, tx, ty, 2);
         const faceX = x + 0.5 + dx * 0.5, faceZ = y + 0.5 + dy * 0.5;
-        const place = (w, off) => {
-          const c = Math.max(-left - 0.5 + w / 2, Math.min(right + 0.5 - w / 2, off));
+        const place = (w, off, l = left, r = right) => {
+          const c = Math.max(-l - 0.5 + w / 2, Math.min(r + 0.5 - w / 2, off));
           const cx = faceX + tx * c, cz = faceZ + ty * c;
           return [cx - tx * w / 2, cz - ty * w / 2, cx + tx * w / 2, cz + ty * w / 2];
         };
@@ -290,18 +290,24 @@ export function buildWallDecor(world, floor, opts = {}) {
 
         // cortinas de lianas que cuelgan desde arriba
         if (rng.chance(VINE[bio])) {
+          const support = (dir, length) => {
+            let n = 0;
+            while (n < length && (wallH[i + dir*(n+1)*(tx+ty*W)] || 54)/16 >= h) n++;
+            return n - .06; // margen para el viento en cada canto
+          };
+          const l = support(-1,left), r = support(1,right);
           const strands = 1 + rng.int(3);
           for (let s = 0; s < strands; s++) {
-            const w = Math.min(left + right + 1, 1.0 + rng.range(0, 1.8));
-            const [ax, az, bx, bz] = place(w, rng.range(-0.8, 0.8));
+            const w = Math.min(l + r + 1, 1.0 + rng.range(0, 1.8));
+            const [ax, az, bx, bz] = place(w, rng.range(-0.8, 0.8), l, r);
             const drop = Math.min(h - 0.3, 2.5 + rng.range(0, h * 0.75));
-            const top = h + 0.05;
+            const top = h - .035;
             // EXP-01C §9: verdes apagados y algo secos (antes 0,82–1,0 / 1 / 0,74–0,89: verde de juguete)
             const dry = rng.range(0, 1);
             const tint = bio === 3 ? [0.86, 0.8, 0.6] : [0.74 + 0.16 * dry, 0.84 + 0.04 * dry, 0.64 + 0.06 * dry];
             const u0 = rng.int(6) / 6;
             const reps = drop / 2.6;
-            const oo = o * (1.4 + s * 0.4);
+            const oo = .018 + s * .006;
             // alfa de vértice: abajo se deshilacha (la prueba alfa recorta hojas sueltas)
             vines.add(ax + nx * oo, az + nz * oo, bx + nx * oo, bz + nz * oo, top - drop, drop, nx, nz,
               u0, u0 + Math.max(1 / 6, w / 2.2), 1 - reps, 1, [...tint, 1], [...tint, 0.25]);

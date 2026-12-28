@@ -498,16 +498,20 @@ export function pisarSuelo(g, p, dt) {
   const baseY = g.position.y;
   const vBaja = 16 + 26 * Math.min(1, (p.speedNow || 0) / 5);
   for (const l of L) {
+    if (k < .01) { l.d = 0; continue; }
     l.c.getWorldPosition(_pf);
-    const d = Math.max(-0.45, Math.min(0.45, suelo(_pf.x, _pf.z, baseY + 0.45) - baseY));
+    const delta = suelo(_pf.x, _pf.z, baseY + .03) - baseY;
+    // Un precipicio o una pared no son un escalón.
+    const d = Math.abs(delta) <= .45 ? delta : 0;
     // sube enseguida (el pie nunca se mete en el peldaño); al bajar, suave, menos cuanto más deprisa se va
     l.d = Math.abs(d - l.d) > 0.6 ? d : l.d + (d - l.d) * Math.min(1, dt * (d > l.d ? 45 : vBaja));
   }
   const drop = Math.min(0, L[0].d, L[1].d) * k;
   const bd = (u._bajo?.d || 0) * k;   // M14 §5: bajo un paso bajo, el cuerpo baja doblando más las rodillas
   u.root.position.y = u._rootY + (drop - bd) / (g.scale.y || 1);
-  u.pisa = { drop, dl: L[0].d * k, dr: L[1].d * k };   // diagnóstico y pruebas
-  if (k < 0.01) return;
+  const diag = u.pisa ||= {};
+  diag.drop = drop; diag.dl = L[0].d * k; diag.dr = L[1].d * k;
+  if (k < .01 || (!bd && !drop && Math.max(diag.dl,diag.dr) < .004)) return;
   g.updateMatrixWorld(true);
   // la rodilla mira hacia delante del cuerpo
   const by = p.body ?? p.dir ?? 0;
@@ -763,13 +767,13 @@ export function treparPose(g, p, dt) {
   const baseY = u.suelo && u._rootY != null ? u.root.position.y : u._trepBase.y;
   u.root.position.set(u._trepBase.x, baseY, u._trepBase.z);
   g.updateMatrixWorld(true);
-  // ---- superar un muro bajo: la mano izquierda se apoya en lo alto, en medio del recorrido, y no se mueve
+  // ---- superar un muro bajo: la mano izquierda se apoya en lo alto, junto al canto de entrada, y no se mueve
   if (st === 'vault') {
     const kv = on ? Math.min(1, (mv.t || 0) / (mv.dur || 0.5)) : 1;
     // la mano se apoya mientras el cuerpo sube (en lo más alto el hombro ya queda a 0,7 m del muro: no llegaría)
     S.wv = r.ft ? sstep(0.06, 0.2, kv) * (1 - sstep(0.42, 0.6, kv)) : 0;
     if (!S.apoyo && S.wv > 0.01 && mv?.sx != null) {
-      const ft = r.ft, mx = (mv.sx + r.to.x) / 2, my = (mv.sy + r.to.y) / 2;
+      const ft = r.ft, t = mv.entry ?? .28, mx = mv.sx + (r.to.x - mv.sx)*t, my = mv.sy + (r.to.y - mv.sy)*t;
       W.S.set(mx, 0, my).addScaledVector(W.R, -0.17);
       S.apoyo = new THREE.Vector3(Math.max(ft.x0 + 0.06, Math.min(ft.x1 - 0.06, W.S.x)), r.h + 0.03, Math.max(ft.y0 + 0.06, Math.min(ft.y1 - 0.06, W.S.z)));
     }
@@ -961,8 +965,8 @@ export function scriptPose(p, u) {
     case 'fall': return mv.t < 0.12 && !mv.jumped ? null : { clip: 'Jump_Loop', t: null };
     case 'vault': return { clip: 'NinjaJump_Start', t: 0.15 + 0.8 * k };
     case 'mantle': return { clip: 'ClimbUp_1m_RM', t: 0.1 + 0.88 * k };
-    case 'ledgeUp': return { clip: 'ClimbUp_1m_RM', t: 0.25 + 0.73 * Math.min(1, mv.t / 0.95) };
-    case 'hang': return { clip: 'ClimbUp_1m_RM', t: 0.06 };
+    case 'ledgeUp': return { clip: 'ClimbUp_1m_RM', t: 0.25 + 0.73 * Math.min(1, mv.t / (mv.dur || 0.95)) };
+    case 'hang': return { clip: 'ClimbUp_1m_RM', t: 0.06 + .19 * Math.min(1,mv.t/.29) };
     // M14 §5: postura fija de pared; manos y pies los pone treparPose sobre asideros reales (antes el clip oscilaba)
     case 'climb': return { clip: 'ClimbUp_1m_RM', t: 0.06 };
     case 'roll': return { clip: 'Roll', t: 0.08 + 0.85 * (1 - mv.landT / (mv.landDur || 0.24)) };
