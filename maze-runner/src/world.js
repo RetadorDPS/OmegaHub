@@ -882,6 +882,8 @@ export class World {
     }
     // M4A: árboles, columnas, estatuas… de la capa de biomas (nunca en la Región 1)
     if (this.bio && this.bio.blocked(floor, x, y, r)) return true;
+    // G2-S03: estatuas, torno, islas y mobiliario que compone la vista de la Ciudadela (src/g2/s03/world/obstacles.js)
+    if (this.g2s03?.obsHit && floor === FL.SURFACE && this.g2s03.obsHit(x, y, r, this.pkCtx?.z || 0)) return true;
     // M5B: la capa de parkour depende de quién se mueve (this.pkCtx)
     if (this.pk && this.pk.blocked(floor, x, y, r, this.pkCtx)) return true;
     // M6B-2: la reja de la Cámara del Custodio

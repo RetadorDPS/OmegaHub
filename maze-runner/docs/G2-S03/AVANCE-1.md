@@ -239,3 +239,29 @@ SwiftShader), con `tools/g2-s03/vista.mjs`.
 - estado del Sector en la partida: grieta, contrapeso, rastrillo, reja del retorno y caché;
 - descubrimiento de la grieta y el refugio (curar, cama hasta el amanecer, caché única, mapa parcial);
 - atajos, escondites y recolocación nocturna segura.
+
+## Hito A2.3 · integración B2/B3 de Claude 2 sobre el mundo real · (este commit)
+
+**Integración:**
+- Fusionada `g2/s03-arte` `e9dc078` (B2 y B3), sin conflictos.
+- La vista compone la Ciudadela desde mi capa lógica (`adaptaS03`): masas por manzanas de 6 m, plaza en arcos con
+  estandartes, islas, estanque anular y mobiliario del refugio.
+- **Ahora ese trazado se calcula una sola vez al generar el mundo**, en `src/g2/s03/world/obstacles.js`
+  (111 ms en Node, puro y determinista). Con él:
+  - la vista lo recibe tal cual y no lo recalcula;
+  - sus **213 `estorbos`** (estatuas, torno, islas, mobiliario, troncos, arcos de la plaza…) **chocan** en
+    `world.circleBlocked` a la altura de los pies, para el corredor y las criaturas;
+  - las celdas cuyo centro tapan no se usan para aparecer, recolocar ni navegar (`nav.js`);
+  - `pieces.js` queda como trazado de respaldo si el adaptador fallara.
+- **Recortes:** la rejilla se arma con lo que la vista declara recortable: techos de cada manzana, arcos de la plaza
+  con su caja y lo que cuelga de ellos con su propia altura.
+- **Actores:** cada actor lleva `species`, `variant`, `atk {phase, kind}` y `dead`, para las firmas de aviso de B3.
+
+**Pruebas:** `test-juego` 11/11, `test-mundo` (4 semillas) OK, `test-sectors` OK y `test-nav` OK.
+
+**Para Claude 2 (defecto medido en la vista):**
+- En las galerías (semilla 1234, punto `galerias` de `tools/g2-s03/vista.mjs`) la copa de
+  `isla.jardinera.379.1` (`tree`, h 0,5, alto 6,9) tapa al corredor.
+- La pieza **está en `frame.cutIds`**, pero las hojas no se recortan: el tronco y la copa siguen enteros. Parece que
+  el material de hojas o tarjetas no aplica `uCut`.
+- Captura: `evidencia/vista/galerias-copa.jpg`.

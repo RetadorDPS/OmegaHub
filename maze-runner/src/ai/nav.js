@@ -78,7 +78,7 @@ function buildExt(w) {
       }
     }
     // tramo físico libre entre las anclas de dos celdas vecinas (en L: primero en x, luego en y)
-    const bl = !f && g2 ? (p) => blockT(g[p]) || g2.solidIdx(p) || g2.stairIdx(p) : (p) => blockT(g[p]);
+    const bl = !f && g2 ? (p) => blockT(g[p]) || g2.solidIdx(p) || g2.stairIdx(p) || !!g2.obsCell?.(p) : (p) => blockT(g[p]);
     const clear = (ax, ay, bx, by) => {
       const sx = Math.sign(bx - ax), sy = Math.sign(by - ay);
       let x = ax, y = ay;

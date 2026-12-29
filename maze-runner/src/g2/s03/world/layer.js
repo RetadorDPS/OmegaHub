@@ -19,6 +19,7 @@
    del contrato para la vista y consultas para colisión, vista y mapa).
    ============================================================= */
 import { makeRng, hashString } from '../../../rng.js';
+import { attachViewLayout } from './obstacles.js';
 import { PK, MOVE, SIDE } from '../../../parkour.js';
 import { makePlan, C, H1, RISE, TREAD, WALL_H, ZONES } from './plan.js';
 
@@ -526,13 +527,16 @@ export function buildS03(w, K) {
   for (const a of anchors) pieces.push({ id: `prop.${a.id}`, zone: a.zone, kind: a.kind, x: a.x, y: a.y, h: a.h, width: 1, depth: 1, height: 1, yaw: a.yaw, surfaceId: 'suelo' });
   layer.layout = { seed: w.seed >>> 0, version: G2S03_VERSION, zones: ZONES.slice(), pieces, anchors };
 
+  // ------------------------------------------------------------ composición de la vista y sus estorbos (chocan de verdad)
+  attachViewLayout(w, layer);
+  const covered = (i) => !!layer.obsCell?.(i);
   // ------------------------------------------------------------ R1: reparto de celdas con la misma longitud
   const old = w.cellsByRegion?.[f0]?.[3];
   if (old && old.length) {
     const valid = [];
     for (let y = iy0; y < iy0 + Ih; y++) for (let x = ix0; x < ix0 + Iw; x++) {
       const k = bi(x, y), i = y * W + x;
-      if (g[i] !== T.FLOOR || SOLID[k] || STAIR[k] || WATER[k] || BRIDGE[k] || w.region[f0][i] !== 3) continue;
+      if (g[i] !== T.FLOOR || SOLID[k] || STAIR[k] || WATER[k] || BRIDGE[k] || w.region[f0][i] !== 3 || covered(i)) continue;
       const z = ZONE[k]; if (z === ZN('refugio')) continue;          // nada aparece en el refugio oculto
       valid.push(i);
     }
@@ -556,7 +560,7 @@ export function buildS03(w, K) {
   };
   // apariciones de la población y puntos de interés del bloque que hayan quedado en la piedra, en el agua o en el refugio
   // secreto: al suelo libre más cercano (mismo id, sin azar)
-  const okAt = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), k = bi(xi, yi), i = yi * W + xi; return g[i] === T.FLOOR && !SOLID[k] && !STAIR[k] && !WATER[k] && ZONE[k] !== ZN('refugio') && !w.circleBlocked(f0, x, y, 0.5); };
+  const okAt = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), k = bi(xi, yi), i = yi * W + xi; return g[i] === T.FLOOR && !SOLID[k] && !STAIR[k] && !WATER[k] && ZONE[k] !== ZN('refugio') && !covered(i) && !layer.obsHit?.(x, y, 0.5, 0) && !w.circleBlocked(f0, x, y, 0.5); };
   const prevCtx = w.pkCtx; w.pkCtx = null;
   layer.moved = 0;
   try {
