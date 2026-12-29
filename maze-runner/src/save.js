@@ -10,6 +10,7 @@
    quede dentro de un muro se recoloca en el suelo más cercano.
    ============================================================= */
 
+import { g2Save, migrateS03 } from './g2/s03/world/version.js';
 import { Griever, Item } from './entities.js';
 import { applyLevel, levelFromXp } from './rpg.js';
 import { sanitizeMarkers } from './mapview.js';
@@ -285,6 +286,8 @@ export function snapshot(game, version) {
     crew: game.crew ? game.crew.save() : null,
     squadN: game.squad?.normal ? game.squad.save() : null,
     bounds: mm ? plainVal(mm.bounds) : null,
+    // G2 · S03: versión del trazado de la Ciudadela (opcional; las partidas de antes no lo traen)
+    g2: g2Save(game),
   };
 }
 
@@ -434,7 +437,16 @@ export function restoreRun(game, d) {
     p.health = Math.round(p.maxHealth * 0.55);
     game.progress?.addDiary?.('✚ Los Medicuras te sacaron del Laberinto medio muerto.');
   }
-  unstick(p, p.radius || 0.3);
+  // G2 · S03: una partida de antes, primero con una copia intacta; luego lo de dentro del bloque, al suelo seguro de su zona
+  if (w.g2s03) {
+    if ((d.g2?.s03 || 0) !== w.g2s03.version) {
+      const n = getActiveSlot(), key = LS_SLOT(n) + '.g2s03-v' + (d.g2?.s03 || 0);
+      if (!lsGet(key)) { try { lsSet(key, JSON.stringify(d)); } catch { /* sin espacio: se sigue sin copia */ } }
+    }
+    game.g2Migration = migrateS03(game, d);
+  }
+  // el jugador sobre un adarve no está «dentro de un muro»: se mide a su altura
+  { const pc = w.pkCtx; w.pkCtx = { who: 'player', z: p.z || 0, crouch: false }; unstick(p, p.radius || 0.3); w.pkCtx = pc; }
   for (const it of game.items) unstick(it, 0.2);
   for (const g of game.grievers) unstick(g, 0.7);
   // M6B-1: compañeros (después del equipo del jugador: comparten contador de ejemplares)

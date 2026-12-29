@@ -18,6 +18,7 @@ import { portada } from './portada06.js';
    ============================================================= */
 
 import {layout054} from './recintos.js';
+import { g2s03For } from './g2/s03/world/version.js';
 import { rollLoot, rollLootAt, countKill } from './loot.js';
 import { physicalLoot, collector, dropLoot, takeBag } from './lootdrop.js';
 import { stageAt } from './data/territory.js';
@@ -360,7 +361,8 @@ export class Game {
     // guardadas antes (migración: se añaden al final, sin desplazar índices). Los recintos
     // de L4 cambian el trazado: sólo partidas nuevas (layout054). Cooperativo y expedición, no.
     const art053 = !this._coopRun && !this._expRun && (!resume || resume.wx?.art053 !== false);
-    this.world = new World(this.seed, art053, layout054(resume, art053));
+    // G2 · S03: la Ciudadela en toda partida individual normal (src/g2/s03/world/version.js)
+    this.world = new World(this.seed, art053, layout054(resume, art053), { g2s03: g2s03For(resume, art053) });
     // Piloto web optativo, únicamente en una nueva partida individual de prueba.
     this.renderer?.art04?.dispose();
     if (this.renderer?.art04) this.renderer.art04 = null;

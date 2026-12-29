@@ -1,0 +1,58 @@
+[
+ {
+  "seed": 1234,
+  "bloque": "126×138",
+  "flip": false,
+  "antes": 8280,
+  "despues": 21181,
+  "planta": 14133,
+  "alto": 6747,
+  "escaleras": 301,
+  "factor": 2.56,
+  "sinAlcanzar": 40,
+  "conexiones": "4/4",
+  "genMs": 1142
+ },
+ {
+  "seed": 44,
+  "bloque": "102×150",
+  "flip": true,
+  "antes": 7164,
+  "despues": 18363,
+  "planta": 12562,
+  "alto": 5500,
+  "escaleras": 301,
+  "factor": 2.56,
+  "sinAlcanzar": 20,
+  "conexiones": "4/4",
+  "genMs": 940
+ },
+ {
+  "seed": 227,
+  "bloque": "126×162",
+  "flip": true,
+  "antes": 9972,
+  "despues": 24951,
+  "planta": 16910,
+  "alto": 7740,
+  "escaleras": 301,
+  "factor": 2.5,
+  "sinAlcanzar": 132,
+  "conexiones": "4/4",
+  "genMs": 1066
+ },
+ {
+  "seed": 778,
+  "bloque": "126×162",
+  "flip": false,
+  "antes": 9936,
+  "despues": 25012,
+  "planta": 16916,
+  "alto": 7795,
+  "escaleras": 301,
+  "factor": 2.52,
+  "sinAlcanzar": 121,
+  "conexiones": "4/4",
+  "genMs": 1189
+ }
+]
