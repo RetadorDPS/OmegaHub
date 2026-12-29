@@ -1907,6 +1907,7 @@ export class Game {
     this.syncGear();
     if (p.shieldUpT > 0) p.shieldUpT = Math.max(0, p.shieldUpT - dt);
     lampTick(this, dt);   // M6A (complemento): consumo del farol
+    this.renderer?.g2?.preUpdate(this, dt);   // G2-S03: en la Ciudadela el joystick es relativo a la pantalla
     p.update(dt, inp, this);
     // velocidad suavizada (el Escupidor apunta a donde vas a estar)
     if (dt > 0) { const k = Math.min(1, dt * 6); p.vx = (p.vx || 0) + ((p.x - _px) / dt - (p.vx || 0)) * k; p.vy = (p.vy || 0) + ((p.y - _py) / dt - (p.vy || 0)) * k; }

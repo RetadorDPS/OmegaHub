@@ -289,7 +289,8 @@ export class Player {
     let vx = 0, vy = 0;
     if (stance) {
       // con el arco, hacia la mira; peleando cuerpo a cuerpo, hacia el golpe
-      let face = this.draw > 0 || this.atkDir == null ? this.dir : this.atkDir;
+      // G2-S03: con la cámara diagonal (camFree) la guardia mira hacia el cuerpo, no hacia la cámara
+      let face = this.draw > 0 || this.atkDir == null ? (this.camFree && !(this.draw > 0) ? this.body ?? this.dir : this.dir) : this.atkDir;
       // M7A: sin golpe en curso, de cara a la amenaza (o a la fijada); el giro
       // es más pausado que el del golpe (sin giros instantáneos)
       let rate = LOCO.turn.stanceRate;

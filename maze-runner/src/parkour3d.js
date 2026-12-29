@@ -608,7 +608,7 @@ export class Parkour3D {
     const M = mats(this.R), entry = this.bySite.get(site.id); if (!entry) return;
     const group = new THREE.Group(); group.userData.site = site.id;
     const bag = new Bag();
-    for (const ft of entry.feats) buildFeature(bag, M, ft, site.kind);
+    for (const ft of entry.feats) if (!ft.g2 && !ft.off) buildFeature(bag, M, ft, site.kind);   // G2-S03: lo dibuja su vista
     bag.build(group);
     const caches = [];
     for (const c of entry.caches) { const g = buildCache(M, c); g.userData.cache = c; group.add(g); caches.push(g); }

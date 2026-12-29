@@ -114,7 +114,15 @@ export function buildViewLayout(w) {
   for (const t of L.arcades) {
     const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, z = zc(cx, cy);
     let best = null, bd = 1e9; for (const p of piers) { const d = Math.hypot(p.x - cx, p.y - cy); if (d < bd) { bd = d; best = p; } }
-    const anchor = best && bd < 9 ? best.id : null;
+    // ancla del recorte: el pilar cercano; si no hay (pasos cubiertos bajo la masa), la masa contigua; si no, el pilar más cercano
+    let anchor = best && bd < 7 ? best.id : null;
+    if (!anchor) {
+      const cnt = new Map();
+      for (let x = t.x0 - 1; x <= t.x1; x++) for (const y of [t.y0 - 1, t.y1]) { const a = inB(x, y) && anchorOf.get(bi(x, y)); if (a) cnt.set(a, (cnt.get(a) || 0) + 1); }
+      for (let y = t.y0; y < t.y1; y++) for (const x of [t.x0 - 1, t.x1]) { const a = inB(x, y) && anchorOf.get(bi(x, y)); if (a) cnt.set(a, (cnt.get(a) || 0) + 1); }
+      let m = 0; for (const [a, n] of cnt) if (n > m) { m = n; anchor = a; }
+    }
+    if (!anchor && best) anchor = best.id;
     const deck = `tablero.${t.feat}`;
     P({ id: deck, zone: z, kind: 'floor', x: cx, y: cy, h: H1, width: t.x1 - t.x0, depth: t.y1 - t.y0, height: 0, yaw: 0, surfaceId: anchor || 'stone' });
     const isMine = (x, y) => x >= t.x0 && x < t.x1 && y >= t.y0 && y < t.y1;
@@ -196,7 +204,7 @@ export function buildViewLayout(w) {
     const z = zc(q.x, q.y), id = `escala.${q.feat}`;
     const f = w.pk.feats[q.feat];
     P({ id, zone: z, kind: 'buttress', x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2, h: 0, width: 1.4, depth: 0.6, height: H1, yaw });
-    P({ id: id + '.hiedra', zone: z, kind: 'vine', x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2, h: 0, width: 1.6, height: H1, length: H1, yaw, tone: 'verde', surfaceId: id });
+    P({ id: id + '.hiedra', zone: z, kind: 'vine', x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2, h: 0, width: 1.6, height: H1, length: H1, yaw, surfaceId: id });
   }
   for (const b of L.bridges) {
     const ex = b.x1 - b.x0, ey = b.y1 - b.y0, alongX = ex >= ey, pier = b.piers.some((pid) => !w.pk.feats[pid].jamba);
