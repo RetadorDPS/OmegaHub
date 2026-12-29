@@ -24,12 +24,12 @@ void main(){
   float an = 0.; for (int i = 0; i < ${NO}; i++) { float t = uT - uOnda[i].z; if (t < 0. || t > 2.4) continue; vec2 d = p - uOnda[i].xy; float l = length(d) + .001, fr = l - t * 1.15, k = exp(-fr * fr * 26.) * (1. - t / 2.4) * uOnda[i].w; s += d / l * cos(fr * 19.) * k * 1.3; an += k * max(0., cos(fr * 19.)); }
   vec3 N = normalize(vec3(s.x, 1., s.y)), E = normalize(cameraPosition - vW), H; float fre = .03 + .97 * pow(1. - max(dot(N, E), 0.), 5.); float prof = vO.y / max(E.y, .3);
   float cau = texture2D(uAgua, p * .30 + s * .10 + uT * vec2(.012, -.017)).b * texture2D(uAgua, p * .23 - s * .08 - uT * vec2(.016, .009)).b; vec3 lz = uAmb + uSol * max(uSolD.y, 0.) * .42;
-  float ab = 1. - exp(-prof * uTurbia); vec3 c = mix(uClara, uFondo, clamp(prof * .85, 0., 1.)) * lz; float al = mix(.30, .90, ab);
+  float ab = 1. - exp(-prof * uTurbia); vec3 c = mix(uClara, uFondo, clamp(prof * .85, 0., 1.)) * lz; float al = mix(.20, .84, ab);
   c += uSol * cau * .28 * uClara * (1. - ab * .5); al = clamp(al - cau * .10, 0., 1.);
-  float nub = texture2D(uDet, p * .021 + reflect(-E, N).xz * .12 + uT * .002).b; vec3 rf = uCielo * (.45 + 1.1 * smoothstep(.35, .7, nub)); c = mix(c, rf, clamp(fre * 1.25 + .10, 0., 1.));
+  float nub = texture2D(uDet, p * .021 + reflect(-E, N).xz * .12 + uT * .002).b; vec3 rf = uCielo * (.45 + 1.1 * smoothstep(.35, .7, nub)); c = mix(c, rf, clamp(fre * 1.2 + .035, 0., 1.));
   H = normalize(uSolD + E); c += uSol * pow(max(dot(N, H), 0.), 260.) * 2.2;
   for (int i = 0; i < ${nl}; i++) { vec3 L = uLP[i].xyz - vW; float d = length(L); if (d > uLP[i].w) continue; float at = pow(1. - d / uLP[i].w, 2.); L /= d; c += uLC[i] * at * (pow(max(dot(N, normalize(L + E)), 0.), 90.) * 1.6 + .035 * uClara); }
-  float es = texture2D(uAgua, p * .62 + s * .1 + uT * vec2(.02, -.014)).b, es2 = texture2D(uDet, p * .7 - uT * .02).g; float o = vO.x, ola = .16 + .05 * sin(uT * 1.3 + p.x * 1.7 + p.y); float ef = smoothstep(ola + .12, ola - .10, o + (es2 - .5) * .30) * .50 + smoothstep(.7, .0, o) * smoothstep(.45, .95, es) * .26; ef += an * .35;
+  float es = texture2D(uAgua, p * .62 + s * .1 + uT * vec2(.02, -.014)).b, es2 = texture2D(uDet, p * .7 - uT * .02).g; float o = vO.x, ola = .16 + .05 * sin(uT * 1.3 + p.x * 1.7 + p.y); float ef = smoothstep(ola + .10, ola - .10, o + (es2 - .5) * .34) * .36 + smoothstep(.55, .0, o) * smoothstep(.45, .95, es) * .20; ef += an * .35;
 #ifdef FINA
   ef += smoothstep(.80, 1.2, es * es2 * 1.9) * .10;
 #endif
@@ -44,7 +44,7 @@ export class Aguas {
   constructor(v) {
     this.v = v; const M = v.mats; this.ondas = Array.from({ length: NO }, () => new THREE.Vector4(0, 0, -99, 0)); this.k = 0;
     const mk = (caida) => new THREE.ShaderMaterial({ name: 'g2s03-agua', vertexShader: V, fragmentShader: F(M.nl, M.alto), fog: true, transparent: true, depthWrite: false, side: caida ? THREE.DoubleSide : THREE.FrontSide, defines: { ...(caida ? { CAIDA: 1 } : {}), ...(M.alto ? { FINA: 1 } : {}) },
-      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: M.u.uT, uLP: M.u.uLP, uLC: M.u.uLC, uDet: M.u.uDet, uAgua: { value: M.t('g2s03/agua', false) }, uOnda: { value: this.ondas }, uAmb: v.luz.amb, uSol: v.luz.sol, uSolD: v.luz.dir, uCielo: v.luz.cielo, uFondo: { value: new THREE.Color(.012, .105, .118) }, uClara: { value: new THREE.Color(.16, .47, .46) }, uTurbia: { value: 1.15 } } });
+      uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: M.u.uT, uLP: M.u.uLP, uLC: M.u.uLC, uDet: M.u.uDet, uAgua: { value: M.t('g2s03/agua', false) }, uOnda: { value: this.ondas }, uAmb: v.luz.amb, uSol: v.luz.sol, uSolD: v.luz.dir, uCielo: v.luz.cielo, uFondo: { value: new THREE.Color(.006, .085, .090) }, uClara: { value: new THREE.Color(.085, .36, .35) }, uTurbia: { value: 1.3 } } });
     this.lamina = mk(false); this.caida = mk(true); this.mallas = [];
   }
   onda(x, y, f = 1) { this.ondas[this.k++ % NO].set(x, y, this.v.mats.u.uT.value, f); }

@@ -72,7 +72,7 @@ ${d.piedra || d.musgo ? `{ bool pl = abs(vWN.y) > .6; vec2 q = pl ? vW.xz : vec2
 vec3 dt = texture2D(uDet, q * .118).rgb; float gr = texture2D(uDet, q * .118).g;
 diffuseColor.rgb *= mix(vec3(.66, .64, .66), vec3(1.16, 1.12, 1.04), smoothstep(.2, .8, dt.b));
 ${d.piedra ? `float cr = texture2D(uDet, q * .205 + .37).r; diffuseColor.rgb *= 1. - .70 * smoothstep(.10, .5, cr) * (pl ? 1. : .55);` : ''}
-float mu = vG.x * (pl ? 1.25 : .8) + (1. - g2ao) * .5 * step(.02, vG.x); float mk = smoothstep(1.06 - mu * .62, 1.40 - mu * .62, gr + .36 * dt.b + (1. - g2ao) * .25); vec3 mc = mix(uMusgoC, uMusgoC.grb * vec3(1.05, .72, .9), smoothstep(.35, .7, dt.b)) * (.35 + 1.5 * gr * gr);
+float mu = vG.x * (pl ? 1.25 : .8) + (1. - g2ao) * .5 * step(.02, vG.x); float mk = smoothstep(1.06 - mu * .62, 1.40 - mu * .62, gr + .36 * dt.b + (1. - g2ao) * .25); vec3 mc = mix(uMusgoC, uMusgoC.grb * vec3(1.0, .82, .9), .4 * smoothstep(.35, .7, dt.b)) * (.35 + 1.5 * gr * gr);
 diffuseColor.rgb = mix(diffuseColor.rgb, mc, mk * .85);
 g2Moja = max(vG.y, uMojado * (pl ? 1. : .45)) * (1. - mk * .7); float ch = pl ? smoothstep(.50, .66, 1. - dt.b + .22 * (gr - .5)) : 0.;
 diffuseColor.rgb *= 1. - .42 * g2Moja; g2Moja *= .62 + .55 * ch; }` : ''}`);

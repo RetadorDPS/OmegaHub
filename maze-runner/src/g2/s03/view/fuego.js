@@ -21,7 +21,7 @@ uniform sampler2D uDet; uniform float uT, uNoche; uniform vec3 uAmb, uSol; varyi
 void main(){ float t = vD.x, h = vD.y, a = 0.; vec3 c = vec3(0.); vec2 q = vU * 2. - 1.; float r = length(q);
   if (t < .5) { float y = vU.y, n = texture2D(uDet, vec2(vU.x * .42 + h * 7., vU.y * .34 - uT * (.55 + .2 * h))).g, m = texture2D(uDet, vec2(vU.x * .9 + h * 3., vU.y * .7 - uT * .95)).b; float x = q.x + (n - .5) * 1.5 * y + .16 * sin(uT * 7. + h * 30. + y * 5.) * y; float an = .62 * pow(max(0., 1. - y), .75) * smoothstep(-.02, .16, y) + .10; float f = 1. - abs(x) / an; f = f * 1.25 - y * .55 + (n + m - 1.) * 1.05; float k = smoothstep(0., .32, f), co = smoothstep(.35, .95, f - y * .25); c = mix(vec3(1.5, .20, .015), vec3(2.3, .82, .10), smoothstep(.05, .55, f)); c = mix(c, vec3(3.1, 2.1, .85), co); c *= k; a = k * .55; }
   else if (t < 1.5) { a = smoothstep(1., .2, r) * vK; c = vec3(3.2, 1.15, .22) * a; a *= .2; }
-  else if (t < 2.5) { float n = texture2D(uDet, vU * .5 + h).g; a = smoothstep(1., .1, r + (n - .5) * .7) * vK * .13; c = (uAmb * .55 + vec3(.05, .035, .025)) * a; }
+  else if (t < 2.5) { float n = texture2D(uDet, vU * .5 + h).g; a = smoothstep(1., .1, r + (n - .5) * .7) * vK * .10; c = (vec3(dot(uAmb, vec3(.34))) * vec3(.42, .39, .37) + vec3(.03, .022, .016)) * a; }
   else if (t < 3.5) { float g = exp(-r * r * 4.2) * smoothstep(1., .6, r); c = vec3(1., .46, .14) * g * (.10 + .24 * uNoche) * (.9 + .1 * sin(uT * 9. + h * 20.)); }
   else if (t < 4.5) { float g = pow(max(0., 1. - q.x * q.x), 2.) * smoothstep(0., .12, vU.y) * smoothstep(1., .35, vU.y); float n = texture2D(uDet, vec2(vU.x * .35 + h, uT * .006 + h)).b; c = uSol * vec3(1., .93, .75) * g * smoothstep(.25, .75, n) * .075; }
   else if (t < 5.5) { float g = smoothstep(1., .0, r); c = mix(uSol * .55 + .05, vec3(1.6, 2.2, .5), uNoche) * g * g * vK; }
@@ -35,13 +35,15 @@ void main(){ float t = vD.x, h = vD.y, a = 0.; vec3 c = vec3(0.); vec2 q = vU * 
 }`;
 export class Llamas {
   constructor(v) {
-    this.d = []; this.v = v; this.sucio = false; const g = this.g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1); g.index = b.index; g.attributes.position = b.attributes.position; g.attributes.uv = b.attributes.uv;
+    this.d = []; this.v = v; this.sucio = false; this.cap = 0; const g = this.g = new THREE.InstancedBufferGeometry(), b = new THREE.PlaneGeometry(1, 1); g.index = b.index; g.attributes.position = b.attributes.position; g.attributes.uv = b.attributes.uv;
     this.mat = new THREE.ShaderMaterial({ name: 'g2s03-fuego', vertexShader: V, fragmentShader: F, fog: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: v.mats.u.uT, uDet: v.mats.u.uDet, uNoche: v.luz.noche, uAmb: v.luz.amb, uSol: v.luz.sol, uCorte: { value: 0 } } });
-    this.m = new THREE.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.renderOrder = 5; this.m.name = 'g2s03:fuego';
+    this.m = new THREE.Mesh(g, this.mat); this.m.frustumCulled = false; this.m.renderOrder = 5; this.m.name = 'g2s03:fuego'; this.m.visible = false; this._crece(64);
   }
+  /** más sitio: se suelta la geometría entera (three guarda el máximo de instancias del primer dibujo y no libera atributos sueltos) */
+  _crece(n) { this.g.dispose(); this.cap = Math.ceil(n * 1.4 / 64) * 64; for (const k of ['iP', 'iD']) { const a = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); this.g.setAttribute(k, a); } this.g._maxInstanceCount = undefined; }
   mete(x, y, z, s, tipo, semilla = 0, a = 0, b = 0, zona = null) { this.d.push([x, y, z, s, tipo, semilla, a, b, zona ?? this.v.zonaEnObra, this.v.corteEnObra || 0]); this.sucio = true; }
   sube(zonas) {   // sólo las zonas a la vista
-    if (!this.sucio) return; this.sucio = false; const l = this.d.filter((q) => (!q[8] || !zonas || zonas.has(q[8])) && !(q[9] && this.v.mats.cortes[q[9] * 4] > .5)), n = l.length, P = new Float32Array(Math.max(1, n) * 4), D = new Float32Array(Math.max(1, n) * 4); l.sort((a, b) => ({ 2: 0, 4: 1, 6: 2, 3: 3, 0: 4, 1: 5, 5: 6 }[a[4]] - { 2: 0, 4: 1, 6: 2, 3: 3, 0: 4, 1: 5, 5: 6 }[b[4]])); l.forEach((q, i) => { P.set(q.slice(0, 4), i * 4); D.set(q.slice(4, 8), i * 4); }); this.g.setAttribute('iP', new THREE.InstancedBufferAttribute(P, 4)); this.g.setAttribute('iD', new THREE.InstancedBufferAttribute(D, 4)); this.g.instanceCount = n; this.m.visible = n > 0; this.n = n;
+    if (!this.sucio) return; this.sucio = false; const l = this.d.filter((q) => (!q[8] || !zonas || zonas.has(q[8])) && !(q[9] && this.v.mats.cortes[q[9] * 4] > .5)), n = l.length; if (n > this.cap) this._crece(n); const P = this.g.attributes.iP, D = this.g.attributes.iD; l.sort((a, b) => ({ 2: 0, 4: 1, 6: 2, 3: 3, 0: 4, 1: 5, 5: 6 }[a[4]] - { 2: 0, 4: 1, 6: 2, 3: 3, 0: 4, 1: 5, 5: 6 }[b[4]])); l.forEach((q, i) => { P.array.set(q.slice(0, 4), i * 4); D.array.set(q.slice(4, 8), i * 4); }); P.needsUpdate = D.needsUpdate = true; this.g.instanceCount = n; this.m.visible = n > 0; this.n = n;
   }
   dispose() { this.g.dispose(); this.mat.dispose(); }
 }
