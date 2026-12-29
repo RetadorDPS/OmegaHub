@@ -48,7 +48,12 @@ export function juntas(o, p, r, v) {
   const verdes = rojo ? VERDES.seco : pal; for (let i = 0, n = A * (.10 + .22 * hum) * k; i < n; i++) { const x = r.s(p.width / 2), z = r.s(p.depth / 2), g = Math.round((z + p.depth / 2) / 1.45) * 1.45 - p.depth / 2; if (!libre(x, g, -.4)) continue; const m = 1 + Math.floor(r() * 3); for (let j = 0; j < m; j++) { tinta(o, r, verdes, .72); mata(o, r, r() < .75 ? 4 : 5, x + r.s(.28), -.02, g + r.s(.06), r.e(.07, .17), .9, .2, .8); } }
   for (let i = 0, n = A * .035 * k; i < n; i++) { const x = r.s(p.width / 2), z = r.s(p.depth / 2); if (libre(x, z, -2)) v.sueltas(o, r, x, z, 1.1, 3, rojo ? VERDES.rojo : VERDES.seco); }
 }
-export function reeds(o, p, r, v) { const w = p.width || 1, n = Math.round(w * (p.depth || w) * (o.fino ? 9 : 5)) + 2; for (let i = 0; i < n; i++) { tinta(o, r, v.verdor(p), .9); mata(o, r, 6, r.s(w / 2), -.25, r.s((p.depth || w) / 2), (p.height || 1.1) * r.e(.4, .62), .9, .6, .3); } }
+/** cañaveral: mancha irregular, alta en el corazón y baja y rala en el borde, con tallos viejos pajizos entre los verdes */
+export function reeds(o, p, r, v) {
+  const w = p.width || 1, d = p.depth || w, n = Math.round(w * d * (o.fino ? 9 : 5)) + 2, H = p.height || 1.1, pal = v.verdor(p), f1 = r() * TAU, f2 = r() * TAU, chico = w * d < 3;
+  for (let i = 0; i < n; i++) { const a = r() * TAU, q = r() ** .58, b = 1 + .16 * Math.sin(3 * a + f1) + .10 * Math.sin(5 * a + f2), k = q * b, x = Math.cos(a) * k * w * .5, z = Math.sin(a) * k * d * .5, c = 1 - .62 * q * q, viejo = r() < .16;
+    tinta(o, r, viejo ? VERDES.seco : pal, viejo ? 1.05 : .72 + .3 * r()); mata(o, r, viejo || r() < .72 ? 6 : 4, x, chico ? -.25 : -.12, z, H * c * r.e(.34, .62), chico ? .9 : .72, chico ? .6 : .22 + .3 * q, .3); }
+}
 /** nenúfares y lotos sobre la lámina de agua (h = superficie) */
 export function lily(o, p, r) {
   const w = p.width || 2, d = p.depth || w, n = Math.max(3, Math.round(w * d * 1.5)); for (let i = 0; i < n; i++) { const a = r() * TAU, q = Math.sqrt(r()), x = Math.cos(a) * q * w / 2, z = Math.sin(a) * q * d / 2, s = r.e(.16, .36), g = r() * TAU, k = r.e(.75, 1.15) * 1.7; o.color(k * .85, k, k * .72); o.tarjeta(8, [x, .022 + r() * .012, z], [Math.cos(g) * s, 0, Math.sin(g) * s], [Math.sin(g) * s, 0, -Math.cos(g) * s], [r.s(.05), 1, r.s(.05)], .95);

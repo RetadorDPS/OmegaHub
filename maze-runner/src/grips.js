@@ -30,7 +30,7 @@
 
 import * as THREE from '../vendor/three.module.js';
 import { gripFor } from './data/grips.js';
-import { strikeOf, strikePose } from './strikes.js';
+import { strikeOf, strikePose, tipLength } from './strikes.js';
 
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _c = V(), _d = V(), _e = V(), _f = V(), _g = V(), _h = V(), _t = V(), _u = V(), _w = V();
@@ -394,6 +394,9 @@ export function applyGripLayer(g, u, p, id, slot, v, dt, k, stKey = 'grip') {
   }
   S.sw += (stride - S.sw) * Math.min(1, dt * 14);
   void side;
+  // a dos manos: si el clip deja atrás el hombro de la mano de apoyo, el
+  // tronco se abre lo justo para que las dos manos lleguen al mango
+  if (cfg.off) abreTronco(u, cfg, S, mv, dt);
   // punto de agarre en mundo
   const sh = wpos(arm.bones[0], _c);
   const at = _d.copy(S.at);
@@ -404,6 +407,7 @@ export function applyGripLayer(g, u, p, id, slot, v, dt, k, stKey = 'grip') {
   const dir = _e.copy(S.dir);
   dir.z += 0.25 * swing * S.sw; dir.normalize().applyQuaternion(_bodyQ);
   const pole = _g.copy(S.pole).normalize().applyQuaternion(_bodyQ);
+  if (mv) apartaDelCuerpo(u, cfg, id, slot, G, dir, S.w);
   // giro del arma alrededor de la hoja: el que deja la muñeca más recta
   // (natural); una postura puede fijar el lomo (up) cuando hace falta
   const upv = _f;
@@ -419,6 +423,76 @@ export function applyGripLayer(g, u, p, id, slot, v, dt, k, stKey = 'grip') {
   return S;
 }
 
+/* Alcance de la mano de apoyo: con el arma en la mano principal, el mango pasa
+   por P(t) = hombro principal + at + dir·t. Girando el tronco sólo cambia el
+   vector entre hombros, así que se busca el giro más pequeño con el que algún
+   punto útil del mango queda al alcance del otro brazo. El impacto no depende
+   de esto: usa el hombro fijo de src/strikes.js. */
+const OFF_MIN = 0.14, GIRO_MAX = 1.05, _o1 = V(), _o2 = V(), _o3 = V(), _oq = new THREE.Quaternion();
+/* El arma no entra en el cuerpo al golpear: si su línea (regatón → punta) pasa
+   por dentro del tronco o de un muslo, el agarre se aparta lo que falta. */
+const _p1 = V(), _p2 = V(), _p3 = V(), _p4 = V(), _p5 = V(), _p6 = V();
+const CUERPO = [['pelvis', 'spine_03', 0.16], ['spine_03', 'neck_01', 0.15], ['thigh_r', 'calf_r', 0.085], ['thigh_l', 'calf_l', 0.085]];
+/** Largo real del modelo por delante (punta) y por detrás (cola) de la mano, medido una vez por arma. */
+function largoReal(u, cfg, id, slot) {
+  const M = u.largos ||= {}; if (M[id]) return M[id];
+  const arma = u.weapons?.[slot], enc = u.sockets?.[slot];
+  const r = { punta: tipLength(cfg), cola: Math.max(0.1, (cfg.len || 0.6) - tipLength(cfg)) };
+  if (!arma || arma.parent !== enc) return r;
+  enc.updateWorldMatrix(true, true); const inv = _m2.copy(enc.matrixWorld).invert(), caja = new THREE.Box3(), una = new THREE.Box3(), m = new THREE.Matrix4();
+  arma.traverse((o) => { if (!o.isMesh || !o.geometry?.attributes?.position) return; if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); caja.union(una.copy(o.geometry.boundingBox).applyMatrix4(m.multiplyMatrices(inv, o.matrixWorld))); });
+  if (caja.isEmpty()) return r;
+  r.cola = Math.max(r.cola, Math.min(1.2, caja.max.z)); r.punta = Math.max(0.1, Math.min(2.4, -caja.min.z));
+  return (M[id] = r);
+}
+function apartaDelCuerpo(u, cfg, id, slot, G, dir, k) {
+  const C = u.cuerpoSeg ||= CUERPO.map(([a, b, r]) => [u.root.getObjectByName(a), u.root.getObjectByName(b), r]).filter((c) => c[0] && c[1]);
+  const { punta, cola } = largoReal(u, cfg, id, slot), grueso = cfg.weight >= 0.8 ? 0.075 : cfg.weight >= 0.5 ? 0.055 : 0.03;
+  const arm = cfg.hand === 'l' ? u.armL : u.armR, sh = wpos(arm.bones[0], _p6), alcance = largoBrazo(arm) + 0.04;
+  for (let it = 0; it < 4; it++) for (const [a, b, r] of C) {
+    const A = wpos(a, _p1), E = wpos(b, _p2).sub(A), P = _p3.copy(G).addScaledVector(dir, -cola), L = punta + cola;
+    // puntos más cercanos entre los dos segmentos
+    const w = _p4.subVectors(P, A), ee = E.dot(E), de = dir.dot(E), dw = dir.dot(w), ew = E.dot(w), den = ee - de * de;
+    let s = den > 1e-5 ? Math.max(0, Math.min(L, (de * ew - ee * dw) / den)) : 0;
+    const t = Math.max(0, Math.min(1, (ew + s * de) / ee));
+    s = Math.max(0, Math.min(L, t * de - dw));
+    const d = _p5.copy(P).addScaledVector(dir, s).sub(A).addScaledVector(E, -t), dist = d.length(), falta = r + grueso - dist;
+    if (falta <= 0) continue;
+    // hacia fuera, y siempre por delante del cuerpo
+    d.multiplyScalar(1 / (dist || 1)); _p4.set(0, 0, 1).applyQuaternion(_bodyQ); const f = d.dot(_p4); if (f < 0.25) d.addScaledVector(_p4, 0.4 - f).normalize();
+    // con el brazo ya estirado, lo que toca es el pomo: se aparta inclinando el arma
+    const lejos = _p4.copy(G).addScaledVector(d, falta).distanceTo(sh) > alcance, palanca = cola - s;
+    if (lejos && palanca > 0.08) dir.addScaledVector(d, -Math.min(0.35, falta / palanca) * k).normalize();
+    else G.addScaledVector(d, Math.min(0.28, falta) * k);
+  }
+}
+
+const largoBrazo = (arm) => arm.largo || (arm.largo = wpos(arm.bones[0], _o1).distanceTo(wpos(arm.bones[1], _o2)) + _o2.distanceTo(wpos(arm.bones[2], _o3)));
+function abreTronco(u, cfg, S, golpe, dt) {
+  const main = cfg.hand === 'l' ? u.armL : u.armR, otro = cfg.hand === 'l' ? u.armR : u.armL, B = u.bones;
+  if (!main || !otro || !B?.sp3) return;
+  let quiere = 0;
+  if (golpe) {
+    const L = largoBrazo(otro) + 0.03, inv = _oq.copy(_bodyQ).invert();
+    const e = wpos(main.bones[0], _o1).sub(wpos(otro.bones[0], _o2)).applyQuaternion(inv);
+    const D = _o3.copy(S.dir).normalize(), t0 = Math.min(OFF_MIN + 0.04, cfg.off.at);
+    let mejor = Infinity;
+    for (let i = 0; i <= 21; i++) for (const s of i ? [1, -1] : [1]) {
+      const a = s * i * 0.05, c = Math.cos(a), n = Math.sin(a);
+      const x = e.x * c + e.z * n + S.at.x + D.x * t0, y = e.y + S.at.y + D.y * t0, z = -e.x * n + e.z * c + S.at.z + D.z * t0;
+      const falta = Math.max(0, Math.hypot(x, y, z) - L) + i * 1e-4;
+      if (falta < mejor - 1e-6) { mejor = falta; quiere = a; }
+    }
+  }
+  S.giro = (S.giro || 0) + (Math.max(-GIRO_MAX, Math.min(GIRO_MAX, quiere)) - (S.giro || 0)) * Math.min(1, dt * (golpe ? 34 : 9));
+  const k = S.giro * S.w;
+  if (Math.abs(k) < 0.004) return;
+  _o1.set(0, 1, 0).applyQuaternion(_bodyQ);
+  rotWorld(B.sp2 || B.sp3, _oq.setFromAxisAngle(_o1, B.sp2 ? k * 0.5 : k));
+  if (B.sp2) rotWorld(B.sp3, _oq.setFromAxisAngle(_o1, k * 0.5));
+  if (B.neck) rotWorld(B.neck, _oq.setFromAxisAngle(_o1, -0.8 * k));   // la mirada sigue en el blanco
+}
+
 /** Mano secundaria en el mango (armas de dos manos). */
 const _offWq = new THREE.Quaternion(), _offQ = new THREE.Quaternion();
 export function applyOffHand(g, u, id, slot, k) {
@@ -432,7 +506,11 @@ export function applyOffHand(g, u, id, slot, k) {
   // el mango: −Z del encaje principal
   main.getWorldQuaternion(_offWq);
   const T = _a.set(0, 0, -1).applyQuaternion(_offWq);           // hacia la punta
-  const G = wpos(main, _b).addScaledVector(T, cfg.off.at);
+  // la mano desliza por el mango hasta donde llega el brazo (nunca se queda en el aire)
+  const M = wpos(main, _b), H = wpos(offArm.bones[0], _o1).sub(M), L = largoBrazo(offArm) + 0.03, m = H.dot(T);
+  const libre = L * L - (H.lengthSq() - m * m), tope = libre > 0 ? m + Math.sqrt(libre) : m;
+  const at = Math.max(Math.min(OFF_MIN, cfg.off.at), Math.min(cfg.off.at, tope));
+  const G = M.addScaledVector(T, at);
   const pole = _f.set(cfg.hand === 'l' ? -0.7 : 0.7, -0.6, -0.3);
   u.root.getWorldQuaternion(_q3); pole.applyQuaternion(_q3);
   // el pulgar hacia la punta, como la mano principal, y el giro alrededor del

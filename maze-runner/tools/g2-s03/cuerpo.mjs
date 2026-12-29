@@ -1,0 +1,43 @@
+/* G2 · S03 · B3: el cuerpo dentro de la Ciudadela, con la partida real y la cámara diagonal.
+   PJ=mateo|iria PORT=8070 OUT=carpeta node tools/g2-s03/cuerpo.mjs
+   Ocho direcciones de la palanca andando y corriendo: rumbo, orientación del cuerpo, pie apoyado que patina (m/s) y metros de frenada; esquiva en las ocho.
+   Después, primeros planos de cada arma en reposo y en su golpe. Chrome sin pantalla, no es un móvil. */
+import { mkdirSync } from 'node:fs';
+import { abre } from './banco.mjs';
+const PJ = process.env.PJ || 'mateo', OUT = process.env.OUT || '/tmp/g2cuerpo'; mkdirSync(OUT, { recursive: true });
+const { browser, page, errores } = await abre({ w: 420, h: 420, seed: 1234 }); let mal = 0; const ok = (c, t) => { console.log((c ? 'ok    ' : 'FALLO ') + t); if (!c) mal++; };
+const r = await page.evaluate(async () => {
+  const T = await import('/vendor/three.module.js'), { aplicaAccion } = await import('/src/g2/s03/view/enlace.js'), g = window.__maze.game, R = g.renderer, B = R.g2, p = g.player, inp = g.input, DT = 1 / 60; if (!B.view) B.sync(g); g.isNight = false; g.dayFactor = 1; g.cycleT = 300; p.maxStamina = p.stamina = 1e6; for (const o of g.grievers) { o.sleep?.(); o.x = o.y = 1; } inp.enabled = true;
+  const real = R.renderer.render; window.__T = T; window.__real = real; const hueso = (n) => R.charGroup.userData.root.getObjectByName(n), L = g.world.g2s03, f = L.view.anchors.find((a) => a.id === 'arena-foco'), s0 = L.safeSpot(f.x, f.y);
+  const paso = () => { p.stamina = 1e6; p.health = 1e6; R._lastT = performance.now() - 1000 * DT; g.state = 'play'; g.update(DT); R.renderer.render = () => {}; R.render(g, DT); R.renderer.render = real; }; window.__paso = paso; window.__pon0 = () => { p.x = s0.x; p.y = s0.y; p.z = 0; p.floor = 0; p.vx = p.vy = 0; p.dodge = null; p.atk = null; B._pos = null; R._camPos = null; };
+  const u = (a) => Math.atan2(Math.sin(a), Math.cos(a)), out = []; p.weapon = 'fists'; __pon0(); for (let i = 0; i < 20; i++) paso();
+  for (const [marcha, m] of [['andar', .55], ['correr', 1]]) for (let d = 0; d < 8; d++) {
+    __pon0(); for (let i = 0; i < 6; i++) paso(); const a = d * Math.PI / 4, sx = Math.cos(a), sy = Math.sin(a); aplicaAccion(inp, { id: 'move', phase: 'start', x: 0, y: 0 }); const q = Math.SQRT1_2, ex = (sx * q + sy * q), ey = (sx * q - sy * q);
+    const S = []; let prev = null, x1, y1, cu = 0, n = 0, v = 0; for (let i = 0; i < 84; i++) { aplicaAccion(inp, { id: 'move', phase: 'move', x: sx * m, y: sy * m }); if (i === 32) { x1 = p.x; y1 = p.y; } paso(); const c = {}, gy = R.charGroup.position.y; for (const l of ['l', 'r']) { const A = hueso('foot_' + l).getWorldPosition(new T.Vector3()), D = (hueso('ball_' + l) || hueso('foot_' + l)).getWorldPosition(new T.Vector3()); c[l] = D.y < A.y ? D : A; } if (prev && i > 32) { for (const l of ['l', 'r']) if (c[l].y - gy < .06 && prev[l].y - gy < .06) S.push(((c[l].x - prev[l].x) * ex + (c[l].z - prev[l].z) * ey) / DT); cu = Math.max(cu, Math.abs(u(Math.atan2(ey, ex) - (p.body ?? p.dir)))); v += p.speedNow; n++; } prev = c; }
+    const dx = p.x - x1, dy = p.y - y1, dd = Math.hypot(dx, dy), xf = p.x, yf = p.y; aplicaAccion(inp, { id: 'move', phase: 'end', x: 0, y: 0 }); let quieto = 0; for (let i = 0; i < 48; i++) { paso(); if (p.speedNow > .05) quieto = i + 1; } S.sort((a, b) => a - b);
+    out.push({ marcha, d, cos: dd ? (dx * ex + dy * ey) / dd : 0, v: v / n, cuerpo: cu, pat: S[S.length >> 1] ?? null, n: S.length, frena: Math.hypot(p.x - xf, p.y - yf), t: quieto / 60 }); }
+  const esq = []; for (let d = 0; d < 8; d++) { __pon0(); p.dodgeCd = 0; for (let i = 0; i < 30; i++) paso(); const a = d * Math.PI / 4, sx = Math.cos(a), sy = Math.sin(a), q = Math.SQRT1_2, ex = sx * q + sy * q, ey = sx * q - sy * q; aplicaAccion(inp, { id: 'move', phase: 'start', x: 0, y: 0 }); aplicaAccion(inp, { id: 'move', phase: 'move', x: sx, y: sy }); paso(); paso(); const x = p.x, y = p.y; aplicaAccion(inp, { id: 'dodge', phase: 'start' }); paso(); aplicaAccion(inp, { id: 'dodge', phase: 'end' }); const hay = !!p.dodge; for (let i = 0; i < 24; i++) paso(); const dx = p.x - x, dy = p.y - y, dd = Math.hypot(dx, dy); aplicaAccion(inp, { id: 'move', phase: 'end', x: 0, y: 0 }); esq.push({ d, hay, dd, cos: dd ? (dx * ex + dy * ey) / dd : 0 }); }
+  return { out, esq };
+});
+const N = ['derecha', 'arriba-dcha', 'arriba', 'arriba-izda', 'izquierda', 'abajo-izda', 'abajo', 'abajo-dcha'];
+for (const x of r.out) ok(x.cos > .97 && x.cuerpo < .35 && Math.abs(x.pat) < .6 && x.n > 6 && x.frena < 1.4, `${x.marcha} ${N[x.d]}: ${x.v.toFixed(1)} m/s · rumbo ${x.cos.toFixed(3)} · cuerpo a ${(x.cuerpo * 57.3).toFixed(0)}° · pie ${x.pat?.toFixed(2)} m/s (${x.n}) · frena en ${x.frena.toFixed(2)} m y ${x.t.toFixed(2)} s`);
+for (const x of r.esq) ok(x.hay && x.cos > .95 && x.dd > 1, `esquiva ${N[x.d]}: ${x.dd.toFixed(1)} m · rumbo ${x.cos.toFixed(3)}`);
+/* golpes: de cara a quien golpea (hombros) y con la mano de apoyo en el mango (cm) en el impacto */
+const gol = await page.evaluate(async () => {
+  const T = window.__T, g = window.__maze.game, R = g.renderer, p = g.player, u = R.charGroup.userData, V = () => new T.Vector3(), B = (n) => u.root.getObjectByName(n).getWorldPosition(V()), out = []; p.weapons = ['fists', 'machete', 'spear', 'bow'];
+  for (const [w, h, n] of [['machete', '', 3], ['machete', 'espada_brann', 3], ['machete', 'hacha_doble', 2], ['spear', '', 3]]) for (let k = 0; k < n; k++) { p.weapon = w; if (w === 'machete') p.bladeId = h || null; p.atk = null; window.__pon0(); for (let i = 0; i < 50; i++) { p.stanceT = 3; window.__paso(); } g.combat.startMove(k); const m = p.atk?.move; if (!m) continue; let giro = 0, mano = 0; while (p.atk && p.atk.t < m.wind + m.act) { const act = p.atk.t >= m.wind + m.act * .3; window.__paso(); if (!act || !p.atk) continue; const e = B('upperarm_r').sub(B('upperarm_l')).applyQuaternion(u.root.getWorldQuaternion(new T.Quaternion()).invert()); giro = Math.max(giro, Math.abs(Math.atan2(e.z, -e.x)) * 57.3); const a = u.sockets[w], o = (w === 'spear' || h === 'hacha_doble') && u.offSockets?.[w]; if (o) { a.updateWorldMatrix(true, true); o.updateWorldMatrix(true, true); const d = V().set(0, 0, -1).applyQuaternion(a.getWorldQuaternion(new T.Quaternion())), v = o.getWorldPosition(V()).sub(a.getWorldPosition(V())); mano = Math.max(mano, v.addScaledVector(d, -v.dot(d)).length() * 100); } } out.push({ n: (h || w) + ' ' + m.anim, giro, mano, dos: w === "spear" || h === "hacha_doble" }); }
+  p.atk = null; return out;
+});
+for (const x of gol) ok(x.giro < 75 && x.mano < 10, `golpe ${x.n}: hombros a ${x.giro.toFixed(0)}° del frente${x.dos ? ` · mano de apoyo a ${x.mano.toFixed(0)} cm del mango` : ""}`);
+/* primeros planos */
+const A = [['fragua', null], ['machete', 'machete', ''], ['espada', 'machete', 'espada_brann'], ['hacha', 'machete', 'hacha_doble'], ['lanza', 'spear'], ['arco', 'bow']];
+await page.evaluate(() => { window.__pon0(); window.__w0 = [window.__maze.game.player.weapons.slice(), window.__maze.game.player.bladeId]; });
+for (const [nom, w, hoja] of A) for (const pose of ['reposo', 'golpe']) {
+  const m = await page.evaluate(async (w, hoja, pose) => {
+    const g = window.__maze.game, R = g.renderer, p = g.player, T = window.__T; p.weapons = ['fists', 'machete', 'spear', 'bow']; p.arrows = 30; if (w) { p.weapon = w; if (hoja != null) p.bladeId = hoja || null; } else { p.weapon = 'machete'; p.bladeId = window.__w0[1]; } p.atk = null; p.draw = 0; window.__pon0(); p.dir = p.body = -Math.PI / 4; for (let i = 0; i < 30; i++) window.__paso();
+    if (pose === 'golpe') { if (w === 'bow') { g.input._hold('g2', true); for (let i = 0; i < 34; i++) window.__paso(); } else { g.combat.startMove(0); for (let i = 0; i < 40 && p.atk && p.atk.t < p.atk.move.wind + p.atk.move.act * .5; i++) window.__paso(); } }
+    const c = new T.PerspectiveCamera(32, 1, .1, 200), a = (p.body ?? p.dir) + .75, h = p.z || 0; c.position.set(p.x + Math.cos(a) * 4.3, h + 1.7, p.y + Math.sin(a) * 4.3); c.lookAt(p.x, h + 1.0, p.y); c.updateMatrixWorld(); R.renderer.setRenderTarget(null); window.__real.call(R.renderer, R.scene, c); const url = R.renderer.domElement.toDataURL('image/jpeg', .9); g.input._hold('g2', false); p.draw = 0; return { url, arma: p.weapon, hoja: p.bladeId, draw: p.draw, atk: !!p.atk };
+  }, w, hoja, pose);
+  (await import('node:fs')).writeFileSync(`${OUT}/${PJ}-${nom}-${pose}.jpg`, Buffer.from(m.url.split(',')[1], 'base64')); delete m.url;
+}
+ok(!errores.filter((e) => !/KHR_parallel/.test(e)).length, 'sin errores de consola ' + errores.filter((e) => !/KHR_parallel/.test(e)).slice(0, 2).join(' | ')); console.log(mal ? `${mal} FALLOS` : 'CUERPO: TODO BIEN'); await browser.close(); process.exit(mal ? 1 : 0);

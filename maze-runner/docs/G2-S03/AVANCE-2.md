@@ -124,15 +124,16 @@ p95 (33,3 ms ligero, 16,7 ms alto) siguen SIN comprobar.**
 
 | | Alto | Ligero |
 |---|---|---|
-| Vista, ms por fotograma (mediana / p95), vueltas 2 y 3 | 0,1 / 0,2 | 0,0 / 0,2 |
-| Fotograma entero de JavaScript (mediana / p95), vueltas 2 y 3 | 0,9–1,1 / 3,3–3,4 | 0,8 / 2,8–3,0 |
-| Llamadas de dibujo (mediana / p95) | 95–98 / 110–113 | 101 / 115 |
-| Triángulos, miles (mediana / p95) | 352 / 406 | 239 / 288 |
-| Texturas (máximo) | 165 | 170 |
-| Carga en frío hasta jugar | 25,3 s | 25,4 s |
+| Vista, ms por fotograma (mediana / p95), vueltas 2 y 3 | 0,1 / 0,2 | 0,1 / 0,2 |
+| Fotograma entero de JavaScript (mediana / p95), vueltas 2 y 3 | 0,9 / 2,9–3,2 | 0,8–0,9 / 2,9–3,0 |
+| Llamadas de dibujo (mediana / p95) | 100 / 115–117 | 106 / 119 |
+| Triángulos, miles (mediana / p95) | 352–353 / 416–418 | 239–243 / 287 |
+| Texturas (máximo) | 169 | 170 |
+| Carga en frío hasta jugar | 23,0 s | 22,7 s |
 
-- **Primera vuelta:** la primera losa cuesta 64–117 ms de una vez, durante la entrada. Al llegar de golpe hay hasta 14 ms por fotograma
-  durante 1,5 s. Andando, el peor paso fue de 11 ms.
+- Repetidas con A5.1, habitantes y mandos completos: 5 llamadas de dibujo más que en la entrega anterior.
+- **Primera vuelta:** la primera losa cuesta 74–78 ms de una vez, durante la entrada. Al llegar de golpe a una zona nueva hay hasta 28 ms por
+  fotograma durante 1–1,5 s (antes 14; dos medidas a la vez en la misma máquina). Es lo que más puede notarse en un teléfono.
 - **Optimizado:** ligero no se activaba nunca y dibujaba lo mismo que alto (385 mil de mediana); alto pasó de 389 a 352 mil.
 - La carga en frío es con SwiftShader y dos pruebas a la vez: no representa a un teléfono.
 
@@ -141,20 +142,86 @@ p95 (33,3 ms ligero, 16,7 ms alto) siguen SIN comprobar.**
 - `comparacion-laminas.jpg`: lámina, 20:9 alto y 16:9 ligero, de las seis zonas. Capturas sueltas `1-avenida…` a `6-plaza…`.
 - Semilla 1234; avenida, jardín y galerías de día, refugio, cruce y plaza de noche. Posiciones, llamadas y triángulos en
   `medidas/capturas-1234.json`. Se repiten con `tools/g2-s03/juego.mjs` (`?p=avenida&mandos=1&noche=0`), 867×390 y 693×390 a DPR 2.
-- `aviso-criatura-real.jpg`: aviso sobre una criatura del juego. `ensayo-guardian-*.jpg`: **montaje**, cuerpo puesto a mano; el combate no existe aún.
+- `aviso-criatura-real.jpg`: aviso sobre una criatura del juego. `guardian-real.jpg`, `habitantes-reales.jpg` y `mandos-y-farol.jpg`: ver el último apartado.
 - Revisadas a ojo también las semillas 44 y 227 (día) y 778 (noche), sin errores de página; no se guardan aquí.
-- El minimapa sale negro porque en estas capturas no corre `game.update`; en partida se rellena (`aviso-criatura-real.jpg`).
+- Repetidas con la partida en marcha: minimapa, mensajes, habitantes y farol son los reales.
 
 ## Diferencias con las láminas y pendiente
 
 - **Encuadre:** las láminas cierran la escena con muros bajos en primer plano y enseñan más pared; la cámara real mira más desde arriba.
 - **Plaza** de unos 47 m: los anillos y la reja no caben juntos en pantalla. Unos 34 m la acercarían a la lámina 6.
-- **Sin poblar:** lobos, leopardo, lanceros, minotauro y Guardián dependen de A4. Galerías y avenida quedan algo desnudas.
+- **Poblado** desde A4/A5.1: habitantes y Guardián reales en `habitantes-reales.jpg` y `guardian-real.jpg`. Galerías y avenida siguen algo desnudas.
 - **Charcos del cruce:** de día aún se leen como losas claras.
-- **Sin hacer en B3:** revisión de caminar, correr, frenar y esquivar en ocho direcciones, trepa, y agarres de lanza, hacha, arco y escudo con
-  Mateo e Iria dentro de la Ciudadela. El sonido se comprobó por eventos, no de oído.
+- **Sonido:** comprobado por eventos, no de oído. Trepa y escaleras: probadas en la Región 1 (M14.2), sin prueba propia en la Ciudadela.
 - **Movimiento reducido:** programado, sin prueba propia en la partida real.
 - **Android físico:** pendiente por completo (fluidez, temperatura, tacto y sonido).
 
+---
+
+# B3 · cuerpo, golpes y agarres
+
+Cambia `src/actor3d.js` y `src/grips.js` (animación, comunes a todas las regiones). **El daño y el alcance no cambian**: `src/strikes.js` usa el cuerpo fijo.
+
+**Defectos encontrados y corregidos**
+- **El corredor daba la espalda al golpear.** Los clips de tajo giraban la cadera hasta 119° y los hombros hasta 173°. Ahora los hombros
+  quedan a 61° del frente como mucho y se conserva la inclinación del tronco.
+- **El barrido cargaba al revés que el arma.** Se cambió de clip.
+- **La mano de apoyo quedaba a 25–36 cm del asta** en la estocada y el hachazo. Ahora el tronco se abre lo justo y la mano desliza por el mango:
+  0–6 cm; 9 cm en el barrido de lanza.
+- **El arma no entra en el cuerpo:** si su línea cruza el tronco o un muslo, el agarre se aparta o el arma se inclina.
+- **Cobertizos bajos:** la lanza a la espalda asomaba 1 cm por el techo. Ya fallaba en producción (`0818c06`).
+
+| Prueba | Resultado |
+|---|---|
+| `tools/g2-s03/cuerpo.mjs`, Mateo e Iria, 8 direcciones | Rumbo ≥ 0,998; pie apoyado ≤ 0,10 m/s; frena en 0,12 m andando y 0,48 m corriendo; esquiva 5,0–5,9 m |
+| · 11 golpes por cuerpo | Bien |
+| `tools/test-grips.mjs` (795 posturas, 23 armas) | 34/34 |
+| `tools/test-m14-locomocion.mjs` | Todo bien; en producción fallaba el cobertizo |
+| `tools/g2-s03/partida.mjs 1234` | Todo bien |
+
+Evidencia: `evidencias-arte/golpes-de-frente.jpg` (lanza, barrido y hachazo a dos manos, tajo) y `medidas/cuerpo-{mateo,iria}.txt`.
+Las secuencias se repiten con `tools/g2-s03/golpes.mjs`. Todo en Chrome sin pantalla, no en un teléfono.
+
+---
+
+# B3 + B4 + B5 · Guardián y habitantes reales, mandos completos
+
+Sobre `72a0e19` (A5.1). Todo en Chrome sin pantalla con SwiftShader; **nada en un teléfono físico**.
+
+**Defectos encontrados y corregidos**
+- **Los avisos del Guardián salían girados 90°.** `world/guardian.js:214` ya manda `yaw` como «frente» y mi conversión lo giraba otra vez.
+  Ahora la zona se lee en vivo de `_brain._shape`: 0° de desvío. Nunca quedan dos zonas del mismo jefe a la vez.
+- **En móvil faltaban acciones (fallo mío de B4).** Los mandos ocultaban los botones de siempre y no había forma de saltar, trepar, agacharse,
+  curarse, cambiar de arma ni encender el farol. Ahora hay **Saltar** (con el nombre de lo que hará: Trepar, Escalar, Soltar…), **Farol** a la
+  vista cuando oscurece y **Más** con el resto. Usan las mismas pulsaciones de `src/input.js`.
+- **De noche el corredor se perdía en el suelo** lejos de los braseros, y el farol no alumbraba la piedra. Ahora sí, como en la lámina 5.
+- **Barra del jefe** sobre la brújula y el objetivo: le ceden el sitio. Los mensajes van en una franja baja (dos como mucho, uno con jefe).
+- **Leopardo dorado** sólo en la Ciudadela, y juncos con forma de mata en vez de bloque.
+- **A 16:9** los mensajes quedaban bajo Saltar y «Más» tapaba el objetivo: ahora se mide el hueco libre.
+- **El Guardián ya no aparece como araña** mientras se carga: su cuerpo se pide con la vista y el provisional se oculta hasta 5 s.
+
+| Prueba | Resultado |
+|---|---|
+| `tools/g2-s03/duelo.mjs` · 60 s de pelea sin tocar nada | 24 ataques: 0° de desvío, ninguno sin aviso, nunca dos zonas |
+| `tools/g2-s03/acciones.mjs` · toques reales en la partida | Bien: cada botón ≥ 44 px, sin nada encima, y cambia lo que debe en el juego |
+| `mandos.mjs` · `partida.mjs` 1234 y 778 · `test-juego` | Bien |
+| `test-vida` · `test-rutas` (80) · `test-partidas` | Bien |
+| `test-grips` (34/34) · `test-sectors` | Bien (antes de añadir Saltar, Farol y Más, que no tocan agarres ni mundo) |
+| `test-oldsave` contra producción `0818c06` | Bien, con la prueba actualizada (abajo) |
+
+**Dos pruebas cambiadas, para que lo revises**
+- `tools/test-oldsave.mjs` fallaba desde A4 por dos cosas esperadas: el nombre nuevo del sector y tus 16 habitantes `g2s03.*` añadidos al final.
+  Acepta sólo eso; posición, 398 criaturas en sus índices, objetos y mapa se comprueban igual que antes.
+- `partida.mjs` · «viajes sin crecer» fallaba a veces: un grupo de 7 geometrías (sin identificar) entra o no en el fotograma medido. Ahora son diez
+  viajes y se comparan los máximos del principio y del final.
+
+**Para Claude 1**
+- `emitAction` puede traer ids nuevos (`jump`, `lamp`, `rapido:*`). `aplicaAccion` ya los resuelve: no tienes que cambiar nada.
+- De noche entran Grievers del laberinto en la Ciudadela (visto un escupidor en el cruce). ¿Es intencionado?
+
+Evidencia: `guardian-real.jpg`, `habitantes-reales.jpg` (colocados junto a su sitio con el `_unpark` del juego, no es un encuentro espontáneo),
+`mandos-y-farol.jpg` y `medidas/duelo-1234.txt`.
+
 ### Siguiente paso exacto
-Locomoción y agarres en ambos cuerpos (resto de B3); después, con A3 y A4 integrados, repetir capturas con criaturas reales y el Guardián.
+Integrar esta rama y probarla en un Android físico: fluidez, temperatura, tacto y sonido. Desde aquí no puedo hacerlo.
+Después, por mi parte: bajar el coste de entrar en una zona nueva, charcos del cruce de día y movimiento reducido en la partida real.

@@ -1,0 +1,37 @@
+ok    andar derecha: 2.0 m/s · rumbo 1.000 · cuerpo a 0° · pie 0.04 m/s (52) · frena en 0.12 m y 0.35 s
+ok    andar arriba-dcha: 2.0 m/s · rumbo 1.000 · cuerpo a 0° · pie 0.04 m/s (52) · frena en 0.12 m y 0.35 s
+ok    andar arriba: 2.0 m/s · rumbo 1.000 · cuerpo a 0° · pie 0.03 m/s (53) · frena en 0.12 m y 0.35 s
+ok    andar arriba-izda: 2.0 m/s · rumbo 1.000 · cuerpo a 0° · pie 0.05 m/s (52) · frena en 0.12 m y 0.35 s
+ok    andar izquierda: 2.0 m/s · rumbo 1.000 · cuerpo a 0° · pie 0.05 m/s (52) · frena en 0.12 m y 0.35 s
+ok    andar abajo-izda: 2.0 m/s · rumbo 1.000 · cuerpo a 0° · pie 0.04 m/s (51) · frena en 0.12 m y 0.35 s
+ok    andar abajo: 2.0 m/s · rumbo 1.000 · cuerpo a 0° · pie 0.05 m/s (52) · frena en 0.12 m y 0.35 s
+ok    andar abajo-dcha: 2.0 m/s · rumbo 1.000 · cuerpo a 0° · pie 0.04 m/s (52) · frena en 0.12 m y 0.35 s
+ok    correr derecha: 8.2 m/s · rumbo 1.000 · cuerpo a 0° · pie -0.06 m/s (9) · frena en 0.48 m y 0.45 s
+ok    correr arriba-dcha: 8.2 m/s · rumbo 1.000 · cuerpo a 0° · pie -0.04 m/s (12) · frena en 0.48 m y 0.45 s
+ok    correr arriba: 8.2 m/s · rumbo 1.000 · cuerpo a 0° · pie -0.02 m/s (13) · frena en 0.48 m y 0.45 s
+ok    correr arriba-izda: 8.2 m/s · rumbo 0.999 · cuerpo a 0° · pie -0.10 m/s (9) · frena en 0.37 m y 0.42 s
+ok    correr izquierda: 8.2 m/s · rumbo 1.000 · cuerpo a 0° · pie -0.07 m/s (9) · frena en 0.48 m y 0.45 s
+ok    correr abajo-izda: 8.2 m/s · rumbo 1.000 · cuerpo a 0° · pie -0.03 m/s (13) · frena en 0.48 m y 0.45 s
+ok    correr abajo: 8.2 m/s · rumbo 1.000 · cuerpo a 0° · pie -0.00 m/s (14) · frena en 0.48 m y 0.45 s
+ok    correr abajo-dcha: 8.2 m/s · rumbo 1.000 · cuerpo a 0° · pie -0.10 m/s (11) · frena en 0.48 m y 0.45 s
+ok    esquiva derecha: 5.6 m · rumbo 0.998
+ok    esquiva arriba-dcha: 5.6 m · rumbo 0.998
+ok    esquiva arriba: 5.6 m · rumbo 0.998
+ok    esquiva arriba-izda: 5.6 m · rumbo 0.998
+ok    esquiva izquierda: 5.6 m · rumbo 0.998
+ok    esquiva abajo-izda: 4.8 m · rumbo 0.997
+ok    esquiva abajo: 4.8 m · rumbo 0.997
+ok    esquiva abajo-dcha: 4.8 m · rumbo 0.997
+ok    golpe machete slashR: hombros a 61° del frente
+ok    golpe machete rise: hombros a 40° del frente
+ok    golpe machete chop: hombros a 58° del frente
+ok    golpe espada_brann slashR: hombros a 61° del frente
+ok    golpe espada_brann rise: hombros a 40° del frente
+ok    golpe espada_brann thrust: hombros a 33° del frente
+ok    golpe hacha_doble sweep: hombros a 30° del frente · mano de apoyo a 0 cm del mango
+ok    golpe hacha_doble chop: hombros a 33° del frente · mano de apoyo a 3 cm del mango
+ok    golpe spear thrust: hombros a 25° del frente · mano de apoyo a 6 cm del mango
+ok    golpe spear thrust2: hombros a 24° del frente · mano de apoyo a 6 cm del mango
+ok    golpe spear sweep: hombros a 7° del frente · mano de apoyo a 9 cm del mango
+ok    sin errores de consola 
+CUERPO: TODO BIEN
