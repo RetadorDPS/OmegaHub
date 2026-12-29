@@ -90,6 +90,8 @@ class Estela {
   avanza(t) { if (!this.viva) return; const k = (t - this.t0) / this.dur; this.m.visible = k >= 0 && k < 1; this.u.uK.value = Math.max(0, Math.min(1, k)); if (k >= 1) this.viva = false; }
 }
 
+/** cian de quien juega: nunca se confunde con un aviso enemigo */
+const GUIA = [.16, .66, .90];
 export class Combate {
   constructor(v) {
     this.v = v; const g = this.g = new THREE.Group(); g.name = 'g2s03:combate'; this.avisos = Array.from({ length: HUECOS }, () => new Aviso(v, g)); this.estelas = Array.from({ length: 3 }, () => new Estela(v, g)); this.vistos = new Map(); this.sacudida = 0; this.esp = 0;
@@ -115,6 +117,8 @@ export class Combate {
       case 'cancel': this.corta(e.actorId, e.windupId); break;
     } return true;
   }
+  /** trayectoria propia mientras se arrastra (arco o habilidad): { shape, x, y, h, yaw, radius, width|arc, nula } o null */
+  guia(o) { let a = this.g0; if (!o) { if (a) a.quita(); return; } a = this.g0 ||= new Aviso(this.v, this.raiz); a.pon({ ...o, style: 1 }, 'lancero', 0, this.v.layout?.choca); a.u.uC.value.setRGB(...(o.nula ? [.45, .42, .40] : GUIA)); a.u.uK.value = .55; a.u.uAl.value = o.nula ? .45 : .85; a.m.visible = true; }
   tiembla(f, F) { if (!F.reducedMotion) this.sacudida = Math.max(this.sacudida, f); }
   corta(actor, id) { for (const a of this.avisos) if (a.e && a.actor === actor && (id == null || a.e.id === id)) a.suelta(9); }
   update(F, dt, t) {
@@ -122,6 +126,6 @@ export class Combate {
     for (const a of this.avisos) if (a.e) { const q = F.actores.get(a.actor); if (hay && (!q || q.dead || q.interrupted || (q.atk === null && t > a.t0 + .12))) a.suelta(9); if (F.zone && a.zona && F.zone !== a.zona) a.suelta(9); if (F.player && Math.abs((F.player.h || 0) - (a.e.h || 0)) > 2.2) a.suelta(9); a.avanza(t, dt, F.reducedMotion); }
     for (const e of this.estelas) e.avanza(t); this.lote.visible = t < this.fin; this.sacudida = Math.max(0, this.sacudida - dt * 2.6); if (this.vistos.size > 200) for (const [k, q] of this.vistos) if (t - q > 6) this.vistos.delete(k);
   }
-  limpia() { for (const a of this.avisos) a.quita(); for (const e of this.estelas) { e.viva = false; e.m.visible = false; } this.vistos.clear(); this.fin = -1; this.lote.visible = false; this.G.attributes.iT.array.fill(-99); this.G.attributes.iT.needsUpdate = true; }
-  dispose() { for (const a of this.avisos) { a.g.dispose(); a.m.material.dispose(); } for (const e of this.estelas) { e.m.geometry.dispose(); e.m.material.dispose(); } this.G.dispose(); this.lote.material.dispose(); this.raiz.removeFromParent(); }
+  limpia() { this.g0?.quita(); for (const a of this.avisos) a.quita(); for (const e of this.estelas) { e.viva = false; e.m.visible = false; } this.vistos.clear(); this.fin = -1; this.lote.visible = false; this.G.attributes.iT.array.fill(-99); this.G.attributes.iT.needsUpdate = true; }
+  dispose() { for (const a of [...this.avisos, ...(this.g0 ? [this.g0] : [])]) { a.g.dispose(); a.m.material.dispose(); } for (const e of this.estelas) { e.m.geometry.dispose(); e.m.material.dispose(); } this.G.dispose(); this.lote.material.dispose(); this.raiz.removeFromParent(); }
 }
