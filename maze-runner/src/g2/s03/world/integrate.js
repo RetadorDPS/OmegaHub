@@ -46,7 +46,10 @@ export class S03Bridge {
     const R = this.R;
     try {
       this.view = createS03View({ scene: R.scene, camera: R.camera, renderer: R.renderer, game, hudRoot: null, emitAction: (a) => this.action(game, a), quality: R.profile?.name || R.quality || 'alto' });
-      this.cuttables = this.view.build(V.layout);
+      // el trazado compuesto por la vista (adaptaS03, calculado con el mundo: sus estorbos ya chocan); si no, el de respaldo
+      const lay = w.g2s03.view || V.layout;
+      this.cuttables = this.view.build(lay);
+      if (w.g2s03.view) this._indexCuttables(this.cuttables);
       this.lights = this.view.lights || [];
     } catch (e) { console.error('G2 S03: vista', e); this.view = null; }
     return this.view;
@@ -82,6 +85,29 @@ export class S03Bridge {
       }
     }
     this.cellIdx = cell; void L;
+  }
+
+  /** rejilla de recorte a partir de lo que la vista declara recortable (trazado de adaptaS03) */
+  _indexCuttables(map) {
+    const W = this.world.W, cell = new Map();
+    const put = (x, y, e) => { const k = y * W + x; let a = cell.get(k); if (!a) cell.set(k, a = []); a.push(e); };
+    for (const [id, h] of map) {
+      const p = h.piece || {}, b = p.h || 0, t = b + (p.height || 3), ref = p.zone === 'shelter' || !!p.secreta;
+      const e = { id, b: p.kind === 'puente' ? b - 3.5 : b, t, refuge: ref };
+      if (p.techos?.length) { for (const r of p.techos) { const [x0, y0, x1, y1] = Array.isArray(r) ? r : [r.x0, r.y0, r.x1, r.y1]; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) put(x, y, e); } continue; }
+      let cx = p.x, cy = p.y, w = p.width || 1, d = p.depth || w, yaw = p.yaw || 0;
+      if (p.kind === 'curve' && p.cx != null) { cx = p.cx; cy = p.cy; w = p.cw || 6; d = p.cd || 6; yaw = 0; }
+      const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw)), hx = (w * c + d * s) / 2, hy = (w * s + d * c) / 2;
+      for (let y = Math.floor(cy - hy); y < Math.ceil(cy + hy); y++) for (let x = Math.floor(cx - hx); x < Math.ceil(cx + hx); x++) put(x, y, e);
+    }
+    // lo que cuelga de una pieza recortable (árboles y faroles sobre la masa, estandartes…) tapa con su propia altura
+    for (const p of this.world.g2s03.view?.pieces || []) {
+      const h = p.surfaceId && map.get(p.surfaceId); if (!h || map.has(p.id) || !(p.height > 1.4)) continue;
+      const b = p.h || 0, e = { id: p.surfaceId, b, t: b + p.height, refuge: p.zone === 'shelter' }, w = p.width || 1, d = p.depth || w, yaw = p.yaw || 0;
+      const c = Math.abs(Math.cos(yaw)), sn = Math.abs(Math.sin(yaw)), hx = (w * c + d * sn) / 2, hy = (w * sn + d * c) / 2;
+      for (let y = Math.floor(p.y - hy); y < Math.ceil(p.y + hy); y++) for (let x = Math.floor(p.x - hx); x < Math.ceil(p.x + hx); x++) put(x, y, e);
+    }
+    this.cellIdx = cell;
   }
 
   /* ------------------------------------------------------------ dentro / fuera */
@@ -157,7 +183,7 @@ export class S03Bridge {
     const visibleIds = [];
     if (found.grieta) for (const q of this.V.layout.pieces) if (q.secret) visibleIds.push(q.id);
     const actors = [];
-    for (const g of game.grievers || []) { if (g.dead || (g.floor || 0) !== 0 || !L.inBlock(Math.floor(g.x), Math.floor(g.y))) continue; actors.push({ id: g.id, kind: g.kind, x: g.x, y: g.y, h: g.z || 0, yaw: Math.atan2(g.fy || 0, g.fx || 1) });
+    for (const g of game.grievers || []) { if (g.dead || (g.floor || 0) !== 0 || !L.inBlock(Math.floor(g.x), Math.floor(g.y))) continue; actors.push({ id: g.id, kind: g.kind, species: g.spec || g.species || g.kind, variant: g.variant, x: g.x, y: g.y, h: g.z || 0, yaw: Math.atan2(g.fy || 0, g.fx || 1), atk: g.atk ? { phase: g.atk.phase, kind: g.atk.kind } : null, dead: !!g.dead });
       const a = g.atk, key = g.id + ':' + (a ? a.phase + (a.kind || '') : '-');
       if (a && this._atkSeen?.get(g.id) !== key) {
         (this._atkSeen ||= new Map()).set(g.id, key);

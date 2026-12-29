@@ -34,7 +34,7 @@ const info0 = await page.evaluate(() => { const g = window.__maze.game, L = g.wo
 console.log(JSON.stringify(info0));
 const meta = { ...info0, viewport: [W, H], device: 'Chrome sin pantalla · SwiftShader (no es un móvil)', shots: [] };
 for (const name of LIST) {
-  const r = await page.evaluate((name, night) => {
+  const r = await page.evaluate((name, night, process_env_DEBUG) => {
     const g = window.__maze.game, w = g.world, L = w.g2s03, p = g.player, R = g.renderer;
     const A = (k) => L.anchors.find((a) => a.kind === k || a.id === k || a.id.endsWith('.' + k));
     let q = null;
@@ -50,8 +50,9 @@ for (const name of LIST) {
     p.floor = 0; p.x = q.x; p.y = q.y; p.z = 0; p.vz = 0; p.dir = p.body = -Math.PI / 4; R._camPos = null; R._camZ = null; R._pzVis = null; if (R.g2) { R.g2._pos = null; }
     for (let i = 0; i < 50; i++) { g.time += 1 / 30; R._lastT = performance.now() - 1000 / 30; R.render(g, 1 / 30); }
     const info = R.renderer.info.render, st = R.g2?.view?.stats?.() || null;
-    return { name, x: +q.x.toFixed(1), y: +q.y.toFixed(1), zone: L.zoneAt(Math.floor(q.x), Math.floor(q.y)), calls: info.calls, tris: info.triangles, k: R.g2?.k, cuts: R.g2?.lastFrame?.cutIds?.length, cam: R.camera.position.toArray().map((v) => +v.toFixed(1)), view: st && { mallas: st.mallas, tri: st.triangulos, zonas: st.zonas } };
-  }, name, !!process.env.NIGHT);
+    const dbg = process_env_DEBUG ? { cut: R.g2?.lastFrame?.cutIds, near: [...(R.g2?.cuttables || [])].map(([id, h]) => ({ id, k: h.piece.kind, x: h.piece.x, y: h.piece.y, h: h.piece.h, H: h.piece.height, w: h.piece.width, s: h.piece.surfaceId, d: Math.hypot(h.piece.x - q.x, h.piece.y - q.y) })).filter((o) => o.d < 9 && (o.k === 'tree' || o.H > 4)).sort((a, b) => a.d - b.d).slice(0, 8) } : null;
+    return { dbg, name, x: +q.x.toFixed(1), y: +q.y.toFixed(1), zone: L.zoneAt(Math.floor(q.x), Math.floor(q.y)), calls: info.calls, tris: info.triangles, k: R.g2?.k, cuts: R.g2?.lastFrame?.cutIds?.length, cam: R.camera.position.toArray().map((v) => +v.toFixed(1)), view: st && { mallas: st.mallas, tri: st.triangulos, zonas: st.zonas } };
+  }, name, !!process.env.NIGHT, !!process.env.DEBUG);
   const f = `${OUT}/${process.env.NIGHT ? 'noche-' : ''}${name.replace(/:/g, '_')}.jpg`;
   if (!r.err) await page.screenshot({ path: f, type: 'jpeg', quality: 84 });
   meta.shots.push({ file: f, ...r });
