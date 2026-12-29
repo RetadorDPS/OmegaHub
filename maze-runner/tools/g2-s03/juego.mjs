@@ -4,8 +4,9 @@
 import http from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { abre } from './banco.mjs';
-const OUT = process.env.OUT || '/tmp/g2juego', SEED = +(process.env.SEMILLA || 1234); mkdirSync(OUT, { recursive: true }); const t0 = Date.now(), { browser, page, errores } = await abre({ w: +(process.env.W || 1600), h: +(process.env.H || 720), seed: SEED });
+const OUT = process.env.OUT || '/tmp/g2juego', SEED = +(process.env.SEMILLA || 1234); mkdirSync(OUT, { recursive: true }); const t0 = Date.now(), { browser, page, errores } = await abre({ w: +(process.env.W || 1600), h: +(process.env.H || 720), seed: SEED, dpr: +(process.env.DPR || 1) });
 const info = await page.evaluate(() => { const g = window.__maze.game; return { semilla: g.world.seed, g2: !!g.world.g2s03, vista: !!g.renderer.g2?.view }; }); console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', JSON.stringify(info));
+await page.evaluate(async () => { window.__enlace = (await import('/src/g2/s03/view/enlace.js')).aplicaAccion; const g = window.__maze.game, c = g.renderer.g2.view.ctx; c.emitAction = (a) => { (window.__emit ||= []).push(a); window.__enlace(g.input, a); }; });
 let ver = 0; const recarga = () => page.evaluate(async (ver) => { const g = window.__maze.game, R = g.renderer, B = R.g2; if (!B.view) B.sync(g); const c = B.view.ctx; B.view.dispose(); const V = await import(`/v${ver}/src/g2/s03/view/index.js`); B.view = V.createS03View(c); B.cuttables = B.view.build(B.V.layout); B.lights = B.view.lights; }, 'j' + ++ver);
 const pon = (p, o) => page.evaluate((name, o) => {
   const g = window.__maze.game, w = g.world, L = w.g2s03, p = g.player, R = g.renderer, A = (k) => L.anchors.find((a) => a.kind === k || a.id === k || a.id.endsWith('.' + k)); let q = null;

@@ -26,7 +26,7 @@ const CSS = `:host{position:absolute;inset:0;z-index:30;pointer-events:none;disp
 .usa{position:absolute;pointer-events:auto;touch-action:none;right:calc(236px*var(--s));bottom:calc(96px*var(--s));min-height:48px;padding:0 18px 0 14px;border-radius:24px;border:2px solid rgba(226,181,108,.9);background:linear-gradient(rgba(66,46,26,.90),rgba(30,20,12,.90));color:#ffeecb;font:600 15px/1 inherit;display:flex;align-items:center;gap:8px;box-shadow:0 3px 12px rgba(0,0,0,.45)}.usa svg{width:22px;height:22px}.usa.on{filter:brightness(1.3)}
 .quita{position:absolute;right:calc(26px*var(--s));bottom:calc(232px*var(--s));width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,150,120,.8);background:rgba(48,14,10,.72);display:grid;place-items:center}.quita svg{width:26px;height:26px}.quita.on{background:rgba(190,48,28,.9);transform:scale(1.12)}
 .mapa{position:absolute;left:calc(14px*var(--s));top:calc(10px*var(--s));width:calc(104px*var(--s));height:calc(104px*var(--s));border-radius:50%;padding:calc(6px*var(--s));background:conic-gradient(from 20deg,#7d5628,#f0cf8e,#8a5f2c,#d9a95e,#5d3d1a,#e8c17c,#7d5628);box-shadow:0 3px 12px rgba(0,0,0,.5)}.mapa canvas{display:block;width:100%;height:100%;border-radius:50%;background:#17120d;box-shadow:inset 0 0 8px #000}
-.vida{position:absolute;left:calc(126px*var(--s));top:calc(18px*var(--s));width:clamp(120px,22%,210px)}.barra{position:relative;height:14px;margin-bottom:6px;border-radius:7px;background:rgba(14,10,8,.72);border:1px solid rgba(214,168,96,.75);overflow:hidden}.barra.st{height:9px;width:82%}.barra i,.barra b{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--v,1))}.barra b{background:rgba(255,226,190,.75);transition:transform .7s .15s}.barra i{background:linear-gradient(#e2553d,#a81f16)}.barra.st i{background:linear-gradient(#e8cf74,#a8842b)}.barra span{position:absolute;right:7px;top:0;font:700 12px/12px inherit;text-shadow:0 1px 2px #000}.barra.mal{animation:late .7s infinite alternate}@keyframes late{to{border-color:#ff7a5c;box-shadow:0 0 8px rgba(255,80,50,.8)}}
+.vida{position:absolute;left:calc(126px*var(--s));top:calc(50px*var(--s));width:clamp(118px,19%,190px)}.barra{position:relative;height:14px;margin-bottom:6px;border-radius:7px;background:rgba(14,10,8,.72);border:1px solid rgba(214,168,96,.75);overflow:hidden}.barra.st{height:9px;width:82%}.barra i,.barra b{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--v,1))}.barra b{background:rgba(255,226,190,.75);transition:transform .7s .15s}.barra i{background:linear-gradient(#e2553d,#a81f16)}.barra.st i{background:linear-gradient(#e8cf74,#a8842b)}.barra span{position:absolute;right:7px;top:0;font:700 12px/12px inherit;text-shadow:0 1px 2px #000}.barra.mal{animation:late .7s infinite alternate}@keyframes late{to{border-color:#ff7a5c;box-shadow:0 0 8px rgba(255,80,50,.8)}}
 .jefe{position:absolute;left:50%;top:calc(12px*var(--s));width:min(38%,360px);transform:translateX(-50%);text-align:center;font:600 14px/1.2 inherit;letter-spacing:.04em;text-shadow:0 1px 3px #000}.jefe .barra{margin:5px 0 0;height:11px}
 .sobre{position:absolute;left:0;top:0;width:54px;height:7px;margin:-7px -27px;border-radius:4px;background:rgba(14,10,8,.75);border:1px solid rgba(214,168,96,.7);overflow:hidden;will-change:transform}.sobre i{position:absolute;inset:0;background:#d8402c;transform-origin:0 50%;transform:scaleX(var(--v,1))}
 [hidden]{display:none!important}@media (prefers-reduced-motion:reduce){.barra.mal{animation:none}.b{transition:none}}`;
@@ -34,11 +34,13 @@ const CSS = `:host{position:absolute;inset:0;z-index:30;pointer-events:none;disp
 /** lo que ya sabe la partida, por si Claude 1 no rellena frame.hud */
 export function leeJuego(g) {
   const p = g?.player; if (!p) return null; const skills = []; for (let i = 0; i < 3; i++) { const s = slotInfo(g, i); if (s) skills.push({ id: s.id, name: s.def?.name, icon: s.def?.icon, left: s.left, max: p.cdMax?.[s.id] || s.left || 1, ready: !s.block && s.left <= 0, range: s.def?.range, width: s.def?.width, shape: s.def?.shape }); }
-  return { health: p.health, maxHealth: Math.max(1, p.maxHealth || 100), stamina: p.stamina, maxStamina: p.maxStamina || 100, weapon: p.weapon, bow: p.weapon === 'bow', dodge: { ready: !(p.dodgeCd > 0) && p.stamina >= 12 }, skills, interact: null, bag: {}, boss: null, seen: g.minimap?.seen?.[p.floor], ancho: g.world?.W };
+  return { health: p.health, maxHealth: Math.max(1, p.maxHealth || 100), stamina: p.stamina, maxStamina: p.maxStamina || 100, weapon: p.weapon, bow: p.weapon === 'bow', dodge: { ready: !(p.dodgeCd > 0) && p.stamina >= 12 }, skills, interact: pista(), bag: {}, boss: null, seen: g.minimap?.seen?.[p.floor], ancho: g.world?.W };
 }
 /** espada propia: hoja con nervio, cruz y pomo (la del juego, a este tamaño, parece un lápiz) */
 const ESPADA = '<svg viewBox="0 0 24 24" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round"><path d="M21.5 2.5 18 3.4 8.6 12.8l2.6 2.6L20.6 6z" fill="#f6e7c4" stroke="#3a2612" stroke-width=".7"/><path d="M20 4 10 14" stroke="#a8854e" stroke-width=".8" fill="none"/><path d="M6.4 11.2 12.8 17.6M8.8 15.2 5 19" stroke="#e8c17c" stroke-width="2.1" fill="none"/><circle cx="4.2" cy="19.8" r="1.7" fill="#e8c17c"/></svg>';
 const armaIc = (n) => (n === 'sword' ? ESPADA : icon(n));
+/** el aviso contextual que ya calcula el juego («E · Abrir»), sin la tecla */
+const pista = () => { const e = document.getElementById('interactHint'); const t = e && !e.classList.contains('hidden') ? e.textContent.replace(/^\s*\[?[A-Z]\]?\s*[·:—-]\s*/, '').trim() : ''; return t ? { label: t.slice(0, 34) } : null; };
 const el = (t, c, h = '') => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; return e; };
 const glifo = (s) => s?.svg || (s?.icon && svg(s.icon)) || icon('star');
 
@@ -75,7 +77,12 @@ export class Mandos {
   _traza(id) { const H = this.H; if (!H) return null; if (id === 'attack') return H.bow ? { shape: 'line', radius: H.range || 16, width: .5 } : null; const s = H.skills?.[+id.slice(5) - 1]; return s?.range ? { shape: s.shape || (s.width ? 'line' : 'fan'), radius: s.range, width: s.width || 1.2, arc: s.arc || 1.5 } : null; }
   /** vector de pantalla → rumbo lógico según la cámara que haya */
   rumbo(x, y) { const e = this.v.ctx.camera.matrixWorld.elements; let fx = -e[8], fy = -e[10]; if (Math.hypot(fx, fy) < .05) { fx = e[4]; fy = e[6]; } const n = Math.hypot(fx, fy) || 1; fx /= n; fy /= n; const dx = -fy * x + fx * y, dy = fx * x + fy * y; return Math.atan2(-dx, dy); }
-  muestra(si) { if (si === this.vis) return; this.vis = si; if (!si) this.suelta(); this.host.hidden = !si; }
+  muestra(si) { if (si === this.vis) return; this.vis = si; if (!si) this.suelta(); this.host.hidden = !si; this._viejo(si); }
+  /** el HUD de siempre que estos mandos sustituyen se oculta mientras están a la vista y vuelve tal cual al guardarlos */
+  _viejo(si) {
+    for (const [e, v] of this.tapados || []) e.style.visibility = v; this.tapados = null; if (!si) return; this.tapados = [...document.querySelectorAll(VIEJO)].map((e) => { const v = e.style.visibility; e.style.visibility = 'hidden'; return [e, v]; });
+    const P = document.getElementById('btnLore')?.getBoundingClientRect(), T = this.host.getBoundingClientRect(); if (P?.width) { const g = document.documentElement.classList.contains('force-land'); const r = g ? T.bottom - P.top : T.right - P.left; this.bot.bag.style.right = Math.round(r + 8) + 'px'; this.bot.bag.style.top = Math.max(2, Math.round((g ? T.right - P.right : P.top - T.top) + P.height / 2 - 24)) + 'px'; }
+  }
   /** suelta todos los dedos sin ejecutar nada (pausa, salida, ventana oculta) */
   suelta() { for (const [k, d] of [...this.dedos]) { this.dedos.delete(k); this.emite(d.id, 'cancel'); } for (const b of [...Object.values(this.bot), this.usa]) b.classList.remove('on'); this.palo.classList.remove('on'); this.palo.style.transform = this.bola.style.transform = ''; this.quita.hidden = true; this.v.combate?.guia(null); }
   update(F, dt) {
@@ -98,5 +105,6 @@ export class Mandos {
   }
   dispose() { this.muestra(false); document.removeEventListener('visibilitychange', this._sale); this.host.remove(); this.dedos.clear(); }
 }
+const VIEJO = '.hud-tl, .chips-mini, #minimapWrap, #touch, #skillSlots, #crosshair, #btnBag, #btnFull, #interactHint, #foeBar';
 const COL = { 1: [176, 152, 112], 2: [112, 94, 70], 3: [70, 142, 140], 4: [58, 47, 36], 5: [226, 178, 96], 6: [148, 126, 92] };
 const lim = (x) => Math.max(0, Math.min(1, x || 0)), val = (b, v) => { if (b._v !== v) { b._v = v; for (const q of b.children) if (q.tagName !== 'SPAN') q.style.setProperty('--v', v.toFixed(3)); } }, txt = (e, t) => { t = String(t); if (e._t !== t) { e._t = t; e.textContent = t; } };
