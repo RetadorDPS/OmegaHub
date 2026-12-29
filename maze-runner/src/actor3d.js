@@ -600,6 +600,9 @@ export function agacharseBajo(g, p, dt) {
         const h = alturaMax(st), c = Math.abs(f) + Math.abs(l);
         if (h < best.h - 0.02 || (Math.abs(h - best.h) <= 0.02 && c < Math.abs(best.f) + Math.abs(best.l))) Object.assign(best, { f, l, h });
       }
+      // afina alrededor del mejor: con pasos de 20° una lanza larga asomaba 1–2 cm por el techo
+      const f0 = best.f, l0 = best.l;
+      for (const f of [f0 - 0.17, f0, f0 + 0.17]) for (const l of [l0 - 0.15, l0, l0 + 0.15]) { tumbarPieza(st, f, l); st.updateMatrixWorld(true); const h = alturaMax(st); if (h < best.h - 0.004) Object.assign(best, { f, l, h }); }
       D.mejor = best; st.quaternion.copy(q0); st.updateMatrixWorld(true);
     }
     const cur = D.cur || (D.cur = { f: 0, l: 0 }), kk = Math.min(1, dt * 8);
@@ -891,11 +894,44 @@ const ATK = {
   // (Sword_Dash_RM) adelantaba la pierna contra el asta.
   thrust: { wind: ['Punch_Cross', 0.04, 0.3], act: ['Punch_Cross', 0.3, 0.45], rec: ['Punch_Cross', 0.45, 0.88] },
   thrust2: { wind: ['Punch_Cross', 0.08, 0.3], act: ['Punch_Cross', 0.3, 0.45], rec: ['Punch_Cross', 0.45, 0.8] },
-  sweep: { wind: ['Sword_Regular_B', 0, 0.3], act: ['Sword_Regular_B', 0.3, 1], rec: ['Sword_Regular_B_Rec', 0, 0.75] },
+  // G2: el barrido carga a la derecha y acaba a la izquierda, como el arma (src/strikes.js);
+  // con Sword_Regular_B el cuerpo cargaba al revés que el arma
+  sweep: { wind: ['Sword_Regular_A', 0, 0.3], act: ['Sword_Regular_A', 0.3, 1], rec: ['Sword_Regular_A_Rec', 0, 0.75] },
   jab: { wind: ['Punch_Jab', 0, 0.16], act: ['Punch_Jab', 0.16, 0.3], rec: ['Punch_Jab', 0.3, 0.78] },
   cross: { wind: ['Punch_Cross', 0.04, 0.3], act: ['Punch_Cross', 0.3, 0.45], rec: ['Punch_Cross', 0.45, 0.88] },
   hook: { wind: ['Melee_Hook', 0, 0.45], act: ['Melee_Hook', 0.45, 1], rec: ['Melee_Hook_Rec', 0, 0.8] },
 };
+
+/* G2: los tajos de la biblioteca giran la cadera hasta 119° y los hombros hasta
+   170°: en el impacto el corredor daba la espalda a quien golpeaba. Se conserva
+   el gesto, pero comprimido: cadera hasta CADERA y hombros hasta HOMBROS del
+   frente. El impacto no depende de esto (src/strikes.js usa el cuerpo fijo). */
+const TAJOS = new Set(['slashR', 'rise', 'chop', 'chop2h', 'sweep']), CADERA = 0.7, HOMBROS = 1.05;
+const _tq = new THREE.Quaternion(), _ta = new THREE.Vector3(), _tb = new THREE.Vector3(), _ty = new THREE.Vector3(0, 1, 0), _tx = new THREE.Vector3(), _tr = new THREE.Quaternion();
+function giroDe(u, r, l, antes) {
+  r.getWorldPosition(_ta).sub(l.getWorldPosition(_tb)).applyQuaternion(_tq);
+  let a = Math.atan2(_ta.z, -_ta.x);
+  while (a - antes > Math.PI) a -= 2 * Math.PI; while (a - antes < -Math.PI) a += 2 * Math.PI;   // sin saltos al pasar de 180°
+  return a;
+}
+function daLaCara(u, anim, k, dos) {
+  const B = u.bones, H = u.caderas ||= [u.root.getObjectByName('thigh_r'), u.root.getObjectByName('thigh_l')], AR = u.armR?.bones?.[0], AL = u.armL?.bones?.[0];
+  if (!H[0] || !H[1] || !AR || !AL || !B.pelvis || !B.sp2) return;
+  const G = u.giros ||= { c: 0, h: 0, anim: '' };
+  if (anim && G.anim !== anim) { G.anim = anim; G.c = G.h = 0; }
+  if (!TAJOS.has(G.anim)) return;
+  u.root.updateWorldMatrix(true, true);
+  u.root.getWorldQuaternion(_tq).invert();
+  const c = G.c = giroDe(u, H[0], H[1], G.c), h = G.h = giroDe(u, AR, AL, G.h);
+  const lim = dos && G.anim !== 'sweep' && G.anim !== 'slashR' ? 0.4 : HOMBROS;   // hachazo a dos manos: el tronco baja de frente, las dos manos en el mango
+  const dc = (CADERA * Math.tanh(c / CADERA) - c) * k, dh = (lim * Math.tanh(h / lim) - h) * k - dc;
+  // el tronco conserva su inclinación del clip (hacia el golpe): sólo se le quita giro
+  const cuello = B.neck || B.sp3, eje = (o) => cuello.getWorldPosition(o).sub(B.pelvis.getWorldPosition(_tb)).normalize();
+  eje(_tx);
+  rotAxis(B.pelvis, _ty, dc);
+  if (B.sp1) { rotWorld(B.sp1, _tr.setFromUnitVectors(eje(_ta), _tx)); eje(_tx); }
+  rotAxis(B.sp2, _tx, dh * 0.5); if (B.sp3) rotAxis(B.sp3, _tx, dh * 0.5);
+}
 
 // zancada (m por ciclo completo) de cada marcha: compartida con la lógica
 // del jugador y el audio de pisadas (src/gait.js)
@@ -1142,6 +1178,7 @@ export function animateActor(g, p, t) {
     pe.position.x = r.x + (pe.position.x - r.x) * k;
     pe.position.y = r.y + (pe.position.y - r.y) * k;
   }
+  if (u.over.atk > 0.01) daLaCara(u, aph?.anim, Math.min(1, u.over.atk * 1.2), !!(u.weapons?.[p.weapon] && gripFor(u.gripIds?.[p.weapon] || p.weapon)?.off)); else if (u.giros) u.giros.anim = '';
   // C0: respiración y mirada (src/actorlife.js), por encima de los clips
   {
     const sitting = p.pose === 'sit' || p.pose === 'rise' || !!p.resting;

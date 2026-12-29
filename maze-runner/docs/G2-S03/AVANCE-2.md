@@ -151,10 +151,35 @@ p95 (33,3 ms ligero, 16,7 ms alto) siguen SIN comprobar.**
 - **Plaza** de unos 47 m: los anillos y la reja no caben juntos en pantalla. Unos 34 m la acercarían a la lámina 6.
 - **Sin poblar:** lobos, leopardo, lanceros, minotauro y Guardián dependen de A4. Galerías y avenida quedan algo desnudas.
 - **Charcos del cruce:** de día aún se leen como losas claras.
-- **Sin hacer en B3:** revisión de caminar, correr, frenar y esquivar en ocho direcciones, trepa, y agarres de lanza, hacha, arco y escudo con
-  Mateo e Iria dentro de la Ciudadela. El sonido se comprobó por eventos, no de oído.
+- **Sonido:** comprobado por eventos, no de oído. Trepa y escaleras: probadas en la Región 1 (M14.2), sin prueba propia en la Ciudadela.
 - **Movimiento reducido:** programado, sin prueba propia en la partida real.
 - **Android físico:** pendiente por completo (fluidez, temperatura, tacto y sonido).
 
+---
+
+# B3 · cuerpo, golpes y agarres
+
+Cambia `src/actor3d.js` y `src/grips.js` (animación, comunes a todas las regiones). **El daño y el alcance no cambian**: `src/strikes.js` usa el cuerpo fijo.
+
+**Defectos encontrados y corregidos**
+- **El corredor daba la espalda al golpear.** Los clips de tajo giraban la cadera hasta 119° y los hombros hasta 173°. Ahora los hombros
+  quedan a 61° del frente como mucho y se conserva la inclinación del tronco.
+- **El barrido cargaba al revés que el arma.** Se cambió de clip.
+- **La mano de apoyo quedaba a 25–36 cm del asta** en la estocada y el hachazo. Ahora el tronco se abre lo justo y la mano desliza por el mango:
+  0–6 cm; 9 cm en el barrido de lanza.
+- **El arma no entra en el cuerpo:** si su línea cruza el tronco o un muslo, el agarre se aparta o el arma se inclina.
+- **Cobertizos bajos:** la lanza a la espalda asomaba 1 cm por el techo. Ya fallaba en producción (`0818c06`).
+
+| Prueba | Resultado |
+|---|---|
+| `tools/g2-s03/cuerpo.mjs`, Mateo e Iria, 8 direcciones | Rumbo ≥ 0,998; pie apoyado ≤ 0,10 m/s; frena en 0,12 m andando y 0,48 m corriendo; esquiva 5,0–5,9 m |
+| · 11 golpes por cuerpo | Bien |
+| `tools/test-grips.mjs` (795 posturas, 23 armas) | 34/34 |
+| `tools/test-m14-locomocion.mjs` | Todo bien; en producción fallaba el cobertizo |
+| `tools/g2-s03/partida.mjs 1234` | Todo bien |
+
+Evidencia: `evidencias-arte/golpes-de-frente.jpg` (lanza, barrido y hachazo a dos manos, tajo) y `medidas/cuerpo-{mateo,iria}.txt`.
+Las secuencias se repiten con `tools/g2-s03/golpes.mjs`. Todo en Chrome sin pantalla, no en un teléfono.
+
 ### Siguiente paso exacto
-Locomoción y agarres en ambos cuerpos (resto de B3); después, con A3 y A4 integrados, repetir capturas con criaturas reales y el Guardián.
+Repetir capturas y avisos con las criaturas y el Guardián reales de A4/A5.1.
