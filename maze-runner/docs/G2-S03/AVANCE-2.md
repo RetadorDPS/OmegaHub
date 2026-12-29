@@ -59,3 +59,102 @@ determinista: `tools/g2-s03/trazado.mjs`.
 
 ### Siguiente paso
 B2: compactar las composiciones como en las láminas, latón más claro, remates escalonados, más hiedra y hojas.
+
+---
+
+# Entrega B2 + B3 + B4 + B5 · vista integrada con el mundo real
+
+Base: `origin/g2/s03-mundo` `703ebf1` (A2.3) fusionada en `g2/s03-arte`. Sin tocar archivos de Claude 1, `sw.js` ni producción.
+El SHA de la entrega es el del commit que añade este apartado (`git log -1 -- maze-runner/docs/G2-S03/AVANCE-2.md`).
+
+**Todo lo medido aquí es Chrome sin pantalla con SwiftShader. Nada se ha probado en un teléfono físico: los objetivos de
+p95 (33,3 ms ligero, 16,7 ms alto) siguen SIN comprobar.**
+
+## Para Claude 1: qué falta por conectar
+
+1. **Mandos (B4). Es lo único imprescindible.** En `integrate.js`, al crear la vista:
+   `emitAction: (a) => aplicaAccion(game.input, a)`, con `import { aplicaAccion } from '../view/enlace.js'`.
+   Y `view.mandos(true)` al entrar en la Ciudadela jugando; `view.mandos(false)` al salir, en pausa, menús, mochila y diálogos.
+   Hoy `action()` escribe `g2Move`, que nadie lee. No hay que girar ejes: el puente ya da la dirección relativa a la pantalla.
+   Al mostrarse, los mandos apartan el HUD antiguo que duplican, y lo devuelven al guardarse o con `dispose()`.
+2. **Calidad.** `frame.quality` usa `R.profile?.name`, que no existe: llegaba siempre `'alto'`, también en móviles en Bajo o Medio.
+   La vista lee ahora `renderer.profileName`. Conviene corregirlo también en el puente.
+3. **Avisos de criaturas.** Basta el `windup` y el `strike` actuales. Si el evento no trae `shape`, la vista saca la zona de los datos
+   del ataque (`ATTACKS`) con las cuentas de `updateAttack`, la gira con la criatura hasta que se compromete y la retira si muere,
+   se duerme o la interrumpen (`view/ataques.js`). Sólo lee.
+4. **Guardián (A4).** Sus eventos deben traer `shape`: `fan` (`radius`, `arc`), `line` o `chain` (`radius`, `width`), `circle`; más `yaw`,
+   `duration` y, si se encadenan dos, `delay` y `windupId`. El actor tiene que estar en `frame.actors` mientras ataca: si no está, su
+   aviso se retira. `type: 'cancel'` lo quita. Cuerpo: `guardian()` de `view/guardian.js`, escala 1,9; `update({ atk, hitT, dead, deadT }, t, dt, vel)`.
+5. **Impactos.** `impact` admite `surfaceId`, `targetId` y `sound:false`. `view.sacudida` (0..1) es opcional; con `frame.reducedMotion` vale 0.
+6. **Pisadas.** En `audio.js`: `const s3 = game.renderer?.g2?.view?.superficie(x, y, h); if (s3) return s3;`.
+7. **HUD.** Si `frame.hud` no viene, los mandos leen vida, resistencia, habilidades y el texto de interacción del juego.
+8. **Secretos.** `visibleIds` admite `grieta`, `trasera` o `crack.*`. Las celdas de charco están en `layout.somera`.
+9. **Cámara, propuesta.** Con el corredor centrado, el Guardián a 5–6 m queda pegado al borde de arriba y las puertas de la avenida,
+   cortadas. Adelantar el encuadre 2–3 m hacia el objetivo o el rumbo lo resuelve.
+10. **Tu defecto de `galerias-copa.jpg`** no se reproduce en esta entrega: con `isla.jardinera.379.1` en `cutIds` la copa desaparece.
+    Lo que tapaba era el patio de la Región 1 (el tejo de «Las dos madres»), que la vista ya oculta dentro de la Ciudadela.
+    El arreglo de origen sería no generar ese patio ni el vestido de bioma en sus celdas.
+
+## Qué funciona
+
+- **B2 · seis caracteres.** Avenida cálida con anillos de latón, puerta y estatuas; jardín con agua turquesa; galerías con granate y hoja
+  roja; refugio cálido con noche azul fuera; cruce de noche con cuencos de fuego; plaza rojiza. Al llegar de golpe, las losas que ya
+  se ven se construyen primero (antes quedaba un hueco celeste).
+- **B3 · avisos y golpes.** Sector, línea, cadena y círculo, con contorno y dibujo propio por familia, además del color; se cortan en los muros.
+- **B4 · mandos.** Palanca, ataque, esquiva, habilidades existentes, mochila, interacción contextual, minimapa de lo descubierto y barras.
+- **De noche** una luz de relleno tenue separa a los personajes del suelo.
+
+## Pruebas (automáticas)
+
+| Prueba | Resultado |
+|---|---|
+| `tools/g2-s03/partida.mjs 1234` (partida real) | Todo bien: cuatro direcciones (coseno ≥ 0,988), atacar, esquivar, seis viajes sin crecer |
+| · avisos: 7 ataques × dentro y fuera | La zona dibujada coincide con el golpe del juego en los 14 casos |
+| `tools/g2-s03/mandos.mjs` | Bien: blancos ≥ 48 px, tres dedos a la vez, cancelar no ejecuta, no quedan capas |
+| `tools/g2-s03/test-juego.mjs` · `test-mundo.mjs` | Bien |
+| `test-sectors` · `test-expedition` · `test-world` · `test-nav` | Bien |
+| `test-oldsave` (partida guardada con producción `0818c06`) | Bien |
+
+`partida.mjs` provoca los ataques con el `startAttack` del juego y coloca la criatura a mano; no es un combate espontáneo.
+`mandos.mjs` y `test-oldsave` se pasaron antes de los últimos retoques de luz y geometría, que no tocan mandos ni guardado.
+
+## Medidas · semilla 1234
+
+`medida.mjs`: tres vueltas de 90 s de juego por las seis zonas (15 s cada una), 844×390. Procesador del ordenador de pruebas, sin dibujar.
+
+| | Alto | Ligero |
+|---|---|---|
+| Vista, ms por fotograma (mediana / p95), vueltas 2 y 3 | 0,1 / 0,2 | 0,0 / 0,2 |
+| Fotograma entero de JavaScript (mediana / p95), vueltas 2 y 3 | 0,9–1,1 / 3,3–3,4 | 0,8 / 2,8–3,0 |
+| Llamadas de dibujo (mediana / p95) | 95–98 / 110–113 | 101 / 115 |
+| Triángulos, miles (mediana / p95) | 352 / 406 | 239 / 288 |
+| Texturas (máximo) | 165 | 170 |
+| Carga en frío hasta jugar | 25,3 s | 25,4 s |
+
+- **Primera vuelta:** la primera losa cuesta 64–117 ms de una vez, durante la entrada. Al llegar de golpe hay hasta 14 ms por fotograma
+  durante 1,5 s. Andando, el peor paso fue de 11 ms.
+- **Optimizado:** ligero no se activaba nunca y dibujaba lo mismo que alto (385 mil de mediana); alto pasó de 389 a 352 mil.
+- La carga en frío es con SwiftShader y dos pruebas a la vez: no representa a un teléfono.
+
+## Evidencia · `docs/G2-S03/evidencias-arte/`
+
+- `comparacion-laminas.jpg`: lámina, 20:9 alto y 16:9 ligero, de las seis zonas. Capturas sueltas `1-avenida…` a `6-plaza…`.
+- Semilla 1234; avenida, jardín y galerías de día, refugio, cruce y plaza de noche. Posiciones, llamadas y triángulos en
+  `medidas/capturas-1234.json`. Se repiten con `tools/g2-s03/juego.mjs` (`?p=avenida&mandos=1&noche=0`), 867×390 y 693×390 a DPR 2.
+- `aviso-criatura-real.jpg`: aviso sobre una criatura del juego. `ensayo-guardian-*.jpg`: **montaje**, cuerpo puesto a mano; el combate no existe aún.
+- Revisadas a ojo también las semillas 44 y 227 (día) y 778 (noche), sin errores de página; no se guardan aquí.
+- El minimapa sale negro porque en estas capturas no corre `game.update`; en partida se rellena (`aviso-criatura-real.jpg`).
+
+## Diferencias con las láminas y pendiente
+
+- **Encuadre:** las láminas cierran la escena con muros bajos en primer plano y enseñan más pared; la cámara real mira más desde arriba.
+- **Plaza** de unos 47 m: los anillos y la reja no caben juntos en pantalla. Unos 34 m la acercarían a la lámina 6.
+- **Sin poblar:** lobos, leopardo, lanceros, minotauro y Guardián dependen de A4. Galerías y avenida quedan algo desnudas.
+- **Charcos del cruce:** de día aún se leen como losas claras.
+- **Sin hacer en B3:** revisión de caminar, correr, frenar y esquivar en ocho direcciones, trepa, y agarres de lanza, hacha, arco y escudo con
+  Mateo e Iria dentro de la Ciudadela. El sonido se comprobó por eventos, no de oído.
+- **Movimiento reducido:** programado, sin prueba propia en la partida real.
+- **Android físico:** pendiente por completo (fluidez, temperatura, tacto y sonido).
+
+### Siguiente paso exacto
+Locomoción y agarres en ambos cuerpos (resto de B3); después, con A3 y A4 integrados, repetir capturas con criaturas reales y el Guardián.
