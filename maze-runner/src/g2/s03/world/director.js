@@ -130,7 +130,7 @@ export class S03Director {
       }
       o.g2r = R.id;
       if (R.ambush) { o.ambush = true; o.ambushR = R.ambush; }
-      if (R.boss) { bindGuardian(g, o, { ...o.home, face: Math.PI / 2 }); if (this.sector.found.boss) { o.dead = true; o.dormant = false; o.deadT = 99; o.hp = 0; o._brain.st = 'dead'; } else o._brain.reset(true); }
+      if (R.boss) { o.mScale = GUARD.scale; o.form = GUARD.form; bindGuardian(g, o, { ...o.home, face: Math.PI / 2 }); if (this.sector.found.boss) { o.dead = true; o.dormant = false; o.deadT = 99; o.hp = 0; o._brain.st = 'dead'; } else o._brain.reset(true); }
       this.units.set(cid, o);
     }
     this._refugeAdapter();

@@ -2282,7 +2282,8 @@ export class Renderer {
       if (hidden && (far || gv.dormant || gv.dead || gv.floor !== f) && (m?.wild || m?.form)) { this.scene.remove(m.root); m.dispose(); this.gModels.delete(gv); continue; }
       if (hidden) { if (m) m.root.visible = false; if (m) gSeen.add(gv); continue; }
       if (m && (m.form !== gv.form || (gv.spec ? m.spec !== gv.spec : m.spec || m.variant !== (gv.variant || "comun")))) { this.scene.remove(m.root); m.dispose(); m = null; }
-      if (!m) { m = gv.form ? new ExpeditionModel(gv,new GrieverModel(gv.variant)) : gv.spec ? new BeastModel(gv.spec, gv) : gv.variant === 'palido' ? new PalidoModel() : new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
+      if (!m) { m = gv.form ? new ExpeditionModel(gv,new GrieverModel(gv.variant)) : null; if (m && gv.g2boss) m.bodyFn = () => import('./g2/s03/view/guardian.js').then((q) => q.guardian());   // G2·S03: cuerpo original del Guardián (vista de Claude 2)
+        if (!m) m = gv.form ? null : gv.spec ? new BeastModel(gv.spec, gv) : gv.variant === 'palido' ? new PalidoModel() : new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
       gSeen.add(gv);
       m.root.visible = true;
       if (m.form) { m.update(gv, now, this._dt ?? .016, Math.hypot(gv.x-p.x,gv.y-p.y)); if (gv.mScale && m.body?.obj && m.body.obj.scale.x !== gv.mScale) m.body.obj.scale.setScalar(gv.mScale); continue; }   // G2·S03: el Guardián es más alto que su forma base

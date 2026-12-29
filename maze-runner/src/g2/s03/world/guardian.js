@@ -30,7 +30,7 @@ import { VARIANTS } from '../../../entities.js';
 import { scaleGriever } from '../../../rpg.js';
 
 export const GUARD = {
-  id: 'guardian-brecha', name: 'Guardián de la Brecha', form: 'demonio-guardia', scale: 1.35,
+  id: 'guardian-brecha', name: 'Guardián de la Brecha', form: 'demonio-guardia', scale: 1.9,
   hpMul: 3.6, rad: 1.5, danger: 3,
   speed: [2.6, 3.15], turn: [1.7, 2.15],
   dmg: { fan: 16, line: 21, pull: 8, jab: 12 },
@@ -44,6 +44,9 @@ export const GUARD = {
 };
 
 /** Pieza única (manos): sólo como recompensa del Guardián; nunca al azar ni en tiendas (loot.js salta `reward`). */
+/** nombre de cada golpe para el cuerpo de la vista (view/guardian.js: GOLPE) */
+const VK = { fan: 'fan', line: 'line', pull: 'chain', jab: 'swipe' };
+
 export const REWARD_ID = 'guantes_cadena';
 ARMOR[REWARD_ID] ??= {
   slot: 'hands', name: 'Guanteletes de la Cadena', icon: '⛓', red: 0.1, tier: 5, design: 'guantes_antiguo', reward: 'g2s03',
@@ -150,6 +153,11 @@ export class GuardianBrain {
     gr.animT = (gr.animT || 0) + dt;
     if (gr.hitT > 0) gr.hitT -= dt;
     if (gr.dead) { gr.deadT += dt; return; }
+    if (this.vis && gr.atk === this.vis && !this.atk) {
+      const v = this.vis; v.t += dt;
+      if (v.phase === 'strike' && v.t >= v.dur) { v.phase = 'rec'; v.t = 0; }
+      else if (v.phase === 'rec' && v.t >= v.rec) { gr.atk = null; this.vis = null; }
+    }
     if (this.st === 'sleep') return;
     if (gr.bleedT > 0) { gr.bleedT -= dt; gr.hp -= 4 * dt; }
     if (gr.burnT > 0) { gr.burnT -= dt; gr.hp -= 5 * dt; }
@@ -195,7 +203,7 @@ export class GuardianBrain {
   _start(kind, tg) {
     const gr = this.gr, ph = this.phase - 1;
     const a = { kind, t: 0, phase: 'wind', hit: new Set(), tg, wind: WIND(kind, ph) };
-    this.atk = a; gr.atk = { kind, phase: 'wind', t: 0, wind: a.wind, dx: Math.cos(this.face), dy: Math.sin(this.face) };
+    this.atk = a; this.vis = null; gr.atk = { kind: VK[kind], phase: 'wind', t: 0, wind: a.wind, dur: 0.3, rec: 0.8, dx: Math.cos(this.face), dy: Math.sin(this.face) };
     this.walk = 0;
     this.game.audio?.creature?.(gr, 'windup');
     this._emitWindup(a);
@@ -255,11 +263,16 @@ export class GuardianBrain {
     return d < r && (dx * Math.cos(this.face) + dy * Math.sin(this.face)) / d > arc && (b.z || 0) < 1.6 && this._clear(b.x, b.y);
   }
 
-  _end(rec) { this.atk = null; this.gr.atk = null; this.cd = rec; }
+  _end(rec) { this.atk = null; this._tail(rec); this.cd = rec; }
+  /** el golpe ya resolvió, pero el cuerpo termina el tajo y se recupera (sólo animación: no hace daño) */
+  _tail(rec = 0.8) {
+    const gr = this.gr, k = gr.atk?.kind; if (!k) { gr.atk = null; return; }
+    this.vis = gr.atk = { kind: k, phase: 'strike', t: 0, wind: gr.atk.wind, dur: 0.3, rec: Math.max(0.5, rec), dx: Math.cos(this.face), dy: Math.sin(this.face) };
+  }
   /** fin de un golpe: en fase 2, si queda otro en cola, pausa (ventana para castigarlo) y luego el segundo */
   _after(rec) {
     if (this.phase === 2 && this.queue) {
-      this.atk = null; this.gr.atk = null; this.st = 'pause'; this.open = GUARD.combo.pause; this.t = 0;
+      this.atk = null; this._tail(GUARD.combo.pause); this.st = 'pause'; this.open = GUARD.combo.pause; this.t = 0;
       this._say('pause', '… el Guardián toma aire entre los dos golpes: ¡ahora!', 14);
       return;
     }
@@ -269,7 +282,7 @@ export class GuardianBrain {
   _attack(dt) {
     const a = this.atk, gr = this.gr, g = this.game;
     a.t += dt;
-    if (!gr.atk) gr.atk = { kind: a.kind, phase: a.phase, t: a.t, wind: a.wind };
+    if (!gr.atk) gr.atk = { kind: VK[a.kind], phase: a.phase, t: a.t, wind: a.wind, dur: 0.3, rec: 0.8 };
     gr.atk.t = a.t; gr.atk.phase = a.phase; gr.atk.dx = Math.cos(this.face); gr.atk.dy = Math.sin(this.face);
     if (a.phase === 'wind') {
       if (a.t < a.wind * 0.6 && a.tg?.body) { const b = a.tg.body; this.face = Math.atan2(b.y - gr.y, b.x - gr.x); }
@@ -291,7 +304,7 @@ export class GuardianBrain {
       g.camKick = { x: 0.01, y: 0.05, t: 0.3, roll: 0.01 };
       if (R.bit) {
         // la cadena muerde la piedra: trabado (apertura larga)
-        this.atk = null; gr.atk = null; this.st = 'stuck'; this.t = 0; this.open = GUARD.line.stuck; this.queue = 0;
+        this.atk = null; this._tail(GUARD.line.stuck); this.st = 'stuck'; this.t = 0; this.open = GUARD.line.stuck; this.queue = 0;
         g.combat?.sparkBurst?.(gr.x + Math.cos(this.face) * R.r, gr.y + Math.sin(this.face) * R.r, 1.2, 0, 22, 0xffc070);
         g.audio?.clank?.();
         this._say('stuck', '⛓ ¡La cadena se ha trabado en la piedra! Es tu momento', 12);

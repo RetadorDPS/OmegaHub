@@ -418,3 +418,30 @@ minotauro de élite, y el Guardián de la Brecha, que llamará a `onBossDefeated
   `actorId`; `species` = `guardian-brecha`.
 
 **Siguiente:** A5 (integrar lo último de `g2/s03-arte`, aceptación conjunta, rendimiento, capturas y publicación).
+
+## Hito A5.1 · integración de B2–B5 (`b0fe764`) · (este commit)
+
+- **Fusión:** `g2/s03-arte` `c91befb` (luz por zona, calidad ligera real, relleno nocturno, medidas y evidencias), sin
+  conflictos.
+- **Guía de Claude 2, punto por punto:**
+  1. Mandos: ya estaba (A3.2).
+  2. `frame.quality` y la calidad de `createS03View` leen `renderer.profileName`. Antes llegaba siempre `'alto'`.
+  3. Avisos de criaturas: sin cambios; el Guardián manda los suyos.
+  4. **Guardián:**
+     - el cuerpo es ya el original de Claude 2 (`view/guardian.js`, caballero esquelético con mandoble en llamas),
+       escala 1,9. `ExpeditionModel` acepta un `bodyFn`; el resto de las formas no cambia;
+     - su `atk` usa los nombres del cuerpo (`fan`, `line`, `chain`, `swipe`) con `wind`/`dur`/`rec`;
+     - tras resolver el golpe, el cuerpo termina el tajo y la recuperación. Es sólo animación y no hace daño;
+     - eventos con `shape`, `windupId` y `cancel`. Mientras ataca, el actor sigue en `frame.actors`.
+  5. Impactos: sin cambios.
+  6. **Pisadas:** `audio.surfaceAt` pregunta a `view.superficie()` dentro de la Ciudadela (agua, alfombra, piedra).
+  7. HUD: sin cambios.
+  8. Secretos: sin cambios.
+  9. **Cámara:** en combate (con el Guardián, o con la criatura fijada) el encuadre se adelanta hacia el enemigo hasta
+     3 m, de forma suavizada.
+  10. **Patio «Las dos madres»:** sus rasgos de parkour (tejo, tocón, tronco caído, raíces) ya estaban apagados en la
+      capa (`off` y fuera del índice), así que no hay colisión invisible. Sólo quedaba el vestido, que la vista oculta.
+      No se toca su generación, para no mover el azar de la R1.
+- **Pruebas:**
+  - `test-vida` 34/34 (1234 y 778);
+  - `test-juego` OK; `partida.mjs`: todo bien.

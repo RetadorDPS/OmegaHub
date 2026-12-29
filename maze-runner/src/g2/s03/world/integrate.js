@@ -29,6 +29,7 @@ export const CAM = {
   bossWide: 1.45,                   // se abre en la plaza del Guardián
   follow: 5.5,                      // 1/s de amortiguación
   lead: 0.32,                       // s de anticipación con la velocidad
+  focus: 0.42, focusMax: 3,         // en combate, el encuadre se adelanta hacia el enemigo (hasta 3 m)
 };
 const H_CHAR = 1.8;
 const _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3();
@@ -49,7 +50,7 @@ export class S03Bridge {
     this._index(V);
     const R = this.R;
     try {
-      this.view = createS03View({ scene: R.scene, camera: R.camera, renderer: R.renderer, game, hudRoot: null, emitAction: (a) => aplicaAccion(game.input, a), quality: R.profile?.name || R.quality || 'alto' });
+      this.view = createS03View({ scene: R.scene, camera: R.camera, renderer: R.renderer, game, hudRoot: null, emitAction: (a) => aplicaAccion(game.input, a), quality: R.profileName || R.profile?.name || R.quality || 'alto' });
       // el trazado compuesto por la vista (adaptaS03, calculado con el mundo: sus estorbos ya chocan); si no, el de respaldo
       const lay = w.g2s03.view || V.layout;
       this.cuttables = this.view.build(lay);
@@ -151,7 +152,12 @@ export class S03Bridge {
     const vx = p.vx ?? (this._lx != null ? (p.x - this._lx) / Math.max(dt, 1e-3) : 0), vy = p.vy ?? (this._ly != null ? (p.y - this._ly) / Math.max(dt, 1e-3) : 0);
     this._lx = p.x; this._ly = p.y;
     const sp = Math.hypot(vx, vy), lk = Math.min(1, sp / 6) * CAM.lead;
-    const tx = p.x + vx * lk, ty = (pz || 0) + 1.15, tz = p.y + vy * lk;
+    // en combate (el Guardián o la criatura fijada), el encuadre se adelanta hacia ella: no se queda pegada al borde
+    const D2 = game.s03?.director, foe = boss ? D2?.guardian?.() : (p.lockOn && !p.lockOn.dead ? p.lockOn : null);
+    let ox = 0, oz = 0;
+    if (foe && !foe.dead) { const ex = foe.x - p.x, ez = foe.y - p.y, el = Math.hypot(ex, ez); if (el > 0.5 && el < 16) { const m = Math.min(CAM.focusMax, el * CAM.focus) / el; ox = ex * m; oz = ez * m; } }
+    const fo = this._fo || (this._fo = { x: 0, z: 0 }), fk = 1 - Math.exp(-dt * 2.2); fo.x += (ox - fo.x) * fk; fo.z += (oz - fo.z) * fk;
+    const tx = p.x + vx * lk + fo.x, ty = (pz || 0) + 1.15, tz = p.y + vy * lk + fo.z;
     if (!this._pos || this._jump(tx, tz)) this._pos = { x: tx, y: ty, z: tz };
     const f = 1 - Math.exp(-dt * CAM.follow);
     this._pos.x += (tx - this._pos.x) * f; this._pos.z += (tz - this._pos.z) * f; this._pos.y += (ty - this._pos.y) * Math.min(1, f * 1.6);
@@ -202,7 +208,7 @@ export class S03Bridge {
     const frame = {
       zone, time: game.time, night: (typeof game.isNight === 'function' ? game.isNight() : !!game.isNight) || (game.dayFactor ?? 1) < 0.35, nightK: 1 - Math.max(0, Math.min(1, ((game.dayFactor ?? 1) - 0.2) / 0.6)),
       player: { x: p.x, y: p.y, h: p.z || 0, yaw: p.body ?? p.dir, inside: this.inside(game) },
-      actors, cutIds: [...cut], visibleIds, events: this.events.splice(0), quality: R.profile?.name || 'alto', rain: R._rainK || 0, reducedMotion: !!R.reducedMotion,
+      actors, cutIds: [...cut], visibleIds, events: this.events.splice(0), quality: R.profileName || R.profile?.name || 'alto', rain: R._rainK || 0, reducedMotion: !!R.reducedMotion,
     };
     // barra del Guardián en los mandos táctiles (el resto del HUD, como siempre, sale de la partida)
     const boss = game.s03?.director?.bossHud?.();
