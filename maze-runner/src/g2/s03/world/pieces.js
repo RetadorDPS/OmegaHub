@@ -114,7 +114,15 @@ export function buildViewLayout(w) {
   for (const t of L.arcades) {
     const cx = (t.x0 + t.x1) / 2, cy = (t.y0 + t.y1) / 2, z = zc(cx, cy);
     let best = null, bd = 1e9; for (const p of piers) { const d = Math.hypot(p.x - cx, p.y - cy); if (d < bd) { bd = d; best = p; } }
-    const anchor = best && bd < 9 ? best.id : null;
+    // ancla del recorte: el pilar cercano; si no hay (pasos cubiertos bajo la masa), la masa contigua; si no, el pilar más cercano
+    let anchor = best && bd < 7 ? best.id : null;
+    if (!anchor) {
+      const cnt = new Map();
+      for (let x = t.x0 - 1; x <= t.x1; x++) for (const y of [t.y0 - 1, t.y1]) { const a = inB(x, y) && anchorOf.get(bi(x, y)); if (a) cnt.set(a, (cnt.get(a) || 0) + 1); }
+      for (let y = t.y0; y < t.y1; y++) for (const x of [t.x0 - 1, t.x1]) { const a = inB(x, y) && anchorOf.get(bi(x, y)); if (a) cnt.set(a, (cnt.get(a) || 0) + 1); }
+      let m = 0; for (const [a, n] of cnt) if (n > m) { m = n; anchor = a; }
+    }
+    if (!anchor && best) anchor = best.id;
     const deck = `tablero.${t.feat}`;
     P({ id: deck, zone: z, kind: 'floor', x: cx, y: cy, h: H1, width: t.x1 - t.x0, depth: t.y1 - t.y0, height: 0, yaw: 0, surfaceId: anchor || 'stone' });
     const isMine = (x, y) => x >= t.x0 && x < t.x1 && y >= t.y0 && y < t.y1;

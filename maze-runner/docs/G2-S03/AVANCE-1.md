@@ -145,3 +145,97 @@ Rama `g2/s03-mundo` (desde `origin/g2-sector-3` `5bccdd6` + docs `16e7c02` de EX
 **Siguiente paso exacto:**
 1. Versión del trazado en la partida y migración (A1.2).
 2. Después, la vista mínima local y la cámara diagonal (A2).
+
+## Hito A1.2 · versión del trazado en la partida y migración · `2691922`
+
+**Qué funciona:**
+- **Partidas:**
+  - Toda partida individual normal usa la Ciudadela (`g2s03For`, `src/g2/s03/world/version.js`). El cooperativo, la
+    expedición y la demo del título siguen con el Sector 3 de siempre.
+  - La partida guarda `g2: { s03, layout, seed }`.
+  - Al cargar una partida sin esa marca:
+    - se guarda **una** copia intacta en `<ranura>.g2s03-v0`, que no se sobrescribe nunca;
+    - se recoloca en el suelo seguro más cercano de su zona lo que haya quedado en la piedra, en el agua honda o en
+      el refugio todavía sin descubrir: jugador, objetos y criaturas.
+  - Repetir la migración no cambia nada.
+- **Navegación (`ai/nav.js`):** las celdas del bloque son «físicas». La masa maciza y las escaleras no se cruzan en
+  planta baja.
+- **Criaturas (`parkour.js`):** no suben a los adarves ni a las escaleras; bajo los tableros pasan por debajo.
+
+**Pruebas:** `test-oldsave` OK, con una partida real del commit de producción `0818c06` que se guardó en el Sector 3
+y se continúa aquí. `test-nav`, `test-sectors` y `test-world` OK.
+
+## Hito A2.0–A2.1 · la Ciudadela se ve y se juega con la cámara diagonal · `eba0054`, `0abef08`
+
+**Integración con la vista de Claude 2 (B1, fusionada en `cd76dc2`):**
+- **`src/g2/s03/world/pieces.js`** traduce la capa lógica al vocabulario `KINDS`, con las **mismas medidas que la
+  colisión**.
+  - Piezas: suelo por zona (piedra, adoquín, hierba), caras de la masa a 4 m, adarves y tableros, pilares,
+    dinteles, muros altos, el anillo de la plaza en arcos (`curve`) entre las rejas, rejas y rastrillo, escaleras,
+    escalas, puentes, pretiles, agua y accesorios de las anclas.
+  - Para semilla 1234 son 1 501 piezas.
+  - **Grupos de corte:** cada masa, cada tablero de soportal o paso cubierto y el techo del refugio cuelgan de
+    **una** pieza alta por `surfaceId`. Al recortarla desaparece entera y queda el zócalo con su tapa.
+  - Los 215 tableros tienen ancla: un pilar cercano o, en los pasos cubiertos bajo la masa, la masa contigua.
+- **Muestra para Claude 2:** `docs/G2-S03/muestra-trazado-1234.json`, con el trazado real, los grupos y un evento de
+  ataque `windup` y `strike` con todos los campos del contrato.
+- **`src/g2/s03/world/integrate.js`** (`S03Bridge`):
+  - crea la vista con el mundo y la destruye al cambiarlo;
+  - cada fotograma calcula `frame`:
+    - zona del contrato;
+    - noche;
+    - actores dentro del bloque;
+    - `cutIds`, por cuatro rayos de la cámara al corredor (cabeza, cintura y pies a cada lado) sobre una rejilla
+      de lo que se puede recortar;
+    - `visibleIds`;
+    - eventos `windup` y `strike` de las criaturas;
+  - aplica `applyMood` tras la atmósfera y pasa las luces virtuales a `_allocLights`.
+- **`render3d.js` y decorado de la R1:** suelo, muros, musgo, vegetación de pie de muro y rasgos de parkour se saltan
+  las celdas de la Ciudadela, que dibuja la vista. Sin solapes ni parpadeo.
+
+**Cámara diagonal (§A2):**
+- **Pose:** 50° hacia abajo y azimut 45°: la pantalla «arriba» es el noreste. FOV 45° y el corredor en torno al 13 %
+  del alto útil.
+- **Seguimiento:** amortiguación exponencial, con una anticipación de 0,32 s según la velocidad.
+- **Modos:**
+  - se abre ×1,45 en la plaza cuando el Guardián está activo;
+  - con el arco tensado vuelve la cámara de puntería al hombro, que empieza hacia donde mira el cuerpo.
+- **Al entrar y salir del bloque:** mezcla suave de posición, orientación y FOV con la cámara de siempre, que fuera
+  vuelve intacta.
+- Dentro de la Ciudadela no se aplica `_camSafe`: lo que tapa se recorta en vez de empujar la cámara. Si la cámara
+  cae sobre un muro alto de la R1, sube por encima.
+- **Movimiento relativo a la pantalla:** `preUpdate` fija el rumbo de la cámara antes de mover al corredor. La mirada
+  arrastrada no gira el mundo y la guardia mira hacia el cuerpo, no hacia la cámara (`player.js`, `camFree`).
+- **Recortes y secretos:** el refugio no se recorta desde fuera mientras la grieta no esté descubierta, y sus
+  piezas secretas sólo se enseñan con `visibleIds`.
+- **Rejas, rastrillo y grieta** abren y cierran la rejilla de verdad (`L.setGate(id, open)`). Cerradas son muro: chocan
+  y tapan la vista y el sonido.
+- **Ajustes del trazado:**
+  - los pasos a la plaza entran radiales, así que las rejas quedan perpendiculares al muro (antes, tangentes de 12 m);
+  - el puente de la avenida tiene una pila central y jambas con colisión.
+
+**Pruebas:**
+- `node --no-warnings tools/g2-s03/test-juego.mjs` (navegador, bucle real `game.update` + `render`): **11/11 OK**.
+  - Joystick arriba → −41° (noreste), derecha → 36° (sureste), invertir → 122° (suroeste) sin girar la cámara.
+  - Fuera del bloque vuelve la cámara de siempre (k = 0).
+  - Bajo un soportal se recorta su grupo.
+  - El refugio no se abre desde fuera.
+  - La reja abre y cierra la rejilla.
+  - 0 errores de página.
+- `test-mundo` (4 semillas) OK; `test-oldsave` OK.
+
+**Evidencia:** `evidencia/vista/*.jpg` (entrada, avenida, torno, galerías, jardín, cruce, plaza y refugio; 1280×576,
+SwiftShader), con `tools/g2-s03/vista.mjs`.
+
+**Defectos medidos / pendiente:**
+- La vista construye todas las zonas: ≈1,1 M triángulos en memoria, 300–490 k dibujados y 90–130 llamadas.
+  Rendimiento sin medir todavía (A5).
+- Charcos del cruce: los rectángulos `water` someros se leen como losas celestes. Lo hablo con Claude 2 en el
+  hito de arte.
+- Bajo un **puente** el tablero no se recorta (la vista corta a `h+0,05`). El corredor queda tapado unos pasos.
+- Todavía no están: mecanismos del Sector, director de criaturas, Guardián y diario (A3 y A4).
+
+**Siguiente paso exacto:** A3:
+- estado del Sector en la partida: grieta, contrapeso, rastrillo, reja del retorno y caché;
+- descubrimiento de la grieta y el refugio (curar, cama hasta el amanecer, caché única, mapa parcial);
+- atajos, escondites y recolocación nocturna segura.
