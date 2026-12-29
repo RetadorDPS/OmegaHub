@@ -1,0 +1,130 @@
+[
+ {
+  "seed": 1234,
+  "genMs": 1823,
+  "rect": [
+   264,
+   126,
+   126,
+   138
+  ],
+  "area": 17388,
+  "walkable": 8284,
+  "reach": 8280,
+  "lcells": 229,
+  "forks": 29,
+  "deadEnds": 12,
+  "entries": "S:6 N:6 W:6",
+  "doors": 96,
+  "brechaAt": [
+   381,
+   159
+  ],
+  "dBrecha": 265,
+  "dNorth": 203,
+  "dSouth": 62,
+  "tRunBrecha_s": 63.1,
+  "hollowsS03": 2,
+  "pkFeats": 12,
+  "exPois": 2,
+  "exSecrets": 0,
+  "popObjs": 0,
+  "cellsByRegion3": 8208
+ },
+ {
+  "seed": 44,
+  "genMs": 1525,
+  "rect": [
+   264,
+   126,
+   102,
+   150
+  ],
+  "area": 15300,
+  "walkable": 7148,
+  "reach": 7164,
+  "lcells": 198,
+  "forks": 18,
+  "deadEnds": 11,
+  "entries": "N:6 S:6 W:6",
+  "doors": 90,
+  "brechaAt": [
+   357,
+   207
+  ],
+  "dBrecha": 321,
+  "dNorth": 181,
+  "dSouth": 246,
+  "tRunBrecha_s": 76.4,
+  "hollowsS03": 1,
+  "pkFeats": 12,
+  "exPois": 1,
+  "exSecrets": 0,
+  "popObjs": 0,
+  "cellsByRegion3": 7092
+ },
+ {
+  "seed": 227,
+  "genMs": 1207,
+  "rect": [
+   276,
+   114,
+   126,
+   162
+  ],
+  "area": 20412,
+  "walkable": 9828,
+  "reach": 9972,
+  "lcells": 273,
+  "forks": 37,
+  "deadEnds": 10,
+  "entries": "N:6 S:6 W:6",
+  "doors": 192,
+  "brechaAt": [
+   393,
+   159
+  ],
+  "dBrecha": 185,
+  "dNorth": 191,
+  "dSouth": 454,
+  "tRunBrecha_s": 44,
+  "hollowsS03": 3,
+  "pkFeats": 12,
+  "exPois": 3,
+  "exSecrets": 0,
+  "popObjs": 0,
+  "cellsByRegion3": 9792
+ },
+ {
+  "seed": 778,
+  "genMs": 1101,
+  "rect": [
+   252,
+   126,
+   126,
+   162
+  ],
+  "area": 20412,
+  "walkable": 9904,
+  "reach": 9936,
+  "lcells": 274,
+  "forks": 43,
+  "deadEnds": 16,
+  "entries": "S:6 N:6 W:6",
+  "doors": 132,
+  "brechaAt": [
+   369,
+   195
+  ],
+  "dBrecha": 227,
+  "dNorth": 261,
+  "dSouth": 62,
+  "tRunBrecha_s": 54,
+  "hollowsS03": 3,
+  "pkFeats": 12,
+  "exPois": 3,
+  "exSecrets": 0,
+  "popObjs": 0,
+  "cellsByRegion3": 9828
+ }
+]
