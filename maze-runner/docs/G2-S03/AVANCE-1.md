@@ -72,3 +72,76 @@ Rama `g2/s03-mundo` (desde `origin/g2-sector-3` `5bccdd6` + docs `16e7c02` de EX
    (tarea de A3).
 5. **Versión del trazado:** `g2s03` v1 en la partida. Las partidas anteriores se migran: una posición dentro de la
    piedra pasa al suelo seguro más cercano de la misma zona.
+
+---
+
+## Hito A1.1 · capa de la Ciudadela y medida «después» (sólo motor; el juego todavía no la activa)
+
+**Qué hay:**
+- `src/g2/s03/world/plan.js`: plano proporcional de las seis zonas sobre el interior del bloque (90–114 × 126–150 m).
+  Se refleja de norte a sur para que la avenida quede siempre del lado de la puerta del Área.
+  Contiene avenida, galerías con la cámara del contrapeso, cruce de cuatro caminos, jardín con canal, vado, repisa
+  tras la cascada y charcas, plaza circular de 47 m con su muro, refugio cerrado con la grieta del salón y la salida
+  trasera, y salón de la Brecha. También rejas, escondites, escaleras, puentes y anclas (torno, estatuas, nota,
+  braseros, cadenas, palanca, farol, Oyente…).
+- `src/g2/s03/world/layer.js` (`buildS03`): aplica el plano **al final de `World.build`**, con su propio azar
+  `g2s03:<semilla>`, y sólo si la partida lo pide: `new World(seed, art053, layout, { g2s03: 1 })`. Sin esa opción
+  el mundo es el de siempre (`test-sectors`, `test-world` y `test-nav` siguen en verde).
+  - Se conservan las bocas del anillo (puertas, portón y palanca de la Brecha, pasos) y los huecos de otros sectores
+    (cerrados con muro). Cada boca se une al interior por el camino más corto.
+  - Los rasgos de parkour del interior se apagan (`off`) y se añaden los suyos: terrazas macizas a 4 m, **soportales**
+    de 8 m de fondo junto a las calles (pilares cada 6 m; se anda por abajo y por arriba), **subgalerías** de 3 m bajo
+    la masa, **ronda cubierta** bajo el adarve del anillo con bocas cada 24 m, 9 escaleras de peldaño 0,4 × 0,7, 3–4
+    puentes con arcada, pretiles con un hueco de 2 m cada 16 m, y **escalas** automáticas allí donde un adarve no
+    tiene escalera.
+  - `cellsByRegion[0][3]` conserva su longitud y se reparte por el suelo nuevo (nunca en el refugio). Las apariciones
+    y los puntos de interés que caen en la piedra se mueven al suelo libre más cercano, sin azar.
+  - Trazado del contrato para la vista: `w.g2s03.layout = {seed, version, zones, pieces, anchors}`, con unas
+    800–900 piezas (terrazas, soportales, muros, rejas, grietas, pretiles, escaleras, puentes, pilas, agua, escalas
+    y accesorios).
+- Motor (`src/world.js`): opción `opts.g2s03` y gancho al final de `build`.
+  - `isBlocked`: la terraza maciza es piedra a ras de suelo.
+  - `circleBlocked`: quien va por encima (`pkCtx.z ≥ 3,55`) la pisa.
+  - El agua honda no tapa la línea de visión y `nearestFloor` ignora las terrazas.
+  - `reshuffleSector(3)` ya no re-excava la ciudadela.
+
+**Medida (Node, `node --no-warnings tools/g2-s03/comparar.mjs`; datos en `evidencia/medidas-despues.json`):**
+- Se cuenta el suelo que se puede pisar **y que se alcanza** andando desde la puerta oeste (BFS a 1 m en dos alturas
+  unidas por escaleras y escalas).
+- No cuentan el agua honda, los techos, los muros ni los duplicados. Un m² de soportal cuenta dos veces porque son
+  dos superficies que se pisan: el suelo de abajo y el adarve de arriba.
+
+| Semilla | Antes | Después | Planta baja | Adarves | Escaleras | **Factor** | Sin alcanzar | Bocas unidas |
+|---|---|---|---|---|---|---|---|---|
+| 1234 | 8 280 | 21 181 | 14 133 | 6 747 | 301 | **2,56×** | 40 | 4/4 |
+| 44 | 7 164 | 18 363 | 12 562 | 5 500 | 301 | **2,56×** | 20 | 4/4 |
+| 227 | 9 972 | 24 951 | 16 910 | 7 740 | 301 | **2,50×** | 132 | 4/4 |
+| 778 | 9 936 | 25 012 | 16 916 | 7 795 | 301 | **2,52×** | 121 | 4/4 |
+
+- **12 semillas aleatorias más** (`tools/g2-s03/test-mundo.mjs`): mínimo 2,42×, mediana 2,50×, máximo 2,56×.
+- **Desviación:** en 6 de esas 12 semillas el factor queda entre 2,42× y 2,48×. Son bloques donde las bocas del
+  anillo caen cerca de las esquinas y la ronda cubierta tiene menos bocas.
+  - Ensanchar los soportales a 9 m sólo sube el mínimo a 2,43× y empeora la vista bajo cubierta, así que se queda
+    en 8 m.
+  - Las cuatro semillas del contrato superan 2,5×.
+- Mapas: `evidencia/despues-<semilla>.png` (zonas, agua, rasgos y anclas en rojo) y `evidencia/alcance-<semilla>.png`
+  (morado: adarve alcanzado; naranja y rojo: lo que queda sin alcanzar).
+- Generación de la capa: 0,9–1,7 s en total para el mundo con ciudadela (antes 1,1–1,8 s; misma máquina, misma
+  variación).
+
+**Pruebas:**
+- `node --no-warnings tools/g2-s03/test-mundo.mjs 12`: **OK 212 comprobaciones** (16 semillas).
+  - Fuera de la ciudadela, rejilla, regiones y alturas idénticas en todos los pisos.
+  - Misma longitud en todas las listas de celdas, mismo azar del mundo, mismas puertas y portones, celdas del
+    portón de la R1 intactas.
+  - Ninguna celda de aparición de la R1 en piedra ni en el refugio; ninguna aparición ni punto en la piedra.
+  - Las cuatro bocas unidas y alcanzadas, y el plano completo.
+- `test-sectors`, `test-world` y `test-nav`: OK (mundo por defecto sin cambios).
+
+**Defectos medidos / pendiente:**
+- Sólo es lógica: la vista, la cámara, la navegación de criaturas por las dos alturas y la versión en la partida
+  vienen ahora (A1.2 y A2).
+
+**Siguiente paso exacto:**
+1. Versión del trazado en la partida y migración (A1.2).
+2. Después, la vista mínima local y la cámara diagonal (A2).

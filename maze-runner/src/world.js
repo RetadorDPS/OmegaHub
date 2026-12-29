@@ -28,6 +28,7 @@ import { buildPopulation } from './population.js';
 import { buildParkourLayer } from './parkour.js';
 import { placeVertical } from './vertical.js';
 import { sectorName, isLegacy } from './sectors.js';
+import { buildS03 } from './g2/s03/world/layer.js';
 
 export const T = { FLOOR: 0, WALL: 1, DOOR: 2, HATCH_DOWN: 3, HATCH_UP: 4, EXIT: 5, PROP: 6, VOID: 7 };
 
@@ -67,8 +68,10 @@ const SECTOR_DEF = [
 const GLADE = 4; // índice de bloque r=1,c=1
 
 export class World {
-  constructor(seed, art053 = true, layout = 0) {
+  constructor(seed, art053 = true, layout = 0, opts = null) {
     this.courtVersion = art053 && layout === 1 ? 1 : 0;
+    // G2 · Sector 3 (Ciudadela de los Olvidados): sólo si la partida lo pide (versión del trazado)
+    this.g2opt = opts && opts.g2s03 ? opts.g2s03 | 0 : 0;
     this.art053 = art053;
     this.seed = seed >>> 0;
     this.rng = makeRng(this.seed);
@@ -119,6 +122,8 @@ export class World {
     this.vertical = World.legacyOnly || World.noVertical || !this.pk ? null : placeVertical(this, { T });
     // EXP-01B: ninguna aparición de criatura queda en suelo bloqueado por lo tallado después
     if (this.pop) this.pop.settle();
+    // G2 · Sector 3: la ciudadela, lo último de todo y con azar propio (src/g2/s03/world/layer.js)
+    this.g2s03 = this.g2opt && !World.legacyOnly && !World.noG2 ? buildS03(this, { T, FL, DIL }) : null;
   }
 
   /** Puerta por índice de la rejilla: las de la R1 (0..) o los portones de la expansión (GATE_BASE..). */
@@ -731,6 +736,7 @@ export class World {
   reshuffleSector(sector, seed) {
     const b = this.blocks.find((x) => x.sector === sector);
     if (!b || b === this.exitBlock) return null;   // V19: el Acantilado no se mueve
+    if (sector === 3 && this.g2s03) return this.g2s03.reshuffle ? this.g2s03.reshuffle(seed) : null;   // G2: sólo ramales seguros
     const lb = { x0: b.x0 / DIL, y0: b.y0 / DIL, w: b.w / DIL, h: b.h / DIL };
     const g = this.lgrid[FL.SURFACE], LW = this.lw;
     // celdas especiales del interior (escotilla, salida) que hay que conservar
@@ -791,7 +797,7 @@ export class World {
         for (let dx = -r; dx <= r; dx++) {
           if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
           const nx = cx + dx, ny = cy + dy;
-          if (this.inBounds(nx, ny) && this.grid[floor][ny * this.W + nx] === T.FLOOR) return { x: nx + 0.5, y: ny + 0.5 };
+          if (this.inBounds(nx, ny) && this.grid[floor][ny * this.W + nx] === T.FLOOR && !this.isBlocked(floor, nx, ny)) return { x: nx + 0.5, y: ny + 0.5 };
         }
       }
     }
@@ -827,6 +833,7 @@ export class World {
   isBlocked(floor, x, y, voidFree = false) {
     const t = this.typeAt(floor, x, y);
     if (t === T.WALL || t === T.PROP) return true;
+    if (this.g2s03 && floor === 0 && this.g2s03.solidTop(x, y)) return true;
     if (t === T.VOID) return !voidFree;
     if (t === T.DOOR) {
       const di = this.doorIdx[floor][this.idx(x, y)];
@@ -865,6 +872,8 @@ export class World {
           continue;
         }
         if (!this.isBlocked(floor, cx, cy, voidFree)) continue;
+        // G2: sobre una terraza maciza de la ciudadela se anda por arriba (la capa de parkour decide el canto)
+        if (this.g2s03 && floor === FL.SURFACE && this.g2s03.solidTop(cx, cy) && (this.pkCtx?.z || 0) >= this.g2s03.solidTop(cx, cy) - 0.45 && this.grid[floor][cy * this.W + cx] === T.FLOOR) continue;
         const nx = Math.max(cx, Math.min(x, cx + 1));
         const ny = Math.max(cy, Math.min(y, cy + 1));
         const ddx = x - nx, ddy = y - ny;
@@ -889,7 +898,7 @@ export class World {
     let x = x0, y = y0;
     for (let i = 0; i < steps; i++) {
       x += sx; y += sy;
-      if (this.isBlocked(floor, Math.floor(x), Math.floor(y))) return false;
+      if (this.isBlocked(floor, Math.floor(x), Math.floor(y)) && !(this.g2s03 && floor === 0 && this.g2s03.waterAt(x, y) === 2)) return false;
     }
     return true;
   }
