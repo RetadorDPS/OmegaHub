@@ -33,7 +33,7 @@ N = 1024; S = 2
 h = Image.new('L', (N * S, N * S), 128); d = ImageDraw.Draw(h)
 def banda(y0, y1, motivo):
     y0 *= N * S; y1 *= N * S; H = y1 - y0
-    d.rectangle([0, y0, N * S, y1], fill=70)                       # fondo rehundido
+    d.rectangle([0, y0, N * S, y1], fill=96)                       # fondo rehundido
     for a, b in ((0, .13), (.87, 1)): d.rectangle([0, y0 + H * a, N * S, y0 + H * b], fill=205)
     for a in (.055, .945): d.line([0, y0 + H * a, N * S, y0 + H * a], fill=120, width=6)
     motivo(y0 + H / 2, H * .34)
@@ -64,10 +64,10 @@ liso = np.zeros_like(h); liso[N // 2:] = 1
 h = h + (bat - .5) * (.10 + .30 * liso) + (fino - .5) * .05
 hueco = np.asarray(Image.fromarray((np.clip(h, 0, 1) * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(7))) / 255.
 cav = np.clip(.5 + (h - hueco) * 1.8, 0, 1)                        # aristas claras, rincones con pátina
-base = np.array([.70, .50, .24]); osc = np.array([.17, .115, .06]); luz = np.array([1., .82, .47]); verd = np.array([.20, .31, .26])
+base = np.array([.72, .55, .30]); osc = np.array([.30, .21, .11]); luz = np.array([1., .84, .52]); verd = np.array([.20, .31, .26])
 t = cav[..., None]; col = np.where(t < .5, osc + (base - osc) * t * 2, base + (luz - base) * (t - .5) * 2)
-rel = np.clip((h - .25) / .5, 0, 1)[..., None]; rel[N // 2:] = 1; col = col * (.34 + .66 * rel)
-v = np.clip((ruido(N, 1.7, 8) - .68) * 5, 0, 1)[..., None]; col = col * (1 - .45 * v) + verd * .45 * v
+rel = np.clip((h - .25) / .5, 0, 1)[..., None]; rel[N // 2:] = 1; col = col * (.62 + .38 * rel)
+v = np.clip((ruido(N, 1.7, 8) - .74) * 5, 0, 1)[..., None]; col = col * (1 - .3 * v) + verd * .3 * v
 col *= (.82 + .36 * ruido(N, 1.2, 9))[..., None]
 guarda(col, 'metal_d'); guarda(normales(h, 5.5), 'metal_n', 90)
 
