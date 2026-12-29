@@ -1,0 +1,101 @@
+{
+ "seed": 20261229,
+ "viewport": [
+  1280,
+  576
+ ],
+ "device": "Chrome sin pantalla · SwiftShader (no es un móvil)",
+ "shots": [
+  {
+   "file": "docs/G2-S03/evidencias-arte/antes/dia-oeste.jpg",
+   "x": 276.5,
+   "y": 229.5,
+   "night": false,
+   "label": "Sector 3 · Clásico",
+   "calls": 85,
+   "tris": 89390
+  },
+  {
+   "file": "docs/G2-S03/evidencias-arte/antes/dia-centro.jpg",
+   "x": 333.5,
+   "y": 182.5,
+   "night": false,
+   "label": "Sector 3 · Clásico",
+   "calls": 184,
+   "tris": 172663
+  },
+  {
+   "file": "docs/G2-S03/evidencias-arte/antes/dia-norte.jpg",
+   "x": 319.5,
+   "y": 102.5,
+   "night": false,
+   "label": "Sector 3 · Clásico",
+   "calls": 86,
+   "tris": 121026
+  },
+  {
+   "file": "docs/G2-S03/evidencias-arte/antes/dia-sur.jpg",
+   "x": 283.5,
+   "y": 257.5,
+   "night": false,
+   "label": "Sector 3 · Clásico",
+   "calls": 100,
+   "tris": 142971
+  },
+  {
+   "file": "docs/G2-S03/evidencias-arte/antes/dia-este.jpg",
+   "x": 383.5,
+   "y": 216.5,
+   "night": false,
+   "label": "Sector 3 · Clásico",
+   "calls": 187,
+   "tris": 115155
+  },
+  {
+   "file": "docs/G2-S03/evidencias-arte/antes/noche-oeste.jpg",
+   "x": 276.5,
+   "y": 229.5,
+   "night": true,
+   "label": "Sector 3 · Clásico",
+   "calls": 109,
+   "tris": 168801
+  },
+  {
+   "file": "docs/G2-S03/evidencias-arte/antes/noche-centro.jpg",
+   "x": 333.5,
+   "y": 182.5,
+   "night": true,
+   "label": "Sector 3 · Clásico",
+   "calls": 208,
+   "tris": 182387
+  },
+  {
+   "file": "docs/G2-S03/evidencias-arte/antes/noche-norte.jpg",
+   "x": 319.5,
+   "y": 102.5,
+   "night": true,
+   "label": "Sector 3 · Clásico",
+   "calls": 86,
+   "tris": 121026
+  },
+  {
+   "file": "docs/G2-S03/evidencias-arte/antes/noche-sur.jpg",
+   "x": 283.5,
+   "y": 257.5,
+   "night": true,
+   "label": "Sector 3 · Clásico",
+   "calls": 100,
+   "tris": 142971
+  },
+  {
+   "file": "docs/G2-S03/evidencias-arte/antes/noche-este.jpg",
+   "x": 383.5,
+   "y": 216.5,
+   "night": true,
+   "label": "Sector 3 · Clásico",
+   "calls": 187,
+   "tris": 115155
+  }
+ ],
+ "errors": []
+}
