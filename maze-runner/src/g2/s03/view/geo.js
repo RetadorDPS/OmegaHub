@@ -84,17 +84,18 @@ export class Obra {
       const dx = cx - x, dz = cz - z, d = Math.hypot(dx, dz) || 1, b = Math.min(bev * 1.35, d * .4), px = x + J(), pz = z + J(), h = y1 + (x - cx) * ix + (z - cz) * iz + J() * .5;
       A.push([px, y0, pz]); B.push([px, h - bev, pz]); C.push([px + dx / d * b, h, pz + dz / d * b]);
     }
+    const plana = bev > 0 && y1 - y0 < .16;   // losa de suelo: sus costados quedan metidos en la junta, no se ven
     for (let i = 0; i < n; i++) {
       if (lados && !lados[i]) continue;
       const j = (i + 1) % n, nx = (pl[i][0] + pl[j][0]) / 2 - cx, nz = (pl[i][1] + pl[j][1]) / 2 - cz, l = Math.hypot(nx, nz) || 1;
-      this.poli(mat, [A[i], A[j], B[j], B[i]], [nx / l, 0, nz / l], [kb, kb, 1, 1], ou, ov);
+      if (!plana) this.poli(mat, [A[i], A[j], B[j], B[i]], [nx / l, 0, nz / l], [kb, kb, 1, 1], ou, ov);
       if (bev > 0) this.poli(mat, [B[i], B[j], C[j], C[i]], [nx / l, 1, nz / l], 1, ou, ov);
     }
     if (tapa) this.poli(mat, bev > 0 ? C : B, [0, 1, 0], 1, ou, ov);
   }
   /** sillar: caja biselada apoyada en y0, centrada en (x, z), girada `yaw` en planta; esq = chaflán vertical */
   bloque(mat, x, y0, z, w, h, d, o = {}) {
-    const a = w / 2, b = d / 2, e = Math.min(o.esq || 0, a * .5, b * .5), c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0);
+    const a = w / 2, b = d / 2, e = this.fino ? Math.min(o.esq || 0, a * .5, b * .5) : 0, c = Math.cos(o.yaw || 0), s = Math.sin(o.yaw || 0);
     const q = e ? [[-a + e, -b], [a - e, -b], [a, -b + e], [a, b - e], [a - e, b], [-a + e, b], [-a, b - e], [-a, -b + e]] : [[-a, -b], [a, -b], [a, b], [-a, b]];
     this.prisma(mat, q.map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]), y0, y0 + h, o);
   }
@@ -123,14 +124,13 @@ export class Obra {
     const I = L.i; I[L.ni++] = i0; I[L.ni++] = i0 + 1; I[L.ni++] = i0 + 2; I[L.ni++] = i0; I[L.ni++] = i0 + 2; I[L.ni++] = i0 + 3;
   }
   /** mallas listas para la escena */
-  mallas(mats) {
-    const out = [];
+  /** una malla por lote; generador, para repartir la unión entre fotogramas */
+  *mallas(mats) {
     for (const [k, l] of this.lotes) {
       if (!l.ni) continue;
       const mat = k.split('|')[0], M = mats.de(mat); if (!M) continue;
-      const m = new THREE.Mesh(l.geometria(), M); m.name = 'g2s03:' + k; m.castShadow = M.userData.sombra !== false; m.receiveShadow = true; m.matrixAutoUpdate = false; out.push(m);
+      const m = new THREE.Mesh(l.geometria(), M); m.name = 'g2s03:' + k; m.castShadow = M.userData.sombra !== false; m.receiveShadow = true; m.matrixAutoUpdate = false; yield m;
     }
     this.lotes.clear();
-    return out;
   }
 }
