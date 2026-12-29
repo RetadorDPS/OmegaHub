@@ -7,7 +7,7 @@ const PI = Math.PI, TAU = PI * 2;
 export const CALIZA = [.98, .93, .84], SOMBRA = [.60, .57, .53], NOCHE = [.74, .80, .92];
 export function tono(o, r, base = CALIZA, k = .10) { const q = 1 + r.s(k), c = r.s(k * .35); o.color(base[0] * (q + c), base[1] * q, base[2] * (q - c)); }
 /** latón envejecido, bronce, hierro */
-export const LATON = [1.18, 1.06, .86], BRONCE = [.56, .47, .38], HIERRO = [.24, .245, .27];
+export const LATON = [1.18, 1.06, .86], BRONCE = [.46, .40, .34], HIERRO = [.24, .245, .27];
 
 /* ------------------------------------------------------------------ suelos */
 /** enlosado a rompejunta: losas de 1,1–2,2 u con juntas, alguna partida y otra que falta */
@@ -86,14 +86,14 @@ export function ring(o, p, r, v, { laton = p.brass !== false } = {}) {
     }
   }
   o.musgo = 0;
-  if (laton) for (const [f, w, b] of [[.90, .46, 0], [.62, .36, 0], [.36, .20, 1]]) {   // tres anillos: tramos que giran entre sí, con huecos
+  if (laton) for (const [f, w, b] of R > 9 ? [[.93, .95, 0], [.76, .5, 1], [.60, .8, 0], [.42, .55, 0], [.24, .46, 1], [.12, .34, 0]] : [[.90, .46, 0], [.62, .36, 0], [.36, .20, 1]]) {   // tres anillos: tramos que giran entre sí, con huecos
     const n = 4, g = r() * TAU; for (let i = 0; i < n; i++) { const a0 = g + i / n * TAU + r.e(.03, .1), a1 = g + (i + 1) / n * TAU - r.e(.16, .62); if (a1 - a0 > .3) cinta(o, R * f, Math.min(w, R * .09), a0, a1, y + .002, r, { banda: b, col: LATON.map((c) => c * r.e(.85, 1.05)) }); }
   }
 }
 
 /* ------------------------------------------------------------------ muros */
 /** hilada de sillares en una cara: sólo lo que se ve (frente y biseles) */
-function cara(o, w, z, s, y0, y1, r, base, fino, mu) {
+export function cara(o, w, z, s, y0, y1, r, base, fino, mu) {
   let y = y0, k = 0; const alto = fino ? .56 : .95;
   while (y < y1 - .05) {
     let h = r.e(alto * .85, alto * 1.15); if (y + h > y1 - alto * .5) h = y1 - y;
@@ -152,7 +152,7 @@ export function arch(o, p, r, v, { jamba = Math.min(.95, p.width * .17) } = {}) 
   const w = p.width, d = p.depth || 1.4, H = p.height || 5, base = v.tono(p), mu = v.humedad(p), R = w / 2 - jamba, y0 = Math.max(1, H - R - .95); o.agua = v.agua(p) * .5;
   for (const s of [-1, 1]) { let y = -.1; while (y < y0 - .05) { let h = r.e(.5, .75); if (y + h > y0 - .35) h = y0 - y; tono(o, r, base, .1); o.musgo = mu * r.e(.4, 1.2); const q = y < 0 ? .14 : r.s(.02); o.bloque('piedra', s * (w / 2 - jamba / 2), y, 0, jamba + q, h - .012, d + q, { bev: .045, esq: .05, jit: .012, r, kb: y < 0 ? .45 : .75 }); y += h; }
     tono(o, r, base, .05); o.bloque('piedra', s * (w / 2 - jamba / 2), y0 - .16, 0, jamba + .22, .2, d + .22, { bev: .04, r, kb: .7 }); }
-  const n = Math.max(7, Math.round(PI * R / .62) | 1), t = jamba * .82;
+  const n = Math.max(7, Math.round(PI * R / .62) | 1), t = Math.min(.95, jamba) * .82;
   tono(o, r, base.map((c) => c * .5), .03); for (let i = 0; i < 12; i++) { const a = PI * i / 12, b = PI * (i + 1) / 12, z = d / 2 - .05, q = (x, k) => [Math.cos(x) * k, y0 + Math.sin(x) * k], [A, B, C, D] = [q(a, R + .02), q(a, R + t), q(b, R + t), q(b, R + .02)], m = (a + b) / 2;   // alma del arco: cierra las juntas
     for (const s of [-1, 1]) o.poli('piedra', [A, B, C, D].map((k) => [...k, s * z]), [0, 0, s], .6); o.poli('piedra', [[...A, -z], [...D, -z], [...D, z], [...A, z]], [-Math.cos(m), -Math.sin(m), 0], .4); o.poli('piedra', [[...B, -z], [...C, -z], [...C, z], [...B, z]], [Math.cos(m), Math.sin(m), 0], .6); }
   for (let i = 0; i < n; i++) {   // dovelas con sus cuatro caras y el intradós en sombra
@@ -183,7 +183,7 @@ export function rubble(o, p, r, v) {
 }
 /** escalera: height = subida total, depth = desarrollo; el frente (+Z local) es el arranque de abajo */
 export function stairs(o, p, r, v) {
-  const w = p.width, H = p.height, D = p.depth, n = Math.max(2, Math.round(H / .2)), h = H / n, f = D / n, base = v.tono(p); o.agua = v.agua(p) * .5;
+  const w = p.width, H = p.height, D = p.depth, n = p.steps || Math.max(2, Math.round(H / .2)), h = H / n, f = D / n, base = v.tono(p); o.agua = v.agua(p) * .5;
   for (let i = 0; i < n; i++) { const z = D / 2 - (i + 1) * f; let x = -w / 2; while (x < w / 2 - .01) { let l = r.e(1.2, 2.2); if (x + l > w / 2 - .7) l = w / 2 - x; tono(o, r, base.map((c) => c * 1.04), .08); o.musgo = v.humedad(p) * r.e(.2, .9); o.bloque('piedra', x + l / 2, i * h - (i ? .02 : .1), z + f / 2 + .02, l - .012, h + (i ? .02 : .1) + r.s(.004), f + .05, { bev: .028, jit: .008, r, kb: .38 }); x += l; } }
   tono(o, r, base.map((c) => c * .7), .03); for (const s of [-1, 1]) o.poli('piedra', [[s * w / 2, -.1, D / 2], [s * w / 2, -.1, -D / 2], [s * w / 2, H - h, -D / 2]], [s, 0, 0], [.4, .4, .9]);
   o.poli('piedra', [[-w / 2, -.1, -D / 2], [w / 2, -.1, -D / 2], [w / 2, H - .02, -D / 2], [-w / 2, H - .02, -D / 2]], [0, 0, -1], [.4, .4, .9, .9]); o.musgo = 0;

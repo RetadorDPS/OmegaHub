@@ -2,6 +2,7 @@
    Renderer las reescribe cada fotograma, así que quien integra llama a view.applyMood(R) justo DESPUÉS de _updateAtmosphere. */
 import * as THREE from '../../../../vendor/three.module.js';
 import { VERDES } from './verde.js';
+import { alias } from './adapta.js';
 
 /* sol: color×fuerza · hemi: cielo/suelo×fuerza · niebla: color y densidad · bruma: cantidad, base, alto, color · exp: exposición */
 const DIA = { sol: [1, .80, .53, 1.12], hemi: [.60, .66, 1.0, 1.30], suelo: [.42, .36, .27], niebla: [.78, .72, .60, .010], bruma: [0, 0, 1], bc: [.8, .8, .75], exp: 1.0, cielo: [.42, .58, .72] };
@@ -14,7 +15,7 @@ export const ZONAS = {
   crossing: { humedad: .5, agua: .85, tono: [.86, .87, .90], verdor: 'normal', pano: 'verde', dia: { sol: [1, .86, .68, .8], hemi: [.55, .64, .80, 1.0], niebla: [.56, .60, .64, .020], bruma: [.25, 0, 1.4], bc: [.62, .66, .70] }, noche: { hemi: [.17, .25, .52, 1.35], bruma: [.42, 0, 1.3], bc: [.09, .15, .28] } },
   arena: { humedad: .10, agua: 0, tono: [1.18, 1.10, 1.06], verdor: 'rojo', pano: 'granate', dia: { sol: [1, .66, .38, 1.12], hemi: [.62, .54, .82, 1.22], suelo: [.42, .27, .18], niebla: [.72, .48, .33, .012], exp: 1.08, cielo: [.6, .45, .4] }, noche: { sol: [.36, .46, .90, .8], hemi: [.22, .22, .42, 1.1], niebla: [.09, .07, .12, .018], bruma: [.2, 0, 1.2], bc: [.16, .12, .16] } },
 };
-export const zona = (z) => ZONAS[z] || ZONAS.avenue;
+export const zona = (z) => ZONAS[z] || ZONAS[alias(z)] || ZONAS.avenue;
 export const verdor = (z) => VERDES[zona(z).verdor];
 
 const mez = (a, b, k) => (typeof a === 'number' ? a + (b - a) * k : a.map((x, i) => x + (b[i] - x) * k));

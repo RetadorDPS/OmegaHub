@@ -76,7 +76,7 @@ export const ACTORES = {
   avenue: [['fauna', 'lobo', -10.4, -1.2, 0.35, 1], ['fauna', 'lobo', -12.4, .4, .1, 1]],
   garden: [['fauna', 'ciervo', 6.8, -5.0, 2.4, 1], ['fauna', 'ciguena', -5.4, 1.2, -.6, 1], ['fauna', 'leopardo', 9.4, -6.6, 2.9, 1]],
   galleries: [['bipedo', 'esqueleto-asta', 5.4, -5.6, 1.2, 1.05, 3.0], ['bipedo', 'esqueleto-asta', 9.0, -5.9, 1.5, 1.05, 3.0]],
-  shelter: [], crossing: [['bipedo', 'licantropo', -9.4, -1.0, .1, 1.35], ['bipedo', 'minotauro', 1.6, -7.4, 1.6, 1.35]], arena: [['bipedo', 'esqueleto-pesado', 1.6, -5.4, 1.1, 1.9]],
+  shelter: [], crossing: [['bipedo', 'licantropo', -9.4, -1.0, .1, 1.35], ['bipedo', 'minotauro', 1.6, -7.4, 1.6, 1.35]], arena: [['guardian', 'guardian', 1.6, -5.4, 1.1, 1.9]],
 };
 export const HORA = { avenue: ['dia', .30], garden: ['dia', .30], galleries: ['dia', .70], shelter: ['noche', 0], crossing: ['noche', 0], arena: ['dia', .86] };
 export const origen = (z) => O[z];

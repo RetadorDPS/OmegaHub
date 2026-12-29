@@ -57,7 +57,7 @@ attribute float aC; attribute vec4 aG; uniform sampler2D uCut; uniform float uT,
         .replace('#include <begin_vertex>', `#include <begin_vertex>
 vG = aG; vQ = 0.; vec4 w0 = modelMatrix * vec4(transformed, 1.);
 if (aG.z > 0.) { float f0 = uT * 1.7 + w0.x * .6 + w0.z * .45; transformed += aG.z * uViento * vec3(sin(f0) + .4 * sin(f0 * 2.7 + w0.y), .16 * sin(f0 * 1.9), cos(f0 * .83) + .3 * sin(f0 * 3.1)) * .16; }
-if (abs(aC) > .5) { vec4 ct = texelFetch(uCut, ivec2(int(abs(aC) + .5), 0), 0); if (aC > 0.) { if (w0.y > ct.y) transformed.y -= (w0.y - ct.y) * .992 * ct.x; } else vQ = step(ct.y, w0.y) * ct.x; if (ct.z > .5) vQ = 2.; }
+if (abs(aC) > .5) { vec4 ct = texelFetch(uCut, ivec2(int(abs(aC) + .5), 0), 0); if (aC > 0. && ct.w < .5) { if (w0.y > ct.y) transformed.y -= (w0.y - ct.y) * .992 * ct.x; } else vQ = step(ct.y, w0.y) * ct.x; if (ct.z > .5) vQ = 2.; }
 vW = (modelMatrix * vec4(transformed, 1.)).xyz; vWN = normalize(mat3(modelMatrix) * objectNormal);`);
       let F = s.fragmentShader;
       F = F.replace('#include <common>', `#include <common>
@@ -100,6 +100,8 @@ if (uBruma.x > 0.) { float hh = clamp((uBruma.y + uBruma.z - vW.y) / uBruma.z, 0
   }
   /** corte del índice i: k 0..1, y absoluta de la tapa */
   corta(i, k, y) { this.cortes[i * 4] = k; this.cortes[i * 4 + 1] = y; this.texCortes.needsUpdate = true; }
+  /** la pieza i desaparece por encima del corte en vez de aplastarse (tableros y cubiertas) */
+  esfuma(i) { this.cortes[i * 4 + 3] = 1; }
   oculta(i, si) { this.cortes[i * 4 + 2] = si ? 1 : 0; this.texCortes.needsUpdate = true; }
   dispose() { this.muerto = true; for (const m of this.mats.values()) m.dispose(); for (const t of this.tex.values()) t.dispose(); this.texCortes.dispose(); this.mats.clear(); this.tex.clear(); }
 }
