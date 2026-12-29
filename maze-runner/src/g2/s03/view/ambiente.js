@@ -11,7 +11,7 @@ export const ZONAS = {
   avenue: { humedad: .28, agua: 0, tono: [1.10, 1.06, 1.02], verdor: 'normal', pano: 'verde', dia: {}, noche: {} },
   garden: { humedad: .92, agua: .55, tono: [.98, .99, .92], verdor: 'humedo', pano: 'verde', dia: { sol: [1, .86, .58, .84], hemi: [.52, .74, .84, 1.22], suelo: [.24, .34, .26], niebla: [.62, .74, .68, .016], bruma: [.22, 0, 1.4], bc: [.70, .82, .76], cielo: [.40, .62, .66] }, noche: { hemi: [.13, .32, .50, 1.2], bruma: [.5, 0, 1.6], bc: [.09, .20, .27] } },
   galleries: { humedad: .22, agua: 0, tono: [1.12, 1.02, .92], verdor: 'normal', pano: 'granate', dia: { sol: [1, .77, .50, 1.08], hemi: [.64, .62, .94, 1.24], suelo: [.48, .34, .22], niebla: [.80, .64, .48, .012], exp: 1.08 }, noche: {} },
-  shelter: { humedad: .45, agua: .1, tono: [.90, .87, .82], verdor: 'normal', pano: 'verde', dia: { sol: [1, .82, .6, .55], hemi: [.42, .46, .60, .55], suelo: [.30, .22, .14], niebla: [.30, .30, .32, .018], exp: 1.1 }, noche: { sol: [.30, .46, .95, .85], hemi: [.15, .23, .50, 1.0], suelo: [.10, .07, .05], exp: 1.2 } },
+  shelter: { humedad: .45, agua: .1, tono: [.90, .87, .82], verdor: 'normal', pano: 'verde', dia: { sol: [1, .82, .6, .55], hemi: [.42, .46, .60, .55], suelo: [.30, .22, .14], niebla: [.30, .30, .32, .018], exp: 1.1 }, noche: { sol: [.30, .46, .95, .42], hemi: [.22, .22, .34, .95], suelo: [.16, .09, .05], exp: 1.22 }, hogar: 1.9 },
   crossing: { humedad: .5, agua: .85, tono: [.86, .87, .90], verdor: 'normal', pano: 'verde', dia: { sol: [1, .86, .68, .8], hemi: [.55, .64, .80, 1.0], niebla: [.56, .60, .64, .020], bruma: [.25, 0, 1.4], bc: [.62, .66, .70] }, noche: { hemi: [.17, .25, .52, 1.35], bruma: [.42, 0, 1.3], bc: [.09, .15, .28] } },
   arena: { humedad: .10, agua: 0, tono: [1.18, 1.10, 1.06], verdor: 'rojo', pano: 'granate', dia: { sol: [1, .66, .38, 1.12], hemi: [.62, .54, .82, 1.22], suelo: [.42, .27, .18], niebla: [.72, .48, .33, .012], exp: 1.08, cielo: [.6, .45, .4] }, noche: { sol: [.36, .46, .90, .8], hemi: [.22, .22, .42, 1.1], niebla: [.09, .07, .12, .018], bruma: [.2, 0, 1.2], bc: [.16, .12, .16] } },
 };
@@ -27,6 +27,8 @@ export class Ambiente {
   /** aplica el ambiente sobre las luces ya calculadas del juego (R = game.renderer). fuerza 0..1 = entrada al sector */
   aplica(R, fuerza = 1) {
     const a = this.a; if (!a || !R?.sun) return; const f = fuerza, c = (o, v) => o.lerp(_c.setRGB(v[0], v[1], v[2]), f);
+    // con el sol muy bajo los muros de 16 u de fuera dejarían el sector entero en sombra: no baja de ≈44° dentro de él
+    if (R.sun.target) { _d.copy(R.sun.position).sub(R.sun.target.position); const L = _d.length() || 1, h = Math.hypot(_d.x, _d.z) || 1e-3, e = Math.atan2(_d.y, h), q = Math.max(e, SOL_MIN); if (q > e) { const u = e + (q - e) * f; _d.set(_d.x / h * Math.cos(u), Math.sin(u), _d.z / h * Math.cos(u)).multiplyScalar(L); R.sun.position.copy(R.sun.target.position).add(_d); } }
     c(R.sun.color, a.sol); const base = Math.max(1.2, Math.min(5.2, R.sun.intensity)); R.sun.intensity += (base * a.sol[3] - R.sun.intensity) * f;
     c(R.hemi.color, a.hemi); c(R.hemi.groundColor, a.suelo); R.hemi.intensity += (a.hemi[3] * 1.15 - R.hemi.intensity) * f;
     if (R.fogObj) { c(R.fogObj.color, a.niebla); R.fogObj.density += (a.niebla[3] - R.fogObj.density) * f; }
@@ -34,4 +36,4 @@ export class Ambiente {
   }
   suelta() { if (this.R && this.exp0 != null) this.R.renderer.toneMappingExposure = this.exp0; }
 }
-const _c = new THREE.Color();
+const _c = new THREE.Color(), _d = new THREE.Vector3(), SOL_MIN = .77;

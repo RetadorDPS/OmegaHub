@@ -127,7 +127,9 @@ export function adaptaS03(layout, L, mundo = null) {
   const choca = (x, y, hh = 0) => { const X = Math.floor(x), Y = Math.floor(y); if (!den(X, Y)) return true; const i = k(X, Y); if (hh > bajoTechoMin) return !((T[i] === MASA && H[i] === ALTO) || T[i] === CUB || L.BRIDGE[i]); if (T[i] === REJA) { const g = rejas.find((q) => X >= q.x0 && X < q.x1 && Y >= q.y0 && Y < q.y1); return !!g && !g.open; } if (T[i] === GRIETA) return !L.secrets.some((q) => q.open && X >= q.x0 && X < q.x1 && Y >= q.y0 && Y < q.y1); if (T[i] !== SUELO && T[i] !== CUB) return true; if (L.STAIR[i]) return true;
     for (const c of islas) { const dx = x - c.x, dy = y - c.y; if (dx * dx + dy * dy > 30) continue; const co = Math.cos(c.yaw || 0), se = Math.sin(c.yaw || 0); if (Math.abs(dx * co + dy * se) < c.w / 2 && Math.abs(-dx * se + dy * co) < c.d / 2) return true; } return false; };
   const mojado = (x, y) => { const X = Math.floor(x), Y = Math.floor(y); return den(X, Y) && (!!AG[k(X, Y)] || !!L.WATER[k(X, Y)]); };
-  return { choca, mojado, seed: layout.seed, version: 'g2s03-' + layout.version, dress: false, tiles: 24, zones: Object.values(AL).filter((z, i, l) => l.indexOf(z) === i), pieces, anchors, estorbos: [...C.cajas, ...pieces.filter((p) => p.kind === 'tree' && p.h > 3).flatMap(cajasDe)], somera, zonaEn, juntas: true };
+  /** plano para el minimapa: 0 nada · 1 suelo · 2 escalera · 3 agua · 4 piedra · 5 reja · 6 soportal */
+  const plano = (x, y) => { if (!den(x, y)) return 0; const i = k(x, y); return L.WATER[i] || AG[i] ? 3 : L.STAIR[i] ? 2 : T[i] === REJA ? 5 : T[i] === CUB || L.ARC[i] === 2 ? 6 : T[i] === SUELO ? 1 : 4; };
+  return { choca, mojado, plano, seed: layout.seed, version: 'g2s03-' + layout.version, dress: false, tiles: 24, zones: Object.values(AL).filter((z, i, l) => l.indexOf(z) === i), pieces, anchors, estorbos: [...C.cajas, ...pieces.filter((p) => p.kind === 'tree' && p.h > 3).flatMap(cajasDe)], somera, zonaEn, juntas: true };
 }
 /** rectángulos máximos [x0, y0, x1, y1] de un puñado de celdas */
 export function rects(cel, tope = 12) {
