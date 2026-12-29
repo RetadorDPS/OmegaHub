@@ -324,3 +324,20 @@ mundo devuelve `null`. Nunca se corta una ruta ni se encierra a nadie; la variac
 
 **Siguiente:** A4. Director de criaturas del S03 (≥ 10 especies, avisos y sin apariciones a la vista), centinela y
 minotauro de élite, y el Guardián de la Brecha, que llamará a `onBossDefeated()`.
+
+## Hito A3.2 · integración de B3/B4 (`2a4d747`) · (este commit)
+
+- **Fusión:** `g2/s03-arte` `2a4d747` (mandos horizontales, avisos ligados al ataque real, refugio cálido de noche,
+  recortes propios de la vista), sin conflictos.
+- **Mandos:** `emitAction` usa el `aplicaAccion(game.input, a)` de Claude 2, así que consumo, daño, arco y cancelación
+  son los del juego. La dirección se transforma una sola vez, en `preUpdate`. Los mandos se encienden dentro de la
+  Ciudadela, jugando y con pantalla táctil (`pointer: coarse`, o `?mandos=1` para probar en escritorio), y se apagan
+  al salir. El HUD de siempre vuelve tal cual.
+- **Eventos `gate`:** llevan `actorId` (id de la reja, el rastrillo o la grieta) y `open` booleano, como pide la vista.
+- **Secretos:** `frame.visibleIds` sale de las piezas `secret` del trazado compuesto.
+- **Sombra del sol:** ±30 u dentro del sector (±75 fuera), con el mismo mapa de 2048.
+- **Pruebas:**
+  - `test-juego` 11/11.
+  - `tools/g2-s03/partida.mjs` de Claude 2 sobre esta rama: todo bien. Cuatro direcciones; los siete ataques con su
+    aviso dentro y fuera; el aviso se borra al morir la criatura; cinco viajes sin crecer (367 geometrías y 141
+    texturas en cada uno).

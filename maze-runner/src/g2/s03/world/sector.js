@@ -64,7 +64,7 @@ export class S03Sector {
     if (f.boss) L.setGate('plaza.este', 1);
   }
 
-  _emit(e) { this.events.push(e); this.game.renderer?.g2?.emit?.(e); }
+  _emit(e) { if (e.type === 'gate') e = { actorId: e.id, ...e, open: e.open !== 0 && e.open !== false }; this.events.push(e); if (this.events.length > 20) this.events.shift(); this.game.renderer?.g2?.emit?.(e); }
 
   _anchor(id) { return this.L?.anchors.find((a) => a.id === id) || null; }
   _secret(id) { return this.L?.secrets.find((q) => q.id === id) || null; }
