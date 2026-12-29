@@ -341,3 +341,107 @@ minotauro de élite, y el Guardián de la Brecha, que llamará a `onBossDefeated
   - `tools/g2-s03/partida.mjs` de Claude 2 sobre esta rama: todo bien. Cuatro direcciones; los siete ataques con su
     aviso dentro y fuera; el aviso se borra al morir la criatura; cinco viajes sin crecer (367 geometrías y 141
     texturas en cada uno).
+
+## Hito A4 · vida, élites y Guardián de la Brecha · (este commit)
+
+**Archivos nuevos (míos):** `src/g2/s03/world/director.js` (`S03Director`) y `src/g2/s03/world/guardian.js`
+(`GuardianBrain`). **Enganches en archivos compartidos míos:**
+- `game.js`: `onKill` del Guardián y `die()` → `director.onDeath()`;
+- `expansion.js`: no toca criaturas con `g2`;
+- `render3d.js`: escala del cuerpo del Guardián;
+- `world.js`: letrero «Ciudadela de los Olvidados · <ambiente>»;
+- `sector.js`: guarda `life` y llama al director;
+- `integrate.js`: especie del actor, avisos propios del Guardián, cámara abierta en combate y `frame.hud.boss`.
+
+- **Elenco:** 16 criaturas de 13 tipos, cada una en su ambiente y con un azar propio (`<semilla>:g2s03:vida`), así que
+  la R1 y la expansión no cambian:
+  - avenida: dos lobos en manada;
+  - jardín: ciervo (de día), leopardo, cigüeña, castor y dos libélulas;
+  - galerías: dos lanceros del Osario y el **centinela de hierro** (élite), atado al contrapeso;
+  - cruce: jabalí (de día), **minotauro** (noche, élite, cazador) y **licántropo** (noche, élite, flanqueo);
+  - paso: el Oyente, al acecho;
+  - plaza: el **Guardián de la Brecha**.
+- **Director:**
+  - no hace aparecer a nadie a la vista (comprobado con la oclusión real);
+  - como mucho 6 hostiles despiertos y **nunca dos élites a la vez**;
+  - las criaturas lejanas o fuera de su hora se retiran cuando nadie mira;
+  - reaparición: 1 día la fauna, 2 los comunes y 3 las élites;
+  - muertes y rescate se guardan en `s03.life` (opcional: las partidas anteriores cargan limpias).
+- **Minotauro:**
+  - cada noche hace una ronda de 5 puntos distinta;
+  - embiste con línea de vista a 4,5–12 u;
+  - si choca contra una columna se queda **agotado 3,2 s**, expuesto, con aviso e impacto para la vista.
+- **Licántropo:** entra por un flanco fuera de la vista y no carga de frente mientras flanquea.
+- **Refugio:** una vez descubierto, `wx.refugeAt` lo cuenta como refugio, así que la IA del juego no persigue dentro.
+- **Rastro de confianza:**
+  - el primer día que llegas al vado, el ciervo está herido y el leopardo al acecho;
+  - si abates al leopardo, el ciervo camina por el suelo de la Ciudadela hasta la grieta, sólo mientras lo sigues y lo
+    ves;
+  - al llegar se descubre `g2s03_rastro` (unos 21–26 s siguiéndolo).
+- **Guardián de la Brecha** (`guardian-brecha`; propio, no es `bossId`, así que el Custodio, su Arcón y el Verdugo con
+  sus premios no se tocan):
+  - se ve de pie entre los braseros y despierta al entrar en la plaza (o con un golpe);
+  - **abanico** (5,2 u), **línea** (9 u × 1,6) y **tirón de cadena** (11 u, te arrastra a 2,2 u y encadena un golpe
+    corto), todos con aviso de **0,85–1,3 s** y su forma (`fan`, `line`, `chain`) en el evento `windup`;
+  - si la línea muerde la piedra, se queda **trabado 2,6 s** y recibe ×1,6;
+  - por la espalda recibe ×1,35 y de frente ×0,8;
+  - **bajo el 45 %** encadena dos ataques con una **pausa de 0,85 s** entre ellos;
+  - si huyes de la plaza 7 s, vuelve a su sitio entero;
+  - si caes en el combate (`game.die`), se recompone;
+  - la barra va en el HUD de siempre y en los mandos táctiles (`frame.hud.boss`).
+- **Victoria:**
+  - XP y entrada en el diario;
+  - `onBossDefeated()`: abre la Reja del Retorno (atajo plaza → avenida) y repara el torno;
+  - **Guanteletes de la Cadena** (`guantes_cadena`, manos, legendario; épico en fácil) **una sola vez**, en la mochila,
+    o en un saco en el suelo si está llena; más 2 vestigios y 3 de hierro;
+  - nunca salen como botín aleatorio;
+  - al continuar la partida no se duplican.
+- **Fallos encontrados y arreglados en este hito:**
+  - el Guardián quedaba «aparcado», y el combate del juego no lo podía fijar ni golpear (la prueba ahora apunta con
+    `aimMelee`);
+  - cada vuelta a su sitio multiplicaba su XP ×5;
+  - el ciervo del rastro no llegaba (las metas del director de encuentros se anulaban en persecución). Ahora sigue un
+    camino propio por la rejilla del bloque.
+- **Pruebas:**
+  - `tools/g2-s03/test-vida.mjs` (navegador, juego real) **34/34 en 1234, 44, 227 y 778, dos rondas seguidas sin
+    fallos**;
+  - `test-partidas` y `test-juego` OK; `partida.mjs` de Claude 2: todo bien;
+  - `test-sectors` (R1 idéntica), `test-world`, `test-nav`, `test-rutas` 80, `test-mundo` 212, `test-oldsave` (0
+    celdas perdidas) y `test-expedition` (8 trofeos intactos) OK.
+
+**Para Claude 2:**
+- El Guardián usa de momento el cuerpo de la forma `demonio-guardia` (Tripo, demonio rojo con cuernos), escalado
+  ×1,35. El concepto 06 es un caballero esquelético con espadón: si haces su modelo, se engancha por `gv.form` /
+  `ExpeditionModel` o te dejo un `setModel`.
+- Los Guanteletes usan el diseño `guantes_antiguo`.
+- Sus eventos `windup` y `strike` llevan `shape` (`fan` con `arc`/`radius`, `line` con `width`/`radius`, `chain`) y
+  `actorId`; `species` = `guardian-brecha`.
+
+**Siguiente:** A5 (integrar lo último de `g2/s03-arte`, aceptación conjunta, rendimiento, capturas y publicación).
+
+## Hito A5.1 · integración de B2–B5 (`b0fe764`) · (este commit)
+
+- **Fusión:** `g2/s03-arte` `c91befb` (luz por zona, calidad ligera real, relleno nocturno, medidas y evidencias), sin
+  conflictos.
+- **Guía de Claude 2, punto por punto:**
+  1. Mandos: ya estaba (A3.2).
+  2. `frame.quality` y la calidad de `createS03View` leen `renderer.profileName`. Antes llegaba siempre `'alto'`.
+  3. Avisos de criaturas: sin cambios; el Guardián manda los suyos.
+  4. **Guardián:**
+     - el cuerpo es ya el original de Claude 2 (`view/guardian.js`, caballero esquelético con mandoble en llamas),
+       escala 1,9. `ExpeditionModel` acepta un `bodyFn`; el resto de las formas no cambia;
+     - su `atk` usa los nombres del cuerpo (`fan`, `line`, `chain`, `swipe`) con `wind`/`dur`/`rec`;
+     - tras resolver el golpe, el cuerpo termina el tajo y la recuperación. Es sólo animación y no hace daño;
+     - eventos con `shape`, `windupId` y `cancel`. Mientras ataca, el actor sigue en `frame.actors`.
+  5. Impactos: sin cambios.
+  6. **Pisadas:** `audio.surfaceAt` pregunta a `view.superficie()` dentro de la Ciudadela (agua, alfombra, piedra).
+  7. HUD: sin cambios.
+  8. Secretos: sin cambios.
+  9. **Cámara:** en combate (con el Guardián, o con la criatura fijada) el encuadre se adelanta hacia el enemigo hasta
+     3 m, de forma suavizada.
+  10. **Patio «Las dos madres»:** sus rasgos de parkour (tejo, tocón, tronco caído, raíces) ya estaban apagados en la
+      capa (`off` y fuera del índice), así que no hay colisión invisible. Sólo quedaba el vestido, que la vista oculta.
+      No se toca su generación, para no mover el azar de la R1.
+- **Pruebas:**
+  - `test-vida` 34/34 (1234 y 778);
+  - `test-juego` OK; `partida.mjs`: todo bien.

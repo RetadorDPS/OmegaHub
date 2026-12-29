@@ -72,7 +72,7 @@ export class ExpeditionModel {
   update(g,t,dt,dist) {
     if(!this.request && dist<39) {
       this.request=true;
-      body(this.form).then(view=>{
+      (this.bodyFn ? this.bodyFn() : body(this.form)).then(view=>{   // G2·S03: un cuerpo propio (el Guardián de la vista)
         if(this.gone){view.dispose();return;}
         this.body=view; this.root.add(view.obj);
         this.root.remove(this.fallback.root); this.fallback.dispose(); this.fallback=null;

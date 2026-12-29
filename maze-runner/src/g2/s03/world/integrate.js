@@ -16,6 +16,7 @@
    salir del bloque.
    ============================================================= */
 import { aplicaAccion } from '../view/enlace.js';
+import { leeJuego } from '../view/controles.js';
 import * as THREE from '../../../../vendor/three.module.js';
 import { createS03View } from '../view/index.js';
 import { buildViewLayout } from './pieces.js';
@@ -28,6 +29,7 @@ export const CAM = {
   bossWide: 1.45,                   // se abre en la plaza del Guardián
   follow: 5.5,                      // 1/s de amortiguación
   lead: 0.32,                       // s de anticipación con la velocidad
+  focus: 0.42, focusMax: 3,         // en combate, el encuadre se adelanta hacia el enemigo (hasta 3 m)
 };
 const H_CHAR = 1.8;
 const _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3();
@@ -48,7 +50,7 @@ export class S03Bridge {
     this._index(V);
     const R = this.R;
     try {
-      this.view = createS03View({ scene: R.scene, camera: R.camera, renderer: R.renderer, game, hudRoot: null, emitAction: (a) => aplicaAccion(game.input, a), quality: R.profile?.name || R.quality || 'alto' });
+      this.view = createS03View({ scene: R.scene, camera: R.camera, renderer: R.renderer, game, hudRoot: null, emitAction: (a) => aplicaAccion(game.input, a), quality: R.profileName || R.profile?.name || R.quality || 'alto' });
       // el trazado compuesto por la vista (adaptaS03, calculado con el mundo: sus estorbos ya chocan); si no, el de respaldo
       const lay = w.g2s03.view || V.layout;
       this.cuttables = this.view.build(lay);
@@ -143,14 +145,19 @@ export class S03Bridge {
     if (this.k <= 0) { this._pos = null; return false; }
     const p = game.player, cam = R.camera;
     // alto útil: el corredor ocupa charFrac del alto visible a la distancia del brazo
-    const boss = this.L.zoneAt(Math.floor(p.x), Math.floor(p.y)) === 'plaza' && (game.g2?.s03?.boss?.active);
+    const boss = this.L.zoneAt(Math.floor(p.x), Math.floor(p.y)) === 'plaza' && !!game.s03?.director?.fight;
     const span = H_CHAR / CAM.charFrac * (boss ? CAM.bossWide : 1);
     const D = span / (2 * Math.tan(CAM.fov * Math.PI / 360));
     // objetivo: el pecho, con anticipación según la velocidad
     const vx = p.vx ?? (this._lx != null ? (p.x - this._lx) / Math.max(dt, 1e-3) : 0), vy = p.vy ?? (this._ly != null ? (p.y - this._ly) / Math.max(dt, 1e-3) : 0);
     this._lx = p.x; this._ly = p.y;
     const sp = Math.hypot(vx, vy), lk = Math.min(1, sp / 6) * CAM.lead;
-    const tx = p.x + vx * lk, ty = (pz || 0) + 1.15, tz = p.y + vy * lk;
+    // en combate (el Guardián o la criatura fijada), el encuadre se adelanta hacia ella: no se queda pegada al borde
+    const D2 = game.s03?.director, foe = boss ? D2?.guardian?.() : (p.lockOn && !p.lockOn.dead ? p.lockOn : null);
+    let ox = 0, oz = 0;
+    if (foe && !foe.dead) { const ex = foe.x - p.x, ez = foe.y - p.y, el = Math.hypot(ex, ez); if (el > 0.5 && el < 16) { const m = Math.min(CAM.focusMax, el * CAM.focus) / el; ox = ex * m; oz = ez * m; } }
+    const fo = this._fo || (this._fo = { x: 0, z: 0 }), fk = 1 - Math.exp(-dt * 2.2); fo.x += (ox - fo.x) * fk; fo.z += (oz - fo.z) * fk;
+    const tx = p.x + vx * lk + fo.x, ty = (pz || 0) + 1.15, tz = p.y + vy * lk + fo.z;
     if (!this._pos || this._jump(tx, tz)) this._pos = { x: tx, y: ty, z: tz };
     const f = 1 - Math.exp(-dt * CAM.follow);
     this._pos.x += (tx - this._pos.x) * f; this._pos.z += (tz - this._pos.z) * f; this._pos.y += (ty - this._pos.y) * Math.min(1, f * 1.6);
@@ -190,9 +197,9 @@ export class S03Bridge {
     // sombra del sol más nítida dentro del sector (±30 u con el mismo mapa)
     { const sc = R.sun?.shadow?.camera, wsz = this.k > 0.5 ? 30 : 75; if (sc && sc.right !== wsz) { sc.left = -wsz; sc.right = wsz; sc.top = wsz; sc.bottom = -wsz; sc.updateProjectionMatrix(); } }
     const actors = [];
-    for (const g of game.grievers || []) { if (g.dead || (g.floor || 0) !== 0 || !L.inBlock(Math.floor(g.x), Math.floor(g.y))) continue; actors.push({ id: g.id, kind: g.kind, species: g.spec || g.species || g.kind, variant: g.variant, x: g.x, y: g.y, h: g.z || 0, yaw: Math.atan2(g.fy || 0, g.fx || 1), atk: g.atk ? { phase: g.atk.phase, kind: g.atk.kind } : null, dead: !!g.dead });
+    for (const g of game.grievers || []) { if (g.dead || (g.floor || 0) !== 0 || !L.inBlock(Math.floor(g.x), Math.floor(g.y))) continue; actors.push({ id: g.id, kind: g.kind, species: g.g2boss || g.spec || g.form || g.species || g.kind, variant: g.variant, x: g.x, y: g.y, h: g.z || 0, yaw: Math.atan2(g.fy || 0, g.fx || 1), atk: g.atk ? { phase: g.atk.phase, kind: g.atk.kind } : null, dead: !!g.dead });
       const a = g.atk, key = g.id + ':' + (a ? a.phase + (a.kind || '') : '-');
-      if (a && this._atkSeen?.get(g.id) !== key) {
+      if (a && !g._brain && this._atkSeen?.get(g.id) !== key) {   // el Guardián manda sus propios avisos con forma
         (this._atkSeen ||= new Map()).set(g.id, key);
         if (a.phase === 'wind') this.events.push({ id: 'e' + (++this._eid || (this._eid = 1)), type: 'windup', actorId: g.id, x: g.x, y: g.y, h: g.z || 0, yaw: Math.atan2(a.dy || 0, a.dx || 1), radius: a.dist || 2, arc: 1.2, delay: 0, duration: a.wind || 0.6, surfaceId: null });
         if (a.phase === 'strike') this.events.push({ id: 'e' + (++this._eid), type: 'strike', actorId: g.id, x: g.x, y: g.y, h: g.z || 0, yaw: Math.atan2(a.dy || 0, a.dx || 1), radius: a.dist || 2, arc: 1.2, delay: 0, duration: a.dur || 0.3, surfaceId: null });
@@ -201,8 +208,11 @@ export class S03Bridge {
     const frame = {
       zone, time: game.time, night: (typeof game.isNight === 'function' ? game.isNight() : !!game.isNight) || (game.dayFactor ?? 1) < 0.35, nightK: 1 - Math.max(0, Math.min(1, ((game.dayFactor ?? 1) - 0.2) / 0.6)),
       player: { x: p.x, y: p.y, h: p.z || 0, yaw: p.body ?? p.dir, inside: this.inside(game) },
-      actors, cutIds: [...cut], visibleIds, events: this.events.splice(0), quality: R.profile?.name || 'alto', rain: R._rainK || 0, reducedMotion: !!R.reducedMotion,
+      actors, cutIds: [...cut], visibleIds, events: this.events.splice(0), quality: R.profileName || R.profile?.name || 'alto', rain: R._rainK || 0, reducedMotion: !!R.reducedMotion,
     };
+    // barra del Guardián en los mandos táctiles (el resto del HUD, como siempre, sale de la partida)
+    const boss = game.s03?.director?.bossHud?.();
+    if (boss && this._man) frame.hud = { ...leeJuego(game), boss };
     this.lastFrame = frame;
     try { this.view.update(frame, dt); } catch (e) { if (!this._err) { this._err = 1; console.error('G2 S03: update', e); } }
   }

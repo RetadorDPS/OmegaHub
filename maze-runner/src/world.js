@@ -67,6 +67,9 @@ const SECTOR_DEF = [
 ];
 const GLADE = 4; // índice de bloque r=1,c=1
 
+/** G2·S03: nombre de cada ambiente de la Ciudadela en el letrero de la zona */
+const G2S03_ZONE = { avenida: 'Avenida del Torno', jardin: 'Jardín inundado', galerias: 'Galerías partidas', refugio: 'Refugio oculto', cruce: 'Cruce de la Escucha', plaza: 'Plaza del Guardián', brecha: 'Salón de la Brecha', paso: 'Paso del Oyente' };
+
 export class World {
   constructor(seed, art053 = true, layout = 0, opts = null) {
     this.courtVersion = art053 && layout === 1 ? 1 : 0;
@@ -918,10 +921,13 @@ export class World {
   }
 
   regionLabel(floor, x, y) {
+    const cx = Math.floor;
     const r = this.regionAt(floor, x, y);
     if (this.chamber && inChamber(this.chamber, floor, x, y)) return 'Cámara del Custodio · bajo los túneles de CRUEL';
     if (floor === FL.UNDER) return !isLegacy(r) ? `${sectorName(r)} · Subsuelo` : r === 0 ? 'Subsuelo · bajo El Área' : `Subsuelo · bajo el Sector ${r}`;
     if (r === 0) return 'El Área · Zona segura';
+    // G2·S03: la Ciudadela tiene sus propios ambientes (el refugio sólo se pisa una vez descubierto)
+    if (floor === 0 && this.g2s03?.inBlock(x, y)) return 'Ciudadela de los Olvidados · ' + (G2S03_ZONE[this.g2s03.zoneAt(cx(x), cx(y))] || 'Ruinas');
     if (!isLegacy(r)) return r === 255 ? 'Fuera del Laberinto' : `${sectorName(r)} · Ruinas Exteriores`;
     if (floor === 0 && this.inCliff(x, y)) return `Sector ${r} · El Acantilado`;
     return `Sector ${r} · ${BIOME_NAME[this.biomeAt(floor, x, y)]}`;

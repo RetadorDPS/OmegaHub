@@ -1233,6 +1233,8 @@ export class Game {
   onKill(gr) {
     // M6B-2: el Custodio no deja el botín de un Griever: deja el Arcón (src/legacy.js)
     if (gr?.bossId) { countKill(this, gr); this.legacy?.onBossKill(gr); return; }
+    // G2·S03: el Guardián de la Brecha tiene su propia recompensa (src/g2/s03/world/director.js); no es el Custodio
+    if (gr?.g2boss) { countKill(this, gr); this.s03?.director?.onGuardianKill(gr); return; }
     const prize = gr && firstTrophy(gr);
     if (prize && gr.cid && this.wx?.state?.kills?.[gr.cid] == null) {
       const rar = this.difficulty==='facil'||!gr.verdugo && gr.danger<4?'epico':'legendario';
@@ -1694,6 +1696,7 @@ export class Game {
     this.state = 'dead';
     this.escape?.onDeath();
     this.legacy?.onDeath();
+    this.s03?.director?.onDeath?.();   // G2·S03: el Guardián vuelve a su sitio entero
     this.events.emit('game.end', { win: false });
     this.input.enabled = false;
     this.audio.lose();
