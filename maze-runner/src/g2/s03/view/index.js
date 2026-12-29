@@ -25,6 +25,7 @@ import { adaptaS03, esMundo, alias } from './adapta.js';
 import { Combate } from './combate.js';
 import { Sonido } from './sonido.js';
 import { Mandos } from './controles.js';
+import { Recortes } from './cortes.js';
 
 const KIT = { floor: P.floor, strip: P.strip, ring: P.ring, wall: P.wall, buttress: P.buttress, column: P.column, arch: P.arch, niche: P.niche, plinth: P.plinth, rubble: P.rubble, stairs: P.stairs, balustrade: P.balustrade, bridge: P.bridge, curve: P.curve,
   masa: M.masa, soportal: M.soportal, pilar: M.pilar, pretil: M.pretil, puente: M.puente, ladder: M.ladder,
@@ -48,6 +49,8 @@ class Vista {
   /* ---------------------------------------------------------------- construcción */
   /** `layout` del contrato o el de la Ciudadela (w.g2s03.layout): en ese caso se adapta con la capa del mundo */
   build(layout, capa = this.ctx.game?.world?.g2s03, mundo = this.ctx.game?.world) {
+    // piezas simples de world/pieces.js: se parte del trazado del mundo, que lleva las mismas colisiones, y los recortes se calculan aquí
+    if (!layout.zonaEn && !esMundo(layout) && esMundo(capa?.layout)) { layout = capa.layout; this.propios = new Recortes(this); } else if (!layout.zonaEn) this.propios = null;
     if (esMundo(layout)) layout = adaptaS03(layout, capa, mundo?.grid ? mundo : null); this._vacia(); this.layout = layout; this.estorbos = layout.estorbos || []; const id = ++this.gen; void id; this.zonas = new Map(); this.cortables = new Map(); this.idx = new Map(); this.fuegos = []; this.anims = []; this.secretos = new Map(); this.nc = 1; this.visibles = new Set();
     const porId = new Map(layout.pieces.map((p) => [p.id, p])); this.porId = porId;
     const tz = layout.tiles, de = (p) => (tz ? Math.floor((p.cx ?? p.x) / tz) + ',' + Math.floor((p.cy ?? p.y) / tz) : p.zone); for (const p of layout.pieces) { const zk = de(p); let z = this.zonas.get(zk); if (!z) this.zonas.set(zk, z = { id: zk, piezas: [], caja: new THREE.Box3(), grupo: null, lista: false, trabajo: null }); z.piezas.push(p); const c = this._caja(p); z.caja.expandByPoint(c.min); z.caja.expandByPoint(c.max);
@@ -103,13 +106,13 @@ class Vista {
 
   /* ---------------------------------------------------------------- por fotograma */
   update(frame, dt) {
-    if (!this.layout) return; const F = frame, p = F.player || { x: 0, y: 0 }, cam = this.ctx.camera.position; this.t += dt; const u = this.mats.u; u.uT.value = F.time ?? this.t; const cal = F.quality ? normal(F.quality) : this.calidad; if (cal !== this.calidad) this.setQuality(cal);
+    if (!this.layout) return; { const R = this.ctx.game?.renderer; if (R?.bioDress) this._despeja(R.bioDress); if (R?.courts) this._patios(R.courts); } const F = this._frentes(frame), p = F.player || { x: 0, y: 0 }, cam = this.ctx.camera.position; this.t += dt; const u = this.mats.u; u.uT.value = F.time ?? this.t; const cal = F.quality ? normal(F.quality) : this.calidad; if (cal !== this.calidad) this.setQuality(cal);
     const actual = (!this.layout.tiles && (this.zonas.get(F.zone) || this.zonas.get(alias(F.zone)))) || this._cerca(p); this.zonaAct = this.layout.zonaEn ? this.layout.zonaEn(p.x, p.y) : actual?.id; if (actual) this._obraZona(actual);
     // vecinas: se preparan a ratos (4 ms) y se enseñan al acercarse; las lejanas se ocultan
-    const R = this.layout.tiles ? (this.fino ? 28 : 22) : this.fino ? 46 : 34; let pide = null; const ve = new Set(); for (const z of this.zonas.values()) { const d = Math.hypot(Math.max(z.caja.min.x - p.x, 0, p.x - z.caja.max.x), Math.max(z.caja.min.z - p.y, 0, p.y - z.caja.max.z)); if (!z.lista && d < R * 1.4 && (!pide || d < pide.d)) pide = { z, d }; const si = z === actual || d < R; if (z.grupo) z.grupo.visible = si; if (si) ve.add(z.id); } if (pide) this._obraZona(pide.z, 4);
+    const R = this.layout.tiles ? (this.fino ? 36 : 33) : this.fino ? 46 : 34; let pide = null; const ve = new Set(); for (const z of this.zonas.values()) { const d = Math.hypot(Math.max(z.caja.min.x - p.x, 0, p.x - z.caja.max.x), Math.max(z.caja.min.z - p.y, 0, p.y - z.caja.max.z)); if (!z.lista && d < R * 1.4 && (!pide || d < pide.d)) pide = { z, d }; const si = z === actual || d < R; if (z.grupo) z.grupo.visible = si; if (si) ve.add(z.id); } if (pide) this._obraZona(pide.z, 4);
     const kv = [...ve].sort().join(); if (kv !== this.kv || this.llamas.sucio) { this.kv = kv; this.llamas.sucio = true; this.llamas.sube(ve); }
     // cortes y secretos
-    const cut = F.cutIds ? new Set(F.cutIds) : null; for (const h of this.cortables.values()) { const m = cut ? (cut.has(h.id) ? 1 : 0) : h.meta; if (h.k !== m) { h.k += Math.sign(m - h.k) * Math.min(Math.abs(m - h.k), dt * 5); this.mats.corta(h.i, h.k, h.y); this.llamas.sucio = true; } }
+    const ids = this.propios ? (p.inside === false ? [] : this.recortes(cam, p, dt)) : F.cutIds, cut = ids ? new Set(ids) : null; this.cortados = cut; for (const h of this.cortables.values()) { const m = cut ? (cut.has(h.id) ? 1 : 0) : h.meta; if (h.k !== m) { h.k += Math.sign(m - h.k) * Math.min(Math.abs(m - h.k), dt * 5); this.mats.corta(h.i, h.k, h.y); this.llamas.sucio = true; } }
     if (this.grietas.length) { const l = F.visibleIds || [], c = l.some((i) => String(i).startsWith('crack.')); for (const g of this.grietas) { const si = c || l.includes(g.secreta) || !!g.capa?.open; if (si !== g.ab) { g.ab = si; this.mats.oculta(this.idx.get(g.id), si); } } }
     if (this.secretos.size) { const s = F.visibleIds ? new Set(F.visibleIds) : null; for (const [id, g] of this.secretos) g.visible = !!s?.has(id); }
     // luz ambiente del agua, el humo y las hojas
@@ -124,6 +127,24 @@ class Vista {
   }
   _evento(e) { if (e.type === 'gate') { for (const a of this.anims) if (a.id === (e.id2 || e.actorId || e.id) || a.grupo === (e.actorId || e.id)) { a.meta = e.open === false ? 0 : 1; if (e.duration) a.dur = e.duration; } } else if (e.type === 'splash') this.aguas.onda(e.x, e.y, e.radius || 1); }
 
+  /** el vestido de bioma de la Región 1 (helechos, matas, raíces, árboles, barro) no entra en las celdas que dibuja esta vista. No cambia el mundo:
+      el renderizador lee una copia filtrada de los datos y al soltar la vista recupera la original */
+  _despeja(D) {
+    if (D === this.vestido) return; const C = this.ctx.game?.world?.g2s03, w = D?.world, b = w?.bio; if (!C?.has || w !== this.ctx.game.world) return; this.vestido = D; const mem = new Map(), W = w.W, M = 1.2;
+    const dentro = (x, y) => { for (const [a, c] of [[0, 0], [M, 0], [-M, 0], [0, M], [0, -M]]) if (C.has(Math.floor(y + c) * W + Math.floor(x + a))) return true; return false; };
+    const T = b.terrain.slice(), t0 = T[0] = Uint8Array.from(b.terrain[0]); for (let y = C.y0; y < C.y0 + C.h; y++) for (let x = C.x0; x < C.x0 + C.w; x++) if (C.has(y * W + x)) t0[y * W + x] = 0;
+    D.bio = Object.create(b, { terrain: { value: T }, chunk: { value: (f, ix, iy) => { const d = b.chunk(f, ix, iy); if (f !== 0 || !d.props?.length) return d; let q = mem.get(d); if (!q) { const pr = d.props.filter((o) => !dentro(o.x, o.y)); mem.set(d, q = pr.length === d.props.length ? d : Object.assign(Object.create(d), { props: pr })); } return q; } } }); D.clear();
+  }
+  /** patios de la Región 1 que caen dentro (su colisión ya está apagada en el mundo): se alejan del renderizador, que los desmonta él mismo */
+  _patios(K) {
+    if (K === this.patios) return; this.patios = K; this.lejos = []; const g = this.ctx.game, C = g.world?.g2s03, W = g.world?.W; if (!C?.has) return;
+    for (const c of K.rooms || []) if (C.has(Math.floor(c.room.z) * W + Math.floor(c.room.x))) { this.lejos.push([c, c.room]); c.room = Object.assign(Object.create(c.room), { x: 1e6 }); }
+  }
+  _repone() { for (const [c, r] of this.lejos || []) c.room = r; this.lejos = null; this.patios = null; const D = this.vestido; this.vestido = null; if (D?.bio && D.world?.bio) { D.bio = D.world.bio; D.clear?.(); } }
+  /** ids de piezas altas que tapan al corredor desde la cámara; el refugio sólo desde dentro o con la grieta ya abierta */
+  recortes(cam, p, dt = 0) { const R = this.propios || (this.rec ||= new Recortes(this)); return R.calcula(cam, p, dt, this.zonaAct === 'shelter' || this.grietas.some((g) => g.ab)); }
+  /** el juego da direcciones (coseno, seno); la vista usa el frente (−seno, coseno). frame.yawIs = 'front' si ya vienen así */
+  _frentes(F) { if (F.yawIs === 'front') return F; const f = (o) => (o && o.yaw != null ? { ...o, yaw: o.yaw - Math.PI / 2 } : o); return { ...F, player: f(F.player), actors: F.actors?.map(f), events: F.events?.map(f) }; }
   /** mandos horizontales: true los crea y enseña, false los guarda (suelta los dedos sin ejecutar). Apagados hasta que se piden */
   mandos(si = true) { if (si && !this.man) this.man = new Mandos(this); this.man?.muestra(!!si); return this.man; }
   /** superficie visible bajo un punto: 'water' | 'grass' | 'stone' | 'wood'; null fuera de lo construido */
@@ -136,7 +157,7 @@ class Vista {
   setQuality(q) { const c = normal(q); if (c === this.calidad) return; this.calidad = c; const l = this.layout; this._vacia(); this.llamas.dispose(); this.aguas.dispose(); this.combate.dispose(); this.mats.dispose(); this.raiz.clear(); this.ran = null; this._monta(); if (l) { const k = new Map([...(this.cortables || [])].map(([i, h]) => [i, h.k])); this.build(l); for (const [i, v] of k) { const h = this.cortables.get(i); if (h) { h.k = v; this.mats.corta(h.i, v, h.y); } } } }
   stats() { let t = 0, m = 0; this.raiz.traverse((o) => { if (o.isMesh && o.geometry.index) { m++; t += o.geometry.index.count / 3; } }); return { mallas: m, triangulos: t, fuegos: this.fuegos?.length || 0, zonas: [...(this.zonas?.values() || [])].filter((z) => z.lista).map((z) => z.id) }; }
   _vacia() { this.combate?.limpia(); for (const z of this.zonas?.values() || []) if (z.grupo) { z.grupo.traverse((o) => { if (o.isMesh && !o.userData.compartida) o.geometry.dispose(); }); z.grupo.removeFromParent(); } this.zonas = null; this.layout = null; this.kv = null; if (this.llamas) { this.llamas.d.length = 0; this.llamas.sucio = true; this.llamas.sube(null); } if (this.ran) for (const r of this.ran) { r.f = null; r.k = 0; } if (this.mats) { this.mats.cortes.fill(0); this.mats.texCortes.needsUpdate = true; } }
-  dispose() { if (this.muerta) return; this.muerta = true; this.man?.dispose(); this.man = null; this._vacia(); this.llamas.dispose(); this.aguas.dispose(); this.combate.dispose(); this.mats.dispose(); this.amb.suelta(); this.raiz.removeFromParent(); for (const l of this.lights) l.intensity = 0; }
+  dispose() { if (this.muerta) return; this.muerta = true; this._repone(); this.man?.dispose(); this.man = null; this._vacia(); this.llamas.dispose(); this.aguas.dispose(); this.combate.dispose(); this.mats.dispose(); this.amb.suelta(); this.raiz.removeFromParent(); for (const l of this.lights) l.intensity = 0; }
 }
 const normal = (q) => { const n = typeof q === 'string' ? q : q?.name || (typeof q === 'number' ? (q < .7 ? 'bajo' : 'alto') : 'alto'); return /bajo|medio|liger|light|low|rend|equil/.test(n) ? 'ligero' : 'alto'; };
 void mat4;

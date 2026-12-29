@@ -27,6 +27,8 @@ export class Ambiente {
   /** aplica el ambiente sobre las luces ya calculadas del juego (R = game.renderer). fuerza 0..1 = entrada al sector */
   aplica(R, fuerza = 1) {
     const a = this.a; if (!a || !R?.sun) return; const f = fuerza, c = (o, v) => o.lerp(_c.setRGB(v[0], v[1], v[2]), f);
+    // con el sol muy bajo los muros de 16 u de fuera dejarían el sector entero en sombra: no baja de ≈44° dentro de él
+    if (R.sun.target) { _d.copy(R.sun.position).sub(R.sun.target.position); const L = _d.length() || 1, h = Math.hypot(_d.x, _d.z) || 1e-3, e = Math.atan2(_d.y, h), q = Math.max(e, SOL_MIN); if (q > e) { const u = e + (q - e) * f; _d.set(_d.x / h * Math.cos(u), Math.sin(u), _d.z / h * Math.cos(u)).multiplyScalar(L); R.sun.position.copy(R.sun.target.position).add(_d); } }
     c(R.sun.color, a.sol); const base = Math.max(1.2, Math.min(5.2, R.sun.intensity)); R.sun.intensity += (base * a.sol[3] - R.sun.intensity) * f;
     c(R.hemi.color, a.hemi); c(R.hemi.groundColor, a.suelo); R.hemi.intensity += (a.hemi[3] * 1.15 - R.hemi.intensity) * f;
     if (R.fogObj) { c(R.fogObj.color, a.niebla); R.fogObj.density += (a.niebla[3] - R.fogObj.density) * f; }
@@ -34,4 +36,4 @@ export class Ambiente {
   }
   suelta() { if (this.R && this.exp0 != null) this.R.renderer.toneMappingExposure = this.exp0; }
 }
-const _c = new THREE.Color();
+const _c = new THREE.Color(), _d = new THREE.Vector3(), SOL_MIN = .77;
