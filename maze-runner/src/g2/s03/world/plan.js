@@ -95,15 +95,19 @@ export function makePlan(o) {
   rect(g1, cv - 4, Math.round(cr0), cv + 4, C.G, 'paso');
   // cruce ⇄ jardín (este)
   rect(Math.round(cr1), cv - 4, j0, cv + 4, C.G, 'paso');
-  // cruce → plaza (norte): hasta tocar el círculo
-  for (let v = Math.round(cc0) - 1; v >= 0; v--) {
-    let hit = false;
-    for (let u = cu - 4; u < cu + 4; u++) { if (Z[v * Iw + u] === zi('plaza')) hit = true; }
-    if (hit) break;
-    for (let u = cu - 4; u < cu + 4; u++) set(u, v, C.G, 'paso');
-  }
-  // reja sur de la plaza: las celdas del muro alto en el paso
-  const plazaGateS = gateThroughRing(out, P, Z, Iw, cu - 4, cu + 4, 'v', pu, pv, PR, 'plaza.sur', true);
+  // cruce → plaza: paso de 8 m que entra RADIAL en el círculo (la reja queda perpendicular al muro)
+  const thick = (ax, ay, bx, by, hw, c, z) => {
+    const L2 = Math.hypot(bx - ax, by - ay), nx = (bx - ax) / L2, ny = (by - ay) / L2;
+    for (let v = Math.floor(Math.min(ay, by) - hw - 1); v <= Math.ceil(Math.max(ay, by) + hw + 1); v++) for (let u = Math.floor(Math.min(ax, bx) - hw - 1); u <= Math.ceil(Math.max(ax, bx) + hw + 1); u++) {
+      const px = u + 0.5 - ax, py = v + 0.5 - ay, t = px * nx + py * ny, d = Math.abs(px * -ny + py * nx);
+      if (t >= -0.5 && t <= L2 + 0.5 && d < hw && Z[v * Iw + u] !== zi('plaza')) set(u, v, c, z);
+    }
+  };
+  const tS = Math.atan2(cc0 - pv, cu - pu);                       // hacia el cruce
+  const gS = { u: pu + Math.cos(tS) * (PR + 2.4), v: pv + Math.sin(tS) * (PR + 2.4) };
+  thick(gS.u, gS.v, gS.u + Math.cos(tS) * 4, gS.v + Math.sin(tS) * 4, 4, C.G, 'paso');
+  thick(gS.u + Math.cos(tS) * 3, gS.v + Math.sin(tS) * 3, cu, cc0 + 1, 4, C.G, 'paso');
+  const plazaGateS = gateThroughRing(out, P, Z, Iw, tS, pu, pv, PR, 'plaza.sur', true);
   // cruce → avenida (sur): el rastrillo del torno, cerrado hasta liberar el contrapeso
   rect(cu - 4, Math.round(cc1), cu + 4, AV0, C.G, 'paso');
   out.gates.push({ id: 'rastrillo', name: 'Rastrillo del Torno', u0: cu - 4, v0: AV0 - 2, u1: cu + 4, v1: AV0, open: 0, kind: 'portcullis' });
@@ -120,7 +124,7 @@ export function makePlan(o) {
   // plaza → salón (este): atajo de vuelta que se abre al vencer al Guardián
   const pe0 = pv - 4, pe1 = pv + 4;
   rect(Math.round(pu + PR), pe0, HALL0, pe1, C.G, 'paso');
-  gateThroughRing(out, P, Z, Iw, pe0, pe1, 'u', pu, pv, PR, 'plaza.este', false);
+  gateThroughRing(out, P, Z, Iw, Math.atan2(pv - pv, 1), pu, pv, PR, 'plaza.este', false);
 
   // ---------------------------------------------------------------- refugio oculto
   const r0 = Math.max(U(62), Math.round(pu + PR + 5)), r1 = Math.min(HALL0 - 5, r0 + 18), rv0 = 11, rv1 = Math.min(pe0 - 5, 25);
@@ -215,7 +219,7 @@ export function makePlan(o) {
   if (j0 - cr1 >= 6) bridge('jardin.puente', 'jardin', bu2, cv - 5, bu2 + 5, cv + 5, 'v');
   // el gran puente sobre la avenida (con pila central)
   const bav = U(60);
-  bridge('avenida.puente', 'avenida', bav, AV0 - 1, bav + 6, AV1 + 1, 'v', [{ u0: bav + 1.5, v0: avc - 1.5, u1: bav + 4.5, v1: avc + 1.5 }]);
+  bridge('avenida.puente', 'avenida', bav, AV0 - 1, bav + 6, AV1 + 1, 'v', [{ u0: bav, v0: avc - 1, u1: bav + 6, v1: avc + 1 }]);   // pila central = jamba de los dos arcos
   // sobre el salón, del oeste al adarve del muro este, al sur del portón
   const bh = Math.min(Ih - 10, Math.max(8, gv + 7));
   if (Math.abs(bh - gv) > 5 && bh + 5 < Ih) bridge('brecha.puente', 'brecha', HALL0 - 1, bh, Iw + 1, bh + 5, 'u');
@@ -229,15 +233,15 @@ export function makePlan(o) {
   return out;
 }
 
-/** Abre un paso de reja en el muro alto de la plaza: celdas TW del anillo entre a0..a1 (en u si axis 'v', en v si 'u'). */
-function gateThroughRing(out, P, Z, Iw, a0, a1, axis, pu, pv, PR, id, startOpen) {
+/** Abre un paso de reja de 8 m en el muro alto de la plaza, en la dirección `ang` (radial). */
+function gateThroughRing(out, P, Z, Iw, ang, pu, pv, PR, id, startOpen) {
   const cells = [];
-  const Ih = P.length / Iw;
+  const Ih = P.length / Iw, cx = Math.cos(ang), cy = Math.sin(ang);
   for (let v = 0; v < Ih; v++) for (let u = 0; u < Iw; u++) {
-    const inBand = axis === 'v' ? u >= a0 && u < a1 && v > pv : v >= a0 && v < a1 && u > pu;
-    if (!inBand) continue;
-    const d = Math.hypot(u + 0.5 - pu, v + 0.5 - pv);
-    if (d > PR - 0.5 && d <= PR + 2.7) { if (P[v * Iw + u] === C.TW || P[v * Iw + u] === C.TR) { P[v * Iw + u] = C.GATE; cells.push([u, v]); } }
+    const px = u + 0.5 - pu, py = v + 0.5 - pv, along = px * cx + py * cy, perp = Math.abs(-px * cy + py * cx);
+    if (along <= 0 || perp >= 4) continue;
+    const d = Math.hypot(px, py);
+    if (d > PR - 0.5 && d <= PR + 2.7) { P[v * Iw + u] = C.GATE; cells.push([u, v]); }
   }
   if (!cells.length) return null;
   let u0 = 1e9, v0 = 1e9, u1 = -1e9, v1 = -1e9;

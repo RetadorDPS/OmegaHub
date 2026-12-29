@@ -314,6 +314,13 @@ export function buildS03(w, K) {
     const ft = add({ k: PK.PLAT, x0: R.x0, y0: R.y0, x1: R.x1, y1: R.y1, h: H1, under: s.under, style: 'balcon', vert: 'puente', g2k: 'puente' });
     const piers = [];
     for (const p of s.piers) { const q = rW(p.u0, p.v0, p.u1, p.v1); piers.push(add({ k: PK.PLAT, ...q, h: H1, style: 'balcon', g2k: 'pila' }).id); }
+    // jambas de los extremos (1 m, todo el fondo del tablero): lo que se ve macizo también choca
+    {
+      const along = R.x1 - R.x0 >= R.y1 - R.y0 ? 'x' : 'y';
+      const ends = along === 'x' ? [{ x0: R.x0, x1: R.x0 + 1, y0: R.y0, y1: R.y1 }, { x0: R.x1 - 1, x1: R.x1, y0: R.y0, y1: R.y1 }]
+        : [{ x0: R.x0, x1: R.x1, y0: R.y0, y1: R.y0 + 1 }, { x0: R.x0, x1: R.x1, y0: R.y1 - 1, y1: R.y1 }];
+      for (const q of ends) piers.push(add({ k: PK.PLAT, ...q, h: H1, style: 'balcon', g2k: 'pila', jamba: true }).id);
+    }
     for (let y = Math.floor(R.y0); y < Math.ceil(R.y1); y++) for (let x = Math.floor(R.x0); x < Math.ceil(R.x1); x++) if (inB(x, y)) BRIDGE[bi(x, y)] = 1;
     bridges.push({ id: s.id, zone: s.zone, axis: flip && s.axis === 'v' ? 'v' : s.axis, ...R, h: H1, under: s.under, feat: ft.id, piers });
   }
@@ -436,11 +443,21 @@ export function buildS03(w, K) {
   // ------------------------------------------------------------ rejas y secretos (cerrados = muro)
   const gates = plan.gates.map((q) => ({ ...q, ...rW(q.u0, q.v0, q.u1, q.v1), cells: null }));
   const secrets = plan.secrets.map((q) => ({ ...q, ...rW(q.u0, q.v0, q.u1, q.v1) }));
-  for (const q of gates) {
+  plan.gates.forEach((pg, n) => {
+    const q = gates[n];
     q.cells = [];
-    for (let y = q.y0; y < q.y1; y++) for (let x = q.x0; x < q.x1; x++) if (inB(x, y)) q.cells.push(y * W + x);
-    q.blocking = q.kind !== 'grate' || !q.open;
-  }
+    if (pg.cells) for (const [u, v] of pg.cells) { const p = toW(u, v); q.cells.push(p.y * W + p.x); }
+    else for (let y = q.y0; y < q.y1; y++) for (let x = q.x0; x < q.x1; x++) if (inB(x, y)) q.cells.push(y * W + x);
+  });
+  for (const q of secrets) { q.cells = []; for (let y = q.y0; y < q.y1; y++) for (let x = q.x0; x < q.x1; x++) if (inB(x, y)) q.cells.push(y * W + x); }
+  // rejas, rastrillo y grietas: cerrado = muro (choca, tapa la vista y el sonido); abierto = suelo
+  const setPass = (q, open, hh) => {
+    q.open = open ? 1 : 0;
+    for (const i of q.cells) { g[i] = open ? T.FLOOR : T.WALL; if (!open) WH[i] = Math.round(hh * 16); }
+    w.flowStampId = (w.flowStampId || 0) + 1;    // los campos de flujo cacheados ya no valen
+  };
+  for (const q of gates) setPass(q, q.open, q.kind === 'portcullis' ? 6.4 : WALL_H.plaza);
+  for (const q of secrets) setPass(q, q.open, WALL_H.refugio);
 
   // ------------------------------------------------------------ trazado del contrato (zonas, piezas, anclas)
   const anchors = plan.anchors.map((a) => { const p = toW(a.u, a.v); return { id: a.id, zone: a.zone, kind: a.kind, x: p.x + (a.u % 1), y: p.y + (flip ? -(a.v % 1) : a.v % 1), h: 0, yaw: flip && a.yaw != null ? Math.PI - a.yaw : a.yaw ?? 0, surfaceId: 'suelo' }; });
@@ -465,6 +482,11 @@ export function buildS03(w, K) {
     stairIdx(i) { const x = i % W, y = (i / W) | 0; return inB(x, y) && STAIR[bi(x, y)] > 0; },
     ownedIdx(i) { const x = i % W, y = (i / W) | 0; return inB(x, y) && OWN[bi(x, y)] === 1; },
     has(i) { return cells.has(i); },
+    /** abre o cierra una reja, el rastrillo o una grieta; devuelve true si cambió */
+    setGate(id, open) {
+      const q = gates.find((t) => t.id === id) || secrets.find((t) => t.id === id); if (!q || !!q.open === !!open) return false;
+      setPass(q, open, q.kind === 'portcullis' ? 6.4 : q.kind === 'grate' ? WALL_H.plaza : WALL_H.refugio); return true;
+    },
   };
 
   // piezas del contrato: terrazas, muros altos, pretiles, escaleras, puentes, agua y accesorios (anclas)
