@@ -124,15 +124,16 @@ p95 (33,3 ms ligero, 16,7 ms alto) siguen SIN comprobar.**
 
 | | Alto | Ligero |
 |---|---|---|
-| Vista, ms por fotograma (mediana / p95), vueltas 2 y 3 | 0,1 / 0,2 | 0,0 / 0,2 |
-| Fotograma entero de JavaScript (mediana / p95), vueltas 2 y 3 | 0,9–1,1 / 3,3–3,4 | 0,8 / 2,8–3,0 |
-| Llamadas de dibujo (mediana / p95) | 95–98 / 110–113 | 101 / 115 |
-| Triángulos, miles (mediana / p95) | 352 / 406 | 239 / 288 |
-| Texturas (máximo) | 165 | 170 |
-| Carga en frío hasta jugar | 25,3 s | 25,4 s |
+| Vista, ms por fotograma (mediana / p95), vueltas 2 y 3 | 0,1 / 0,2 | 0,1 / 0,2 |
+| Fotograma entero de JavaScript (mediana / p95), vueltas 2 y 3 | 0,9 / 2,9–3,2 | 0,8–0,9 / 2,9–3,0 |
+| Llamadas de dibujo (mediana / p95) | 100 / 115–117 | 106 / 119 |
+| Triángulos, miles (mediana / p95) | 352–353 / 416–418 | 239–243 / 287 |
+| Texturas (máximo) | 169 | 170 |
+| Carga en frío hasta jugar | 23,0 s | 22,7 s |
 
-- **Primera vuelta:** la primera losa cuesta 64–117 ms de una vez, durante la entrada. Al llegar de golpe hay hasta 14 ms por fotograma
-  durante 1,5 s. Andando, el peor paso fue de 11 ms.
+- Repetidas con A5.1, habitantes y mandos completos: 5 llamadas de dibujo más que en la entrega anterior.
+- **Primera vuelta:** la primera losa cuesta 74–78 ms de una vez, durante la entrada. Al llegar de golpe a una zona nueva hay hasta 28 ms por
+  fotograma durante 1–1,5 s (antes 14; dos medidas a la vez en la misma máquina). Es lo que más puede notarse en un teléfono.
 - **Optimizado:** ligero no se activaba nunca y dibujaba lo mismo que alto (385 mil de mediana); alto pasó de 389 a 352 mil.
 - La carga en frío es con SwiftShader y dos pruebas a la vez: no representa a un teléfono.
 
@@ -143,7 +144,7 @@ p95 (33,3 ms ligero, 16,7 ms alto) siguen SIN comprobar.**
   `medidas/capturas-1234.json`. Se repiten con `tools/g2-s03/juego.mjs` (`?p=avenida&mandos=1&noche=0`), 867×390 y 693×390 a DPR 2.
 - `aviso-criatura-real.jpg`: aviso sobre una criatura del juego. `guardian-real.jpg`, `habitantes-reales.jpg` y `mandos-y-farol.jpg`: ver el último apartado.
 - Revisadas a ojo también las semillas 44 y 227 (día) y 778 (noche), sin errores de página; no se guardan aquí.
-- El minimapa sale negro porque en estas capturas no corre `game.update`; en partida se rellena (`aviso-criatura-real.jpg`).
+- Repetidas con la partida en marcha: minimapa, mensajes, habitantes y farol son los reales.
 
 ## Diferencias con las láminas y pendiente
 
@@ -196,14 +197,16 @@ Sobre `72a0e19` (A5.1). Todo en Chrome sin pantalla con SwiftShader; **nada en u
 - **De noche el corredor se perdía en el suelo** lejos de los braseros, y el farol no alumbraba la piedra. Ahora sí, como en la lámina 5.
 - **Barra del jefe** sobre la brújula y el objetivo: le ceden el sitio. Los mensajes van en una franja baja (dos como mucho, uno con jefe).
 - **Leopardo dorado** sólo en la Ciudadela, y juncos con forma de mata en vez de bloque.
-- El cuerpo del Guardián se descarga con la vista, para acortar el rato en que se ve el provisional.
+- **A 16:9** los mensajes quedaban bajo Saltar y «Más» tapaba el objetivo: ahora se mide el hueco libre.
+- **El Guardián ya no aparece como araña** mientras se carga: su cuerpo se pide con la vista y el provisional se oculta hasta 5 s.
 
 | Prueba | Resultado |
 |---|---|
 | `tools/g2-s03/duelo.mjs` · 60 s de pelea sin tocar nada | 24 ataques: 0° de desvío, ninguno sin aviso, nunca dos zonas |
 | `tools/g2-s03/acciones.mjs` · toques reales en la partida | Bien: cada botón ≥ 44 px, sin nada encima, y cambia lo que debe en el juego |
 | `mandos.mjs` · `partida.mjs` 1234 y 778 · `test-juego` | Bien |
-| `test-vida` · `test-rutas` (80) · `test-partidas` · `test-grips` (34/34) · `test-sectors` | Bien (antes de añadir Saltar, Farol y Más) |
+| `test-vida` · `test-rutas` (80) · `test-partidas` | Bien |
+| `test-grips` (34/34) · `test-sectors` | Bien (antes de añadir Saltar, Farol y Más, que no tocan agarres ni mundo) |
 | `test-oldsave` contra producción `0818c06` | Bien, con la prueba actualizada (abajo) |
 
 **Dos pruebas cambiadas, para que lo revises**
@@ -215,12 +218,10 @@ Sobre `72a0e19` (A5.1). Todo en Chrome sin pantalla con SwiftShader; **nada en u
 **Para Claude 1**
 - `emitAction` puede traer ids nuevos (`jump`, `lamp`, `rapido:*`). `aplicaAccion` ya los resuelve: no tienes que cambiar nada.
 - De noche entran Grievers del laberinto en la Ciudadela (visto un escupidor en el cruce). ¿Es intencionado?
-- `ExpeditionModel` enseña una araña mientras se carga el cuerpo del Guardián. Con la carga adelantada no se ha vuelto a ver, pero sería más
-  seguro ocultar el provisional.
 
 Evidencia: `guardian-real.jpg`, `habitantes-reales.jpg` (colocados junto a su sitio con el `_unpark` del juego, no es un encuentro espontáneo),
 `mandos-y-farol.jpg` y `medidas/duelo-1234.txt`.
 
 ### Siguiente paso exacto
-Repetir las seis capturas comparadas y `medida.mjs` con A5.1 y estos cambios: las publicadas arriba son anteriores al farol y a los habitantes.
-Sigue pendiente: teléfono físico, sonido de oído, movimiento reducido en la partida real y charcos del cruce de día.
+Integrar esta rama y probarla en un Android físico: fluidez, temperatura, tacto y sonido. Desde aquí no puedo hacerlo.
+Después, por mi parte: bajar el coste de entrar en una zona nueva, charcos del cruce de día y movimiento reducido en la partida real.
