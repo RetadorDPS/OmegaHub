@@ -8,6 +8,7 @@
    strike  → estela del arma (cian la del jugador, brasa la del Guardián) · impact → chispa, polvo, agua o tela según surfaceId.
    Cada criatura tiene su firma: forma + contorno + dibujo interior, nunca sólo color. */
 import * as THREE from '../../../../vendor/three.module.js';
+import { formaDe, hasta, viva } from './ataques.js';
 
 const NA = 32, NR = 14, HUECOS = 6;
 /** firma por criatura: e = dibujo interior, c = color */
@@ -15,7 +16,7 @@ export const FIRMAS = {
   jefe: { e: 0, c: [1, .085, .03] }, lancero: { e: 1, c: [1, .36, .06] }, cadena: { e: 2, c: [1, .16, .05] }, lobo: { e: 3, c: [1, .60, .14] }, leopardo: { e: 4, c: [1, .80, .22] }, minotauro: { e: 5, c: [1, .20, .08] },
 };
 /** familia de un actor a partir de su especie o variante */
-export function familia(a) { const s = String(a?.species || a?.kind || a?.spec || a?.variant || a?.id || a || '').toLowerCase(); return /guardian|jefe|boss|custodio/.test(s) ? 'jefe' : /lanc|asta|lance/.test(s) ? 'lancero' : /leopard|lince|depredador|puma/.test(s) ? 'leopardo' : /lobo|wolf|licantrop|hombre/.test(s) ? 'lobo' : /minotaur|toro|bruto|golem/.test(s) ? 'minotauro' : 'lobo'; }
+export function familia(a) { const s = (a && typeof a === 'object' ? [a.species, a.kind, a.spec, a.variant, a.species ?? a.kind ?? a.variant ?? a.id].join(' ') : String(a || '')).toLowerCase(); return /guardian|jefe|boss|custodio/.test(s) ? 'jefe' : /lanc|asta|lance/.test(s) ? 'lancero' : /leopard|lince|depredador|puma/.test(s) ? 'leopardo' : /lobo|wolf|licantrop|hombre/.test(s) ? 'lobo' : /minotaur|toro|bruto|golem/.test(s) ? 'minotauro' : 'lobo'; }
 
 const VA = `attribute vec3 aD; varying vec3 vD; varying float vF; void main(){ vD = aD; vec4 mv = modelViewMatrix * vec4(position, 1.); vF = -mv.z; gl_Position = projectionMatrix * mv; }`;
 const FA = `uniform float uK, uT, uFin, uR, uE, uAn, uAl, uIn, uFl; uniform vec3 uC; uniform sampler2D uDet; varying vec3 vD; varying float vF;
@@ -42,12 +43,14 @@ class Aviso {
   }
   /** e = evento; fam = familia del actor; ahora = reloj de la vista */
   pon(e, fam, ahora, choca) {
-    this.e = e; this.actor = e.actorId; this.t0 = ahora + (e.delay || 0); this.dur = Math.max(.12, e.duration || .9); this.cae = 0; this.zona = e.zone; const forma = this.forma = e.shape || (e.arc ? 'fan' : e.width ? 'line' : 'circle'), F = FIRMAS[forma === 'chain' ? 'cadena' : fam] || FIRMAS.lobo, R = e.radius || 3, h = (e.h || 0) + .075, yaw = e.yaw || 0, fx = -Math.sin(yaw), fy = Math.cos(yaw), lx = fy, ly = -fx, p = this.P.array, d = this.D.array, ini = e.inner || 0;
+    this.e = e; this.fam = fam; this.actor = e.actorId; this.t0 = ahora + (e.delay || 0); this.dur = Math.max(.12, e.duration || .9); this.cae = 0; this.zona = e.zone; const forma = this.forma = e.shape || (e.arc ? 'fan' : e.width ? 'line' : 'circle'), F = FIRMAS[forma === 'chain' ? 'cadena' : fam] || FIRMAS.lobo, R = e.radius || 3, h = (e.h || 0) + .075, yaw = e.yaw || 0, fx = -Math.sin(yaw), fy = Math.cos(yaw), lx = fy, ly = -fx, p = this.P.array, d = this.D.array, ini = e.inner || 0;
     const alcance = (x, y, dx, dy, L) => { if (!choca) return L; for (let q = ini + .15; q < L; q += .2) if (choca(x + dx * q, y + dy * q, e.h || 0)) return Math.max(ini, q - .12); return L; }; let i3 = 0;
     for (let i = 0; i <= NA; i++) { const s = i / NA, c = s * 2 - 1; let ox = e.x, oy = e.y, dx, dy, an = null; if (forma === 'line' || forma === 'chain') { const w = (e.width || 1.2) / 2; ox += lx * c * w; oy += ly * c * w; dx = fx; dy = fy; } else { an = forma === 'circle' ? Math.PI * c : (e.arc || Math.PI * .6) / 2 * c; dx = fx * Math.cos(an) + lx * Math.sin(an); dy = fy * Math.cos(an) + ly * Math.sin(an); }
-      const L = alcance(ox, oy, dx, dy, R); for (let j = 0; j <= NR; j++) { const q = ini + (L - ini) * j / NR; p[i3] = ox + dx * q; p[i3 + 1] = h; p[i3 + 2] = oy + dy * q; d[i3] = forma === 'circle' ? 9 : an != null ? (1 - Math.abs(c)) * (e.arc || 1.9) / 2 * q : (1 - Math.abs(c)) * (e.width || 1.2) / 2; d[i3 + 1] = q; d[i3 + 2] = c; i3 += 3; } }
+      const M = e.polar ? Math.max(ini + .05, hasta(e.polar, an)) : R, L = alcance(ox, oy, dx, dy, M); for (let j = 0; j <= NR; j++) { const q = ini + (L - ini) * j / NR; p[i3] = ox + dx * q; p[i3 + 1] = h; p[i3 + 2] = oy + dy * q; d[i3] = forma === 'circle' ? 9 : an != null ? (1 - Math.abs(c)) * (e.arc || 1.9) / 2 * q : (1 - Math.abs(c)) * (e.width || 1.2) / 2; d[i3 + 1] = q * R / M; d[i3 + 2] = c; i3 += 3; } }
     this.P.needsUpdate = this.D.needsUpdate = true; const u = this.u; u.uR.value = R; u.uIn.value = ini; u.uE.value = e.style ?? (forma === 'circle' && fam !== 'jefe' && fam !== 'minotauro' ? 4 : F.e); u.uC.value.setRGB(...F.c); u.uFl.value = 0; u.uFin.value = 1; u.uK.value = 0; this.m.visible = !(e.delay > 0);
   }
+  /** la criatura sigue girando hacia el corredor hasta comprometerse: la zona gira con ella, sin reiniciar la cuenta */
+  sigue(n, choca) { const e = this.e; if (this.cae || n.kind !== e.kind || Math.abs(n.x - e.x) + Math.abs(n.y - e.y) + Math.abs(n.radius - e.radius) + 2 * Math.abs(Math.sin((n.yaw - (e.yaw || 0)) / 2)) < .04) return; const { t0, dur } = this; this.pon({ ...e, ...n, delay: 0 }, this.fam, 0, choca); this.t0 = t0; this.dur = dur; }
   suelta(rap = 5) { if (this.e && !this.cae) this.cae = rap; }
   golpe() { this.dado = true; }
   avanza(t, dt, reducido) {
@@ -104,6 +107,8 @@ export class Combate {
   chispas(x, h, y, yaw, n, f = 1) { const fx = Math.sin(yaw || 0), fy = -Math.cos(yaw || 0); for (let i = 0; i < n; i++) this.mota(x, h, y, .05 + .04 * Math.random(), 0, (fx * 1.6 + this._r(2.6)) * f, (1.2 + 2.6 * Math.random()) * f, (fy * 1.6 + this._r(2.6)) * f, .22 + .32 * Math.random()); }
   gotas(x, h, y, n, f = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283; this.mota(x, h + .05, y, .035 + .035 * Math.random(), 2, Math.cos(a) * f * (.4 + Math.random()), f * (1.4 + 1.5 * Math.random()), Math.sin(a) * f * (.4 + Math.random()), .35 + .25 * Math.random()); } }
   evento(e, F) {
+    // sin forma declarada, la zona sale del ataque que la criatura está haciendo de verdad
+    if ((e.type === 'windup' || e.type === 'strike') && !e.shape && e.actorId !== 'player') { const n = formaDe(viva(this.v.ctx.game, e.actorId)); if (n) e = { ...e, arc: undefined, width: undefined, ...n, viva: true }; }
     const T = this.t, fam = familia(F.actores.get(e.actorId) || e.species || e.actorId), propio = e.actorId === 'player' || e.actorId === F.player?.id, k = this.v.fino ? 1 : .5, h = e.h || 0, clave = e.id != null ? e.type + ':' + e.id : null; if (clave) { if (this.vistos.has(clave)) return false; this.vistos.set(clave, T); } this.esp = e.delay || 0;
     switch (e.type) {
       case 'windup': { if (propio) break; const ya = this.avisos.find((a) => a.e && a.actor === e.actorId && a.e.id === e.id); let a = ya || this.avisos.find((q) => !q.e); if (!a) a = this.avisos.reduce((p, q) => (q.t0 < p.t0 ? q : p)); a.pon({ zone: F.zone, ...e }, fam, T, this.v.layout?.choca); break; }
@@ -122,8 +127,8 @@ export class Combate {
   tiembla(f, F) { if (!F.reducedMotion) this.sacudida = Math.max(this.sacudida, f); }
   corta(actor, id) { for (const a of this.avisos) if (a.e && a.actor === actor && (id == null || a.e.id === id)) a.suelta(9); }
   update(F, dt, t) {
-    this.t = t; this.lote.material.uniforms.uT.value = t; F.actores = new Map((F.actors || []).map((a) => [a.id, a])); const hay = F.actors?.length;
-    for (const a of this.avisos) if (a.e) { const q = F.actores.get(a.actor); if (hay && (!q || q.dead || q.interrupted || (q.atk === null && t > a.t0 + .12))) a.suelta(9); if (F.zone && a.zona && F.zone !== a.zona) a.suelta(9); if (F.player && Math.abs((F.player.h || 0) - (a.e.h || 0)) > 2.2) a.suelta(9); a.avanza(t, dt, F.reducedMotion); }
+    this.t = t; this.lote.material.uniforms.uT.value = t; F.actores = new Map((F.actors || []).map((a) => [a.id, a])); const hay = Array.isArray(F.actors);
+    for (const a of this.avisos) if (a.e) { const q = F.actores.get(a.actor), g = a.e.viva && viva(this.v.ctx.game, a.actor); if (g && g.atk?.phase === 'wind') { const n = formaDe(g); if (n) a.sigue(n, this.v.layout?.choca); } else if (a.e.viva && (!g || g.dead || !g.active || !g.atk)) a.suelta(9); if (hay && (!q || q.dead || q.interrupted || (q.atk === null && t > a.t0 + .12))) a.suelta(9); if (F.zone && a.zona && F.zone !== a.zona && !(g && g.atk)) a.suelta(9); if (F.player && Math.abs((F.player.h || 0) - (a.e.h || 0)) > 2.2) a.suelta(9); a.avanza(t, dt, F.reducedMotion); }
     for (const e of this.estelas) e.avanza(t); this.lote.visible = t < this.fin; this.sacudida = Math.max(0, this.sacudida - dt * 2.6); if (this.vistos.size > 200) for (const [k, q] of this.vistos) if (t - q > 6) this.vistos.delete(k);
   }
   limpia() { this.g0?.quita(); for (const a of this.avisos) a.quita(); for (const e of this.estelas) { e.viva = false; e.m.visible = false; } this.vistos.clear(); this.fin = -1; this.lote.visible = false; this.G.attributes.iT.array.fill(-99); this.G.attributes.iT.needsUpdate = true; }
