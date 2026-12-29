@@ -216,6 +216,15 @@ export class Minimap {
   }
 
   draw(game, opts = {}) {
+    // G2 · S03: lo que aún es secreto (el refugio antes de la grieta) no se dibuja, pero lo cartografiado no se borra
+    const hide = game.s03?.hiddenCells?.(), sv = this.seen[0];
+    if (!hide?.length) return this._draw(game, opts);
+    const keep = new Uint8Array(hide.length);
+    for (let j = 0; j < hide.length; j++) { keep[j] = sv[hide[j]]; sv[hide[j]] = 0; }
+    try { return this._draw(game, opts); } finally { for (let j = hide.length - 1; j >= 0; j--) sv[hide[j]] = keep[j]; }
+  }
+
+  _draw(game, opts = {}) {
     const full = !!opts.full;
     const labels = !!opts.labels;
     // EXP-01B §12: el mapa grande puede ver otro piso (opts.floor); el corredor sólo se dibuja en el suyo

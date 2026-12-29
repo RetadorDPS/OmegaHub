@@ -19,6 +19,7 @@ import { portada } from './portada06.js';
 
 import {layout054} from './recintos.js';
 import { g2s03For } from './g2/s03/world/version.js';
+import { S03Sector } from './g2/s03/world/sector.js';
 import { rollLoot, rollLootAt, countKill } from './loot.js';
 import { physicalLoot, collector, dropLoot, takeBag } from './lootdrop.js';
 import { stageAt } from './data/territory.js';
@@ -411,6 +412,7 @@ export class Game {
     try { this.explore.generate(); } catch (e) { console.warn('explore.generate', e); }
     // M5B: cofres en alto, miradores, hogueras y marcas personales del mapa
     this.pk = new PkGame(this); this.pkTaken = {}; this.markers = [];
+    this.g2 = { s03: { found: {}, visits: 0 } }; this.s03 = new S03Sector(this);   // G2 · S03: estado de la Ciudadela
     this._pkSettle();
     this.rain = 0; this.weather = { next: 140 + Math.random() * 200, until: 0, on: false, thunderT: 8 };
     this.reshuffled = null; this.reshuffleNews = null; this.reshuffleNight = -1; this.exitRevealed = false; this.outro = null;
@@ -1160,6 +1162,7 @@ export class Game {
       this.on.talk?.(this.camp.talk(this, v));
       return;
     }
+    if (this.s03?.interact()) return;      // G2 · S03: grieta, refugio, contrapeso, torno, anillos…
     if (this.legacy?.interact()) return;   // M6B-2: sala antigua, sello, montacargas, escalera de vuelta
     if (this.refugios?.interact()) return;   // EXP-01B §7: examinar o reparar un refugio
     if (this.pk?.interact()) return;    // M5B: cofres en alto, descansar junto al fuego
@@ -1907,6 +1910,7 @@ export class Game {
     this.syncGear();
     if (p.shieldUpT > 0) p.shieldUpT = Math.max(0, p.shieldUpT - dt);
     lampTick(this, dt);   // M6A (complemento): consumo del farol
+    this.s03?.update(dt);
     this.renderer?.g2?.preUpdate(this, dt);   // G2-S03: en la Ciudadela el joystick es relativo a la pantalla
     p.update(dt, inp, this);
     // velocidad suavizada (el Escupidor apunta a donde vas a estar)
@@ -2405,7 +2409,7 @@ export class Game {
     else if (ct === T.HATCH_DOWN) hint = 'Pulsa ⚡ para bajar al subsuelo';
     else if (ct === T.HATCH_UP) hint = 'Pulsa ⚡ para subir a la superficie';
     else if (ct === T.EXIT || this.nearSeqPanel()) hint = `Pulsa ⚡ para usar el panel del Agujero (secuencia ${this.seq.knownCount()}/6)`;
-    else hint = this.companion?.hint(p) || this.refugios?.hint() || this.pk?.hint() || this.explore?.hint(p) || this.disc?.hint() || this.fauna?.hint() || this.wx?.hint() || '';
+    else hint = this.s03?.hint() || this.companion?.hint(p) || this.refugios?.hint() || this.pk?.hint() || this.explore?.hint(p) || this.disc?.hint() || this.fauna?.hint() || this.wx?.hint() || '';
     if (e.interactHint) { e.interactHint.textContent = hint; e.interactHint.classList.toggle('hidden', !hint); }
 
     if (e.threat) {

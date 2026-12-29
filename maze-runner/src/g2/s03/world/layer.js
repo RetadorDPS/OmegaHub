@@ -185,20 +185,32 @@ export function buildS03(w, K) {
   // (se anda por abajo entre pilares y por arriba sobre el adarve: dos superficies, una encima de otra)
   const ARC = new Uint8Array(bw * bh);
   let rondaMouths = 0;
-  const ARC_W = 8, PIER = 6;
+  const ARC_W = 10, PIER = 6;
   const arcZones = new Set(['avenida', 'cruce', 'galerias', 'brecha', 'paso', 'jardin'].map(ZN));
+  const ARCZ = new Uint8Array(bw * bh);     // calle a la que da cada soportal
   {
-    const d = new Uint8Array(bw * bh).fill(255), q = [];
-    for (let y = iy0; y < iy0 + Ih; y++) for (let x = ix0; x < ix0 + Iw; x++) { const k = bi(x, y); if (CODE[k] === C.G && arcZones.has(ZONE[k])) { d[k] = 0; q.push(k); } }
-    for (let h = 0; h < q.length; h++) {
-      const k = q[h], x = bx0 + (k % bw), y = by0 + ((k / bw) | 0);
-      if (d[k] >= ARC_W) continue;
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const nx = x + dx, ny = y + dy; if (!inI(nx, ny)) continue;
-        const nk = bi(nx, ny); if (CODE[nk] !== C.TR || d[nk] !== 255 || nearComp[nk]) continue;
-        d[nk] = d[k] + 1; ARC[nk] = 1; q.push(nk);
+    // un soportal es la fachada de UNA calle: no une por debajo lo que separan las rejas (el rastrillo, la plaza, el refugio)
+    // cada celda de masa va a la calle más cercana; donde dos calles que deben quedar separadas están casi a
+    // la misma distancia (|dA − dB| ≤ 1) se deja un tabique macizo, así sus soportales nunca se tocan
+    const best = new Uint8Array(bw * bh).fill(255), bestZ = new Uint8Array(bw * bh), second = new Uint8Array(bw * bh).fill(255), secondZ = new Uint8Array(bw * bh);
+    // sólo se separan las calles que una reja tiene que separar: la avenida del cruce y del paso del rastrillo
+    const AV = ZN('avenida'), apart = (a, b) => (a === AV && (b === ZN('cruce') || b === ZN('paso'))) || (b === AV && (a === ZN('cruce') || a === ZN('paso')));
+    for (const z of arcZones) {
+      const d = new Uint8Array(bw * bh).fill(255), q = [];
+      for (let y = iy0; y < iy0 + Ih; y++) for (let x = ix0; x < ix0 + Iw; x++) { const k = bi(x, y); if (CODE[k] === C.G && ZONE[k] === z) { d[k] = 0; q.push(k); } }
+      for (let h = 0; h < q.length; h++) {
+        const k = q[h], x = bx0 + (k % bw), y = by0 + ((k / bw) | 0);
+        if (d[k] >= ARC_W + 2) continue;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx, ny = y + dy; if (!inI(nx, ny)) continue;
+          const nk = bi(nx, ny); if (CODE[nk] !== C.TR || d[nk] !== 255 || nearComp[nk]) continue;
+          d[nk] = d[k] + 1; q.push(nk);
+          if (d[nk] < best[nk]) { if (bestZ[nk] && apart(bestZ[nk], z) && best[nk] < second[nk]) { second[nk] = best[nk]; secondZ[nk] = bestZ[nk]; } best[nk] = d[nk]; bestZ[nk] = z; }
+          else if (apart(bestZ[nk], z) && d[nk] < second[nk]) { second[nk] = d[nk]; secondZ[nk] = z; }
+        }
       }
     }
+    for (let k = 0; k < bw * bh; k++) if (best[k] <= ARC_W && second[k] - best[k] > 1) { ARC[k] = 1; ARCZ[k] = bestZ[k]; }
     for (let k = 0; k < bw * bh; k++) if (ARC[k]) {
       const x = k % bw, y = (k / bw) | 0;
       if (x % PIER === 3 && y % PIER === 3) { ARC[k] = 2; continue; }      // pilar: macizo del suelo al adarve
@@ -210,7 +222,11 @@ export function buildS03(w, K) {
     const nodeAt = (i, j) => ({ x: ix0 + i * P + 2, y: iy0 + j * P + 2 });
     const ok = new Uint8Array(nx * ny);
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const p = nodeAt(i, j); ok[j * nx + i] = solidBox(p.x, p.y, p.x + CW, p.y + CW) ? 1 : 0; }
-    const carve = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = bi(x, y); ARC[k] = 3; SOLID[k] = 0; OWN[k] = 0; } };
+    // a qué calle se abre una celda (0 = a ninguna): suelo con zona o soportal de una zona
+    const opensTo = (x, y) => { let z = 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!inB(X, Y)) continue; const k = bi(X, Y); const zz = ARC[k] === 1 ? ARCZ[k] : (CODE[k] === C.G || CODE[k] === C.WS || CODE[k] === C.GATE || CODE[k] === C.SEC) ? (ZONE[k] || 0) : 0; if (zz && z && zz !== z) return -1; if (zz) z = zz; } return z; };
+    let rootZ = 0;
+    const fits = (x0, y0, x1, y1) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { if (ARC[bi(x, y)] === 3) continue; const z = opensTo(x, y); if (z < 0 || (z && rootZ && z !== rootZ)) return false; if (z && !rootZ) rootZ = z; } return true; };
+    const carve = (x0, y0, x1, y1) => { if (!fits(x0, y0, x1, y1)) return false; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = bi(x, y); ARC[k] = 3; SOLID[k] = 0; OWN[k] = 0; } return true; };
     // entradas: un nodo junto a un soportal o a la calle
     const touches = (p) => { for (let y = p.y - 1; y <= p.y + CW; y++) for (let x = p.x - 1; x <= p.x + CW; x++) { if (!inI(x, y)) continue; const k = bi(x, y); if ((ARC[k] === 1) || (CODE[k] === C.G && arcZones.has(ZONE[k]))) return true; } return false; };
     const seen = new Uint8Array(nx * ny), order = [];
@@ -220,7 +236,7 @@ export function buildS03(w, K) {
     for (const [si, sj] of order) {
       if (seen[sj * nx + si] || !touches(nodeAt(si, sj))) continue;
       // árbol desde una entrada (DFS aleatorio)
-      const st = [[si, sj]]; seen[sj * nx + si] = 1; const p0 = nodeAt(si, sj); carve(p0.x, p0.y, p0.x + CW, p0.y + CW);
+      rootZ = 0; const p0 = nodeAt(si, sj); if (!carve(p0.x, p0.y, p0.x + CW, p0.y + CW)) continue; const st = [[si, sj]]; seen[sj * nx + si] = 1;
       // abre la entrada hacia el soportal
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { for (let t = 1; t <= P; t++) { const x = p0.x + 1 + dx * (1 + t), y = p0.y + 1 + dy * (1 + t); if (!inI(x, y)) break; const k = bi(x, y); if (ARC[k] === 1 || CODE[k] !== C.TR) { if (ARC[k] === 1 || (CODE[k] === C.G && arcZones.has(ZONE[k]))) { const ax = Math.min(p0.x + 1 + dx * 2, x), ay = Math.min(p0.y + 1 + dy * 2, y); carve(dx ? Math.min(p0.x + (dx > 0 ? CW : 0), x) : p0.x, dy ? Math.min(p0.y + (dy > 0 ? CW : 0), y) : p0.y, dx ? Math.max(p0.x + (dx > 0 ? CW : 0), x) : p0.x + CW, dy ? Math.max(p0.y + (dy > 0 ? CW : 0), y) : p0.y + CW); void ax; void ay; } break; } } }
       sub++;
@@ -233,7 +249,7 @@ export function buildS03(w, K) {
         // tramo entre nodos: debe ser macizo
         const x0 = Math.min(p.x, q2.x), y0 = Math.min(p.y, q2.y), x1 = Math.max(p.x, q2.x) + CW, y1 = Math.max(p.y, q2.y) + CW;
         if (!solidBox(dx ? x0 + CW : x0, dy ? y0 + CW : y0, dx ? x1 - CW : x1, dy ? y1 - CW : y1) && !(dx ? x1 - x0 - 2 * CW <= 0 : y1 - y0 - 2 * CW <= 0)) { seen[b3 * nx + a] = 0; ok[b3 * nx + a] = ok[b3 * nx + a]; st.pop(); continue; }
-        carve(x0, y0, x1, y1); seen[b3 * nx + a] = 1; st.push([a, b3]);
+        if (!carve(x0, y0, x1, y1)) { st.pop(); continue; } seen[b3 * nx + a] = 1; st.push([a, b3]);
       }
     }
     void sub;

@@ -54,7 +54,8 @@ const res = await page.evaluate(() => {
   const fire = L.anchors.find((a) => a.kind === 'fire');
   const sh = R.g2.V.groups.find((G) => G.refuge);
   if (sh) { let q = null; for (let d = 1; d < 12 && !q; d++) for (const [x, y] of [[sh.x1 + d, (sh.y0 + sh.y1) / 2], [sh.x0 - d, (sh.y0 + sh.y1) / 2], [(sh.x0 + sh.x1) / 2, sh.y1 + d], [(sh.x0 + sh.x1) / 2, sh.y0 - d]]) if (!w.circleBlocked(0, x, y, 0.5) && L.inBlock(Math.floor(x), Math.floor(y)) && L.zoneAt(Math.floor(x), Math.floor(y)) !== 'refugio') { q = { x, y }; break; }
-    if (q) { p.x = q.x; p.y = q.y; step(30); out.refugeCutOutside = R.g2.lastFrame.cutIds.includes(sh.id); out.secretsShown = R.g2.lastFrame.visibleIds.length; } }
+    if (q) { p.x = q.x; p.y = q.y; step(30); const shel = new Set([...(R.g2.cuttables || [])].filter(([, h]) => h.piece?.zone === 'shelter').map(([id]) => id)); out.shelterPieces = shel.size;
+      out.refugeCutOutside = R.g2.lastFrame.cutIds.includes(sh.id) || R.g2.lastFrame.cutIds.some((id) => shel.has(id)); out.secretsShown = R.g2.lastFrame.visibleIds.length; } }
   void fire;
   // rejas: cerrar la del sur de la plaza bloquea la rejilla; abrirla la libera
   const gs = L.gates.find((t) => t.id === 'plaza.sur'), i0 = gs.cells[(gs.cells.length / 2) | 0];
@@ -73,7 +74,7 @@ ok(Math.abs(Math.abs(ang(res.back)) - 135) < 30 || Math.abs(ang(res.back) - 135)
 ok(res.camTurn < 0.01, 'la cámara no gira al invertir el rumbo');
 ok(res.outPt && res.kOut < 0.05 && !res.camFreeOut, `fuera del bloque vuelve la cámara de siempre (k=${res.kOut?.toFixed(2)})`);
 ok(res.cutsUnder >= 1, `bajo un soportal se recorta lo que tapa (${res.cutsUnder})`);
-ok(res.refugeCutOutside === false && res.secretsShown === 0, 'el refugio no se abre ni enseña sus secretos desde fuera');
+ok(res.refugeCutOutside === false && res.secretsShown === 0 && res.shelterPieces > 0, `el refugio no se abre ni enseña sus secretos desde fuera (${res.shelterPieces} piezas suyas, ninguna recortada)`);
 ok(res.gateOpen0 && res.gateClosed && res.gateOpen1, 'la reja sur de la plaza abre y cierra la rejilla de verdad');
 ok(errors.length === 0, `sin errores de página (${errors.length})${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
 await browser.close();

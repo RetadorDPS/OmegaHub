@@ -265,3 +265,62 @@ SwiftShader), con `tools/g2-s03/vista.mjs`.
 - La pieza **está en `frame.cutIds`**, pero las hojas no se recortan: el tronco y la copa siguen enteros. Parece que
   el material de hojas o tarjetas no aplica `uCut`.
 - Captura: `evidencia/vista/galerias-copa.jpg`.
+
+## Hito A3.1 · estado de la Ciudadela, refugio, mecanismos y rutas comprobadas · (este commit)
+
+**Qué funciona (juego real):**
+- **Estado de la Ciudadela en la partida.** `src/g2/s03/world/sector.js` guarda `game.g2.s03.found` en `g2.state` de la
+  partida. Es un campo opcional: una partida sin él empieza con todo cerrado. Al construir el mundo y al cargar se
+  vuelven a abrir las rejas y grietas descubiertas.
+- **Grieta → Refugio oculto.**
+  - Antes de descubrirlo, el refugio no se dibuja en el minimapa ni en el mapa grande, aunque Teo te copie el sector.
+    Lo cartografiado no se borra: se oculta sólo al dibujar.
+  - Tampoco se recorta ni enseña sus secretos con la cámara diagonal (A2).
+  - Dentro:
+    - el fuego cura un 35 % y deja descansar;
+    - el catre, de noche, duerme hasta el amanecer: el reloj corre ×36, no se congela, y una amenaza despierta;
+    - la mesa copia un mapa parcial (avenida, jardín, galerías y cruce; la plaza queda tachada);
+    - el alijo da su botín una sola vez por partida, también tras guardar y continuar;
+    - la salida trasera se abre desde dentro y es un atajo a la ronda.
+- **Anillos y nota.** Los tres anillos y la nota del operador quedan apuntados en el diario. La nota explica el
+  contrapeso.
+- **Contrapeso de las galerías → rastrillo del torno.** Se abre de verdad en la rejilla, como atajo entre el cruce y la
+  avenida.
+- **`onBossDefeated()`, que llamará el Guardián (A4).**
+  - Abre la Reja del Retorno (plaza → avenida).
+  - Repara el torno con la cadena del Guardián: en las visitas siguientes sube solo el rastrillo.
+- **Portón sellado de la plaza.** Explica que el Portón de la Brecha está en el salón del este con su palanca, y que
+  sus condiciones no cambian se venza o no al Guardián.
+
+**Defectos encontrados y arreglados:**
+- **El rastrillo no cerraba nada.** Las arcadas convertían toda la masa a menos de 8 m de cualquier calle en planta
+  baja transitable. La franja de 4 m entre el cruce y la avenida era un soportal continuo y se rodeaba la reja por
+  debajo: con ella cerrada se daba la vuelta en 11 m.
+  - **Arreglo en `layer.js`:** cada celda de soportal pertenece a su calle más cercana. Entre la avenida y el cruce, o
+    el paso del rastrillo, queda un tabique macizo donde las dos distancias casi coinciden.
+  - Las subgalerías tampoco pueden abrirse a dos calles distintas.
+  - Soportales de 10 m (antes 8) para no perder suelo: semillas del contrato 2,50–2,60×.
+  - Ahora el rastrillo ahorra 29–35 m.
+- **El minimapa borraba celdas vistas de partidas antiguas.** Las primeras versiones ocultaban el refugio poniendo el
+  mapa a cero y además repetían celdas. `test-oldsave` lo detectó: 24 celdas perdidas. Ahora se oculta sólo al dibujar,
+  sin duplicados y restaurando en orden inverso: 0 pérdidas.
+
+**Noche:** la Ciudadela no cambia de forma al moverse el Laberinto. `reshuffle` no existe en la capa, así que el
+mundo devuelve `null`. Nunca se corta una ruta ni se encierra a nadie; la variación nocturna será la ruta del cazador
+(A4).
+
+**Pruebas:**
+- `tools/g2-s03/test-partidas.mjs` (navegador, juego real) **18/18**.
+- `tools/g2-s03/test-rutas.mjs` (Node, rejilla real, semillas 1234/44/227/778) **80/80**:
+  - las cinco zonas se alcanzan desde la puerta del Área;
+  - dos rutas avenida → cruce (sin galerías y sin jardín) y el rodeo jardín ↔ galerías;
+  - el refugio sólo se alcanza con la grieta abierta, que mide 2 m;
+  - la palanca de la Brecha se alcanza sin pisar la plaza;
+  - atajos: rastrillo 29–35 → 3, retorno 48–66 → 4, trasera 36 → 6;
+  - 10–12 circuitos entre zonas, 3 escondites y la cámara del contrapeso;
+  - avenida de 26 m y plaza de 48 m.
+- `test-juego` 11/11 (ahora comprueba las 57 piezas del refugio de la vista), `test-mundo` 212/212,
+  `test-sectors`, `test-nav`, `test-world`, `test-oldsave` y `test-expedition` OK.
+
+**Siguiente:** A4. Director de criaturas del S03 (≥ 10 especies, avisos y sin apariciones a la vista), centinela y
+minotauro de élite, y el Guardián de la Brecha, que llamará a `onBossDefeated()`.

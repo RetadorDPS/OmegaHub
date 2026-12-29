@@ -26,7 +26,7 @@ export function g2s03For(resume, solo) {
 /** lo que se guarda en la partida */
 export function g2Save(game) {
   const L = game.world?.g2s03;
-  return L ? { s03: L.version, layout: L.layout?.version ?? L.version, seed: L.seed } : null;
+  return L ? { s03: L.version, layout: L.layout?.version ?? L.version, seed: L.seed, state: game.s03?.save?.() || null } : null;
 }
 
 /** recoloca lo que haya quedado en la piedra, en el agua honda o en el refugio secreto (sin descubrir).
