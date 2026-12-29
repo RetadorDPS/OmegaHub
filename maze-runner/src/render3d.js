@@ -82,6 +82,7 @@ import { Parkour3D } from './parkour3d.js';
 import { SurfaceLib, surfaceGrid, TILE_SURF, ARCH_SURF, WET } from './surfaces.js';   // EXP-01C §7, §12
 import { CombatFx3D } from './combatfx3d.js';
 import { SkillFx3D } from './skillfx3d.js';
+import { S03Bridge } from './g2/s03/world/integrate.js';   // G2-S03: vista de la Ciudadela, cámara diagonal
 
 const EYE_H = 1.65;
 const _UP = new THREE.Vector3(0, 1, 0);
@@ -211,6 +212,8 @@ function buildFloorGeoms(world, floor, ceiling, rect = null) {
   const grid = world.grid[floor], biome = world._surf?.[floor] || world.biome[floor], ceilH = world.ceilH[floor];
   const box = floor === FL.SURFACE && !ceiling ? world.decor?.box : null;
   const inBox = (x, y) => box && x >= box.x0 && x < box.x0 + box.size && y >= box.y0 && y < box.y0 + box.size;
+  // G2-S03: la Ciudadela la dibuja su vista (src/g2/s03/view); aquí se salta entera
+  const g2 = floor === FL.SURFACE ? world.g2s03 : null;
   const builders = new Map();
   // v19: por bloques de CHUNK celdas, para que la cámara (y la sombra) sólo
   // dibujen lo que ven; antes era una malla por bioma para todo el mundo
@@ -237,14 +240,14 @@ function buildFloorGeoms(world, floor, ceiling, rect = null) {
     while (x < RX1) {
       const i = y * W + x;
       const t = grid[i];
-      if (t === T.WALL || t === T.VOID || inBox(x, y)) { x++; continue; }
+      if (t === T.WALL || t === T.VOID || inBox(x, y) || (g2 && g2.has(i))) { x++; continue; }
       const bio = biome[i];
       const isHatch = t === T.HATCH_DOWN || t === T.HATCH_UP;
       let x1 = x + 1;
       while (x1 < RX1) {
         const j = y * W + x1;
         const tj = grid[j];
-        if (tj === T.WALL || tj === T.VOID || inBox(x1, y) || biome[j] !== bio || !sameChunk(x, x1)) break;
+        if (tj === T.WALL || tj === T.VOID || inBox(x1, y) || (g2 && g2.has(j)) || biome[j] !== bio || !sameChunk(x, x1)) break;
         if (ceiling && ceilH[j] !== ceilH[i]) break;
         const hatchJ = tj === T.HATCH_DOWN || tj === T.HATCH_UP;
         if (hatchJ !== isHatch) break;
@@ -289,14 +292,15 @@ function buildWallGeoms(world, floor, rect = null, caps = false) {
     return qb;
   };
   const sameChunk = (a, b) => ((a / CHUNK) | 0) === ((b / CHUNK) | 0);
-  const isWall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.WALL;
+  const g2 = floor === FL.SURFACE ? world.g2s03 : null;
+  const isWall = (x, y) => x >= 0 && y >= 0 && x < W && y < H && grid[y * W + x] === T.WALL && !(g2 && g2.has(y * W + x));
   // 0 = tapada; 1 = da a un pasillo; 2 = da al vacío del Acantilado (V19:
   // la cara baja hasta el fondo del abismo)
   const exposed = (x, y, dx, dy) => {
     const nx = x + dx, ny = y + dy;
     if (nx < 0 || ny < 0 || nx >= W || ny >= H) return 0;
     const t = grid[ny * W + nx];
-    return t === T.WALL ? 0 : t === T.VOID ? 2 : 1;
+    return t === T.WALL ? 0 : t === T.VOID ? 2 : 1;   // un muro de la Ciudadela también tapa (lo dibuja su vista)
   };
   const hOf = (i) => (wallH[i] || 54) / 16;
 
@@ -2865,6 +2869,7 @@ export class Renderer {
       if (dd < 0.9) this.charGroup.visible = false;
     }
     if (this.inspect) camaraExamen(this, p, this._dt || 0.016, THREE);   // M11: examinar el equipo
+    if (this.g2?.camera(this, game, dt, pz)) return;   // G2-S03: cámara diagonal en la Ciudadela (los muros se recortan, no la empujan)
     this._camSafe(w, p, originY, camR);
   }
 
@@ -3484,6 +3489,7 @@ export class Renderer {
     for (const l of this.flarePool) add(l);
     add(this.fireLight);
     for (const l of this.lampLights || []) add(l);
+    for (const l of this.g2?.lights || []) add(l);
     for (const q of this.lightRig?.pool || []) add(q.light);
     list.sort((a, b) => b.userData.score - a.userData.score);
     for (let i = 0; i < S.length; i++) {
@@ -3565,6 +3571,7 @@ export class Renderer {
     // detrás de un muro que aún no estaba cargado.
     if (!this.stream) this.stream = new SectorStream(this, { buildFloorGeoms, buildWallGeoms, buildDoorHalf, buildFlushPatch });
     this.stream.update(game, this._dt ?? 0.016);
+    (this.g2 || (this.g2 = new S03Bridge(this))).sync(game);
     this.courts?.update(p,this._visOn && this._visFloor===p.floor ? this._vis:null);
     this.arcade?.update(p,this._dt ?? 0.016);
     if(this.arcade?.changed){this._visGrp=null;this.arcade.changed=false;}
@@ -3602,6 +3609,7 @@ export class Renderer {
     }
     if (this.herd && p.floor === FL.SURFACE) this.herd.update(this._dt ?? 0.016, p, this.camera.position, (x, y) => this._npcSeen(x, y));
     this._updateAtmosphere(game);
+    this.g2?.frame(game, this._dt ?? 0.016); this.g2?.mood(game);
     this._updateDoors();
     this._updateIntroProps(game);
     this._syncEntities(game);

@@ -249,7 +249,7 @@ export function buildWallDecor(world, floor, opts = {}) {
   for (let y = R.y0; y < R.y1; y++) {
     for (let x = R.x0; x < R.x1; x++) {
       const i = y * W + x;
-      if (grid[i] !== T.WALL) continue;
+      if (grid[i] !== T.WALL || (floor === 0 && world.g2s03?.has(i))) continue;
       useChunk(x, y);
       const bio = biome[i] < STAIN.length ? biome[i] : 3;
       const h = (wallH[i] || 54) / 16;

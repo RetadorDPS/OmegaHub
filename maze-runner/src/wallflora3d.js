@@ -236,7 +236,8 @@ export class WallFlora {
     const r1 = w.r1, X1 = r1 ? r1.x1 : W, Y1 = r1 ? r1.y1 : H;
     const rndR1 = rnd, rndX = mulberry32((this.seed ^ 0x51ab3c7 ^ (ix * 2654435761) ^ (iy * 40503)) >>> 0);
     let LX = X1, LY = Y1;
-    const free = (x, y) => x >= 0 && y >= 0 && x < LX && y < LY && grid[y * W + x] === T.FLOOR;
+    const g2 = f === 0 ? w.g2s03 : null;   // G2-S03: la Ciudadela se viste en su vista
+    const free = (x, y) => x >= 0 && y >= 0 && x < LX && y < LY && grid[y * W + x] === T.FLOOR && !(g2 && g2.has(y * W + x));
     const wall = (x, y) => x >= 0 && y >= 0 && x < LX && y < LY && grid[y * W + x] === T.WALL;
     const tint = new THREE.Color();
     for (let y = iy * CH; y < Math.min(H, (iy + 1) * CH); y++) {

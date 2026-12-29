@@ -196,7 +196,7 @@ export function buildViewLayout(w) {
     const z = zc(q.x, q.y), id = `escala.${q.feat}`;
     const f = w.pk.feats[q.feat];
     P({ id, zone: z, kind: 'buttress', x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2, h: 0, width: 1.4, depth: 0.6, height: H1, yaw });
-    P({ id: id + '.hiedra', zone: z, kind: 'vine', x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2, h: 0, width: 1.6, height: H1, length: H1, yaw, tone: 'verde', surfaceId: id });
+    P({ id: id + '.hiedra', zone: z, kind: 'vine', x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2, h: 0, width: 1.6, height: H1, length: H1, yaw, surfaceId: id });
   }
   for (const b of L.bridges) {
     const ex = b.x1 - b.x0, ey = b.y1 - b.y0, alongX = ex >= ey, pier = b.piers.some((pid) => !w.pk.feats[pid].jamba);
