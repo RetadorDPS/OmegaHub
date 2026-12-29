@@ -33,6 +33,7 @@ import { supports } from './galerias.js';
 
 export const PK = { LOW: 'low', PLAT: 'plat', CRAWL: 'crawl', STONE: 'stone' };
 export const SIDE = { N: 1, E: 2, S: 4, W: 8 };
+const H_G2_DECK = 3.5;   // G2 · S03: a partir de aquí, una criatura va por el adarve
 
 /** Capacidades físicas del corredor (u = metros, s). */
 export const MOVE = {
@@ -161,6 +162,15 @@ export class ParkourLayer {
       if (!hitBox(ft, x, y, r)) continue;
       let blocks, obstacle = ft;
       if (ft.under && (c.z || 0) + 1.8 <= ft.under) continue;
+      // G2 · S03 (Ciudadela): las criaturas no suben escaleras ni escalas; quien ronda por un adarve lo pisa
+      // y no atraviesa sus pretiles
+      if (ft.g2 && who !== 'player') {
+        const z = c.z || 0;
+        if (ft.g2k === 'pretil') { if (z >= H_G2_DECK) return true; continue; }
+        if (ft.noCreature) { if (z >= ft.h - MOVE.step) continue; return true; }
+        if (z >= ft.h - MOVE.step) continue;
+        return true;
+      }
       if (ft.k === PK.CRAWL) {
         if (who === 'player') blocks = !(c.crouch || (c.z || 0) >= ft.top - MOVE.step);
         else if (who === 'npc') blocks = false;

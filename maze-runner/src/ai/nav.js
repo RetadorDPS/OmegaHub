@@ -41,6 +41,7 @@ function buildExt(w) {
   const E = { lw: LW, lh: LH, type: [], door: [], anc: [], edge: [], phys: [] };
   const blockT = (t) => t === T.WALL || t === T.PROP || t === T.VOID;
   const gateCells = w.r1Gate?.cells;
+  const g2 = w.g2s03 || null;
   const hollowCells = w.r1Hollow?.cells;   // EXP-01B.1: espacios interiores de la R1 (se deciden por lo físico)
   // orden de preferencia del ancla: el centro y alrededor
   const OFF = [[3, 3], [2, 3], [3, 2], [2, 2], [4, 3], [3, 4], [4, 4], [2, 4], [4, 2], [1, 3], [3, 1], [5, 3], [3, 5], [1, 1], [5, 5], [1, 5], [5, 1]];
@@ -57,6 +58,8 @@ function buildExt(w) {
         for (let yy = 0; yy < DIL && legacy; yy++) for (let xx = 0; xx < DIL; xx++) if (gateCells.has(f * 1e7 + (ly * DIL + yy) * w.W + lx * DIL + xx)) { legacy = false; break; }
       }
       if (legacy && hollowCells?.size && hollowCells.has(f * 1e7 + (ly * DIL + 3) * w.W + lx * DIL + 3)) legacy = false;
+      // G2 · S03: la Ciudadela se decide por lo físico (terrazas, soportales, agua)
+      if (legacy && !f && g2 && g2.inBlock(lx * DIL + 3, ly * DIL + 3)) legacy = false;
       if (legacy) {
         const t = lg[ly * R.lw + lx];
         type[i] = t === T.WALL || t === T.VOID ? 0 : t === T.DOOR ? 2 : 1;
@@ -68,18 +71,19 @@ function buildExt(w) {
         const x = lx * DIL + ox, y = ly * DIL + oy;
         if (x >= w.W || y >= w.H) continue;
         const p = y * w.W + x, t = g[p];
-        if (blockT(t)) continue;
+        if (blockT(t) || (!f && g2 && g2.solidIdx(p))) continue;
         anc[i] = (ox << 3) | oy;
         if (t === T.DOOR) { type[i] = 2; door[i] = di[p]; } else type[i] = 1;
         break;
       }
     }
     // tramo físico libre entre las anclas de dos celdas vecinas (en L: primero en x, luego en y)
+    const bl = !f && g2 ? (p) => blockT(g[p]) || g2.solidIdx(p) || g2.stairIdx(p) : (p) => blockT(g[p]);
     const clear = (ax, ay, bx, by) => {
       const sx = Math.sign(bx - ax), sy = Math.sign(by - ay);
       let x = ax, y = ay;
-      for (;;) { if (blockT(g[y * w.W + x])) return false; if (x === bx) break; x += sx; }
-      for (;;) { if (blockT(g[y * w.W + x])) return false; if (y === by) break; y += sy; }
+      for (;;) { if (bl(y * w.W + x)) return false; if (x === bx) break; x += sx; }
+      for (;;) { if (bl(y * w.W + x)) return false; if (y === by) break; y += sy; }
       return true;
     };
     const ax = (i) => (i % LW) * DIL + (anc[i] >> 3), ay = (i) => ((i / LW) | 0) * DIL + (anc[i] & 7);

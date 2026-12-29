@@ -462,6 +462,7 @@ export function buildS03(w, K) {
     solidIdx(i) { const x = i % W, y = (i / W) | 0; return inB(x, y) && SOLID[bi(x, y)] > 0; },
     /** 0 seco · 1 agua somera · 2 agua honda */
     waterAt(x, y) { x = Math.floor(x); y = Math.floor(y); return inB(x, y) ? WATER[bi(x, y)] : 0; },
+    stairIdx(i) { const x = i % W, y = (i / W) | 0; return inB(x, y) && STAIR[bi(x, y)] > 0; },
     ownedIdx(i) { const x = i % W, y = (i / W) | 0; return inB(x, y) && OWN[bi(x, y)] === 1; },
     has(i) { return cells.has(i); },
   };
@@ -520,6 +521,17 @@ export function buildS03(w, K) {
     layer.cellRemap = { n: old.length, valid: valid.length };
     layer.valid = valid;
   }
+  /** suelo seguro más cercano (planta baja, fuera del refugio y del agua), mejor si es de la misma zona */
+  layer.safeSpot = (x, y, zone = zoneOf(Math.floor(x), Math.floor(y))) => {
+    const V = layer.valid || [];
+    let best = -1, bd = 1e18;
+    for (const i of V) {
+      const cx = (i % W) + 0.5, cy = ((i / W) | 0) + 0.5;
+      const d = (cx - x) ** 2 + (cy - y) ** 2 + (zone && ZONES[ZONE[bi(cx | 0, cy | 0)] - 1] !== zone ? 400 : 0);
+      if (d < bd && !w.circleBlocked(f0, cx, cy, 0.55)) { bd = d; best = i; }
+    }
+    return best < 0 ? null : { x: (best % W) + 0.5, y: ((best / W) | 0) + 0.5 };
+  };
   // apariciones de la población y puntos de interés del bloque que hayan quedado en la piedra, en el agua o en el refugio
   // secreto: al suelo libre más cercano (mismo id, sin azar)
   const okAt = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), k = bi(xi, yi), i = yi * W + xi; return g[i] === T.FLOOR && !SOLID[k] && !STAIR[k] && !WATER[k] && ZONE[k] !== ZN('refugio') && !w.circleBlocked(f0, x, y, 0.5); };
