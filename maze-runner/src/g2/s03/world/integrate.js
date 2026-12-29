@@ -15,6 +15,7 @@
    anticipación, se abre para el Guardián y se funde con la cámara normal al
    salir del bloque.
    ============================================================= */
+import { aplicaAccion } from '../view/enlace.js';
 import * as THREE from '../../../../vendor/three.module.js';
 import { createS03View } from '../view/index.js';
 import { buildViewLayout } from './pieces.js';
@@ -31,6 +32,8 @@ export const CAM = {
 const H_CHAR = 1.8;
 const _q = new THREE.Quaternion(), _qa = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _v = new THREE.Vector3();
 
+const TOUCH = () => typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || /[?&]mandos=1/.test(window.location?.search || ''));
+
 export class S03Bridge {
   constructor(R) { this.R = R; this.world = null; this.view = null; this.k = 0; this.events = []; this.cut = new Set(); this.lights = []; this._pos = null; }
 
@@ -45,7 +48,7 @@ export class S03Bridge {
     this._index(V);
     const R = this.R;
     try {
-      this.view = createS03View({ scene: R.scene, camera: R.camera, renderer: R.renderer, game, hudRoot: null, emitAction: (a) => this.action(game, a), quality: R.profile?.name || R.quality || 'alto' });
+      this.view = createS03View({ scene: R.scene, camera: R.camera, renderer: R.renderer, game, hudRoot: null, emitAction: (a) => aplicaAccion(game.input, a), quality: R.profile?.name || R.quality || 'alto' });
       // el trazado compuesto por la vista (adaptaS03, calculado con el mundo: sus estorbos ya chocan); si no, el de respaldo
       const lay = w.g2s03.view || V.layout;
       this.cuttables = this.view.build(lay);
@@ -54,7 +57,7 @@ export class S03Bridge {
     } catch (e) { console.error('G2 S03: vista', e); this.view = null; }
     return this.view;
   }
-  dispose() { try { this.view?.dispose(); } catch (e) { console.error(e); } this.view = null; this.world = null; this.lights = []; this.k = 0; this._pos = null; }
+  dispose() { this._man = false; { const sc = this.R.sun?.shadow?.camera; if (sc && sc.right !== 75) { sc.left = -75; sc.right = 75; sc.top = 75; sc.bottom = -75; sc.updateProjectionMatrix(); } } try { this.view?.dispose(); } catch (e) { console.error(e); } this.view = null; this.world = null; this.lights = []; this.k = 0; this._pos = null; }
 
   /** rejilla de lo que se puede recortar: celda → [{ id, b (base), t (tope) }] */
   _index(V) {
@@ -181,7 +184,11 @@ export class S03Bridge {
     const cut = this._cuts(game, found);
     // secretos: el refugio se enseña al descubrir la grieta
     const visibleIds = [];
-    if (found.grieta) for (const q of this.V.layout.pieces) if (q.secret) visibleIds.push(q.id);
+    if (found.grieta) for (const q of (this.world.g2s03.view || this.V.layout).pieces) if (q.secret) visibleIds.push(q.id);
+    // mandos horizontales de la vista (Claude 2) sólo con pantalla táctil, dentro de la Ciudadela y jugando
+    if (this.view?.mandos) { const m = this.k > 0.5 && game.state === 'play' && TOUCH(); if (m !== !!this._man) { this._man = m; this.view.mandos(m); } }
+    // sombra del sol más nítida dentro del sector (±30 u con el mismo mapa)
+    { const sc = R.sun?.shadow?.camera, wsz = this.k > 0.5 ? 30 : 75; if (sc && sc.right !== wsz) { sc.left = -wsz; sc.right = wsz; sc.top = wsz; sc.bottom = -wsz; sc.updateProjectionMatrix(); } }
     const actors = [];
     for (const g of game.grievers || []) { if (g.dead || (g.floor || 0) !== 0 || !L.inBlock(Math.floor(g.x), Math.floor(g.y))) continue; actors.push({ id: g.id, kind: g.kind, species: g.spec || g.species || g.kind, variant: g.variant, x: g.x, y: g.y, h: g.z || 0, yaw: Math.atan2(g.fy || 0, g.fx || 1), atk: g.atk ? { phase: g.atk.phase, kind: g.atk.kind } : null, dead: !!g.dead });
       const a = g.atk, key = g.id + ':' + (a ? a.phase + (a.kind || '') : '-');
@@ -229,13 +236,4 @@ export class S03Bridge {
     return out;
   }
 
-  /** acciones de la vista (controles de Claude 2), en ejes de pantalla → ejes del mundo */
-  action(game, a) {
-    if (!a || !game.input) return;
-    if (a.id === 'move') {
-      const A = CAM.azimuth, fx = Math.cos(A), fy = Math.sin(A), rx = -fy, ry = fx;
-      const wx = rx * a.x + fx * a.y, wy = ry * a.x + fy * a.y;   // pantalla (derecha +x, arriba +y) → mundo
-      game.input.g2Move = a.phase === 'end' ? null : { x: wx, y: wy };
-    } else game.input.g2Action?.(a);
-  }
 }

@@ -55,11 +55,11 @@ const after = await page.evaluate((cells) => {
   for (let i = 0; i < 30; i++) g.update(1 / 30);
   let seen = 0; for (const v of g.minimap.seen[0]) if (v) seen++;
   // lo visto cae en el mismo sitio: cada celda vista de antes sigue vista en su (x, y)
-  let lost = 0; for (let i = 0; i < cells.length; i += 2) if (!g.minimap.seen[0][cells[i + 1] * w.W + cells[i]]) lost++;
+  let lost = 0; const lostAt = []; for (let i = 0; i < cells.length; i += 2) if (!g.minimap.seen[0][cells[i + 1] * w.W + cells[i]]) { lost++; if (lostAt.length < 6) lostAt.push([cells[i], cells[i + 1], w.g2s03?.zoneAt?.(cells[i], cells[i + 1]) || '-', w.grid[0][cells[i + 1] * w.W + cells[i]]]); }
   const xs = g.grievers.filter((x) => x.sid).length;
   // M6B-1: las especies se añaden al final de la lista (los índices de antes no cambian)
   const nSpec = g.grievers.filter((x) => x.spec).length, firstSpec = g.grievers.findIndex((x) => x.spec);
-  return { nSpec, firstSpec, W: w.W, H: w.H, r2b: w.r2b ? [w.r2b.W, w.r2b.H] : null, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, sig: g.grievers.map((x) => `${x.cid || ''}:${x.spec || x.variant}`), expansion: xs, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
+  return { nSpec, firstSpec, W: w.W, H: w.H, r2b: w.r2b ? [w.r2b.W, w.r2b.H] : null, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, sig: g.grievers.map((x) => `${x.cid || ''}:${x.spec || x.variant}`), expansion: xs, lostAt, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
 }, cellsBefore);
 console.log('después', JSON.stringify(after));
 // 3) y se vuelve a guardar con el formato nuevo y a cargar
@@ -103,7 +103,7 @@ if (oldX) {
 }
 else ok(after.grievers === before.grievers + after.expansion && after.expansion > 0, `Grievers de antes intactos (${before.grievers}) + ${after.expansion} nuevos al final`);
 // M5B: al cargar, la vista larga puede añadir lo que se ve desde ahí (unas pocas celdas): no se pierde nada
-ok(after.lost === 0 && after.seen >= before.seen && after.seen - before.seen < 400 && after.pct >= before.pct - 0.01, `el mapa cartografiado se recoloca con el ancho nuevo (${before.seen} celdas vistas → ${after.seen}, ninguna perdida; ${after.pct}% del Laberinto)`);
+ok(after.lost === 0 && after.seen >= before.seen && after.seen - before.seen < 400 && after.pct >= before.pct - 0.01, `el mapa cartografiado se recoloca con el ancho nuevo (${before.seen} celdas vistas → ${after.seen}, ${after.lost} perdidas${after.lost ? ' ' + JSON.stringify(after.lostAt) : ''}; ${before.pct} → ${after.pct}% del Laberinto)`);
 ok(after.wx && after.disc === 0, 'las Ruinas Exteriores empiezan sin descubrir');
 ok(again.ok && again.seenW === after.W && again.wx && again.grievers === after.grievers, 'se vuelve a guardar en el formato nuevo');
 ok(errors.length === 0, `sin errores de página (${errors.length})${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);

@@ -443,6 +443,7 @@ export function restoreRun(game, d) {
       const n = getActiveSlot(), key = LS_SLOT(n) + '.g2s03-v' + (d.g2?.s03 || 0);
       if (!lsGet(key)) { try { lsSet(key, JSON.stringify(d)); } catch { /* sin espacio: se sigue sin copia */ } }
     }
+    game.s03?.load(d); game.s03?.sync();   // lo que el jugador abrió o descubrió en la Ciudadela, antes de recolocar
     game.g2Migration = migrateS03(game, d);
   }
   // el jugador sobre un adarve no está «dentro de un muro»: se mide a su altura
