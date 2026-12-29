@@ -37,6 +37,8 @@ const PACKS = [
   localArt(/^models\/oficios\/(brann|mara|teo(-ew)?|silas(-ew)?|lonja(-ew)?|lateral|fardo|torno)\.glb$/, 'Interiores, elevador y carga', 'tools/art06', 'Geometría horneada, Meshopt'),
   localArt(/^textures\/humus(_nor)?\.webp$/, 'Sustrato del bosque', 'tools/art05/humus.py', 'Color y relieve'),
   localArt(/^textures\/(curtido|fresno|tejido|tablones|oficios|suministros)06\.webp$/, 'Materiales y atlas', 'tools/art06', 'Texturas y composición propia'),
+  { ...localArt(/^textures\/g2s03\/[\w-]+\.webp$/, 'G2 · Sector 3: atlas de latón, telas, hojas, detalle y agua', 'tools/g2-s03/texturas.py', 'Mapas procedimentales'), link: 'docs/G2-S03/AVANCE-2.md' },
+  { ...localArt(/^models\/g2s03\/juramentado\.glb$/, 'G2 · Sector 3: estatua «Juramentado», escultura propia', 'tools/g2-s03/estatua.py', 'Esculpida desde cero con Blender, reducida y con oclusión horneada'), link: 'docs/G2-S03/AVANCE-2.md' },
   localArt(/^textures\/(buril|sarga)07\.webp$/, 'Acabados y tejido del viajero', 'tools/art07/telar.mjs', 'Mapas procedimentales'),
   { ...localArt(/^(textures\/umbral06\.jpg|video\/umbral06\.mp4)$/, 'Rodaje WebGL de los recintos', 'tools/art06/rodaje.mjs', 'Cartel y vídeo sin sonido'),
     license: 'Propio + CC0 1.0', source: 'Recintos propios con wall_stone_moss_diff y floor_stone_diff de Poly Haven (ver fichas)' },
