@@ -141,7 +141,7 @@ p95 (33,3 ms ligero, 16,7 ms alto) siguen SIN comprobar.**
 - `comparacion-laminas.jpg`: lámina, 20:9 alto y 16:9 ligero, de las seis zonas. Capturas sueltas `1-avenida…` a `6-plaza…`.
 - Semilla 1234; avenida, jardín y galerías de día, refugio, cruce y plaza de noche. Posiciones, llamadas y triángulos en
   `medidas/capturas-1234.json`. Se repiten con `tools/g2-s03/juego.mjs` (`?p=avenida&mandos=1&noche=0`), 867×390 y 693×390 a DPR 2.
-- `aviso-criatura-real.jpg`: aviso sobre una criatura del juego. `ensayo-guardian-*.jpg`: **montaje**, cuerpo puesto a mano; el combate no existe aún.
+- `aviso-criatura-real.jpg`: aviso sobre una criatura del juego. `guardian-real.jpg`, `habitantes-reales.jpg` y `mandos-y-farol.jpg`: ver el último apartado.
 - Revisadas a ojo también las semillas 44 y 227 (día) y 778 (noche), sin errores de página; no se guardan aquí.
 - El minimapa sale negro porque en estas capturas no corre `game.update`; en partida se rellena (`aviso-criatura-real.jpg`).
 
@@ -149,7 +149,7 @@ p95 (33,3 ms ligero, 16,7 ms alto) siguen SIN comprobar.**
 
 - **Encuadre:** las láminas cierran la escena con muros bajos en primer plano y enseñan más pared; la cámara real mira más desde arriba.
 - **Plaza** de unos 47 m: los anillos y la reja no caben juntos en pantalla. Unos 34 m la acercarían a la lámina 6.
-- **Sin poblar:** lobos, leopardo, lanceros, minotauro y Guardián dependen de A4. Galerías y avenida quedan algo desnudas.
+- **Poblado** desde A4/A5.1: habitantes y Guardián reales en `habitantes-reales.jpg` y `guardian-real.jpg`. Galerías y avenida siguen algo desnudas.
 - **Charcos del cruce:** de día aún se leen como losas claras.
 - **Sonido:** comprobado por eventos, no de oído. Trepa y escaleras: probadas en la Región 1 (M14.2), sin prueba propia en la Ciudadela.
 - **Movimiento reducido:** programado, sin prueba propia en la partida real.
@@ -181,5 +181,46 @@ Cambia `src/actor3d.js` y `src/grips.js` (animación, comunes a todas las region
 Evidencia: `evidencias-arte/golpes-de-frente.jpg` (lanza, barrido y hachazo a dos manos, tajo) y `medidas/cuerpo-{mateo,iria}.txt`.
 Las secuencias se repiten con `tools/g2-s03/golpes.mjs`. Todo en Chrome sin pantalla, no en un teléfono.
 
+---
+
+# B3 + B4 + B5 · Guardián y habitantes reales, mandos completos
+
+Sobre `72a0e19` (A5.1). Todo en Chrome sin pantalla con SwiftShader; **nada en un teléfono físico**.
+
+**Defectos encontrados y corregidos**
+- **Los avisos del Guardián salían girados 90°.** `world/guardian.js:214` ya manda `yaw` como «frente» y mi conversión lo giraba otra vez.
+  Ahora la zona se lee en vivo de `_brain._shape`: 0° de desvío. Nunca quedan dos zonas del mismo jefe a la vez.
+- **En móvil faltaban acciones (fallo mío de B4).** Los mandos ocultaban los botones de siempre y no había forma de saltar, trepar, agacharse,
+  curarse, cambiar de arma ni encender el farol. Ahora hay **Saltar** (con el nombre de lo que hará: Trepar, Escalar, Soltar…), **Farol** a la
+  vista cuando oscurece y **Más** con el resto. Usan las mismas pulsaciones de `src/input.js`.
+- **De noche el corredor se perdía en el suelo** lejos de los braseros, y el farol no alumbraba la piedra. Ahora sí, como en la lámina 5.
+- **Barra del jefe** sobre la brújula y el objetivo: le ceden el sitio. Los mensajes van en una franja baja (dos como mucho, uno con jefe).
+- **Leopardo dorado** sólo en la Ciudadela, y juncos con forma de mata en vez de bloque.
+- El cuerpo del Guardián se descarga con la vista, para acortar el rato en que se ve el provisional.
+
+| Prueba | Resultado |
+|---|---|
+| `tools/g2-s03/duelo.mjs` · 60 s de pelea sin tocar nada | 24 ataques: 0° de desvío, ninguno sin aviso, nunca dos zonas |
+| `tools/g2-s03/acciones.mjs` · toques reales en la partida | Bien: cada botón ≥ 44 px, sin nada encima, y cambia lo que debe en el juego |
+| `mandos.mjs` · `partida.mjs` 1234 y 778 · `test-juego` | Bien |
+| `test-vida` · `test-rutas` (80) · `test-partidas` · `test-grips` (34/34) · `test-sectors` | Bien (antes de añadir Saltar, Farol y Más) |
+| `test-oldsave` contra producción `0818c06` | Bien, con la prueba actualizada (abajo) |
+
+**Dos pruebas cambiadas, para que lo revises**
+- `tools/test-oldsave.mjs` fallaba desde A4 por dos cosas esperadas: el nombre nuevo del sector y tus 16 habitantes `g2s03.*` añadidos al final.
+  Acepta sólo eso; posición, 398 criaturas en sus índices, objetos y mapa se comprueban igual que antes.
+- `partida.mjs` · «viajes sin crecer» fallaba a veces: un grupo de 7 geometrías (sin identificar) entra o no en el fotograma medido. Ahora son diez
+  viajes y se comparan los máximos del principio y del final.
+
+**Para Claude 1**
+- `emitAction` puede traer ids nuevos (`jump`, `lamp`, `rapido:*`). `aplicaAccion` ya los resuelve: no tienes que cambiar nada.
+- De noche entran Grievers del laberinto en la Ciudadela (visto un escupidor en el cruce). ¿Es intencionado?
+- `ExpeditionModel` enseña una araña mientras se carga el cuerpo del Guardián. Con la carga adelantada no se ha vuelto a ver, pero sería más
+  seguro ocultar el provisional.
+
+Evidencia: `guardian-real.jpg`, `habitantes-reales.jpg` (colocados junto a su sitio con el `_unpark` del juego, no es un encuentro espontáneo),
+`mandos-y-farol.jpg` y `medidas/duelo-1234.txt`.
+
 ### Siguiente paso exacto
-Repetir capturas y avisos con las criaturas y el Guardián reales de A4/A5.1.
+Repetir las seis capturas comparadas y `medida.mjs` con A5.1 y estos cambios: las publicadas arriba son anteriores al farol y a los habitantes.
+Sigue pendiente: teléfono físico, sonido de oído, movimiento reducido en la partida real y charcos del cruce de día.
