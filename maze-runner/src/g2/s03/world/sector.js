@@ -23,6 +23,7 @@
    y nada de esto toca la Región 1 ni las ranuras del cooperativo.
    ============================================================= */
 import { FL } from '../../../world.js';
+import { S03Director } from './director.js';
 
 const USE_R = 2.1;
 
@@ -31,6 +32,7 @@ export class S03Sector {
     this.game = game;
     this._w = null;
     this.events = [];          // eventos para la vista (gate, discover)
+    this.director = new S03Director(game, this);   // A4: vida, élites y Guardián
   }
 
   get L() { return this.game.world?.g2s03 || null; }
@@ -47,9 +49,10 @@ export class S03Sector {
     const s = d?.g2?.state?.s03;
     const g = this.game; if (!g.g2) g.g2 = {};
     g.g2.s03 = { found: { ...(s?.found || {}) }, visits: s?.visits | 0 };
+    this.director.load(s?.life);
     this._w = null;
   }
-  save() { return { s03: { found: { ...this.found }, visits: this.st.visits | 0 } }; }
+  save() { return { s03: { found: { ...this.found }, visits: this.st.visits | 0, life: this.director.save() } }; }
 
   /** vuelve a poner rejas y grietas como las dejó el jugador (en cada mundo nuevo) */
   sync() {
@@ -253,5 +256,6 @@ export class S03Sector {
     const p = this.game.player, inB = (p.floor || 0) === 0 && L.inBlock(Math.floor(p.x), Math.floor(p.y));
     if (inB && !this._in) this.st.visits = (this.st.visits | 0) + 1;
     this._in = inB;
+    this.director.update(dt);
   }
 }

@@ -2285,7 +2285,7 @@ export class Renderer {
       if (!m) { m = gv.form ? new ExpeditionModel(gv,new GrieverModel(gv.variant)) : gv.spec ? new BeastModel(gv.spec, gv) : gv.variant === 'palido' ? new PalidoModel() : new GrieverModel(gv.variant || 'comun'); this.scene.add(m.root); this.gModels.set(gv, m); }
       gSeen.add(gv);
       m.root.visible = true;
-      if (m.form) { m.update(gv, now, this._dt ?? .016, Math.hypot(gv.x-p.x,gv.y-p.y)); continue; }
+      if (m.form) { m.update(gv, now, this._dt ?? .016, Math.hypot(gv.x-p.x,gv.y-p.y)); if (gv.mScale && m.body?.obj && m.body.obj.scale.x !== gv.mScale) m.body.obj.scale.setScalar(gv.mScale); continue; }   // G2·S03: el Guardián es más alto que su forma base
       if (gv.variant === 'palido') {
         // esquelético: fuera de cámara ni se anima ni se dibuja
         const cd = Math.hypot(gv.x - this.camera.position.x, gv.y - this.camera.position.z);

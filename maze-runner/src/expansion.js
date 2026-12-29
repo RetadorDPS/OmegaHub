@@ -214,7 +214,7 @@ export class Expansion {
     let active = 0;
     const cand = [], live = [];
     for (const g of game.grievers) {
-      if (!g.sid || g.verdugo) continue;
+      if (!g.sid || g.verdugo || g.g2) continue;   // G2·S03: las de la Ciudadela las gobierna su director
       const s = w.sectorById.get(g.sid);
       const dp = g.floor === p.floor ? Math.hypot(g.x - p.x, g.y - p.y) : 1e9;
       if (g.dead) {
