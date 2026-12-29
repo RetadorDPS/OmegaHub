@@ -22,6 +22,8 @@ import { Ambiente, zona, verdor } from './ambiente.js';
 import { ponEstatuas } from './estatua.js';
 import * as M from './masas.js';
 import { adaptaS03, esMundo, alias } from './adapta.js';
+import { Combate } from './combate.js';
+import { Sonido } from './sonido.js';
 
 const KIT = { floor: P.floor, strip: P.strip, ring: P.ring, wall: P.wall, buttress: P.buttress, column: P.column, arch: P.arch, niche: P.niche, plinth: P.plinth, rubble: P.rubble, stairs: P.stairs, balustrade: P.balustrade, bridge: P.bridge, curve: P.curve,
   masa: M.masa, soportal: M.soportal, pilar: M.pilar, pretil: M.pretil, puente: M.puente, ladder: M.ladder,
@@ -40,7 +42,7 @@ class Vista {
     this.luz = { amb: { value: new THREE.Color(.5, .5, .5) }, sol: { value: new THREE.Color(1, 1, 1) }, dir: { value: new THREE.Vector3(.4, .8, .4) }, cielo: { value: new THREE.Color(.4, .5, .6) }, noche: { value: 0 } };
     this.amb = new Ambiente(); this.t = 0; this.gen = 0; this.lights = Array.from({ length: 3 }, (_, i) => { const l = new THREE.PointLight(0xffa050, 0, 9, MARCA); l.name = 'g2s03 ' + i; return l; }); this._monta();
   }
-  _monta() { this.mats = new Materiales({ calidad: this.calidad, renderer: this.ctx.renderer }); this.fino = this.calidad !== 'ligero'; this.llamas = new Llamas(this); this.aguas = new Aguas(this); this.raiz.add(this.llamas.m); for (const m of ['piedra', 'metal', 'tierra', 'tela', 'hojas', 'corteza', 'madera', 'arena']) this.mats.de(m); }
+  _monta() { this.mats = new Materiales({ calidad: this.calidad, renderer: this.ctx.renderer }); this.fino = this.calidad !== 'ligero'; this.llamas = new Llamas(this); this.aguas = new Aguas(this); this.raiz.add(this.llamas.m); this.combate = new Combate(this); this.raiz.add(this.combate.raiz); this.sonido ||= new Sonido(this); for (const m of ['piedra', 'metal', 'tierra', 'tela', 'hojas', 'corteza', 'madera', 'arena']) this.mats.de(m); }
 
   /* ---------------------------------------------------------------- construcción */
   /** `layout` del contrato o el de la Ciudadela (w.g2s03.layout): en ese caso se adapta con la capa del mundo */
@@ -50,7 +52,7 @@ class Vista {
     const tz = layout.tiles, de = (p) => (tz ? Math.floor((p.cx ?? p.x) / tz) + ',' + Math.floor((p.cy ?? p.y) / tz) : p.zone); for (const p of layout.pieces) { const zk = de(p); let z = this.zonas.get(zk); if (!z) this.zonas.set(zk, z = { id: zk, piezas: [], caja: new THREE.Box3(), grupo: null, lista: false, trabajo: null }); z.piezas.push(p); const c = this._caja(p); z.caja.expandByPoint(c.min); z.caja.expandByPoint(c.max);
       if (ALTOS.has(p.kind) && (p.height ?? 3) > 1.4 && !(p.surfaceId && porId.has(p.surfaceId))) this._cortable(p); }
     for (const p of layout.pieces) if (p.surfaceId && p.surfaceId !== p.id && this.idx.has(p.surfaceId)) this.idx.set(p.id, this.idx.get(p.surfaceId));   // lo que cuelga de un muro se recorta con él
-    this.grietas = layout.pieces.filter((p) => p.secreta).map((p) => ({ id: p.id, secreta: p.secreta, capa: capa?.secrets?.find((q) => q.id === p.secreta), ab: false }));
+    this.planos = layout.pieces.filter((p) => p.kind === 'water' || p.kind === 'rug'); this.grietas = layout.pieces.filter((p) => p.secreta).map((p) => ({ id: p.id, secreta: p.secreta, capa: capa?.secrets?.find((q) => q.id === p.secreta), ab: false }));
     return this.cortables;
   }
   _caja(p) { const c = Math.abs(Math.cos(p.yaw || 0)), s = Math.abs(Math.sin(p.yaw || 0)), w = p.cw || p.width || 1, d = p.cd || p.depth || p.width || 1, a = p.cw ? w / 2 : (w * c + d * s) / 2, b = p.cw ? d / 2 : (w * s + d * c) / 2, x = p.cx ?? p.x, y = p.cy ?? p.y, t = p.kind === 'puente' || p.kind === 'bridge'; return new THREE.Box3(new THREE.Vector3(x - a, (p.h || 0) - (t ? p.height || .5 : 0), y - b), new THREE.Vector3(x + a, (p.h || 0) + (t ? .3 : p.height || .1), y + b)); }
@@ -111,7 +113,7 @@ class Vista {
     if (this.secretos.size) { const s = F.visibleIds ? new Set(F.visibleIds) : null; for (const [id, g] of this.secretos) g.visible = !!s?.has(id); }
     // luz ambiente del agua, el humo y las hojas
     const n = F.nightK ?? (F.night ? 1 : 0), a = this.a = this.amb.avanza(this.zonaAct || F.zone, n, dt); this.luz.noche.value = n; const gr = this.ctx.game?.renderer, sol = gr?.sun; if (sol) { this.luz.sol.value.copy(sol.color).multiplyScalar(sol.intensity / 3.4); this.luz.dir.value.copy(sol.position).sub(sol.target.position).normalize(); this.luz.amb.value.copy(gr.hemi.color).lerp(gr.hemi.groundColor, .3).multiplyScalar(gr.hemi.intensity * .55); } this.luz.cielo.value.setRGB(...a.cielo); u.uBruma.value.set(a.bruma[0], a.bruma[1] + (p.h || 0) * 0, a.bruma[2], 0); u.uBrumaC.value.setRGB(...a.bc); u.uMojado.value = F.rain || 0; u.uViento.value = F.reducedMotion ? .25 : 1;
-    this._lamparas(p, ve, n, dt); for (const e of F.events || []) this._evento(e); for (const q of this.anims) if (q.k !== q.meta) { q.k += Math.sign(q.meta - q.k) * Math.min(Math.abs(q.meta - q.k), dt / q.dur); q.fn(q.k * q.k * (3 - 2 * q.k)); } void cam;
+    this._lamparas(p, ve, n, dt); this.combate.update(F, dt, this.t); this.sonido.update(F); for (const e of F.events || []) { this._evento(e); if (this.combate.evento(e, F)) this.sonido.evento(e, F); } this.sacudida = this.combate.sacudida; for (const q of this.anims) if (q.k !== q.meta) { q.k += Math.sign(q.meta - q.k) * Math.min(Math.abs(q.meta - q.k), dt / q.dur); q.fn(q.k * q.k * (3 - 2 * q.k)); } void cam;
   }
   _cerca(p) { let b = null, m = 1e9; for (const z of this.zonas.values()) { const d = Math.hypot(Math.max(z.caja.min.x - p.x, 0, p.x - z.caja.max.x), Math.max(z.caja.min.z - p.y, 0, p.y - z.caja.max.z)); if (d < m) { m = d; b = z; } } return b; }
   _lamparas(p, ve, n, dt) {   // las más cercanas al centro de lo que se ve; entran y salen con suavidad
@@ -121,12 +123,17 @@ class Vista {
   }
   _evento(e) { if (e.type === 'gate') { for (const a of this.anims) if (a.id === (e.id2 || e.actorId || e.id) || a.grupo === (e.actorId || e.id)) { a.meta = e.open === false ? 0 : 1; if (e.duration) a.dur = e.duration; } } else if (e.type === 'splash') this.aguas.onda(e.x, e.y, e.radius || 1); }
 
+  /** superficie visible bajo un punto: 'water' | 'grass' | 'stone' | 'wood'; null fuera de lo construido */
+  superficie(x, y, h = 0) { if (this.enAgua(x, y, h)) return 'water'; if (h < .6 && this._en(x, y, 'rug')) return 'dirt'; return 'stone'; }
+  _en(x, y, k) { for (const p of this.planos || []) if (p.kind === k) { const c = Math.cos(p.yaw || 0), s = Math.sin(p.yaw || 0), a = x - p.x, b = y - p.y; if (Math.abs(a * c + b * s) < p.width / 2 && Math.abs(-a * s + b * c) < p.depth / 2) return true; } return false; }
+  enAgua(x, y, h = 0) { if (h > .6) return false; if (this.layout?.mojado) return this.layout.mojado(x, y); return this._en(x, y, 'water'); }
+
   applyMood(R, fuerza = 1) { this.amb.aplica(R || this.ctx.game?.renderer, fuerza); }
   listo() { return Promise.all([this.mats.listo(), this.estatuas].filter(Boolean)); }
-  setQuality(q) { const c = normal(q); if (c === this.calidad) return; this.calidad = c; const l = this.layout; this._vacia(); this.llamas.dispose(); this.aguas.dispose(); this.mats.dispose(); this.raiz.clear(); this.ran = null; this._monta(); if (l) { const k = new Map([...(this.cortables || [])].map(([i, h]) => [i, h.k])); this.build(l); for (const [i, v] of k) { const h = this.cortables.get(i); if (h) { h.k = v; this.mats.corta(h.i, v, h.y); } } } }
+  setQuality(q) { const c = normal(q); if (c === this.calidad) return; this.calidad = c; const l = this.layout; this._vacia(); this.llamas.dispose(); this.aguas.dispose(); this.combate.dispose(); this.mats.dispose(); this.raiz.clear(); this.ran = null; this._monta(); if (l) { const k = new Map([...(this.cortables || [])].map(([i, h]) => [i, h.k])); this.build(l); for (const [i, v] of k) { const h = this.cortables.get(i); if (h) { h.k = v; this.mats.corta(h.i, v, h.y); } } } }
   stats() { let t = 0, m = 0; this.raiz.traverse((o) => { if (o.isMesh && o.geometry.index) { m++; t += o.geometry.index.count / 3; } }); return { mallas: m, triangulos: t, fuegos: this.fuegos?.length || 0, zonas: [...(this.zonas?.values() || [])].filter((z) => z.lista).map((z) => z.id) }; }
-  _vacia() { for (const z of this.zonas?.values() || []) if (z.grupo) { z.grupo.traverse((o) => { if (o.isMesh && !o.userData.compartida) o.geometry.dispose(); }); z.grupo.removeFromParent(); } this.zonas = null; this.layout = null; this.kv = null; if (this.llamas) { this.llamas.d.length = 0; this.llamas.sucio = true; this.llamas.sube(null); } if (this.ran) for (const r of this.ran) { r.f = null; r.k = 0; } if (this.mats) { this.mats.cortes.fill(0); this.mats.texCortes.needsUpdate = true; } }
-  dispose() { if (this.muerta) return; this.muerta = true; this._vacia(); this.llamas.dispose(); this.aguas.dispose(); this.mats.dispose(); this.amb.suelta(); this.raiz.removeFromParent(); for (const l of this.lights) l.intensity = 0; }
+  _vacia() { this.combate?.limpia(); for (const z of this.zonas?.values() || []) if (z.grupo) { z.grupo.traverse((o) => { if (o.isMesh && !o.userData.compartida) o.geometry.dispose(); }); z.grupo.removeFromParent(); } this.zonas = null; this.layout = null; this.kv = null; if (this.llamas) { this.llamas.d.length = 0; this.llamas.sucio = true; this.llamas.sube(null); } if (this.ran) for (const r of this.ran) { r.f = null; r.k = 0; } if (this.mats) { this.mats.cortes.fill(0); this.mats.texCortes.needsUpdate = true; } }
+  dispose() { if (this.muerta) return; this.muerta = true; this._vacia(); this.llamas.dispose(); this.aguas.dispose(); this.combate.dispose(); this.mats.dispose(); this.amb.suelta(); this.raiz.removeFromParent(); for (const l of this.lights) l.intensity = 0; }
 }
 const normal = (q) => { const n = typeof q === 'string' ? q : q?.name || (typeof q === 'number' ? (q < .7 ? 'bajo' : 'alto') : 'alto'); return /bajo|medio|liger|light|low|rend|equil/.test(n) ? 'ligero' : 'alto'; };
 void mat4;
