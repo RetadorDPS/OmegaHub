@@ -66,7 +66,8 @@ await page.evaluate(async (perfil, FPS, meta) => {
   ir('exploración · jardín inundado', va.x, va.y, 40);
   ir('exploración · hacia la plaza', pl.x, pl.y, 45);
   pelea('combate · Guardián de la Brecha', 22);
-  ir('regreso · al Área', home.x, home.y, 110);
+  ir('regreso · por la avenida', av.x, av.y, 60);   // vuelve por donde vino: el portón de la avenida
+  ir('regreso · al Área', home.x, home.y, 80);
   quieto('regreso · El Área', 1.5);
   window.__total = plan.reduce((a, b) => a + b.n, 0);
   let k = 0, j = 0, sx = 0, sy = 0, rod = 0, lado = 1;

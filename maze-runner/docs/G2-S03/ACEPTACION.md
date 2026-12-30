@@ -140,4 +140,30 @@ las llamadas de dibujo, triángulos, pasadas y materiales son los del perfil. **
   mezcla en esta entrega. Las demás 41 comprobaciones pasan.
 - **Adaptador provisional** `src/g2/s03/world/adapta-materiales.js`: en el archivo único, las fotos PBR de la vista se piden en 512.
   Se retira cuando `view/materiales.js` lo haga por sí mismo (Claude 2). `test-singlefile` 6/6 con él.
-- Vuelta atrás: VER_REVERSION
+- **Vuelta atrás:** en Vercel, «Instant Rollback» del proyecto `maze-runner-laberinto` a `dpl_4JZbdPiBitR9odK1WvvBRxnXdTt3`
+  (= `0818c06`, sw `f7c9-expedicion-1`). En git, el SHA de vuelta atrás es `0818c06`: es antecesor de `g2/s03-mundo` y no se ha
+  borrado ni reescrito nada. Al volver, el sw anterior sustituye al de G2 igual que se comprobó a la inversa. Las partidas guardadas
+  en la Ciudadela siguen cargando: los campos de G2 son opcionales.
+
+## §7 · Publicación (30-dic-2026)
+
+| Qué | Resultado |
+|---|---|
+| Despliegue | `dpl_BafZj6rY463wgMU2o5gweLiXAc5i`, producción, READY, sin error de alias |
+| Rama y SHA | `g2/s03-mundo` @ `8e2fb5805809a4d4a6ad6d311cd18f2d09258873` (mundo + arte de `g2/s03-arte` fusionado) |
+| Dominio | **https://maze-runner-laberinto.vercel.app**: `sw.js` sirve `VERSION = 'f7c9-g2s03-1'`; `index`, vista y adaptador responden 200 |
+| Actualización desde el servicio anterior | Un perfil de Chrome persistente abrió producción **antes** de publicar (sw activo `f7c9-expedicion-1`, caché `maze-runner-f7c9-expedicion-1`). Después de publicar, la misma carpeta pasa sola a `f7c9-g2s03-1`, con una sola caché (la vieja se borra), juego y menú cargados y 0 errores. En una segunda carga sigue igual. Herramienta: `node tools/g2-s03/actualiza-sw.mjs <perfil> [url]` |
+| Arranque en frío | Perfil nuevo: sw `f7c9-g2s03-1` controla la página, juego y menú cargados, 0 errores |
+| Partida en el dominio | Iria, semilla 1234, avenida: HUD «Ciudadela de los Olvidados · Avenida del Torno», vista G2 cargada (k = 1), aviso del torno, 0 errores (`evidencias-a5/produccion-avenida-iria.png`) |
+| APK | Workflow «Maze Runner · APK Android» sobre `8e2fb58`: completed / success |
+| Producción anterior (vuelta atrás) | `dpl_4JZbdPiBitR9odK1WvvBRxnXdTt3` = `0818c06` |
+
+**Acceso desde El Área:** al empezar o continuar, desde la fogata del Área se sale por la puerta y se va hacia el este, hasta el
+Sector 3 (con la semilla 1234, unos 80 m). Se entra por la Avenida del Torno; la región aparece en el HUD y en el mapa. Dentro
+hay seis ambientes: Avenida del Torno, Galerías partidas, Jardín inundado, el Cruce, el Refugio y la Plaza del Guardián. Los rodea
+el Paso del Oyente.
+
+**Mandos:** joystick izquierdo para mover (tres velocidades según cuánto se empuja), botón grande para atacar,
+⤴ para saltar o trepar, ↪ para esquivar, »» para correr, ⚡ para usar o examinar (torno, rejas, grieta), mochila 🎒 para equipo
+(espada, lanza, hacha, arco, escudo) y mapa en el minimapa. El vídeo de `evidencias-a5` muestra los mandos en pantalla.
+

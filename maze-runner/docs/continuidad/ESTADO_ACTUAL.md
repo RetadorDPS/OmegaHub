@@ -1,5 +1,7 @@
 # Estado técnico actual
 
+> **G2 · SECTOR 3 «CIUDADELA DE LOS OLVIDADOS» · 30-dic-2026 · EN PRODUCCIÓN.** Rama `g2/s03-mundo` (mundo, Claude 1 + arte de `g2/s03-arte`, Claude 2), commit `8e2fb58`, `dpl_BafZj6rY463wgMU2o5gweLiXAc5i`, sw `f7c9-g2s03-1`. Vuelta atrás `dpl_4JZbdPiBitR9odK1WvvBRxnXdTt3` (`0818c06`). Pruebas, medidas, evidencias y límites: `docs/G2-S03/ACEPTACION.md`. Sin medir en un móvil físico. No empezar el Sector 4 hasta que Daniel lo pruebe.
+
 > **EXP-01C · RECONSTRUCCIÓN GRÁFICA PROFESIONAL · ENTREGADA · 22-dic-2026 · en producción `9711e95`, `dpl_7eTkodpj4LA3N5EWMjkpqnMYYJk6`, sw `f7c9-exp01c-1` (verificado: dominio, versión y APK); vuelta atrás `dpl_En1HfKgcu6kCT3yfzT5JvjTsCJHN` (M14.2).** Encargo literal: `docs/continuidad/misiones/EXP01C_reconstruccion_grafica.md`. **Informe con los 12 entregables: [docs/exp01c/README.md](docs/exp01c/README.md).** Checkpoints: `docs/continuidad/checkpoints/EXP01C.md`. Rama `claude/funny-edison-k3a4i4`. **El otro Claude está en la M14** (personajes, anatomía, animación, cámara del jugador, armas, armaduras, inventario, criaturas, combate, controles): esta misión no toca esos sistemas. Las escaleras (peldaño 0,4, paso 0,42) no se cambian sin acordarlo con la M14. **M14.1 y M14.2 integradas** (`5072af8`, `78167d9`; sw `f7c9-exp01c-1`).
 > - **Hecho:**
 >   - **§3 auditoría** (`docs/exp01c/AUDITORIA.md`) y **§19 antes/después**: 21 escenas fijas (`tools/shots-exp01c.mjs`), `docs/exp01c/{antes,despues,comparacion}/` (`tools/exp01c/comparar.py`) y vídeos reales (`tools/video-exp01c.mjs`).
