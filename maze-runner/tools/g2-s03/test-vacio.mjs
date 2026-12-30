@@ -16,7 +16,7 @@ page.on('request', (r) => (/fonts\.(googleapis|gstatic)\.com|supabase\.co/.test(
 await page.setViewport({ width: 960, height: 432 });
 const errors = []; page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.text().startsWith('sitio')) console.log(m.text()); });
-await page.goto(`http://127.0.0.1:${PORT}/index.html?x=${Date.now()}&pr=${process.env.PR || 0.15}`, { waitUntil: 'load' });
+await page.goto(`http://127.0.0.1:${PORT}/index.html?x=${Date.now()}&pr=${process.env.PR || 0.15}&zonas=${process.env.ZONAS || ''}`, { waitUntil: 'load' });
 await page.waitForFunction(() => window.__maze && window.__maze.game, { timeout: 90000 });
 await page.evaluate(() => { localStorage.clear(); localStorage.setItem('mazerunner.personaje', 'mateo'); document.getElementById('btnNewGame').click(); });
 await new Promise((r) => setTimeout(r, 400));
@@ -54,8 +54,9 @@ const r = await page.evaluate(async (N) => {
     if ((porZona[z] || []).some((q) => Math.hypot(q.x - x, q.y - y) < 12)) continue;
     (porZona[z] || (porZona[z] = [])).push({ x, y, pared, z: 0 });
   }
-  const sitios = Object.values(porZona).flat();
-  for (const b of L.bridges || []) sitios.push({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, z: b.h + 0.02, pared: b.axis === 'v' ? [1, 0] : [0, 1], puente: b.id });
+  const soloZ = (new URLSearchParams(location.search).get('zonas') || '').split(',').filter(Boolean);
+  const sitios = Object.entries(porZona).filter(([z]) => !soloZ.length || soloZ.includes(z)).flatMap(([, v]) => v);
+  if (!soloZ.length || soloZ.includes('puente')) for (const b of L.bridges || []) sitios.push({ x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2, z: b.h + 0.02, pared: b.axis === 'v' ? [1, 0] : [0, 1], puente: b.id });
   for (const st of sitios) {
     pon(st.x, st.y, st.z); for (let i = 0; i < 30; i++) paso();   // la cámara llega
     const zona = st.puente ? 'puente' : (L.zoneAt(Math.floor(st.x), Math.floor(st.y)) || 'ruinas'), Z = out.zonas[zona] || (out.zonas[zona] = { sitios: 0, fotogramas: 0, conVacio: 0, max: 0 });
@@ -67,6 +68,7 @@ const r = await page.evaluate(async (N) => {
         if (i < 2) continue;
         const v = vacio(); Z.fotogramas++;
         if (v > 0.0005) { Z.conVacio++; if (!out.peor || v > out.peor.v) out.peor = { v: +v.toFixed(4), zona, x: +p.x.toFixed(1), y: +p.y.toFixed(1), z: +(p.z || 0).toFixed(1), dir: d }; }
+        if (v > (Z.max || 0)) Z.peor = { v: +v.toFixed(4), sitio: [st.x, st.y, st.z], ang: +(base + d * Math.PI / 4).toFixed(4), i, en: [+p.x.toFixed(2), +p.y.toFixed(2)], cam: [+R.camera.position.x.toFixed(1), +R.camera.position.y.toFixed(1), +R.camera.position.z.toFixed(1)] };
         Z.max = Math.max(Z.max, +v.toFixed(4));
       }
       // vuelve al sitio para la dirección siguiente (pegado al muro)
@@ -86,7 +88,7 @@ const r = await page.evaluate(async (N) => {
   return out;
 }, N);
 console.log(JSON.stringify(r));
-for (const [z, Z] of Object.entries(r.zonas)) ok(Z.conVacio === 0, `${SEED}: ${z}: ${Z.sitios} sitios pegados al muro, ${Z.fotogramas} fotogramas con el joystick en 8 direcciones: ${Z.conVacio} con vacío visible (máx. ${(Z.max * 100).toFixed(2)} % de la pantalla)`);
+for (const [z, Z] of Object.entries(r.zonas)) ok(Z.conVacio === 0, `${SEED}: ${z}: ${Z.sitios} sitios pegados al muro, ${Z.fotogramas} fotogramas con el joystick en 8 direcciones: ${Z.conVacio} con vacío visible (máx. ${(Z.max * 100).toFixed(2)} % de la pantalla)${Z.conVacio ? ' peor ' + JSON.stringify(Z.peor) : ''}`);
 ok(r.sitios >= 20, `${SEED}: ${r.sitios} sitios probados (cámara de la Ciudadela k=${r.dentro})`);
 if (r.peor) console.log('peor:', JSON.stringify(r.peor));
 ok(r.sonAgua === 'water', `${SEED}: los pasos en el vado del jardín suenan a agua (${r.sonAgua})`);

@@ -300,7 +300,11 @@ function buildWallGeoms(world, floor, rect = null, caps = false) {
     const nx = x + dx, ny = y + dy;
     if (nx < 0 || ny < 0 || nx >= W || ny >= H) return 0;
     const t = grid[ny * W + nx];
-    return t === T.WALL ? 0 : t === T.VOID ? 2 : 1;   // un muro de la Ciudadela también tapa (lo dibuja su vista)
+    // G2-S03 (A5): junto a la Ciudadela la cara sí se dibuja. Su vista pone ahí a veces un muro más bajo que el
+    // colosal de la R1 (adarve, pretil) y, sin esta cara, la cámara diagonal veía el vacío entre los dos. Donde la
+    // vista levanta masa igual de alta, la cara queda dentro y no se ve.
+    if (t === T.WALL && g2 && g2.has(ny * W + nx) && !g2.has(y * W + x)) return 1;
+    return t === T.WALL ? 0 : t === T.VOID ? 2 : 1;
   };
   const hOf = (i) => (wallH[i] || 54) / 16;
 
@@ -401,15 +405,21 @@ function buildWallGeoms(world, floor, rect = null, caps = false) {
   // truncadas, derrumbes) se ven desde arriba: llevan tapa. Los de la Región 1
   // son colosales y no la llevan (geometría idéntica a la de antes).
   if (floor === FL.SURFACE) {
+    // G2-S03: la cámara diagonal de la Ciudadela mira desde 14 m y ve por encima de los colosales que rodean
+    // el bloque; sin tapa se veía el vacío (hasta un 25 % de la pantalla en el paso de ronda). Llevan tapa los
+    // muros a 48 casillas o menos del bloque (lo más lejos que alcanza el encuadre). Sólo dibujo: la R1 no cambia.
+    const gb = g2 && world.blocks?.find((q) => q.sector === 3), M = 48;
+    const nearG2 = gb ? (x, y) => x >= gb.x0 - M && x < gb.x0 + gb.w + M && y >= gb.y0 - M && y < gb.y0 + gb.h + M : () => false;
+    const capped = (x, y, i) => caps || nearG2(x, y) || !(inR1(x, y) || hOf(i) >= 8);
     for (let y = RY0; y < RY1; y++) {
       let x = RX0;
       while (x < RX1) {
         const i = y * W + x;
         // EXTRA: en el mundo del título (vista aérea) también los colosales llevan tapa
-        if (!isWall(x, y) || (!caps && (inR1(x, y) || hOf(i) >= 8))) { x++; continue; }
+        if (!isWall(x, y) || !capped(x, y, i)) { x++; continue; }
         const bio = biome[i], h = hOf(i);
         let x1 = x + 1;
-        while (x1 < RX1 && isWall(x1, y) && (caps || !inR1(x1, y)) && hOf(y * W + x1) === h && biome[y * W + x1] === bio && sameChunk(x, x1)) x1++;
+        while (x1 < RX1 && isWall(x1, y) && capped(x1, y, y * W + x1) && hOf(y * W + x1) === h && biome[y * W + x1] === bio && sameChunk(x, x1)) x1++;
         const k = h >= 8 ? 0.62 : 0.8;
         get(bio, x, y).addFlatQuad(x, h, y, x1, y + 1, 1, k, k * 0.97, k * 0.92);
         x = x1;

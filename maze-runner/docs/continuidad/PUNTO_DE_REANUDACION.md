@@ -1,5 +1,11 @@
 # Punto exacto de reanudación
 
+> **G2 · SECTOR 3 «CIUDADELA DE LOS OLVIDADOS» · A5 (integración y aceptación) · 30-dic-2026.** Encargo: `docs/G2-S03/README.md`, `CONTRATO.md`, `CLAUDE-1.md` (mundo, cámara, jugabilidad, integración) y `CLAUDE-2.md` (arte). Rama del mundo e integración `g2/s03-mundo`; arte en `g2/s03-arte` (integrada hasta `ee59c75`).
+> - **Registro:** `docs/G2-S03/AVANCE-1.md` (Claude 1) y `AVANCE-2.md` (Claude 2). **Aceptación conjunta con comandos exactos y resultados: `docs/G2-S03/ACEPTACION.md`.**
+> - **Producción antes de G2 y vuelta atrás:** `0818c06` = `dpl_4JZbdPiBitR9odK1WvvBRxnXdTt3` (sw `f7c9-expedicion-1`). G2 lleva sw `f7c9-g2s03-1`.
+> - **Siguiente:** ver el estado de publicación al final de `ACEPTACION.md`. **No extender G2 ni empezar el Sector 4 hasta que Daniel lo pruebe.**
+> - **Sin medir en un móvil físico.**
+
 > **EXP-01C · RECONSTRUCCIÓN GRÁFICA PROFESIONAL · ENTREGADA · 22-dic-2026 · en producción `9711e95`, `dpl_7eTkodpj4LA3N5EWMjkpqnMYYJk6`, sw `f7c9-exp01c-1` (verificado: dominio, versión y APK); vuelta atrás `dpl_En1HfKgcu6kCT3yfzT5JvjTsCJHN` (M14.2).** Encargo literal: `docs/continuidad/misiones/EXP01C_reconstruccion_grafica.md`. **Informe con los 12 entregables: [docs/exp01c/README.md](docs/exp01c/README.md).** Checkpoints: `docs/continuidad/checkpoints/EXP01C.md`. Rama `claude/funny-edison-k3a4i4`. **El otro Claude está en la M14** (personajes, anatomía, animación, cámara del jugador, armas, armaduras, inventario, criaturas, combate, controles): esta misión no toca esos sistemas. Las escaleras (peldaño 0,4, paso 0,42) no se cambian sin acordarlo con la M14. **M14.1 y M14.2 integradas** (`5072af8`, `78167d9`; sw `f7c9-exp01c-1`).
 > - **Hecho:**
 >   - **§3 auditoría** (`docs/exp01c/AUDITORIA.md`) y **§19 antes/después**: 21 escenas fijas (`tools/shots-exp01c.mjs`), `docs/exp01c/{antes,despues,comparacion}/` (`tools/exp01c/comparar.py`) y vídeos reales (`tools/video-exp01c.mjs`).

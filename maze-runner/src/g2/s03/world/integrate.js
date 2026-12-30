@@ -23,6 +23,7 @@ import { buildViewLayout } from './pieces.js';
 
 export const CAM = {
   pitch: 50 * Math.PI / 180,        // hacia abajo
+  pitchMax: 80 * Math.PI / 180,     // junto a los bordes del bloque, para no salir sobre la masa de fuera
   azimuth: -Math.PI / 4,            // la pantalla «arriba» mira al noreste (x+, y−)
   fov: 45,
   charFrac: 0.13,                   // alto del corredor / alto útil de la pantalla
@@ -57,9 +58,17 @@ export class S03Bridge {
       if (w.g2s03.view) this._indexCuttables(this.cuttables);
       this.lights = this.view.lights || [];
     } catch (e) { console.error('G2 S03: vista', e); this.view = null; }
+    // A5 · red de seguridad: un suelo oscuro bajo todo el bloque, 1,2 m por debajo (más hondo que el agua más profunda).
+    // Si la vista deja un hueco (una cara sin dibujar, una zona aún preparándose), se ve piedra en sombra y no el cielo.
+    const b = this.view && w.blocks?.find((q) => q.sector === 3);
+    if (b) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(b.w, b.h), new THREE.MeshLambertMaterial({ color: 0x2b2724 }));
+      m.rotation.x = -Math.PI / 2; m.position.set(b.x0 + b.w / 2, -1.2, b.y0 + b.h / 2); m.name = 'g2s03-suelo-seguro';
+      m.matrixAutoUpdate = false; m.updateMatrix(); R.scene.add(m); this._suelo = m;
+    }
     return this.view;
   }
-  dispose() { this._man = false; { const sc = this.R.sun?.shadow?.camera; if (sc && sc.right !== 75) { sc.left = -75; sc.right = 75; sc.top = 75; sc.bottom = -75; sc.updateProjectionMatrix(); } } try { this.view?.dispose(); } catch (e) { console.error(e); } this.view = null; this.world = null; this.lights = []; this.k = 0; this._pos = null; }
+  dispose() { if (this._suelo) { this._suelo.removeFromParent(); this._suelo.geometry.dispose(); this._suelo.material.dispose(); this._suelo = null; } this._man = false; { const sc = this.R.sun?.shadow?.camera; if (sc && sc.right !== 75) { sc.left = -75; sc.right = 75; sc.top = 75; sc.bottom = -75; sc.updateProjectionMatrix(); } } try { this.view?.dispose(); } catch (e) { console.error(e); } this.view = null; this.world = null; this.lights = []; this.k = 0; this._pos = null; }
 
   /** rejilla de lo que se puede recortar: celda → [{ id, b (base), t (tope) }] */
   _index(V) {
@@ -161,14 +170,29 @@ export class S03Bridge {
     if (!this._pos || this._jump(tx, tz)) this._pos = { x: tx, y: ty, z: tz };
     const f = 1 - Math.exp(-dt * CAM.follow);
     this._pos.x += (tx - this._pos.x) * f; this._pos.z += (tz - this._pos.z) * f; this._pos.y += (ty - this._pos.y) * Math.min(1, f * 1.6);
-    const A = CAM.azimuth, fx = Math.cos(A), fz = Math.sin(A), ch = Math.cos(CAM.pitch), sh = Math.sin(CAM.pitch);
+    const A = CAM.azimuth, fx = Math.cos(A), fz = Math.sin(A);
+    // A5: la cámara no sale del bloque. Junto a los bordes oeste y sur quedaba sobre la masa de la R1 (sin caras hacia
+    // la Ciudadela): se veía el vacío a través de ella. Ahí se empina (hasta 80°) para quedarse dentro, de forma suave.
+    if (this._blkW !== game.world) { this._blkW = game.world; this._blk = game.world.blocks?.find((q) => q.sector === 3) || null; }
+    const blk = this._blk;
+    let pt = CAM.pitch;
+    if (blk && this.inside(game)) {
+      const m = 0.8, bx = -fx, bz = -fz;   // hacia la cámara
+      let a = Infinity;
+      if (bx < 0) a = Math.min(a, (this._pos.x - (blk.x0 + m)) / -bx); else if (bx > 0) a = Math.min(a, (blk.x0 + blk.w - m - this._pos.x) / bx);
+      if (bz < 0) a = Math.min(a, (this._pos.z - (blk.y0 + m)) / -bz); else if (bz > 0) a = Math.min(a, (blk.y0 + blk.h - m - this._pos.z) / bz);
+      if (Math.cos(pt) * D > a) pt = Math.acos(Math.max(Math.cos(CAM.pitchMax), Math.min(1, Math.max(0, a) / D)));
+    }
+    // se empina al momento (el objetivo ya va suavizado) y vuelve a 50° con calma
+    this._pt = this._pt == null || this.k < 0.05 || pt > this._pt ? pt : this._pt + (pt - this._pt) * (1 - Math.exp(-dt * 4));
+    const ch = Math.cos(this._pt), sh = Math.sin(this._pt);
     let cx = this._pos.x - fx * ch * D, cy = this._pos.y + sh * D, cz = this._pos.z - fz * ch * D;
     // nunca dentro de un muro alto de fuera del bloque (la R1 llega a 16 u): sube por encima
     const w = game.world, ix = Math.floor(cx), iy = Math.floor(cz);
     if (ix >= 0 && iy >= 0 && ix < w.W && iy < w.H) { const i = iy * w.W + ix; if (w.grid[0][i] === 1) cy = Math.max(cy, (w.wallH[0][i] || 54) / 16 + 1.2); }
     // mezcla con la pose normal
     const k = this.k * this.k * (3 - 2 * this.k);
-    _e.set(-CAM.pitch, -A - Math.PI / 2, 0, 'YXZ'); _qa.setFromEuler(_e);
+    _e.set(-this._pt, -A - Math.PI / 2, 0, 'YXZ'); _qa.setFromEuler(_e);
     _q.copy(cam.quaternion);
     cam.position.set(cam.position.x + (cx - cam.position.x) * k, cam.position.y + (cy - cam.position.y) * k, cam.position.z + (cz - cam.position.z) * k);
     cam.quaternion.copy(_q.slerp(_qa, k));

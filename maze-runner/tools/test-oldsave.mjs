@@ -39,7 +39,7 @@ const before = await page.evaluate(() => {
   g.saveNow();
   let seen = 0; const seenXY = []; const s0 = g.minimap.seen[0];
   for (let i = 0; i < s0.length; i++) if (s0[i]) { seen++; seenXY.push(i % w.W, Math.floor(i / w.W)); }
-  return { cells: seenXY, W: w.W, H: w.H, x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, sig: g.grievers.map((x) => `${x.cid || ''}:${x.spec || x.variant}`), seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), r1: w.r1 ? [w.r1.W, w.r1.H] : null };
+  return { cells: seenXY, seed: w.seed, W: w.W, H: w.H, x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, sig: g.grievers.map((x) => `${x.cid || ''}:${x.spec || x.variant}`), seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), r1: w.r1 ? [w.r1.W, w.r1.H] : null };
 });
 const cellsBefore = before.cells; delete before.cells;
 console.log('antes  ', JSON.stringify(before));
@@ -49,7 +49,7 @@ await page.goto(`${BASE}/new/index.html?x=${Date.now()}`, { waitUntil: 'load' })
 await page.waitForFunction(() => window.__maze && window.__maze.game && window.__maze.ui, { timeout: 30000 });
 await page.evaluate(() => window.__maze.ui.continueRun());
 await page.waitForFunction(() => window.__maze.game.state === 'play', { timeout: 30000 });
-const after = await page.evaluate((cells) => {
+const after = await page.evaluate((cells, bx, by) => {
   const g = window.__maze.game, w = g.world, p = g.player;
   g.skipIntro?.(true);
   for (let i = 0; i < 30; i++) g.update(1 / 30);
@@ -59,8 +59,13 @@ const after = await page.evaluate((cells) => {
   const xs = g.grievers.filter((x) => x.sid).length;
   // M6B-1: las especies se añaden al final de la lista (los índices de antes no cambian)
   const nSpec = g.grievers.filter((x) => x.spec).length, firstSpec = g.grievers.findIndex((x) => x.spec);
-  return { nSpec, firstSpec, W: w.W, H: w.H, r2b: w.r2b ? [w.r2b.W, w.r2b.H] : null, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, sig: g.grievers.map((x) => `${x.cid || ''}:${x.spec || x.variant}`), expansion: xs, lostAt, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
-}, cellsBefore);
+  // ¿el sitio guardado quedó dentro de algo nuevo de la Ciudadela (una escalera, un muro, agua honda)? Entonces la carga
+  // lo aparta a la casilla libre más cercana (g2/s03/world/version.js) y eso es protegerlo, no perderlo.
+  let ocupado = false; const L = w.g2s03;
+  if (L?.inBlock?.(bx, by)) { const prev = w.pkCtx; w.pkCtx = { who: 'player', z: 0, crouch: false }; ocupado = w.circleBlocked(0, bx, by, p.radius || 0.3) || L.waterAt(bx, by) === 2; w.pkCtx = prev; }
+  const libre = (() => { const prev = w.pkCtx; w.pkCtx = { who: 'player', z: 0, crouch: false }; const r = !w.circleBlocked(0, p.x, p.y, p.radius || 0.3); w.pkCtx = prev; return r; })();
+  return { ocupado, libre, nSpec, firstSpec, W: w.W, H: w.H, r2b: w.r2b ? [w.r2b.W, w.r2b.H] : null, r1: [w.r1.W, w.r1.H], x: +p.x.toFixed(2), y: +p.y.toFixed(2), coins: p.coins, hierro: p.mats.hierro, level: p.level, day: g.dayCount, kills: g.kills, items: g.items.filter((i) => !i.taken).length, grievers: g.grievers.length, sig: g.grievers.map((x) => `${x.cid || ''}:${x.spec || x.variant}`), expansion: xs, lostAt, seen, label: w.regionLabel(0, p.x, p.y), pct: +(g.minimap.percentExplored() * 100).toFixed(2), wx: !!g.wx, disc: Object.keys(g.wx?.state.disc || {}).length, lost };
+}, cellsBefore, before.x, before.y);
 console.log('después', JSON.stringify(after));
 // 3) y se vuelve a guardar con el formato nuevo y a cargar
 const again = await page.evaluate(async () => {
@@ -87,7 +92,9 @@ if (oldX) ok(sameR1 && ((after.W === before.W && after.H === before.H) || grewR3
 else ok(after.r1[0] === before.W && after.r1[1] === before.H, `la Región 1 conserva sus medidas (${before.W}×${before.H}); el mundo crece a ${after.W}×${after.H}`);
 // G2-S03: el Sector 3 de la Región 1 pasó a llamarse Ciudadela de los Olvidados; el sitio (x, y) tiene que ser el mismo
 const mismoSitio = after.label === before.label || /^Sector 3 ·/.test(before.label) && /^Ciudadela de los Olvidados/.test(after.label);
-ok(after.x === before.x && after.y === before.y && mismoSitio, `el corredor reaparece en el mismo sitio (${after.label})`);
+const quieto = after.x === before.x && after.y === before.y, apartado = !quieto && after.ocupado && after.libre && Math.hypot(after.x - before.x, after.y - before.y) <= 3;
+ok((quieto || apartado) && mismoSitio, quieto ? `el corredor reaparece en el mismo sitio (${after.label})`
+  : `el sitio guardado (${before.x}, ${before.y}) es hoy ${after.ocupado ? 'parte de la Ciudadela (escalera, muro o agua)' : 'libre'}: el corredor reaparece apartado ${Math.hypot(after.x - before.x, after.y - before.y).toFixed(1)} m, en (${after.x}, ${after.y}), libre: ${after.libre} (${after.label})`);
 ok(after.coins === before.coins && after.hierro === before.hierro && after.level === before.level && after.day === before.day && after.kills === before.kills, 'piezas, materiales, nivel, día y abatidos intactos');
 ok(after.items === before.items, `objetos del suelo intactos (${after.items})`);
 // (si la versión anterior ya tenía especies, M6B1 o posterior, vienen en la
