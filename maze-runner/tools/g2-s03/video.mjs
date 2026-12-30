@@ -45,10 +45,12 @@ await page.evaluate(async (perfil, FPS, meta) => {
   const hora = () => { const t = g.cycleT / g.dayLen; return g.isNight ? 'noche' : 'día ' + Math.round(t * 100) + '%'; };
   // un fotograma del juego: update + dibujo + HUD, y la franja de datos
   const paso = () => {
-    g.state = 'play'; p.health = Math.max(p.health, p.maxHealth * 0.35);
-    g.update(dt); R._dt = dt; R.render(g); g.updateHud?.(dt);
+    // vida asistida (la franja lo dice): el guion no esquiva como un jugador y no debe acabar en la pantalla de muerte
+    g.state = 'play'; p.health = Math.max(p.health, p.maxHealth * 0.8);
+    g.update(dt);
+    if (g.state === 'dead') throw new Error('el corredor murió en el fotograma ' + V.i + ' (' + V.fase + '): vídeo no válido'); R._dt = dt; R.render(g); g.updateHud?.(dt);
     const z = L.inBlock(p.x, p.y) ? (L.zoneAt(Math.floor(p.x), Math.floor(p.y)) || 'ruinas') : 'fuera';
-    md.textContent = `semilla ${meta.seed} · (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) · ${hora()} · ${z} · ${V.fase} · perfil ${R.profileName} · ${innerWidth}×${innerHeight} · ${meta.pj} · Chrome+SwiftShader (no es un móvil) · f${V.i}`;
+    md.textContent = `semilla ${meta.seed} · (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) · ${hora()} · ${z} · ${V.fase} · perfil ${R.profileName} · ${innerWidth}×${innerHeight} · ${meta.pj} · vida asistida ≥ 80 % · Chrome+SwiftShader (no es un móvil) · f${V.i}`;
     V.i++;
   };
   // plan: lista de órdenes que se consumen fotograma a fotograma

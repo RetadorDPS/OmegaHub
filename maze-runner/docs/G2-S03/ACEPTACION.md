@@ -30,7 +30,7 @@ repuesto; guardar en el Área y dentro, recargar y «Continuar» en el mismo sit
 | Comando | Qué prueba | Resultado |
 |---|---|---|
 | `node --no-warnings tools/g2-s03/test-alturas.mjs <semilla>` (1234, 44, 227, 778) | cada escalera peldaño a peldaño (tramo máx. 0,27 m, 10 alturas) arriba y abajo; cada puente por encima (sin caer) y por debajo (a ras de suelo); salto; nada encima de peldaños ni tableros; flecha desde un puente a la altura del arquero; escupitajo que pasa por debajo no toca y a su altura sí | 22/22 por semilla |
-| `node --no-warnings tools/g2-s03/test-vacio.mjs 1234` | junto a los muros de cada zona y sobre los puentes, joystick en 8 direcciones con la cámara diagonal dibujando: píxeles de vacío (fondo pintado de magenta, cielo oculto) | VER_VACIO |
+| `node --no-warnings tools/g2-s03/test-vacio.mjs <semilla>` (1234, 44, 227, 778) | junto a los muros de cada zona y sobre los puentes, joystick en 8 direcciones con la cámara diagonal dibujando: píxeles de vacío (fondo pintado de magenta, cielo oculto) | **0,00 % de vacío en todos los fotogramas de las 4 semillas**: 10 zonas, 42–44 sitios y 1000+ fotogramas por semilla, más el sonido del vado, la plaza y el puente (por encima y por debajo). Pasada final tras el suelo de seguridad y la cámara, 30-dic |
 | `test-rutas` (80) · `test-partidas` · `test-juego` · `test-vida` | dos rutas al portón, atajos, grieta antes y después, secretos que no se filtran, persecución al refugio | Todo bien |
 
 **Fallos encontrados y corregidos en A5.2**
@@ -73,7 +73,7 @@ la prueba en el sitio y con el ángulo que deja el log, y guarda el peor fotogra
 2. **La cámara volvía a 50° despacio al dejar el borde**, y durante ese medio segundo salía del bloque. Ahora se empina al
    momento y sólo vuelve suave (`integrate.js · camera`).
 Resultado tras el arreglo: **778 sin un solo fotograma con vacío en las 10 zonas** (44 sitios), y los peores casos de 44 y 227
-repetidos con `repite-vacio`: 0 %. Prueba completa de 1234, 44 y 227: VER_VACIO3
+repetidos con `repite-vacio`: 0 %. Pasada completa final de 1234, 44 y 227 (778 ya estaba hecha con el arreglo): **todas las zonas al 0,00 %**, 17/17 comprobaciones por semilla.
 
 ## §3 · Armas, mochila, protagonistas
 
@@ -138,4 +138,6 @@ las llamadas de dibujo, triángulos, pasadas y materiales son los del perfil. **
   fotogramas 41 y 46: la cámara se acerca de 5,4 a 5,1 m al rozar un obstáculo mientras gira alrededor del corredor (choque de la
   cámara volumétrica). Suavizarlo sin dejar que la cámara entre en los muros (`test-camwall`) es trabajo de la cámara M14 y no se
   mezcla en esta entrega. Las demás 41 comprobaciones pasan.
+- **Adaptador provisional** `src/g2/s03/world/adapta-materiales.js`: en el archivo único, las fotos PBR de la vista se piden en 512.
+  Se retira cuando `view/materiales.js` lo haga por sí mismo (Claude 2). `test-singlefile` 6/6 con él.
 - Vuelta atrás: VER_REVERSION

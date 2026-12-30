@@ -466,3 +466,17 @@ Sobre `12aef81` (fusión de `g2/s03-arte` `ee59c75`). Detalle, comandos exactos 
   - ligero bien por debajo de su meta;
   - alto en el límite de 16,7 ms en el emulador;
   - Android sin medir.
+
+### A5.3 · cierre de la integración (30-dic)
+- **Cero vacío visible en las 4 semillas** (`test-vacio` 1234, 44, 227, 778: 0,00 % en las 10 zonas). Cámara diagonal que se empina
+  junto a los bordes del bloque, caras y tapas de la R1 junto a la Ciudadela, y suelo de seguridad bajo el bloque (`integrate.js`).
+- **Adaptador provisional sobre la vista de Claude 2** (anotado según el CONTRATO): `src/g2/s03/world/adapta-materiales.js`.
+  `view/materiales.js · pbr()` pide las fotos PBR de 1K en Alto/Ultra, pero `MazeRunner.html` (archivo único) sólo lleva las de
+  512. `test-singlefile` lo detectó: «archivo local pedido fuera del paquete». El adaptador las cambia por las de 512 **sólo en el
+  archivo único**; la web y el APK no cambian. **Para Claude 2:** basta con que `pbr()` mire `window.__mrSingleFile`; entonces
+  se borra el adaptador y su `import` en `integrate.js`.
+- `test-oldsave` acepta que la carga aparte al corredor a una casilla libre cercana (≤ 3 m) cuando el sitio guardado cae en algo
+  nuevo de la Ciudadela. Con la semilla del día caía en la escalinata de las Galerías.
+- Vídeo: el guion moría en el paso de ronda y grababa la pantalla de muerte. Ahora la vida está asistida (≥ 80 %, se dice en
+  la franja) y, si el corredor muere, no se guarda el vídeo.
+

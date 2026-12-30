@@ -18,6 +18,7 @@
 import { aplicaAccion } from '../view/enlace.js';
 import { leeJuego } from '../view/controles.js';
 import * as THREE from '../../../../vendor/three.module.js';
+import './adapta-materiales.js';   // A5: archivo único → fotos PBR de 512
 import { createS03View } from '../view/index.js';
 import { buildViewLayout } from './pieces.js';
 
