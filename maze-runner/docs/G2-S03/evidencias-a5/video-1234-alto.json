@@ -1,0 +1,88 @@
+{
+ "semilla": 1234,
+ "perfil": "alto",
+ "protagonista": "mateo",
+ "ventana": [
+  960,
+  432
+ ],
+ "fps": 15,
+ "fotogramas": 3273,
+ "segundos_de_juego": 218.2,
+ "fases": [
+  {
+   "fase": "exploración · El Área",
+   "fotogramas": 23,
+   "en": [
+    183,
+    195
+   ]
+  },
+  {
+   "fase": "exploración · hacia la Ciudadela",
+   "fotogramas": 369,
+   "en": [
+    318.3,
+    219.8
+   ]
+  },
+  {
+   "fase": "exploración · galerías",
+   "fotogramas": 122,
+   "en": [
+    293.8,
+    201.6
+   ]
+  },
+  {
+   "fase": "exploración · jardín inundado",
+   "fotogramas": 181,
+   "en": [
+    351.5,
+    193.6
+   ]
+  },
+  {
+   "fase": "exploración · hacia la plaza",
+   "fotogramas": 230,
+   "en": [
+    310.8,
+    164.9
+   ]
+  },
+  {
+   "fase": "combate · Guardián de la Brecha",
+   "fotogramas": 330,
+   "en": [
+    305.4,
+    159
+   ]
+  },
+  {
+   "fase": "regreso · por la avenida",
+   "fotogramas": 795,
+   "en": [
+    318.1,
+    219.9
+   ]
+  },
+  {
+   "fase": "regreso · al Área",
+   "fotogramas": 1200,
+   "en": [
+    184.5,
+    198.9
+   ]
+  },
+  {
+   "fase": "regreso · El Área",
+   "fotogramas": 23,
+   "en": [
+    184.4,
+    198.5
+   ]
+  }
+ ],
+ "equipo": "Chrome sin pantalla + SwiftShader (no es un móvil)",
+ "errores": []
+}

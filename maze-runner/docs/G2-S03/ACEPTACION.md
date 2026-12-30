@@ -87,7 +87,14 @@ manos y golpes de frente: B3 de Claude 2 (`tools/test-grips.mjs` 34/34, `tools/g
 - Seis vistas auténticas con HUD, semilla, posición, hora, ajustes y dispositivo (Claude 2, `tools/g2-s03/juego.mjs`):
   `evidencias-arte/1-avenida…6-plaza` a 16:9 ligero y 20:9 alto; lado a lado con las láminas en `evidencias-arte/comparacion-laminas.jpg`.
 - Vídeo continuo de la partida real (exploración → combate con el Guardián → regreso al Área), con HUD, mandos y una franja con
-  semilla, posición, hora, zona, perfil y equipo: VER_VIDEO
+  semilla, posición, hora, zona, perfil y equipo: **`evidencias-a5/video-1234-alto.mp4`** (+ `.json` con las fases). Datos: 3273
+  fotogramas a 15 por segundo (3 min 38 s de juego), 960×432, perfil alto, Mateo. Recorrido: El Área → avenida → galerías → jardín
+  inundado → plaza → pelea con el Guardián (22 s) → regreso por el paso de ronda y la avenida → El Área («sentarte junto al fuego»).
+  Comando: `PORT=8010 W=960 H=432 FPS=15 node --no-warnings tools/g2-s03/video.mjs`.
+  **Límites declarados en la franja:** la partida corre a paso fijo, no en tiempo real (SwiftShader dibuja a unos 2 fps), y la vida
+  está asistida (≥ 80 %), porque el guion no esquiva como un jugador. Sin esa ayuda, la primera grabación acabó con el corredor
+  muerto en el paso de ronda y siguió grabando la pantalla de muerte; ahora la herramienta se para con un error si el corredor muere.
+  La segunda se atascaba en las ruinas al volver; ahora el regreso pasa por el portón de la avenida. Las dos se descartaron.
 - Desviaciones (las de Claude 2 siguen vigentes, `AVANCE-2.md`): la cámara real mira más desde arriba que las láminas; la plaza
   (~47 m) no cabe entera con los anillos y la reja; galerías y avenida algo desnudas; charcos del cruce claros de día.
 
