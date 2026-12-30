@@ -1029,7 +1029,7 @@ export class Game {
       w.pkCtx = pk0;
       if (!wall) { s.x = nx; s.y = ny; }
       // impacto directo en el corredor
-      if (s.floor === p.floor && p.health > 0 && s.h < 2.1 && Math.hypot(p.x - s.x, p.y - s.y) < 0.75) {
+      if (s.floor === p.floor && p.health > 0 && s.h > (p.z || 0) - 0.3 && s.h < (p.z || 0) + 2.1 && Math.hypot(p.x - s.x, p.y - s.y) < 0.75) {   // G2-S03: a la altura del corredor (en un adarve, lo de abajo pasa por debajo)
         s.dead = true;
         if (this.combat?.invulnerable) this.onDodged?.(null);
         else if (s.web) {

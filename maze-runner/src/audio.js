@@ -27,7 +27,11 @@ export function surfaceAt(game, x, y, floor) {
   const w = game.world;
   if (!w) return 'stone';
   // G2·S03: dentro de la Ciudadela manda el suelo que dibuja la vista (agua del jardín, alfombras, piedra)
-  if (!floor && w.g2s03?.inBlock(x, y)) { const s3 = game.renderer?.g2?.view?.superficie?.(x, y, game.player?.z || 0); if (s3) return s3; }
+  if (!floor && w.g2s03?.inBlock(x, y)) {
+    // sobre el tablero de un puente de madera suenan tablas (la vista sólo conoce el suelo de abajo)
+    const z = game.player?.z || 0;
+    if (z > 0.6) for (const b of w.g2s03.bridges || []) if (x >= b.x0 && x <= b.x1 && y >= b.y0 && y <= b.y1 && Math.abs(z - b.h) < 0.5) return 'wood';
+    const s3 = game.renderer?.g2?.view?.superficie?.(x, y, game.player?.z || 0); if (s3) return s3; }
   const cx = Math.floor(x), cy = Math.floor(y);
   const h = ((cx * 73856093) ^ (cy * 19349663)) >>> 0;
   const r = (h % 1000) / 1000;

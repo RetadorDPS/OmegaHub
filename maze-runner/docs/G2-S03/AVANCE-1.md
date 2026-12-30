@@ -445,3 +445,24 @@ minotauro de élite, y el Guardián de la Brecha, que llamará a `onBossDefeated
 - **Pruebas:**
   - `test-vida` 34/34 (1234 y 778);
   - `test-juego` OK; `partida.mjs`: todo bien.
+
+## Hito A5.2 · aceptación conjunta, alturas, rendimiento · (este commit)
+
+Sobre `12aef81` (fusión de `g2/s03-arte` `ee59c75`). Detalle, comandos exactos y resultados: **[ACEPTACION.md](ACEPTACION.md)**.
+
+- **Fallos de juego encontrados y corregidos:**
+  - la escalera del bastión no llegaba arriba: la estatua oeste caía sobre los peldaños 7–10 (`plan.js`);
+  - una caja de los suministros encima de la escalera del suroeste (semilla 227) (`plan.js`);
+  - escupitajos que daban a quien estaba en un adarve o un puente, volando por debajo; ya existía en producción (`game.js`, `entities.js`);
+  - las flechas salían siempre a 1,45 m del suelo, también desde un puente (`combat.js`);
+  - sobre un puente sonaba piedra en lugar de tablas (`audio.js`).
+- **Pruebas nuevas:**
+  - `tools/g2-s03/test-conjunta.mjs`: CONTRATO §1 y §3 con los dos protagonistas;
+  - `tools/g2-s03/test-alturas.mjs`: escaleras, puentes, salto, nada encima de peldaños ni tableros, disparos entre alturas;
+  - `tools/g2-s03/test-vacio.mjs`: vacío visible junto a los muros y sonido de las pisadas;
+  - `tools/g2-s03/rendimiento.mjs` y `perfil-cpu.mjs`: CONTRATO §5;
+  - `tools/g2-s03/video.mjs`: vídeo continuo de la partida.
+- **Rendimiento:**
+  - ligero bien por debajo de su meta;
+  - alto en el límite de 16,7 ms en el emulador;
+  - Android sin medir.

@@ -482,7 +482,7 @@ export class Griever {
       tx = p.x + vx0 * tt * 0.7; ty = p.y + vy0 * tt * 0.7;
     }
     const dx = tx - this.x, dy = ty - this.y, d = Math.hypot(dx, dy) || 1;
-    const T = Math.max(0.25, d / H), g = 14, h0 = 2.4 * this.V.scale, h1 = 0.9;
+    const T = Math.max(0.25, d / H), g = 14, h0 = 2.4 * this.V.scale, h1 = 0.9 + (p.z || 0);   // G2-S03: al pecho del corredor, también en alto
     const vh = (h1 - h0 + 0.5 * g * T * T) / T;
     const dmg = S.dmg * (web ? 0.25 : 0.95) * (this.dmgMul || 1) * (this.enraged ? 1.2 : 1);
     const ox = this.x + (dx / d) * 0.6, oy = this.y + (dy / d) * 0.6;

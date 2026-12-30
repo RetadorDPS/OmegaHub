@@ -172,7 +172,7 @@ export function makePlan(o) {
   anchor('avenida.torno', 'avenida', 'winch', cu - 7, AV0 + 3.5, { yaw: 0 });
   anchor('avenida.anillos', 'avenida', 'rings', fu, avc);
   anchor('avenida.nota', 'avenida', 'note', cu - 10.5, AV0 + 2.5);
-  anchor('avenida.suministros', 'avenida', 'supplies', 8, AV1 - 3);
+  anchor('avenida.suministros', 'avenida', 'supplies', 10, AV1 - 3);   // G2-A5: a 3 m de la escalera del suroeste (u 2–7); en 8 una caja de la vista caía sobre los peldaños
   for (let k2 = 0; k2 < 4; k2++) anchor(`avenida.brasero.${k2}`, 'avenida', 'brazier', fu + (k2 % 2 ? 9 : -9), avc + (k2 < 2 ? -9 : 9));
   for (const a of [0, 1, 2, 3, 4, 5]) anchor(`plaza.brasero.${a}`, 'plaza', 'brazier', pu + Math.cos(a * Math.PI / 3 + 0.5) * (PR - 3), pv + Math.sin(a * Math.PI / 3 + 0.5) * (PR - 3));
   anchor('plaza.cadena.o', 'plaza', 'chain', pu - PR + 1.2, pv - 8);
@@ -190,7 +190,9 @@ export function makePlan(o) {
   // avenida: escalera al adarve sur (guardias arriba)
   stair('avenida.adarve', 'avenida', HALL0 - 22, AV1 - L, 6, 's');
   // avenida: escalera al bastión oeste, junto a la puerta
-  stair('avenida.bastion', 'avenida', 12, AV0, 5, 'n');
+  // (G2-A5: medida desde la puerta de las estatuas, no fija: con u = 12 la estatua oeste, que escala con el ancho, caía sobre
+  //  los peldaños 7–10 y la escalera no llegaba arriba; ahora queda 1 m al oeste de la estatua, sea cual sea el ancho)
+  stair('avenida.bastion', 'avenida', Math.max(1, gs0 - 9), AV0, 5, 'n');
   // avenida: escalera al adarve del suroeste
   stair('avenida.suroeste', 'avenida', 2, AV1 - L, 5, 's');
   // salón de la Brecha: escalera a las terrazas del noreste (junto al refugio), lejos del portón y de la grieta

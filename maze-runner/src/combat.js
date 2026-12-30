@@ -708,10 +708,11 @@ export class Combat {
     const sp = BOW.speedMin + (bowStats(p).speedMax - BOW.speedMin) * draw;
     const cp = Math.cos(p.pitch), sp2 = Math.sin(p.pitch);
     const fx = Math.cos(p.dir), fy = Math.sin(p.dir);
-    const x0 = p.x + fx * 0.5, y0 = p.y + fy * 0.5, h0 = 1.45;
+    // G2-S03: desde un adarve o un puente la flecha sale a la altura del arquero (antes, siempre a 1,45 m del suelo)
+    const z = p.z || 0, x0 = p.x + fx * 0.5, y0 = p.y + fy * 0.5, h0 = 1.45 + z;
     // v15.2: la flecha va a donde marca la mira: punto que ve la mirada
     // (muro, suelo o Griever, hasta 70 m) y compensación de la caída
-    const ex = p.x, ey = p.y, eh = 1.6;
+    const ex = p.x, ey = p.y, eh = 1.6 + z;
     let tx = ex + fx * cp * 70, ty = ey + fy * cp * 70, th = eh + sp2 * 70;
     for (let d = 1; d <= 70; d += 0.35) {
       const x = ex + fx * cp * d, y = ey + fy * cp * d, h = eh + sp2 * d;
@@ -1261,7 +1262,7 @@ export class Combat {
     const p = this.game.player;
     const sp = BOW.speedMin + (bowStats(p).speedMax - BOW.speedMin) * draw;
     const ang = Math.atan2(ty - p.y, tx - p.x);
-    const x0 = p.x + Math.cos(ang) * 0.5, y0 = p.y + Math.sin(ang) * 0.5, h0 = 1.45;
+    const x0 = p.x + Math.cos(ang) * 0.5, y0 = p.y + Math.sin(ang) * 0.5, h0 = 1.45 + (p.z || 0);   // G2-S03: a la altura del arquero
     let dx = tx - x0, dy = ty - y0, dh = th - h0;
     const dist = Math.hypot(dx, dy, dh);
     const t = dist / sp;

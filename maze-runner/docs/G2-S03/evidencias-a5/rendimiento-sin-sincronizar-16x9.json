@@ -1,0 +1,930 @@
+{
+ "semilla": 1234,
+ "entorno": "Chrome sin pantalla + SwiftShader en contenedor (NO es un móvil; la gráfica no se mide)",
+ "fecha": "2026-12-29T23:49:42.739Z",
+ "metas_p95_ms": {
+  "ligero": 33.3,
+  "alto": 16.7
+ },
+ "sesiones": [
+  {
+   "formato": "16:9",
+   "ventana": [
+    1280,
+    720
+   ],
+   "perfil": "bajo",
+   "carga_frio": {
+    "s": 7.2,
+    "MB": 12.71,
+    "peticiones": 315
+   },
+   "frio": {
+    "fotogramas": 2655,
+    "ms": {
+     "mediana": 4.6,
+     "p95": 12.4,
+     "p99": 22.7,
+     "max": 121
+    },
+    "pausas_50ms": 3,
+    "pausas_100ms": 1,
+    "lentos": [],
+    "llamadas": {
+     "mediana": 111,
+     "max": 155
+    },
+    "triangulos": {
+     "mediana": 192926,
+     "max": 270720
+    },
+    "texturas": 135,
+    "geometrias": 714,
+    "programas": 116,
+    "montonMB": 321.7,
+    "perfil": "bajo",
+    "vista": true,
+    "dentro": 1,
+    "transferenciaMB": 0
+   },
+   "calientes": [
+    {
+     "fotogramas": 2655,
+     "ms": {
+      "mediana": 4.3,
+      "p95": 9.8,
+      "p99": 15.7,
+      "max": 4861.3
+     },
+     "pausas_50ms": 5,
+     "pausas_100ms": 5,
+     "lentos": [
+      {
+       "ms": 2127,
+       "fase": "jefe",
+       "x": 306.5,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 3249,
+       "fase": "jefe",
+       "x": 306.2,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 2504,
+       "fase": "jefe",
+       "x": 307.7,
+       "y": 162.4,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 3160,
+       "fase": "jefe",
+       "x": 307.2,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 4861,
+       "fase": "jefe",
+       "x": 307.3,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      }
+     ],
+     "llamadas": {
+      "mediana": 129,
+      "max": 163
+     },
+     "triangulos": {
+      "mediana": 210560,
+      "max": 260328
+     },
+     "texturas": 145,
+     "geometrias": 742,
+     "programas": 120,
+     "montonMB": 254.8,
+     "perfil": "bajo",
+     "vista": true,
+     "dentro": 1,
+     "transferenciaMB": 0
+    },
+    {
+     "fotogramas": 2655,
+     "ms": {
+      "mediana": 5,
+      "p95": 11.1,
+      "p99": 17.5,
+      "max": 3373.6
+     },
+     "pausas_50ms": 8,
+     "pausas_100ms": 7,
+     "lentos": [
+      {
+       "ms": 1140,
+       "fase": "jefe",
+       "x": 306,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 3374,
+       "fase": "jefe",
+       "x": 306.3,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 3347,
+       "fase": "jefe",
+       "x": 306.4,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 1611,
+       "fase": "jefe",
+       "x": 306.4,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 3011,
+       "fase": "jefe",
+       "x": 306.8,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 2799,
+       "fase": "jefe",
+       "x": 306.9,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 3199,
+       "fase": "jefe",
+       "x": 307,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      }
+     ],
+     "llamadas": {
+      "mediana": 123,
+      "max": 215
+     },
+     "triangulos": {
+      "mediana": 210618,
+      "max": 258430
+     },
+     "texturas": 145,
+     "geometrias": 741,
+     "programas": 120,
+     "montonMB": 276.2,
+     "perfil": "bajo",
+     "vista": true,
+     "dentro": 1,
+     "transferenciaMB": 0
+    },
+    {
+     "fotogramas": 2655,
+     "ms": {
+      "mediana": 4.5,
+      "p95": 10.9,
+      "p99": 17.5,
+      "max": 4115.5
+     },
+     "pausas_50ms": 6,
+     "pausas_100ms": 6,
+     "lentos": [
+      {
+       "ms": 1281,
+       "fase": "jefe",
+       "x": 306.3,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 3342,
+       "fase": "jefe",
+       "x": 307,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 3371,
+       "fase": "jefe",
+       "x": 306.1,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 4116,
+       "fase": "jefe",
+       "x": 306,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 3131,
+       "fase": "jefe",
+       "x": 306.3,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      },
+      {
+       "ms": 2444,
+       "fase": "jefe",
+       "x": 306.6,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 120,
+       "nuevos": 0,
+       "luces": "7/7/0"
+      }
+     ],
+     "llamadas": {
+      "mediana": 131,
+      "max": 161
+     },
+     "triangulos": {
+      "mediana": 212070,
+      "max": 260954
+     },
+     "texturas": 145,
+     "geometrias": 742,
+     "programas": 120,
+     "montonMB": 271.1,
+     "perfil": "bajo",
+     "vista": true,
+     "dentro": 1,
+     "transferenciaMB": 0
+    }
+   ],
+   "viajes": [
+    {
+     "viaje": 0,
+     "fuera": {
+      "montonMB": 60.22,
+      "geometrias": 785,
+      "texturas": 174,
+      "programas": 123,
+      "vista": true
+     },
+     "dentro": {
+      "montonMB": 60.16,
+      "geometrias": 880,
+      "texturas": 180,
+      "programas": 124,
+      "vista": true
+     }
+    },
+    {
+     "viaje": 1,
+     "fuera": {
+      "montonMB": 58.45,
+      "geometrias": 885,
+      "texturas": 181,
+      "programas": 124,
+      "vista": true
+     },
+     "dentro": {
+      "montonMB": 60.26,
+      "geometrias": 917,
+      "texturas": 184,
+      "programas": 125,
+      "vista": true
+     }
+    },
+    {
+     "viaje": 2,
+     "fuera": {
+      "montonMB": 61.46,
+      "geometrias": 921,
+      "texturas": 185,
+      "programas": 125,
+      "vista": true
+     },
+     "dentro": {
+      "montonMB": 60.96,
+      "geometrias": 923,
+      "texturas": 184,
+      "programas": 125,
+      "vista": true
+     }
+    },
+    {
+     "viaje": 3,
+     "fuera": {
+      "montonMB": 59.27,
+      "geometrias": 927,
+      "texturas": 185,
+      "programas": 125,
+      "vista": true
+     },
+     "dentro": {
+      "montonMB": 60.58,
+      "geometrias": 924,
+      "texturas": 184,
+      "programas": 125,
+      "vista": true
+     }
+    },
+    {
+     "viaje": 4,
+     "fuera": {
+      "montonMB": 60.18,
+      "geometrias": 927,
+      "texturas": 185,
+      "programas": 125,
+      "vista": true
+     },
+     "dentro": {
+      "montonMB": 61.34,
+      "geometrias": 923,
+      "texturas": 184,
+      "programas": 125,
+      "vista": true
+     }
+    },
+    {
+     "viaje": 5,
+     "fuera": {
+      "montonMB": 59.56,
+      "geometrias": 927,
+      "texturas": 185,
+      "programas": 125,
+      "vista": true
+     }
+    }
+   ],
+   "errores": []
+  },
+  {
+   "formato": "16:9",
+   "ventana": [
+    1280,
+    720
+   ],
+   "perfil": "alto",
+   "carga_frio": {
+    "s": 9.2,
+    "MB": 12.71,
+    "peticiones": 315
+   },
+   "frio": {
+    "fotogramas": 2655,
+    "ms": {
+     "mediana": 8.8,
+     "p95": 19.7,
+     "p99": 30.4,
+     "max": 6907.3
+    },
+    "pausas_50ms": 5,
+    "pausas_100ms": 3,
+    "lentos": [
+     {
+      "ms": 6907,
+      "fase": "jefe",
+      "x": 306.8,
+      "y": 162.5,
+      "jefe": false,
+      "guardian": "vivo",
+      "programas": 90,
+      "nuevos": 0,
+      "luces": "7/7/1"
+     },
+     {
+      "ms": 4927,
+      "fase": "jefe",
+      "x": 306.8,
+      "y": 162.5,
+      "jefe": false,
+      "guardian": "vivo",
+      "programas": 90,
+      "nuevos": 0,
+      "luces": "7/7/1"
+     }
+    ],
+    "llamadas": {
+     "mediana": 116,
+     "max": 150
+    },
+    "triangulos": {
+     "mediana": 310172,
+     "max": 345734
+    },
+    "texturas": 145,
+    "geometrias": 832,
+    "programas": 90,
+    "montonMB": 400.3,
+    "perfil": "alto",
+    "vista": true,
+    "dentro": 1,
+    "transferenciaMB": 0
+   },
+   "calientes": [
+    {
+     "fotogramas": 2655,
+     "ms": {
+      "mediana": 5.5,
+      "p95": 11.8,
+      "p99": 16.7,
+      "max": 5966.1
+     },
+     "pausas_50ms": 6,
+     "pausas_100ms": 6,
+     "lentos": [
+      {
+       "ms": 1381,
+       "fase": "jefe",
+       "x": 306.2,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 4956,
+       "fase": "jefe",
+       "x": 306.3,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 5966,
+       "fase": "jefe",
+       "x": 306.3,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 5289,
+       "fase": "jefe",
+       "x": 306.5,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 5575,
+       "fase": "jefe",
+       "x": 306.8,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 4684,
+       "fase": "jefe",
+       "x": 307,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      }
+     ],
+     "llamadas": {
+      "mediana": 114,
+      "max": 154
+     },
+     "triangulos": {
+      "mediana": 312398,
+      "max": 380470
+     },
+     "texturas": 148,
+     "geometrias": 848,
+     "programas": 99,
+     "montonMB": 288.9,
+     "perfil": "alto",
+     "vista": true,
+     "dentro": 1,
+     "transferenciaMB": 0
+    },
+    {
+     "fotogramas": 2655,
+     "ms": {
+      "mediana": 5.6,
+      "p95": 11,
+      "p99": 18.4,
+      "max": 4702.4
+     },
+     "pausas_50ms": 6,
+     "pausas_100ms": 6,
+     "lentos": [
+      {
+       "ms": 279,
+       "fase": "persecución",
+       "x": 323.7,
+       "y": 220.1,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 2337,
+       "fase": "jefe",
+       "x": 307.7,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 4154,
+       "fase": "jefe",
+       "x": 308.1,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 4383,
+       "fase": "jefe",
+       "x": 302.5,
+       "y": 160.2,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 4702,
+       "fase": "jefe",
+       "x": 302.7,
+       "y": 160.9,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 4395,
+       "fase": "jefe",
+       "x": 306.5,
+       "y": 162,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 99,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      }
+     ],
+     "llamadas": {
+      "mediana": 121,
+      "max": 171
+     },
+     "triangulos": {
+      "mediana": 312832,
+      "max": 380468
+     },
+     "texturas": 151,
+     "geometrias": 859,
+     "programas": 99,
+     "montonMB": 292.8,
+     "perfil": "alto",
+     "vista": true,
+     "dentro": 1,
+     "transferenciaMB": 0
+    },
+    {
+     "fotogramas": 2655,
+     "ms": {
+      "mediana": 6.7,
+      "p95": 12.9,
+      "p99": 20.1,
+      "max": 10445.6
+     },
+     "pausas_50ms": 12,
+     "pausas_100ms": 10,
+     "lentos": [
+      {
+       "ms": 4418,
+       "fase": "jefe",
+       "x": 306.9,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 101,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 4429,
+       "fase": "jefe",
+       "x": 305.9,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 101,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 5032,
+       "fase": "jefe",
+       "x": 308.1,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 101,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 5245,
+       "fase": "jefe",
+       "x": 308.2,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 101,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 5107,
+       "fase": "jefe",
+       "x": 306.7,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 101,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 3757,
+       "fase": "jefe",
+       "x": 307.3,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 101,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 5011,
+       "fase": "jefe",
+       "x": 306.2,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 101,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 10446,
+       "fase": "jefe",
+       "x": 307.9,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 101,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 5119,
+       "fase": "jefe",
+       "x": 306.3,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 101,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      },
+      {
+       "ms": 6035,
+       "fase": "jefe",
+       "x": 307.9,
+       "y": 162.5,
+       "jefe": false,
+       "guardian": "vivo",
+       "programas": 101,
+       "nuevos": 0,
+       "luces": "7/7/1"
+      }
+     ],
+     "llamadas": {
+      "mediana": 136,
+      "max": 187
+     },
+     "triangulos": {
+      "mediana": 322358,
+      "max": 359130
+     },
+     "texturas": 156,
+     "geometrias": 869,
+     "programas": 101,
+     "montonMB": 304.3,
+     "perfil": "alto",
+     "vista": true,
+     "dentro": 1,
+     "transferenciaMB": 0
+    }
+   ],
+   "viajes": [
+    {
+     "viaje": 0,
+     "fuera": {
+      "montonMB": 62.49,
+      "geometrias": 916,
+      "texturas": 189,
+      "programas": 104,
+      "vista": true
+     },
+     "dentro": {
+      "montonMB": 61.4,
+      "geometrias": 1030,
+      "texturas": 203,
+      "programas": 106,
+      "vista": true
+     }
+    },
+    {
+     "viaje": 1,
+     "fuera": {
+      "montonMB": 59.82,
+      "geometrias": 1041,
+      "texturas": 204,
+      "programas": 106,
+      "vista": true
+     },
+     "dentro": {
+      "montonMB": 61.51,
+      "geometrias": 1020,
+      "texturas": 203,
+      "programas": 107,
+      "vista": true
+     }
+    },
+    {
+     "viaje": 2,
+     "fuera": {
+      "montonMB": 61.28,
+      "geometrias": 1041,
+      "texturas": 204,
+      "programas": 107,
+      "vista": true
+     },
+     "dentro": {
+      "montonMB": 61.93,
+      "geometrias": 1031,
+      "texturas": 204,
+      "programas": 107,
+      "vista": true
+     }
+    },
+    {
+     "viaje": 3,
+     "fuera": {
+      "montonMB": 62.05,
+      "geometrias": 1042,
+      "texturas": 205,
+      "programas": 107,
+      "vista": true
+     },
+     "dentro": {
+      "montonMB": 62.78,
+      "geometrias": 1033,
+      "texturas": 204,
+      "programas": 107,
+      "vista": true
+     }
+    },
+    {
+     "viaje": 4,
+     "fuera": {
+      "montonMB": 60.91,
+      "geometrias": 1043,
+      "texturas": 205,
+      "programas": 107,
+      "vista": true
+     },
+     "dentro": {
+      "montonMB": 62.2,
+      "geometrias": 1033,
+      "texturas": 204,
+      "programas": 107,
+      "vista": true
+     }
+    },
+    {
+     "viaje": 5,
+     "fuera": {
+      "montonMB": 60.99,
+      "geometrias": 1046,
+      "texturas": 205,
+      "programas": 107,
+      "vista": true
+     }
+    }
+   ],
+   "errores": []
+  }
+ ]
+}
